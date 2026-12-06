@@ -6,6 +6,11 @@
  */
 
 import {
+  applyAtlasBiomeMaskBrush,
+  applyAtlasPathSlopeConformToDoc,
+  type AtlasTerrainBiomeId,
+} from './atlas-biome-brush';
+import {
   applyHeightBrush,
   clearAtlasHeightfield,
   emptyAtlasHeightfield,
@@ -90,6 +95,25 @@ export type MapEditOperation =
     }
   | { readonly op: 'ensure_heightfield'; readonly heightfield?: AtlasHeightfield }
   | { readonly op: 'paint_heightfield'; readonly stroke: AtlasHeightBrushStroke }
+  | {
+      readonly op: 'paint_biome_mask';
+      readonly brush: {
+        readonly x: number;
+        readonly y: number;
+        readonly radius: number;
+        readonly strength: number;
+        readonly biome: AtlasTerrainBiomeId;
+        readonly seed?: number;
+      };
+    }
+  | {
+      readonly op: 'conform_path_slope';
+      readonly points: readonly (readonly [number, number])[];
+      readonly width: number;
+      readonly bankWidth?: number;
+      readonly maxGrade?: number;
+      readonly strength?: number;
+    }
   | { readonly op: 'clear_heightfield' }
   | { readonly op: 'set_heightfield'; readonly heightfield: AtlasHeightfield | null };
 
@@ -331,6 +355,16 @@ export function applyMapEdit(doc: UnifiedCanvasDoc, edit: MapEditOperation): Uni
       const next = applyHeightBrush(base, edit.stroke);
       return { ...doc, heightfield: next, demoSeed: false };
     }
+    case 'paint_biome_mask':
+      return applyAtlasBiomeMaskBrush(doc, edit.brush);
+    case 'conform_path_slope':
+      return applyAtlasPathSlopeConformToDoc(doc, {
+        points: edit.points,
+        width: edit.width,
+        bankWidth: edit.bankWidth,
+        maxGrade: edit.maxGrade,
+        strength: edit.strength,
+      });
     case 'clear_heightfield': {
       if (!doc.heightfield) return doc;
       return { ...doc, heightfield: clearAtlasHeightfield(doc.heightfield), demoSeed: false };

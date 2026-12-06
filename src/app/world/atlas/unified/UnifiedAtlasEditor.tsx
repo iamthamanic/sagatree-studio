@@ -59,9 +59,11 @@ import {
   isSettlementLodId,
   atlasZoomCaption,
   emptyWebglRuntime,
+  getAtlasTerrainBiomeSpec,
   parseWebglRuntimeState,
   atlasInteractionModeLabelDe,
   resolveAtlasGestureDisambiguation,
+  sampleHeightfield,
   ATLAS_EDIT_HISTORY_LIMIT,
   beginAtlasEditBatch,
   createAtlasWorldCameraState,
@@ -369,6 +371,7 @@ type DragState =
   | {
     readonly mode: 'height';
     readonly heightMode: 'raise' | 'lower' | 'smooth' | 'flatten';
+    readonly flattenTargetHeight?: number;
   }
   | {
     readonly mode: 'shape';
@@ -1433,16 +1436,26 @@ export function UnifiedAtlasEditor({
       }
     }
 
-    /* ATL2-D04 — Draufsicht heightfield overlay (same SoT as 3D). */
+    /* ATL2-D04 — Draufsicht heightfield + biome mask overlay (same SoT as 3D). */
     const hf = renderDoc.heightfield;
     if (hf && Array.isArray(hf.heights) && hf.cols >= 2 && hf.rows >= 2 && layers.terrain) {
       const water = hf.waterLevel;
       for (let row = 0; row < hf.rows; row++) {
         for (let col = 0; col < hf.cols; col++) {
-          const h = hf.heights[row * hf.cols + col] ?? 0;
-          if (Math.abs(h) < 1e-3 && h >= water) continue;
+          const idx = row * hf.cols + col;
+          const h = hf.heights[idx] ?? 0;
+          const biomeCode = hf.biomeMask?.[idx] ?? 0;
+          const biomeWeight = hf.biomeWeights?.[idx] ?? 0;
           const x = hf.originX + col * hf.cellSize;
           const y = hf.originZ + row * hf.cellSize;
+          if (biomeCode > 0 && biomeWeight > 0) {
+            const spec = getAtlasTerrainBiomeSpec(biomeCode);
+            const alpha = Math.max(0.22, Math.min(0.84, (biomeWeight / 100) * 0.78));
+            ctx.fillStyle = `rgba(${spec.rgb[0]},${spec.rgb[1]},${spec.rgb[2]},${alpha.toFixed(2)})`;
+            ctx.fillRect(x, y, hf.cellSize + 0.5, hf.cellSize + 0.5);
+            continue;
+          }
+          if (Math.abs(h) < 1e-3 && h >= water) continue;
           if (h < water) {
             ctx.fillStyle = 'rgba(26,95,138,0.35)';
           } else if (h < water + 2) {
@@ -2051,6 +2064,10 @@ export function UnifiedAtlasEditor({
           : e.metaKey || e.ctrlKey
             ? 'flatten'
             : 'raise';
+      const flattenTargetHeight =
+        mode === 'flatten'
+          ? (workingDoc.heightfield ? sampleHeightfield(workingDoc.heightfield, p.x, p.y) : 0)
+          : undefined;
       startEditBatch();
       commit(
         applyMapEdit(workingDoc, {
@@ -2061,12 +2078,12 @@ export function UnifiedAtlasEditor({
             z: p.y,
             radius: Math.max(8, brushWidth() * 1.2),
             strength: mode === 'smooth' ? 0.55 : 1.4,
-            ...(mode === 'flatten' ? { targetHeight: 0 } : {}),
+            ...(flattenTargetHeight !== undefined ? { targetHeight: flattenTargetHeight } : {}),
           },
         }),
         true,
       );
-      dragRef.current = { mode: 'height', heightMode: mode };
+      dragRef.current = { mode: 'height', heightMode: mode, flattenTargetHeight };
       return;
     }
 
@@ -2435,7 +2452,7 @@ export function UnifiedAtlasEditor({
           z: p.y,
           radius: Math.max(8, brushWidth() * 1.2),
           strength: drag.heightMode === 'smooth' ? 0.55 : 1.4,
-          ...(drag.heightMode === 'flatten' ? { targetHeight: 0 } : {}),
+          ...(drag.heightMode === 'flatten' ? { targetHeight: drag.flattenTargetHeight ?? 0 } : {}),
         },
       });
       onDocChange(next);

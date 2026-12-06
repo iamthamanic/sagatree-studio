@@ -17,13 +17,16 @@ import {
   computeSlopeFoundationDrop,
   computeSlopeSink,
   floorElevationY,
+  hashAtlasFeatureSeed,
   pointInPolygon,
   resolveAtlasGeometryLodTier,
   resolveDocFloors,
   resolveHouseArchitecturalVariant,
   resolveRockFamily,
   resolveVegetationFamily,
+  sampleAtlasBiomeBlend,
   sampleHeightfield,
+  type AtlasBiomeBlendSample,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasHeightfield,
@@ -288,6 +291,21 @@ export function terrainColorAt(height: number, waterLevel: number, slope: number
   return c;
 }
 
+/** Blend procedural terrain vertex color with persisted seeded biome mask palette (#1310). */
+export function blendTerrainVertexColor(
+  baseColor: THREE.Color,
+  biomeSample: AtlasBiomeBlendSample | null | undefined,
+): THREE.Color {
+  if (!biomeSample || biomeSample.weight <= 0.005) return baseColor;
+  const biomeColor = new THREE.Color().setRGB(
+    biomeSample.rgb[0] / 255,
+    biomeSample.rgb[1] / 255,
+    biomeSample.rgb[2] / 255,
+    THREE.SRGBColorSpace,
+  );
+  return baseColor.clone().lerp(biomeColor, Math.max(0, Math.min(1, biomeSample.weight)));
+}
+
 function hash2D(ix: number, iz: number, seed: number): number {
   let h = (ix * 374761393 + iz * 668265263 + seed * 1442695041) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -525,7 +543,11 @@ function terrainStride(span: number, cols: number, rows: number): number {
   return stride;
 }
 
-function buildBlendedTerrain(hf: AtlasHeightfield, span: number): THREE.BufferGeometry | null {
+function buildBlendedTerrain(
+  hf: AtlasHeightfield,
+  span: number,
+  biomeSeed?: number,
+): THREE.BufferGeometry | null {
   if (hf.cols < 2 || hf.rows < 2) return null;
   const stride = terrainStride(span, hf.cols, hf.rows);
   const colsL: number[] = [];
@@ -552,7 +574,10 @@ function buildBlendedTerrain(hf: AtlasHeightfield, span: number): THREE.BufferGe
       const hU = h(c, Math.max(0, r - 1));
       const hD = h(c, Math.min(hf.rows - 1, r + 1));
       const slope = Math.hypot(hR - hL, hD - hU) / Math.max(1, hf.cellSize * 2);
-      const col = terrainColorAt(elev, hf.waterLevel, slope);
+      const col = blendTerrainVertexColor(
+        terrainColorAt(elev, hf.waterLevel, slope),
+        hf.biomeMask ? sampleAtlasBiomeBlend(hf, x, z, biomeSeed) : null,
+      );
       positions.push(x, elev, z);
       uvs.push(x / 72, z / 72);
       colors.push(col.r, col.g, col.b);
@@ -593,9 +618,20 @@ function buildRibbon(
   const up = new THREE.Vector3(0, 1, 0);
   const yAt = (px: number, pz: number): number => (sampleY ? sampleY(px, pz) : y);
   const kept: (readonly [number, number])[] = [];
+  const maxStep = sampleY ? Math.max(8, Math.min(18, width * 0.9)) : Infinity;
   for (const p of points) {
     const last = kept[kept.length - 1];
-    if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < r * 0.35) continue;
+    if (last) {
+      const dist = Math.hypot(p[0] - last[0], p[1] - last[1]);
+      if (dist < r * 0.35) continue;
+      if (Number.isFinite(maxStep) && dist > maxStep) {
+        const steps = Math.min(64, Math.ceil(dist / maxStep));
+        for (let s = 1; s < steps; s += 1) {
+          const t = s / steps;
+          kept.push([last[0] + (p[0] - last[0]) * t, last[1] + (p[1] - last[1]) * t]);
+        }
+      }
+    }
     kept.push(p);
   }
   kept.forEach(([x, z], i) => {
@@ -1347,7 +1383,7 @@ export function buildAtlasThreeScenePlan(
     if (!clampMin) return sampled;
     return syntheticRelief ? Math.max(0.2, sampled) : sampled > fallback ? sampled : fallback;
   };
-  const terrainDrivenElevation = Boolean(sharedTerrain || syntheticRelief);
+  const terrainDrivenElevation = Boolean(sharedTerrain || activeTerrainHf);
 
   // NOTE: Infinite ocean / infinite meadow / infinite dark cavern horizon surround is rendered
   // by AtlasThreeRuntime (camera-following 28k×28k plane + sky dome + FogExp2) so zero
@@ -1664,8 +1700,17 @@ export function buildAtlasThreeScenePlan(
         pt.id,
         terrainDrivenElevation && pt.floorElevationY === 0
           ? (rx, rz) =>
-            sampleGroundY(rx, rz, 4.5) +
-            (sharedTerrain ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale) : lift)
+            sampleGroundY(
+              rx,
+              rz,
+              sharedTerrain ? 4.5 : doc.heightfield ? 0 : 4.5,
+              !doc.heightfield,
+            ) +
+            (sharedTerrain
+              ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale)
+              : doc.heightfield
+                ? 0.38 + i * dyS
+                : lift)
           : undefined,
       );
     });
@@ -1812,7 +1857,11 @@ export function buildAtlasThreeScenePlan(
 
   const terrain =
     !sharedTerrain && doc.layers.terrain !== false && activeTerrainHf
-      ? buildBlendedTerrain(activeTerrainHf, opts.span)
+      ? buildBlendedTerrain(
+          activeTerrainHf,
+          opts.span,
+          activeTerrainHf.biomeSeed ?? hashAtlasFeatureSeed(opts.seed),
+        )
       : null;
 
   // Suggestive scenery scatter (ATL3-D01 #1327) grouped by kind for InstancedMesh rendering.

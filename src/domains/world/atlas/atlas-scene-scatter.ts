@@ -9,6 +9,7 @@
  */
 
 import { sampleHeightfield } from './atlas-heightfield';
+import { sampleAtlasBiomeBlend } from './atlas-biome-brush';
 import type { AtlasGeometryLodTier } from './atlas-procedural-lod';
 import type { AtlasGraphicsPresetId } from './atlas-renderer-target';
 import { resolveAtlasPerfBudgetMaxInstances } from './atlas-perf-budgets';
@@ -480,14 +481,28 @@ export function buildAtlasSceneScatter(input: {
     if (pavedPolys.some((pp) => pointInPolygon(x, y, pp))) continue;
     if (inExclusionRect(x, y, 14)) continue;
     if (isNearStroke(x, y, 16) || isNearObject(x, y, 16) || isNearWall(x, y, 14)) continue;
-    const elev = elevationAt(x, y);
-    const onLandRoom = landPolys.some((lp) => pointInPolygon(x, y, lp.pts));
-    if (hf && !elevationSampler && elev < waterLevel + 0.8 && !onLandRoom) continue;
-    const r = rng();
-    const kind: AtlasScatterKind = elev > 10 || r < 0.36 ? 'pine' : r < 0.76 ? 'oak' : 'birch';
-    const scale = 0.44 + rng() * 0.44;
-    pushInst(kind, x, y, Math.max(-0.4, elev), scale);
-  }
+      const elev = elevationAt(x, y);
+      const onLandRoom = landPolys.some((lp) => pointInPolygon(x, y, lp.pts));
+      if (hf && !elevationSampler && elev < waterLevel + 0.8 && !onLandRoom) continue;
+      const biomeSample = hf?.biomeMask ? sampleAtlasBiomeBlend(hf, x, y) : null;
+      const r = rng();
+      let kind: AtlasScatterKind;
+      if (biomeSample && biomeSample.weight >= 0.45) {
+        if (biomeSample.dominantBiome === 'fels' || biomeSample.dominantBiome === 'schnee') {
+          kind = r < 0.72 ? 'rock' : 'pine';
+        } else if (biomeSample.dominantBiome === 'sumpf') {
+          kind = r < 0.55 ? 'bush' : 'birch';
+        } else if (biomeSample.dominantBiome === 'wald') {
+          kind = r < 0.55 ? 'pine' : r < 0.88 ? 'oak' : 'birch';
+        } else {
+          kind = elev > 10 || r < 0.36 ? 'pine' : r < 0.76 ? 'oak' : 'birch';
+        }
+      } else {
+        kind = elev > 10 || r < 0.36 ? 'pine' : r < 0.76 ? 'oak' : 'birch';
+      }
+      const scale = kind === 'rock' || kind === 'bush' ? 0.36 + rng() * 0.34 : 0.44 + rng() * 0.44;
+      pushInst(kind, x, y, Math.max(-0.4, elev), scale);
+    }
 
   const bushGoal = Math.min(maxBudget, instances.length + bushTarget);
   attempts = 0;
@@ -503,7 +518,22 @@ export function buildAtlasSceneScatter(input: {
     const elev = elevationAt(x, y);
     const onLandRoom = landPolys.some((lp) => pointInPolygon(x, y, lp.pts));
     if (hf && !elevationSampler && elev < waterLevel + 0.5 && !onLandRoom) continue;
-    const kind: AtlasScatterKind = rng() < 0.52 ? 'bush' : rng() < 0.82 ? 'flower' : 'rock';
+    const biomeSample = hf?.biomeMask ? sampleAtlasBiomeBlend(hf, x, y) : null;
+    const r = rng();
+    const kind: AtlasScatterKind =
+      biomeSample && biomeSample.weight >= 0.45 && (biomeSample.dominantBiome === 'fels' || biomeSample.dominantBiome === 'schnee')
+        ? r < 0.55
+          ? 'scree'
+          : 'rock'
+        : biomeSample && biomeSample.weight >= 0.45 && biomeSample.dominantBiome === 'sumpf'
+          ? r < 0.8
+            ? 'bush'
+            : 'rock'
+          : r < 0.52
+            ? 'bush'
+            : r < 0.82
+              ? 'flower'
+              : 'rock';
     const scale = kind === 'flower' ? 0.34 + rng() * 0.28 : 0.32 + rng() * 0.36;
     pushInst(kind, x, y, Math.max(-0.4, elev), scale);
   }

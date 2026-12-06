@@ -2059,6 +2059,11 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
+  console.log('#1310/#1311 Biome masks, flatten plateau, path slope conform & seamless chunk remeshing...');
+  execFileSync(process.execPath, ['scripts/atlas-terrain-biome-sculpt.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   console.log('Atlas place nav LOD anchors...');
   execFileSync(process.execPath, ['scripts/atlas-place-nav.self-test.mjs'], {
     cwd: root,

@@ -17,6 +17,7 @@ import {
   DEFAULT_ATLAS_BOUNDS,
   atlasGeometryLodRank,
   clipPolylineOutsideRects,
+  computeHeightfieldDirtyWorldBounds,
   createAtlasTerrainRegionCatalog,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
@@ -26,6 +27,7 @@ import {
   type AtlasTerrainRegion,
   type AtlasWorldCameraState,
   type AtlasWorldHeightfieldOverlay,
+  type AtlasWorldTerrainBounds,
   type AtlasWorldSceneGroupPlan,
   type AtlasWorldScenePlan,
   type UnifiedCanvasDoc,
@@ -447,6 +449,9 @@ export class AtlasThreeMultiMapGraph {
   private clearRootCount = 0;
   private incrementalSyncCount = 0;
   private lastTerrainSourceKey = '';
+  private lastSiblingSignature = '';
+  private lastRootId: string | null = null;
+  private readonly lastHeightfieldsByMapId = new Map<string, AtlasHeightfield>();
 
   constructor(
     private readonly getMaterial: (key: AtlasThreeSurfaceKey) => THREE.Material,
@@ -472,6 +477,9 @@ export class AtlasThreeMultiMapGraph {
     if (!rootHf || !rootSource) {
       if (this.lastTerrainSourceKey !== '') {
         this.lastTerrainSourceKey = '';
+        this.lastSiblingSignature = '';
+        this.lastRootId = null;
+        this.lastHeightfieldsByMapId.clear();
         this.worldTerrain.setCatalog(null);
       }
       return;
@@ -578,9 +586,55 @@ export class AtlasThreeMultiMapGraph {
       },
       ...siblingRegions,
     ];
-    const key = `cat:${regions.map((r) => `${r.regionId}:${r.revisionKey}`).join('|')}|ov:${overlayParts.sort().join(',')}|sib:${siblingParts.sort().join(',')}`;
+    const siblingSignature = siblingParts.sort().join(',');
+    const key = `cat:${regions.map((r) => `${r.regionId}:${r.revisionKey}`).join('|')}|ov:${overlayParts.sort().join(',')}|sib:${siblingSignature}`;
     if (key === this.lastTerrainSourceKey) return;
     this.lastTerrainSourceKey = key;
+
+    // Compute minimal dirty world bounds across changed heightfields so only affected chunks remesh (#1311).
+    let dirtyWorldBounds: AtlasWorldTerrainBounds | null = null;
+    let hasUnknownDirtyScope =
+      this.lastHeightfieldsByMapId.size === 0 ||
+      this.lastRootId !== (rootId ?? null) ||
+      this.lastSiblingSignature !== siblingSignature;
+    this.lastRootId = rootId ?? null;
+    this.lastSiblingSignature = siblingSignature;
+    const activeIds = new Set<string>(overlays.map((o) => o.id));
+    if (rootId) activeIds.add(rootId);
+    for (const prevId of [...this.lastHeightfieldsByMapId.keys()]) {
+      if (!activeIds.has(prevId)) {
+        this.lastHeightfieldsByMapId.delete(prevId);
+        hasUnknownDirtyScope = true;
+      }
+    }
+    const accumulateDirty = (b: AtlasWorldTerrainBounds | null): void => {
+      if (!b) return;
+      dirtyWorldBounds = dirtyWorldBounds
+        ? {
+            minX: Math.min(dirtyWorldBounds.minX, b.minX),
+            minZ: Math.min(dirtyWorldBounds.minZ, b.minZ),
+            maxX: Math.max(dirtyWorldBounds.maxX, b.maxX),
+            maxZ: Math.max(dirtyWorldBounds.maxZ, b.maxZ),
+          }
+        : b;
+    };
+    if (rootId) {
+      const prevRoot = this.lastHeightfieldsByMapId.get(rootId);
+      if (!prevRoot) hasUnknownDirtyScope = true;
+      else if (hfVersionKey(prevRoot) !== rootHfKey) {
+        accumulateDirty(computeHeightfieldDirtyWorldBounds(prevRoot, rootHf));
+      }
+      this.lastHeightfieldsByMapId.set(rootId, rootHf);
+    }
+    for (const ov of overlays) {
+      const prevOv = this.lastHeightfieldsByMapId.get(ov.id);
+      if (!prevOv) {
+        accumulateDirty(ov.worldBounds);
+      } else if (hfVersionKey(prevOv) !== hfVersionKey(ov.heightfield)) {
+        accumulateDirty(computeHeightfieldDirtyWorldBounds(prevOv, ov.heightfield, ov.worldTransform));
+      }
+      this.lastHeightfieldsByMapId.set(ov.id, ov.heightfield);
+    }
 
     this.worldTerrain.setCatalog(
       createAtlasTerrainRegionCatalog({
@@ -588,6 +642,7 @@ export class AtlasThreeMultiMapGraph {
         revisionKey: key,
         waterLevel: rootHf.waterLevel,
       }),
+      hasUnknownDirtyScope ? null : dirtyWorldBounds,
     );
   }
 
@@ -1300,6 +1355,9 @@ export class AtlasThreeMultiMapGraph {
     this.groups.clear();
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
+    this.lastSiblingSignature = '';
+    this.lastRootId = null;
+    this.lastHeightfieldsByMapId.clear();
   }
 
   private disposeGroupNode(node: AtlasThreeMapGroupNode): void {
@@ -1345,5 +1403,10 @@ function hfVersionKey(hf: AtlasHeightfield): string {
   const assetKey = `${hf.assetRef.kind}:${hf.assetRef.assetId ?? ''}@v${hf.assetRef.version}`;
   const geoKey = `${hf.cols}x${hf.rows}@${hf.originX},${hf.originZ}:${hf.cellSize}:w${hf.waterLevel}`;
   const dataHash = hashHeightSamples(hf.heights);
-  return `${assetKey}:${geoKey}:${dataHash}`;
+  if (!hf.biomeMask && !hf.biomeWeights) {
+    return `${assetKey}:${geoKey}:${dataHash}`;
+  }
+  const maskHash = hf.biomeMask ? hashHeightSamples(hf.biomeMask) : '0';
+  const weightHash = hf.biomeWeights ? hashHeightSamples(hf.biomeWeights) : '0';
+  return `${assetKey}:${geoKey}:${dataHash}:bm${maskHash}.${weightHash}.${hf.biomeSeed ?? 0}`;
 }
