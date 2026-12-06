@@ -140,6 +140,21 @@ export const DEFAULT_ATLAS_3D_GRID_STEP = 25;
 export const DEFAULT_ATLAS_3D_ANGLE_STEP_DEG = 15;
 
 /**
+ * Resolve visual tactical-grid spacing across zoom levels as clean multiples of
+ * `gridStep` (`25`, `50`, `100` for default 25) so snapped coordinates always
+ * coincide with displayed grid intersections.
+ */
+export function resolveAtlasGridOverlayStep(
+  viewSpan: number,
+  gridStep = DEFAULT_ATLAS_3D_GRID_STEP,
+): number {
+  const base = Number.isFinite(gridStep) && gridStep > 0 ? gridStep : DEFAULT_ATLAS_3D_GRID_STEP;
+  if (!Number.isFinite(viewSpan) || viewSpan <= 160) return base;
+  if (viewSpan <= 500) return base * 2;
+  return base * 4;
+}
+
+/**
  * Snap a 2D ground coordinate `(x, y)` to grid if `enabled` and `gridStep > 0`,
  * returning coordinates rounded to 0.1 world unit for stable persistence.
  */

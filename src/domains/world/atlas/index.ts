@@ -1031,6 +1031,7 @@ export {
   computeSlopeSink,
   hashAtlasFeatureSeed,
   resolveAtlasGeometryLodTier,
+  resolveAtlasGridOverlayStep,
   resolveHouseArchitecturalVariant,
   resolveRockFamily,
   resolveVegetationFamily,

@@ -20,6 +20,7 @@ import {
   createAtlasWorldCameraState,
   floorElevationY,
   resolveAtlasGeometryLodTier,
+  resolveAtlasGridOverlayStep,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
@@ -2098,8 +2099,7 @@ export class AtlasThreeRuntime {
 
     // Tactical grid follows camera target (sits crisply above cobblestone/wood/meadow)
     this.gridMesh.position.set(this.view.x, this.mapScale === 'world' ? 2.2 : 0.72, this.view.z);
-    this.gridMat.uniforms.uStep!.value =
-      this.view.span > 500 ? 100 : this.view.span > 160 ? 32 : 16;
+    this.gridMat.uniforms.uStep!.value = resolveAtlasGridOverlayStep(this.view.span);
     this.gridMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.gridMat.uniforms.uSpan!.value = this.view.span;
     this.gridMat.uniforms.uColor!.value.set(

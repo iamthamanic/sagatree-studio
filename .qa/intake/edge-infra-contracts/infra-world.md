@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2ba1677a19fe0d5245a4994cc42c62bb7894bc2232dae317c04a5d5a031dba4b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `851b20a1790f59291b2ec472c6236d11812ecbaeffcc5fa2a7c45e123e432ac2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2603,19 +2603,19 @@ export class AtlasThreeMultiMapGraph {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:62
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:63
 
 ```ts
 export type AtlasThreeLightingMode = 'day' | 'evening' | 'night';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:63
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:64
 
 ```ts
 export type AtlasThreeStyleMode = 'pbr' | 'illustrated' | 'cel';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:65
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:66
 
 ```ts
 export type AtlasThreeProjectedPin = {
@@ -2630,7 +2630,7 @@ export type AtlasThreeProjectedPin = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:76
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:77
 
 ```ts
 export type AtlasThreeRuntimeConfig = {
@@ -2644,7 +2644,7 @@ export type AtlasThreeRuntimeConfig = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:459
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:460
 
 ```ts
 export class AtlasThreeRuntime {
@@ -4289,8 +4289,7 @@ export class AtlasThreeRuntime {
 
     // Tactical grid follows camera target (sits crisply above cobblestone/wood/meadow)
     this.gridMesh.position.set(this.view.x, this.mapScale === 'world' ? 2.2 : 0.72, this.view.z);
-    this.gridMat.uniforms.uStep!.value =
-      this.view.span > 500 ? 100 : this.view.span > 160 ? 32 : 16;
+    this.gridMat.uniforms.uStep!.value = resolveAtlasGridOverlayStep(this.view.span);
     this.gridMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.gridMat.uniforms.uSpan!.value = this.view.span;
     this.gridMat.uniforms.uColor!.value.set(
@@ -7252,7 +7251,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-map-pins.ts` | `9387a6a93e6ea62800c6fd67abf11371fa50d24299f5228e9c55f3f8cebf1777` |
 | `src/domains/world/atlas/atlas-perf-budgets.ts` | `3a74334bd3b91af40731ea970d9a79cd189ca672b830e40025adfc71dbe4cf33` |
 | `src/domains/world/atlas/atlas-persist-state.ts` | `84ab0edbd0b525c95b5db85afeb683d335351884ba6c612e94f327719a6b60ca` |
-| `src/domains/world/atlas/atlas-procedural-lod.ts` | `93c5959cbe4b3481fec833dd3af67a140b41c9b5cea699fb3f88fe28324865d8` |
+| `src/domains/world/atlas/atlas-procedural-lod.ts` | `09bb8980c930a28b66ab5cd3a478abc8e0c8511d384048d771130c6a595adcbf` |
 | `src/domains/world/atlas/atlas-product-camera.ts` | `6d65226fe7e6594079b61df81ec39a226d5b79788327ef95609dc70f9980d179` |
 | `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `1d39f0b34b0fdfd33452a64a07ab98783a54dbe0c1b3135fc9b4c3fe371cbdbe` |
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
@@ -7283,7 +7282,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `a4e419a877dee6d02592926e2220a003a61becfc219ebb4264561d932dd6365b` |
+| `src/domains/world/atlas/index.ts` | `08acd14cb654d6b7e93c9030f2b8e8d675c067efc92e0c07ff338ba19768ee9e` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `3440965957e4212748d109f74ce202fa7a320840d5c9f1347b0457347c797b95` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
@@ -7337,7 +7336,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `a5415f6da29ca2e8d3cd0489f95fde6f537c589e211a71163dd2d77f6ef6f9df` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `54474973cd926f19f1788ff17bdc3532125378c4b1dab822954f8438b17d4801` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7e6b15b06b0964041f30b86510087072cd9afe01311fe41fe73db251fffd47d2` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `74c25dd29590fa1a56fefe108c4a51f79698b9e8db91f67aa4ecbc39eda9b687` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

@@ -28,6 +28,9 @@ const serverProj = jiti(join(root, 'server/src/modules/world/internal/party-map-
 assert.equal(atlas.DEFAULT_ATLAS_3D_GRID_STEP, 25);
 assert.deepEqual(atlas.snapAtlasWorldPoint(314.2, 488.9, atlas.DEFAULT_ATLAS_3D_GRID_STEP, true), { x: 325, y: 500 });
 assert.deepEqual(atlas.snapAtlasWorldPoint(314.2, 488.9, atlas.DEFAULT_ATLAS_3D_GRID_STEP, false), { x: 314.2, y: 488.9 });
+assert.equal(atlas.resolveAtlasGridOverlayStep(100), 25);
+assert.equal(atlas.resolveAtlasGridOverlayStep(220), 50);
+assert.equal(atlas.resolveAtlasGridOverlayStep(600), 100);
 assert.equal(atlas.snapAtlasAngleDeg(22, 15, true), 15);
 assert.equal(atlas.snapAtlasAngleDeg(-10, 15, true), 345);
 assert.equal(atlas.snapAtlasAngleDeg(367, 15, true), 0);
