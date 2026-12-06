@@ -594,4 +594,51 @@ const upperDocBefore = { ...doc0, heightfield: slopeHf, strokes: [upperFloorStro
 const upperDocAfter = atlas.applyAtlasAllRoadsSlopeConform(upperDocBefore);
 assert.equal(upperDocAfter, upperDocBefore, 'applyAtlasAllRoadsSlopeConform leaves terrain untouched for upstairs strokes');
 
+// 11) Codex regression #7 (PRRT_kwDOStABwc7AWu0N): indoor room floors (including upper slabs) survive biome paint
+const indoorDoc = {
+  ...atlas.emptyUnifiedCanvasDoc(false),
+  heightfield: null,
+  rooms: [
+    { id: 'r.taproom', x: 200, y: 200, w: 300, h: 300, material: 'holz', floorLevel: 0 },
+    { id: 'r.gallery', x: 240, y: 240, w: 200, h: 160, material: 'holz', floorLevel: 1 },
+  ],
+};
+const indoorPainted = atlas.applyMapEdit(indoorDoc, {
+  op: 'paint_biome_mask',
+  brush: { x: 320, y: 320, radius: 90, strength: 0.9, biome: 'sumpf', seed: 1310 },
+});
+const indoorPlan = sceneMod.buildAtlasThreeScenePlan(indoorPainted, {
+  mapScale: 'interior',
+  look: 'indoor',
+  span: 420,
+  presetId: 'high',
+  seed: 'indoor-biome-test',
+  warmWindows: true,
+});
+assert.equal(indoorPlan.terrain, null, 'indoor biomeOnly paint creates zero flat outdoor terrain plate');
+const indoorWoodTris = indoorPlan.builders.get('floor-wood')?.triangleCount ?? 0;
+assert.ok(indoorWoodTris >= 4, `indoor wood floors + upper slab preserved after biome paint (tris=${indoorWoodTris})`);
+const upperSlabTris = indoorPlan.builders.get('wood-dark')?.triangleCount ?? 0;
+assert.ok(upperSlabTris >= 2, `indoor upper-floor slab preserved after biome paint (slabTris=${upperSlabTris})`);
+
+// 12) Codex regression #8 (PRRT_kwDOStABwc7AWu0P): ensure_heightfield resamples biome mask across grid dimensions
+const painted50 = atlas.applyMapEdit(
+  { ...atlas.emptyUnifiedCanvasDoc(false), heightfield: null },
+  { op: 'paint_biome_mask', brush: { x: 420, y: 420, radius: 120, strength: 1, biome: 'wald', seed: 99 } },
+);
+const hf81 = atlas.emptyAtlasHeightfield({ cols: 81, rows: 81, cellSize: 12.5, originX: 0, originZ: 0 });
+const upgraded = atlas.applyMapEdit(painted50, { op: 'ensure_heightfield', heightfield: hf81 });
+assert.equal(upgraded.heightfield?.biomeMask?.length, 81 * 81, 'biomeMask resampled to target 81x81 grid');
+assert.equal(upgraded.heightfield?.biomeWeights?.length, 81 * 81, 'biomeWeights resampled to target 81x81 grid');
+assert.equal(upgraded.heightfield?.biomeOnly, undefined, 'ensure_heightfield transitions out of biomeOnly');
+assert.ok(
+  atlas.parseAtlasHeightfield(atlas.serializeAtlasHeightfield(upgraded.heightfield)) !== null,
+  'resampled 81x81 heightfield roundtrips through parseAtlasHeightfield cleanly',
+);
+const resampledCenter = atlas.sampleAtlasBiomeBlend(upgraded.heightfield, 420, 420, 99);
+assert.ok(
+  resampledCenter && resampledCenter.dominantBiome === 'wald' && resampledCenter.weight > 0.5,
+  `resampled biome blend preserved at (420,420) (dom=${resampledCenter?.dominantBiome}, w=${resampledCenter?.weight})`,
+);
+
 console.log('✓ atlas-terrain-biome-sculpt.self-test: PASS (#1310 biome masks + #1311 flatten/slope/chunk stitching)');

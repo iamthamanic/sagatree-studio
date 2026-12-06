@@ -8,6 +8,7 @@
 import {
   applyAtlasBiomeMaskBrush,
   applyAtlasPathSlopeConformToDoc,
+  resampleAtlasBiomeMaskToGrid,
   type AtlasTerrainBiomeId,
 } from './atlas-biome-brush';
 import {
@@ -353,14 +354,10 @@ export function applyMapEdit(doc: UnifiedCanvasDoc, edit: MapEditOperation): Uni
       const hf = prevBiome?.biomeOnly
         ? {
             ...incomingClean,
-            ...(incomingClean.biomeMask
+            ...(incomingClean.biomeMask || incomingClean.biomeWeights
               ? {}
               : prevBiome.biomeMask
-                ? {
-                    biomeMask: prevBiome.biomeMask,
-                    biomeWeights: prevBiome.biomeWeights,
-                    biomeSeed: prevBiome.biomeSeed,
-                  }
+                ? resampleAtlasBiomeMaskToGrid(prevBiome, incomingClean)
                 : {}),
           }
         : incomingClean;

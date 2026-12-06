@@ -1370,7 +1370,9 @@ export function buildAtlasThreeScenePlan(
     ? null
     : hasAuthoredElevation
       ? doc.heightfield!
-      : (syntheticRelief ?? doc.heightfield ?? null);
+      : opts.look === 'outdoor'
+        ? (syntheticRelief ?? doc.heightfield ?? null)
+        : null;
   const activeBiomeHf = doc.heightfield?.biomeMask ? doc.heightfield : activeTerrainHf;
   const waterLevel = sharedTerrain
     ? sharedTerrain.waterLevel
@@ -1391,7 +1393,8 @@ export function buildAtlasThreeScenePlan(
     if (!clampMin) return sampled;
     return syntheticRelief ? Math.max(0.2, sampled) : sampled > fallback ? sampled : fallback;
   };
-  const terrainDrivenElevation = Boolean(sharedTerrain || activeTerrainHf);
+  const terrainDrivenElevation =
+    opts.look !== 'indoor' && Boolean(sharedTerrain || activeTerrainHf);
 
   // NOTE: Infinite ocean / infinite meadow / infinite dark cavern horizon surround is rendered
   // by AtlasThreeRuntime (camera-following 28k×28k plane + sky dome + FogExp2) so zero
@@ -1423,14 +1426,15 @@ export function buildAtlasThreeScenePlan(
     const isBuiltSettlementSurface =
       opts.mapScale === 'settlement' &&
       (matName === 'pflaster' || matName === 'holz' || matName === 'stein');
+    const isIndoorRoom = opts.look === 'indoor' || opts.mapScale === 'interior';
     const keepOverlaySurface = matName === 'pflaster' || isBuiltSettlementSurface;
-    if (terrainDrivenElevation && !keepOverlaySurface) {
+    if (terrainDrivenElevation && !keepOverlaySurface && !isIndoorRoom && rm.floorLevel <= 0) {
       return;
     }
     const cx = rm.points.reduce((a, p) => a + p[0], 0) / Math.max(1, rm.points.length);
     const cz = rm.points.reduce((a, p) => a + p[1], 0) / Math.max(1, rm.points.length);
     const baseY =
-      terrainDrivenElevation && keepOverlaySurface
+      terrainDrivenElevation && !isIndoorRoom && (keepOverlaySurface || rm.floorLevel > 0)
         ? sampleGroundY(cx, cz, 4.5) +
         (sharedTerrain
           ? (0.04 + i * 0.004) / Math.max(1e-4, sharedTerrain.verticalScale)

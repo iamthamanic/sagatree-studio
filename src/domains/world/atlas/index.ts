@@ -840,6 +840,7 @@ export {
   atlasTerrainBiomeFromCode,
   getAtlasTerrainBiomeSpec,
   isAtlasConformableRoadStroke,
+  resampleAtlasBiomeMaskToGrid,
   sampleAtlasBiomeBlend,
   type AtlasBiomeBlendSample,
   type AtlasBiomeBrushId,

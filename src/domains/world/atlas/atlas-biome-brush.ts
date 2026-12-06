@@ -666,3 +666,103 @@ export function applyAtlasAllRoadsSlopeConform(
     demoSeed: false,
   };
 }
+
+/**
+ * Bilinearly resample persisted `biomeMask`/`biomeWeights` onto a target heightfield grid so
+ * `ensure_heightfield` preserves painted biome data even when grid dimensions change (#1310).
+ */
+export function resampleAtlasBiomeMaskToGrid(
+  src: AtlasHeightfield,
+  target: AtlasHeightfield,
+): {
+  readonly biomeMask?: readonly number[];
+  readonly biomeWeights?: readonly number[];
+  readonly biomeSeed?: number;
+} {
+  const srcLen = src.cols * src.rows;
+  if (
+    !src.biomeMask ||
+    !src.biomeWeights ||
+    src.biomeMask.length !== srcLen ||
+    src.biomeWeights.length !== srcLen
+  ) {
+    return {};
+  }
+  const sameGrid =
+    src.cols === target.cols &&
+    src.rows === target.rows &&
+    Math.abs(src.cellSize - target.cellSize) <= 1e-6 &&
+    Math.abs(src.originX - target.originX) <= 1e-6 &&
+    Math.abs(src.originZ - target.originZ) <= 1e-6;
+  if (sameGrid) {
+    return {
+      biomeMask: [...src.biomeMask],
+      biomeWeights: [...src.biomeWeights],
+      ...(src.biomeSeed !== undefined ? { biomeSeed: src.biomeSeed } : {}),
+    };
+  }
+
+  const dstLen = target.cols * target.rows;
+  const nextMask = new Array<number>(dstLen).fill(0);
+  const nextWeights = new Array<number>(dstLen).fill(0);
+  const srcMaxX = src.originX + src.cols * src.cellSize;
+  const srcMaxZ = src.originZ + src.rows * src.cellSize;
+
+  for (let row = 0; row < target.rows; row += 1) {
+    const wz = target.originZ + (row + 0.5) * target.cellSize;
+    if (wz < src.originZ || wz > srcMaxZ) continue;
+    const gz = Math.max(0, Math.min(src.rows - 1, (wz - src.originZ) / src.cellSize - 0.5));
+    const r0 = Math.floor(gz);
+    const r1 = Math.min(src.rows - 1, r0 + 1);
+    const tz = gz - r0;
+
+    for (let col = 0; col < target.cols; col += 1) {
+      const wx = target.originX + (col + 0.5) * target.cellSize;
+      if (wx < src.originX || wx > srcMaxX) continue;
+      const gx = Math.max(0, Math.min(src.cols - 1, (wx - src.originX) / src.cellSize - 0.5));
+      const c0 = Math.floor(gx);
+      const c1 = Math.min(src.cols - 1, c0 + 1);
+      const tx = gx - c0;
+
+      const corners: readonly [number, number, number][] = [
+        [c0, r0, (1 - tx) * (1 - tz)],
+        [c1, r0, tx * (1 - tz)],
+        [c0, r1, (1 - tx) * tz],
+        [c1, r1, tx * tz],
+      ];
+      let wSum = 0;
+      const codeVotes = [0, 0, 0, 0, 0, 0, 0, 0];
+      for (const [sc, sr, bw] of corners) {
+        const sIdx = heightfieldIndex(src.cols, sc, sr);
+        const sCode = src.biomeMask[sIdx] ?? 0;
+        const sWeight = src.biomeWeights[sIdx] ?? 0;
+        if (sCode <= 0 || sWeight <= 0) continue;
+        const w = bw * sWeight;
+        wSum += w;
+        codeVotes[sCode] = (codeVotes[sCode] ?? 0) + w;
+      }
+
+      const dstIdx = heightfieldIndex(target.cols, col, row);
+      const clampedW = Math.max(0, Math.min(100, Math.round(wSum)));
+      if (clampedW <= 0) continue;
+      let bestCode = 0;
+      let bestVote = -1;
+      for (let c = 1; c < codeVotes.length; c += 1) {
+        if ((codeVotes[c] ?? 0) > bestVote) {
+          bestVote = codeVotes[c] ?? 0;
+          bestCode = c;
+        }
+      }
+      if (bestCode > 0) {
+        nextMask[dstIdx] = bestCode;
+        nextWeights[dstIdx] = clampedW;
+      }
+    }
+  }
+
+  return {
+    biomeMask: nextMask,
+    biomeWeights: nextWeights,
+    ...(src.biomeSeed !== undefined ? { biomeSeed: src.biomeSeed } : {}),
+  };
+}
