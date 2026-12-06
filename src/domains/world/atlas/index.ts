@@ -838,6 +838,7 @@ export {
   applyAtlasPathSlopeConformToDoc,
   applyAtlasTerrainSculptDab,
   atlasTerrainBiomeFromCode,
+  canConformRoadsToHeightfield,
   getAtlasTerrainBiomeSpec,
   isAtlasConformableRoadStroke,
   resampleAtlasBiomeMaskToGrid,

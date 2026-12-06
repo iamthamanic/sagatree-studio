@@ -753,4 +753,23 @@ assert.ok(
 );
 graph.dispose();
 
+// 15) Codex regression #11 (PRRT_kwDOStABwc7AW_ID): missing or biomeOnly heightfields cannot silently zero-grade roads
+const groundRoadStroke = {
+  id: 'road.village',
+  material: 'pflaster',
+  width: 24,
+  points: [
+    [220, 220],
+    [760, 760],
+  ],
+};
+const noHfDoc = { ...atlas.emptyUnifiedCanvasDoc(false), heightfield: null, strokes: [groundRoadStroke] };
+assert.equal(atlas.canConformRoadsToHeightfield(noHfDoc), false, 'conform action disabled without authored heightfield');
+assert.equal(atlas.applyAtlasAllRoadsSlopeConform(noHfDoc), noHfDoc, 'bulk conform skips doc without heightfield');
+const biomeOnlyWithRoad = { ...paintedReliefDoc, strokes: [groundRoadStroke] };
+assert.equal(atlas.canConformRoadsToHeightfield(biomeOnlyWithRoad), false, 'conform action disabled for biomeOnly heightfield');
+assert.equal(atlas.applyAtlasAllRoadsSlopeConform(biomeOnlyWithRoad), biomeOnlyWithRoad, 'bulk conform skips biomeOnly heightfield');
+const authoredWithRoad = { ...doc0, heightfield: slopeHf, strokes: [groundRoadStroke] };
+assert.equal(atlas.canConformRoadsToHeightfield(authoredWithRoad), true, 'conform action enabled when authored heightfield + ground road exist');
+
 console.log('✓ atlas-terrain-biome-sculpt.self-test: PASS (#1310 biome masks + #1311 flatten/slope/chunk stitching)');

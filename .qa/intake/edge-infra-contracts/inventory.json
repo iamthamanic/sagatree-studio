@@ -37660,7 +37660,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-biome-brush.ts",
-            "sha256": "a64c45dfce9e54c902bf60d15a85cfe194d28887d4d7b3be60ded901b6b356ee"
+            "sha256": "5b0da11f3ec357024366775f378bf76272492fdb2eebc47f118645bf85a82536"
           },
           {
             "path": "src/domains/world/atlas/atlas-building-interior.ts",
@@ -37856,7 +37856,7 @@
           },
           {
             "path": "src/domains/world/atlas/index.ts",
-            "sha256": "70dd2c2bab0121ed5a24fd7e1ff1b4b00aeda642e4aa234c0173794365e0a5ca"
+            "sha256": "3cf2159e155162c35d878d1fbe04e466f9e5dc6b47cb70d400446e1cc94c7e42"
           },
           {
             "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -38132,7 +38132,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "362c58039f2739c29ce7eb98780e3331092c1993bd308208174d1709badd2a72",
+      "sourceContractSha256": "1d751df5c99fc9fc1d320ad9a750f5719359c70128b9fdbaf7781ecddea23558",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

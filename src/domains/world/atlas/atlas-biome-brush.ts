@@ -614,7 +614,8 @@ export function applyAtlasPathSlopeConformToDoc(
     readonly strength?: number;
   },
 ): UnifiedCanvasDoc {
-  const baseHf = doc.heightfield ?? emptyAtlasHeightfield();
+  const baseHf = doc.heightfield;
+  if (!baseHf || baseHf.biomeOnly) return doc;
   const nextHf = applyAtlasPathSlopeConform(baseHf, input);
   if (nextHf === baseHf) return doc;
   return {
@@ -641,14 +642,24 @@ export function isAtlasConformableRoadStroke(
   );
 }
 
+/** True when `doc` has authored elevation (not missing/biome-only) and at least one conformable ground road (#1311). */
+export function canConformRoadsToHeightfield(doc: UnifiedCanvasDoc): boolean {
+  return Boolean(
+    doc.heightfield &&
+      !doc.heightfield.biomeOnly &&
+      doc.strokes.some(isAtlasConformableRoadStroke),
+  );
+}
+
 /** Conform all road/street strokes on `doc` against `doc.heightfield` (#1311). */
 export function applyAtlasAllRoadsSlopeConform(
   doc: UnifiedCanvasDoc,
   opts?: { readonly bankWidth?: number; readonly maxGrade?: number; readonly strength?: number },
 ): UnifiedCanvasDoc {
+  const baseHf = doc.heightfield;
+  if (!baseHf || baseHf.biomeOnly) return doc;
   const roads = doc.strokes.filter(isAtlasConformableRoadStroke);
   if (roads.length === 0) return doc;
-  const baseHf = doc.heightfield ?? emptyAtlasHeightfield();
   let curHf = baseHf;
   for (const road of roads) {
     curHf = applyAtlasPathSlopeConform(curHf, {

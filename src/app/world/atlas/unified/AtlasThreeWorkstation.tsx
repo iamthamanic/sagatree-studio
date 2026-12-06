@@ -63,6 +63,7 @@ import {
   applyAtlasAllRoadsSlopeConform,
   applyAtlasTerrainSculptDab,
   atlasTerrainBiomeFromCode,
+  canConformRoadsToHeightfield,
   MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
   checkContainment,
@@ -2412,7 +2413,8 @@ export function AtlasThreeWorkstation({
         drag.subMode === 'stroke' &&
         drag.strokeId &&
         conformRoadOnPaint &&
-        docRef.current.heightfield
+        docRef.current.heightfield &&
+        !docRef.current.heightfield.biomeOnly
       ) {
         const finishedStroke = docRef.current.strokes.find((s) => s.id === drag.strokeId);
         if (finishedStroke && isAtlasConformableRoadStroke(finishedStroke)) {
@@ -3335,7 +3337,12 @@ export function AtlasThreeWorkstation({
                   <button
                     type="button"
                     data-atlas-conform-roads-btn
-                    disabled={!doc.strokes.some(isAtlasConformableRoadStroke)}
+                    disabled={!canConformRoadsToHeightfield(doc)}
+                    title={
+                      !doc.heightfield || doc.heightfield.biomeOnly
+                        ? 'Benötigt zuerst ein bearbeitbares Terrain-Heightfield (z. B. über Terrain-Pinsel erzeugt)'
+                        : undefined
+                    }
                     className="min-h-11 w-full rounded border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-45"
                     onClick={() => {
                       const next = applyAtlasAllRoadsSlopeConform(docRef.current);
