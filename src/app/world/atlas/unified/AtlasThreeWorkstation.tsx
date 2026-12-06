@@ -1479,6 +1479,7 @@ export function AtlasThreeWorkstation({
         setTool('hand');
         return;
       }
+      if (meta || ev.altKey) return;
       if (k === 'g') {
         setShowGrid((v) => !v);
         return;
@@ -1492,7 +1493,7 @@ export function AtlasThreeWorkstation({
       else if (k === 'w') setTool('move');
       else if (k === 'e') setTool('rotate');
       else if (k === 't') setTool('scale');
-      else if (k === 'r' && selectedId) {
+      else if (k === 'r' && !ev.shiftKey && selectedId) {
         const current = docRef.current;
         const selObj = current.objects.find((o) => o.id === selectedId);
         if (selObj) {
