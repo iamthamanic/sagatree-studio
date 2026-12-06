@@ -1668,8 +1668,14 @@ export class AtlasThreeRuntime {
 
   private computeEffectiveLodSpan(): { readonly span: number; readonly scale: AtlasMapScale } {
     if (this.worldMaps.length > 0 && this.worldScenePlan?.activeEditorMapId) {
-      const activeSrc = this.worldSources.get(this.worldScenePlan.activeEditorMapId);
+      const activeId = this.worldScenePlan.activeEditorMapId;
+      const activeSrc = this.worldSources.get(activeId);
+      const activeEntry = this.worldScenePlan.entries.find((e) => e.mapId === activeId);
       if (activeSrc) {
+        const scaleX = activeEntry?.worldTransform.scaleX;
+        if (typeof scaleX === 'number' && Number.isFinite(scaleX) && scaleX > 1e-4) {
+          return { span: Math.max(24, this.view.span / scaleX), scale: activeSrc.mapScale };
+        }
         const b = activeSrc.bounds;
         const extent = b ? Math.max(b.maxX - b.minX, b.maxY - b.minY) : 1000;
         const localSpan =

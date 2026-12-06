@@ -139,7 +139,7 @@ const richDoc = {
   ],
   objects: [
     { id: 'h-v0', type: 'haus', x: 350, y: 340, size: 0.72, angle: 0 },
-    { id: 'h-v1', type: 'haus', x: 520, y: 340, size: 0.72, angle: 0 },
+    { id: 'h-v1', type: 'haus', x: 520, y: 340, size: 0.72, angle: 0, elevation: atlas.sampleHeightfield(steepHf, 520, 340) },
     { id: 'h-v2', type: 'haus', x: 350, y: 660, size: 0.72, angle: 45 },
     { id: 'h-v3', type: 'haus', x: 520, y: 660, size: 0.72, angle: 90 },
     { id: 't-slope', type: 'tanne', x: 640, y: 340, size: 0.8, angle: 0 },
@@ -191,6 +191,25 @@ assert.ok(dropExpected >= 1.5);
 assert.ok(
   minVertexYForHouse < houseCenterY - 1,
   `slope-anchored house foundation reaches downhill (minY=${minVertexYForHouse} < centerY=${houseCenterY})`,
+);
+
+const h1CenterY = atlas.sampleHeightfield(steepHf, 520, 340);
+let minVertexYForH1 = Infinity;
+for (const b of nearPlan.builders.values()) {
+  for (let ti = 0; ti < b.triIds.length; ti += 1) {
+    if (b.triIds[ti] === 'h-v1') {
+      minVertexYForH1 = Math.min(
+        minVertexYForH1,
+        b.positions[ti * 9 + 1],
+        b.positions[ti * 9 + 4],
+        b.positions[ti * 9 + 7],
+      );
+    }
+  }
+}
+assert.ok(
+  minVertexYForH1 < h1CenterY - 1,
+  `explicit-elevation building still samples unclamped downhill foundation (minY=${minVertexYForH1} < centerY=${h1CenterY})`,
 );
 
 // 8) Scatter geometry LOD scaling + roadside/slope scatter + budget safety on 1000+ objects
@@ -258,6 +277,10 @@ for (const inst of roadScatter.instances) {
   );
   if (inst.kind === 'fence' || inst.kind === 'milestone') {
     assert.ok(Math.abs(inst.y - 500) >= 8, `roadside ${inst.kind} stays clear of road center (y=${inst.y})`);
+    assert.ok(
+      Math.abs(Math.sin(inst.rotationRad)) < 1e-6,
+      `horizontal road ${inst.kind} aligns local X axis along road (rotationRad=${inst.rotationRad})`,
+    );
   }
 }
 

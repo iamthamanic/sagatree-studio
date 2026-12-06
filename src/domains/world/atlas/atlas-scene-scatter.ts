@@ -552,7 +552,8 @@ export function buildAtlasSceneScatter(input: {
       if (segLen < 18) continue;
       const nx = -dy / segLen;
       const ny = dx / segLen;
-      const tangentRot = Math.atan2(dx, dy);
+      // Local fence posts/rails run along local X; Three Y-rotation maps +X to (cos θ, 0, -sin θ).
+      const tangentRot = Math.atan2(-dy, dx);
       const t = 0.28 + rng() * 0.44;
       const side = roadIdx % 2 === 0 ? 1 : -1;
       const px = a[0] + dx * t + nx * side * roadEdgeOffset;

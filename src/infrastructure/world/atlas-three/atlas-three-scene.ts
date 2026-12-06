@@ -742,6 +742,7 @@ function emitCanonicalProp(
     readonly groundElevation: number;
     readonly stairRiseTotal?: number;
     readonly sampleGroundY: (x: number, z: number, fallback: number) => number;
+    readonly sampleRawGroundY?: (x: number, z: number, fallback: number) => number;
   },
 ): void {
   const u = Math.min(40, Math.max(0.01, p.size || 1));
@@ -754,7 +755,7 @@ function emitCanonicalProp(
   const cosR = Math.cos(rotY);
   const sinR = Math.sin(rotY);
   const sampleAtLocal = (lx: number, lz: number): number =>
-    opts.sampleGroundY(x + lx * cosR + lz * sinR, z - lx * sinR + lz * cosR, elev);
+    (opts.sampleRawGroundY ?? opts.sampleGroundY)(x + lx * cosR + lz * sinR, z - lx * sinR + lz * cosR, elev);
   const rootM = new THREE.Matrix4().compose(
     new THREE.Vector3(x, elev, z),
     new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY),
@@ -1332,7 +1333,7 @@ export function buildAtlasThreeScenePlan(
     : activeTerrainHf
       ? activeTerrainHf.waterLevel
       : -0.52;
-  const sampleGroundY = (x: number, z: number, fallback: number): number => {
+  const sampleGroundY = (x: number, z: number, fallback: number, clampMin = true): number => {
     if (sharedTerrain) {
       const [wx, wz] = sharedTerrain.mapToWorld(x, z);
       const worldY = sharedTerrain.sampleElevationWorld(wx, wz);
@@ -1343,6 +1344,7 @@ export function buildAtlasThreeScenePlan(
     if (!activeTerrainHf) return fallback;
     const sampled = sampleHeightfield(activeTerrainHf, x, z);
     if (sampled === null || !Number.isFinite(sampled)) return fallback;
+    if (!clampMin) return sampled;
     return syntheticRelief ? Math.max(0.2, sampled) : sampled > fallback ? sampled : fallback;
   };
   const terrainDrivenElevation = Boolean(sharedTerrain || syntheticRelief);
@@ -1802,6 +1804,7 @@ export function buildAtlasThreeScenePlan(
           groundElevation,
           stairRiseTotal,
           sampleGroundY,
+          sampleRawGroundY: (rx, rz, fallback) => sampleGroundY(rx, rz, fallback, false),
         });
       }
     }
