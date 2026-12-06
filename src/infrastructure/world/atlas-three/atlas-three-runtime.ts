@@ -15,9 +15,13 @@
  */
 import * as THREE from 'three';
 import {
+  atlasGeometryLodRank,
   buildAtlasWorldScenePlan,
   createAtlasWorldCameraState,
   floorElevationY,
+  resolveAtlasGeometryLodTier,
+  resolveAtlasGridOverlayStep,
+  type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
   type AtlasMapScale,
@@ -49,6 +53,7 @@ import {
   ATLAS_THREE_SURFACES,
   buildAtlasScatterGeometry,
   buildAtlasThreeScenePlan,
+  scatterKindHasTierGeometry,
   type AtlasThreeLook,
   type AtlasThreeScenePlan,
   type AtlasThreeSurfaceKey,
@@ -456,6 +461,8 @@ export class AtlasThreeRuntime {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   private readonly root = new THREE.Group();
+  private readonly midDetailGroup = new THREE.Group();
+  private readonly nearDetailGroup = new THREE.Group();
   private readonly multiMap: AtlasThreeMultiMapGraph;
   private worldMaps: readonly AtlasWorldSceneMapInput[] = [];
   private worldSources = new Map<string, AtlasThreeWorldMapSource>();
@@ -463,6 +470,14 @@ export class AtlasThreeRuntime {
   private focusTargetMapId: string | null = null;
   private lastReportedEditorMapId: string | null | undefined = undefined;
   private clearRootCount = 0;
+  private lodTier: AtlasGeometryLodTier = 'mid';
+  private scatterInstanceCount = 0;
+  private readonly scatterTierMeshes: Array<{
+    readonly mesh: THREE.InstancedMesh;
+    readonly minLodTier: AtlasGeometryLodTier;
+    readonly exactLodTier?: AtlasGeometryLodTier;
+  }> = [];
+  private activeGizmoAxis: 'x' | 'z' | null = null;
   private readonly gizmoGroup = new THREE.Group();
   private readonly selectionRing: THREE.Mesh;
   private readonly gizmoAxisX: THREE.Mesh;
@@ -712,17 +727,17 @@ export class AtlasThreeRuntime {
         opacity: 0.94,
       }),
     );
-    const axisGeoX = new THREE.BoxGeometry(1.6, 0.08, 0.08);
-    axisGeoX.translate(0.8, 0.14, 0);
+    const axisGeoX = new THREE.BoxGeometry(1.75, 0.14, 0.14);
+    axisGeoX.translate(0.88, 0.16, 0);
     this.gizmoAxisX = new THREE.Mesh(
       axisGeoX,
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false }),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false, transparent: true, opacity: 0.95 }),
     );
-    const axisGeoZ = new THREE.BoxGeometry(0.08, 0.08, 1.6);
-    axisGeoZ.translate(0, 0.14, 0.8);
+    const axisGeoZ = new THREE.BoxGeometry(0.14, 0.14, 1.75);
+    axisGeoZ.translate(0, 0.16, 0.88);
     this.gizmoAxisZ = new THREE.Mesh(
       axisGeoZ,
-      new THREE.MeshBasicMaterial({ color: 0x06b6d4, depthTest: false }),
+      new THREE.MeshBasicMaterial({ color: 0x06b6d4, depthTest: false, transparent: true, opacity: 0.95 }),
     );
     this.gizmoGroup.add(this.selectionRing, this.gizmoAxisX, this.gizmoAxisZ);
     this.gizmoGroup.visible = false;
@@ -1144,11 +1159,14 @@ export class AtlasThreeRuntime {
           return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind };
         }
       }
-    } else if (this.pickables.length > 0) {
-      const hits = this.raycaster.intersectObjects(this.pickables, false);
-      for (const hit of hits) {
-        if (hit.object.name === 'atlas3:water') continue;
-        return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind: 'surface' };
+    } else {
+      const activePickables = this.getActivePickables();
+      if (activePickables.length > 0) {
+        const hits = this.raycaster.intersectObjects(activePickables, false);
+        for (const hit of hits) {
+          if (hit.object.name === 'atlas3:water') continue;
+          return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind: 'surface' };
+        }
       }
     }
 
@@ -1438,6 +1456,49 @@ export class AtlasThreeRuntime {
     };
   }
 
+  /** Raycast screen pointer against visible transform gizmo axis handles (`x` | `z`). */
+  pickGizmoAxis(px: number, py: number): 'x' | 'z' | null {
+    if (!this.gizmoGroup.visible || !this.gizmoVisible) return null;
+    const w = this.config.canvas.clientWidth || 1;
+    const h = this.config.canvas.clientHeight || 1;
+    const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    this.gizmoGroup.updateMatrixWorld(true);
+    const hits = this.raycaster.intersectObjects([this.gizmoAxisX, this.gizmoAxisZ], false);
+    const first = hits[0]?.object;
+    if (first === this.gizmoAxisX) return 'x';
+    if (first === this.gizmoAxisZ) return 'z';
+    return null;
+  }
+
+  /** Highlight active gizmo drag axis (`x` | `z` | null). */
+  setActiveGizmoAxis(axis: 'x' | 'z' | null): void {
+    if (this.activeGizmoAxis === axis) return;
+    this.activeGizmoAxis = axis;
+    const matX = this.gizmoAxisX.material;
+    const matZ = this.gizmoAxisZ.material;
+    if (matX instanceof THREE.MeshBasicMaterial) {
+      matX.color.setHex(axis === 'x' ? 0xfbbf24 : 0xf59e0b);
+      matX.opacity = axis === 'z' ? 0.45 : 0.96;
+    }
+    if (matZ instanceof THREE.MeshBasicMaterial) {
+      matZ.color.setHex(axis === 'z' ? 0x22d3ee : 0x06b6d4);
+      matZ.opacity = axis === 'x' ? 0.45 : 0.96;
+    }
+    this.renderDirty = true;
+  }
+
+  getLodTier(): AtlasGeometryLodTier {
+    return this.lodTier;
+  }
+
+  private getActivePickables(): THREE.Object3D[] {
+    if (this.worldMaps.length > 0) {
+      return [...this.multiMap.getAllPickables()];
+    }
+    return this.pickables.filter((obj) => obj.visible);
+  }
+
   /**
    * Project a live Multi-Map / local feature id to canvas pixels from its pickable
    * mesh/instance world center (not a flat ground estimate). Elevated indoor props
@@ -1447,8 +1508,7 @@ export class AtlasThreeRuntime {
     featureId: string,
   ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {
     if (!featureId || featureId.startsWith('__')) return null;
-    const allPickables: THREE.Object3D[] =
-      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const allPickables = this.getActivePickables();
     const worldPos = new THREE.Vector3();
     for (const obj of allPickables) {
       if (!obj.visible) continue;
@@ -1505,8 +1565,7 @@ export class AtlasThreeRuntime {
     const h = this.config.canvas.clientHeight || 1;
     const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const allPickables: THREE.Object3D[] =
-      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const allPickables = this.getActivePickables();
     const hits = this.raycaster.intersectObjects(allPickables, false);
     const objectIds = new Set<string>((this.doc?.objects ?? []).map((o) => o.id));
     if (this.worldMaps.length > 0) {
@@ -1544,6 +1603,8 @@ export class AtlasThreeRuntime {
     readonly rooms: number;
     readonly clearRootCount: number;
     readonly activeMapCount: number;
+    readonly lodTier: AtlasGeometryLodTier;
+    readonly scatterInstances: number;
   } {
     return {
       calls: this.renderer.info.render.calls,
@@ -1551,6 +1612,9 @@ export class AtlasThreeRuntime {
       rooms: this.doc?.rooms.length ?? 0,
       clearRootCount: this.clearRootCount,
       activeMapCount: this.worldMaps.length > 0 ? this.multiMap.getStats().groupCount : 1,
+      lodTier: this.lodTier,
+      scatterInstances:
+        this.worldMaps.length > 0 ? this.multiMap.getScatterCount() : this.scatterInstanceCount,
     };
   }
 
@@ -1584,14 +1648,61 @@ export class AtlasThreeRuntime {
     if (this.root.children.length > 0) {
       this.clearRootCount += 1;
     }
-    for (const child of [...this.root.children]) {
-      this.root.remove(child);
-      if (child instanceof THREE.Mesh) child.geometry.dispose();
-      if (child instanceof THREE.PointLight) child.dispose();
-    }
+    const disposeGroupChildren = (group: THREE.Group): void => {
+      for (const child of [...group.children]) {
+        group.remove(child);
+        if (child instanceof THREE.Group) {
+          disposeGroupChildren(child);
+          continue;
+        }
+        if (child instanceof THREE.Mesh) child.geometry.dispose();
+        if (child instanceof THREE.PointLight) child.dispose();
+      }
+    };
+    disposeGroupChildren(this.root);
     this.smokePuffs.length = 0;
     this.torchLights.length = 0;
     this.pickables.length = 0;
+    this.scatterTierMeshes.length = 0;
+    this.scatterInstanceCount = 0;
+  }
+
+  private computeEffectiveLodSpan(): { readonly span: number; readonly scale: AtlasMapScale } {
+    if (this.worldMaps.length > 0 && this.worldScenePlan?.activeEditorMapId) {
+      const activeId = this.worldScenePlan.activeEditorMapId;
+      const activeSrc = this.worldSources.get(activeId);
+      const activeEntry = this.worldScenePlan.entries.find((e) => e.mapId === activeId);
+      if (activeSrc) {
+        const scaleX = activeEntry?.worldTransform.scaleX;
+        if (typeof scaleX === 'number' && Number.isFinite(scaleX) && scaleX > 1e-4) {
+          return { span: Math.max(24, this.view.span / scaleX), scale: activeSrc.mapScale };
+        }
+        const b = activeSrc.bounds;
+        const extent = b ? Math.max(b.maxX - b.minX, b.maxY - b.minY) : 1000;
+        const localSpan =
+          extent > 0 && extent < 999 ? this.view.span * (1000 / extent) : this.view.span;
+        return { span: localSpan, scale: activeSrc.mapScale };
+      }
+    }
+    return { span: this.view.span, scale: this.mapScale };
+  }
+
+  private applyLodTierVisibility(): void {
+    const rank = atlasGeometryLodRank(this.lodTier);
+    const showMid = rank >= 1;
+    const showNear = rank >= 2;
+    this.midDetailGroup.visible = showMid;
+    this.nearDetailGroup.visible = showNear;
+    for (const child of this.midDetailGroup.children) child.visible = showMid;
+    for (const child of this.nearDetailGroup.children) child.visible = showNear;
+    for (const item of this.scatterTierMeshes) {
+      item.mesh.visible = item.exactLodTier
+        ? this.lodTier === item.exactLodTier
+        : rank >= atlasGeometryLodRank(item.minLodTier);
+    }
+    if (this.worldMaps.length > 0) {
+      this.multiMap.setLodTier(this.lodTier);
+    }
   }
 
   private ensureScene(dtSec?: number): void {
@@ -1646,6 +1757,8 @@ export class AtlasThreeRuntime {
       } else if (indoorFocus) {
         this.deepIndoorFocus = true;
       }
+      const lodCtx = this.computeEffectiveLodSpan();
+      this.lodTier = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, this.presetId, this.lodTier);
       this.multiMap.sync({
         scenePlan: nextPlan,
         sources: this.worldSources,
@@ -1659,6 +1772,7 @@ export class AtlasThreeRuntime {
         // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).
         suspendWorldTerrain: indoorFocus,
         activeFloorLevel: this.activeFloorLevel,
+        lodTier: this.lodTier,
       });
       this.applyStyleToMaterials();
       this.updateSelectionGizmo();
@@ -1694,17 +1808,30 @@ export class AtlasThreeRuntime {
       activeFloorLevel: this.mapScale === 'interior' ? this.activeFloorLevel : null,
     });
 
-    for (const [surfaceKey, builder] of plan.builders) {
-      if (builder.triangleCount === 0) continue;
-      const mesh = new THREE.Mesh(builder.build(), this.getMaterial(surfaceKey));
-      const flat = surfaceKey.startsWith('sheet') || surfaceKey.startsWith('floor');
-      mesh.castShadow = !flat;
-      mesh.receiveShadow = true;
-      mesh.userData.triIds = builder.triIds;
-      mesh.name = `atlas3:${surfaceKey}`;
-      this.root.add(mesh);
-      this.pickables.push(mesh);
-    }
+    const mountBuilderMap = (
+      builderMap: ReadonlyMap<AtlasThreeSurfaceKey, AtlasThreeScenePlan['builders'] extends Map<AtlasThreeSurfaceKey, infer B> ? B : never>,
+      targetGroup: THREE.Group,
+      includePickable: boolean,
+      castDetailShadow = true,
+    ): void => {
+      for (const [surfaceKey, builder] of builderMap) {
+        if (builder.triangleCount === 0) continue;
+        const mesh = new THREE.Mesh(builder.build(), this.getMaterial(surfaceKey));
+        const flat = surfaceKey.startsWith('sheet') || surfaceKey.startsWith('floor');
+        mesh.castShadow = !flat && castDetailShadow;
+        mesh.receiveShadow = true;
+        mesh.userData.triIds = builder.triIds;
+        mesh.name = `atlas3:${surfaceKey}`;
+        targetGroup.add(mesh);
+        if (includePickable) this.pickables.push(mesh);
+      }
+    };
+
+    mountBuilderMap(plan.builders, this.root, true, true);
+    this.root.add(this.midDetailGroup, this.nearDetailGroup);
+    mountBuilderMap(plan.midDetailBuilders, this.midDetailGroup, true, true);
+    mountBuilderMap(plan.nearDetailBuilders, this.nearDetailGroup, true, false);
+    this.lodTier = resolveAtlasGeometryLodTier(this.view.span, this.mapScale, this.presetId, this.lodTier);
 
     if (plan.water.triangleCount > 0) {
       const mesh = new THREE.Mesh(plan.water.build(), this.waterMat);
@@ -1740,24 +1867,57 @@ export class AtlasThreeRuntime {
       this.pickables.push(inst);
     }
 
-    // Instanced suggestive scenery scatter (1 draw call per mesh part!)
+    // Instanced suggestive scenery scatter (1 draw call per mesh part + progressive LOD tier!)
     for (const batch of plan.scatterBatches) {
-      const { parts } = buildAtlasScatterGeometry(batch.kind);
-      for (const part of parts) {
-        const inst = new THREE.InstancedMesh(
-          part.geo,
-          this.getMaterial(part.surface),
-          batch.matrices.length,
+      this.scatterInstanceCount += batch.matrices.length;
+      if (scatterKindHasTierGeometry(batch.kind)) {
+        const tiers = (['far', 'mid', 'near'] as const).filter(
+          (t) => atlasGeometryLodRank(t) >= atlasGeometryLodRank(batch.minLodTier),
         );
-        batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
-        inst.castShadow = batch.kind !== 'flower' && batch.kind !== 'rubble';
-        inst.receiveShadow = true;
-        inst.name = `atlas3:scatter:${batch.kind}`;
-        this.root.add(inst);
+        for (const tier of tiers) {
+          const { parts } = buildAtlasScatterGeometry(batch.kind, tier);
+          for (const part of parts) {
+            const inst = new THREE.InstancedMesh(
+              part.geo,
+              this.getMaterial(part.surface),
+              batch.matrices.length,
+            );
+            batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+            inst.instanceMatrix.needsUpdate = true;
+            inst.computeBoundingSphere();
+            inst.castShadow =
+              batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+            inst.receiveShadow = true;
+            inst.name = `atlas3:scatter:${batch.kind}:${tier}`;
+            this.root.add(inst);
+            this.scatterTierMeshes.push({
+              mesh: inst,
+              minLodTier: batch.minLodTier,
+              exactLodTier: tier,
+            });
+          }
+        }
+      } else {
+        const { parts } = buildAtlasScatterGeometry(batch.kind, batch.minLodTier);
+        for (const part of parts) {
+          const inst = new THREE.InstancedMesh(
+            part.geo,
+            this.getMaterial(part.surface),
+            batch.matrices.length,
+          );
+          batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+          inst.instanceMatrix.needsUpdate = true;
+          inst.computeBoundingSphere();
+          inst.castShadow =
+            batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+          inst.receiveShadow = true;
+          inst.name = `atlas3:scatter:${batch.kind}:${batch.minLodTier}`;
+          this.root.add(inst);
+          this.scatterTierMeshes.push({ mesh: inst, minLodTier: batch.minLodTier });
+        }
       }
     }
+    this.applyLodTierVisibility();
 
     // Soft Ground Contact Shadow AO Discs (single InstancedMesh draw call!)
     if (plan.aoDiscs.length > 0) {
@@ -1896,6 +2056,14 @@ export class AtlasThreeRuntime {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
 
+    const lodCtx = this.computeEffectiveLodSpan();
+    const nextLod = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, this.presetId, this.lodTier);
+    if (nextLod !== this.lodTier) {
+      this.lodTier = nextLod;
+      this.applyLodTierVisibility();
+      this.renderDirty = true;
+    }
+
     const indoor = this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior';
     const effectiveLook: AtlasThreeLook = indoor ? 'indoor' : this.look;
     const spec = indoor ? INDOOR_LIGHTING : OUTDOOR_LIGHTING[this.lightingMode];
@@ -1931,8 +2099,7 @@ export class AtlasThreeRuntime {
 
     // Tactical grid follows camera target (sits crisply above cobblestone/wood/meadow)
     this.gridMesh.position.set(this.view.x, this.mapScale === 'world' ? 2.2 : 0.72, this.view.z);
-    this.gridMat.uniforms.uStep!.value =
-      this.view.span > 500 ? 100 : this.view.span > 160 ? 32 : 16;
+    this.gridMat.uniforms.uStep!.value = resolveAtlasGridOverlayStep(this.view.span);
     this.gridMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.gridMat.uniforms.uSpan!.value = this.view.span;
     this.gridMat.uniforms.uColor!.value.set(

@@ -15,8 +15,10 @@
 import * as THREE from 'three';
 import {
   DEFAULT_ATLAS_BOUNDS,
+  atlasGeometryLodRank,
   clipPolylineOutsideRects,
   createAtlasTerrainRegionCatalog,
+  type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasHeightfield,
   type AtlasLocalCutoutRect,
@@ -34,6 +36,7 @@ import {
   ATLAS_THREE_SURFACES,
   buildAtlasScatterGeometry,
   buildAtlasThreeScenePlan,
+  scatterKindHasTierGeometry,
   type AtlasThreeLook,
   type AtlasThreeScenePlan,
   type AtlasThreeSurfaceKey,
@@ -440,6 +443,7 @@ export class AtlasThreeMultiMapGraph {
   readonly worldTerrain: AtlasThreeWorldTerrain;
   private readonly groups = new Map<string, AtlasThreeMapGroupNode>();
   private activeEditorMapId: string | null = null;
+  private lodTier: AtlasGeometryLodTier = 'mid';
   private clearRootCount = 0;
   private incrementalSyncCount = 0;
   private lastTerrainSourceKey = '';
@@ -612,9 +616,17 @@ export class AtlasThreeMultiMapGraph {
     readonly suspendWorldTerrain?: boolean;
     /** Active cutaway ceiling level (#1315) for interior maps. */
     readonly activeFloorLevel?: number | null;
+    /** Active procedural geometry LOD tier (#1298). */
+    readonly lodTier?: AtlasGeometryLodTier;
   }): void {
     this.incrementalSyncCount += 1;
     this.activeEditorMapId = input.scenePlan.activeEditorMapId;
+    if (input.lodTier && input.lodTier !== this.lodTier) {
+      this.lodTier = input.lodTier;
+      for (const existing of this.groups.values()) {
+        this.applyOpacityToNode(existing);
+      }
+    }
 
     // 0) Sync the ONE shared chunked world terrain (Phase 1.3)
     this.ensureSharedWorldTerrainSource(input.scenePlan, input.sources);
@@ -895,22 +907,33 @@ export class AtlasThreeMultiMapGraph {
         return cloned;
       };
 
-      for (const [surfaceKey, builder] of plan.builders) {
-        if (builder.triangleCount === 0) continue;
-        const geo = builder.build();
-        geometries.push(geo);
-        const mat = cloneSurfaceMat(surfaceKey);
-        const mesh = new THREE.Mesh(geo, mat);
-        const flat = surfaceKey.startsWith('sheet') || surfaceKey.startsWith('floor');
-        mesh.castShadow = !flat;
-        mesh.receiveShadow = true;
-        mesh.userData.triIds = builder.triIds;
-        mesh.userData.mapId = entry.mapId;
-        mesh.name = `atlas3:${entry.mapId}:${surfaceKey}`;
-        content.add(mesh);
-        overlayMeshes.push(mesh);
-        pickables.push(mesh);
-      }
+      const mountBuilderSet = (
+        builderMap: ReadonlyMap<AtlasThreeSurfaceKey, AtlasThreeScenePlan['builders'] extends Map<AtlasThreeSurfaceKey, infer B> ? B : never>,
+        minLodTier?: AtlasGeometryLodTier,
+        includeInPickables = true,
+      ): void => {
+        for (const [surfaceKey, builder] of builderMap) {
+          if (builder.triangleCount === 0) continue;
+          const geo = builder.build();
+          geometries.push(geo);
+          const mat = cloneSurfaceMat(surfaceKey);
+          const mesh = new THREE.Mesh(geo, mat);
+          const flat = surfaceKey.startsWith('sheet') || surfaceKey.startsWith('floor');
+          mesh.castShadow = !flat && minLodTier !== 'near';
+          mesh.receiveShadow = true;
+          mesh.userData.triIds = builder.triIds;
+          mesh.userData.mapId = entry.mapId;
+          if (minLodTier) mesh.userData.minLodTier = minLodTier;
+          mesh.name = `atlas3:${entry.mapId}:${minLodTier ?? 'base'}:${surfaceKey}`;
+          content.add(mesh);
+          overlayMeshes.push(mesh);
+          if (includeInPickables) pickables.push(mesh);
+        }
+      };
+
+      mountBuilderSet(plan.builders);
+      mountBuilderSet(plan.midDetailBuilders, 'mid', true);
+      mountBuilderSet(plan.nearDetailBuilders, 'near', true);
 
       if (plan.water.triangleCount > 0) {
         const geo = plan.water.build();
@@ -955,23 +978,60 @@ export class AtlasThreeMultiMapGraph {
         !hasSharedTerrain || source.mapScale === 'settlement' || source.look === 'indoor';
       if (emitScatterForGroup) {
         for (const batch of plan.scatterBatches) {
-          const { parts } = buildAtlasScatterGeometry(batch.kind);
-          for (const part of parts) {
-            geometries.push(part.geo);
-            const inst = new THREE.InstancedMesh(
-              part.geo,
-              cloneSurfaceMat(part.surface),
-              batch.matrices.length,
+          if (scatterKindHasTierGeometry(batch.kind)) {
+            const tiers = (['far', 'mid', 'near'] as const).filter(
+              (t) => atlasGeometryLodRank(t) >= atlasGeometryLodRank(batch.minLodTier),
             );
-            batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
-            inst.instanceMatrix.needsUpdate = true;
-            inst.computeBoundingSphere();
-            inst.castShadow = batch.kind !== 'flower' && batch.kind !== 'rubble';
-            inst.receiveShadow = true;
-            inst.userData.mapId = entry.mapId;
-            inst.name = `atlas3:${entry.mapId}:scatter:${batch.kind}`;
-            content.add(inst);
-            overlayMeshes.push(inst);
+            tiers.forEach((tier, tierIdx) => {
+              const { parts } = buildAtlasScatterGeometry(batch.kind, tier);
+              parts.forEach((part, partIdx) => {
+                geometries.push(part.geo);
+                const inst = new THREE.InstancedMesh(
+                  part.geo,
+                  cloneSurfaceMat(part.surface),
+                  batch.matrices.length,
+                );
+                batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+                inst.instanceMatrix.needsUpdate = true;
+                inst.computeBoundingSphere();
+                inst.castShadow =
+                  batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+                inst.receiveShadow = true;
+                inst.userData.mapId = entry.mapId;
+                inst.userData.minLodTier = batch.minLodTier;
+                inst.userData.exactLodTier = tier;
+                if (tierIdx === 0 && partIdx === 0) {
+                  inst.userData.scatterCount = batch.matrices.length;
+                }
+                inst.name = `atlas3:${entry.mapId}:scatter:${batch.kind}:${tier}`;
+                content.add(inst);
+                overlayMeshes.push(inst);
+              });
+            });
+          } else {
+            const { parts } = buildAtlasScatterGeometry(batch.kind, batch.minLodTier);
+            parts.forEach((part, partIdx) => {
+              geometries.push(part.geo);
+              const inst = new THREE.InstancedMesh(
+                part.geo,
+                cloneSurfaceMat(part.surface),
+                batch.matrices.length,
+              );
+              batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+              inst.instanceMatrix.needsUpdate = true;
+              inst.computeBoundingSphere();
+              inst.castShadow =
+                batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+              inst.receiveShadow = true;
+              inst.userData.mapId = entry.mapId;
+              inst.userData.minLodTier = batch.minLodTier;
+              if (partIdx === 0) {
+                inst.userData.scatterCount = batch.matrices.length;
+              }
+              inst.name = `atlas3:${entry.mapId}:scatter:${batch.kind}:${batch.minLodTier}`;
+              content.add(inst);
+              overlayMeshes.push(inst);
+            });
           }
         }
       }
@@ -1115,12 +1175,25 @@ export class AtlasThreeMultiMapGraph {
       applyMaterialOpacity(m, m.surfaceKey === 'water' ? waterOp : op);
     }
     for (const mesh of node.overlayMeshes) {
-      mesh.visible = showOverlay;
+      const exactTier = mesh.userData.exactLodTier as AtlasGeometryLodTier | undefined;
+      const minTier = mesh.userData.minLodTier as AtlasGeometryLodTier | undefined;
+      const tierVisible = exactTier
+        ? this.lodTier === exactTier
+        : !minTier || atlasGeometryLodRank(this.lodTier) >= atlasGeometryLodRank(minTier);
+      mesh.visible = showOverlay && tierVisible;
     }
     for (const mesh of node.waterMeshes) {
       mesh.visible = showWater;
     }
     node.pivot.visible = showOverlay || showWater;
+  }
+
+  setLodTier(lodTier: AtlasGeometryLodTier): void {
+    if (this.lodTier === lodTier) return;
+    this.lodTier = lodTier;
+    for (const node of this.groups.values()) {
+      this.applyOpacityToNode(node);
+    }
   }
 
   getGroup(mapId: string): AtlasThreeMapGroupNode | undefined {
@@ -1161,6 +1234,17 @@ export class AtlasThreeMultiMapGraph {
       for (const id of g.scenePlan.ids) out.add(id);
     }
     return [...out].sort();
+  }
+
+  getScatterCount(): number {
+    let total = 0;
+    for (const g of this.groups.values()) {
+      if (!g.pivot.visible || g.exiting) continue;
+      for (const b of g.scenePlan.scatterBatches) {
+        total += b.matrices.length;
+      }
+    }
+    return total;
   }
 
   getStats(): AtlasThreeMultiMapStats {
