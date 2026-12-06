@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `851b20a1790f59291b2ec472c6236d11812ecbaeffcc5fa2a7c45e123e432ac2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1d751df5c99fc9fc1d320ad9a750f5719359c70128b9fdbaf7781ecddea23558`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1464,7 +1464,7 @@ export function dampAtlasThreeView(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:50
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:52
 
 ```ts
 export type AtlasThreeWorldMapSource = {
@@ -1477,7 +1477,7 @@ export type AtlasThreeWorldMapSource = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:64
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:66
 
 ```ts
 export type AtlasThreeMapGroupNode = {
@@ -1504,7 +1504,7 @@ export type AtlasThreeMapGroupNode = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:87
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:89
 
 ```ts
 export type AtlasThreeGroupOpacitySnapshot = {
@@ -1517,7 +1517,7 @@ export type AtlasThreeGroupOpacitySnapshot = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:108
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:110
 
 ```ts
 export function computeMacroOverlayTargetOpacity(input: {
@@ -1547,7 +1547,7 @@ export function computeMacroOverlayTargetOpacity(input: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:140
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:142
 
 ```ts
 export function computeMacroWaterTargetOpacity(input: {
@@ -1573,7 +1573,7 @@ export function computeMacroWaterTargetOpacity(input: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:162
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:164
 
 ```ts
 export type AtlasThreeMultiMapStats = {
@@ -1589,7 +1589,7 @@ export type AtlasThreeMultiMapStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:276
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:278
 
 ```ts
 export function applyLocalCutoutFilter(
@@ -1684,7 +1684,7 @@ export function applyLocalCutoutFilter(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:382
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:384
 
 ```ts
 export function multiMapDepthLiftY(depth: number): number {
@@ -1695,7 +1695,7 @@ export function multiMapDepthLiftY(depth: number): number {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:393
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:395
 
 ```ts
 export function applyWorldTransformToGroup(
@@ -1719,7 +1719,7 @@ export function applyWorldTransformToGroup(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:441
+### src/infrastructure/world/atlas-three/atlas-three-multimap.ts:443
 
 ```ts
 export class AtlasThreeMultiMapGraph {
@@ -1731,6 +1731,9 @@ export class AtlasThreeMultiMapGraph {
   private clearRootCount = 0;
   private incrementalSyncCount = 0;
   private lastTerrainSourceKey = '';
+  private lastSiblingSignature = '';
+  private lastRootId: string | null = null;
+  private readonly lastHeightfieldsByMapId = new Map<string, AtlasHeightfield>();
 
   constructor(
     private readonly getMaterial: (key: AtlasThreeSurfaceKey) => THREE.Material,
@@ -1752,10 +1755,14 @@ export class AtlasThreeMultiMapGraph {
   ): void {
     const rootId = scenePlan.rootMapId;
     const rootSource = rootId ? sources.get(rootId) : undefined;
-    const rootHf = rootSource?.doc.heightfield ?? null;
+    const rawRootHf = rootSource?.doc.heightfield ?? null;
+    const rootHf = rawRootHf && !rawRootHf.biomeOnly ? rawRootHf : null;
     if (!rootHf || !rootSource) {
       if (this.lastTerrainSourceKey !== '') {
         this.lastTerrainSourceKey = '';
+        this.lastSiblingSignature = '';
+        this.lastRootId = null;
+        this.lastHeightfieldsByMapId.clear();
         this.worldTerrain.setCatalog(null);
       }
       return;
@@ -1764,6 +1771,8 @@ export class AtlasThreeMultiMapGraph {
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
     const rootHfKey = hfVersionKey(rootHf);
+    const rootElevKey = hfElevationKey(rootHf);
+    const rootBiomeKey = hfBiomeKey(rootHf);
     /** Sibling regions: outdoor HFs whose origin sits outside the root AABB (synthetic / extra continents). */
     const siblingRegions: AtlasTerrainRegion[] = [];
     const siblingParts: string[] = [];
@@ -1780,22 +1789,23 @@ export class AtlasThreeMultiMapGraph {
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
       const hfKey = hfVersionKey(hf);
-      // Skip identity-scaled copies of the exact same heightfield as the root world map
-      // (e.g. map:continent sharing terra-cona-world).
-      if (
-        hfKey === rootHfKey &&
+      const sameIdentityElevationAsRoot =
+        hfElevationKey(hf) === rootElevKey &&
         Math.abs(entry.worldTransform.scaleX - 1) < 1e-3 &&
-        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3
-      ) {
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3;
+      // Skip identity-scaled copies whose elevation matches the root world map unless they carry unique biome paint (#1310).
+      if (sameIdentityElevationAsRoot && (!hf.biomeMask || hfBiomeKey(hf) === rootBiomeKey)) {
         continue;
       }
+      const effectiveHf = sameIdentityElevationAsRoot ? { ...hf, biomeOnly: true } : hf;
+      const effectiveHfKey = sameIdentityElevationAsRoot ? hfVersionKey(effectiveHf) : hfKey;
       const isIdentityWorldScale =
         Math.abs(entry.worldTransform.scaleX - 1) < 1e-2 &&
         Math.abs(entry.worldTransform.scaleY - 1) < 1e-2;
-      const hfMinX = hf.originX;
-      const hfMinZ = hf.originZ;
-      const hfMaxX = hf.originX + (hf.cols - 1) * hf.cellSize;
-      const hfMaxZ = hf.originZ + (hf.rows - 1) * hf.cellSize;
+      const hfMinX = effectiveHf.originX;
+      const hfMinZ = effectiveHf.originZ;
+      const hfMaxX = effectiveHf.originX + (effectiveHf.cols - 1) * effectiveHf.cellSize;
+      const hfMaxZ = effectiveHf.originZ + (effectiveHf.rows - 1) * effectiveHf.cellSize;
       const hfDisjointFromRoot =
         hfMinX > rootBounds.maxX + 1 ||
         hfMinZ > rootBounds.maxZ + 1 ||
@@ -1807,15 +1817,16 @@ export class AtlasThreeMultiMapGraph {
         hfMaxX > rootBounds.maxX + 1 ||
         hfMaxZ > rootBounds.maxZ + 1;
       const isSiblingRegion =
-        hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot);
+        !effectiveHf.biomeOnly &&
+        (hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot));
       if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
           regionId,
-          revisionKey: hfKey,
-          heightfield: hf,
+          revisionKey: effectiveHfKey,
+          heightfield: effectiveHf,
         });
-        siblingParts.push(`${regionId}:${hfKey}`);
+        siblingParts.push(`${regionId}:${effectiveHfKey}`);
         continue;
       }
       const verticalScale = Math.sqrt(
@@ -1832,7 +1843,7 @@ export class AtlasThreeMultiMapGraph {
           maxX: entry.worldAabb.maxX,
           maxZ: entry.worldAabb.maxY,
         },
-        heightfield: hf,
+        heightfield: effectiveHf,
         elevationScale,
         featherRatio: 0.24,
         worldTransform: {
@@ -1850,7 +1861,7 @@ export class AtlasThreeMultiMapGraph {
         },
       });
       const placementKey = `${Math.round(wt.centerX * 100)},${Math.round(wt.centerY * 100)},${Math.round(wt.scaleX * 10000)},${Math.round(wt.scaleY * 10000)},${Math.round(wt.rotationRad * 10000)},${Math.round(srcBounds.minX * 100)},${Math.round(srcBounds.minY * 100)},${Math.round(srcBounds.maxX * 100)},${Math.round(srcBounds.maxY * 100)},${Math.round(elevationScale * 10000)}`;
-      overlayParts.push(`${entry.mapId}:${hfVersionKey(hf)}@${placementKey}`);
+      overlayParts.push(`${entry.mapId}:${effectiveHfKey}@${placementKey}`);
     }
 
     const regions: AtlasTerrainRegion[] = [
@@ -1862,9 +1873,55 @@ export class AtlasThreeMultiMapGraph {
       },
       ...siblingRegions,
     ];
-    const key = `cat:${regions.map((r) => `${r.regionId}:${r.revisionKey}`).join('|')}|ov:${overlayParts.sort().join(',')}|sib:${siblingParts.sort().join(',')}`;
+    const siblingSignature = siblingParts.sort().join(',');
+    const key = `cat:${regions.map((r) => `${r.regionId}:${r.revisionKey}`).join('|')}|ov:${overlayParts.sort().join(',')}|sib:${siblingSignature}`;
     if (key === this.lastTerrainSourceKey) return;
     this.lastTerrainSourceKey = key;
+
+    // Compute minimal dirty world bounds across changed heightfields so only affected chunks remesh (#1311).
+    let dirtyWorldBounds: AtlasWorldTerrainBounds | null = null;
+    let hasUnknownDirtyScope =
+      this.lastHeightfieldsByMapId.size === 0 ||
+      this.lastRootId !== (rootId ?? null) ||
+      this.lastSiblingSignature !== siblingSignature;
+    this.lastRootId = rootId ?? null;
+    this.lastSiblingSignature = siblingSignature;
+    const activeIds = new Set<string>(overlays.map((o) => o.id));
+    if (rootId) activeIds.add(rootId);
+    for (const prevId of [...this.lastHeightfieldsByMapId.keys()]) {
+      if (!activeIds.has(prevId)) {
+        this.lastHeightfieldsByMapId.delete(prevId);
+        hasUnknownDirtyScope = true;
+      }
+    }
+    const accumulateDirty = (b: AtlasWorldTerrainBounds | null): void => {
+      if (!b) return;
+      dirtyWorldBounds = dirtyWorldBounds
+        ? {
+            minX: Math.min(dirtyWorldBounds.minX, b.minX),
+            minZ: Math.min(dirtyWorldBounds.minZ, b.minZ),
+            maxX: Math.max(dirtyWorldBounds.maxX, b.maxX),
+            maxZ: Math.max(dirtyWorldBounds.maxZ, b.maxZ),
+          }
+        : b;
+    };
+    if (rootId) {
+      const prevRoot = this.lastHeightfieldsByMapId.get(rootId);
+      if (!prevRoot) hasUnknownDirtyScope = true;
+      else if (hfVersionKey(prevRoot) !== rootHfKey) {
+        accumulateDirty(computeHeightfieldDirtyWorldBounds(prevRoot, rootHf));
+      }
+      this.lastHeightfieldsByMapId.set(rootId, rootHf);
+    }
+    for (const ov of overlays) {
+      const prevOv = this.lastHeightfieldsByMapId.get(ov.id);
+      if (!prevOv) {
+        accumulateDirty(ov.worldBounds);
+      } else if (hfVersionKey(prevOv) !== hfVersionKey(ov.heightfield)) {
+        accumulateDirty(computeHeightfieldDirtyWorldBounds(prevOv, ov.heightfield, ov.worldTransform));
+      }
+      this.lastHeightfieldsByMapId.set(ov.id, ov.heightfield);
+    }
 
     this.worldTerrain.setCatalog(
       createAtlasTerrainRegionCatalog({
@@ -1872,6 +1929,7 @@ export class AtlasThreeMultiMapGraph {
         revisionKey: key,
         waterLevel: rootHf.waterLevel,
       }),
+      hasUnknownDirtyScope ? null : dirtyWorldBounds,
     );
   }
 
@@ -2584,6 +2642,9 @@ export class AtlasThreeMultiMapGraph {
     this.groups.clear();
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
+    this.lastSiblingSignature = '';
+    this.lastRootId = null;
+    this.lastHeightfieldsByMapId.clear();
   }
 
   private disposeGroupNode(node: AtlasThreeMapGroupNode): void {
@@ -4577,13 +4638,13 @@ export class AtlasThreeRuntime {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:37
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:40
 
 ```ts
 export type AtlasThreeLook = 'outdoor' | 'indoor';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:39
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:42
 
 ```ts
 export type AtlasThreeSurfaceSpec = {
@@ -4598,7 +4659,7 @@ export type AtlasThreeSurfaceSpec = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:50
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:53
 
 ```ts
 export const ATLAS_THREE_SURFACES = {
@@ -4652,13 +4713,13 @@ export const ATLAS_THREE_SURFACES = {
 } as const satisfies Record<string, AtlasThreeSurfaceSpec>;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:100
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:103
 
 ```ts
 export type AtlasThreeSurfaceKey = keyof typeof ATLAS_THREE_SURFACES;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:102
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:105
 
 ```ts
 export function atlasThreeFloorSurface(
@@ -4678,7 +4739,7 @@ export function atlasThreeFloorSurface(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:118
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:121
 
 ```ts
 export class AtlasThreeGeoBuilder {
@@ -4740,7 +4801,7 @@ export class AtlasThreeGeoBuilder {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:203
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:206
 
 ```ts
 export type AtlasThreeScatterBatch = {
@@ -4750,7 +4811,7 @@ export type AtlasThreeScatterBatch = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:209
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:212
 
 ```ts
 export type AtlasThreeAoDisc = {
@@ -4761,7 +4822,7 @@ export type AtlasThreeAoDisc = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:216
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:219
 
 ```ts
 export type AtlasThreeContentBounds = {
@@ -4771,7 +4832,7 @@ export type AtlasThreeContentBounds = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:222
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:225
 
 ```ts
 export type AtlasThreeScenePlan = {
@@ -4799,7 +4860,7 @@ export type AtlasThreeScenePlan = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:247
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:250
 
 ```ts
 export function terrainColorAt(height: number, waterLevel: number, slope: number): THREE.Color {
@@ -4847,7 +4908,25 @@ export function terrainColorAt(height: number, waterLevel: number, slope: number
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1244
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:295
+
+```ts
+export function blendTerrainVertexColor(
+  baseColor: THREE.Color,
+  biomeSample: AtlasBiomeBlendSample | null | undefined,
+): THREE.Color {
+  if (!biomeSample || biomeSample.weight <= 0.005) return baseColor;
+  const biomeColor = new THREE.Color().setRGB(
+    biomeSample.rgb[0] / 255,
+    biomeSample.rgb[1] / 255,
+    biomeSample.rgb[2] / 255,
+    THREE.SRGBColorSpace,
+  );
+  return baseColor.clone().lerp(biomeColor, Math.max(0, Math.min(1, biomeSample.weight)));
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1282
 
 ```ts
 export type SharedWorldTerrainBinding = {
@@ -4862,7 +4941,7 @@ export type SharedWorldTerrainBinding = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1255
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1293
 
 ```ts
 export type BuildAtlasThreeSceneOptions = {
@@ -4900,7 +4979,7 @@ export type BuildAtlasThreeSceneOptions = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1289
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1327
 
 ```ts
 export function buildAtlasThreeScenePlan(
@@ -4939,12 +5018,20 @@ export function buildAtlasThreeScenePlan(
 
   // Phase 1.3: When shared world terrain is active on outdoor Multi-Map maps, sample
   // directly from the ONE chunked world heightfield and NEVER build a per-map terrain mesh!
+  const hasAuthoredElevation = Boolean(doc.heightfield && !doc.heightfield.biomeOnly);
   const sharedTerrain = opts.look === 'outdoor' ? opts.sharedWorldTerrain ?? null : null;
   const syntheticRelief =
-    !sharedTerrain && opts.look === 'outdoor' && !doc.heightfield && doc.layers.terrain !== false
+    !sharedTerrain && opts.look === 'outdoor' && !hasAuthoredElevation && doc.layers.terrain !== false
       ? synthesizeWorldReliefHeightfield(doc, opts.seed)
       : null;
-  const activeTerrainHf = sharedTerrain ? null : (doc.heightfield ?? syntheticRelief);
+  const activeTerrainHf = sharedTerrain
+    ? null
+    : hasAuthoredElevation
+      ? doc.heightfield!
+      : opts.look === 'outdoor'
+        ? (syntheticRelief ?? doc.heightfield ?? null)
+        : null;
+  const activeBiomeHf = doc.heightfield?.biomeMask ? doc.heightfield : activeTerrainHf;
   const waterLevel = sharedTerrain
     ? sharedTerrain.waterLevel
     : activeTerrainHf
@@ -4964,7 +5051,8 @@ export function buildAtlasThreeScenePlan(
     if (!clampMin) return sampled;
     return syntheticRelief ? Math.max(0.2, sampled) : sampled > fallback ? sampled : fallback;
   };
-  const terrainDrivenElevation = Boolean(sharedTerrain || syntheticRelief);
+  const terrainDrivenElevation =
+    opts.look !== 'indoor' && Boolean(sharedTerrain || activeTerrainHf);
 
   // NOTE: Infinite ocean / infinite meadow / infinite dark cavern horizon surround is rendered
   // by AtlasThreeRuntime (camera-following 28k×28k plane + sky dome + FogExp2) so zero
@@ -4996,14 +5084,15 @@ export function buildAtlasThreeScenePlan(
     const isBuiltSettlementSurface =
       opts.mapScale === 'settlement' &&
       (matName === 'pflaster' || matName === 'holz' || matName === 'stein');
+    const isIndoorRoom = opts.look === 'indoor' || opts.mapScale === 'interior';
     const keepOverlaySurface = matName === 'pflaster' || isBuiltSettlementSurface;
-    if (terrainDrivenElevation && !keepOverlaySurface) {
+    if (terrainDrivenElevation && !keepOverlaySurface && !isIndoorRoom && rm.floorLevel <= 0) {
       return;
     }
     const cx = rm.points.reduce((a, p) => a + p[0], 0) / Math.max(1, rm.points.length);
     const cz = rm.points.reduce((a, p) => a + p[1], 0) / Math.max(1, rm.points.length);
     const baseY =
-      terrainDrivenElevation && keepOverlaySurface
+      terrainDrivenElevation && !isIndoorRoom && (keepOverlaySurface || rm.floorLevel > 0)
         ? sampleGroundY(cx, cz, 4.5) +
         (sharedTerrain
           ? (0.04 + i * 0.004) / Math.max(1e-4, sharedTerrain.verticalScale)
@@ -5281,8 +5370,17 @@ export function buildAtlasThreeScenePlan(
         pt.id,
         terrainDrivenElevation && pt.floorElevationY === 0
           ? (rx, rz) =>
-            sampleGroundY(rx, rz, 4.5) +
-            (sharedTerrain ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale) : lift)
+            sampleGroundY(
+              rx,
+              rz,
+              sharedTerrain ? 4.5 : hasAuthoredElevation ? 0 : 4.5,
+              !hasAuthoredElevation,
+            ) +
+            (sharedTerrain
+              ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale)
+              : hasAuthoredElevation
+                ? 0.38 + i * dyS
+                : lift)
           : undefined,
       );
     });
@@ -5429,7 +5527,12 @@ export function buildAtlasThreeScenePlan(
 
   const terrain =
     !sharedTerrain && doc.layers.terrain !== false && activeTerrainHf
-      ? buildBlendedTerrain(activeTerrainHf, opts.span)
+      ? buildBlendedTerrain(
+          activeTerrainHf,
+          opts.span,
+          activeBiomeHf?.biomeSeed ?? hashAtlasFeatureSeed(opts.seed),
+          activeBiomeHf,
+        )
       : null;
 
   // Suggestive scenery scatter (ATL3-D01 #1327) grouped by kind for InstancedMesh rendering.
@@ -5558,7 +5661,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1944
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2006
 
 ```ts
 export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
@@ -5573,7 +5676,7 @@ export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1956
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2018
 
 ```ts
 export function buildAtlasScatterGeometry(
@@ -5768,7 +5871,7 @@ export function buildAtlasScatterGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:42
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:47
 
 ```ts
 export type AtlasThreeWorldTerrainStats = {
@@ -5780,19 +5883,24 @@ export type AtlasThreeWorldTerrainStats = {
   readonly totalTriangles: number;
   readonly liveGeometryCount: number;
   readonly incrementalSyncCount: number;
+  readonly dirtyRemeshCount: number;
   readonly activeRegionIds: readonly string[];
   readonly chunks: readonly AtlasTerrainChunkDescriptor[];
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:64
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:70
 
 ```ts
 export function buildTerrainChunkGeometry(
   source: AtlasWorldHeightfieldSource,
   descriptor: AtlasTerrainChunkDescriptor,
+  stitch?: AtlasTerrainChunkEdgeStitch,
 ): { readonly geometry: THREE.BufferGeometry; readonly triangleCount: number } {
   const { resolution: res, heights } = sampleWorldChunkHeightGrid(source, descriptor);
+  if (stitch) {
+    stitchChunkGridBoundaryHeights(heights, res, stitch);
+  }
   const stride = res + 1;
   const { minX, minZ, maxX, maxZ } = descriptor.boundsWorld;
   const stepX = (maxX - minX) / res;
@@ -5834,13 +5942,51 @@ export function buildTerrainChunkGeometry(
       if (submerged) {
         elev = source.waterLevel - 14;
       }
-      const col = submerged
+      const baseCol = submerged
         ? new THREE.Color('#0c3548')
         : terrainColorAt(elev, source.waterLevel, slope);
+      const col = submerged
+        ? baseCol
+        : blendTerrainVertexColor(baseCol, sampleWorldBiomeBlend(source, wx, wz));
       positions.push(wx, elev + lodLift, wz);
       normals.push(nx / nLen, ny / nLen, nz / nLen);
       uvs.push(wx / 72, wz / 72);
       colors.push(col.r, col.g, col.b);
+    }
+  }
+
+  // Smooth odd border vertices' normals & colors when stitched to a coarser neighbor so
+  // shading transitions cleanly without LOD normal bands (#1311).
+  if (stitch && (stitch.north || stitch.south || stitch.west || stitch.east)) {
+    const blendPair = (idxOut: number, idxA: number, idxB: number): void => {
+      const p = idxOut * 3;
+      const pa = idxA * 3;
+      const pb = idxB * 3;
+      const nx = 0.5 * ((normals[pa] ?? 0) + (normals[pb] ?? 0));
+      const ny = 0.5 * ((normals[pa + 1] ?? 1) + (normals[pb + 1] ?? 1));
+      const nz = 0.5 * ((normals[pa + 2] ?? 0) + (normals[pb + 2] ?? 0));
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      normals[p] = nx / nLen;
+      normals[p + 1] = ny / nLen;
+      normals[p + 2] = nz / nLen;
+      colors[p] = 0.5 * ((colors[pa] ?? 0) + (colors[pb] ?? 0));
+      colors[p + 1] = 0.5 * ((colors[pa + 1] ?? 0) + (colors[pb + 1] ?? 0));
+      colors[p + 2] = 0.5 * ((colors[pa + 2] ?? 0) + (colors[pb + 2] ?? 0));
+    };
+    if (stitch.north) {
+      for (let c = 1; c < res; c += 2) blendPair(c, c - 1, c + 1);
+    }
+    if (stitch.south) {
+      const base = res * stride;
+      for (let c = 1; c < res; c += 2) blendPair(base + c, base + c - 1, base + c + 1);
+    }
+    if (stitch.west) {
+      for (let r = 1; r < res; r += 2) blendPair(r * stride, (r - 1) * stride, (r + 1) * stride);
+    }
+    if (stitch.east) {
+      for (let r = 1; r < res; r += 2) {
+        blendPair(r * stride + res, (r - 1) * stride + res, (r + 1) * stride + res);
+      }
     }
   }
 
@@ -5925,7 +6071,7 @@ export function buildTerrainChunkGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:210
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:258
 
 ```ts
 export function enhanceWorldTerrainMaterial(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
@@ -6022,7 +6168,7 @@ float atlasVNoise(vec2 p) {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:303
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:351
 
 ```ts
 export class AtlasThreeWorldTerrain {
@@ -6034,6 +6180,11 @@ export class AtlasThreeWorldTerrain {
   private lastPlan: AtlasWorldTerrainChunkPlan | null = null;
   private lastActiveRegionIds: readonly string[] = [];
   private incrementalSyncCount = 0;
+  private dirtyRemeshCount = 0;
+  private readonly stitchSignatures = new Map<string, string>();
+  private readonly dirtyChunkInvalidations = new Set<string>();
+  private preserveNonDirtyOnRevisionChange = false;
+  private forceFullRemesh = false;
   private enhancedMaterial: THREE.MeshStandardMaterial | null = null;
   private heightTex: THREE.DataTexture | null = null;
   private heightTexRevision = '';
@@ -6043,13 +6194,39 @@ export class AtlasThreeWorldTerrain {
     this.rootGroup.name = 'atlas3:shared-world-terrain';
   }
 
-  setSource(source: AtlasWorldHeightfieldSource | null): void {
+  private markDirtyBounds(dirtyWorldBounds: AtlasWorldTerrainBounds | null | undefined): void {
+    if (!dirtyWorldBounds || this.chunks.size === 0) {
+      this.dirtyChunkInvalidations.clear();
+      this.preserveNonDirtyOnRevisionChange = false;
+      this.forceFullRemesh = true;
+      return;
+    }
+    if (this.forceFullRemesh) return;
+    const activeDescs = [...this.chunks.values()].map((c) => c.descriptor);
+    const dirtyIds = computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, 0.5);
+    for (const id of dirtyIds) {
+      this.dirtyChunkInvalidations.add(id);
+    }
+    this.preserveNonDirtyOnRevisionChange = true;
+  }
+
+  setSource(
+    source: AtlasWorldHeightfieldSource | null,
+    dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
+  ): void {
     if (
       !this.catalog &&
       this.source?.revisionKey === source?.revisionKey &&
       Boolean(this.source) === Boolean(source)
     ) {
       return;
+    }
+    if (source && !this.catalog && this.source) {
+      this.markDirtyBounds(dirtyWorldBounds);
+    } else {
+      this.dirtyChunkInvalidations.clear();
+      this.preserveNonDirtyOnRevisionChange = false;
+      this.forceFullRemesh = false;
     }
     this.catalog = null;
     this.regionSources.clear();
@@ -6066,11 +6243,22 @@ export class AtlasThreeWorldTerrain {
 
   /**
    * Option A multi-region catalog. Streams per-region chunk plans; evicts GPU resources
-   * for regions that leave the active set.
+   * for regions that leave the active set, and selectively remeshes only chunks intersecting
+   * `dirtyWorldBounds` when provided (#1311).
    */
-  setCatalog(catalog: AtlasTerrainRegionCatalog | null): void {
+  setCatalog(
+    catalog: AtlasTerrainRegionCatalog | null,
+    dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
+  ): void {
     if (this.catalog?.revisionKey === catalog?.revisionKey && Boolean(this.catalog) === Boolean(catalog)) {
       return;
+    }
+    if (catalog && this.catalog) {
+      this.markDirtyBounds(dirtyWorldBounds);
+    } else {
+      this.dirtyChunkInvalidations.clear();
+      this.preserveNonDirtyOnRevisionChange = false;
+      this.forceFullRemesh = false;
     }
     this.catalog = catalog;
     this.source = null;
@@ -6246,17 +6434,48 @@ export class AtlasThreeWorldTerrain {
 
     const planRevision = this.catalog?.revisionKey ?? this.source!.revisionKey;
     const wantedIds = new Set(plan.chunks.map((c) => c.chunkId));
+    const stitchByChunk = computeChunkEdgeStitchFlags(plan.chunks);
+    const keepUnmodifiedChunks = this.preserveNonDirtyOnRevisionChange && !this.forceFullRemesh;
+    this.preserveNonDirtyOnRevisionChange = false;
+    this.forceFullRemesh = false;
+
     for (const [id, node] of [...this.chunks.entries()]) {
-      if (!wantedIds.has(id) || node.revisionKey !== planRevision) {
+      const evicted = !wantedIds.has(id);
+      const fullRevisionFlush = node.revisionKey !== planRevision && !keepUnmodifiedChunks;
+      if (evicted || fullRevisionFlush) {
         this.disposeChunkNode(node);
         this.chunks.delete(id);
+        this.stitchSignatures.delete(id);
       }
     }
 
     const material = this.resolveChunkMaterial();
     for (const desc of plan.chunks) {
+      const stitch = stitchByChunk.get(desc.chunkId) ?? {
+        north: false,
+        south: false,
+        west: false,
+        east: false,
+      };
+      const stitchSig = `${stitch.north ? 1 : 0}${stitch.south ? 1 : 0}${stitch.west ? 1 : 0}${stitch.east ? 1 : 0}`;
       const existing = this.chunks.get(desc.chunkId);
-      if (existing && existing.descriptor.resolution === desc.resolution) {
+      const isDirty = this.dirtyChunkInvalidations.has(desc.chunkId);
+      const prevStitchSig = this.stitchSignatures.get(desc.chunkId);
+      const prevB = existing?.descriptor.boundsWorld;
+      const sameBounds =
+        prevB != null &&
+        Math.abs(prevB.minX - desc.boundsWorld.minX) <= 1e-4 &&
+        Math.abs(prevB.minZ - desc.boundsWorld.minZ) <= 1e-4 &&
+        Math.abs(prevB.maxX - desc.boundsWorld.maxX) <= 1e-4 &&
+        Math.abs(prevB.maxZ - desc.boundsWorld.maxZ) <= 1e-4;
+      if (
+        existing &&
+        !isDirty &&
+        sameBounds &&
+        existing.descriptor.resolution === desc.resolution &&
+        prevStitchSig === stitchSig
+      ) {
+        existing.revisionKey = planRevision;
         continue;
       }
       if (existing) {
@@ -6265,7 +6484,10 @@ export class AtlasThreeWorldTerrain {
       }
       const chunkSource = this.resolveSourceForChunk(desc);
       if (!chunkSource) continue;
-      const { geometry, triangleCount } = buildTerrainChunkGeometry(chunkSource, desc);
+      const { geometry, triangleCount } = buildTerrainChunkGeometry(chunkSource, desc, stitch);
+      if (isDirty) {
+        this.dirtyRemeshCount += 1;
+      }
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = desc.lodLevel >= 1;
       mesh.receiveShadow = true;
@@ -6275,6 +6497,7 @@ export class AtlasThreeWorldTerrain {
       mesh.userData.regionId = desc.regionId ?? null;
       mesh.renderOrder = desc.isCoarseBase && desc.lodLevel === 0 ? 0 : 1;
       this.rootGroup.add(mesh);
+      this.stitchSignatures.set(desc.chunkId, stitchSig);
       this.chunks.set(desc.chunkId, {
         chunkId: desc.chunkId,
         revisionKey: planRevision,
@@ -6285,6 +6508,7 @@ export class AtlasThreeWorldTerrain {
         triangleCount,
       });
     }
+    this.dirtyChunkInvalidations.clear();
 
     return plan;
   }
@@ -6303,6 +6527,7 @@ export class AtlasThreeWorldTerrain {
       totalTriangles,
       liveGeometryCount: this.chunks.size,
       incrementalSyncCount: this.incrementalSyncCount,
+      dirtyRemeshCount: this.dirtyRemeshCount,
       activeRegionIds: this.lastActiveRegionIds,
       chunks: this.lastPlan?.chunks ?? [],
     };
@@ -6313,6 +6538,10 @@ export class AtlasThreeWorldTerrain {
       this.disposeChunkNode(node);
     }
     this.chunks.clear();
+    this.stitchSignatures.clear();
+    this.dirtyChunkInvalidations.clear();
+    this.preserveNonDirtyOnRevisionChange = false;
+    this.forceFullRemesh = false;
     if (this.heightTex) {
       this.heightTex.dispose();
       this.heightTex = null;
@@ -7233,7 +7462,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rules/sagatree/npc-creature-power/machtgrad.ts` | `19d4daafb9580b890ed2337feccffed19122a01dfb23c2eeb2dadd2523778f7a` |
 | `src/domains/rules/sagatree/npc-creature-power/profiles.ts` | `aa3d450842ddce7548f6e8e826225cdbdeae6de7660e09798fe43663dc9ce1fa` |
 | `src/domains/rules/sagatree/npc-creature-power/types.ts` | `de25ba46549bab20e0e55a513fb0745e722449d8f1b61bb51887d986653c4eab` |
-| `src/domains/world/atlas/atlas-biome-brush.ts` | `4ccfcc1605b213b904137ab1e62661a249dc5804c4246152a03741e4825ea7e9` |
+| `src/domains/world/atlas/atlas-biome-brush.ts` | `5b0da11f3ec357024366775f378bf76272492fdb2eebc47f118645bf85a82536` |
 | `src/domains/world/atlas/atlas-building-interior.ts` | `8fe857c860a72af8149afa927d78091a521d3e869e839af777e7e50155ae2b16` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
 | `src/domains/world/atlas/atlas-continuous-zoom.ts` | `e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0` |
@@ -7243,7 +7472,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-edit-history.ts` | `13a91efde301ec766d3b0f183affcd794abba9f4c4872c00549e9f631947e294` |
 | `src/domains/world/atlas/atlas-geometry-ownership.ts` | `fc0edfa99d2215bdc33255fbb842855f98a4a85030388ce5baba066789055a14` |
 | `src/domains/world/atlas/atlas-golden-visual.ts` | `2e1e5798e9bd75c899927183803d27969c30d06b0e5a902fa078632b337d4724` |
-| `src/domains/world/atlas/atlas-heightfield.ts` | `c1536888d96c1d73adcaf2d8ccc7fd49f54fa5c285a9ed9a209e18e5b3409406` |
+| `src/domains/world/atlas/atlas-heightfield.ts` | `60e4df51b7bd92c85714a71df3051cb7d4912972b6f307851aeaee77adb34564` |
 | `src/domains/world/atlas/atlas-hierarchy-lod.ts` | `d8f476a6aab1a6f8c63ee4d465401869e5b4191154b89b238f60fdba6c8b9bff` |
 | `src/domains/world/atlas/atlas-hierarchy-nav.ts` | `d9df6c10f147e7f325dfc735306fe481e4aa1fc601e215a1f79df0f53b190be7` |
 | `src/domains/world/atlas/atlas-label-hierarchy.ts` | `7c20ee1cc38106d37906b1f4a0d9ae694b017a8445aab505ab0201a20549db02` |
@@ -7257,7 +7486,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
-| `src/domains/world/atlas/atlas-scene-scatter.ts` | `b46e2e4da0b0e9838eb7fa594616ece4d5ead50ccc6790ff7ab52fb3611f9c6b` |
+| `src/domains/world/atlas/atlas-scene-scatter.ts` | `f7a86b2bdeccbbf9f7ade3198c2df6050892b9a906fa905e14da5cab64783bab` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
 | `src/domains/world/atlas/atlas-spatial-containment.ts` | `e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67` |
 | `src/domains/world/atlas/atlas-spatial-edit-prefs.ts` | `7248152b93c7b0c2748b1682bb12fd174ac64b88fda12f0d0cca588c4a21ee1c` |
@@ -7272,7 +7501,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `8c5a73d0dadf554f116c7ee67194201db0ec74b693502dc1a5219ae021d81118` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `aa0bc22f1d5545a228e58abc6ab83d4decd7d4111c7f545863cfb11427bf58f1` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `f0f3dd76d19f42f3d077f8ac8604456fd08e330d32d50438996a099ab4ad0019` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
@@ -7282,8 +7511,8 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `08acd14cb654d6b7e93c9030f2b8e8d675c067efc92e0c07ff338ba19768ee9e` |
-| `src/domains/world/atlas/map-edit-ops.ts` | `3440965957e4212748d109f74ce202fa7a320840d5c9f1347b0457347c797b95` |
+| `src/domains/world/atlas/index.ts` | `3cf2159e155162c35d878d1fbe04e466f9e5dc6b47cb70d400446e1cc94c7e42` |
+| `src/domains/world/atlas/map-edit-ops.ts` | `a2929d32e3748a6b039d0325d885349265a97cc1200f4770470deb27f16bf3fd` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
@@ -7335,10 +7564,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `a5415f6da29ca2e8d3cd0489f95fde6f537c589e211a71163dd2d77f6ef6f9df` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `772a6049f546acfd0ca921d701bb16b86617d8311e114d4c1a15ff4012f9699d` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7e6b15b06b0964041f30b86510087072cd9afe01311fe41fe73db251fffd47d2` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `74c25dd29590fa1a56fefe108c4a51f79698b9e8db91f67aa4ecbc39eda9b687` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `e61ff76f44084ab51e5e46c940e7497abd513bd314c27f34b16c95b421cff48d` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `fbca6cdd1a2e82f5af2f6a37e7ab1ac9739c76b372fe86ec8679697455999a7d` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `dcd13709b010a9a4ce2aa208171c2a18e15d772bd6203f946f8d0524e62cdca7` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `e5eb4eb6a63888eb95f95368e9e19400c8331b2d880f3b566708aeed2fc060b8` |

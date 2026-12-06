@@ -20,6 +20,10 @@
  */
 import type { AtlasWorldCameraState } from './atlas-world-camera';
 import {
+  sampleAtlasBiomeBlend,
+  type AtlasBiomeBlendSample,
+} from './atlas-biome-brush';
+import {
   sampleHeightfield,
   type AtlasHeightfield,
 } from './atlas-heightfield';
@@ -256,6 +260,51 @@ export function terrainChunkIsFullySubmerged(
   return true;
 }
 
+function resolveOverlaySampleCoord(
+  ov: AtlasWorldHeightfieldOverlay,
+  worldX: number,
+  worldZ: number,
+): {
+  readonly localX: number;
+  readonly localZ: number;
+  readonly blend: number;
+} | null {
+  const b = ov.worldBounds;
+  if (worldX < b.minX || worldX > b.maxX || worldZ < b.minZ || worldZ > b.maxZ) return null;
+  let u: number;
+  let v: number;
+  if (ov.worldTransform) {
+    const wt = ov.worldTransform;
+    const lb = wt.localBounds ?? { minX: 0, minZ: 0, maxX: 1000, maxZ: 1000 };
+    const localW = Math.max(1e-6, lb.maxX - lb.minX);
+    const localD = Math.max(1e-6, lb.maxZ - lb.minZ);
+    const rx = worldX - wt.centerX;
+    const rz = worldZ - wt.centerZ;
+    const cos = Math.cos(wt.rotationRad);
+    const sin = Math.sin(wt.rotationRad);
+    const unrotX = rx * cos + rz * sin;
+    const unrotZ = -rx * sin + rz * cos;
+    u = 0.5 + unrotX / Math.max(1e-6, wt.scaleX * localW);
+    v = 0.5 + unrotZ / Math.max(1e-6, wt.scaleZ * localD);
+    if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+  } else {
+    const w = Math.max(1e-6, b.maxX - b.minX);
+    const d = Math.max(1e-6, b.maxZ - b.minZ);
+    u = (worldX - b.minX) / w;
+    v = (worldZ - b.minZ) / d;
+  }
+  const eps = 1e-4;
+  const hf = ov.heightfield;
+  const rawX = hf.originX + u * ((hf.cols - 1) * hf.cellSize);
+  const rawZ = hf.originZ + v * ((hf.rows - 1) * hf.cellSize);
+  const localX = Math.min(hf.originX + (hf.cols - 1) * hf.cellSize - eps, Math.max(hf.originX, rawX));
+  const localZ = Math.min(hf.originZ + (hf.rows - 1) * hf.cellSize - eps, Math.max(hf.originZ, rawZ));
+  const feather = Math.max(0.05, Math.min(0.45, ov.featherRatio ?? 0.22));
+  const edge = Math.min(u, 1 - u, v, 1 - v);
+  const blend = smoothstep(0, feather, edge);
+  return { localX, localZ, blend };
+}
+
 /**
  * Sample the single authoritative world elevation at `(worldX, worldZ)` across ALL scales.
  *
@@ -306,46 +355,74 @@ export function sampleWorldHeight(
 
   // Seamlessly blend localized high-resolution overlays (e.g. Dornhain hills) onto the SAME ground
   for (const ov of source.overlays) {
-    const b = ov.worldBounds;
-    if (worldX < b.minX || worldX > b.maxX || worldZ < b.minZ || worldZ > b.maxZ) continue;
-    let u: number;
-    let v: number;
-    if (ov.worldTransform) {
-      const wt = ov.worldTransform;
-      const lb = wt.localBounds ?? { minX: 0, minZ: 0, maxX: 1000, maxZ: 1000 };
-      const localW = Math.max(1e-6, lb.maxX - lb.minX);
-      const localD = Math.max(1e-6, lb.maxZ - lb.minZ);
-      const rx = worldX - wt.centerX;
-      const rz = worldZ - wt.centerZ;
-      const cos = Math.cos(wt.rotationRad);
-      const sin = Math.sin(wt.rotationRad);
-      const unrotX = rx * cos + rz * sin;
-      const unrotZ = -rx * sin + rz * cos;
-      u = 0.5 + unrotX / Math.max(1e-6, wt.scaleX * localW);
-      v = 0.5 + unrotZ / Math.max(1e-6, wt.scaleZ * localD);
-      if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-    } else {
-      const w = Math.max(1e-6, b.maxX - b.minX);
-      const d = Math.max(1e-6, b.maxZ - b.minZ);
-      u = (worldX - b.minX) / w;
-      v = (worldZ - b.minZ) / d;
-    }
-    const hf = ov.heightfield;
-    const localX = hf.originX + u * ((hf.cols - 1) * hf.cellSize);
-    const localZ = hf.originZ + v * ((hf.rows - 1) * hf.cellSize);
-    const ovRaw = sampleHeightfield(
-      hf,
-      Math.min(hf.originX + (hf.cols - 1) * hf.cellSize - eps, Math.max(hf.originX, localX)),
-      Math.min(hf.originZ + (hf.rows - 1) * hf.cellSize - eps, Math.max(hf.originZ, localZ)),
-    );
-    const reliefDelta = Math.max(0, ovRaw - hf.waterLevel) * ov.elevationScale;
-    const feather = Math.max(0.05, Math.min(0.45, ov.featherRatio ?? 0.22));
-    const edge = Math.min(u, 1 - u, v, 1 - v);
-    const blend = smoothstep(0, feather, edge);
-    h += reliefDelta * blend;
+    if (ov.heightfield.biomeOnly) continue;
+    const coord = resolveOverlaySampleCoord(ov, worldX, worldZ);
+    if (!coord) continue;
+    const ovRaw = sampleHeightfield(ov.heightfield, coord.localX, coord.localZ);
+    const reliefDelta = Math.max(0, ovRaw - ov.heightfield.waterLevel) * ov.elevationScale;
+    h += reliefDelta * coord.blend;
   }
 
   return h;
+}
+
+/**
+ * Sample persisted painted biome mask blending across shared world terrain + child overlays (#1310).
+ * Returns `null` in O(1) when neither root nor matching overlays store biome masks.
+ */
+export function sampleWorldBiomeBlend(
+  source: AtlasWorldHeightfieldSource,
+  worldX: number,
+  worldZ: number,
+): AtlasBiomeBlendSample | null {
+  const wb = source.worldBounds;
+  let composite: AtlasBiomeBlendSample | null =
+    worldX >= wb.minX && worldX <= wb.maxX && worldZ >= wb.minZ && worldZ <= wb.maxZ
+      ? sampleAtlasBiomeBlend(
+          source.rootHeightfield,
+          worldX,
+          worldZ,
+          source.rootHeightfield.biomeSeed ?? source.detailSeed,
+        )
+      : null;
+
+  for (const ov of source.overlays) {
+    if (!ov.heightfield.biomeMask) continue;
+    const coord = resolveOverlaySampleCoord(ov, worldX, worldZ);
+    if (!coord || coord.blend <= 0) continue;
+    const sample = sampleAtlasBiomeBlend(
+      ov.heightfield,
+      coord.localX,
+      coord.localZ,
+      ov.heightfield.biomeSeed ?? source.detailSeed,
+    );
+    if (!sample || sample.weight <= 0) continue;
+    const ovAlpha = Math.max(0, Math.min(1, sample.weight * coord.blend));
+    if (ovAlpha <= 1e-4) continue;
+
+    if (!composite || composite.weight <= 1e-4) {
+      composite = {
+        dominantBiome: sample.dominantBiome,
+        weight: ovAlpha,
+        rgb: sample.rgb,
+      };
+      continue;
+    }
+
+    const dstKeep = composite.weight * (1 - ovAlpha);
+    const outWeight = Math.max(0, Math.min(1, ovAlpha + dstKeep));
+    if (outWeight <= 1e-4) continue;
+    const r = Math.round((sample.rgb[0] * ovAlpha + composite.rgb[0] * dstKeep) / outWeight);
+    const g = Math.round((sample.rgb[1] * ovAlpha + composite.rgb[1] * dstKeep) / outWeight);
+    const b = Math.round((sample.rgb[2] * ovAlpha + composite.rgb[2] * dstKeep) / outWeight);
+    composite = {
+      dominantBiome: ovAlpha >= dstKeep ? sample.dominantBiome : composite.dominantBiome,
+      weight: outWeight,
+      rgb: [r, g, b],
+    };
+  }
+
+  return composite;
 }
 
 /**
@@ -391,6 +468,248 @@ export function sampleWorldChunkHeightGrid(
 
 function boundsIntersect(a: AtlasWorldTerrainBounds, b: AtlasWorldTerrainBounds): boolean {
   return !(a.maxX < b.minX || b.maxX < a.minX || a.maxZ < b.minZ || b.maxZ < a.minZ);
+}
+
+export type AtlasTerrainChunkEdgeStitch = {
+  readonly north: boolean;
+  readonly south: boolean;
+  readonly west: boolean;
+  readonly east: boolean;
+};
+
+/**
+ * Determine which outer borders of each fine LOD chunk adjoin a coarser chunk/base,
+ * so odd edge vertices can be snapped to the coarser midpoint line with 0.000 T-junction gap (#1311).
+ */
+export function computeChunkEdgeStitchFlags(
+  chunks: readonly Pick<
+    AtlasTerrainChunkDescriptor,
+    'chunkId' | 'lodLevel' | 'gridX' | 'gridZ' | 'regionId' | 'boundsWorld' | 'worldSize' | 'centerX' | 'centerZ'
+  >[],
+): ReadonlyMap<string, AtlasTerrainChunkEdgeStitch> {
+  const hasSameOrFinerNeighborAt = (
+    regionId: string | undefined,
+    minLod: number,
+    px: number,
+    pz: number,
+  ): boolean => {
+    const rid = regionId ?? '';
+    for (const other of chunks) {
+      if ((other.regionId ?? '') !== rid || other.lodLevel < minLod) continue;
+      const b = other.boundsWorld;
+      if (px >= b.minX && px <= b.maxX && pz >= b.minZ && pz <= b.maxZ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const out = new Map<string, AtlasTerrainChunkEdgeStitch>();
+  for (const ch of chunks) {
+    if (ch.lodLevel <= 0) {
+      out.set(ch.chunkId, { north: false, south: false, west: false, east: false });
+      continue;
+    }
+    const maxGrid = (1 << ch.lodLevel) - 1;
+    const b = ch.boundsWorld;
+    const eps = Math.max(1e-3, ch.worldSize * 0.05);
+    out.set(ch.chunkId, {
+      north: ch.gridZ > 0 && !hasSameOrFinerNeighborAt(ch.regionId, ch.lodLevel, ch.centerX, b.minZ - eps),
+      south: ch.gridZ < maxGrid && !hasSameOrFinerNeighborAt(ch.regionId, ch.lodLevel, ch.centerX, b.maxZ + eps),
+      west: ch.gridX > 0 && !hasSameOrFinerNeighborAt(ch.regionId, ch.lodLevel, b.minX - eps, ch.centerZ),
+      east: ch.gridX < maxGrid && !hasSameOrFinerNeighborAt(ch.regionId, ch.lodLevel, b.maxX + eps, ch.centerZ),
+    });
+  }
+  return out;
+}
+
+/**
+ * Constrain odd boundary vertices along coarser-neighbor borders to exact linear
+ * interpolation between even neighbor vertices so adjacent LOD transitions are seam-free (#1311).
+ */
+export function stitchChunkGridBoundaryHeights(
+  heights: Float32Array,
+  resolution: number,
+  stitch: AtlasTerrainChunkEdgeStitch,
+): Float32Array {
+  const res = Math.max(2, Math.floor(resolution));
+  const stride = res + 1;
+  if (heights.length < stride * stride) return heights;
+  if (!stitch.north && !stitch.south && !stitch.west && !stitch.east) return heights;
+
+  if (stitch.north) {
+    for (let c = 1; c < res; c += 2) {
+      heights[c] = 0.5 * ((heights[c - 1] ?? 0) + (heights[c + 1] ?? 0));
+    }
+  }
+  if (stitch.south) {
+    const base = res * stride;
+    for (let c = 1; c < res; c += 2) {
+      heights[base + c] = 0.5 * ((heights[base + c - 1] ?? 0) + (heights[base + c + 1] ?? 0));
+    }
+  }
+  if (stitch.west) {
+    for (let r = 1; r < res; r += 2) {
+      heights[r * stride] = 0.5 * ((heights[(r - 1) * stride] ?? 0) + (heights[(r + 1) * stride] ?? 0));
+    }
+  }
+  if (stitch.east) {
+    for (let r = 1; r < res; r += 2) {
+      heights[r * stride + res] =
+        0.5 * ((heights[(r - 1) * stride + res] ?? 0) + (heights[(r + 1) * stride + res] ?? 0));
+    }
+  }
+  return heights;
+}
+
+/** Identify only the chunk IDs affected by a localized heightfield/biome edit bounds (#1311). */
+export function computeDirtyTerrainChunkIds(
+  chunks: readonly (Pick<AtlasTerrainChunkDescriptor, 'chunkId' | 'boundsWorld'> & {
+    readonly resolution?: number;
+  })[],
+  dirtyWorldBounds: AtlasWorldTerrainBounds,
+  padWorld = 0,
+): readonly string[] {
+  const basePad = Number.isFinite(padWorld) && padWorld > 0 ? padWorld : 0;
+  return chunks
+    .filter((ch) => {
+      const res =
+        typeof ch.resolution === 'number' && Number.isFinite(ch.resolution) && ch.resolution > 0
+          ? Math.max(2, ch.resolution)
+          : 0;
+      const normalPadX = res > 0 ? (ch.boundsWorld.maxX - ch.boundsWorld.minX) / res : 0;
+      const normalPadZ = res > 0 ? (ch.boundsWorld.maxZ - ch.boundsWorld.minZ) / res : 0;
+      const expandedChunk: AtlasWorldTerrainBounds = {
+        minX: ch.boundsWorld.minX - basePad - normalPadX,
+        minZ: ch.boundsWorld.minZ - basePad - normalPadZ,
+        maxX: ch.boundsWorld.maxX + basePad + normalPadX,
+        maxZ: ch.boundsWorld.maxZ + basePad + normalPadZ,
+      };
+      return boundsIntersect(expandedChunk, dirtyWorldBounds);
+    })
+    .map((ch) => ch.chunkId);
+}
+
+/**
+ * Compute minimal world AABB of cells modified between `before` and `after` heightfields (#1311).
+ * Returns `null` when both heightfields contain identical elevation and biome masks.
+ */
+export function computeHeightfieldDirtyWorldBounds(
+  before: AtlasHeightfield | null | undefined,
+  after: AtlasHeightfield | null | undefined,
+  worldTransform?: AtlasWorldHeightfieldOverlay['worldTransform'],
+): AtlasWorldTerrainBounds | null {
+  if (!after) return null;
+  const frameChanged =
+    !before ||
+    before.cols !== after.cols ||
+    before.rows !== after.rows ||
+    before.cellSize !== after.cellSize ||
+    before.originX !== after.originX ||
+    before.originZ !== after.originZ ||
+    before.waterLevel !== after.waterLevel ||
+    Boolean(before.biomeOnly) !== Boolean(after.biomeOnly) ||
+    (Boolean(before.biomeMask) && (before.biomeSeed ?? 0) !== (after.biomeSeed ?? 0));
+  if (frameChanged) {
+    const afterBounds = projectLocalDirtyBounds(
+      {
+        minX: after.originX,
+        minZ: after.originZ,
+        maxX: after.originX + Math.max(1, after.cols - 1) * after.cellSize,
+        maxZ: after.originZ + Math.max(1, after.rows - 1) * after.cellSize,
+      },
+      after,
+      worldTransform,
+    );
+    if (!before) return afterBounds;
+    const beforeBounds = projectLocalDirtyBounds(
+      {
+        minX: before.originX,
+        minZ: before.originZ,
+        maxX: before.originX + Math.max(1, before.cols - 1) * before.cellSize,
+        maxZ: before.originZ + Math.max(1, before.rows - 1) * before.cellSize,
+      },
+      before,
+      worldTransform,
+    );
+    return {
+      minX: Math.min(beforeBounds.minX, afterBounds.minX),
+      minZ: Math.min(beforeBounds.minZ, afterBounds.minZ),
+      maxX: Math.max(beforeBounds.maxX, afterBounds.maxX),
+      maxZ: Math.max(beforeBounds.maxZ, afterBounds.maxZ),
+    };
+  }
+
+  let minCol = after.cols;
+  let maxCol = -1;
+  let minRow = after.rows;
+  let maxRow = -1;
+  for (let row = 0; row < after.rows; row += 1) {
+    for (let col = 0; col < after.cols; col += 1) {
+      const idx = row * after.cols + col;
+      const dh = Math.abs((before.heights[idx] ?? 0) - (after.heights[idx] ?? 0)) > 1e-4;
+      const dm = (before.biomeMask?.[idx] ?? 0) !== (after.biomeMask?.[idx] ?? 0);
+      const dw = (before.biomeWeights?.[idx] ?? 0) !== (after.biomeWeights?.[idx] ?? 0);
+      if (!dh && !dm && !dw) continue;
+      if (col < minCol) minCol = col;
+      if (col > maxCol) maxCol = col;
+      if (row < minRow) minRow = row;
+      if (row > maxRow) maxRow = row;
+    }
+  }
+  if (maxCol < minCol || maxRow < minRow) return null;
+  const c0 = Math.max(0, minCol - 1);
+  const c1 = Math.min(after.cols - 1, maxCol + 1);
+  const r0 = Math.max(0, minRow - 1);
+  const r1 = Math.min(after.rows - 1, maxRow + 1);
+  return projectLocalDirtyBounds(
+    {
+      minX: after.originX + c0 * after.cellSize,
+      minZ: after.originZ + r0 * after.cellSize,
+      maxX: after.originX + (c1 + 1) * after.cellSize,
+      maxZ: after.originZ + (r1 + 1) * after.cellSize,
+    },
+    after,
+    worldTransform,
+  );
+}
+
+function projectLocalDirtyBounds(
+  local: AtlasWorldTerrainBounds,
+  hf: AtlasHeightfield,
+  wt?: AtlasWorldHeightfieldOverlay['worldTransform'],
+): AtlasWorldTerrainBounds {
+  if (!wt) return local;
+  const lb = wt.localBounds ?? { minX: 0, minZ: 0, maxX: 1000, maxZ: 1000 };
+  const localW = Math.max(1e-6, lb.maxX - lb.minX);
+  const localD = Math.max(1e-6, lb.maxZ - lb.minZ);
+  const hfSpanX = Math.max(1e-6, Math.max(1, hf.cols - 1) * hf.cellSize);
+  const hfSpanZ = Math.max(1e-6, Math.max(1, hf.rows - 1) * hf.cellSize);
+  const cos = Math.cos(wt.rotationRad);
+  const sin = Math.sin(wt.rotationRad);
+  const corners: readonly [number, number][] = [
+    [local.minX, local.minZ],
+    [local.maxX, local.minZ],
+    [local.minX, local.maxZ],
+    [local.maxX, local.maxZ],
+  ];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const [lx, lz] of corners) {
+    const u = (lx - hf.originX) / hfSpanX;
+    const v = (lz - hf.originZ) / hfSpanZ;
+    const sx = (u - 0.5) * wt.scaleX * localW;
+    const sz = (v - 0.5) * wt.scaleZ * localD;
+    const wx = wt.centerX + (sx * cos - sz * sin);
+    const wz = wt.centerZ + (sx * sin + sz * cos);
+    if (wx < minX) minX = wx;
+    if (wx > maxX) maxX = wx;
+    if (wz < minZ) minZ = wz;
+    if (wz > maxZ) maxZ = wz;
+  }
+  return { minX, minZ, maxX, maxZ };
 }
 
 function pointInBounds(x: number, z: number, b: AtlasWorldTerrainBounds): boolean {

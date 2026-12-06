@@ -56,10 +56,14 @@ import {
 } from '@phosphor-icons/react';
 import {
   ATLAS_BIOME_BRUSHES,
+  ATLAS_TERRAIN_BIOME_BRUSHES,
   ATLAS_TERRAIN_SCULPT_MODES,
   DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
   DEFAULT_ATLAS_3D_GRID_STEP,
+  applyAtlasAllRoadsSlopeConform,
   applyAtlasTerrainSculptDab,
+  atlasTerrainBiomeFromCode,
+  canConformRoadsToHeightfield,
   MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
   checkContainment,
@@ -69,17 +73,21 @@ import {
   deriveZoomLayerHierarchyState,
   floorElevationY,
   formatAtlasSpanLabelDe,
+  heightfieldContentFingerprint,
+  isAtlasConformableRoadStroke,
   isAtlasWorldError,
   localToWorld,
   resolveContinuousZoomTransition,
   resolveWorldCalibrationMetersPerUnit,
   resolveWorldFocusTarget,
+  sampleHeightfield,
   shouldPromptSpatialOperation,
   snapAtlasAngleDeg,
   snapAtlasWorldPoint,
   switchWorldCameraProjection,
   worldToLocal,
   type AtlasGeometryLodTier,
+  type AtlasTerrainBiomeId,
   type AtlasWorldFocusIntent,
   type AtlasZoomLayerState,
   type SpatialBounds2D,
@@ -338,7 +346,8 @@ type DragSession =
   }
   | {
     readonly kind: 'biome';
-    readonly strokeId: string;
+    readonly subMode: 'mask' | 'stroke';
+    readonly strokeId?: string;
     readonly planeY?: number;
   };
 
@@ -431,8 +440,14 @@ export function AtlasThreeWorkstation({
   const [sculptMode, setSculptMode] = useState<AtlasTerrainSculptMode>('raise');
   const [sculptRadius, setSculptRadius] = useState(64);
   const [sculptStrength, setSculptStrength] = useState(3.2);
+  const [flattenPlateauRatio, setFlattenPlateauRatio] = useState(0.5);
+  const [biomeMode, setBiomeMode] = useState<'mask' | 'stroke'>('mask');
+  const [biomeMaskId, setBiomeMaskId] = useState<AtlasTerrainBiomeId>('wald');
+  const [biomeMaskRadius, setBiomeMaskRadius] = useState(60);
+  const [biomeMaskStrength, setBiomeMaskStrength] = useState(0.85);
   const [biomeId, setBiomeId] = useState<AtlasBiomeBrushId>('gras');
   const [biomeWidth, setBiomeWidth] = useState(26);
+  const [conformRoadOnPaint, setConformRoadOnPaint] = useState(true);
   const [stampKind, setStampKind] = useState<UnifiedCanvasStampType>('haus');
   const [stampSize, setStampSize] = useState(0.72);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -611,7 +626,9 @@ export function AtlasThreeWorkstation({
     const src = worldSceneGraph.sources.find((s) => s.mapId === targetMapId);
     if (!src || src.mapScale !== 'settlement' || src.look !== 'outdoor') return null;
     const hausCount = src.doc.objects.filter((o) => o.type === 'haus' || o.type === 'turm').length;
-    const worldSizedHf = Boolean(src.doc.heightfield && src.doc.heightfield.cols >= 64);
+    const worldSizedHf = Boolean(
+      src.doc.heightfield && !src.doc.heightfield.biomeOnly && src.doc.heightfield.cols >= 64,
+    );
     const sourceTag = (src.doc as { _auenweltSource?: string })._auenweltSource;
     const isStub =
       hausCount === 0 ||
@@ -1069,6 +1086,20 @@ export function AtlasThreeWorkstation({
             readonly size: number;
             readonly angle?: number;
           } | null;
+          getHeightfieldSummary: () => {
+            readonly present: boolean;
+            readonly version: number;
+            readonly cols: number;
+            readonly rows: number;
+            readonly nonZeroHeights: number;
+            readonly paintedBiomeCells: number;
+            readonly biomeCounts: Readonly<Record<string, number>>;
+            readonly minH: number;
+            readonly maxH: number;
+            readonly fingerprint: string;
+            readonly dirtyRemeshCount: number;
+            readonly chunkCount: number;
+          };
           getSpatialPrefs: () => SpatialEditPreferences;
           getSpatialState: () => {
             readonly ready: boolean;
@@ -1129,6 +1160,7 @@ export function AtlasThreeWorkstation({
             totalTriangles: 0,
             liveGeometryCount: 0,
             incrementalSyncCount: 0,
+            dirtyRemeshCount: 0,
             activeRegionIds: [],
             chunks: [],
           };
@@ -1237,6 +1269,61 @@ export function AtlasThreeWorkstation({
             y: hit.y,
             size: hit.size,
             angle: hit.angle,
+          };
+        },
+        getHeightfieldSummary: () => {
+          const hf = docRef.current.heightfield;
+          const terrainStats = rt?.getMultiMapStats().terrain;
+          if (!hf) {
+            return {
+              present: false,
+              version: 0,
+              cols: 0,
+              rows: 0,
+              nonZeroHeights: 0,
+              paintedBiomeCells: 0,
+              biomeCounts: {},
+              minH: 0,
+              maxH: 0,
+              fingerprint: heightfieldContentFingerprint(null),
+              dirtyRemeshCount: terrainStats?.dirtyRemeshCount ?? 0,
+              chunkCount: terrainStats?.chunkCount ?? 0,
+            };
+          }
+          let nonZeroHeights = 0;
+          let minH = Infinity;
+          let maxH = -Infinity;
+          for (const h of hf.heights) {
+            if (Math.abs(h) > 1e-4) nonZeroHeights += 1;
+            if (h < minH) minH = h;
+            if (h > maxH) maxH = h;
+          }
+          let paintedBiomeCells = 0;
+          const biomeCounts: Record<string, number> = {};
+          if (hf.biomeMask && hf.biomeWeights) {
+            for (let i = 0; i < hf.biomeMask.length; i += 1) {
+              const code = hf.biomeMask[i] ?? 0;
+              const weight = hf.biomeWeights[i] ?? 0;
+              if (code > 0 && weight > 0) {
+                paintedBiomeCells += 1;
+                const bid = atlasTerrainBiomeFromCode(code);
+                biomeCounts[bid] = (biomeCounts[bid] ?? 0) + 1;
+              }
+            }
+          }
+          return {
+            present: true,
+            version: hf.assetRef.version,
+            cols: hf.cols,
+            rows: hf.rows,
+            nonZeroHeights,
+            paintedBiomeCells,
+            biomeCounts,
+            minH: Number.isFinite(minH) ? minH : 0,
+            maxH: Number.isFinite(maxH) ? maxH : 0,
+            fingerprint: heightfieldContentFingerprint(hf),
+            dirtyRemeshCount: terrainStats?.dirtyRemeshCount ?? 0,
+            chunkCount: terrainStats?.chunkCount ?? 0,
           };
         },
         getSpatialPrefs: () => ({ ...spatialPrefsRef.current }),
@@ -1708,20 +1795,46 @@ export function AtlasThreeWorkstation({
         // SWS-08 (F1/F2): batch entire height sculpt stroke as ONE undoable entry
         onBeginEditBatchRef.current?.();
         const op: AtlasTerrainSculptMode = ev.shiftKey ? 'lower' : sculptMode;
+        const lockedTarget =
+          op === 'flatten'
+            ? (docRef.current.heightfield
+              ? sampleHeightfield(docRef.current.heightfield, ground.x, ground.z)
+              : 0)
+            : undefined;
         const next = applyAtlasTerrainSculptDab(docRef.current, {
           x: ground.x,
           y: ground.z,
           radius: sculptRadius,
           strength: sculptStrength,
           op,
+          ...(lockedTarget !== undefined
+            ? { targetHeight: lockedTarget, plateauRatio: flattenPlateauRatio }
+            : {}),
         });
         onCommitDocRef.current(next, !onBeginEditBatchRef.current);
-        dragRef.current = { kind: 'height' };
+        dragRef.current = { kind: 'height', targetHeight: lockedTarget };
         canvas.setPointerCapture(ev.pointerId);
         return;
       }
 
       if (activeTool === 'biome' && canEdit) {
+        if (biomeMode === 'mask') {
+          onBeginEditBatchRef.current?.();
+          const next = applyMapEdit(docRef.current, {
+            op: 'paint_biome_mask',
+            brush: {
+              x: ground.x,
+              y: ground.z,
+              radius: biomeMaskRadius,
+              strength: biomeMaskStrength,
+              biome: biomeMaskId,
+            },
+          });
+          onCommitDocRef.current(next, !onBeginEditBatchRef.current);
+          dragRef.current = { kind: 'biome', subMode: 'mask' };
+          canvas.setPointerCapture(ev.pointerId);
+          return;
+        }
         if (!editGround) return;
         // SWS-08 (F1/F2): batch entire biome stroke as ONE undoable entry
         onBeginEditBatchRef.current?.();
@@ -1741,7 +1854,12 @@ export function AtlasThreeWorkstation({
           },
         });
         onCommitDocRef.current(next, !onBeginEditBatchRef.current);
-        dragRef.current = { kind: 'biome', strokeId, planeY: activeFloorPlaneY };
+        dragRef.current = {
+          kind: 'biome',
+          subMode: 'stroke',
+          strokeId,
+          planeY: activeFloorPlaneY,
+        };
         canvas.setPointerCapture(ev.pointerId);
         return;
       }
@@ -1904,9 +2022,14 @@ export function AtlasThreeWorkstation({
     [
       activeTool,
       biomeId,
+      biomeMaskId,
+      biomeMaskRadius,
+      biomeMaskStrength,
+      biomeMode,
       biomeWidth,
       canEdit,
       findSpatialEntityForFeature,
+      flattenPlateauRatio,
       sculptMode,
       sculptRadius,
       sculptStrength,
@@ -2156,18 +2279,39 @@ export function AtlasThreeWorkstation({
           x: ground.x,
           y: ground.z,
           radius: sculptRadius,
-          strength: sculptStrength * 0.45,
+          strength: op === 'flatten' ? sculptStrength : sculptStrength * 0.45,
           op,
+          ...(op === 'flatten'
+            ? {
+              targetHeight: drag.targetHeight,
+              plateauRatio: flattenPlateauRatio,
+            }
+            : {}),
+        });
+        onCommitDocRef.current(next, false);
+        return;
+      }
+
+      if (drag.kind === 'biome' && drag.subMode === 'mask' && ground) {
+        const next = applyMapEdit(docRef.current, {
+          op: 'paint_biome_mask',
+          brush: {
+            x: ground.x,
+            y: ground.z,
+            radius: biomeMaskRadius,
+            strength: biomeMaskStrength * 0.55,
+            biome: biomeMaskId,
+          },
         });
         onCommitDocRef.current(next, false);
         return;
       }
 
       const biomeGround =
-        drag.kind === 'biome' && drag.planeY !== undefined
+        drag.kind === 'biome' && drag.subMode === 'stroke' && drag.planeY !== undefined
           ? rt.screenToGround(px, py, drag.planeY)
           : ground;
-      if (drag.kind === 'biome' && biomeGround) {
+      if (drag.kind === 'biome' && drag.subMode === 'stroke' && drag.strokeId && biomeGround) {
         const curDoc = docRef.current;
         const target = curDoc.strokes.find((s) => s.id === drag.strokeId);
         if (!target) return;
@@ -2190,7 +2334,17 @@ export function AtlasThreeWorkstation({
         onCommitDocRef.current({ ...curDoc, strokes: nextStrokes, demoSeed: false }, false);
       }
     },
-    [cameraMode, sculptMode, sculptRadius, sculptStrength, updateDragBreachIndicator],
+    [
+      biomeMaskId,
+      biomeMaskRadius,
+      biomeMaskStrength,
+      cameraMode,
+      flattenPlateauRatio,
+      sculptMode,
+      sculptRadius,
+      sculptStrength,
+      updateDragBreachIndicator,
+    ],
   );
 
   const handlePointerUp = useCallback((ev: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -2254,6 +2408,27 @@ export function AtlasThreeWorkstation({
       drag.kind === 'height' ||
       drag.kind === 'biome';
     if (isEditDrag) {
+      if (
+        drag.kind === 'biome' &&
+        drag.subMode === 'stroke' &&
+        drag.strokeId &&
+        conformRoadOnPaint &&
+        docRef.current.heightfield &&
+        !docRef.current.heightfield.biomeOnly
+      ) {
+        const finishedStroke = docRef.current.strokes.find((s) => s.id === drag.strokeId);
+        if (finishedStroke && isAtlasConformableRoadStroke(finishedStroke)) {
+          const graded = applyMapEdit(docRef.current, {
+            op: 'conform_path_slope',
+            points: finishedStroke.points,
+            width: finishedStroke.width,
+          });
+          if (graded !== docRef.current) {
+            docRef.current = graded;
+            onCommitDocRef.current(graded, false);
+          }
+        }
+      }
       if (onCommitEditBatchRef.current) {
         onCommitEditBatchRef.current();
       } else {
@@ -2266,7 +2441,7 @@ export function AtlasThreeWorkstation({
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [conformRoadOnPaint]);
 
   const handlePointerCancel = useCallback((ev: ReactPointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
@@ -3110,6 +3285,7 @@ export function AtlasThreeWorkstation({
                       <button
                         key={m.id}
                         type="button"
+                        data-atlas-sculpt-mode={m.id}
                         aria-pressed={sculptMode === m.id}
                         className={`min-h-9 rounded border px-2 text-xs font-medium ${sculptMode === m.id
                           ? 'border-primary bg-primary text-primary-foreground'
@@ -3144,44 +3320,165 @@ export function AtlasThreeWorkstation({
                       onChange={(e) => setSculptStrength(Number(e.target.value))}
                     />
                   </label>
+                  {sculptMode === 'flatten' ? (
+                    <label className="block text-[11px]">
+                      Plateau-Kern: <strong>{Math.round(flattenPlateauRatio * 100)}%</strong>
+                      <input
+                        type="range"
+                        className="mt-1 w-full accent-primary"
+                        min={0.2}
+                        max={0.85}
+                        step={0.05}
+                        value={flattenPlateauRatio}
+                        onChange={(e) => setFlattenPlateauRatio(Number(e.target.value))}
+                      />
+                    </label>
+                  ) : null}
+                  <button
+                    type="button"
+                    data-atlas-conform-roads-btn
+                    disabled={!canConformRoadsToHeightfield(doc)}
+                    title={
+                      !doc.heightfield || doc.heightfield.biomeOnly
+                        ? 'Benötigt zuerst ein bearbeitbares Terrain-Heightfield (z. B. über Terrain-Pinsel erzeugt)'
+                        : undefined
+                    }
+                    className="min-h-11 w-full rounded border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-45"
+                    onClick={() => {
+                      const next = applyAtlasAllRoadsSlopeConform(docRef.current);
+                      if (next !== docRef.current) {
+                        onCommitDocRef.current(next, true);
+                      }
+                    }}
+                  >
+                    Wege an Hang anpassen
+                  </button>
                 </div>
               ) : null}
 
               {/* Contextual Tool Options: Biome Paint */}
               {activeTool === 'biome' && canEdit ? (
                 <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
-                  <p className="text-xs font-semibold">Biome &amp; Wege malen</p>
-                  <div className="grid grid-cols-2 gap-1">
-                    {ATLAS_BIOME_BRUSHES.map((b) => (
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs font-semibold">Biome &amp; Wege</p>
+                    <div className="flex rounded border border-border p-0.5 text-[11px]">
                       <button
-                        key={b.id}
                         type="button"
-                        aria-pressed={biomeId === b.id}
-                        className={`flex min-h-9 items-center gap-2 rounded border px-2 text-left text-xs ${biomeId === b.id
-                          ? 'border-primary bg-primary/15 font-semibold text-foreground'
-                          : 'border-border hover:border-accent'
+                        data-atlas-biome-mode="mask"
+                        aria-pressed={biomeMode === 'mask'}
+                        className={`min-h-11 rounded px-2.5 font-medium transition-colors ${biomeMode === 'mask'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'text-muted-foreground hover:text-accent'
                           }`}
-                        onClick={() => setBiomeId(b.id)}
+                        onClick={() => setBiomeMode('mask')}
                       >
-                        <span
-                          className="size-3.5 shrink-0 rounded-sm border border-border"
-                          style={{ backgroundColor: b.swatchHex }}
-                        />
-                        <span className="truncate">{b.labelDe}</span>
+                        Terrain-Biom
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        data-atlas-biome-mode="stroke"
+                        aria-pressed={biomeMode === 'stroke'}
+                        className={`min-h-11 rounded px-2.5 font-medium transition-colors ${biomeMode === 'stroke'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'text-muted-foreground hover:text-accent'
+                          }`}
+                        onClick={() => setBiomeMode('stroke')}
+                      >
+                        Wege &amp; Pinsel
+                      </button>
+                    </div>
                   </div>
-                  <label className="block text-[11px]">
-                    Pinselbreite: <strong>{biomeWidth}</strong>
-                    <input
-                      type="range"
-                      className="mt-1 w-full accent-primary"
-                      min={8}
-                      max={90}
-                      value={biomeWidth}
-                      onChange={(e) => setBiomeWidth(Number(e.target.value))}
-                    />
-                  </label>
+                  {biomeMode === 'mask' ? (
+                    <>
+                      <div className="grid grid-cols-2 gap-1">
+                        {ATLAS_TERRAIN_BIOME_BRUSHES.map((b) => (
+                          <button
+                            key={b.id}
+                            type="button"
+                            data-atlas-biome-mask-btn={b.id}
+                            aria-pressed={biomeMaskId === b.id}
+                            className={`flex min-h-11 items-center gap-2 rounded border px-2 text-left text-xs transition-colors ${biomeMaskId === b.id
+                              ? 'border-primary bg-primary/15 font-semibold text-foreground'
+                              : 'border-border hover:border-accent'
+                              }`}
+                            onClick={() => setBiomeMaskId(b.id)}
+                          >
+                            <span
+                              className="size-3.5 shrink-0 rounded-sm border border-border"
+                              style={{ backgroundColor: b.swatchHex }}
+                            />
+                            <span className="truncate">{b.labelDe}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <label className="block text-[11px]">
+                        Biom-Radius: <strong>{biomeMaskRadius}</strong>
+                        <input
+                          type="range"
+                          className="mt-1 w-full accent-primary"
+                          min={18}
+                          max={180}
+                          value={biomeMaskRadius}
+                          onChange={(e) => setBiomeMaskRadius(Number(e.target.value))}
+                        />
+                      </label>
+                      <label className="block text-[11px]">
+                        Deckkraft: <strong>{Math.round(biomeMaskStrength * 100)}%</strong>
+                        <input
+                          type="range"
+                          className="mt-1 w-full accent-primary"
+                          min={0.2}
+                          max={1}
+                          step={0.05}
+                          value={biomeMaskStrength}
+                          onChange={(e) => setBiomeMaskStrength(Number(e.target.value))}
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-1">
+                        {ATLAS_BIOME_BRUSHES.map((b) => (
+                          <button
+                            key={b.id}
+                            type="button"
+                            aria-pressed={biomeId === b.id}
+                            className={`flex min-h-9 items-center gap-2 rounded border px-2 text-left text-xs ${biomeId === b.id
+                              ? 'border-primary bg-primary/15 font-semibold text-foreground'
+                              : 'border-border hover:border-accent'
+                              }`}
+                            onClick={() => setBiomeId(b.id)}
+                          >
+                            <span
+                              className="size-3.5 shrink-0 rounded-sm border border-border"
+                              style={{ backgroundColor: b.swatchHex }}
+                            />
+                            <span className="truncate">{b.labelDe}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <label className="block text-[11px]">
+                        Pinselbreite: <strong>{biomeWidth}</strong>
+                        <input
+                          type="range"
+                          className="mt-1 w-full accent-primary"
+                          min={8}
+                          max={90}
+                          value={biomeWidth}
+                          onChange={(e) => setBiomeWidth(Number(e.target.value))}
+                        />
+                      </label>
+                      <label className="flex items-center gap-2 text-[11px]">
+                        <input
+                          type="checkbox"
+                          data-atlas-road-conform-toggle
+                          checked={conformRoadOnPaint}
+                          onChange={(e) => setConformRoadOnPaint(e.target.checked)}
+                        />
+                        <span>Wege an Hang anpassen</span>
+                      </label>
+                    </>
+                  )}
                 </div>
               ) : null}
 

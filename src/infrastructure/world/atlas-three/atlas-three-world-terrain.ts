@@ -12,14 +12,19 @@
 import * as THREE from 'three';
 import {
   ATLAS_TERRAIN_CHUNK_MAX_LOD,
+  computeChunkEdgeStitchFlags,
+  computeDirtyTerrainChunkIds,
   createRegionHeightfieldSource,
   planMultiRegionTerrainChunks,
   planWorldTerrainChunks,
   sampleCatalogWorldHeight,
+  sampleWorldBiomeBlend,
   sampleWorldChunkHeightGrid,
   sampleWorldHeight,
+  stitchChunkGridBoundaryHeights,
   type AtlasMultiRegionTerrainChunkPlan,
   type AtlasTerrainChunkDescriptor,
+  type AtlasTerrainChunkEdgeStitch,
   type AtlasTerrainRegionCatalog,
   type AtlasWorldCameraState,
   type AtlasWorldHeightfieldSource,
@@ -27,11 +32,11 @@ import {
   type AtlasWorldTerrainChunkPlan,
   type AtlasWorldTerrainChunkPlanConfig,
 } from '../../../domains/world/atlas';
-import { terrainColorAt } from './atlas-three-scene';
+import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
 
 type TerrainChunkNode = {
   readonly chunkId: string;
-  readonly revisionKey: string;
+  revisionKey: string;
   readonly regionId: string | null;
   readonly descriptor: AtlasTerrainChunkDescriptor;
   readonly mesh: THREE.Mesh;
@@ -48,6 +53,7 @@ export type AtlasThreeWorldTerrainStats = {
   readonly totalTriangles: number;
   readonly liveGeometryCount: number;
   readonly incrementalSyncCount: number;
+  readonly dirtyRemeshCount: number;
   readonly activeRegionIds: readonly string[];
   readonly chunks: readonly AtlasTerrainChunkDescriptor[];
 };
@@ -64,8 +70,12 @@ const TERRAIN_LOD_LIFT_STEP = 0.002;
 export function buildTerrainChunkGeometry(
   source: AtlasWorldHeightfieldSource,
   descriptor: AtlasTerrainChunkDescriptor,
+  stitch?: AtlasTerrainChunkEdgeStitch,
 ): { readonly geometry: THREE.BufferGeometry; readonly triangleCount: number } {
   const { resolution: res, heights } = sampleWorldChunkHeightGrid(source, descriptor);
+  if (stitch) {
+    stitchChunkGridBoundaryHeights(heights, res, stitch);
+  }
   const stride = res + 1;
   const { minX, minZ, maxX, maxZ } = descriptor.boundsWorld;
   const stepX = (maxX - minX) / res;
@@ -107,13 +117,51 @@ export function buildTerrainChunkGeometry(
       if (submerged) {
         elev = source.waterLevel - 14;
       }
-      const col = submerged
+      const baseCol = submerged
         ? new THREE.Color('#0c3548')
         : terrainColorAt(elev, source.waterLevel, slope);
+      const col = submerged
+        ? baseCol
+        : blendTerrainVertexColor(baseCol, sampleWorldBiomeBlend(source, wx, wz));
       positions.push(wx, elev + lodLift, wz);
       normals.push(nx / nLen, ny / nLen, nz / nLen);
       uvs.push(wx / 72, wz / 72);
       colors.push(col.r, col.g, col.b);
+    }
+  }
+
+  // Smooth odd border vertices' normals & colors when stitched to a coarser neighbor so
+  // shading transitions cleanly without LOD normal bands (#1311).
+  if (stitch && (stitch.north || stitch.south || stitch.west || stitch.east)) {
+    const blendPair = (idxOut: number, idxA: number, idxB: number): void => {
+      const p = idxOut * 3;
+      const pa = idxA * 3;
+      const pb = idxB * 3;
+      const nx = 0.5 * ((normals[pa] ?? 0) + (normals[pb] ?? 0));
+      const ny = 0.5 * ((normals[pa + 1] ?? 1) + (normals[pb + 1] ?? 1));
+      const nz = 0.5 * ((normals[pa + 2] ?? 0) + (normals[pb + 2] ?? 0));
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      normals[p] = nx / nLen;
+      normals[p + 1] = ny / nLen;
+      normals[p + 2] = nz / nLen;
+      colors[p] = 0.5 * ((colors[pa] ?? 0) + (colors[pb] ?? 0));
+      colors[p + 1] = 0.5 * ((colors[pa + 1] ?? 0) + (colors[pb + 1] ?? 0));
+      colors[p + 2] = 0.5 * ((colors[pa + 2] ?? 0) + (colors[pb + 2] ?? 0));
+    };
+    if (stitch.north) {
+      for (let c = 1; c < res; c += 2) blendPair(c, c - 1, c + 1);
+    }
+    if (stitch.south) {
+      const base = res * stride;
+      for (let c = 1; c < res; c += 2) blendPair(base + c, base + c - 1, base + c + 1);
+    }
+    if (stitch.west) {
+      for (let r = 1; r < res; r += 2) blendPair(r * stride, (r - 1) * stride, (r + 1) * stride);
+    }
+    if (stitch.east) {
+      for (let r = 1; r < res; r += 2) {
+        blendPair(r * stride + res, (r - 1) * stride + res, (r + 1) * stride + res);
+      }
     }
   }
 
@@ -309,6 +357,11 @@ export class AtlasThreeWorldTerrain {
   private lastPlan: AtlasWorldTerrainChunkPlan | null = null;
   private lastActiveRegionIds: readonly string[] = [];
   private incrementalSyncCount = 0;
+  private dirtyRemeshCount = 0;
+  private readonly stitchSignatures = new Map<string, string>();
+  private readonly dirtyChunkInvalidations = new Set<string>();
+  private preserveNonDirtyOnRevisionChange = false;
+  private forceFullRemesh = false;
   private enhancedMaterial: THREE.MeshStandardMaterial | null = null;
   private heightTex: THREE.DataTexture | null = null;
   private heightTexRevision = '';
@@ -318,13 +371,39 @@ export class AtlasThreeWorldTerrain {
     this.rootGroup.name = 'atlas3:shared-world-terrain';
   }
 
-  setSource(source: AtlasWorldHeightfieldSource | null): void {
+  private markDirtyBounds(dirtyWorldBounds: AtlasWorldTerrainBounds | null | undefined): void {
+    if (!dirtyWorldBounds || this.chunks.size === 0) {
+      this.dirtyChunkInvalidations.clear();
+      this.preserveNonDirtyOnRevisionChange = false;
+      this.forceFullRemesh = true;
+      return;
+    }
+    if (this.forceFullRemesh) return;
+    const activeDescs = [...this.chunks.values()].map((c) => c.descriptor);
+    const dirtyIds = computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, 0.5);
+    for (const id of dirtyIds) {
+      this.dirtyChunkInvalidations.add(id);
+    }
+    this.preserveNonDirtyOnRevisionChange = true;
+  }
+
+  setSource(
+    source: AtlasWorldHeightfieldSource | null,
+    dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
+  ): void {
     if (
       !this.catalog &&
       this.source?.revisionKey === source?.revisionKey &&
       Boolean(this.source) === Boolean(source)
     ) {
       return;
+    }
+    if (source && !this.catalog && this.source) {
+      this.markDirtyBounds(dirtyWorldBounds);
+    } else {
+      this.dirtyChunkInvalidations.clear();
+      this.preserveNonDirtyOnRevisionChange = false;
+      this.forceFullRemesh = false;
     }
     this.catalog = null;
     this.regionSources.clear();
@@ -341,11 +420,22 @@ export class AtlasThreeWorldTerrain {
 
   /**
    * Option A multi-region catalog. Streams per-region chunk plans; evicts GPU resources
-   * for regions that leave the active set.
+   * for regions that leave the active set, and selectively remeshes only chunks intersecting
+   * `dirtyWorldBounds` when provided (#1311).
    */
-  setCatalog(catalog: AtlasTerrainRegionCatalog | null): void {
+  setCatalog(
+    catalog: AtlasTerrainRegionCatalog | null,
+    dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
+  ): void {
     if (this.catalog?.revisionKey === catalog?.revisionKey && Boolean(this.catalog) === Boolean(catalog)) {
       return;
+    }
+    if (catalog && this.catalog) {
+      this.markDirtyBounds(dirtyWorldBounds);
+    } else {
+      this.dirtyChunkInvalidations.clear();
+      this.preserveNonDirtyOnRevisionChange = false;
+      this.forceFullRemesh = false;
     }
     this.catalog = catalog;
     this.source = null;
@@ -521,17 +611,48 @@ export class AtlasThreeWorldTerrain {
 
     const planRevision = this.catalog?.revisionKey ?? this.source!.revisionKey;
     const wantedIds = new Set(plan.chunks.map((c) => c.chunkId));
+    const stitchByChunk = computeChunkEdgeStitchFlags(plan.chunks);
+    const keepUnmodifiedChunks = this.preserveNonDirtyOnRevisionChange && !this.forceFullRemesh;
+    this.preserveNonDirtyOnRevisionChange = false;
+    this.forceFullRemesh = false;
+
     for (const [id, node] of [...this.chunks.entries()]) {
-      if (!wantedIds.has(id) || node.revisionKey !== planRevision) {
+      const evicted = !wantedIds.has(id);
+      const fullRevisionFlush = node.revisionKey !== planRevision && !keepUnmodifiedChunks;
+      if (evicted || fullRevisionFlush) {
         this.disposeChunkNode(node);
         this.chunks.delete(id);
+        this.stitchSignatures.delete(id);
       }
     }
 
     const material = this.resolveChunkMaterial();
     for (const desc of plan.chunks) {
+      const stitch = stitchByChunk.get(desc.chunkId) ?? {
+        north: false,
+        south: false,
+        west: false,
+        east: false,
+      };
+      const stitchSig = `${stitch.north ? 1 : 0}${stitch.south ? 1 : 0}${stitch.west ? 1 : 0}${stitch.east ? 1 : 0}`;
       const existing = this.chunks.get(desc.chunkId);
-      if (existing && existing.descriptor.resolution === desc.resolution) {
+      const isDirty = this.dirtyChunkInvalidations.has(desc.chunkId);
+      const prevStitchSig = this.stitchSignatures.get(desc.chunkId);
+      const prevB = existing?.descriptor.boundsWorld;
+      const sameBounds =
+        prevB != null &&
+        Math.abs(prevB.minX - desc.boundsWorld.minX) <= 1e-4 &&
+        Math.abs(prevB.minZ - desc.boundsWorld.minZ) <= 1e-4 &&
+        Math.abs(prevB.maxX - desc.boundsWorld.maxX) <= 1e-4 &&
+        Math.abs(prevB.maxZ - desc.boundsWorld.maxZ) <= 1e-4;
+      if (
+        existing &&
+        !isDirty &&
+        sameBounds &&
+        existing.descriptor.resolution === desc.resolution &&
+        prevStitchSig === stitchSig
+      ) {
+        existing.revisionKey = planRevision;
         continue;
       }
       if (existing) {
@@ -540,7 +661,10 @@ export class AtlasThreeWorldTerrain {
       }
       const chunkSource = this.resolveSourceForChunk(desc);
       if (!chunkSource) continue;
-      const { geometry, triangleCount } = buildTerrainChunkGeometry(chunkSource, desc);
+      const { geometry, triangleCount } = buildTerrainChunkGeometry(chunkSource, desc, stitch);
+      if (isDirty) {
+        this.dirtyRemeshCount += 1;
+      }
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = desc.lodLevel >= 1;
       mesh.receiveShadow = true;
@@ -550,6 +674,7 @@ export class AtlasThreeWorldTerrain {
       mesh.userData.regionId = desc.regionId ?? null;
       mesh.renderOrder = desc.isCoarseBase && desc.lodLevel === 0 ? 0 : 1;
       this.rootGroup.add(mesh);
+      this.stitchSignatures.set(desc.chunkId, stitchSig);
       this.chunks.set(desc.chunkId, {
         chunkId: desc.chunkId,
         revisionKey: planRevision,
@@ -560,6 +685,7 @@ export class AtlasThreeWorldTerrain {
         triangleCount,
       });
     }
+    this.dirtyChunkInvalidations.clear();
 
     return plan;
   }
@@ -578,6 +704,7 @@ export class AtlasThreeWorldTerrain {
       totalTriangles,
       liveGeometryCount: this.chunks.size,
       incrementalSyncCount: this.incrementalSyncCount,
+      dirtyRemeshCount: this.dirtyRemeshCount,
       activeRegionIds: this.lastActiveRegionIds,
       chunks: this.lastPlan?.chunks ?? [],
     };
@@ -588,6 +715,10 @@ export class AtlasThreeWorldTerrain {
       this.disposeChunkNode(node);
     }
     this.chunks.clear();
+    this.stitchSignatures.clear();
+    this.dirtyChunkInvalidations.clear();
+    this.preserveNonDirtyOnRevisionChange = false;
+    this.forceFullRemesh = false;
     if (this.heightTex) {
       this.heightTex.dispose();
       this.heightTex = null;

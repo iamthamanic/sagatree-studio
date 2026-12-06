@@ -18,6 +18,7 @@ export const ATLAS_HEIGHTFIELD_DEFAULT_CELL = 20;
 export const ATLAS_HEIGHTFIELD_DEFAULT_SIZE = 50;
 export const ATLAS_HEIGHTFIELD_DEFAULT_WATER = 0;
 export const ATLAS_HEIGHTFIELD_MAP_EXTENT = 1000;
+export const ATLAS_HEIGHTFIELD_BIOME_MAX_CODE = 7;
 
 export type AtlasHeightBrushMode = 'raise' | 'lower' | 'smooth' | 'flatten';
 
@@ -43,6 +44,17 @@ export type AtlasHeightfield = {
   readonly heights: readonly number[];
   /** Shore / water plane; cells below are water-classified. */
   readonly waterLevel: number;
+  /** Optional persisted per-cell biome codes (0=auto, 1..7 explicit biome, length === cols * rows). */
+  readonly biomeMask?: readonly number[];
+  /** Optional persisted per-cell biome blend weights (0..100, length === cols * rows). */
+  readonly biomeWeights?: readonly number[];
+  /** Optional deterministic seed for feathered biome transition noise (#1310). */
+  readonly biomeSeed?: number;
+  /**
+   * True when lazily created exclusively to hold `biomeMask`/`biomeWeights` without authored
+   * elevation — renderers keep procedural or parent relief while sampling biome masks (#1310).
+   */
+  readonly biomeOnly?: boolean;
 };
 
 export type AtlasHeightBrushStroke = {
@@ -53,6 +65,8 @@ export type AtlasHeightBrushStroke = {
   readonly strength: number;
   /** Flatten target height when mode=flatten. */
   readonly targetHeight?: number;
+  /** Flat inner plateau fraction (0..0.85, default 0.45) for mode=flatten (#1311). */
+  readonly plateauRatio?: number;
 };
 
 function finite(n: unknown): n is number {
@@ -75,6 +89,17 @@ export function emptyAtlasHeightfield(seed?: Partial<AtlasHeightfield>): AtlasHe
       : Array.from({ length: len }, () => 0);
   /* Default origin covers the product map frame [0, extent] unless overridden. */
   const defaultOrigin = 0;
+  const biomeMask =
+    seed?.biomeMask && seed.biomeMask.length === len
+      ? seed.biomeMask.map((c) =>
+          finite(c) ? Math.max(0, Math.min(ATLAS_HEIGHTFIELD_BIOME_MAX_CODE, Math.round(c))) : 0,
+        )
+      : undefined;
+  const biomeWeights =
+    seed?.biomeWeights && seed.biomeWeights.length === len
+      ? seed.biomeWeights.map((w) => (finite(w) ? Math.max(0, Math.min(100, Math.round(w))) : 0))
+      : undefined;
+  const biomeSeed = finite(seed?.biomeSeed) ? Math.round(seed.biomeSeed) : undefined;
   return {
     format: ATLAS_HEIGHTFIELD_FORMAT,
     version: ATLAS_HEIGHTFIELD_VERSION,
@@ -86,6 +111,9 @@ export function emptyAtlasHeightfield(seed?: Partial<AtlasHeightfield>): AtlasHe
     rows,
     heights,
     waterLevel: finite(seed?.waterLevel) ? seed.waterLevel : ATLAS_HEIGHTFIELD_DEFAULT_WATER,
+    ...(biomeMask ? { biomeMask } : {}),
+    ...(biomeWeights ? { biomeWeights } : {}),
+    ...(biomeSeed !== undefined ? { biomeSeed } : {}),
   };
 }
 
@@ -123,6 +151,31 @@ export function parseAtlasHeightfield(raw: unknown): AtlasHeightfield | null {
       return null;
     }
   }
+  let biomeMask: number[] | undefined;
+  if (o.biomeMask !== undefined) {
+    if (!Array.isArray(o.biomeMask) || o.biomeMask.length !== cols * rows) return null;
+    biomeMask = [];
+    for (const c of o.biomeMask) {
+      if (!finite(c) || !Number.isInteger(c) || c < 0 || c > ATLAS_HEIGHTFIELD_BIOME_MAX_CODE) {
+        return null;
+      }
+      biomeMask.push(c);
+    }
+  }
+  let biomeWeights: number[] | undefined;
+  if (o.biomeWeights !== undefined) {
+    if (!Array.isArray(o.biomeWeights) || o.biomeWeights.length !== cols * rows) return null;
+    biomeWeights = [];
+    for (const w of o.biomeWeights) {
+      if (!finite(w) || !Number.isInteger(w) || w < 0 || w > 100) return null;
+      biomeWeights.push(w);
+    }
+  }
+  let biomeSeed: number | undefined;
+  if (o.biomeSeed !== undefined) {
+    if (!finite(o.biomeSeed) || !Number.isInteger(o.biomeSeed)) return null;
+    biomeSeed = o.biomeSeed;
+  }
   return {
     format: ATLAS_HEIGHTFIELD_FORMAT,
     version: ATLAS_HEIGHTFIELD_VERSION,
@@ -134,6 +187,10 @@ export function parseAtlasHeightfield(raw: unknown): AtlasHeightfield | null {
     rows,
     heights,
     waterLevel: finite(o.waterLevel) ? o.waterLevel : ATLAS_HEIGHTFIELD_DEFAULT_WATER,
+    ...(biomeMask ? { biomeMask } : {}),
+    ...(biomeWeights ? { biomeWeights } : {}),
+    ...(biomeSeed !== undefined ? { biomeSeed } : {}),
+    ...(o.biomeOnly === true ? { biomeOnly: true } : {}),
   };
 }
 
@@ -149,6 +206,10 @@ export function serializeAtlasHeightfield(hf: AtlasHeightfield): AtlasHeightfiel
     rows: hf.rows,
     heights: [...hf.heights],
     waterLevel: hf.waterLevel,
+    ...(hf.biomeMask ? { biomeMask: [...hf.biomeMask] } : {}),
+    ...(hf.biomeWeights ? { biomeWeights: [...hf.biomeWeights] } : {}),
+    ...(hf.biomeSeed !== undefined ? { biomeSeed: hf.biomeSeed } : {}),
+    ...(hf.biomeOnly ? { biomeOnly: true } : {}),
   };
 }
 
@@ -224,8 +285,22 @@ export function applyHeightBrush(
       const dz = cz - stroke.z;
       const d2 = dx * dx + dz * dz;
       if (d2 > r2) continue;
-      const w = 1 - Math.sqrt(d2) / radius;
-      const falloff = w * w;
+      const u = Math.sqrt(d2) / radius;
+      let falloff: number;
+      if (stroke.mode === 'flatten') {
+        const plateau = finite(stroke.plateauRatio)
+          ? Math.max(0, Math.min(0.85, stroke.plateauRatio))
+          : 0.45;
+        if (u <= plateau) {
+          falloff = 1;
+        } else {
+          const rim = Math.max(0, Math.min(1, 1 - (u - plateau) / Math.max(1e-4, 1 - plateau)));
+          falloff = rim * rim * (3 - 2 * rim);
+        }
+      } else {
+        const w = 1 - u;
+        falloff = w * w;
+      }
       const i = heightfieldIndex(hf.cols, col, row);
       const cur = next[i] ?? 0;
       const wasSubmerged = cur < hf.waterLevel;
@@ -259,18 +334,20 @@ export function applyHeightBrush(
     }
   }
   if (!changed) return hf;
+  const { biomeOnly: _dropBiomeOnly, ...rest } = hf;
   return {
-    ...hf,
+    ...rest,
     heights: next,
     assetRef: { ...hf.assetRef, version: hf.assetRef.version + 1 },
   };
 }
 
-/** Zero all heights (delete hill) while keeping chunk frame. */
+/** Zero all heights (delete hill) and clear biome masks while keeping chunk frame. */
 export function clearAtlasHeightfield(hf: AtlasHeightfield): AtlasHeightfield {
   const zeros = Array.from({ length: hf.cols * hf.rows }, () => 0);
+  const { biomeMask: _bm, biomeWeights: _bw, biomeOnly: _bo, ...rest } = hf;
   return {
-    ...hf,
+    ...rest,
     heights: zeros,
     assetRef: { ...hf.assetRef, version: hf.assetRef.version + 1 },
   };
@@ -344,5 +421,16 @@ export function heightfieldContentFingerprint(hf: AtlasHeightfield | null | unde
   if (!hf) return 'hf:none';
   let sum = 0;
   for (let i = 0; i < hf.heights.length; i++) sum += (hf.heights[i] ?? 0) * (i + 1);
-  return `hf:${hf.cols}x${hf.rows}:${hf.cellSize}:${hf.waterLevel}:${hf.assetRef.version}:${sum.toFixed(3)}`;
+  let biomeSuffix = '';
+  if (hf.biomeMask) {
+    let maskSum = 0;
+    let weightSum = 0;
+    for (let i = 0; i < hf.biomeMask.length; i++) {
+      maskSum += (hf.biomeMask[i] ?? 0) * ((i % 97) + 1);
+      weightSum += (hf.biomeWeights?.[i] ?? 0) * ((i % 89) + 1);
+    }
+    biomeSuffix = `:bm${maskSum}:${weightSum}:${hf.biomeSeed ?? 0}`;
+  }
+  const modeSuffix = hf.biomeOnly ? ':biomeOnly' : '';
+  return `hf:${hf.cols}x${hf.rows}:${hf.cellSize}:${hf.waterLevel}:${hf.assetRef.version}:${sum.toFixed(3)}${modeSuffix}${biomeSuffix}`;
 }
