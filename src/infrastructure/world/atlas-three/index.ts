@@ -27,6 +27,7 @@ export {
   atlasThreeFloorSurface,
   buildAtlasScatterGeometry,
   buildAtlasThreeScenePlan,
+  scatterKindHasTierGeometry,
   type AtlasThreeAoDisc,
   type AtlasThreeLook,
   type AtlasThreeScatterBatch,

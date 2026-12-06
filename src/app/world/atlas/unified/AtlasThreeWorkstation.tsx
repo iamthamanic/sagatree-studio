@@ -1647,8 +1647,8 @@ export function AtlasThreeWorkstation({
       const py = ev.clientY - rect.top;
       const cur = rt.getTargetView();
 
-      // Right-click, Shift+drag, or Alt+drag smoothly orbits & tilts the 3D camera.
-      if (ev.button === 2 || ev.shiftKey || ev.altKey) {
+      // Right-click or Alt+drag smoothly orbits from anywhere; Shift+drag orbits when not actively authoring.
+      if (ev.button === 2 || ev.altKey || (ev.shiftKey && (!canEdit || activeTool === 'hand'))) {
         dragRef.current = {
           kind: 'orbit',
           startPx: px,
@@ -1880,15 +1880,23 @@ export function AtlasThreeWorkstation({
         }
       } else {
         setSelectedId(null);
-        dragRef.current = {
-          kind: 'pan',
-          startPx: px,
-          startPy: py,
-          startX: cur.x,
-          startZ: cur.z,
-          span: cur.span,
-          yawRad: cur.yawRad,
-        };
+        dragRef.current = ev.shiftKey
+          ? {
+              kind: 'orbit',
+              startPx: px,
+              startPy: py,
+              startYaw: cur.yawRad,
+              startPitch: cur.pitchRad,
+            }
+          : {
+              kind: 'pan',
+              startPx: px,
+              startPy: py,
+              startX: cur.x,
+              startZ: cur.z,
+              span: cur.span,
+              yawRad: cur.yawRad,
+            };
         canvas.setPointerCapture(ev.pointerId);
       }
     },
@@ -2005,8 +2013,22 @@ export function AtlasThreeWorkstation({
         if (drag.spatialEntityId && drag.origBoundsWorld) {
           let nextBounds: SpatialBounds2D | null = null;
           if (worldSceneGraphActiveRef.current) {
-            const dx = moveGround.x - drag.startGroundX;
-            const dz = moveGround.z - drag.startGroundZ;
+            let dx = nx - drag.origX;
+            let dz = ny - drag.origY;
+            if (mapNodes && drag.spatialMapId) {
+              const origWorld = localToWorld(mapNodes, drag.spatialMapId, {
+                x: drag.origX,
+                y: drag.origY,
+              });
+              const nextWorld = localToWorld(mapNodes, drag.spatialMapId, {
+                x: nx,
+                y: ny,
+              });
+              if (!isAtlasWorldError(origWorld) && !isAtlasWorldError(nextWorld)) {
+                dx = nextWorld.value.x - origWorld.value.x;
+                dz = nextWorld.value.y - origWorld.value.y;
+              }
+            }
             nextBounds = {
               minX: drag.origBoundsWorld.minX + dx,
               minY: drag.origBoundsWorld.minY + dz,

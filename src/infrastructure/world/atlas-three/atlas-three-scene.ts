@@ -1937,6 +1937,18 @@ export function buildAtlasThreeScenePlan(
   };
 }
 
+/** True when a scatter kind builds distinct meshes across `far` / `mid` / `near` LOD tiers (#1298). */
+export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
+  return (
+    kind === 'pine' ||
+    kind === 'birch' ||
+    kind === 'oak' ||
+    kind === 'bush' ||
+    kind === 'mountain' ||
+    kind === 'rock'
+  );
+}
+
 /** Build shared multi-cluster geometry for instanced suggestive scatter kinds across far/mid/near LOD tiers. */
 export function buildAtlasScatterGeometry(
   kind: AtlasScatterKind,

@@ -248,8 +248,10 @@ test.describe.serial('Atlas Slice 2 — Authoring Parity (#1309) & Multi-LOD Mes
         return b?.getDocObject(id) ?? null;
       }, placedId);
       expect(placedObj).toBeTruthy();
-      expect(Math.abs(placedObj!.x % 20)).toBeLessThan(0.05);
-      expect(Math.abs(placedObj!.y % 20)).toBeLessThan(0.05);
+      const modX25 = Math.abs(placedObj!.x % 25);
+      const modY25 = Math.abs(placedObj!.y % 25);
+      expect(Math.min(modX25, 25 - modX25)).toBeLessThan(0.05);
+      expect(Math.min(modY25, 25 - modY25)).toBeLessThan(0.05);
 
       // 3) Pick the newly placed 3D object via its projected screen coords, rotate with `R`, test Undo/Redo
       await page.locator('[data-atlas-3d-tool="move"]').first().click();

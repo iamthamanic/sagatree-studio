@@ -530,7 +530,15 @@ export function buildAtlasSceneScatter(input: {
   // ATL3-G01 (#1298): Roadside fence posts & milestones strictly OUTSIDE road surfaces, plus slope scree.
   const roadsideReserve = presetId === 'high' ? 36 : presetId === 'balanced' ? 22 : 10;
   const roadsideGoal = Math.min(maxBudget, instances.length + roadsideReserve);
-  const roadStrokes = doc.strokes.filter((s) => !isWaterMaterial(s.material) && s.points.length >= 2);
+  const roadStrokes = doc.strokes.filter(
+    (s) =>
+      s.points.length >= 2 &&
+      !isWaterMaterial(s.material) &&
+      (s.material === 'pflaster' ||
+        s.material === 'erde' ||
+        s.id.startsWith('settle-street-') ||
+        s.id.startsWith('road.')),
+  );
   let roadIdx = 0;
   for (const stroke of roadStrokes) {
     if (instances.length >= roadsideGoal) break;

@@ -25,8 +25,9 @@ const serverProj = jiti(join(root, 'server/src/modules/world/internal/party-map-
 // ── #1309 Three.js Authoring Parity ───────────────────────────────────────────────────────────────
 
 // 1) Grid & angle snapping determinism
-assert.deepEqual(atlas.snapAtlasWorldPoint(314.2, 488.9, 20, true), { x: 320, y: 480 });
-assert.deepEqual(atlas.snapAtlasWorldPoint(314.2, 488.9, 20, false), { x: 314.2, y: 488.9 });
+assert.equal(atlas.DEFAULT_ATLAS_3D_GRID_STEP, 25);
+assert.deepEqual(atlas.snapAtlasWorldPoint(314.2, 488.9, atlas.DEFAULT_ATLAS_3D_GRID_STEP, true), { x: 325, y: 500 });
+assert.deepEqual(atlas.snapAtlasWorldPoint(314.2, 488.9, atlas.DEFAULT_ATLAS_3D_GRID_STEP, false), { x: 314.2, y: 488.9 });
 assert.equal(atlas.snapAtlasAngleDeg(22, 15, true), 15);
 assert.equal(atlas.snapAtlasAngleDeg(-10, 15, true), 345);
 assert.equal(atlas.snapAtlasAngleDeg(367, 15, true), 0);
@@ -194,6 +195,46 @@ assert.ok(pineNear.parts.length > pineFar.parts.length, 'near conifer scatter ha
 assert.ok(sceneMod.buildAtlasScatterGeometry('fence', 'mid').parts.length >= 2);
 assert.ok(sceneMod.buildAtlasScatterGeometry('milestone', 'near').parts.length >= 2);
 assert.ok(sceneMod.buildAtlasScatterGeometry('scree', 'mid').parts.length >= 2);
+assert.equal(sceneMod.scatterKindHasTierGeometry('pine'), true);
+assert.equal(sceneMod.scatterKindHasTierGeometry('fence'), false);
+
+// Biome paint strokes (gras/stein) never trigger roadside fences/milestones
+const biomeOnlyDoc = {
+  ...atlas.emptyUnifiedCanvasDoc(false),
+  rooms: [{ id: 'r.land', x: 100, y: 100, w: 800, h: 800, material: 'gras' }],
+  strokes: [
+    {
+      id: 'biome-stroke-1',
+      material: 'gras',
+      width: 24,
+      points: [
+        [200, 500],
+        [500, 500],
+        [800, 500],
+      ],
+    },
+    {
+      id: 'biome-stroke-2',
+      material: 'stein',
+      width: 24,
+      points: [
+        [500, 200],
+        [500, 800],
+      ],
+    },
+  ],
+};
+const biomeScatter = atlas.buildAtlasSceneScatter({
+  doc: biomeOnlyDoc,
+  seed: 'biome-no-roadside',
+  mapScale: 'settlement',
+  presetId: 'high',
+});
+assert.equal(
+  biomeScatter.instances.some((i) => i.kind === 'fence' || i.kind === 'milestone'),
+  false,
+  'biome brush strokes must not emit roadside fence or milestone props',
+);
 
 const roadScatter = atlas.buildAtlasSceneScatter({
   doc: richDoc,

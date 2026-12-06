@@ -52,6 +52,7 @@ import {
   ATLAS_THREE_SURFACES,
   buildAtlasScatterGeometry,
   buildAtlasThreeScenePlan,
+  scatterKindHasTierGeometry,
   type AtlasThreeLook,
   type AtlasThreeScenePlan,
   type AtlasThreeSurfaceKey,
@@ -473,6 +474,7 @@ export class AtlasThreeRuntime {
   private readonly scatterTierMeshes: Array<{
     readonly mesh: THREE.InstancedMesh;
     readonly minLodTier: AtlasGeometryLodTier;
+    readonly exactLodTier?: AtlasGeometryLodTier;
   }> = [];
   private activeGizmoAxis: 'x' | 'z' | null = null;
   private readonly gizmoGroup = new THREE.Group();
@@ -1675,7 +1677,9 @@ export class AtlasThreeRuntime {
     this.midDetailGroup.visible = rank >= 1;
     this.nearDetailGroup.visible = rank >= 2;
     for (const item of this.scatterTierMeshes) {
-      item.mesh.visible = rank >= atlasGeometryLodRank(item.minLodTier);
+      item.mesh.visible = item.exactLodTier
+        ? this.lodTier === item.exactLodTier
+        : rank >= atlasGeometryLodRank(item.minLodTier);
     }
   }
 
@@ -1844,22 +1848,51 @@ export class AtlasThreeRuntime {
     // Instanced suggestive scenery scatter (1 draw call per mesh part + progressive LOD tier!)
     for (const batch of plan.scatterBatches) {
       this.scatterInstanceCount += batch.matrices.length;
-      const { parts } = buildAtlasScatterGeometry(batch.kind, batch.minLodTier);
-      for (const part of parts) {
-        const inst = new THREE.InstancedMesh(
-          part.geo,
-          this.getMaterial(part.surface),
-          batch.matrices.length,
+      if (scatterKindHasTierGeometry(batch.kind)) {
+        const tiers = (['far', 'mid', 'near'] as const).filter(
+          (t) => atlasGeometryLodRank(t) >= atlasGeometryLodRank(batch.minLodTier),
         );
-        batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingSphere();
-        inst.castShadow =
-          batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
-        inst.receiveShadow = true;
-        inst.name = `atlas3:scatter:${batch.kind}:${batch.minLodTier}`;
-        this.root.add(inst);
-        this.scatterTierMeshes.push({ mesh: inst, minLodTier: batch.minLodTier });
+        for (const tier of tiers) {
+          const { parts } = buildAtlasScatterGeometry(batch.kind, tier);
+          for (const part of parts) {
+            const inst = new THREE.InstancedMesh(
+              part.geo,
+              this.getMaterial(part.surface),
+              batch.matrices.length,
+            );
+            batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+            inst.instanceMatrix.needsUpdate = true;
+            inst.computeBoundingSphere();
+            inst.castShadow =
+              batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+            inst.receiveShadow = true;
+            inst.name = `atlas3:scatter:${batch.kind}:${tier}`;
+            this.root.add(inst);
+            this.scatterTierMeshes.push({
+              mesh: inst,
+              minLodTier: batch.minLodTier,
+              exactLodTier: tier,
+            });
+          }
+        }
+      } else {
+        const { parts } = buildAtlasScatterGeometry(batch.kind, batch.minLodTier);
+        for (const part of parts) {
+          const inst = new THREE.InstancedMesh(
+            part.geo,
+            this.getMaterial(part.surface),
+            batch.matrices.length,
+          );
+          batch.matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+          inst.instanceMatrix.needsUpdate = true;
+          inst.computeBoundingSphere();
+          inst.castShadow =
+            batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+          inst.receiveShadow = true;
+          inst.name = `atlas3:scatter:${batch.kind}:${batch.minLodTier}`;
+          this.root.add(inst);
+          this.scatterTierMeshes.push({ mesh: inst, minLodTier: batch.minLodTier });
+        }
       }
     }
     this.applyLodTierVisibility();

@@ -136,7 +136,7 @@ export function computeSlopeSink(
   return Math.round(Math.min(maxSink, delta) * 100) / 100;
 }
 
-export const DEFAULT_ATLAS_3D_GRID_STEP = 20;
+export const DEFAULT_ATLAS_3D_GRID_STEP = 25;
 export const DEFAULT_ATLAS_3D_ANGLE_STEP_DEG = 15;
 
 /**
