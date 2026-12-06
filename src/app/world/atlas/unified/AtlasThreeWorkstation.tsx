@@ -2197,6 +2197,7 @@ export function AtlasThreeWorkstation({
     const drag = dragRef.current;
     if (!drag) return;
     setDragBoundaryBreach(null);
+    runtimeRef.current?.setActiveGizmoAxis(null);
 
     // SCM M-1: Cross-map drag (move/scale) routed through SCM pipeline at drag-end
     if (drag.kind === 'move-spatial-entity' || drag.kind === 'scale-spatial-entity') {
@@ -2259,7 +2260,6 @@ export function AtlasThreeWorkstation({
         onCommitDocRef.current(docRef.current, true);
       }
     }
-    runtimeRef.current?.setActiveGizmoAxis(null);
     dragRef.current = null;
     try {
       canvasRef.current?.releasePointerCapture(ev.pointerId);
