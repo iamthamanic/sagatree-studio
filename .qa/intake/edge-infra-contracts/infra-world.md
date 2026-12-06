@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ada10fb9d773a75bc9c709153cc4f76c9442fdc83db9788ea09a18b2a282ce75`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4d2df46f6ade0ed73a6185ac9f943381867962f4bf279130ad01324dd4391a5a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7446,7 +7446,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rules/sagatree/npc-creature-power/machtgrad.ts` | `19d4daafb9580b890ed2337feccffed19122a01dfb23c2eeb2dadd2523778f7a` |
 | `src/domains/rules/sagatree/npc-creature-power/profiles.ts` | `aa3d450842ddce7548f6e8e826225cdbdeae6de7660e09798fe43663dc9ce1fa` |
 | `src/domains/rules/sagatree/npc-creature-power/types.ts` | `de25ba46549bab20e0e55a513fb0745e722449d8f1b61bb51887d986653c4eab` |
-| `src/domains/world/atlas/atlas-biome-brush.ts` | `517b507b4ed73d214b84e14e73872bed251491e28cb158446b6d3fbe2cf3ec8a` |
+| `src/domains/world/atlas/atlas-biome-brush.ts` | `c17227a3e7aacdd587a5c5715615e22ccf49eadb31d64f7dde25473a69de4ffe` |
 | `src/domains/world/atlas/atlas-building-interior.ts` | `8fe857c860a72af8149afa927d78091a521d3e869e839af777e7e50155ae2b16` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
 | `src/domains/world/atlas/atlas-continuous-zoom.ts` | `e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0` |
@@ -7485,7 +7485,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `09698769501e45e0beb4b9eccd7ea2c3acc81b7b2d9b2727aeae8e6530e073c1` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `c35d63aa6567f020bc0c9b476fb4530a1ec907a5c74494432a468df05bb6e38f` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `f0f3dd76d19f42f3d077f8ac8604456fd08e330d32d50438996a099ab4ad0019` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |

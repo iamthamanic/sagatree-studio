@@ -627,6 +627,11 @@ export function applyAtlasPathSlopeConformToDoc(
 export function isAtlasConformableRoadStroke(
   stroke: UnifiedCanvasDoc['strokes'][number],
 ): boolean {
+  const floorLevel =
+    typeof stroke.floorLevel === 'number' && Number.isFinite(stroke.floorLevel)
+      ? Math.round(stroke.floorLevel)
+      : 0;
+  if (floorLevel !== 0) return false;
   if (stroke.points.length < 2 || stroke.material === 'wasser') return false;
   return (
     stroke.material === 'pflaster' ||

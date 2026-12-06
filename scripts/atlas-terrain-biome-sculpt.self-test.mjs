@@ -567,4 +567,31 @@ assert.ok(
   `biomeSeed change triggers full-field dirty invalidation (bounds=${JSON.stringify(seedDirtyBounds)})`,
 );
 
+// 9) Codex regression #5 (PRRT_kwDOStABwc7AWm89): adjacent chunk normal-sampling footprint is included in dirty IDs
+const adjDirtyIds = atlas.computeDirtyTerrainChunkIds(
+  [
+    { chunkId: 'L1:0:0', resolution: 32, boundsWorld: { minX: 0, minZ: 0, maxX: 1270, maxZ: 1270 } },
+    { chunkId: 'L1:2:0', resolution: 32, boundsWorld: { minX: 1905, minZ: 0, maxX: 2540, maxZ: 1270 } },
+  ],
+  { minX: 1280, minZ: 600, maxX: 1320, maxZ: 680 },
+  0.5,
+);
+assert.deepEqual(adjDirtyIds, ['L1:0:0'], 'dirty check expands per chunk by its 1-step normal sampling footprint');
+
+// 10) Codex regression #6 (PRRT_kwDOStABwc7AWm8_): upper-floor strokes are excluded from terrain road grading
+const upperFloorStroke = {
+  id: 'road.upstairs',
+  material: 'pflaster',
+  width: 24,
+  floorLevel: 1,
+  points: [
+    [240, 260],
+    [680, 520],
+  ],
+};
+assert.equal(atlas.isAtlasConformableRoadStroke(upperFloorStroke), false, 'floorLevel !== 0 stroke is not terrain-conformable');
+const upperDocBefore = { ...doc0, heightfield: slopeHf, strokes: [upperFloorStroke] };
+const upperDocAfter = atlas.applyAtlasAllRoadsSlopeConform(upperDocBefore);
+assert.equal(upperDocAfter, upperDocBefore, 'applyAtlasAllRoadsSlopeConform leaves terrain untouched for upstairs strokes');
+
 console.log('✓ atlas-terrain-biome-sculpt.self-test: PASS (#1310 biome masks + #1311 flatten/slope/chunk stitching)');

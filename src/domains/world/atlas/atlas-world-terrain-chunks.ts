@@ -564,18 +564,30 @@ export function stitchChunkGridBoundaryHeights(
 
 /** Identify only the chunk IDs affected by a localized heightfield/biome edit bounds (#1311). */
 export function computeDirtyTerrainChunkIds(
-  chunks: readonly Pick<AtlasTerrainChunkDescriptor, 'chunkId' | 'boundsWorld'>[],
+  chunks: readonly (Pick<AtlasTerrainChunkDescriptor, 'chunkId' | 'boundsWorld'> & {
+    readonly resolution?: number;
+  })[],
   dirtyWorldBounds: AtlasWorldTerrainBounds,
   padWorld = 0,
 ): readonly string[] {
-  const pad = Number.isFinite(padWorld) && padWorld > 0 ? padWorld : 0;
-  const padded: AtlasWorldTerrainBounds = {
-    minX: dirtyWorldBounds.minX - pad,
-    minZ: dirtyWorldBounds.minZ - pad,
-    maxX: dirtyWorldBounds.maxX + pad,
-    maxZ: dirtyWorldBounds.maxZ + pad,
-  };
-  return chunks.filter((ch) => boundsIntersect(ch.boundsWorld, padded)).map((ch) => ch.chunkId);
+  const basePad = Number.isFinite(padWorld) && padWorld > 0 ? padWorld : 0;
+  return chunks
+    .filter((ch) => {
+      const res =
+        typeof ch.resolution === 'number' && Number.isFinite(ch.resolution) && ch.resolution > 0
+          ? Math.max(2, ch.resolution)
+          : 0;
+      const normalPadX = res > 0 ? (ch.boundsWorld.maxX - ch.boundsWorld.minX) / res : 0;
+      const normalPadZ = res > 0 ? (ch.boundsWorld.maxZ - ch.boundsWorld.minZ) / res : 0;
+      const expandedChunk: AtlasWorldTerrainBounds = {
+        minX: ch.boundsWorld.minX - basePad - normalPadX,
+        minZ: ch.boundsWorld.minZ - basePad - normalPadZ,
+        maxX: ch.boundsWorld.maxX + basePad + normalPadX,
+        maxZ: ch.boundsWorld.maxZ + basePad + normalPadZ,
+      };
+      return boundsIntersect(expandedChunk, dirtyWorldBounds);
+    })
+    .map((ch) => ch.chunkId);
 }
 
 /**

@@ -3336,7 +3336,7 @@ export function AtlasThreeWorkstation({
                     type="button"
                     data-atlas-conform-roads-btn
                     disabled={!doc.strokes.some(isAtlasConformableRoadStroke)}
-                    className="min-h-10 w-full rounded border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-45"
+                    className="min-h-11 w-full rounded border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-45"
                     onClick={() => {
                       const next = applyAtlasAllRoadsSlopeConform(docRef.current);
                       if (next !== docRef.current) {
