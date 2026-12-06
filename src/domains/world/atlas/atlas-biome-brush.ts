@@ -548,9 +548,10 @@ export function applyAtlasPathSlopeConform(
   let changed = false;
 
   for (let row = row0; row <= row1; row += 1) {
-    const cz = hf.originZ + (row + 0.5) * hf.cellSize;
+    // Match sampleHeightfield grid coordinates (`origin + index * cellSize`) so repeated conforming is idempotent.
+    const cz = hf.originZ + row * hf.cellSize;
     for (let col = col0; col <= col1; col += 1) {
-      const cx = hf.originX + (col + 0.5) * hf.cellSize;
+      const cx = hf.originX + col * hf.cellSize;
       let bestDist2 = Infinity;
       let targetH = 0;
 

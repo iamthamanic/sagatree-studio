@@ -403,4 +403,63 @@ if (untouchedChunk && untouchedGeoBefore) {
 }
 worldTerrain.dispose();
 
+// 5) Codex regression #1: repeated path slope conform on already-compliant linear slope is idempotent
+const linearHf = atlas.emptyAtlasHeightfield({ cols: 51, rows: 51, cellSize: 20, originX: 0, originZ: 0 });
+for (let r = 0; r < linearHf.rows; r += 1) {
+  for (let c = 0; c < linearHf.cols; c += 1) {
+    linearHf.heights[r * linearHf.cols + c] = 5 + 0.1 * (c * linearHf.cellSize);
+  }
+}
+const linearDoc = {
+  ...doc0,
+  heightfield: linearHf,
+  strokes: [
+    {
+      id: 'road.linear',
+      material: 'pflaster',
+      width: 40,
+      points: [
+        [200, 500],
+        [700, 500],
+      ],
+    },
+  ],
+};
+const linearConf1 = atlas.applyAtlasAllRoadsSlopeConform(linearDoc, { maxGrade: 0.2, strength: 1 });
+const linearConf2 = atlas.applyAtlasAllRoadsSlopeConform(linearConf1, { maxGrade: 0.2, strength: 1 });
+const h400_1 = atlas.sampleHeightfield(linearConf1.heightfield, 400, 500);
+const h400_2 = atlas.sampleHeightfield(linearConf2.heightfield, 400, 500);
+assert.ok(
+  Math.abs(h400_1 - 45) < 0.05 && Math.abs(h400_2 - h400_1) < 1e-4,
+  `already-compliant sloped road has zero progressive shift across repeats (h1=${h400_1}, h2=${h400_2})`,
+);
+
+// 6) Codex regression #2: overlay biome compositing preserves underlying root biome across feather threshold
+const rootSnowDoc = atlas.applyAtlasBiomeMaskBrush(
+  { ...doc0, heightfield: atlas.emptyAtlasHeightfield({ cols: 50, rows: 50, cellSize: 20, originX: 0, originZ: 0 }) },
+  { x: 500, y: 500, radius: 260, strength: 1, biome: 'schnee', seed: 1310 },
+);
+const childForestDoc = atlas.applyAtlasBiomeMaskBrush(
+  { ...doc0, heightfield: atlas.emptyAtlasHeightfield({ cols: 32, rows: 32, cellSize: 10, originX: 0, originZ: 0 }) },
+  { x: 160, y: 160, radius: 140, strength: 0.15, biome: 'wald', seed: 1310 },
+);
+const compositeSource = atlas.createAtlasWorldHeightfieldSource({
+  rootHeightfield: rootSnowDoc.heightfield,
+  overlays: [
+    {
+      id: 'child-overlay',
+      heightfield: childForestDoc.heightfield,
+      worldBounds: { minX: 400, minZ: 400, maxX: 600, maxZ: 600 },
+      elevationScale: 1,
+    },
+  ],
+  revisionKey: 'composite-test',
+  detailSeed: 1310,
+});
+const faintFeatherSample = atlas.sampleWorldBiomeBlend(compositeSource, 405, 500);
+assert.ok(
+  faintFeatherSample && faintFeatherSample.weight > 0.7 && faintFeatherSample.dominantBiome === 'schnee',
+  `feather edge composites faint forest over full root snow without dropping weight (weight=${faintFeatherSample?.weight}, dom=${faintFeatherSample?.dominantBiome})`,
+);
+
 console.log('✓ atlas-terrain-biome-sculpt.self-test: PASS (#1310 biome masks + #1311 flatten/slope/chunk stitching)');

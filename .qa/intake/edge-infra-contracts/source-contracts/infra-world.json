@@ -235,7 +235,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-biome-brush.ts",
-      "sha256": "8e854c27978215346a343077c33a9658ca2c3619b766192d5c0b164e1e798f38"
+      "sha256": "1a3e95682918682a8918001c72b5f4f3d009329ee8c6a676bb2f134ee81c708d"
     },
     {
       "path": "src/domains/world/atlas/atlas-building-interior.ts",
@@ -391,7 +391,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-world-terrain-chunks.ts",
-      "sha256": "7cddf6934d6bddfa0ad9cefaa8d578099b4dac40a42198c3845f5925bcca32ef"
+      "sha256": "5b40466d5431e775e0674921136071ad49bf2e3bc28ae80cfd1ca0901c5e1c33"
     },
     {
       "path": "src/domains/world/atlas/atlas-world-terrain-regions.ts",
@@ -2983,8 +2983,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "AtlasTerrainChunkEdgeStitch",
       "path": "src/domains/world/atlas/atlas-world-terrain-chunks.ts",
-      "line": 452,
-      "endLine": 457,
+      "line": 472,
+      "endLine": 477,
       "text": "export type AtlasTerrainChunkEdgeStitch = {\n  readonly north: boolean;\n  readonly south: boolean;\n  readonly west: boolean;\n  readonly east: boolean;\n};"
     },
     {

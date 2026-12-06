@@ -374,34 +374,54 @@ export function sampleWorldBiomeBlend(
   worldX: number,
   worldZ: number,
 ): AtlasBiomeBlendSample | null {
-  for (let i = source.overlays.length - 1; i >= 0; i -= 1) {
-    const ov = source.overlays[i]!;
+  const wb = source.worldBounds;
+  let composite: AtlasBiomeBlendSample | null =
+    worldX >= wb.minX && worldX <= wb.maxX && worldZ >= wb.minZ && worldZ <= wb.maxZ
+      ? sampleAtlasBiomeBlend(
+          source.rootHeightfield,
+          worldX,
+          worldZ,
+          source.rootHeightfield.biomeSeed ?? source.detailSeed,
+        )
+      : null;
+
+  for (const ov of source.overlays) {
     if (!ov.heightfield.biomeMask) continue;
     const coord = resolveOverlaySampleCoord(ov, worldX, worldZ);
-    if (!coord || coord.blend <= 0.02) continue;
+    if (!coord || coord.blend <= 0) continue;
     const sample = sampleAtlasBiomeBlend(
       ov.heightfield,
       coord.localX,
       coord.localZ,
       ov.heightfield.biomeSeed ?? source.detailSeed,
     );
-    if (sample) {
-      return {
-        ...sample,
-        weight: Math.max(0, Math.min(1, sample.weight * coord.blend)),
+    if (!sample || sample.weight <= 0) continue;
+    const ovAlpha = Math.max(0, Math.min(1, sample.weight * coord.blend));
+    if (ovAlpha <= 1e-4) continue;
+
+    if (!composite || composite.weight <= 1e-4) {
+      composite = {
+        dominantBiome: sample.dominantBiome,
+        weight: ovAlpha,
+        rgb: sample.rgb,
       };
+      continue;
     }
+
+    const dstKeep = composite.weight * (1 - ovAlpha);
+    const outWeight = Math.max(0, Math.min(1, ovAlpha + dstKeep));
+    if (outWeight <= 1e-4) continue;
+    const r = Math.round((sample.rgb[0] * ovAlpha + composite.rgb[0] * dstKeep) / outWeight);
+    const g = Math.round((sample.rgb[1] * ovAlpha + composite.rgb[1] * dstKeep) / outWeight);
+    const b = Math.round((sample.rgb[2] * ovAlpha + composite.rgb[2] * dstKeep) / outWeight);
+    composite = {
+      dominantBiome: ovAlpha >= dstKeep ? sample.dominantBiome : composite.dominantBiome,
+      weight: outWeight,
+      rgb: [r, g, b],
+    };
   }
-  const wb = source.worldBounds;
-  if (worldX < wb.minX || worldX > wb.maxX || worldZ < wb.minZ || worldZ > wb.maxZ) {
-    return null;
-  }
-  return sampleAtlasBiomeBlend(
-    source.rootHeightfield,
-    worldX,
-    worldZ,
-    source.rootHeightfield.biomeSeed ?? source.detailSeed,
-  );
+
+  return composite;
 }
 
 /**

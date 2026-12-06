@@ -3357,7 +3357,7 @@ export function AtlasThreeWorkstation({
                         type="button"
                         data-atlas-biome-mode="mask"
                         aria-pressed={biomeMode === 'mask'}
-                        className={`min-h-7 rounded px-2 font-medium transition-colors ${biomeMode === 'mask'
+                        className={`min-h-11 rounded px-2.5 font-medium transition-colors ${biomeMode === 'mask'
                           ? 'bg-primary text-primary-foreground'
                           : 'text-muted-foreground hover:text-accent'
                           }`}
@@ -3369,7 +3369,7 @@ export function AtlasThreeWorkstation({
                         type="button"
                         data-atlas-biome-mode="stroke"
                         aria-pressed={biomeMode === 'stroke'}
-                        className={`min-h-7 rounded px-2 font-medium transition-colors ${biomeMode === 'stroke'
+                        className={`min-h-11 rounded px-2.5 font-medium transition-colors ${biomeMode === 'stroke'
                           ? 'bg-primary text-primary-foreground'
                           : 'text-muted-foreground hover:text-accent'
                           }`}
