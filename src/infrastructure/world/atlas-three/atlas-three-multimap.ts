@@ -473,7 +473,8 @@ export class AtlasThreeMultiMapGraph {
   ): void {
     const rootId = scenePlan.rootMapId;
     const rootSource = rootId ? sources.get(rootId) : undefined;
-    const rootHf = rootSource?.doc.heightfield ?? null;
+    const rawRootHf = rootSource?.doc.heightfield ?? null;
+    const rootHf = rawRootHf && !rawRootHf.biomeOnly ? rawRootHf : null;
     if (!rootHf || !rootSource) {
       if (this.lastTerrainSourceKey !== '') {
         this.lastTerrainSourceKey = '';
@@ -531,7 +532,7 @@ export class AtlasThreeMultiMapGraph {
         hfMaxX > rootBounds.maxX + 1 ||
         hfMaxZ > rootBounds.maxZ + 1;
       const isSiblingRegion =
-        hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot);
+        !hf.biomeOnly && (hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot));
       if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
@@ -1401,7 +1402,7 @@ function hashHeightSamples(heights: readonly number[]): string {
 
 function hfVersionKey(hf: AtlasHeightfield): string {
   const assetKey = `${hf.assetRef.kind}:${hf.assetRef.assetId ?? ''}@v${hf.assetRef.version}`;
-  const geoKey = `${hf.cols}x${hf.rows}@${hf.originX},${hf.originZ}:${hf.cellSize}:w${hf.waterLevel}`;
+  const geoKey = `${hf.cols}x${hf.rows}@${hf.originX},${hf.originZ}:${hf.cellSize}:w${hf.waterLevel}:b${hf.biomeOnly ? 1 : 0}`;
   const dataHash = hashHeightSamples(hf.heights);
   if (!hf.biomeMask && !hf.biomeWeights) {
     return `${assetKey}:${geoKey}:${dataHash}`;

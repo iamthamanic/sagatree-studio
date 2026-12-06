@@ -462,4 +462,109 @@ assert.ok(
   `feather edge composites faint forest over full root snow without dropping weight (weight=${faintFeatherSample?.weight}, dom=${faintFeatherSample?.dominantBiome})`,
 );
 
+// 7) Codex regression #3 (PRRT_kwDOStABwc7AWbdm): painting biome onto map without doc.heightfield preserves procedural relief
+const noHfOutdoorDoc = {
+  ...atlas.emptyUnifiedCanvasDoc(false),
+  heightfield: null,
+  rooms: [
+    { id: 'r.land', x: 80, y: 80, w: 840, h: 840, material: 'gras' },
+    { id: 'r.peaks', x: 340, y: 340, w: 320, h: 320, material: 'stein' },
+  ],
+};
+const planBeforeBiome = sceneMod.buildAtlasThreeScenePlan(noHfOutdoorDoc, {
+  mapScale: 'world',
+  look: 'outdoor',
+  span: 650,
+  presetId: 'high',
+  seed: 'relief-biome-test',
+  warmWindows: true,
+});
+const maxYBeforeBiome = (() => {
+  const pos = planBeforeBiome.terrain.getAttribute('position');
+  let m = -Infinity;
+  for (let i = 0; i < pos.count; i += 1) m = Math.max(m, pos.getY(i));
+  return m;
+})();
+assert.ok(maxYBeforeBiome > 8, `procedural relief has elevated peaks before biome paint (maxY=${maxYBeforeBiome})`);
+
+const paintedReliefDoc = atlas.applyAtlasBiomeMaskBrush(noHfOutdoorDoc, {
+  x: 220,
+  y: 220,
+  radius: 140,
+  strength: 1,
+  biome: 'schnee',
+  seed: 1310,
+});
+assert.equal(paintedReliefDoc.heightfield?.biomeOnly, true, 'lazy biome heightfield marked biomeOnly=true');
+assert.equal(
+  atlas.parseAtlasHeightfield(atlas.serializeAtlasHeightfield(paintedReliefDoc.heightfield))?.biomeOnly,
+  true,
+  'biomeOnly survives serialize + parse roundtrip',
+);
+const planAfterBiome = sceneMod.buildAtlasThreeScenePlan(paintedReliefDoc, {
+  mapScale: 'world',
+  look: 'outdoor',
+  span: 650,
+  presetId: 'high',
+  seed: 'relief-biome-test',
+  warmWindows: true,
+});
+const maxYAfterBiome = (() => {
+  const pos = planAfterBiome.terrain.getAttribute('position');
+  let m = -Infinity;
+  for (let i = 0; i < pos.count; i += 1) m = Math.max(m, pos.getY(i));
+  return m;
+})();
+assert.ok(
+  Math.abs(maxYAfterBiome - maxYBeforeBiome) < 1e-4,
+  `procedural relief elevation is preserved verbatim after biome paint (before=${maxYBeforeBiome}, after=${maxYAfterBiome})`,
+);
+const findVertexColorNear = (geo, tx, tz) => {
+  const pos = geo.getAttribute('position');
+  const col = geo.getAttribute('color');
+  let bestD = Infinity;
+  let rgb = [0, 0, 0];
+  for (let i = 0; i < pos.count; i += 1) {
+    const d = Math.hypot(pos.getX(i) - tx, pos.getZ(i) - tz);
+    if (d < bestD) {
+      bestD = d;
+      rgb = [col.getX(i), col.getY(i), col.getZ(i)];
+    }
+  }
+  return rgb;
+};
+const preLowlandRgb = findVertexColorNear(planBeforeBiome.terrain, 220, 220);
+const postLowlandRgb = findVertexColorNear(planAfterBiome.terrain, 220, 220);
+assert.ok(
+  postLowlandRgb[2] > preLowlandRgb[2] + 0.15,
+  `painted snow biome shifts terrain vertex color while keeping relief (preB=${preLowlandRgb[2].toFixed(3)}, postB=${postLowlandRgb[2].toFixed(3)})`,
+);
+const sculptedAfterBiome = atlas.applyAtlasTerrainSculptDab(paintedReliefDoc, {
+  x: 500,
+  y: 500,
+  radius: 80,
+  strength: 4,
+  op: 'raise',
+});
+assert.equal(sculptedAfterBiome.heightfield?.biomeOnly, undefined, 'sculpting elevation clears biomeOnly flag');
+
+// 8) Codex regression #4 (PRRT_kwDOStABwc7AWbdn): changing biomeSeed invalidates full heightfield bounds
+const hfSeed42 = atlas.applyAtlasBiomeMaskBrush(
+  { ...doc0, heightfield: slopeHf },
+  { x: 180, y: 180, radius: 60, strength: 0.9, biome: 'wald', seed: 42 },
+).heightfield;
+const hfSeed43 = atlas.applyAtlasBiomeMaskBrush(
+  { ...doc0, heightfield: hfSeed42 },
+  { x: 180, y: 180, radius: 60, strength: 0.9, biome: 'schnee', seed: 43 },
+).heightfield;
+const seedDirtyBounds = atlas.computeHeightfieldDirtyWorldBounds(hfSeed42, hfSeed43);
+assert.ok(
+  seedDirtyBounds &&
+    seedDirtyBounds.minX <= 0 &&
+    seedDirtyBounds.minZ <= 0 &&
+    seedDirtyBounds.maxX >= 900 &&
+    seedDirtyBounds.maxZ >= 900,
+  `biomeSeed change triggers full-field dirty invalidation (bounds=${JSON.stringify(seedDirtyBounds)})`,
+);
+
 console.log('✓ atlas-terrain-biome-sculpt.self-test: PASS (#1310 biome masks + #1311 flatten/slope/chunk stitching)');

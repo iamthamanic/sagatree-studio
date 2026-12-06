@@ -344,10 +344,26 @@ export function applyMapEdit(doc: UnifiedCanvasDoc, edit: MapEditOperation): Uni
         demoSeed: false,
       };
     case 'ensure_heightfield': {
-      if (doc.heightfield) return doc;
-      const hf = edit.heightfield
+      if (doc.heightfield && !doc.heightfield.biomeOnly) return doc;
+      const incoming = edit.heightfield
         ? parseAtlasHeightfield(edit.heightfield) ?? emptyAtlasHeightfield()
         : emptyAtlasHeightfield();
+      const { biomeOnly: _dropBiomeOnly, ...incomingClean } = incoming;
+      const prevBiome = doc.heightfield;
+      const hf = prevBiome?.biomeOnly
+        ? {
+            ...incomingClean,
+            ...(incomingClean.biomeMask
+              ? {}
+              : prevBiome.biomeMask
+                ? {
+                    biomeMask: prevBiome.biomeMask,
+                    biomeWeights: prevBiome.biomeWeights,
+                    biomeSeed: prevBiome.biomeSeed,
+                  }
+                : {}),
+          }
+        : incomingClean;
       return { ...doc, heightfield: hf, demoSeed: false };
     }
     case 'paint_heightfield': {

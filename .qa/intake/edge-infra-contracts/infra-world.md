@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0e29727c5737e69d4bdaf4d6d8d22afa066561036e7addaf4a440f08cd87d51a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ada10fb9d773a75bc9c709153cc4f76c9442fdc83db9788ea09a18b2a282ce75`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1755,7 +1755,8 @@ export class AtlasThreeMultiMapGraph {
   ): void {
     const rootId = scenePlan.rootMapId;
     const rootSource = rootId ? sources.get(rootId) : undefined;
-    const rootHf = rootSource?.doc.heightfield ?? null;
+    const rawRootHf = rootSource?.doc.heightfield ?? null;
+    const rootHf = rawRootHf && !rawRootHf.biomeOnly ? rawRootHf : null;
     if (!rootHf || !rootSource) {
       if (this.lastTerrainSourceKey !== '') {
         this.lastTerrainSourceKey = '';
@@ -1813,7 +1814,7 @@ export class AtlasThreeMultiMapGraph {
         hfMaxX > rootBounds.maxX + 1 ||
         hfMaxZ > rootBounds.maxZ + 1;
       const isSiblingRegion =
-        hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot);
+        !hf.biomeOnly && (hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot));
       if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
@@ -4921,7 +4922,7 @@ export function blendTerrainVertexColor(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1280
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1282
 
 ```ts
 export type SharedWorldTerrainBinding = {
@@ -4936,7 +4937,7 @@ export type SharedWorldTerrainBinding = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1291
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1293
 
 ```ts
 export type BuildAtlasThreeSceneOptions = {
@@ -4974,7 +4975,7 @@ export type BuildAtlasThreeSceneOptions = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1325
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1327
 
 ```ts
 export function buildAtlasThreeScenePlan(
@@ -5013,12 +5014,18 @@ export function buildAtlasThreeScenePlan(
 
   // Phase 1.3: When shared world terrain is active on outdoor Multi-Map maps, sample
   // directly from the ONE chunked world heightfield and NEVER build a per-map terrain mesh!
+  const hasAuthoredElevation = Boolean(doc.heightfield && !doc.heightfield.biomeOnly);
   const sharedTerrain = opts.look === 'outdoor' ? opts.sharedWorldTerrain ?? null : null;
   const syntheticRelief =
-    !sharedTerrain && opts.look === 'outdoor' && !doc.heightfield && doc.layers.terrain !== false
+    !sharedTerrain && opts.look === 'outdoor' && !hasAuthoredElevation && doc.layers.terrain !== false
       ? synthesizeWorldReliefHeightfield(doc, opts.seed)
       : null;
-  const activeTerrainHf = sharedTerrain ? null : (doc.heightfield ?? syntheticRelief);
+  const activeTerrainHf = sharedTerrain
+    ? null
+    : hasAuthoredElevation
+      ? doc.heightfield!
+      : (syntheticRelief ?? doc.heightfield ?? null);
+  const activeBiomeHf = doc.heightfield?.biomeMask ? doc.heightfield : activeTerrainHf;
   const waterLevel = sharedTerrain
     ? sharedTerrain.waterLevel
     : activeTerrainHf
@@ -5358,12 +5365,12 @@ export function buildAtlasThreeScenePlan(
             sampleGroundY(
               rx,
               rz,
-              sharedTerrain ? 4.5 : doc.heightfield ? 0 : 4.5,
-              !doc.heightfield,
+              sharedTerrain ? 4.5 : hasAuthoredElevation ? 0 : 4.5,
+              !hasAuthoredElevation,
             ) +
             (sharedTerrain
               ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale)
-              : doc.heightfield
+              : hasAuthoredElevation
                 ? 0.38 + i * dyS
                 : lift)
           : undefined,
@@ -5515,7 +5522,8 @@ export function buildAtlasThreeScenePlan(
       ? buildBlendedTerrain(
           activeTerrainHf,
           opts.span,
-          activeTerrainHf.biomeSeed ?? hashAtlasFeatureSeed(opts.seed),
+          activeBiomeHf?.biomeSeed ?? hashAtlasFeatureSeed(opts.seed),
+          activeBiomeHf,
         )
       : null;
 
@@ -5645,7 +5653,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1993
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2002
 
 ```ts
 export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
@@ -5660,7 +5668,7 @@ export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2005
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2014
 
 ```ts
 export function buildAtlasScatterGeometry(
@@ -7438,7 +7446,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rules/sagatree/npc-creature-power/machtgrad.ts` | `19d4daafb9580b890ed2337feccffed19122a01dfb23c2eeb2dadd2523778f7a` |
 | `src/domains/rules/sagatree/npc-creature-power/profiles.ts` | `aa3d450842ddce7548f6e8e826225cdbdeae6de7660e09798fe43663dc9ce1fa` |
 | `src/domains/rules/sagatree/npc-creature-power/types.ts` | `de25ba46549bab20e0e55a513fb0745e722449d8f1b61bb51887d986653c4eab` |
-| `src/domains/world/atlas/atlas-biome-brush.ts` | `1a3e95682918682a8918001c72b5f4f3d009329ee8c6a676bb2f134ee81c708d` |
+| `src/domains/world/atlas/atlas-biome-brush.ts` | `517b507b4ed73d214b84e14e73872bed251491e28cb158446b6d3fbe2cf3ec8a` |
 | `src/domains/world/atlas/atlas-building-interior.ts` | `8fe857c860a72af8149afa927d78091a521d3e869e839af777e7e50155ae2b16` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
 | `src/domains/world/atlas/atlas-continuous-zoom.ts` | `e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0` |
@@ -7448,7 +7456,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-edit-history.ts` | `13a91efde301ec766d3b0f183affcd794abba9f4c4872c00549e9f631947e294` |
 | `src/domains/world/atlas/atlas-geometry-ownership.ts` | `fc0edfa99d2215bdc33255fbb842855f98a4a85030388ce5baba066789055a14` |
 | `src/domains/world/atlas/atlas-golden-visual.ts` | `2e1e5798e9bd75c899927183803d27969c30d06b0e5a902fa078632b337d4724` |
-| `src/domains/world/atlas/atlas-heightfield.ts` | `e17892c6454bd2eda46995430eb8303f065b18e8a391226b3aa566156b9dee3d` |
+| `src/domains/world/atlas/atlas-heightfield.ts` | `60e4df51b7bd92c85714a71df3051cb7d4912972b6f307851aeaee77adb34564` |
 | `src/domains/world/atlas/atlas-hierarchy-lod.ts` | `d8f476a6aab1a6f8c63ee4d465401869e5b4191154b89b238f60fdba6c8b9bff` |
 | `src/domains/world/atlas/atlas-hierarchy-nav.ts` | `d9df6c10f147e7f325dfc735306fe481e4aa1fc601e215a1f79df0f53b190be7` |
 | `src/domains/world/atlas/atlas-label-hierarchy.ts` | `7c20ee1cc38106d37906b1f4a0d9ae694b017a8445aab505ab0201a20549db02` |
@@ -7462,7 +7470,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
-| `src/domains/world/atlas/atlas-scene-scatter.ts` | `996adff1ae2229b7ceff03e7dbfa42f741b36e3ab3da27392a8b5396c4d0784f` |
+| `src/domains/world/atlas/atlas-scene-scatter.ts` | `f7a86b2bdeccbbf9f7ade3198c2df6050892b9a906fa905e14da5cab64783bab` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
 | `src/domains/world/atlas/atlas-spatial-containment.ts` | `e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67` |
 | `src/domains/world/atlas/atlas-spatial-edit-prefs.ts` | `7248152b93c7b0c2748b1682bb12fd174ac64b88fda12f0d0cca588c4a21ee1c` |
@@ -7477,7 +7485,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `5b40466d5431e775e0674921136071ad49bf2e3bc28ae80cfd1ca0901c5e1c33` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `09698769501e45e0beb4b9eccd7ea2c3acc81b7b2d9b2727aeae8e6530e073c1` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `f0f3dd76d19f42f3d077f8ac8604456fd08e330d32d50438996a099ab4ad0019` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
@@ -7488,7 +7496,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
 | `src/domains/world/atlas/index.ts` | `ab5cdb4347a2555823e415c932efd3c1a4029dbcfe5b0e6c6b98fbe207ee7dc6` |
-| `src/domains/world/atlas/map-edit-ops.ts` | `3b3ded883ce6090e8bd192866abe2521213a3183ea9e36fb9c8f6a3cab3dac2c` |
+| `src/domains/world/atlas/map-edit-ops.ts` | `d4267e3abbab4031d02080980bbb720a2eb60656bce939fe2a310f8dc76661d7` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
@@ -7540,9 +7548,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `f7ab72bf19e26fdba55e1d012f565ed2e528a15f46215f1a7c9bc668fca921bf` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `47d9edac6248bd9ee093e94d2d087add58c0df418e255b5844822bf9d785b4da` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7e6b15b06b0964041f30b86510087072cd9afe01311fe41fe73db251fffd47d2` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `8be9ff333aeaa5fe9638c3283f32094d824cbd6adc3881099260f08c1605fcb7` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `c31f6ac33148d3a7558c5822e92cdbef8de321831ff69e2af9a72d0cd0e62bf5` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `8c8cf159dec6c95ae350114eae3a0193c1cd28c45a0121724c8db5780251323d` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `dcd13709b010a9a4ce2aa208171c2a18e15d772bd6203f946f8d0524e62cdca7` |

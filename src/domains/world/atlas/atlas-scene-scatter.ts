@@ -261,7 +261,7 @@ export function buildAtlasSceneScatter(input: {
   }
 
   const hf = doc.heightfield ?? null;
-  const waterLevel = hf?.waterLevel ?? -3;
+  const waterLevel = hf && !hf.biomeOnly ? hf.waterLevel : -3;
 
   const isNearStroke = (x: number, y: number, pad: number): boolean => {
     for (const s of doc.strokes) {
@@ -300,7 +300,7 @@ export function buildAtlasSceneScatter(input: {
       const s = elevationSampler(x, y);
       if (Number.isFinite(s)) return s;
     }
-    if (!hf) return 0;
+    if (!hf || hf.biomeOnly) return 0;
     const sampled = sampleHeightfield(hf, x, y);
     return sampled !== null && Number.isFinite(sampled) ? sampled : 0;
   };
@@ -378,7 +378,7 @@ export function buildAtlasSceneScatter(input: {
     const targetRocks = Math.floor(maxBudget * 0.14);
 
     // 1) Mountains along high heightfield ridges or stone polygons.
-    if (hf) {
+    if (hf && !hf.biomeOnly) {
       const attempts = targetMountains * 10;
       for (let a = 0; a < attempts && instances.length < targetMountains; a += 1) {
         const x = hf.originX + rng() * (hf.cols - 1) * hf.cellSize;

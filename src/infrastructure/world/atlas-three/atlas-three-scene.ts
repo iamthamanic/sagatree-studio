@@ -547,6 +547,7 @@ function buildBlendedTerrain(
   hf: AtlasHeightfield,
   span: number,
   biomeSeed?: number,
+  biomeSourceHf?: AtlasHeightfield | null,
 ): THREE.BufferGeometry | null {
   if (hf.cols < 2 || hf.rows < 2) return null;
   const stride = terrainStride(span, hf.cols, hf.rows);
@@ -574,9 +575,10 @@ function buildBlendedTerrain(
       const hU = h(c, Math.max(0, r - 1));
       const hD = h(c, Math.min(hf.rows - 1, r + 1));
       const slope = Math.hypot(hR - hL, hD - hU) / Math.max(1, hf.cellSize * 2);
+      const biomeSource = biomeSourceHf ?? hf;
       const col = blendTerrainVertexColor(
         terrainColorAt(elev, hf.waterLevel, slope),
-        hf.biomeMask ? sampleAtlasBiomeBlend(hf, x, z, biomeSeed) : null,
+        biomeSource.biomeMask ? sampleAtlasBiomeBlend(biomeSource, x, z, biomeSeed) : null,
       );
       positions.push(x, elev, z);
       uvs.push(x / 72, z / 72);
@@ -1358,12 +1360,18 @@ export function buildAtlasThreeScenePlan(
 
   // Phase 1.3: When shared world terrain is active on outdoor Multi-Map maps, sample
   // directly from the ONE chunked world heightfield and NEVER build a per-map terrain mesh!
+  const hasAuthoredElevation = Boolean(doc.heightfield && !doc.heightfield.biomeOnly);
   const sharedTerrain = opts.look === 'outdoor' ? opts.sharedWorldTerrain ?? null : null;
   const syntheticRelief =
-    !sharedTerrain && opts.look === 'outdoor' && !doc.heightfield && doc.layers.terrain !== false
+    !sharedTerrain && opts.look === 'outdoor' && !hasAuthoredElevation && doc.layers.terrain !== false
       ? synthesizeWorldReliefHeightfield(doc, opts.seed)
       : null;
-  const activeTerrainHf = sharedTerrain ? null : (doc.heightfield ?? syntheticRelief);
+  const activeTerrainHf = sharedTerrain
+    ? null
+    : hasAuthoredElevation
+      ? doc.heightfield!
+      : (syntheticRelief ?? doc.heightfield ?? null);
+  const activeBiomeHf = doc.heightfield?.biomeMask ? doc.heightfield : activeTerrainHf;
   const waterLevel = sharedTerrain
     ? sharedTerrain.waterLevel
     : activeTerrainHf
@@ -1703,12 +1711,12 @@ export function buildAtlasThreeScenePlan(
             sampleGroundY(
               rx,
               rz,
-              sharedTerrain ? 4.5 : doc.heightfield ? 0 : 4.5,
-              !doc.heightfield,
+              sharedTerrain ? 4.5 : hasAuthoredElevation ? 0 : 4.5,
+              !hasAuthoredElevation,
             ) +
             (sharedTerrain
               ? (0.18 + i * 0.015) / Math.max(1e-4, sharedTerrain.verticalScale)
-              : doc.heightfield
+              : hasAuthoredElevation
                 ? 0.38 + i * dyS
                 : lift)
           : undefined,
@@ -1860,7 +1868,8 @@ export function buildAtlasThreeScenePlan(
       ? buildBlendedTerrain(
           activeTerrainHf,
           opts.span,
-          activeTerrainHf.biomeSeed ?? hashAtlasFeatureSeed(opts.seed),
+          activeBiomeHf?.biomeSeed ?? hashAtlasFeatureSeed(opts.seed),
+          activeBiomeHf,
         )
       : null;
 

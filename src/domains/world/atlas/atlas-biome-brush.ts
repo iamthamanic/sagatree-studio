@@ -222,6 +222,7 @@ export function applyAtlasBiomeMaskBrush(
   },
 ): UnifiedCanvasDoc {
   if (!Number.isFinite(input.x) || !Number.isFinite(input.y)) return doc;
+  const isBiomeOnly = !doc.heightfield || Boolean(doc.heightfield.biomeOnly);
   const baseHf = doc.heightfield ?? emptyAtlasHeightfield();
   const len = baseHf.cols * baseHf.rows;
   const radius = Math.max(12, Math.min(260, Number.isFinite(input.radius) ? input.radius : 42));
@@ -307,6 +308,7 @@ export function applyAtlasBiomeMaskBrush(
     biomeMask: nextMask,
     biomeWeights: nextWeights,
     biomeSeed: seed,
+    ...(isBiomeOnly ? { biomeOnly: true } : {}),
     assetRef: { ...baseHf.assetRef, version: baseHf.assetRef.version + 1 },
   };
   return {
@@ -594,8 +596,9 @@ export function applyAtlasPathSlopeConform(
   }
 
   if (!changed) return hf;
+  const { biomeOnly: _dropBiomeOnly, ...rest } = hf;
   return {
-    ...hf,
+    ...rest,
     heights: next,
     assetRef: { ...hf.assetRef, version: hf.assetRef.version + 1 },
   };

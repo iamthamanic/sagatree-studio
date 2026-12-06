@@ -50,6 +50,11 @@ export type AtlasHeightfield = {
   readonly biomeWeights?: readonly number[];
   /** Optional deterministic seed for feathered biome transition noise (#1310). */
   readonly biomeSeed?: number;
+  /**
+   * True when lazily created exclusively to hold `biomeMask`/`biomeWeights` without authored
+   * elevation — renderers keep procedural or parent relief while sampling biome masks (#1310).
+   */
+  readonly biomeOnly?: boolean;
 };
 
 export type AtlasHeightBrushStroke = {
@@ -185,6 +190,7 @@ export function parseAtlasHeightfield(raw: unknown): AtlasHeightfield | null {
     ...(biomeMask ? { biomeMask } : {}),
     ...(biomeWeights ? { biomeWeights } : {}),
     ...(biomeSeed !== undefined ? { biomeSeed } : {}),
+    ...(o.biomeOnly === true ? { biomeOnly: true } : {}),
   };
 }
 
@@ -203,6 +209,7 @@ export function serializeAtlasHeightfield(hf: AtlasHeightfield): AtlasHeightfiel
     ...(hf.biomeMask ? { biomeMask: [...hf.biomeMask] } : {}),
     ...(hf.biomeWeights ? { biomeWeights: [...hf.biomeWeights] } : {}),
     ...(hf.biomeSeed !== undefined ? { biomeSeed: hf.biomeSeed } : {}),
+    ...(hf.biomeOnly ? { biomeOnly: true } : {}),
   };
 }
 
@@ -327,8 +334,9 @@ export function applyHeightBrush(
     }
   }
   if (!changed) return hf;
+  const { biomeOnly: _dropBiomeOnly, ...rest } = hf;
   return {
-    ...hf,
+    ...rest,
     heights: next,
     assetRef: { ...hf.assetRef, version: hf.assetRef.version + 1 },
   };
@@ -337,7 +345,7 @@ export function applyHeightBrush(
 /** Zero all heights (delete hill) and clear biome masks while keeping chunk frame. */
 export function clearAtlasHeightfield(hf: AtlasHeightfield): AtlasHeightfield {
   const zeros = Array.from({ length: hf.cols * hf.rows }, () => 0);
-  const { biomeMask: _bm, biomeWeights: _bw, ...rest } = hf;
+  const { biomeMask: _bm, biomeWeights: _bw, biomeOnly: _bo, ...rest } = hf;
   return {
     ...rest,
     heights: zeros,
@@ -423,5 +431,6 @@ export function heightfieldContentFingerprint(hf: AtlasHeightfield | null | unde
     }
     biomeSuffix = `:bm${maskSum}:${weightSum}:${hf.biomeSeed ?? 0}`;
   }
-  return `hf:${hf.cols}x${hf.rows}:${hf.cellSize}:${hf.waterLevel}:${hf.assetRef.version}:${sum.toFixed(3)}${biomeSuffix}`;
+  const modeSuffix = hf.biomeOnly ? ':biomeOnly' : '';
+  return `hf:${hf.cols}x${hf.rows}:${hf.cellSize}:${hf.waterLevel}:${hf.assetRef.version}:${sum.toFixed(3)}${modeSuffix}${biomeSuffix}`;
 }

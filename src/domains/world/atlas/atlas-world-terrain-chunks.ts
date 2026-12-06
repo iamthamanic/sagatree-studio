@@ -355,6 +355,7 @@ export function sampleWorldHeight(
 
   // Seamlessly blend localized high-resolution overlays (e.g. Dornhain hills) onto the SAME ground
   for (const ov of source.overlays) {
+    if (ov.heightfield.biomeOnly) continue;
     const coord = resolveOverlaySampleCoord(ov, worldX, worldZ);
     if (!coord) continue;
     const ovRaw = sampleHeightfield(ov.heightfield, coord.localX, coord.localZ);
@@ -594,7 +595,9 @@ export function computeHeightfieldDirtyWorldBounds(
     before.cellSize !== after.cellSize ||
     before.originX !== after.originX ||
     before.originZ !== after.originZ ||
-    before.waterLevel !== after.waterLevel
+    before.waterLevel !== after.waterLevel ||
+    Boolean(before.biomeOnly) !== Boolean(after.biomeOnly) ||
+    (Boolean(before.biomeMask) && (before.biomeSeed ?? 0) !== (after.biomeSeed ?? 0))
   ) {
     const localFull: AtlasWorldTerrainBounds = {
       minX: after.originX,
@@ -622,19 +625,7 @@ export function computeHeightfieldDirtyWorldBounds(
       if (row > maxRow) maxRow = row;
     }
   }
-  if (maxCol < minCol || maxRow < minRow) {
-    if ((before.biomeSeed ?? 0) === (after.biomeSeed ?? 0)) return null;
-    return projectLocalDirtyBounds(
-      {
-        minX: after.originX,
-        minZ: after.originZ,
-        maxX: after.originX + Math.max(1, after.cols - 1) * after.cellSize,
-        maxZ: after.originZ + Math.max(1, after.rows - 1) * after.cellSize,
-      },
-      after,
-      worldTransform,
-    );
-  }
+  if (maxCol < minCol || maxRow < minRow) return null;
   const c0 = Math.max(0, minCol - 1);
   const c1 = Math.min(after.cols - 1, maxCol + 1);
   const r0 = Math.max(0, minRow - 1);

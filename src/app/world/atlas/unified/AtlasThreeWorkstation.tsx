@@ -625,7 +625,9 @@ export function AtlasThreeWorkstation({
     const src = worldSceneGraph.sources.find((s) => s.mapId === targetMapId);
     if (!src || src.mapScale !== 'settlement' || src.look !== 'outdoor') return null;
     const hausCount = src.doc.objects.filter((o) => o.type === 'haus' || o.type === 'turm').length;
-    const worldSizedHf = Boolean(src.doc.heightfield && src.doc.heightfield.cols >= 64);
+    const worldSizedHf = Boolean(
+      src.doc.heightfield && !src.doc.heightfield.biomeOnly && src.doc.heightfield.cols >= 64,
+    );
     const sourceTag = (src.doc as { _auenweltSource?: string })._auenweltSource;
     const isStub =
       hausCount === 0 ||
