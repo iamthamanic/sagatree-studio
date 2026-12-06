@@ -165,6 +165,11 @@ const nearPlan = sceneMod.buildAtlasThreeScenePlan(richDoc, {
 assert.deepEqual([...farPlan.ids].sort(), [...nearPlan.ids].sort(), 'canonical IDs identical across LODs');
 assert.ok(nearPlan.midDetailBuilders.size > 0, 'mid LOD detail builders populated');
 assert.ok(nearPlan.nearDetailBuilders.size > 0, 'near LOD detail builders populated');
+const canonicalObjIds = new Set(richDoc.objects.map((o) => o.id));
+const hasCanonicalDetailTriIds = (builderMap) =>
+  [...builderMap.values()].some((b) => b.triIds.some((id) => canonicalObjIds.has(id)));
+assert.ok(hasCanonicalDetailTriIds(nearPlan.midDetailBuilders), 'mid LOD detail builders preserve canonical triIds for picking');
+assert.ok(hasCanonicalDetailTriIds(nearPlan.nearDetailBuilders), 'near LOD detail builders preserve canonical triIds for picking');
 
 // 7) Slope foundation anchoring check: lowest wall/foundation vertex reaches <= downhill corner elevation
 const houseCenterY = atlas.sampleHeightfield(steepHf, 350, 340);

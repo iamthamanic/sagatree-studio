@@ -932,8 +932,8 @@ export class AtlasThreeMultiMapGraph {
       };
 
       mountBuilderSet(plan.builders);
-      mountBuilderSet(plan.midDetailBuilders, 'mid', false);
-      mountBuilderSet(plan.nearDetailBuilders, 'near', false);
+      mountBuilderSet(plan.midDetailBuilders, 'mid', true);
+      mountBuilderSet(plan.nearDetailBuilders, 'near', true);
 
       if (plan.water.triangleCount > 0) {
         const geo = plan.water.build();
@@ -1186,6 +1186,14 @@ export class AtlasThreeMultiMapGraph {
       mesh.visible = showWater;
     }
     node.pivot.visible = showOverlay || showWater;
+  }
+
+  setLodTier(lodTier: AtlasGeometryLodTier): void {
+    if (this.lodTier === lodTier) return;
+    this.lodTier = lodTier;
+    for (const node of this.groups.values()) {
+      this.applyOpacityToNode(node);
+    }
   }
 
   getGroup(mapId: string): AtlasThreeMapGroupNode | undefined {

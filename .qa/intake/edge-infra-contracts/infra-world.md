@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `fbd118da8f422f83a149653c23bcf21c81d04e2b0dcbce71214031397dc9911c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b502b092c493513b83a83344ec02f7d660afadd2f52c25842a4d538e2c3a2619`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2216,8 +2216,8 @@ export class AtlasThreeMultiMapGraph {
       };
 
       mountBuilderSet(plan.builders);
-      mountBuilderSet(plan.midDetailBuilders, 'mid', false);
-      mountBuilderSet(plan.nearDetailBuilders, 'near', false);
+      mountBuilderSet(plan.midDetailBuilders, 'mid', true);
+      mountBuilderSet(plan.nearDetailBuilders, 'near', true);
 
       if (plan.water.triangleCount > 0) {
         const geo = plan.water.build();
@@ -2470,6 +2470,14 @@ export class AtlasThreeMultiMapGraph {
       mesh.visible = showWater;
     }
     node.pivot.visible = showOverlay || showWater;
+  }
+
+  setLodTier(lodTier: AtlasGeometryLodTier): void {
+    if (this.lodTier === lodTier) return;
+    this.lodTier = lodTier;
+    for (const node of this.groups.values()) {
+      this.applyOpacityToNode(node);
+    }
   }
 
   getGroup(mapId: string): AtlasThreeMapGroupNode | undefined {
@@ -3341,11 +3349,14 @@ export class AtlasThreeRuntime {
           return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind };
         }
       }
-    } else if (this.pickables.length > 0) {
-      const hits = this.raycaster.intersectObjects(this.pickables, false);
-      for (const hit of hits) {
-        if (hit.object.name === 'atlas3:water') continue;
-        return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind: 'surface' };
+    } else {
+      const activePickables = this.getActivePickables();
+      if (activePickables.length > 0) {
+        const hits = this.raycaster.intersectObjects(activePickables, false);
+        for (const hit of hits) {
+          if (hit.object.name === 'atlas3:water') continue;
+          return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind: 'surface' };
+        }
       }
     }
 
@@ -3671,6 +3682,13 @@ export class AtlasThreeRuntime {
     return this.lodTier;
   }
 
+  private getActivePickables(): THREE.Object3D[] {
+    if (this.worldMaps.length > 0) {
+      return [...this.multiMap.getAllPickables()];
+    }
+    return this.pickables.filter((obj) => obj.visible);
+  }
+
   /**
    * Project a live Multi-Map / local feature id to canvas pixels from its pickable
    * mesh/instance world center (not a flat ground estimate). Elevated indoor props
@@ -3680,8 +3698,7 @@ export class AtlasThreeRuntime {
     featureId: string,
   ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {
     if (!featureId || featureId.startsWith('__')) return null;
-    const allPickables: THREE.Object3D[] =
-      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const allPickables = this.getActivePickables();
     const worldPos = new THREE.Vector3();
     for (const obj of allPickables) {
       if (!obj.visible) continue;
@@ -3738,8 +3755,7 @@ export class AtlasThreeRuntime {
     const h = this.config.canvas.clientHeight || 1;
     const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const allPickables: THREE.Object3D[] =
-      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const allPickables = this.getActivePickables();
     const hits = this.raycaster.intersectObjects(allPickables, false);
     const objectIds = new Set<string>((this.doc?.objects ?? []).map((o) => o.id));
     if (this.worldMaps.length > 0) {
@@ -3857,12 +3873,19 @@ export class AtlasThreeRuntime {
 
   private applyLodTierVisibility(): void {
     const rank = atlasGeometryLodRank(this.lodTier);
-    this.midDetailGroup.visible = rank >= 1;
-    this.nearDetailGroup.visible = rank >= 2;
+    const showMid = rank >= 1;
+    const showNear = rank >= 2;
+    this.midDetailGroup.visible = showMid;
+    this.nearDetailGroup.visible = showNear;
+    for (const child of this.midDetailGroup.children) child.visible = showMid;
+    for (const child of this.nearDetailGroup.children) child.visible = showNear;
     for (const item of this.scatterTierMeshes) {
       item.mesh.visible = item.exactLodTier
         ? this.lodTier === item.exactLodTier
         : rank >= atlasGeometryLodRank(item.minLodTier);
+    }
+    if (this.worldMaps.length > 0) {
+      this.multiMap.setLodTier(this.lodTier);
     }
   }
 
@@ -3990,8 +4013,8 @@ export class AtlasThreeRuntime {
 
     mountBuilderMap(plan.builders, this.root, true, true);
     this.root.add(this.midDetailGroup, this.nearDetailGroup);
-    mountBuilderMap(plan.midDetailBuilders, this.midDetailGroup, false, true);
-    mountBuilderMap(plan.nearDetailBuilders, this.nearDetailGroup, false, false);
+    mountBuilderMap(plan.midDetailBuilders, this.midDetailGroup, true, true);
+    mountBuilderMap(plan.nearDetailBuilders, this.nearDetailGroup, true, false);
     this.lodTier = resolveAtlasGeometryLodTier(this.view.span, this.mapScale, this.presetId, this.lodTier);
 
     if (plan.water.triangleCount > 0) {
@@ -7305,8 +7328,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `1fcc5fa714976a8ea65784e49ad77d59213d30407adbf5bc49c7e292d6cbf205` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `5bbc2d1d7fc4ffb6c087031e870b3bd73aa32c6f4e4e8883b3e4ce96bd8336f8` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `a5415f6da29ca2e8d3cd0489f95fde6f537c589e211a71163dd2d77f6ef6f9df` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `aab80d57f99f4dfe9959b548478a9dc2419a01ab6dd85c9ae07b1717dbf725a5` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `0c9c15a86b21a179dbb5789dd746aaeb338ab6dbdb831a096048d0a54667f2fa` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `80a42495cc30d710a820f06517abcee701fb10193eec60c6d233d4b3a0ba5d19` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

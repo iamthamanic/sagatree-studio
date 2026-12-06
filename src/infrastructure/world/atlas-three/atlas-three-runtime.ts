@@ -1158,11 +1158,14 @@ export class AtlasThreeRuntime {
           return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind };
         }
       }
-    } else if (this.pickables.length > 0) {
-      const hits = this.raycaster.intersectObjects(this.pickables, false);
-      for (const hit of hits) {
-        if (hit.object.name === 'atlas3:water') continue;
-        return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind: 'surface' };
+    } else {
+      const activePickables = this.getActivePickables();
+      if (activePickables.length > 0) {
+        const hits = this.raycaster.intersectObjects(activePickables, false);
+        for (const hit of hits) {
+          if (hit.object.name === 'atlas3:water') continue;
+          return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind: 'surface' };
+        }
       }
     }
 
@@ -1488,6 +1491,13 @@ export class AtlasThreeRuntime {
     return this.lodTier;
   }
 
+  private getActivePickables(): THREE.Object3D[] {
+    if (this.worldMaps.length > 0) {
+      return [...this.multiMap.getAllPickables()];
+    }
+    return this.pickables.filter((obj) => obj.visible);
+  }
+
   /**
    * Project a live Multi-Map / local feature id to canvas pixels from its pickable
    * mesh/instance world center (not a flat ground estimate). Elevated indoor props
@@ -1497,8 +1507,7 @@ export class AtlasThreeRuntime {
     featureId: string,
   ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {
     if (!featureId || featureId.startsWith('__')) return null;
-    const allPickables: THREE.Object3D[] =
-      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const allPickables = this.getActivePickables();
     const worldPos = new THREE.Vector3();
     for (const obj of allPickables) {
       if (!obj.visible) continue;
@@ -1555,8 +1564,7 @@ export class AtlasThreeRuntime {
     const h = this.config.canvas.clientHeight || 1;
     const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const allPickables: THREE.Object3D[] =
-      this.worldMaps.length > 0 ? [...this.multiMap.getAllPickables()] : this.pickables;
+    const allPickables = this.getActivePickables();
     const hits = this.raycaster.intersectObjects(allPickables, false);
     const objectIds = new Set<string>((this.doc?.objects ?? []).map((o) => o.id));
     if (this.worldMaps.length > 0) {
@@ -1674,12 +1682,19 @@ export class AtlasThreeRuntime {
 
   private applyLodTierVisibility(): void {
     const rank = atlasGeometryLodRank(this.lodTier);
-    this.midDetailGroup.visible = rank >= 1;
-    this.nearDetailGroup.visible = rank >= 2;
+    const showMid = rank >= 1;
+    const showNear = rank >= 2;
+    this.midDetailGroup.visible = showMid;
+    this.nearDetailGroup.visible = showNear;
+    for (const child of this.midDetailGroup.children) child.visible = showMid;
+    for (const child of this.nearDetailGroup.children) child.visible = showNear;
     for (const item of this.scatterTierMeshes) {
       item.mesh.visible = item.exactLodTier
         ? this.lodTier === item.exactLodTier
         : rank >= atlasGeometryLodRank(item.minLodTier);
+    }
+    if (this.worldMaps.length > 0) {
+      this.multiMap.setLodTier(this.lodTier);
     }
   }
 
@@ -1807,8 +1822,8 @@ export class AtlasThreeRuntime {
 
     mountBuilderMap(plan.builders, this.root, true, true);
     this.root.add(this.midDetailGroup, this.nearDetailGroup);
-    mountBuilderMap(plan.midDetailBuilders, this.midDetailGroup, false, true);
-    mountBuilderMap(plan.nearDetailBuilders, this.nearDetailGroup, false, false);
+    mountBuilderMap(plan.midDetailBuilders, this.midDetailGroup, true, true);
+    mountBuilderMap(plan.nearDetailBuilders, this.nearDetailGroup, true, false);
     this.lodTier = resolveAtlasGeometryLodTier(this.view.span, this.mapScale, this.presetId, this.lodTier);
 
     if (plan.water.triangleCount > 0) {
