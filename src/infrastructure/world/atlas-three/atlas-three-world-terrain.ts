@@ -638,9 +638,17 @@ export class AtlasThreeWorldTerrain {
       const existing = this.chunks.get(desc.chunkId);
       const isDirty = this.dirtyChunkInvalidations.has(desc.chunkId);
       const prevStitchSig = this.stitchSignatures.get(desc.chunkId);
+      const prevB = existing?.descriptor.boundsWorld;
+      const sameBounds =
+        prevB != null &&
+        Math.abs(prevB.minX - desc.boundsWorld.minX) <= 1e-4 &&
+        Math.abs(prevB.minZ - desc.boundsWorld.minZ) <= 1e-4 &&
+        Math.abs(prevB.maxX - desc.boundsWorld.maxX) <= 1e-4 &&
+        Math.abs(prevB.maxZ - desc.boundsWorld.maxZ) <= 1e-4;
       if (
         existing &&
         !isDirty &&
+        sameBounds &&
         existing.descriptor.resolution === desc.resolution &&
         prevStitchSig === stitchSig
       ) {

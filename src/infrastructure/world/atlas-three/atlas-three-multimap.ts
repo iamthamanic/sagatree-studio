@@ -489,6 +489,8 @@ export class AtlasThreeMultiMapGraph {
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
     const rootHfKey = hfVersionKey(rootHf);
+    const rootElevKey = hfElevationKey(rootHf);
+    const rootBiomeKey = hfBiomeKey(rootHf);
     /** Sibling regions: outdoor HFs whose origin sits outside the root AABB (synthetic / extra continents). */
     const siblingRegions: AtlasTerrainRegion[] = [];
     const siblingParts: string[] = [];
@@ -505,22 +507,23 @@ export class AtlasThreeMultiMapGraph {
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
       const hfKey = hfVersionKey(hf);
-      // Skip identity-scaled copies of the exact same heightfield as the root world map
-      // (e.g. map:continent sharing terra-cona-world).
-      if (
-        hfKey === rootHfKey &&
+      const sameIdentityElevationAsRoot =
+        hfElevationKey(hf) === rootElevKey &&
         Math.abs(entry.worldTransform.scaleX - 1) < 1e-3 &&
-        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3
-      ) {
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3;
+      // Skip identity-scaled copies whose elevation matches the root world map unless they carry unique biome paint (#1310).
+      if (sameIdentityElevationAsRoot && (!hf.biomeMask || hfBiomeKey(hf) === rootBiomeKey)) {
         continue;
       }
+      const effectiveHf = sameIdentityElevationAsRoot ? { ...hf, biomeOnly: true } : hf;
+      const effectiveHfKey = sameIdentityElevationAsRoot ? hfVersionKey(effectiveHf) : hfKey;
       const isIdentityWorldScale =
         Math.abs(entry.worldTransform.scaleX - 1) < 1e-2 &&
         Math.abs(entry.worldTransform.scaleY - 1) < 1e-2;
-      const hfMinX = hf.originX;
-      const hfMinZ = hf.originZ;
-      const hfMaxX = hf.originX + (hf.cols - 1) * hf.cellSize;
-      const hfMaxZ = hf.originZ + (hf.rows - 1) * hf.cellSize;
+      const hfMinX = effectiveHf.originX;
+      const hfMinZ = effectiveHf.originZ;
+      const hfMaxX = effectiveHf.originX + (effectiveHf.cols - 1) * effectiveHf.cellSize;
+      const hfMaxZ = effectiveHf.originZ + (effectiveHf.rows - 1) * effectiveHf.cellSize;
       const hfDisjointFromRoot =
         hfMinX > rootBounds.maxX + 1 ||
         hfMinZ > rootBounds.maxZ + 1 ||
@@ -532,15 +535,16 @@ export class AtlasThreeMultiMapGraph {
         hfMaxX > rootBounds.maxX + 1 ||
         hfMaxZ > rootBounds.maxZ + 1;
       const isSiblingRegion =
-        !hf.biomeOnly && (hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot));
+        !effectiveHf.biomeOnly &&
+        (hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot));
       if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
           regionId,
-          revisionKey: hfKey,
-          heightfield: hf,
+          revisionKey: effectiveHfKey,
+          heightfield: effectiveHf,
         });
-        siblingParts.push(`${regionId}:${hfKey}`);
+        siblingParts.push(`${regionId}:${effectiveHfKey}`);
         continue;
       }
       const verticalScale = Math.sqrt(
@@ -557,7 +561,7 @@ export class AtlasThreeMultiMapGraph {
           maxX: entry.worldAabb.maxX,
           maxZ: entry.worldAabb.maxY,
         },
-        heightfield: hf,
+        heightfield: effectiveHf,
         elevationScale,
         featherRatio: 0.24,
         worldTransform: {
@@ -575,7 +579,7 @@ export class AtlasThreeMultiMapGraph {
         },
       });
       const placementKey = `${Math.round(wt.centerX * 100)},${Math.round(wt.centerY * 100)},${Math.round(wt.scaleX * 10000)},${Math.round(wt.scaleY * 10000)},${Math.round(wt.rotationRad * 10000)},${Math.round(srcBounds.minX * 100)},${Math.round(srcBounds.minY * 100)},${Math.round(srcBounds.maxX * 100)},${Math.round(srcBounds.maxY * 100)},${Math.round(elevationScale * 10000)}`;
-      overlayParts.push(`${entry.mapId}:${hfVersionKey(hf)}@${placementKey}`);
+      overlayParts.push(`${entry.mapId}:${effectiveHfKey}@${placementKey}`);
     }
 
     const regions: AtlasTerrainRegion[] = [
@@ -1400,14 +1404,21 @@ function hashHeightSamples(heights: readonly number[]): string {
   return digest;
 }
 
-function hfVersionKey(hf: AtlasHeightfield): string {
-  const assetKey = `${hf.assetRef.kind}:${hf.assetRef.assetId ?? ''}@v${hf.assetRef.version}`;
+function hfElevationKey(hf: AtlasHeightfield): string {
   const geoKey = `${hf.cols}x${hf.rows}@${hf.originX},${hf.originZ}:${hf.cellSize}:w${hf.waterLevel}:b${hf.biomeOnly ? 1 : 0}`;
-  const dataHash = hashHeightSamples(hf.heights);
-  if (!hf.biomeMask && !hf.biomeWeights) {
-    return `${assetKey}:${geoKey}:${dataHash}`;
-  }
+  return `${geoKey}:${hashHeightSamples(hf.heights)}`;
+}
+
+function hfBiomeKey(hf: AtlasHeightfield): string {
+  if (!hf.biomeMask && !hf.biomeWeights) return '';
   const maskHash = hf.biomeMask ? hashHeightSamples(hf.biomeMask) : '0';
   const weightHash = hf.biomeWeights ? hashHeightSamples(hf.biomeWeights) : '0';
-  return `${assetKey}:${geoKey}:${dataHash}:bm${maskHash}.${weightHash}.${hf.biomeSeed ?? 0}`;
+  return `bm${maskHash}.${weightHash}.${hf.biomeSeed ?? 0}`;
+}
+
+function hfVersionKey(hf: AtlasHeightfield): string {
+  const assetKey = `${hf.assetRef.kind}:${hf.assetRef.assetId ?? ''}@v${hf.assetRef.version}`;
+  const elev = hfElevationKey(hf);
+  const biome = hfBiomeKey(hf);
+  return biome ? `${assetKey}:${elev}:${biome}` : `${assetKey}:${elev}`;
 }

@@ -600,7 +600,7 @@ export function computeHeightfieldDirtyWorldBounds(
   worldTransform?: AtlasWorldHeightfieldOverlay['worldTransform'],
 ): AtlasWorldTerrainBounds | null {
   if (!after) return null;
-  if (
+  const frameChanged =
     !before ||
     before.cols !== after.cols ||
     before.rows !== after.rows ||
@@ -609,15 +609,35 @@ export function computeHeightfieldDirtyWorldBounds(
     before.originZ !== after.originZ ||
     before.waterLevel !== after.waterLevel ||
     Boolean(before.biomeOnly) !== Boolean(after.biomeOnly) ||
-    (Boolean(before.biomeMask) && (before.biomeSeed ?? 0) !== (after.biomeSeed ?? 0))
-  ) {
-    const localFull: AtlasWorldTerrainBounds = {
-      minX: after.originX,
-      minZ: after.originZ,
-      maxX: after.originX + Math.max(1, after.cols - 1) * after.cellSize,
-      maxZ: after.originZ + Math.max(1, after.rows - 1) * after.cellSize,
+    (Boolean(before.biomeMask) && (before.biomeSeed ?? 0) !== (after.biomeSeed ?? 0));
+  if (frameChanged) {
+    const afterBounds = projectLocalDirtyBounds(
+      {
+        minX: after.originX,
+        minZ: after.originZ,
+        maxX: after.originX + Math.max(1, after.cols - 1) * after.cellSize,
+        maxZ: after.originZ + Math.max(1, after.rows - 1) * after.cellSize,
+      },
+      after,
+      worldTransform,
+    );
+    if (!before) return afterBounds;
+    const beforeBounds = projectLocalDirtyBounds(
+      {
+        minX: before.originX,
+        minZ: before.originZ,
+        maxX: before.originX + Math.max(1, before.cols - 1) * before.cellSize,
+        maxZ: before.originZ + Math.max(1, before.rows - 1) * before.cellSize,
+      },
+      before,
+      worldTransform,
+    );
+    return {
+      minX: Math.min(beforeBounds.minX, afterBounds.minX),
+      minZ: Math.min(beforeBounds.minZ, afterBounds.minZ),
+      maxX: Math.max(beforeBounds.maxX, afterBounds.maxX),
+      maxZ: Math.max(beforeBounds.maxZ, afterBounds.maxZ),
     };
-    return projectLocalDirtyBounds(localFull, after, worldTransform);
   }
 
   let minCol = after.cols;

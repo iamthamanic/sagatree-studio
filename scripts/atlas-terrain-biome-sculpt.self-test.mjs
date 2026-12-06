@@ -24,6 +24,7 @@ for (const rel of [
 const atlas = jiti(join(root, 'src/domains/world/atlas/index.ts'));
 const sceneMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-scene.ts'));
 const terrainMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'));
+const multimapMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-multimap.ts'));
 const serverProj = jiti(join(root, 'server/src/modules/world/internal/party-map-projection.ts'));
 
 // ── #1310: Persisted Biome-Mask Painting & Seed-Based Procedural Blending ─────────────────────────
@@ -640,5 +641,116 @@ assert.ok(
   resampledCenter && resampledCenter.dominantBiome === 'wald' && resampledCenter.weight > 0.5,
   `resampled biome blend preserved at (420,420) (dom=${resampledCenter?.dominantBiome}, w=${resampledCenter?.weight})`,
 );
+
+// 13) Codex regression #9 (PRRT_kwDOStABwc7AW2mz): heightfield frame shift returns union bounds & remeshes L0:0:0
+const shiftedHf = atlas.emptyAtlasHeightfield({ cols: 51, rows: 51, cellSize: 20, originX: 5000, originZ: 0 });
+const unionShiftBounds = atlas.computeHeightfieldDirtyWorldBounds(slopeHf, shiftedHf);
+assert.ok(
+  unionShiftBounds && unionShiftBounds.minX <= 0 && unionShiftBounds.maxX >= 6000,
+  `frame origin shift returns union of old and new bounds (bounds=${JSON.stringify(unionShiftBounds)})`,
+);
+const shiftTerrain = new terrainMod.AtlasThreeWorldTerrain(
+  () => new THREE.MeshStandardMaterial({ vertexColors: true }),
+);
+const originCam = atlas.createAtlasWorldCameraState({
+  focusWorld: { x: 500, y: 500, z: 0 },
+  span: 900,
+  yawRad: 0.4,
+  pitchRad: 0.9,
+});
+shiftTerrain.setSource(
+  atlas.createAtlasWorldHeightfieldSource({ rootHeightfield: slopeHf, revisionKey: 'shift-1', detailSeed: 1 }),
+);
+shiftTerrain.sync({ camera: originCam, viewportPx: { width: 1280, height: 800 } });
+shiftTerrain.setSource(
+  atlas.createAtlasWorldHeightfieldSource({ rootHeightfield: shiftedHf, revisionKey: 'shift-2', detailSeed: 1 }),
+  unionShiftBounds,
+);
+const movedCam = atlas.createAtlasWorldCameraState({
+  focusWorld: { x: 5500, y: 500, z: 0 },
+  span: 900,
+  yawRad: 0.4,
+  pitchRad: 0.9,
+});
+shiftTerrain.sync({ camera: movedCam, viewportPx: { width: 1280, height: 800 } });
+const l0MeshAfterShift = shiftTerrain.rootGroup.children.find((m) => m.userData?.chunkId === 'L0:0:0');
+const boxAfterShift = new THREE.Box3().setFromObject(l0MeshAfterShift);
+assert.ok(boxAfterShift.min.x >= 4900, `L0:0:0 remeshed to new originX=5000 (minX=${boxAfterShift.min.x})`);
+shiftTerrain.dispose();
+
+// 14) Codex regression #10 (PRRT_kwDOStABwc7AW2mt): painting biome on shared world/continent copy does not double elevation
+const sharedHeights = Array.from({ length: 51 * 51 }, () => 30);
+const baseWorldHf = atlas.emptyAtlasHeightfield({ cols: 51, rows: 51, cellSize: 20, originX: 0, originZ: 0, heights: sharedHeights });
+const paintedRootHf = atlas.applyAtlasBiomeMaskBrush(
+  { ...doc0, heightfield: baseWorldHf },
+  { x: 500, y: 500, radius: 140, strength: 1, biome: 'wald', seed: 1310 },
+).heightfield;
+const dummyMat = () => new THREE.MeshStandardMaterial({ vertexColors: true });
+const graph = new multimapMod.AtlasThreeMultiMapGraph(dummyMat, dummyMat());
+const identityWt = { centerX: 500, centerY: 500, scaleX: 1, scaleY: 1, rotationRad: 0 };
+const scenePlanMock = {
+  rootMapId: 'map:world',
+  entries: [
+    {
+      mapId: 'map:world',
+      depth: 1,
+      detailWeight: 1,
+      worldTransform: identityWt,
+      worldAabb: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      cutoutRectsLocal: [],
+    },
+    {
+      mapId: 'map:continent',
+      depth: 2,
+      detailWeight: 1,
+      worldTransform: identityWt,
+      worldAabb: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      cutoutRectsLocal: [],
+    },
+  ],
+};
+const rootMapDoc = { ...doc0, heightfield: paintedRootHf };
+const continentMapDoc = { ...doc0, heightfield: baseWorldHf };
+const mockSources = new Map([
+  ['map:world', { mapId: 'map:world', mapScale: 'world', look: 'outdoor', doc: rootMapDoc, bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 } }],
+  ['map:continent', { mapId: 'map:continent', mapScale: 'world', look: 'outdoor', doc: continentMapDoc, bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 } }],
+]);
+graph.sync({
+  scenePlan: scenePlanMock,
+  sources: mockSources,
+  camera: originCam,
+  viewportPx: { width: 1280, height: 800 },
+  presetId: 'high',
+  warmWindows: true,
+  dtSec: 0.016,
+  focusState: null,
+});
+const elevAfterRootBiome = graph.worldTerrain.sampleElevation(500, 500);
+assert.ok(
+  Math.abs(elevAfterRootBiome - 30) < 1.5,
+  `painting root biome with unmodified continent copy does not double relief (elev=${elevAfterRootBiome.toFixed(2)})`,
+);
+// Also paint continent child copy with a different biome — still zero doubled elevation!
+const paintedContinentDoc = atlas.applyAtlasBiomeMaskBrush(
+  { ...doc0, heightfield: baseWorldHf },
+  { x: 500, y: 500, radius: 120, strength: 1, biome: 'schnee', seed: 1311 },
+);
+mockSources.set('map:continent', { mapId: 'map:continent', mapScale: 'world', look: 'outdoor', doc: paintedContinentDoc, bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 } });
+graph.sync({
+  scenePlan: scenePlanMock,
+  sources: mockSources,
+  camera: originCam,
+  viewportPx: { width: 1280, height: 800 },
+  presetId: 'high',
+  warmWindows: true,
+  dtSec: 0.016,
+  focusState: null,
+});
+const elevAfterChildBiome = graph.worldTerrain.sampleElevation(500, 500);
+assert.ok(
+  Math.abs(elevAfterChildBiome - 30) < 1.5,
+  `painting continent child copy does not double relief (elev=${elevAfterChildBiome.toFixed(2)})`,
+);
+graph.dispose();
 
 console.log('✓ atlas-terrain-biome-sculpt.self-test: PASS (#1310 biome masks + #1311 flatten/slope/chunk stitching)');

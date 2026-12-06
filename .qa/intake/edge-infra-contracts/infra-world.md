@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2a990a3cf2c713681e77e01fc6515a123066c8d5d35ab376bc51b0cba59554f6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `362c58039f2739c29ce7eb98780e3331092c1993bd308208174d1709badd2a72`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1771,6 +1771,8 @@ export class AtlasThreeMultiMapGraph {
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
     const rootHfKey = hfVersionKey(rootHf);
+    const rootElevKey = hfElevationKey(rootHf);
+    const rootBiomeKey = hfBiomeKey(rootHf);
     /** Sibling regions: outdoor HFs whose origin sits outside the root AABB (synthetic / extra continents). */
     const siblingRegions: AtlasTerrainRegion[] = [];
     const siblingParts: string[] = [];
@@ -1787,22 +1789,23 @@ export class AtlasThreeMultiMapGraph {
       if (!src || src.look !== 'outdoor' || !src.doc.heightfield) continue;
       const hf = src.doc.heightfield;
       const hfKey = hfVersionKey(hf);
-      // Skip identity-scaled copies of the exact same heightfield as the root world map
-      // (e.g. map:continent sharing terra-cona-world).
-      if (
-        hfKey === rootHfKey &&
+      const sameIdentityElevationAsRoot =
+        hfElevationKey(hf) === rootElevKey &&
         Math.abs(entry.worldTransform.scaleX - 1) < 1e-3 &&
-        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3
-      ) {
+        Math.abs(entry.worldTransform.scaleY - 1) < 1e-3;
+      // Skip identity-scaled copies whose elevation matches the root world map unless they carry unique biome paint (#1310).
+      if (sameIdentityElevationAsRoot && (!hf.biomeMask || hfBiomeKey(hf) === rootBiomeKey)) {
         continue;
       }
+      const effectiveHf = sameIdentityElevationAsRoot ? { ...hf, biomeOnly: true } : hf;
+      const effectiveHfKey = sameIdentityElevationAsRoot ? hfVersionKey(effectiveHf) : hfKey;
       const isIdentityWorldScale =
         Math.abs(entry.worldTransform.scaleX - 1) < 1e-2 &&
         Math.abs(entry.worldTransform.scaleY - 1) < 1e-2;
-      const hfMinX = hf.originX;
-      const hfMinZ = hf.originZ;
-      const hfMaxX = hf.originX + (hf.cols - 1) * hf.cellSize;
-      const hfMaxZ = hf.originZ + (hf.rows - 1) * hf.cellSize;
+      const hfMinX = effectiveHf.originX;
+      const hfMinZ = effectiveHf.originZ;
+      const hfMaxX = effectiveHf.originX + (effectiveHf.cols - 1) * effectiveHf.cellSize;
+      const hfMaxZ = effectiveHf.originZ + (effectiveHf.rows - 1) * effectiveHf.cellSize;
       const hfDisjointFromRoot =
         hfMinX > rootBounds.maxX + 1 ||
         hfMinZ > rootBounds.maxZ + 1 ||
@@ -1814,15 +1817,16 @@ export class AtlasThreeMultiMapGraph {
         hfMaxX > rootBounds.maxX + 1 ||
         hfMaxZ > rootBounds.maxZ + 1;
       const isSiblingRegion =
-        !hf.biomeOnly && (hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot));
+        !effectiveHf.biomeOnly &&
+        (hfDisjointFromRoot || (isIdentityWorldScale && hfExtendsBeyondRoot));
       if (isSiblingRegion) {
         const regionId = `region.${entry.mapId}`;
         siblingRegions.push({
           regionId,
-          revisionKey: hfKey,
-          heightfield: hf,
+          revisionKey: effectiveHfKey,
+          heightfield: effectiveHf,
         });
-        siblingParts.push(`${regionId}:${hfKey}`);
+        siblingParts.push(`${regionId}:${effectiveHfKey}`);
         continue;
       }
       const verticalScale = Math.sqrt(
@@ -1839,7 +1843,7 @@ export class AtlasThreeMultiMapGraph {
           maxX: entry.worldAabb.maxX,
           maxZ: entry.worldAabb.maxY,
         },
-        heightfield: hf,
+        heightfield: effectiveHf,
         elevationScale,
         featherRatio: 0.24,
         worldTransform: {
@@ -1857,7 +1861,7 @@ export class AtlasThreeMultiMapGraph {
         },
       });
       const placementKey = `${Math.round(wt.centerX * 100)},${Math.round(wt.centerY * 100)},${Math.round(wt.scaleX * 10000)},${Math.round(wt.scaleY * 10000)},${Math.round(wt.rotationRad * 10000)},${Math.round(srcBounds.minX * 100)},${Math.round(srcBounds.minY * 100)},${Math.round(srcBounds.maxX * 100)},${Math.round(srcBounds.maxY * 100)},${Math.round(elevationScale * 10000)}`;
-      overlayParts.push(`${entry.mapId}:${hfVersionKey(hf)}@${placementKey}`);
+      overlayParts.push(`${entry.mapId}:${effectiveHfKey}@${placementKey}`);
     }
 
     const regions: AtlasTerrainRegion[] = [
@@ -6457,9 +6461,17 @@ export class AtlasThreeWorldTerrain {
       const existing = this.chunks.get(desc.chunkId);
       const isDirty = this.dirtyChunkInvalidations.has(desc.chunkId);
       const prevStitchSig = this.stitchSignatures.get(desc.chunkId);
+      const prevB = existing?.descriptor.boundsWorld;
+      const sameBounds =
+        prevB != null &&
+        Math.abs(prevB.minX - desc.boundsWorld.minX) <= 1e-4 &&
+        Math.abs(prevB.minZ - desc.boundsWorld.minZ) <= 1e-4 &&
+        Math.abs(prevB.maxX - desc.boundsWorld.maxX) <= 1e-4 &&
+        Math.abs(prevB.maxZ - desc.boundsWorld.maxZ) <= 1e-4;
       if (
         existing &&
         !isDirty &&
+        sameBounds &&
         existing.descriptor.resolution === desc.resolution &&
         prevStitchSig === stitchSig
       ) {
@@ -7489,7 +7501,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `c35d63aa6567f020bc0c9b476fb4530a1ec907a5c74494432a468df05bb6e38f` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `aa0bc22f1d5545a228e58abc6ab83d4decd7d4111c7f545863cfb11427bf58f1` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `f0f3dd76d19f42f3d077f8ac8604456fd08e330d32d50438996a099ab4ad0019` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
@@ -7552,10 +7564,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `47d9edac6248bd9ee093e94d2d087add58c0df418e255b5844822bf9d785b4da` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `772a6049f546acfd0ca921d701bb16b86617d8311e114d4c1a15ff4012f9699d` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7e6b15b06b0964041f30b86510087072cd9afe01311fe41fe73db251fffd47d2` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `e61ff76f44084ab51e5e46c940e7497abd513bd314c27f34b16c95b421cff48d` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `8c8cf159dec6c95ae350114eae3a0193c1cd28c45a0121724c8db5780251323d` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `fbca6cdd1a2e82f5af2f6a37e7ab1ac9739c76b372fe86ec8679697455999a7d` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `dcd13709b010a9a4ce2aa208171c2a18e15d772bd6203f946f8d0524e62cdca7` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `e5eb4eb6a63888eb95f95368e9e19400c8331b2d880f3b566708aeed2fc060b8` |
