@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1d751df5c99fc9fc1d320ad9a750f5719359c70128b9fdbaf7781ecddea23558`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `262366768010a1fa2a3ff5aac62d3219a1bf0f9836176f95e1efd69e5c2eb9ed`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2664,6 +2664,651 @@ export class AtlasThreeMultiMapGraph {
 }
 ```
 
+### src/infrastructure/world/atlas-three/atlas-three-prefabs.ts:90
+
+```ts
+export type EmitAtlasPrefabOptions = {
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly fullDetail: boolean;
+  readonly hideRoofs: boolean;
+  readonly warmWindows: boolean;
+  readonly groundElevation: number;
+  readonly stairRiseTotal?: number;
+  readonly sampleGroundY: (x: number, z: number, fallback: number) => number;
+  readonly sampleRawGroundY?: (x: number, z: number, fallback: number) => number;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-prefabs.ts:105
+
+```ts
+export function emitAtlasPrefabGeometry(
+  get: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
+  getMid: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
+  getNear: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
+  p: PrefabPropPrim,
+  prefabRef: AtlasPrefabInstanceRef,
+  angleDeg: number,
+  torches: { id: string; position: THREE.Vector3; radius: number }[],
+  aoDiscs: AtlasThreeAoDisc[],
+  smokePoints: THREE.Vector3[],
+  mistPoints: { position: THREE.Vector3; scale: number }[],
+  opts: EmitAtlasPrefabOptions,
+): boolean {
+  const resolved = resolveAtlasPrefabInstanceParams(prefabRef);
+  if (!resolved) return false;
+
+  const { def, seed, heightScale, widthScale, roofStyle, materialStyle, stories } = resolved;
+  const allowMid = opts.presetId !== 'lite';
+  const allowHigh = allowMid && (opts.presetId === 'high' || opts.fullDetail);
+
+  const u = Math.min(40, Math.max(0.01, p.size || def.defaultSize || 1));
+  const H = p.height > 0 ? Math.min(10, Math.max(0.1, p.height)) : 1;
+  const x = p.x;
+  const z = p.y;
+  const elev = Number.isFinite(p.elevation) && p.elevation !== 0 ? p.elevation : opts.groundElevation;
+  const id = p.id;
+  const rotY = (angleDeg * Math.PI) / 180;
+  const cosR = Math.cos(rotY);
+  const sinR = Math.sin(rotY);
+
+  const sampleAtLocal = (lx: number, lz: number): number =>
+    (opts.sampleRawGroundY ?? opts.sampleGroundY)(
+      x + lx * cosR + lz * sinR,
+      z - lx * sinR + lz * cosR,
+      elev,
+    );
+
+  const rootM = new THREE.Matrix4().compose(
+    new THREE.Vector3(x, elev, z),
+    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY),
+    new THREE.Vector3(1, 1, 1),
+  );
+
+  const emitBoxTo = (
+    target: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
+    k: AtlasThreeSurfaceKey,
+    lx: number,
+    ly: number,
+    lz: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    localRotY = 0,
+  ): void => {
+    const m = rootM.clone().multiply(composePrefabMatrix(lx, ly, lz, sx, sy, sz, localRotY));
+    target(k).geometry(PREFAB_UNIT_BOX, m, id);
+  };
+
+  const emitGeoTo = (
+    target: (k: AtlasThreeSurfaceKey) => AtlasThreeGeoBuilder,
+    k: AtlasThreeSurfaceKey,
+    geo: THREE.BufferGeometry,
+    lx: number,
+    ly: number,
+    lz: number,
+    sx = 1,
+    sy = 1,
+    sz = 1,
+    localRotY = 0,
+  ): void => {
+    const m = rootM.clone().multiply(composePrefabMatrix(lx, ly, lz, sx, sy, sz, localRotY));
+    target(k).geometry(geo, m, id);
+    geo.dispose();
+  };
+
+  const baseBox = (
+    k: AtlasThreeSurfaceKey,
+    lx: number,
+    ly: number,
+    lz: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    localRotY = 0,
+  ): void => emitBoxTo(get, k, lx, ly, lz, sx, sy, sz, localRotY);
+
+  const baseGeo = (
+    k: AtlasThreeSurfaceKey,
+    geo: THREE.BufferGeometry,
+    lx: number,
+    ly: number,
+    lz: number,
+    sx = 1,
+    sy = 1,
+    sz = 1,
+    localRotY = 0,
+  ): void => emitGeoTo(get, k, geo, lx, ly, lz, sx, sy, sz, localRotY);
+
+  const jScale = 0.92 + seededFraction(seed, 11) * 0.16;
+  const winKey: AtlasThreeSurfaceKey = opts.warmWindows ? 'window-warm' : 'window';
+
+  switch (def.previewKind) {
+    case 'house': {
+      const stampBoost = u < 0.55 ? 1.35 : 1;
+      const storyBoost = 1 + (stories - 1) * 0.42;
+      const bw = 82 * u * stampBoost * widthScale;
+      const bd = 62 * u * stampBoost * (0.94 + seededFraction(seed, 17) * 0.12);
+      const bh = 56 * u * H * stampBoost * heightScale * storyBoost;
+      const bodyKey = resolveBodySurface(materialStyle);
+      const roofKey = resolveRoofSurface(roofStyle);
+      const foundationDrop = computeSlopeFoundationDrop(elev, [
+        sampleAtLocal(-bw * 0.5, -bd * 0.5),
+        sampleAtLocal(bw * 0.5, -bd * 0.5),
+        sampleAtLocal(-bw * 0.5, bd * 0.5),
+        sampleAtLocal(bw * 0.5, bd * 0.5),
+      ]);
+      const plinthTop = bh * 0.18;
+      const plinthH = plinthTop + foundationDrop;
+      baseBox('wall', 0, plinthTop - plinthH * 0.5, 0, bw * 1.07, plinthH, bd * 1.07);
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: Math.max(bw, bd) * 0.76 });
+
+      if (opts.hideRoofs) {
+        baseBox('floor-wood', 0, 0.45, 0, bw * 0.96, 0.9, bd * 0.96);
+        const wt = Math.max(2, bw * 0.07);
+        const lowH = bh * 0.42;
+        baseBox(bodyKey, 0, lowH / 2, -bd / 2 + wt / 2, bw, lowH, wt);
+        baseBox(bodyKey, 0, lowH / 2, bd / 2 - wt / 2, bw, lowH, wt);
+        baseBox(bodyKey, -bw / 2 + wt / 2, lowH / 2, 0, wt, lowH, bd);
+        baseBox(bodyKey, bw / 2 - wt / 2, lowH / 2, 0, wt, lowH, bd);
+        return true;
+      }
+
+      if (stories >= 3) {
+        baseBox(bodyKey, 0, bh * 0.26, 0, bw, bh * 0.34, bd);
+        baseBox(bodyKey, 0, bh * 0.54, 0, bw * 1.04, bh * 0.28, bd * 1.04);
+        baseBox('wood-dark', 0, bh * 0.4, 0, bw * 1.06, bh * 0.04, bd * 1.06);
+        baseBox(bodyKey, 0, bh * 0.81, 0, bw * 1.07, bh * 0.26, bd * 1.07);
+        baseBox('wood-dark', 0, bh * 0.67, 0, bw * 1.09, bh * 0.04, bd * 1.09);
+      } else if (stories === 2) {
+        baseBox(bodyKey, 0, bh * 0.34, 0, bw, bh * 0.44, bd);
+        baseBox(bodyKey, 0, bh * 0.72, 0, bw * 1.05, bh * 0.38, bd * 1.05);
+        baseBox('wood-dark', 0, bh * 0.54, 0, bw * 1.08, bh * 0.05, bd * 1.08);
+      } else {
+        baseBox(bodyKey, 0, bh * 0.54, 0, bw, bh * 0.82, bd);
+      }
+
+      const roofY = bh * 0.92;
+      const roofH = bh * (0.62 + (seededFraction(seed, 23) - 0.5) * 0.1);
+      baseGeo(roofKey, createPrefabGableRoofGeometry(bw * 1.2, roofH, bd * 1.18), 0, roofY, 0);
+      baseBox('wood-dark', 0, bh * 0.3, bd * 0.51, bw * 0.2, bh * 0.42, bd * 0.08);
+
+      if (allowMid) {
+        emitBoxTo(getMid, 'wood-dark', 0, roofY + roofH, 0, bw * 0.07, bh * 0.06, bd * 1.22);
+        emitBoxTo(getMid, 'wall', bw * 0.26, roofY + roofH * 0.45, -bd * 0.18, bw * 0.15, bh * 0.48, bd * 0.16);
+        emitBoxTo(getMid, roofKey, 0, bh * 0.54, bd * 0.56, bw * 0.28, bh * 0.07, bd * 0.18);
+        if (def.id === 'house-tavern' || def.id === 'house-smithy') {
+          emitBoxTo(getMid, bodyKey, bw * 0.4, bh * 0.42, -bd * 0.36, bw * 0.38, bh * 0.58, bd * 0.38);
+          emitGeoTo(
+            getMid,
+            roofKey,
+            createPrefabGableRoofGeometry(bw * 0.42, roofH * 0.48, bd * 0.42),
+            bw * 0.4,
+            bh * 0.7,
+            -bd * 0.36,
+          );
+        }
+        const smokeLx = bw * 0.26;
+        const smokeLz = -bd * 0.18;
+        smokePoints.push(
+          new THREE.Vector3(
+            x + smokeLx * cosR + smokeLz * sinR,
+            elev + roofY + roofH * 0.88,
+            z - smokeLx * sinR + smokeLz * cosR,
+          ),
+        );
+      }
+
+      if (allowHigh) {
+        const wy = bh * 0.52;
+        for (const side of [1, -1]) {
+          emitBoxTo(getNear, winKey, -bw * 0.29, wy, side * (bd * 0.5 + 0.36), bw * 0.14, bh * 0.18, bd * 0.05);
+          emitBoxTo(getNear, winKey, bw * 0.29, wy, side * (bd * 0.5 + 0.36), bw * 0.14, bh * 0.18, bd * 0.05);
+          emitBoxTo(getNear, 'wood-dark', -bw * 0.48, bh * 0.54, side * (bd * 0.5 + 0.22), bw * 0.05, bh * 0.68, bd * 0.045);
+          emitBoxTo(getNear, 'wood-dark', bw * 0.48, bh * 0.54, side * (bd * 0.5 + 0.22), bw * 0.05, bh * 0.68, bd * 0.045);
+        }
+        torches.push({
+          id: `${id}:lantern`,
+          position: new THREE.Vector3(
+            x + Math.sin(rotY) * (bd * 0.62),
+            elev + bh * 0.42,
+            z + Math.cos(rotY) * (bd * 0.62),
+          ),
+          radius: Math.max(48, bw * 1.6),
+        });
+      }
+      return true;
+    }
+
+    case 'tower': {
+      const stampBoost = u < 0.55 ? 1.35 : 1;
+      const bh = 98 * u * H * stampBoost * heightScale * (0.85 + stories * 0.15);
+      const bw = 44 * u * stampBoost * widthScale * jScale;
+      const bodyKey = materialStyle === 'moss' ? 'rock' : 'wall';
+      const roofKey = resolveRoofSurface(roofStyle);
+      const drop = computeSlopeFoundationDrop(elev, [
+        sampleAtLocal(-bw * 0.5, -bw * 0.5),
+        sampleAtLocal(bw * 0.5, -bw * 0.5),
+        sampleAtLocal(-bw * 0.5, bw * 0.5),
+        sampleAtLocal(bw * 0.5, bw * 0.5),
+      ]);
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: bw * 0.92 });
+      if (opts.hideRoofs) {
+        const cutH = bh * 0.38;
+        baseGeo(bodyKey, new THREE.CylinderGeometry(bw * 0.52, bw * 0.58, cutH + drop, 8), 0, cutH * 0.5 - drop * 0.5, 0);
+        baseGeo('floor-wood', new THREE.CylinderGeometry(bw * 0.44, bw * 0.44, 0.9, 8), 0, cutH * 0.92, 0);
+        baseBox('wood-dark', 0, bh * 0.16, bw * 0.5, bw * 0.22, bh * 0.22, bw * 0.14);
+        return true;
+      }
+      baseGeo(bodyKey, new THREE.CylinderGeometry(bw * 0.48, bw * 0.58, bh + drop, 8), 0, bh * 0.5 - drop * 0.5, 0);
+      baseBox('wood-dark', 0, bh * 0.18, bw * 0.5, bw * 0.22, bh * 0.26, bw * 0.14);
+
+      baseGeo(roofKey, new THREE.ConeGeometry(bw * 0.72, bh * 0.46, 8), 0, bh * 1.24, 0);
+      if (allowMid && !opts.hideRoofs) {
+        emitGeoTo(getMid, 'wood-dark', new THREE.CylinderGeometry(bw * 0.6, bw * 0.54, bh * 0.08, 8), 0, bh * 0.91, 0);
+        emitGeoTo(getMid, bodyKey, new THREE.CylinderGeometry(bw * 0.62, bw * 0.58, bh * 0.1, 8), 0, bh * 0.98, 0);
+      }
+      if (allowHigh) {
+        emitBoxTo(getNear, winKey, 0, bh * 0.55, bw * 0.5, bw * 0.14, bh * 0.12, bw * 0.1);
+        emitBoxTo(getNear, winKey, 0, bh * 0.76, bw * 0.5, bw * 0.14, bh * 0.12, bw * 0.1);
+        if (!opts.hideRoofs) {
+          emitGeoTo(getNear, 'gold-accent', new THREE.OctahedronGeometry(bw * 0.11, 0), 0, bh * 1.5, 0);
+        }
+      }
+      return true;
+    }
+
+    case 'wall': {
+      const len = 96 * u * widthScale;
+      const wh = 42 * u * H * heightScale;
+      const thick = 18 * u;
+      const drop = computeSlopeFoundationDrop(elev, [
+        sampleAtLocal(-len * 0.45, 0),
+        sampleAtLocal(len * 0.45, 0),
+      ]);
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: len * 0.52 });
+
+      if (def.id === 'wall-timber-palisade') {
+        const postKey = resolveWoodSurface(materialStyle);
+        const count = Math.max(4, Math.round(5 * widthScale));
+        for (let i = 0; i < count; i += 1) {
+          const px = -len * 0.45 + (len * 0.9 * i) / Math.max(1, count - 1);
+          const jitterH = 0.92 + seededFraction(seed, i + 3) * 0.16;
+          const postH = wh * jitterH + drop;
+          baseBox(postKey, px, wh * jitterH * 0.5 - drop * 0.5, 0, len / (count * 1.25), postH, thick * 0.85);
+          if (allowMid) {
+            emitGeoTo(
+              getMid,
+              'wood-dark',
+              new THREE.ConeGeometry((len / (count * 2.1)), wh * 0.24, 5),
+              px,
+              wh * jitterH + wh * 0.12,
+              0,
+            );
+          }
+        }
+        if (allowMid) {
+          emitBoxTo(getMid, 'wood-dark', 0, wh * 0.38, thick * 0.46, len * 0.96, wh * 0.12, thick * 0.22);
+          emitBoxTo(getMid, 'wood-dark', 0, wh * 0.72, -thick * 0.46, len * 0.96, wh * 0.12, thick * 0.22);
+        }
+        if (allowHigh) {
+          emitBoxTo(getNear, 'iron-dark', -len * 0.35, wh * 0.56, thick * 0.56, thick * 0.35, wh * 0.2, thick * 0.2);
+          emitBoxTo(getNear, 'iron-dark', len * 0.35, wh * 0.56, thick * 0.56, thick * 0.35, wh * 0.2, thick * 0.2);
+        }
+        return true;
+      }
+
+      const wallKey = resolveStoneSurface(materialStyle);
+      baseBox(wallKey, 0, wh * 0.5 - drop * 0.5, 0, len, wh + drop, thick);
+      if (allowMid) {
+        emitBoxTo(getMid, wallKey, 0, 2.5 * u, 0, len * 1.04, 5 * u, thick * 1.25);
+        const merlons = Math.max(3, Math.round(4 * widthScale));
+        for (let i = 0; i < merlons; i += 1) {
+          const mx = -len * 0.4 + (len * 0.8 * i) / Math.max(1, merlons - 1);
+          emitBoxTo(getMid, wallKey, mx, wh + wh * 0.12, thick * 0.25, len / (merlons * 1.8), wh * 0.24, thick * 0.35);
+        }
+      }
+      if (allowHigh) {
+        emitBoxTo(getNear, 'floor-moss', -len * 0.2, wh * 1.01, -thick * 0.1, len * 0.28, wh * 0.05, thick * 0.7);
+        emitBoxTo(getNear, 'iron-dark', 0, wh * 0.58, thick * 0.55, thick * 0.4, wh * 0.18, thick * 0.25);
+      }
+      return true;
+    }
+
+    case 'gate': {
+      const span = 104 * u * widthScale;
+      const gh = 68 * u * H * heightScale;
+      const tw = span * 0.24;
+      const stoneKey = resolveStoneSurface(materialStyle);
+      const roofKey = resolveRoofSurface(roofStyle);
+      const drop = computeSlopeFoundationDrop(elev, [
+        sampleAtLocal(-span * 0.45, 0),
+        sampleAtLocal(span * 0.45, 0),
+      ]);
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: span * 0.6 });
+      for (const side of [-1, 1]) {
+        baseBox(stoneKey, side * span * 0.36, gh * 0.5 - drop * 0.5, 0, tw, gh + drop, tw);
+        if (allowMid && !opts.hideRoofs) {
+          emitGeoTo(getMid, roofKey, new THREE.ConeGeometry(tw * 0.78, gh * 0.35, 4), side * span * 0.36, gh * 1.17, 0, 1, 1, 1, Math.PI / 4);
+        }
+      }
+      // Arch lintel spanning between twin towers
+      baseBox(stoneKey, 0, gh * 0.78, 0, span * 0.6, gh * 0.28, tw * 0.85);
+      if (allowMid) {
+        emitBoxTo(getMid, 'wood-dark', 0, gh * 0.55, 0, span * 0.44, gh * 0.12, tw * 0.22);
+        emitBoxTo(getMid, 'iron-dark', -span * 0.1, gh * 0.42, 0, span * 0.04, gh * 0.42, tw * 0.14);
+        emitBoxTo(getMid, 'iron-dark', span * 0.1, gh * 0.42, 0, span * 0.04, gh * 0.42, tw * 0.14);
+      }
+      if (allowHigh) {
+        emitBoxTo(getNear, winKey, -span * 0.36, gh * 0.56, tw * 0.52, tw * 0.25, gh * 0.16, tw * 0.08);
+        emitBoxTo(getNear, winKey, span * 0.36, gh * 0.56, tw * 0.52, tw * 0.25, gh * 0.16, tw * 0.08);
+        torches.push({
+          id: `${id}:gate-lamp`,
+          position: new THREE.Vector3(x, elev + gh * 0.52, z),
+          radius: Math.max(70, span * 1.3),
+        });
+      }
+      return true;
+    }
+
+    case 'tree':
+    case 'pine': {
+      const isBirch = def.id === 'tree-birch';
+      const isPine = def.previewKind === 'pine';
+      const sc = (isPine ? 58 : 62) * u * jScale;
+      const sx = sc * widthScale;
+      const sy = sc * heightScale;
+      const sink = computeSlopeSink(elev, [
+        sampleAtLocal(-sx * 0.35, -sx * 0.35),
+        sampleAtLocal(sx * 0.35, -sx * 0.35),
+        sampleAtLocal(-sx * 0.35, sx * 0.35),
+        sampleAtLocal(sx * 0.35, sx * 0.35),
+      ]);
+      const baseOff = -sink;
+      aoDiscs.push({ x, y: elev - sink * 0.25 + 0.16, z, radius: sx * 0.58 });
+      baseGeo(
+        isBirch ? 'bark-birch' : 'wood-dark',
+        new THREE.CylinderGeometry(0.055 * sx, 0.12 * sx, 0.38 * sy + sink, 6),
+        0,
+        0.18 * sy + baseOff * 0.5,
+        0,
+      );
+      if (isPine) {
+        baseGeo('leaf-pine', new THREE.ConeGeometry(0.58 * sx, 0.88 * sy, 7), 0, baseOff + 0.58 * sy, 0);
+        if (allowMid) {
+          emitGeoTo(getMid, 'leaf-pine', new THREE.ConeGeometry(0.45 * sx, 0.78 * sy, 7), 0, baseOff + 0.94 * sy, 0);
+          emitGeoTo(getMid, 'leaf-pine', new THREE.ConeGeometry(0.32 * sx, 0.64 * sy, 6), 0, baseOff + 1.26 * sy, 0);
+        }
+        if (allowHigh) {
+          emitGeoTo(getNear, 'leaf-sun', new THREE.ConeGeometry(0.18 * sx, 0.44 * sy, 5), 0, baseOff + 1.54 * sy, 0);
+        }
+      } else {
+        const leafKey: AtlasThreeSurfaceKey = isBirch ? 'leaf-birch' : 'leaf';
+        const sunKey: AtlasThreeSurfaceKey = isBirch ? 'leaf-birch' : 'leaf-sun';
+        baseGeo(leafKey, new THREE.DodecahedronGeometry(0.46 * sc, 1), 0, baseOff + 0.68 * sy, 0, widthScale, heightScale, widthScale);
+        if (allowMid) {
+          emitGeoTo(getMid, leafKey, new THREE.DodecahedronGeometry(0.33 * sx, 0), 0.24 * sx, baseOff + 0.62 * sy, 0.16 * sx);
+          emitGeoTo(getMid, leafKey, new THREE.DodecahedronGeometry(0.3 * sx, 0), -0.22 * sx, baseOff + 0.66 * sy, -0.15 * sx);
+        }
+        if (allowHigh) {
+          emitGeoTo(getNear, sunKey, new THREE.DodecahedronGeometry(0.28 * sx, 0), 0.08 * sx, baseOff + 0.96 * sy, 0.05 * sx);
+          emitGeoTo(getNear, sunKey, new THREE.DodecahedronGeometry(0.2 * sx, 0), -0.15 * sx, baseOff + 0.9 * sy, 0.12 * sx);
+        }
+      }
+      return true;
+    }
+
+    case 'rock': {
+      const crag = 24 * u;
+      const sink = computeSlopeSink(elev, [
+        sampleAtLocal(-crag * 0.8, 0),
+        sampleAtLocal(crag * 0.8, 0),
+        sampleAtLocal(0, -crag * 0.8),
+        sampleAtLocal(0, crag * 0.8),
+      ]);
+      const offY = -sink;
+      aoDiscs.push({ x, y: elev - sink * 0.25 + 0.16, z, radius: crag * 1.15 * widthScale });
+      if (heightScale > 1.15) {
+        baseGeo('rock', new THREE.ConeGeometry(crag * 0.9 * widthScale, crag * 1.25 * heightScale, 7), 0, offY + crag * 0.58 * heightScale, 0);
+      } else {
+        baseGeo(
+          'rock',
+          new THREE.DodecahedronGeometry(crag * 0.92, 0),
+          0,
+          offY + crag * 0.36 * heightScale,
+          0,
+          1.3 * widthScale,
+          0.62 * heightScale,
+          1.12 * widthScale,
+        );
+      }
+      if (allowMid) {
+        emitGeoTo(
+          getMid,
+          'rock',
+          new THREE.DodecahedronGeometry(crag * 0.6 * widthScale, 0),
+          crag * 0.28 * widthScale,
+          offY + crag * 0.52 * heightScale,
+          -crag * 0.18,
+        );
+      }
+      if (allowHigh) {
+        const capKey: AtlasThreeSurfaceKey = materialStyle === 'moss' ? 'floor-moss' : 'snow';
+        emitGeoTo(getNear, capKey, new THREE.DodecahedronGeometry(crag * 0.34, 0), -crag * 0.1, offY + crag * 0.72 * heightScale, crag * 0.08, 1.4 * widthScale, 0.3, 1.1);
+      }
+      return true;
+    }
+
+    case 'pillar': {
+      const pw = 24 * u * widthScale;
+      const ph = 74 * u * H * heightScale;
+      const stoneKey = resolveStoneSurface(materialStyle === 'timber' ? 'stone' : materialStyle);
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: pw * 1.2 });
+      baseBox(stoneKey, 0, 5 * u, 0, pw * 1.35, 10 * u, pw * 1.35);
+      if (def.id === 'rock-ruin-arch') {
+        baseGeo(stoneKey, new THREE.CylinderGeometry(pw * 0.38, pw * 0.44, ph * 0.85, 8), -pw * 0.75, ph * 0.45, 0);
+        baseGeo(stoneKey, new THREE.CylinderGeometry(pw * 0.38, pw * 0.44, ph * 0.68, 8), pw * 0.75, ph * 0.36, 0);
+        if (allowMid) {
+          emitBoxTo(getMid, stoneKey, -pw * 0.12, ph * 0.86, 0, pw * 1.7, ph * 0.14, pw * 0.75, -0.08);
+        }
+      } else {
+        baseGeo(stoneKey, new THREE.CylinderGeometry(pw * 0.4, pw * 0.48, ph * 0.85, 8), 0, ph * 0.46, 0);
+        if (allowMid) {
+          emitBoxTo(getMid, stoneKey, 0, ph * 0.9, 0, pw * 1.28, ph * 0.12, pw * 1.28);
+        }
+      }
+      if (allowHigh) {
+        const accentKey: AtlasThreeSurfaceKey = def.id === 'rock-standing-stone' ? 'gold-accent' : 'floor-moss';
+        emitGeoTo(getNear, accentKey, new THREE.CylinderGeometry(pw * 0.49, pw * 0.49, ph * 0.08, 8), 0, ph * 0.56, 0);
+      }
+      return true;
+    }
+
+    case 'table': {
+      const woodMain = resolveWoodSurface(materialStyle);
+      const tw = 86 * u * widthScale;
+      const th = 30 * u * heightScale;
+      const td = 50 * u;
+      baseBox(woodMain, 0, th * 0.96, 0, tw, 6.5 * u, td);
+      for (const xx of [-0.38, 0.38]) {
+        baseBox('wood-dark', xx * tw, th * 0.44, -16 * u, 7 * u, th * 0.88, 7 * u);
+        baseBox('wood-dark', xx * tw, th * 0.44, 16 * u, 7 * u, th * 0.88, 7 * u);
+      }
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: tw * 0.68 });
+      if (allowMid) {
+        emitBoxTo(getMid, 'wood-dark', 0, th * 0.32, 0, tw * 0.78, 4 * u, 5 * u);
+        emitGeoTo(getMid, 'gold-accent', new THREE.CylinderGeometry(4.5 * u, 6 * u, 2 * u, 8), 0, th + 2 * u, 0);
+      }
+      if (allowHigh) {
+        emitGeoTo(getNear, 'plaster', new THREE.CylinderGeometry(1.8 * u, 2.2 * u, 8.5 * u, 8), 0, th + 7 * u, 0);
+        emitGeoTo(getNear, 'flame', new THREE.OctahedronGeometry(2.6 * u, 0), 0, th + 13 * u, 0);
+        torches.push({
+          id: `${id}:candle`,
+          position: new THREE.Vector3(x, elev + th + 15 * u, z),
+          radius: Math.max(110, 210 * u),
+        });
+      }
+      return true;
+    }
+
+    case 'chair': {
+      const woodMain = resolveWoodSurface(materialStyle);
+      const chH = heightScale;
+      baseBox(woodMain, 0, 17 * u, 0, 42 * u * widthScale, 5 * u, 40 * u);
+      for (const xx of [-17, 17]) {
+        for (const zz of [-16, 16]) {
+          baseBox('wood-dark', xx * u * widthScale, 8.5 * u, zz * u, 5 * u, 17 * u, 5 * u);
+        }
+      }
+      baseBox('wood-dark', -17 * u * widthScale, 35 * u * chH, -17 * u, 5 * u, 36 * u * chH, 5 * u);
+      baseBox('wood-dark', 17 * u * widthScale, 35 * u * chH, -17 * u, 5 * u, 36 * u * chH, 5 * u);
+      if (allowMid) {
+        emitBoxTo(getMid, woodMain, 0, 48 * u * chH, -17 * u, 40 * u * widthScale, 8 * u, 5 * u);
+        emitBoxTo(getMid, woodMain, 0, 32 * u * chH, -17 * u, 34 * u * widthScale, 6 * u, 4 * u);
+      }
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: 28 * u });
+      return true;
+    }
+
+    case 'barrel': {
+      const woodMain = resolveWoodSurface(materialStyle);
+      const bw = 24 * u * widthScale;
+      const bh = 50 * u * heightScale;
+      baseGeo(woodMain, new THREE.CylinderGeometry(bw * 0.94, bw, bh, 12), 0, bh * 0.5, 0);
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: 42 * u * widthScale });
+      if (allowMid) {
+        emitGeoTo(getMid, 'iron-dark', new THREE.CylinderGeometry(bw * 1.06, bw * 1.06, 4.5 * u, 12), 0, bh * 0.25, 0);
+        emitGeoTo(getMid, 'iron-dark', new THREE.CylinderGeometry(bw * 1.06, bw * 1.06, 4.5 * u, 12), 0, bh * 0.76, 0);
+        emitGeoTo(getMid, 'wood-dark', new THREE.CylinderGeometry(bw * 0.66, bw * 0.7, bh * 0.64, 10), 32 * u * widthScale, bh * 0.32, 12 * u);
+      }
+      if (allowHigh) {
+        emitGeoTo(getNear, 'gold-accent', new THREE.CylinderGeometry(2.2 * u, 2.2 * u, 10 * u, 6), 0, bh * 0.4, bw * 1.08);
+      }
+      return true;
+    }
+
+    case 'bed': {
+      const woodMain = resolveWoodSurface(materialStyle);
+      const bw = 82 * u * widthScale;
+      const bh = 22 * u * heightScale;
+      baseBox(woodMain, 0, bh * 0.55, 0, bw, bh, 62 * u);
+      baseBox('fabric-crimson', 0, bh * 1.08, 6 * u, bw * 0.9, 6 * u, 44 * u);
+      if (allowMid) {
+        emitBoxTo(getMid, 'plaster', 0, bh * 1.18, -18 * u, bw * 0.78, 7 * u, 16 * u);
+        emitBoxTo(getMid, woodMain, 0, bh * 1.2, -30 * u, bw * 1.02, 30 * u, 5 * u);
+      }
+      return true;
+    }
+
+    case 'chest': {
+      const woodMain = resolveWoodSurface(materialStyle);
+      const metalKey: AtlasThreeSurfaceKey =
+        resolved.variant?.id === 'reisekiste' ? 'iron-dark' : 'gold-accent';
+      const cw = 52 * u * widthScale;
+      const ch = 28 * u * heightScale;
+      const cd = 34 * u;
+      baseBox(woodMain, 0, ch * 0.46, 0, cw, ch * 0.78, cd);
+      if (allowMid) {
+        emitBoxTo(getMid, woodMain, 0, ch * 0.92, 0, cw * 1.02, ch * 0.24, cd * 1.02);
+        emitBoxTo(getMid, metalKey, -cw * 0.32, ch * 0.56, 0, 4.5 * u, ch * 0.92, cd * 1.06);
+        emitBoxTo(getMid, metalKey, cw * 0.32, ch * 0.56, 0, 4.5 * u, ch * 0.92, cd * 1.06);
+      }
+      if (allowHigh) {
+        emitBoxTo(getNear, metalKey, 0, ch * 0.74, cd * 0.52, 8 * u, 9 * u, 3 * u);
+      }
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: cw * 0.65 });
+      return true;
+    }
+
+    case 'rug': {
+      const rw = 86 * u * widthScale;
+      const rd = 54 * u;
+      baseBox('fabric-crimson', 0, 0.9 * u, 0, rw, 1.8 * u, rd);
+      if (allowMid) {
+        emitBoxTo(getMid, 'gold-accent', 0, 1.3 * u, 0, rw * 0.88, 1.2 * u, rd * 0.84);
+      }
+      return true;
+    }
+
+    case 'lamp': {
+      const lh = 42 * u * heightScale;
+      const colKey = resolveStoneSurface(materialStyle);
+      baseBox(colKey, 0, lh * 0.45, 0, 8 * u * widthScale, lh * 0.9, 8 * u * widthScale);
+      baseGeo('flame', new THREE.OctahedronGeometry(5.5 * u, 0), 0, lh + 4 * u, 0);
+      if (allowMid) {
+        emitBoxTo(getMid, 'iron-dark', 0, lh * 0.92, 0, 14 * u * widthScale, 5 * u, 14 * u * widthScale);
+      }
+      if (allowHigh) {
+        emitBoxTo(getNear, colKey, 0, 3 * u, 0, 14 * u * widthScale, 6 * u, 14 * u * widthScale);
+      }
+      torches.push({
+        id,
+        position: new THREE.Vector3(x, elev + lh + 6 * u, z),
+        radius: Math.max(130, 420 * u),
+      });
+      return true;
+    }
+
+    case 'stairs': {
+      const stairW = 36 * u * widthScale;
+      const runLen = 68 * u;
+      const treadKey: AtlasThreeSurfaceKey = materialStyle === 'timber' ? 'wood' : 'wall';
+      const trimKey: AtlasThreeSurfaceKey = materialStyle === 'timber' ? 'wood-dark' : 'rock';
+      const steps = allowMid ? 8 : 4;
+      const riseTotal =
+        (opts.stairRiseTotal && opts.stairRiseTotal > 1 ? opts.stairRiseTotal : 32 * u) *
+        heightScale;
+      const treadH = riseTotal / steps;
+      const treadD = runLen / steps;
+      for (let si = 0; si < steps; si += 1) {
+        const sy = (si + 0.5) * treadH;
+        const sz = -runLen * 0.5 + (si + 0.5) * treadD;
+        baseBox(treadKey, 0, sy, sz, stairW, treadH * 0.95, treadD * 1.06);
+      }
+      if (allowMid) {
+        for (const side of [-1, 1]) {
+          emitBoxTo(
+            getMid,
+            trimKey,
+            side * (stairW * 0.5 + 1.5 * u),
+            riseTotal * 0.5,
+            0,
+            3 * u,
+            riseTotal * 0.35,
+            runLen * 1.04,
+          );
+        }
+      }
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: 40 * u * widthScale });
+      return true;
+    }
+
+    case 'altar': {
+      const aw = 68 * u * widthScale;
+      const ah = 26 * u * heightScale;
+      const stoneKey = resolveStoneSurface(materialStyle);
+      baseBox(stoneKey, 0, 5 * u, 0, aw * 1.24, 10 * u, 50 * u);
+      baseBox('wall', 0, ah * 0.65, 0, aw, ah * 0.72, 34 * u);
+      aoDiscs.push({ x, y: elev + 0.14, z, radius: aw * 0.75 });
+      if (allowMid) {
+        emitGeoTo(getMid, 'iron-dark', new THREE.CylinderGeometry(8 * u, 5 * u, 8 * u, 8), 0, ah + 6 * u, 0);
+        emitGeoTo(getMid, 'flame', new THREE.OctahedronGeometry(4.8 * u, 0), 0, ah + 13 * u, 0);
+      }
+      if (allowHigh) {
+        emitBoxTo(getNear, 'gold-accent', 0, ah * 1.02, 16 * u, aw * 0.84, 3 * u, 3 * u);
+        emitBoxTo(getNear, 'fabric-crimson', 0, ah * 1.04, 0, aw * 0.36, 2 * u, 36 * u);
+        torches.push({
+          id: `${id}:altar`,
+          position: new THREE.Vector3(x, elev + ah + 15 * u, z),
+          radius: Math.max(120, 260 * u),
+        });
+      }
+      return true;
+    }
+  }
+}
+```
+
 ### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:63
 
 ```ts
@@ -2733,6 +3378,10 @@ export class AtlasThreeRuntime {
   private readonly selectionRing: THREE.Mesh;
   private readonly gizmoAxisX: THREE.Mesh;
   private readonly gizmoAxisZ: THREE.Mesh;
+  private readonly placementGhostGroup = new THREE.Group();
+  private readonly placementGhostRing: THREE.Mesh;
+  private readonly placementGhostFootprint: THREE.Mesh;
+  private readonly placementGhostArrow: THREE.Mesh;
   private readonly skyDome: THREE.Mesh;
   private readonly skyMat: THREE.ShaderMaterial;
   private readonly infiniteOcean: THREE.Mesh;
@@ -2992,6 +3641,49 @@ export class AtlasThreeRuntime {
     );
     this.gizmoGroup.add(this.selectionRing, this.gizmoAxisX, this.gizmoAxisZ);
     this.gizmoGroup.visible = false;
+
+    // 5b) Translucent 3D Prefab Placement Ghost Preview (#1313)
+    const ghostRingGeo = new THREE.RingGeometry(0.84, 1.0, 36);
+    ghostRingGeo.rotateX(-Math.PI / 2);
+    this.placementGhostRing = new THREE.Mesh(
+      ghostRingGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0x06b6d4,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.72,
+      }),
+    );
+    const ghostFootGeo = new THREE.BoxGeometry(1, 0.25, 1);
+    ghostFootGeo.translate(0, 0.14, 0);
+    this.placementGhostFootprint = new THREE.Mesh(
+      ghostFootGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0x06b6d4,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.24,
+      }),
+    );
+    const ghostArrowGeo = new THREE.ConeGeometry(0.24, 0.52, 4);
+    ghostArrowGeo.rotateX(Math.PI / 2);
+    this.placementGhostArrow = new THREE.Mesh(
+      ghostArrowGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.85,
+      }),
+    );
+    this.placementGhostGroup.add(
+      this.placementGhostRing,
+      this.placementGhostFootprint,
+      this.placementGhostArrow,
+    );
+    this.placementGhostGroup.visible = false;
+    this.scene.add(this.placementGhostGroup);
 
     // 6) Atmospheric sprite & contact-shadow textures
     this.haloTex = createRadialSoftTexture(
@@ -3639,6 +4331,53 @@ export class AtlasThreeRuntime {
       },
       true,
     );
+  }
+
+  /** Show or hide translucent 3D placement ghost indicator at snapped ground coords (#1313). */
+  setPlacementPreview(
+    preview: {
+      readonly x: number;
+      readonly z: number;
+      readonly y?: number;
+      readonly radius: number;
+      readonly angleDeg: number;
+      readonly widthScale?: number;
+      readonly width?: number;
+      readonly depth?: number;
+    } | null,
+  ): void {
+    if (!preview || !Number.isFinite(preview.x) || !Number.isFinite(preview.z)) {
+      if (this.placementGhostGroup.visible) {
+        this.placementGhostGroup.visible = false;
+        this.renderDirty = true;
+      }
+      return;
+    }
+    const r = Math.max(4, preview.radius);
+    const wScale = Math.max(0.4, Math.min(2.5, preview.widthScale ?? 1));
+    const width =
+      typeof preview.width === 'number' && Number.isFinite(preview.width) && preview.width > 0
+        ? preview.width
+        : r * 1.4 * wScale;
+    const depth =
+      typeof preview.depth === 'number' && Number.isFinite(preview.depth) && preview.depth > 0
+        ? preview.depth
+        : r * 1.4;
+    const groundY =
+      typeof preview.y === 'number' && Number.isFinite(preview.y)
+        ? preview.y
+        : this.worldMaps.length > 0
+          ? this.multiMap.getActiveEditorElevationY(preview.x, preview.z)
+          : 0;
+    this.placementGhostGroup.position.set(preview.x, groundY + 0.35, preview.z);
+    this.placementGhostGroup.rotation.set(0, (preview.angleDeg * Math.PI) / 180, 0);
+    this.placementGhostRing.scale.set(width * 0.62, 1, depth * 0.62);
+    this.placementGhostFootprint.scale.set(width, 1, depth);
+    const arrowScale = Math.max(6, Math.min(28, Math.min(width, depth) * 0.45));
+    this.placementGhostArrow.scale.set(arrowScale, arrowScale, arrowScale);
+    this.placementGhostArrow.position.set(0, 0.28, depth * 0.5 + arrowScale * 0.45 + 2);
+    this.placementGhostGroup.visible = true;
+    this.renderDirty = true;
   }
 
   /** Raycast screen coordinates (px relative to canvas) to ground or elevated floor plane (x, z). */
@@ -4631,20 +5370,29 @@ export class AtlasThreeRuntime {
     this.mistTex.dispose();
     this.mistMat.dispose();
     this.selectionRing.geometry.dispose();
+    (this.selectionRing.material as THREE.Material).dispose();
     this.gizmoAxisX.geometry.dispose();
+    (this.gizmoAxisX.material as THREE.Material).dispose();
     this.gizmoAxisZ.geometry.dispose();
+    (this.gizmoAxisZ.material as THREE.Material).dispose();
+    this.placementGhostRing.geometry.dispose();
+    (this.placementGhostRing.material as THREE.Material).dispose();
+    this.placementGhostFootprint.geometry.dispose();
+    (this.placementGhostFootprint.material as THREE.Material).dispose();
+    this.placementGhostArrow.geometry.dispose();
+    (this.placementGhostArrow.material as THREE.Material).dispose();
     this.renderer.dispose();
   }
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:40
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:41
 
 ```ts
 export type AtlasThreeLook = 'outdoor' | 'indoor';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:42
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:43
 
 ```ts
 export type AtlasThreeSurfaceSpec = {
@@ -4659,7 +5407,7 @@ export type AtlasThreeSurfaceSpec = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:53
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:54
 
 ```ts
 export const ATLAS_THREE_SURFACES = {
@@ -4713,13 +5461,13 @@ export const ATLAS_THREE_SURFACES = {
 } as const satisfies Record<string, AtlasThreeSurfaceSpec>;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:103
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:104
 
 ```ts
 export type AtlasThreeSurfaceKey = keyof typeof ATLAS_THREE_SURFACES;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:105
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:106
 
 ```ts
 export function atlasThreeFloorSurface(
@@ -4739,7 +5487,7 @@ export function atlasThreeFloorSurface(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:121
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:122
 
 ```ts
 export class AtlasThreeGeoBuilder {
@@ -4801,7 +5549,7 @@ export class AtlasThreeGeoBuilder {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:206
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:207
 
 ```ts
 export type AtlasThreeScatterBatch = {
@@ -4811,7 +5559,7 @@ export type AtlasThreeScatterBatch = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:212
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:213
 
 ```ts
 export type AtlasThreeAoDisc = {
@@ -4822,7 +5570,7 @@ export type AtlasThreeAoDisc = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:219
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:220
 
 ```ts
 export type AtlasThreeContentBounds = {
@@ -4832,7 +5580,7 @@ export type AtlasThreeContentBounds = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:225
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:226
 
 ```ts
 export type AtlasThreeScenePlan = {
@@ -4860,7 +5608,7 @@ export type AtlasThreeScenePlan = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:250
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:251
 
 ```ts
 export function terrainColorAt(height: number, waterLevel: number, slope: number): THREE.Color {
@@ -4908,7 +5656,7 @@ export function terrainColorAt(height: number, waterLevel: number, slope: number
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:295
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:296
 
 ```ts
 export function blendTerrainVertexColor(
@@ -4926,7 +5674,7 @@ export function blendTerrainVertexColor(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1282
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1283
 
 ```ts
 export type SharedWorldTerrainBinding = {
@@ -4941,7 +5689,7 @@ export type SharedWorldTerrainBinding = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1293
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1294
 
 ```ts
 export type BuildAtlasThreeSceneOptions = {
@@ -4979,7 +5727,7 @@ export type BuildAtlasThreeSceneOptions = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1327
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1328
 
 ```ts
 export function buildAtlasThreeScenePlan(
@@ -5512,15 +6260,35 @@ export function buildAtlasThreeScenePlan(
             if (span > 1) stairRiseTotal = span;
           }
         }
-        emitCanonicalProp(get, getMid, getNear, q, objAngles.get(q.id) ?? 0, torches, aoDiscs, smokePoints, mistPoints, {
+        const propAngle = objAngles.get(q.id) ?? 0;
+        const commonPropOpts = {
+          presetId: opts.presetId,
           fullDetail,
           hideRoofs: Boolean(opts.hideRoofs),
           warmWindows: Boolean(opts.warmWindows),
           groundElevation,
           stairRiseTotal,
           sampleGroundY,
-          sampleRawGroundY: (rx, rz, fallback) => sampleGroundY(rx, rz, fallback, false),
-        });
+          sampleRawGroundY: (rx: number, rz: number, fallback: number) => sampleGroundY(rx, rz, fallback, false),
+        };
+        const handledByPrefab =
+          q.prefab != null &&
+          emitAtlasPrefabGeometry(
+            get,
+            getMid,
+            getNear,
+            q,
+            q.prefab,
+            propAngle,
+            torches,
+            aoDiscs,
+            smokePoints,
+            mistPoints,
+            commonPropOpts,
+          );
+        if (!handledByPrefab) {
+          emitCanonicalProp(get, getMid, getNear, q, propAngle, torches, aoDiscs, smokePoints, mistPoints, commonPropOpts);
+        }
       }
     }
   }
@@ -5661,7 +6429,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2006
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2027
 
 ```ts
 export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
@@ -5676,7 +6444,7 @@ export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2018
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2039
 
 ```ts
 export function buildAtlasScatterGeometry(
@@ -7480,9 +8248,10 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-map-pins.ts` | `9387a6a93e6ea62800c6fd67abf11371fa50d24299f5228e9c55f3f8cebf1777` |
 | `src/domains/world/atlas/atlas-perf-budgets.ts` | `3a74334bd3b91af40731ea970d9a79cd189ca672b830e40025adfc71dbe4cf33` |
 | `src/domains/world/atlas/atlas-persist-state.ts` | `84ab0edbd0b525c95b5db85afeb683d335351884ba6c612e94f327719a6b60ca` |
+| `src/domains/world/atlas/atlas-prefab-core.ts` | `f69d3974e0dd6662d52890c3042f0d8e6c9eec6fe40c7d2ee641fe8bfb37575c` |
 | `src/domains/world/atlas/atlas-procedural-lod.ts` | `09bb8980c930a28b66ab5cd3a478abc8e0c8511d384048d771130c6a595adcbf` |
 | `src/domains/world/atlas/atlas-product-camera.ts` | `6d65226fe7e6594079b61df81ec39a226d5b79788327ef95609dc70f9980d179` |
-| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `1d39f0b34b0fdfd33452a64a07ab98783a54dbe0c1b3135fc9b4c3fe371cbdbe` |
+| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `f26611bdd9e60965471898ab09c3d8e04ebebf456e7fd0cabe274725c5ae5b83` |
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
@@ -7511,13 +8280,13 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `3cf2159e155162c35d878d1fbe04e466f9e5dc6b47cb70d400446e1cc94c7e42` |
-| `src/domains/world/atlas/map-edit-ops.ts` | `a2929d32e3748a6b039d0325d885349265a97cc1200f4770470deb27f16bf3fd` |
+| `src/domains/world/atlas/index.ts` | `8d3944d3e24c00e345385022f92d67f7ef2782044c190c38945dfd1360a0ff3c` |
+| `src/domains/world/atlas/map-edit-ops.ts` | `082cfc25f2dc1ba188af6a71f8cddf9e450d70b20e6da4a961d1d62588cf7ada` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `8da187a0eb9c7678d7da7c7223850dde576e3a310ea01fd787fe620a914d36a3` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
-| `src/domains/world/atlas/unified-canvas-doc.ts` | `717827b9b0ed88ba1bf66078d23dc226df7ee1b2277f85654d355a86b0aa1b55` |
+| `src/domains/world/atlas/unified-canvas-doc.ts` | `073b11c8268af8b3ead5af36414926696189b086a452334c76041ecd684fd9ab` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
@@ -7565,11 +8334,12 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `772a6049f546acfd0ca921d701bb16b86617d8311e114d4c1a15ff4012f9699d` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7e6b15b06b0964041f30b86510087072cd9afe01311fe41fe73db251fffd47d2` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `e61ff76f44084ab51e5e46c940e7497abd513bd314c27f34b16c95b421cff48d` |
+| `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `f1440499a344cb73d6bb6bff364be5ec073d81837e31e25866d0641c0f54849c` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `a730fd4b9d889d481c9edc2e3694b313d725f72c6295ff641925b12cff5f6d0e` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `fbca6cdd1a2e82f5af2f6a37e7ab1ac9739c76b372fe86ec8679697455999a7d` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
-| `src/infrastructure/world/atlas-three/index.ts` | `dcd13709b010a9a4ce2aa208171c2a18e15d772bd6203f946f8d0524e62cdca7` |
+| `src/infrastructure/world/atlas-three/index.ts` | `74f6a2fb7673d601964b785e0f49f5de3850dfa6bca4b0be61816e43031fc394` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `e5eb4eb6a63888eb95f95368e9e19400c8331b2d880f3b566708aeed2fc060b8` |
 | `src/infrastructure/world/host-world-adapter.ts` | `8fbaad8d6d4ec9cc42070444441fae94fb20af020cdada2125a705877ea4e1f1` |
 | `src/infrastructure/world/host-world-ports.contract.ts` | `9d11c1085646775f6c6eb5bdc29baa7ed40af0245354589bd767d4f80da1d582` |

@@ -37,7 +37,6 @@ import {
   GlobeHemisphereWest,
   GridFour,
   Hand,
-  HouseLine,
   Magnet,
   MagnifyingGlass,
   MapPin,
@@ -56,6 +55,8 @@ import {
 } from '@phosphor-icons/react';
 import {
   ATLAS_BIOME_BRUSHES,
+  ATLAS_PREFAB_CATALOG,
+  ATLAS_PREFAB_CATEGORIES,
   ATLAS_TERRAIN_BIOME_BRUSHES,
   ATLAS_TERRAIN_SCULPT_MODES,
   DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
@@ -64,6 +65,12 @@ import {
   applyAtlasTerrainSculptDab,
   atlasTerrainBiomeFromCode,
   canConformRoadsToHeightfield,
+  createAtlasPrefabObject,
+  getAtlasPrefabById,
+  resolveAtlasPrefabFootprint2d,
+  resolveAtlasPrefabInstanceParams,
+  searchAtlasPrefabs,
+  serializeAtlasPrefabInstanceRef,
   MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
   checkContainment,
@@ -98,12 +105,14 @@ import {
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
   type AtlasMapScale,
+  type AtlasPrefabCategory,
+  type AtlasPrefabPreviewKind,
+  type AtlasPrefabRoofStyle,
   type AtlasTerrainSculptMode,
   type AtlasWorldCameraState,
   type AtlasWorldSceneMapInput,
   type UnifiedCanvasDoc,
   type UnifiedCanvasLayerId,
-  type UnifiedCanvasStampType,
 } from '../../../../domains/world/atlas';
 import type { AtlasWebglNavNode, AtlasWebglNavTree } from '../../../../domains/world/places';
 import {
@@ -148,25 +157,75 @@ export type AtlasThreeToolId =
   | 'stamp'
   | 'eraser';
 
-type StampOption = {
-  readonly id: UnifiedCanvasStampType;
-  readonly label: string;
-  readonly defaultSize: number;
-};
-
-const STAMP_OPTIONS: readonly StampOption[] = [
-  { id: 'haus', label: 'Haus', defaultSize: 0.72 },
-  { id: 'turm', label: 'Turm', defaultSize: 0.58 },
-  { id: 'baum', label: 'Laubbaum', defaultSize: 0.65 },
-  { id: 'tanne', label: 'Tanne', defaultSize: 0.65 },
-  { id: 'fels', label: 'Fels / Berg', defaultSize: 0.8 },
-  { id: 'tisch', label: 'Tisch', defaultSize: 0.45 },
-  { id: 'stuhl', label: 'Stuhl', defaultSize: 0.4 },
-  { id: 'fass', label: 'Fass', defaultSize: 0.4 },
-  { id: 'lampe', label: 'Fackel', defaultSize: 0.45 },
-  { id: 'kiste', label: 'Truhe', defaultSize: 0.4 },
-  { id: 'treppe', label: 'Treppe', defaultSize: 0.9 },
-];
+function PrefabPreviewThumb({
+  kind,
+  primaryHex,
+  accentHex,
+}: {
+  readonly kind: AtlasPrefabPreviewKind;
+  readonly primaryHex: string;
+  readonly accentHex: string;
+}) {
+  return (
+    <svg viewBox="0 0 36 36" className="size-7 shrink-0 rounded border border-border/60 bg-slate-900/80 p-0.5" aria-hidden>
+      {kind === 'house' ? (
+        <>
+          <rect x="7" y="16" width="22" height="14" rx="1" fill={primaryHex} />
+          <polygon points="4,17 18,6 32,17" fill={accentHex} />
+          <rect x="15" y="22" width="6" height="8" fill="#4b3423" />
+        </>
+      ) : kind === 'tower' ? (
+        <>
+          <rect x="11" y="13" width="14" height="18" fill={primaryHex} />
+          <polygon points="8,14 18,4 28,14" fill={accentHex} />
+          <rect x="16" y="23" width="4" height="8" fill="#4b3423" />
+        </>
+      ) : kind === 'wall' || kind === 'gate' ? (
+        <>
+          <rect x="4" y="14" width="28" height="14" rx="1" fill={primaryHex} />
+          <rect x="5" y="10" width="5" height="4" fill={accentHex} />
+          <rect x="15" y="10" width="6" height="4" fill={accentHex} />
+          <rect x="26" y="10" width="5" height="4" fill={accentHex} />
+          {kind === 'gate' ? <path d="M13,28 V19 A5,5 0 0,1 23,19 V28 Z" fill="#1e293b" /> : null}
+        </>
+      ) : kind === 'tree' ? (
+        <>
+          <rect x="15" y="21" width="6" height="10" fill={accentHex} />
+          <circle cx="18" cy="14" r="9" fill={primaryHex} />
+        </>
+      ) : kind === 'pine' ? (
+        <>
+          <rect x="15" y="23" width="6" height="8" fill={accentHex} />
+          <polygon points="18,4 7,20 29,20" fill={primaryHex} />
+          <polygon points="18,10 6,25 30,25" fill={primaryHex} />
+        </>
+      ) : kind === 'pillar' || kind === 'altar' ? (
+        <>
+          <rect x="8" y="24" width="20" height="6" fill={primaryHex} />
+          <rect x="12" y="9" width="12" height="15" fill={primaryHex} />
+          <rect x="10" y="7" width="16" height="4" fill={accentHex} />
+        </>
+      ) : kind === 'stairs' ? (
+        <>
+          <rect x="6" y="24" width="24" height="5" fill={primaryHex} />
+          <rect x="10" y="18" width="20" height="6" fill={primaryHex} />
+          <rect x="15" y="12" width="15" height="6" fill={accentHex} />
+          <rect x="20" y="7" width="10" height="5" fill={primaryHex} />
+        </>
+      ) : kind === 'lamp' ? (
+        <>
+          <rect x="15" y="14" width="6" height="16" fill={primaryHex} />
+          <polygon points="18,4 13,12 18,15 23,12" fill={accentHex} />
+        </>
+      ) : (
+        <>
+          <rect x="7" y="13" width="22" height="13" rx="2" fill={primaryHex} />
+          <circle cx="24" cy="14" r="4" fill={accentHex} />
+        </>
+      )}
+    </svg>
+  );
+}
 
 const LAYER_ROWS: readonly { readonly id: UnifiedCanvasLayerId; readonly label: string }[] = [
   { id: 'terrain', label: 'Gelände & Relief' },
@@ -448,7 +507,12 @@ export function AtlasThreeWorkstation({
   const [biomeId, setBiomeId] = useState<AtlasBiomeBrushId>('gras');
   const [biomeWidth, setBiomeWidth] = useState(26);
   const [conformRoadOnPaint, setConformRoadOnPaint] = useState(true);
-  const [stampKind, setStampKind] = useState<UnifiedCanvasStampType>('haus');
+  const [prefabSearch, setPrefabSearch] = useState('');
+  const [prefabCategory, setPrefabCategory] = useState<AtlasPrefabCategory | 'all'>('all');
+  const [selectedPrefabId, setSelectedPrefabId] = useState<string>('house-fachwerk');
+  const [prefabVariantId, setPrefabVariantId] = useState<string>('rot-giebel');
+  const [prefabSeed, setPrefabSeed] = useState<number>(4101);
+  const [prefabAngleDeg, setPrefabAngleDeg] = useState<number>(0);
   const [stampSize, setStampSize] = useState(0.72);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [featureQuery, setFeatureQuery] = useState('');
@@ -1085,7 +1149,29 @@ export function AtlasThreeWorkstation({
             readonly y: number;
             readonly size: number;
             readonly angle?: number;
+            readonly prefabId?: string;
+            readonly variantId?: string;
+            readonly seed?: number;
           } | null;
+          getPrefabSummary: () => {
+            readonly totalObjects: number;
+            readonly prefabCount: number;
+            readonly instances: ReadonlyArray<{
+              readonly id: string;
+              readonly type: string;
+              readonly x: number;
+              readonly y: number;
+              readonly size: number;
+              readonly angle: number;
+              readonly secret: boolean;
+              readonly prefabId: string | null;
+              readonly prefabVersion: number | null;
+              readonly variantId: string | null;
+              readonly seed: number | null;
+              readonly roofStyle: string | null;
+              readonly heightScale: number | null;
+            }>;
+          };
           getHeightfieldSummary: () => {
             readonly present: boolean;
             readonly version: number;
@@ -1269,6 +1355,32 @@ export function AtlasThreeWorkstation({
             y: hit.y,
             size: hit.size,
             angle: hit.angle,
+            prefabId: hit.prefab?.prefabId,
+            variantId: hit.prefab?.variantId,
+            seed: hit.prefab?.seed,
+          };
+        },
+        getPrefabSummary: () => {
+          const objs = docRef.current.objects;
+          const instances = objs.map((o) => ({
+            id: o.id,
+            type: o.type,
+            x: o.x,
+            y: o.y,
+            size: o.size,
+            angle: o.angle ?? 0,
+            secret: o.secret === true,
+            prefabId: o.prefab?.prefabId ?? null,
+            prefabVersion: o.prefab?.prefabVersion ?? null,
+            variantId: o.prefab?.variantId ?? null,
+            seed: o.prefab?.seed ?? null,
+            roofStyle: o.prefab?.overrides?.roofStyle ?? null,
+            heightScale: o.prefab?.overrides?.heightScale ?? null,
+          }));
+          return {
+            totalObjects: objs.length,
+            prefabCount: instances.filter((i) => i.prefabId !== null).length,
+            instances,
           };
         },
         getHeightfieldSummary: () => {
@@ -1775,19 +1887,26 @@ export function AtlasThreeWorkstation({
         if (!editGround) return;
         const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
         const snapped = snapAtlasWorldPoint(editGround.x, editGround.z, DEFAULT_ATLAS_3D_GRID_STEP, effectiveSnap);
+        const snappedAngle = snapAtlasAngleDeg(prefabAngleDeg, DEFAULT_ATLAS_3D_ANGLE_STEP_DEG, effectiveSnap);
+        const objId = uid();
+        const created = createAtlasPrefabObject({
+          id: objId,
+          prefabId: selectedPrefabId,
+          x: snapped.x,
+          y: snapped.y,
+          size: stampSize,
+          angle: snappedAngle,
+          variantId: prefabVariantId,
+          seed: prefabSeed,
+          ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
+        });
+        if (!created) return;
         const next = applyMapEdit(docRef.current, {
           op: 'add_object',
-          object: {
-            id: uid(),
-            type: stampKind,
-            x: snapped.x,
-            y: snapped.y,
-            size: stampSize,
-            angle: 0,
-            ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
-          },
+          object: created,
         });
         onCommitDocRef.current(next, true);
+        setSelectedId(objId);
         return;
       }
 
@@ -2030,11 +2149,14 @@ export function AtlasThreeWorkstation({
       canEdit,
       findSpatialEntityForFeature,
       flattenPlateauRatio,
+      prefabAngleDeg,
+      prefabSeed,
+      prefabVariantId,
       sculptMode,
       sculptRadius,
       sculptStrength,
       selectedId,
-      stampKind,
+      selectedPrefabId,
       stampSize,
     ],
   );
@@ -2061,7 +2183,45 @@ export function AtlasThreeWorkstation({
         setHudCoords(`X ${hudGround.x.toFixed(1)} · Z ${hudGround.z.toFixed(1)}`);
       }
       const drag = dragRef.current;
-      if (!drag) return;
+      if (!drag) {
+        if (activeTool === 'stamp' && canEdit && hudGround) {
+          const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
+          const snapped = snapAtlasWorldPoint(
+            hudGround.x,
+            hudGround.z,
+            DEFAULT_ATLAS_3D_GRID_STEP,
+            effectiveSnap,
+          );
+          const snappedAngle = snapAtlasAngleDeg(
+            prefabAngleDeg,
+            DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+            effectiveSnap,
+          );
+          const activeDef = getAtlasPrefabById(selectedPrefabId);
+          const previewRef = activeDef
+            ? {
+                prefabId: activeDef.id,
+                prefabVersion: activeDef.version,
+                variantId: prefabVariantId,
+                seed: prefabSeed,
+              }
+            : null;
+          const resolvedVar = previewRef ? resolveAtlasPrefabInstanceParams(previewRef) : null;
+          const footprint2d = previewRef ? resolveAtlasPrefabFootprint2d(previewRef, stampSize) : null;
+          rt.setPlacementPreview({
+            x: snapped.x,
+            z: snapped.y,
+            ...(activeFloorPlaneY !== undefined ? { y: activeFloorPlaneY } : {}),
+            radius: Math.max(8, stampSize * 28),
+            angleDeg: snappedAngle,
+            widthScale: resolvedVar?.widthScale ?? 1,
+            ...(footprint2d ? { width: footprint2d.width, depth: footprint2d.depth } : {}),
+          });
+        } else {
+          rt.setPlacementPreview(null);
+        }
+        return;
+      }
 
       if (drag.kind === 'orbit') {
         const dx = px - drag.startPx;
@@ -2335,14 +2495,21 @@ export function AtlasThreeWorkstation({
       }
     },
     [
+      activeTool,
       biomeMaskId,
       biomeMaskRadius,
       biomeMaskStrength,
       cameraMode,
+      canEdit,
       flattenPlateauRatio,
+      prefabAngleDeg,
+      prefabSeed,
+      prefabVariantId,
       sculptMode,
       sculptRadius,
       sculptStrength,
+      selectedPrefabId,
+      stampSize,
       updateDragBreachIndicator,
     ],
   );
@@ -2478,11 +2645,47 @@ export function AtlasThreeWorkstation({
     [selectedId, visibleObjects],
   );
 
+  const filteredPrefabs = useMemo(
+    () => searchAtlasPrefabs(prefabSearch, prefabCategory),
+    [prefabCategory, prefabSearch],
+  );
+
+  const activePrefabDef = useMemo(
+    () => getAtlasPrefabById(selectedPrefabId) ?? ATLAS_PREFAB_CATALOG[0]!,
+    [selectedPrefabId],
+  );
+
+  const selectedPrefabDef = useMemo(
+    () => (selectedObject?.prefab ? getAtlasPrefabById(selectedObject.prefab.prefabId) : null),
+    [selectedObject],
+  );
+
+  const selectedPrefabResolved = useMemo(
+    () => (selectedObject?.prefab ? resolveAtlasPrefabInstanceParams(selectedObject.prefab) : null),
+    [selectedObject],
+  );
+
+  useEffect(() => {
+    if (activeTool !== 'stamp' || !canEdit) {
+      runtimeRef.current?.setPlacementPreview(null);
+    }
+  }, [activeTool, canEdit]);
+
+  const inspectorBatchRef = useRef(false);
+
   const filteredObjects = useMemo(() => {
     const q = featureQuery.trim().toLowerCase();
     if (!q) return visibleObjects.slice(0, 24);
     return visibleObjects
-      .filter((o) => o.id.toLowerCase().includes(q) || o.type.toLowerCase().includes(q))
+      .filter((o) => {
+        const prefabLabel = o.prefab ? getAtlasPrefabById(o.prefab.prefabId)?.labelDe : undefined;
+        return (
+          o.id.toLowerCase().includes(q) ||
+          o.type.toLowerCase().includes(q) ||
+          Boolean(prefabLabel && prefabLabel.toLowerCase().includes(q)) ||
+          Boolean(o.prefab && o.prefab.prefabId.toLowerCase().includes(q))
+        );
+      })
       .slice(0, 40);
   }, [featureQuery, visibleObjects]);
 
@@ -2621,6 +2824,7 @@ export function AtlasThreeWorkstation({
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
+          onPointerLeave={() => runtimeRef.current?.setPlacementPreview(null)}
           onPointerCancel={handlePointerCancel}
         />
 
@@ -2885,7 +3089,7 @@ export function AtlasThreeWorkstation({
 
       {/* TOP-LEFT Floating Collapsible `Ebenen` Chip & Frosted-Glass Drawer (leaves bottom-left open for Vollansicht/Golden!) */}
       <div
-        className="pointer-events-none absolute left-3 top-3 z-[6] flex max-h-[calc(100%-5.25rem)] flex-col items-start gap-2"
+        className="pointer-events-none absolute left-3 top-3 z-[6] flex max-h-[calc(100%-8.5rem)] flex-col items-start gap-2 sm:max-h-[calc(100%-5.25rem)]"
         data-atlas-three-layers
       >
         <button
@@ -3094,7 +3298,7 @@ export function AtlasThreeWorkstation({
 
       {/* TOP-CENTER Minimal Floating Glass Pill (single-row on desktop; yields cleanly when drawer is open on Phone/Tablet!) */}
       <div
-        className={`pointer-events-none absolute left-1/2 top-16 z-[6] ${layersOpen ? 'hidden lg:flex' : 'flex'} max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center sm:top-3 sm:max-w-[calc(100%-15rem)]`}
+        className={`pointer-events-none absolute left-1/2 top-16 z-[6] ${layersOpen || toolsOpen ? 'hidden lg:flex' : 'flex'} max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center sm:top-3 sm:max-w-[calc(100%-15rem)]`}
         data-atlas-workstation-topbar
       >
         <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md lg:flex-nowrap">
@@ -3180,7 +3384,7 @@ export function AtlasThreeWorkstation({
 
       {/* TOP-RIGHT Floating Collapsible `Werkzeuge` Chip & Frosted-Glass Drawer */}
       <div
-        className="pointer-events-none absolute right-3 top-3 z-[6] flex max-h-[calc(100%-5.25rem)] flex-col items-end gap-2"
+        className="pointer-events-none absolute right-3 top-3 z-[6] flex max-h-[calc(100%-8.5rem)] flex-col items-end gap-2 sm:max-h-[calc(100%-5.25rem)]"
         data-atlas-three-tools
       >
         <button
@@ -3203,7 +3407,7 @@ export function AtlasThreeWorkstation({
 
         {toolsOpen ? (
           <aside
-            className="pointer-events-auto flex min-h-0 w-80 flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
+            className="pointer-events-auto flex min-h-0 w-[min(20rem,calc(100vw-1.5rem))] max-w-full flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
             aria-label="Kartenwerkzeuge und Inspektor"
           >
             <div className="flex items-center justify-between border-b border-border/80 px-3 py-2">
@@ -3214,7 +3418,7 @@ export function AtlasThreeWorkstation({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    className="flex min-h-8 min-w-8 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent disabled:opacity-35"
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent disabled:opacity-35"
                     disabled={!canUndo}
                     title="Rückgängig (⌘Z)"
                     aria-label="Rückgängig"
@@ -3224,7 +3428,7 @@ export function AtlasThreeWorkstation({
                   </button>
                   <button
                     type="button"
-                    className="flex min-h-8 min-w-8 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent disabled:opacity-35"
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent disabled:opacity-35"
                     disabled={!canRedo}
                     title="Wiederholen (⇧⌘Z)"
                     aria-label="Wiederholen"
@@ -3482,70 +3686,240 @@ export function AtlasThreeWorkstation({
                 </div>
               ) : null}
 
-              {/* Contextual Tool Options: 3D Stamp Palette */}
+              {/* Contextual Tool Options: Searchable 3D Prefab Library & Placement Editor (#1313) */}
               {activeTool === 'stamp' && canEdit ? (
-                <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
-                  <p className="text-xs font-semibold">3D-Objekt platzieren</p>
-                  <div className="grid grid-cols-2 gap-1">
-                    {STAMP_OPTIONS.map((opt) => (
+                <div
+                  className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5"
+                  data-atlas-prefab-library
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">Prefab-Bibliothek &amp; 3D-Platzierung</p>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      {filteredPrefabs.length}/{ATLAS_PREFAB_CATALOG.length}
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <MagnifyingGlass
+                      className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden
+                    />
+                    <input
+                      type="search"
+                      data-atlas-prefab-search
+                      aria-label="Prefabs suchen"
+                      placeholder="Prefab suchen (Haus, Mauer, Eiche…)"
+                      className="min-h-11 w-full rounded border border-border bg-background pl-8 pr-2 text-xs text-foreground focus:border-primary focus:outline-none"
+                      value={prefabSearch}
+                      onChange={(e) => setPrefabSearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="Prefab-Kategorie">
+                    <button
+                      type="button"
+                      data-atlas-prefab-category="all"
+                      aria-pressed={prefabCategory === 'all'}
+                      className={`min-h-11 rounded border px-2 text-[11px] font-medium transition-colors ${prefabCategory === 'all'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-background/70 hover:border-accent'
+                        }`}
+                      onClick={() => setPrefabCategory('all')}
+                    >
+                      Alle
+                    </button>
+                    {ATLAS_PREFAB_CATEGORIES.map((cat) => (
                       <button
-                        key={opt.id}
+                        key={cat.id}
                         type="button"
-                        aria-pressed={stampKind === opt.id}
-                        className={`flex min-h-9 items-center gap-1.5 rounded border px-2 text-xs ${stampKind === opt.id
-                          ? 'border-primary bg-primary text-primary-foreground font-semibold'
-                          : 'border-border hover:border-accent'
+                        data-atlas-prefab-category={cat.id}
+                        aria-pressed={prefabCategory === cat.id}
+                        className={`min-h-11 rounded border px-2 text-[11px] font-medium transition-colors ${prefabCategory === cat.id
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background/70 hover:border-accent'
                           }`}
-                        onClick={() => {
-                          setStampKind(opt.id);
-                          setStampSize(opt.defaultSize);
-                        }}
+                        onClick={() => setPrefabCategory(cat.id)}
                       >
-                        <HouseLine className="size-3.5 shrink-0" aria-hidden />
-                        <span className="truncate">{opt.label}</span>
+                        {cat.labelDe}
                       </button>
                     ))}
                   </div>
-                  <label className="block text-[11px]">
-                    Größe: <strong>{Math.round(stampSize * 100)}%</strong>
-                    <input
-                      type="range"
-                      className="mt-1 w-full accent-primary"
-                      min={25}
-                      max={200}
-                      step={5}
-                      value={Math.round(stampSize * 100)}
-                      onChange={(e) => setStampSize(Number(e.target.value) / 100)}
-                    />
-                  </label>
+                  <div className="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-0.5">
+                    {filteredPrefabs.length === 0 ? (
+                      <p className="rounded border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+                        Kein passendes Prefab gefunden.
+                      </p>
+                    ) : (
+                      filteredPrefabs.map((def) => {
+                        const isSelected = selectedPrefabId === def.id;
+                        return (
+                          <button
+                            key={def.id}
+                            type="button"
+                            data-atlas-prefab-card={def.id}
+                            aria-pressed={isSelected}
+                            className={`flex min-h-11 items-center gap-2 rounded border px-2 py-1.5 text-left text-xs transition-colors ${isSelected
+                              ? 'border-primary bg-primary/15 text-foreground font-semibold'
+                              : 'border-border bg-background/70 hover:border-accent'
+                              }`}
+                            onClick={() => {
+                              setSelectedPrefabId(def.id);
+                              setStampSize(def.defaultSize);
+                              setPrefabSeed(def.defaultSeed);
+                              setPrefabVariantId(def.variants[0]?.id ?? '');
+                            }}
+                          >
+                            <PrefabPreviewThumb
+                              kind={def.previewKind}
+                              primaryHex={def.previewPrimaryHex}
+                              accentHex={def.previewAccentHex}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-semibold">{def.labelDe}</div>
+                              <div className="truncate text-[10px] text-muted-foreground">
+                                v{def.version} · ~{def.budget.balancedTris} Tris
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* Active Prefab Placement Configuration */}
+                  <div className="space-y-2 border-t border-border/70 pt-2">
+                    <label className="block text-[11px]">
+                      Variante:
+                      <select
+                        data-atlas-prefab-variant
+                        aria-label="Prefab-Variante"
+                        className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                        value={prefabVariantId}
+                        onChange={(e) => setPrefabVariantId(e.target.value)}
+                      >
+                        {activePrefabDef.variants.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.labelDe}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="flex items-end gap-1.5">
+                      <label className="min-w-0 flex-1 text-[11px]">
+                        Seed:
+                        <input
+                          type="number"
+                          data-atlas-prefab-seed
+                          aria-label="Prefab-Seed"
+                          className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 font-mono text-xs text-foreground"
+                          value={prefabSeed}
+                          onChange={(e) => {
+                            if (e.target.value.trim() === '') return;
+                            const next = Number(e.target.value);
+                            if (Number.isFinite(next)) setPrefabSeed(Math.round(next));
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        data-atlas-prefab-seed-random
+                        aria-label="Zufälliger Seed"
+                        title="Zufälliger Seed"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border bg-background hover:border-accent"
+                        onClick={() => setPrefabSeed((prev) => ((prev * 1103515245 + 12345) >>> 16) % 90000 + 1000)}
+                      >
+                        <ArrowClockwise className="size-4" aria-hidden />
+                      </button>
+                    </div>
+                    <label className="block text-[11px]">
+                      Größe: <strong>{Math.round(stampSize * 100)}%</strong>
+                      <input
+                        type="range"
+                        data-atlas-prefab-size
+                        className="mt-1 min-h-11 w-full accent-primary"
+                        min={25}
+                        max={200}
+                        step={5}
+                        value={Math.round(stampSize * 100)}
+                        onChange={(e) => setStampSize(Number(e.target.value) / 100)}
+                      />
+                    </label>
+                    <label className="block text-[11px]">
+                      Ausrichtung: <strong>{Math.round(prefabAngleDeg)}°</strong>
+                      <input
+                        type="range"
+                        data-atlas-prefab-angle
+                        className="mt-1 min-h-11 w-full accent-primary"
+                        min={0}
+                        max={345}
+                        step={15}
+                        value={Math.round(prefabAngleDeg)}
+                        onChange={(e) => setPrefabAngleDeg(Number(e.target.value))}
+                      />
+                    </label>
+                    <p className="text-[10px] text-muted-foreground">
+                      Klick auf die 3D-Szene platziert das gewählte Prefab (mit Raster-/Winkel-Snap).
+                    </p>
+                  </div>
                 </div>
               ) : null}
 
-              {/* Selected Object Inspector */}
+              {/* Selected Object / Prefab Instance Inspector (#1313) */}
               {selectedObject ? (
-                <div className="space-y-2 rounded-lg border border-primary/50 bg-primary/5 p-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-primary">
-                      Auswahl: {selectedObject.type}
+                <div
+                  className="space-y-2 rounded-lg border border-primary/50 bg-primary/5 p-2.5"
+                  data-atlas-object-inspector
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-bold text-primary">
+                      {selectedPrefabDef ? selectedPrefabDef.labelDe : `Auswahl: ${selectedObject.type}`}
                     </span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
-                      {selectedObject.id}
+                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                      {selectedObject.prefab
+                        ? `${selectedObject.prefab.prefabId}@v${selectedObject.prefab.prefabVersion}`
+                        : selectedObject.id}
                     </span>
                   </div>
                   <p className="font-mono text-[11px] text-muted-foreground">
-                    X {Math.round(selectedObject.x)} · Z {Math.round(selectedObject.y)}
+                    X {Math.round(selectedObject.x)} · Z {Math.round(selectedObject.y)} · ID {selectedObject.id}
                   </p>
                   {canEdit ? (
                     <>
                       <label className="block text-[11px]">
-                        Drehung: <strong>{Math.round(selectedObject.angle ?? 0)}°</strong>
+                        Drehung:{' '}
+                        <strong>
+                          {((Math.round(selectedObject.angle ?? 0) % 360) + 360) % 360}°
+                        </strong>
                         <input
                           type="range"
-                          className="mt-1 w-full accent-primary"
+                          data-atlas-inspector-angle
+                          className="mt-1 min-h-11 w-full accent-primary"
                           min={0}
                           max={355}
                           step={5}
-                          value={Math.round(selectedObject.angle ?? 0)}
+                          value={((Math.round(selectedObject.angle ?? 0) % 360) + 360) % 360}
+                          onPointerDown={() => {
+                            if (!inspectorBatchRef.current) {
+                              inspectorBatchRef.current = true;
+                              onBeginEditBatch?.();
+                            }
+                          }}
+                          onPointerUp={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onPointerCancel={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onBlur={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
                           onChange={(e) =>
                             onCommitDoc(
                               applyMapEdit(doc, {
@@ -3553,7 +3927,7 @@ export function AtlasThreeWorkstation({
                                 id: selectedObject.id,
                                 patch: { angle: Number(e.target.value) },
                               }),
-                              true,
+                              !inspectorBatchRef.current || !onBeginEditBatch,
                             )
                           }
                         />
@@ -3562,11 +3936,36 @@ export function AtlasThreeWorkstation({
                         Größe: <strong>{Math.round(selectedObject.size * 100)}%</strong>
                         <input
                           type="range"
-                          className="mt-1 w-full accent-primary"
+                          data-atlas-inspector-size
+                          className="mt-1 min-h-11 w-full accent-primary"
                           min={20}
                           max={250}
                           step={5}
                           value={Math.round(selectedObject.size * 100)}
+                          onPointerDown={() => {
+                            if (!inspectorBatchRef.current) {
+                              inspectorBatchRef.current = true;
+                              onBeginEditBatch?.();
+                            }
+                          }}
+                          onPointerUp={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onPointerCancel={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onBlur={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
                           onChange={(e) =>
                             onCommitDoc(
                               applyMapEdit(doc, {
@@ -3574,17 +3973,217 @@ export function AtlasThreeWorkstation({
                                 id: selectedObject.id,
                                 patch: { size: Number(e.target.value) / 100 },
                               }),
+                              !inspectorBatchRef.current || !onBeginEditBatch,
+                            )
+                          }
+                        />
+                      </label>
+                      {selectedObject.prefab && selectedPrefabDef ? (
+                        <div className="space-y-2 border-t border-primary/25 pt-2">
+                          <label className="block text-[11px]">
+                            Variante:
+                            <select
+                              data-atlas-inspector-variant
+                              aria-label="Instanz-Variante"
+                              className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                              value={selectedObject.prefab.variantId ?? selectedPrefabDef.variants[0]?.id ?? ''}
+                              onChange={(e) => {
+                                if (!selectedObject.prefab) return;
+                                onCommitDoc(
+                                  applyMapEdit(doc, {
+                                    op: 'transform_object',
+                                    id: selectedObject.id,
+                                    patch: {
+                                      prefab: serializeAtlasPrefabInstanceRef({
+                                        ...selectedObject.prefab,
+                                        variantId: e.target.value,
+                                      }),
+                                    },
+                                  }),
+                                  true,
+                                );
+                              }}
+                            >
+                              {selectedPrefabDef.variants.map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.labelDe}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="flex items-end gap-1.5">
+                            <label className="min-w-0 flex-1 text-[11px]">
+                              Seed:
+                              <input
+                                type="number"
+                                data-atlas-inspector-seed
+                                aria-label="Instanz-Seed"
+                                className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 font-mono text-xs text-foreground"
+                                value={selectedObject.prefab.seed}
+                                onChange={(e) => {
+                                  if (e.target.value.trim() === '') return;
+                                  const nextSeed = Number(e.target.value);
+                                  if (!Number.isFinite(nextSeed) || !selectedObject.prefab) return;
+                                  onCommitDoc(
+                                    applyMapEdit(doc, {
+                                      op: 'transform_object',
+                                      id: selectedObject.id,
+                                      patch: {
+                                        prefab: serializeAtlasPrefabInstanceRef({
+                                          ...selectedObject.prefab,
+                                          seed: Math.round(nextSeed),
+                                        }),
+                                      },
+                                    }),
+                                    true,
+                                  );
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              data-atlas-inspector-seed-random
+                              aria-label="Seed neu würfeln"
+                              title="Seed neu würfeln"
+                              className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border bg-background hover:border-accent"
+                              onClick={() => {
+                                if (!selectedObject.prefab) return;
+                                const nextSeed =
+                                  ((selectedObject.prefab.seed * 1103515245 + 12345) >>> 16) % 90000 + 1000;
+                                onCommitDoc(
+                                  applyMapEdit(doc, {
+                                    op: 'transform_object',
+                                    id: selectedObject.id,
+                                    patch: {
+                                      prefab: serializeAtlasPrefabInstanceRef({
+                                        ...selectedObject.prefab,
+                                        seed: nextSeed,
+                                      }),
+                                    },
+                                  }),
+                                  true,
+                                );
+                              }}
+                            >
+                              <ArrowClockwise className="size-4" aria-hidden />
+                            </button>
+                          </div>
+                          {selectedPrefabDef.category === 'gebaeude' ||
+                          selectedPrefabDef.previewKind === 'gate' ? (
+                            <label className="block text-[11px]">
+                              Dachstil-Override:
+                              <select
+                                data-atlas-inspector-roof-style
+                                aria-label="Dachstil-Override"
+                                className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                                value={selectedPrefabResolved?.roofStyle ?? selectedPrefabDef.defaultRoofStyle}
+                                onChange={(e) => {
+                                  if (!selectedObject.prefab) return;
+                                  onCommitDoc(
+                                    applyMapEdit(doc, {
+                                      op: 'transform_object',
+                                      id: selectedObject.id,
+                                      patch: {
+                                        prefab: serializeAtlasPrefabInstanceRef({
+                                          ...selectedObject.prefab,
+                                          overrides: {
+                                            ...selectedObject.prefab.overrides,
+                                            roofStyle: e.target.value as AtlasPrefabRoofStyle,
+                                          },
+                                        }),
+                                      },
+                                    }),
+                                    true,
+                                  );
+                                }}
+                              >
+                                <option value="red">Ziegelrot</option>
+                                <option value="slate">Schiefergrau</option>
+                                <option value="thatch">Reet / Stroh</option>
+                              </select>
+                            </label>
+                          ) : null}
+                          <label className="block text-[11px]">
+                            Höhenfaktor: <strong>{Math.round((selectedPrefabResolved?.heightScale ?? 1) * 100)}%</strong>
+                            <input
+                              type="range"
+                              data-atlas-inspector-height-scale
+                              className="mt-1 min-h-11 w-full accent-primary"
+                              min={50}
+                              max={200}
+                              step={5}
+                              value={Math.round((selectedPrefabResolved?.heightScale ?? 1) * 100)}
+                              onPointerDown={() => {
+                                if (!inspectorBatchRef.current) {
+                                  inspectorBatchRef.current = true;
+                                  onBeginEditBatch?.();
+                                }
+                              }}
+                              onPointerUp={() => {
+                                if (inspectorBatchRef.current) {
+                                  inspectorBatchRef.current = false;
+                                  onCommitEditBatch?.();
+                                }
+                              }}
+                              onPointerCancel={() => {
+                                if (inspectorBatchRef.current) {
+                                  inspectorBatchRef.current = false;
+                                  onCommitEditBatch?.();
+                                }
+                              }}
+                              onBlur={() => {
+                                if (inspectorBatchRef.current) {
+                                  inspectorBatchRef.current = false;
+                                  onCommitEditBatch?.();
+                                }
+                              }}
+                              onChange={(e) => {
+                                if (!selectedObject.prefab) return;
+                                onCommitDoc(
+                                  applyMapEdit(doc, {
+                                    op: 'transform_object',
+                                    id: selectedObject.id,
+                                    patch: {
+                                      prefab: serializeAtlasPrefabInstanceRef({
+                                        ...selectedObject.prefab,
+                                        overrides: {
+                                          ...selectedObject.prefab.overrides,
+                                          heightScale: Number(e.target.value) / 100,
+                                        },
+                                      }),
+                                    },
+                                  }),
+                                  !inspectorBatchRef.current || !onBeginEditBatch,
+                                );
+                              }}
+                            />
+                          </label>
+                        </div>
+                      ) : null}
+                      <label className="flex min-h-11 items-center gap-2 rounded border border-border/70 bg-background/60 px-2.5 text-xs">
+                        <input
+                          type="checkbox"
+                          data-atlas-inspector-secret
+                          checked={selectedObject.secret === true}
+                          onChange={(e) =>
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'transform_object',
+                                id: selectedObject.id,
+                                patch: { secret: e.target.checked },
+                              }),
                               true,
                             )
                           }
                         />
+                        <span>Nur für GM sichtbar (Geheim)</span>
                       </label>
                       <div className="flex gap-1.5 pt-1">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="min-h-10 flex-1 gap-1"
+                          className="min-h-11 flex-1 gap-1"
                           onClick={() => {
                             const copyId = uid();
                             onCommitDoc(
@@ -3609,7 +4208,7 @@ export function AtlasThreeWorkstation({
                           type="button"
                           variant="destructive"
                           size="sm"
-                          className="min-h-10 flex-1 gap-1"
+                          className="min-h-11 flex-1 gap-1"
                           onClick={() => {
                             onCommitDoc(
                               applyMapEdit(doc, { op: 'remove_object', id: selectedObject.id }),
@@ -3783,26 +4382,38 @@ export function AtlasThreeWorkstation({
                   />
                 </div>
                 <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
-                  {filteredObjects.map((obj) => (
-                    <button
-                      key={obj.id}
-                      type="button"
-                      className={`flex min-h-9 w-full items-center justify-between rounded border px-2 text-left text-xs ${selectedId === obj.id
-                        ? 'border-primary bg-primary/15 font-semibold text-foreground'
-                        : 'border-border/70 hover:border-accent'
-                        }`}
-                      onClick={() => {
-                        setSelectedId(obj.id);
-                        runtimeRef.current?.flyTo(obj.x, obj.y, Math.min(hudSpan, 145));
-                      }}
-                    >
-                      <span className="flex items-center gap-1.5 truncate">
-                        <Cube className="size-3.5 shrink-0 text-primary" aria-hidden />
-                        <span className="truncate">{obj.type}</span>
-                      </span>
-                      <span className="font-mono text-[10px] text-muted-foreground">{obj.id}</span>
-                    </button>
-                  ))}
+                  {filteredObjects.map((obj) => {
+                    const objPrefabDef = obj.prefab
+                      ? getAtlasPrefabById(obj.prefab.prefabId)
+                      : null;
+                    return (
+                      <button
+                        key={obj.id}
+                        type="button"
+                        className={`flex min-h-11 w-full items-center justify-between gap-2 rounded border px-2 text-left text-xs ${selectedId === obj.id
+                          ? 'border-primary bg-primary/15 font-semibold text-foreground'
+                          : 'border-border/70 hover:border-accent'
+                          }`}
+                        onClick={() => {
+                          setSelectedId(obj.id);
+                          runtimeRef.current?.flyTo(obj.x, obj.y, Math.min(hudSpan, 145));
+                        }}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <Cube className="size-3.5 shrink-0 text-primary" aria-hidden />
+                          <span className="truncate">{objPrefabDef?.labelDe ?? obj.type}</span>
+                          {obj.secret === true ? (
+                            <span className="shrink-0 rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-400">
+                              Geheim
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                          {obj.id}
+                        </span>
+                      </button>
+                    );
+                  })}
                   {filteredObjects.length === 0 ? (
                     <p className="py-2 text-center text-[11px] text-muted-foreground">
                       Keine passenden Objekte gefunden.

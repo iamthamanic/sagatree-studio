@@ -2064,6 +2064,11 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
+  console.log('#1312 Parametric prefab core, Three.js generator & party secret redaction...');
+  execFileSync(process.execPath, ['scripts/atlas-prefab-core.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   console.log('Atlas place nav LOD anchors...');
   execFileSync(process.execPath, ['scripts/atlas-place-nav.self-test.mjs'], {
     cwd: root,

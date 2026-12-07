@@ -36,6 +36,7 @@ import {
   type UnifiedCanvasDoc,
 } from '../../../domains/world/atlas';
 import type { AtlasPbrKind } from './pbr-textures';
+import { emitAtlasPrefabGeometry } from './atlas-three-prefabs';
 
 export type AtlasThreeLook = 'outdoor' | 'indoor';
 
@@ -1854,15 +1855,35 @@ export function buildAtlasThreeScenePlan(
             if (span > 1) stairRiseTotal = span;
           }
         }
-        emitCanonicalProp(get, getMid, getNear, q, objAngles.get(q.id) ?? 0, torches, aoDiscs, smokePoints, mistPoints, {
+        const propAngle = objAngles.get(q.id) ?? 0;
+        const commonPropOpts = {
+          presetId: opts.presetId,
           fullDetail,
           hideRoofs: Boolean(opts.hideRoofs),
           warmWindows: Boolean(opts.warmWindows),
           groundElevation,
           stairRiseTotal,
           sampleGroundY,
-          sampleRawGroundY: (rx, rz, fallback) => sampleGroundY(rx, rz, fallback, false),
-        });
+          sampleRawGroundY: (rx: number, rz: number, fallback: number) => sampleGroundY(rx, rz, fallback, false),
+        };
+        const handledByPrefab =
+          q.prefab != null &&
+          emitAtlasPrefabGeometry(
+            get,
+            getMid,
+            getNear,
+            q,
+            q.prefab,
+            propAngle,
+            torches,
+            aoDiscs,
+            smokePoints,
+            mistPoints,
+            commonPropOpts,
+          );
+        if (!handledByPrefab) {
+          emitCanonicalProp(get, getMid, getNear, q, propAngle, torches, aoDiscs, smokePoints, mistPoints, commonPropOpts);
+        }
       }
     }
   }

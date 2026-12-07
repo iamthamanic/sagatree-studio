@@ -1066,5 +1066,32 @@ export {
   type AtlasVegetationFamily,
 } from './atlas-procedural-lod';
 
+export {
+  ATLAS_PREFAB_CATALOG,
+  ATLAS_PREFAB_CATALOG_VERSION,
+  ATLAS_PREFAB_CATEGORIES,
+  atlasPrefabRefFingerprint,
+  createAtlasPrefabObject,
+  getAtlasPrefabById,
+  parseAtlasPrefabInstanceRef,
+  parseAtlasPrefabOverrides,
+  resolveAtlasPrefabFootprint2d,
+  resolveAtlasPrefabInstanceParams,
+  searchAtlasPrefabs,
+  serializeAtlasPrefabInstanceRef,
+  type AtlasPrefabBudget,
+  type AtlasPrefabCategory,
+  type AtlasPrefabDefinition,
+  type AtlasPrefabFootprint2d,
+  type AtlasPrefabFootprintShape,
+  type AtlasPrefabInstanceRef,
+  type AtlasPrefabMaterialStyle,
+  type AtlasPrefabOverrides,
+  type AtlasPrefabPreviewKind,
+  type AtlasPrefabResolvedParams,
+  type AtlasPrefabRoofStyle,
+  type AtlasPrefabVariant,
+} from './atlas-prefab-core';
+
 
 
