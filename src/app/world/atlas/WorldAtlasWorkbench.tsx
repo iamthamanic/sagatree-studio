@@ -2187,6 +2187,7 @@ export function WorldAtlasWorkbench({
               metersPerUnit={activeMapMetersPerUnit}
               surfaceMode={atlasSurfaceMode}
               onSurfaceModeChange={setAtlasSurfaceMode}
+              playerView={effectivePlayerView}
               surfaceActions={atlasSurfaceMode === '2d' ? protoActions : null}
               canvasLeftRail={
                 <div

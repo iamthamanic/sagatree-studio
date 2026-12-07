@@ -12,6 +12,18 @@ import {
   type AtlasTerrainBiomeId,
 } from './atlas-biome-brush';
 import {
+  clampTokenRadius,
+  defaultAtlasFogOfWarState,
+  normalizeTokenAngleDeg,
+  parseAtlasDoorState,
+  parseAtlasFogRevealZone,
+  parseAtlasTokenKind,
+  serializeUnifiedCanvasToken,
+  type AtlasDoorState,
+  type AtlasFogRevealZone,
+  type UnifiedCanvasToken,
+} from './atlas-play-objects';
+import {
   parseAtlasPrefabInstanceRef,
   serializeAtlasPrefabInstanceRef,
   type AtlasPrefabInstanceRef,
@@ -66,7 +78,32 @@ export type MapEditOperation =
   | { readonly op: 'remove_wall'; readonly id: string }
   | { readonly op: 'add_door'; readonly door: UnifiedCanvasDoor }
   | { readonly op: 'move_door'; readonly id: string; readonly t: number }
+  | {
+      readonly op: 'set_door_state';
+      readonly id: string;
+      readonly doorState?: AtlasDoorState;
+      readonly secret?: boolean;
+    }
   | { readonly op: 'remove_door'; readonly id: string }
+  | { readonly op: 'add_token'; readonly token: UnifiedCanvasToken }
+  | {
+      readonly op: 'move_token';
+      readonly id: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z?: number;
+      readonly floorLevel?: number;
+    }
+  | {
+      readonly op: 'update_token';
+      readonly id: string;
+      readonly patch: Partial<Omit<UnifiedCanvasToken, 'id'>>;
+    }
+  | { readonly op: 'remove_token'; readonly id: string }
+  | { readonly op: 'set_fog_of_war'; readonly enabled: boolean; readonly defaultHidden?: boolean }
+  | { readonly op: 'add_fog_reveal_zone'; readonly zone: AtlasFogRevealZone }
+  | { readonly op: 'remove_fog_reveal_zone'; readonly id: string }
+  | { readonly op: 'clear_fog_reveal_zones'; readonly floorLevel?: number }
   | { readonly op: 'rotate_room'; readonly id: string; readonly angleRad: number }
   | { readonly op: 'add_stroke'; readonly stroke: UnifiedCanvasStroke }
   | {
@@ -437,6 +474,143 @@ export function applyMapEdit(doc: UnifiedCanvasDoc, edit: MapEditOperation): Uni
       const parsed = parseAtlasHeightfield(serializeAtlasHeightfield(edit.heightfield));
       if (!parsed) return doc;
       return { ...doc, heightfield: parsed, demoSeed: false };
+    }
+    case 'set_door_state': {
+      const nextState =
+        edit.doorState !== undefined ? parseAtlasDoorState(edit.doorState) : undefined;
+      if (edit.doorState !== undefined && !nextState) return doc;
+      let changed = false;
+      const doors = (doc.doors ?? []).map((d) => {
+        if (d.id !== edit.id) return d;
+        const { doorState: prevState, secret: prevSecret, ...rest } = d;
+        const resolvedState =
+          nextState === undefined
+            ? prevState
+            : nextState === 'closed'
+              ? undefined
+              : nextState;
+        const resolvedSecret =
+          typeof edit.secret === 'boolean' ? (edit.secret ? true : undefined) : prevSecret;
+        if (resolvedState === prevState && resolvedSecret === prevSecret) return d;
+        changed = true;
+        return {
+          ...rest,
+          ...(resolvedState ? { doorState: resolvedState } : {}),
+          ...(resolvedSecret ? { secret: true as const } : {}),
+        };
+      });
+      if (!changed) return doc;
+      return { ...doc, doors, demoSeed: false };
+    }
+    case 'add_token': {
+      const sanitized = serializeUnifiedCanvasToken(edit.token);
+      if ((doc.tokens ?? []).some((t) => t.id === sanitized.id)) {
+        return {
+          ...doc,
+          tokens: (doc.tokens ?? []).map((t) => (t.id === sanitized.id ? sanitized : t)),
+          demoSeed: false,
+        };
+      }
+      return { ...doc, tokens: [...(doc.tokens ?? []), sanitized], demoSeed: false };
+    }
+    case 'move_token': {
+      if (!finite(edit.x) || !finite(edit.y)) return doc;
+      let changed = false;
+      const tokens = (doc.tokens ?? []).map((tk) => {
+        if (tk.id !== edit.id) return tk;
+        changed = true;
+        return serializeUnifiedCanvasToken({
+          ...tk,
+          x: edit.x,
+          y: edit.y,
+          ...(finite(edit.z) ? { z: edit.z } : {}),
+          ...(finite(edit.floorLevel) ? { floorLevel: Math.round(edit.floorLevel) } : {}),
+        });
+      });
+      if (!changed) return doc;
+      return { ...doc, tokens, demoSeed: false };
+    }
+    case 'update_token': {
+      const validKind = parseAtlasTokenKind(edit.patch.kind);
+      let changed = false;
+      const tokens = (doc.tokens ?? []).map((tk) => {
+        if (tk.id !== edit.id) return tk;
+        const mut: UnifiedCanvasToken = {
+          ...tk,
+          ...(typeof edit.patch.label === 'string' && edit.patch.label.trim().length > 0
+            ? { label: edit.patch.label.trim().slice(0, 80) }
+            : {}),
+          ...(validKind ? { kind: validKind } : {}),
+          ...(finite(edit.patch.x) ? { x: edit.patch.x } : {}),
+          ...(finite(edit.patch.y) ? { y: edit.patch.y } : {}),
+          ...(finite(edit.patch.z) ? { z: edit.patch.z } : {}),
+          ...(finite(edit.patch.radius) ? { radius: clampTokenRadius(edit.patch.radius) } : {}),
+          ...(finite(edit.patch.angle) ? { angle: normalizeTokenAngleDeg(edit.patch.angle) } : {}),
+          ...(edit.patch.colorHex !== undefined ? { colorHex: edit.patch.colorHex } : {}),
+          ...(edit.patch.floorLevel !== undefined ? { floorLevel: edit.patch.floorLevel } : {}),
+          ...(edit.patch.refId !== undefined ? { refId: edit.patch.refId } : {}),
+          ...(typeof edit.patch.secret === 'boolean' ? { secret: edit.patch.secret } : {}),
+        };
+        const serialized = serializeUnifiedCanvasToken(mut);
+        changed = true;
+        return serialized;
+      });
+      if (!changed) return doc;
+      return { ...doc, tokens, demoSeed: false };
+    }
+    case 'remove_token': {
+      const prev = doc.tokens ?? [];
+      if (!prev.some((tk) => tk.id === edit.id)) return doc;
+      const tokens = prev.filter((tk) => tk.id !== edit.id);
+      return { ...doc, tokens, demoSeed: false };
+    }
+    case 'set_fog_of_war': {
+      const cur = doc.fogOfWar ?? defaultAtlasFogOfWarState();
+      return {
+        ...doc,
+        fogOfWar: {
+          enabled: edit.enabled === true,
+          defaultHidden: edit.defaultHidden ?? cur.defaultHidden,
+          revealedZones: cur.revealedZones,
+        },
+        demoSeed: false,
+      };
+    }
+    case 'add_fog_reveal_zone': {
+      const parsed = parseAtlasFogRevealZone(edit.zone);
+      if (!parsed) return doc;
+      const cur = doc.fogOfWar ?? defaultAtlasFogOfWarState();
+      const withoutDup = cur.revealedZones.filter((z) => z.id !== parsed.id);
+      return {
+        ...doc,
+        fogOfWar: {
+          ...cur,
+          revealedZones: [...withoutDup, parsed],
+        },
+        demoSeed: false,
+      };
+    }
+    case 'remove_fog_reveal_zone': {
+      if (!doc.fogOfWar) return doc;
+      const nextZones = doc.fogOfWar.revealedZones.filter((z) => z.id !== edit.id);
+      if (nextZones.length === doc.fogOfWar.revealedZones.length) return doc;
+      return {
+        ...doc,
+        fogOfWar: { ...doc.fogOfWar, revealedZones: nextZones },
+        demoSeed: false,
+      };
+    }
+    case 'clear_fog_reveal_zones': {
+      if (!doc.fogOfWar || doc.fogOfWar.revealedZones.length === 0) return doc;
+      const nextZones =
+        typeof edit.floorLevel === 'number' && Number.isFinite(edit.floorLevel)
+          ? doc.fogOfWar.revealedZones.filter((z) => (z.floorLevel ?? 0) !== Math.round(edit.floorLevel!))
+          : [];
+      return {
+        ...doc,
+        fogOfWar: { ...doc.fogOfWar, revealedZones: nextZones },
+        demoSeed: false,
+      };
     }
     default:
       return doc;

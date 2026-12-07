@@ -99,6 +99,8 @@ export type AtlasNative3dEditorProps = {
   readonly activeNodeKind?: WorldNodeKind | null;
   /** Client-side mutation gate; RPC/RLS remain authority. */
   readonly canEdit?: boolean;
+  /** Party/player view projection flag (drives Fog-of-War opacity). */
+  readonly playerView?: boolean;
   /** Lock interactive mutations & floor creation while a forge preview overlay is shown. */
   readonly previewLocked?: boolean;
   /** Active map sketch status for honest empty / drill gates (#752). */
@@ -426,6 +428,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onNavSelect,
     onNavAdd,
     canEdit = true,
+    playerView = false,
     previewLocked = false,
     mapScale = 'world',
     mapPins = null,
@@ -486,6 +489,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           onChangeActiveFloorLevel={onChangeActiveFloorLevel}
           onAddFloor={onAddFloor}
           canEdit={effectiveCanEdit}
+          isPlayerView={playerView}
           mapKey={mapKey}
           mapScale={mapScale}
           graphicsPresetId={graphicsPresetId}
@@ -547,6 +551,7 @@ function AtlasNative3dLegacyHost({
   onNavReparent,
   activeNodeKind = null,
   canEdit = true,
+  playerView = false,
   previewLocked = false,
   activeFloorLevel = null,
   floors = [],

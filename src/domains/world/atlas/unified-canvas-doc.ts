@@ -12,6 +12,16 @@ import {
   type AtlasHeightfield,
 } from './atlas-heightfield';
 import {
+  parseAtlasDoorState,
+  parseAtlasFogOfWarState,
+  parseUnifiedCanvasToken,
+  serializeAtlasFogOfWarState,
+  serializeUnifiedCanvasToken,
+  type AtlasDoorState,
+  type AtlasFogOfWarState,
+  type UnifiedCanvasToken,
+} from './atlas-play-objects';
+import {
   parseAtlasPrefabInstanceRef,
   serializeAtlasPrefabInstanceRef,
   type AtlasPrefabInstanceRef,
@@ -162,6 +172,8 @@ export type UnifiedCanvasDoor = {
   readonly floorLevel?: number;
   /** Optional opening kind ('door' default, 'window', 'arch'). */
   readonly openingKind?: UnifiedCanvasOpeningKind;
+  /** Optional interactive door leaf state (#1316). Omitted or 'closed' by default. */
+  readonly doorState?: AtlasDoorState;
   /** GM-only secret opening (e.g. secret door); stripped from party projections. */
   readonly secret?: boolean;
 };
@@ -184,6 +196,10 @@ export type UnifiedCanvasDoc = {
   readonly walls: readonly UnifiedCanvasWall[];
   /** Optional for legacy docs; parsers default to []. */
   readonly doors?: readonly UnifiedCanvasDoor[];
+  /** Optional tactical/map play tokens (#1316). Omitted on legacy docs. */
+  readonly tokens?: readonly UnifiedCanvasToken[];
+  /** Optional authoritative Fog-of-War mask (#1316). Omitted on legacy docs. */
+  readonly fogOfWar?: AtlasFogOfWarState;
   /**
    * Optional heightfield chunk (ATL2-D04). Absent on legacy maps — parsers keep
    * polygons/strokes untouched when missing or invalid.
@@ -468,6 +484,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
         typeof row.openingKind === 'string' && OPENING_KINDS.has(row.openingKind)
           ? (row.openingKind as UnifiedCanvasOpeningKind)
           : undefined;
+      const doorState = parseAtlasDoorState(row.doorState);
       doors.push({
         id: row.id,
         wallId: row.wallId,
@@ -475,9 +492,29 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
         width,
         ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
         ...(openingKind && openingKind !== 'door' ? { openingKind } : {}),
+        ...(doorState && doorState !== 'closed' ? { doorState } : {}),
         ...(row.secret === true ? { secret: true } : {}),
       });
     }
+  }
+
+  let tokens: UnifiedCanvasToken[] | undefined;
+  if (docRaw.tokens !== undefined) {
+    if (!Array.isArray(docRaw.tokens)) return null;
+    const parsedTokens: UnifiedCanvasToken[] = [];
+    for (const tk of docRaw.tokens) {
+      const parsedToken = parseUnifiedCanvasToken(tk);
+      if (!parsedToken) return null;
+      parsedTokens.push(parsedToken);
+    }
+    if (parsedTokens.length > 0) tokens = parsedTokens;
+  }
+
+  let fogOfWar: AtlasFogOfWarState | undefined;
+  if (docRaw.fogOfWar !== undefined && docRaw.fogOfWar !== null) {
+    const parsedFog = parseAtlasFogOfWarState(docRaw.fogOfWar);
+    if (!parsedFog) return null;
+    fogOfWar = parsedFog;
   }
 
   const heightfield =
@@ -494,6 +531,8 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     rooms,
     walls,
     doors,
+    ...(tokens ? { tokens } : {}),
+    ...(fogOfWar ? { fogOfWar } : {}),
     ...(heightfield ? { heightfield } : {}),
     demoSeed: docRaw.demoSeed === false ? false : true,
   };
@@ -588,8 +627,13 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
         ? { floorLevel: Math.round(d.floorLevel) }
         : {}),
       ...(d.openingKind && d.openingKind !== 'door' ? { openingKind: d.openingKind } : {}),
+      ...(d.doorState && d.doorState !== 'closed' ? { doorState: d.doorState } : {}),
       ...(d.secret === true ? { secret: true } : {}),
     })),
+    ...(doc.tokens && doc.tokens.length > 0
+      ? { tokens: doc.tokens.map((tk) => serializeUnifiedCanvasToken(tk)) }
+      : {}),
+    ...(doc.fogOfWar ? { fogOfWar: serializeAtlasFogOfWarState(doc.fogOfWar) } : {}),
     ...(doc.heightfield
       ? { heightfield: serializeAtlasHeightfield(doc.heightfield) }
       : {}),

@@ -14,7 +14,12 @@ import {
   type UnifiedCanvasDoc,
   type WorldAtlasBounds,
 } from '../../../../domains/world/atlas';
-import { drawAtlasCanvasObject2d } from './atlas-2d-object-draw';
+import {
+  drawAtlasCanvasDoor2d,
+  drawAtlasCanvasFog2d,
+  drawAtlasCanvasObject2d,
+  drawAtlasCanvasToken2d,
+} from './atlas-2d-object-draw';
 
 const MATERIAL_FILL: Readonly<Record<string, string>> = {
   wasser: '#1d586c',
@@ -44,6 +49,8 @@ export type AtlasSplit2dCanvasProps = {
   readonly mapBounds?: WorldAtlasBounds;
   readonly mapPins: readonly AtlasMapPin[];
   readonly activePlaceId: string | null;
+  readonly activeFloorLevel?: number | null;
+  readonly isPlayerView?: boolean;
   readonly onSelectPin?: (pin: AtlasMapPin) => void;
 };
 
@@ -53,6 +60,8 @@ export function AtlasSplit2dCanvas({
   mapBounds,
   mapPins,
   activePlaceId,
+  activeFloorLevel = null,
+  isPlayerView = false,
   onSelectPin,
 }: AtlasSplit2dCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -198,7 +207,7 @@ export function AtlasSplit2dCanvas({
       }
     }
 
-    // 4) Walls
+    // 4) Walls & Interactive Doors
     for (const wall of doc.walls) {
       ctx.beginPath();
       ctx.moveTo(wall.x1, wall.y1);
@@ -208,16 +217,27 @@ export function AtlasSplit2dCanvas({
       ctx.strokeStyle = '#cbd5e1';
       ctx.stroke();
     }
+    for (const door of doc.doors ?? []) {
+      const wall = doc.walls.find((w) => w.id === door.wallId);
+      if (!wall) continue;
+      drawAtlasCanvasDoor2d(ctx, wall, door, false);
+    }
 
-    // 5) Canonical Objects & Prefab Instances (rotation + footprint + secret parity with 3D)
+    // 5) Canonical Objects, Prefab Instances & Play Tokens (rotation + footprint + secret parity with 3D)
     if (doc.layers.objects !== false) {
       for (const obj of doc.objects) {
         drawAtlasCanvasObject2d(ctx, obj);
       }
+      for (const token of doc.tokens ?? []) {
+        drawAtlasCanvasToken2d(ctx, token, false);
+      }
     }
 
+    // 6) Authoritative Fog-of-War veil
+    drawAtlasCanvasFog2d(ctx, doc.fogOfWar, bounds, activeFloorLevel, isPlayerView);
+
     ctx.restore();
-  }, [bounds.maxX, bounds.maxY, bounds.minX, bounds.minY, doc, mapScale, offX, offY, scale, size.height, size.width, spanX, spanY]);
+  }, [activeFloorLevel, bounds, doc, isPlayerView, mapScale, offX, offY, scale, size.height, size.width, spanX, spanY]);
 
   return (
     <div
@@ -228,7 +248,7 @@ export function AtlasSplit2dCanvas({
       <div className="z-[2] flex items-center justify-between border-b border-border bg-card/95 px-3 py-1.5 text-xs">
         <span className="font-semibold text-foreground">2D-Kartografie (Live-Sync)</span>
         <span className="font-mono text-[10px] text-muted-foreground">
-          {doc.rooms.length} Flächen · {doc.objects.length} Objekte
+          {doc.rooms.length} Flächen · {doc.objects.length} Objekte · {doc.tokens?.length ?? 0} Tokens
         </span>
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden">

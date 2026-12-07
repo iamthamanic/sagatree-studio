@@ -100,7 +100,6 @@ import {
   toggleSelection,
   translateSelected,
   wallParamAt,
-  wallPointAt,
   syncCanvasDocIntoWebglRuntime,
   syncWebglPropsIntoCanvasDoc,
   addFloorToDoc,
@@ -204,7 +203,12 @@ import {
 import { AtlasNative3dEditor } from './AtlasNative3dEditor';
 import type { AtlasThreeWorldMapSource } from '../../../../infrastructure/world/atlas-three';
 import { AtlasSplit2dCanvas } from './AtlasSplit2dCanvas';
-import { drawAtlasCanvasObject2d } from './atlas-2d-object-draw';
+import {
+  drawAtlasCanvasDoor2d,
+  drawAtlasCanvasFog2d,
+  drawAtlasCanvasObject2d,
+  drawAtlasCanvasToken2d,
+} from './atlas-2d-object-draw';
 import { useAtlasGraphicsPreset } from './useAtlasGraphicsPreset';
 import type { AtlasSpatialContainmentAdapter } from './useSpatialEditPreferences';
 
@@ -317,6 +321,8 @@ export type UnifiedAtlasEditorProps = {
   readonly onWebglMountError?: (message: string | null) => void;
   /** Host actions shown in the Draufsicht surface bar (Golden, Voll/Spieleransicht, Speichern). */
   readonly surfaceActions?: ReactNode;
+  /** True when rendering party/player view (opaque Fog-of-War shroud). */
+  readonly playerView?: boolean;
   /** Optional floating chrome on the canvas (e.g. Karten hierarchy rail). */
   readonly canvasLeftRail?: ReactNode;
   /** Active map identity for controlled WebGL remount (#721). */
@@ -510,6 +516,7 @@ export function UnifiedAtlasEditor({
   onRequestSave,
   onWebglMountError,
   surfaceActions = null,
+  playerView = false,
   canvasLeftRail = null,
   mapKey = 'map',
   mapTitle = null,
@@ -1546,11 +1553,7 @@ export function UnifiedAtlasEditor({
         if (protoLod && !protoLod.mapDungeon && !protoLod.mapCity) continue;
         const wall = renderDoc.walls.find((w) => w.id === d.wallId);
         if (!wall) continue;
-        const [dx, dy] = wallPointAt(wall, d.t);
-        ctx.fillStyle = selectedId === d.id ? '#06B6D4' : '#E8A641';
-        ctx.beginPath();
-        ctx.arc(dx, dy, Math.max(d.width * 0.45, 0.35), 0, Math.PI * 2);
-        ctx.fill();
+        drawAtlasCanvasDoor2d(ctx, wall, d, selectedId === d.id);
       }
     }
     if (layers.objects) {
@@ -1588,7 +1591,17 @@ export function UnifiedAtlasEditor({
         }
         drawAtlasCanvasObject2d(ctx, o);
       }
+      for (const tk of renderDoc.tokens ?? []) {
+        drawAtlasCanvasToken2d(ctx, tk, selectedId === tk.id);
+      }
     }
+    drawAtlasCanvasFog2d(
+      ctx,
+      renderDoc.fogOfWar,
+      mapBounds ?? DEFAULT_ATLAS_BOUNDS,
+      activeFloorLevel,
+      playerView,
+    );
     if (!isDemo && (protoLod ? protoLod.grid : layers.grid)) {
       ctx.save();
       ctx.globalAlpha = 0.35;
@@ -2953,6 +2966,7 @@ export function UnifiedAtlasEditor({
       ...(filtered.doors ?? []).map((d) => d.id),
       ...filtered.strokes.map((s) => s.id),
       ...filtered.objects.map((o) => o.id),
+      ...(filtered.tokens ?? []).map((t) => t.id),
     ]);
     setSelectedIds((prev) => prev.filter((id) => visibleIds.has(id)));
   }, []);
@@ -3363,6 +3377,7 @@ export function UnifiedAtlasEditor({
         return {
           ...d,
           ...(prev?.openingKind ? { openingKind: prev.openingKind } : {}),
+          ...(prev?.doorState ? { doorState: prev.doorState } : {}),
           ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
           ...(prev?.secret ? { secret: true as const } : {}),
         };
@@ -3391,6 +3406,8 @@ export function UnifiedAtlasEditor({
       let synced: typeof syncedRaw = {
         ...syncedRaw,
         ...(current.floors ? { floors: current.floors } : {}),
+        ...(current.tokens ? { tokens: current.tokens } : {}),
+        ...(current.fogOfWar ? { fogOfWar: current.fogOfWar } : {}),
         rooms: syncedRaw.rooms.map(preserveRoom),
         walls: syncedRaw.walls.map(preserveWall),
         doors: (syncedRaw.doors ?? []).map(preserveDoor),
@@ -3558,11 +3575,13 @@ export function UnifiedAtlasEditor({
           {splitView ? (
             <div className="flex min-h-0 min-w-0 flex-1 border-b border-border lg:border-b-0">
               <AtlasSplit2dCanvas
-                doc={lodAwareDisplayDoc}
+                doc={filterDocForActiveFloor(lodAwareDisplayDoc, activeFloorLevel, 'active-only')}
                 mapScale={mapScale}
                 mapBounds={mapBounds}
                 mapPins={mapPins ?? []}
                 activePlaceId={activePlaceId}
+                activeFloorLevel={activeFloorLevel}
+                isPlayerView={playerView}
                 onSelectPin={(pin) => {
                   const navNode = webglNavTree?.nodes.find((n) => n.id === pin.id) ?? null;
                   onWebglNavSelect?.({
@@ -3609,6 +3628,7 @@ export function UnifiedAtlasEditor({
                   activePlaceId={activePlaceId}
                   activeNodeKind={activeNodeKind ?? null}
                   canEdit={canEdit}
+                  playerView={playerView}
                   previewLocked={forgePreviewActive}
               mapSketchStatus={mapSketchStatus ?? null}
               mapScale={mapScale}

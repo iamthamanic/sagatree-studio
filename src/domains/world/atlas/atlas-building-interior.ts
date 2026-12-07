@@ -89,6 +89,7 @@ export function resolveDocFloors(doc: UnifiedCanvasDoc): readonly UnifiedCanvasF
   for (const w of doc.walls) touchLevel(itemFloorLevel(w));
   for (const d of doc.doors ?? []) touchLevel(itemFloorLevel(d));
   for (const o of doc.objects) touchLevel(itemFloorLevel(o));
+  for (const tk of doc.tokens ?? []) touchLevel(itemFloorLevel(tk));
 
   return [...byLevel.values()].sort((a, b) => a.level - b.level);
 }
@@ -152,6 +153,9 @@ export function filterDocForActiveFloor(
       return keepLevel(doorFloor);
     }),
     objects: doc.objects.filter((o) => keepLevel(itemFloorLevel(o))),
+    ...(doc.tokens !== undefined
+      ? { tokens: doc.tokens.filter((tk) => keepLevel(itemFloorLevel(tk))) }
+      : {}),
   };
 }
 

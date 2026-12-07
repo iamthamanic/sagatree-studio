@@ -3,11 +3,17 @@
  * Matches Three.js 3D coordinates, -angleRad yaw convention, stair +Z ascent, and prefab proportions.
  */
 import {
+  ATLAS_TOKEN_DEFAULT_COLORS,
   getAtlasPrefabById,
   resolveAtlasPrefabFootprint2d,
   resolveAtlasPrefabInstanceParams,
+  wallPointAt,
+  type AtlasFogOfWarState,
   type AtlasPrefabInstanceRef,
+  type UnifiedCanvasDoor,
   type UnifiedCanvasStampType,
+  type UnifiedCanvasToken,
+  type UnifiedCanvasWall,
 } from '../../../../domains/world/atlas';
 
 export interface AtlasCanvas2dObjectLike {
@@ -254,5 +260,205 @@ export function drawAtlasCanvasObject2d(
       (outlineHalfH + 4) * 2,
     );
   }
+  ctx.restore();
+}
+
+export function drawAtlasCanvasDoor2d(
+  ctx: CanvasRenderingContext2D,
+  wall: UnifiedCanvasWall,
+  door: UnifiedCanvasDoor,
+  selected: boolean,
+): void {
+  const [dx, dy] = wallPointAt(wall, door.t);
+  const wdx = wall.x2 - wall.x1;
+  const wdy = wall.y2 - wall.y1;
+  const wLen = Math.hypot(wdx, wdy) || 1;
+  const angle = Math.atan2(wdy, wdx);
+  const span = Math.max(door.width, Math.max(wall.width * 1.4, 8));
+  const thick = Math.max(wall.width * 1.25, 4);
+  const state = door.doorState ?? 'closed';
+
+  ctx.save();
+  ctx.translate(dx, dy);
+  ctx.rotate(angle);
+  if (door.openingKind === 'window') {
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-span * 0.5, -thick * 0.35, span, thick * 0.7);
+  } else if (state === 'open') {
+    // Draw threshold dashed line + swung open door leaf at ~82 degrees
+    ctx.strokeStyle = selected ? '#06b6d4' : '#cbd5e1';
+    ctx.lineWidth = Math.max(1.5, thick * 0.25);
+    ctx.beginPath();
+    ctx.moveTo(-span * 0.5, 0);
+    ctx.arc(-span * 0.5, 0, span, 0, -(82 * Math.PI) / 180, true);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(-span * 0.5, 0);
+    ctx.rotate(-(82 * Math.PI) / 180);
+    ctx.fillStyle = selected ? '#06b6d4' : '#eab308';
+    ctx.fillRect(0, -thick * 0.35, span, thick * 0.7);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = selected ? '#06b6d4' : state === 'locked' ? '#92400e' : '#d97706';
+    ctx.fillRect(-span * 0.5, -thick * 0.5, span, thick);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = Math.max(1, thick * 0.2);
+    ctx.strokeRect(-span * 0.5, -thick * 0.5, span, thick);
+    if (state === 'locked') {
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(2.5, thick * 0.38), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (door.secret === true) {
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = Math.max(1.5, wLen > 0 ? 2 : 2);
+    ctx.strokeRect(-span * 0.62, -thick * 0.75, span * 1.24, thick * 1.5);
+  }
+  ctx.restore();
+}
+
+export function drawAtlasCanvasToken2d(
+  ctx: CanvasRenderingContext2D,
+  token: UnifiedCanvasToken,
+  selected: boolean,
+): void {
+  const r = Math.max(6, token.radius);
+  const fill = token.colorHex ?? ATLAS_TOKEN_DEFAULT_COLORS[token.kind];
+  const angleRad = ((token.angle ?? 0) * Math.PI) / 180;
+  const initials = token.label.trim().slice(0, 2).toUpperCase() || 'T';
+
+  ctx.save();
+  ctx.translate(token.x, token.y);
+  if (angleRad !== 0) ctx.rotate(-angleRad);
+
+  if (selected) {
+    ctx.strokeStyle = '#06b6d4';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (token.secret === true) {
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Directional facing chevron (+Z in 3D = +Y in Canvas2D top-down)
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.moveTo(0, r + 6);
+  ctx.lineTo(-r * 0.28, r * 0.72);
+  ctx.lineTo(r * 0.28, r * 0.72);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#0f172a';
+  ctx.stroke();
+
+  if (angleRad !== 0) ctx.rotate(angleRad);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `700 ${Math.max(8, Math.round(r * 0.85))}px "Darker Grotesque", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(initials, 0, 1);
+  ctx.restore();
+}
+
+const FOG_MASK_SIZE = 768;
+let fogMaskCanvas: HTMLCanvasElement | null = null;
+
+function getFogMaskCanvas(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (!fogMaskCanvas) {
+    const c = document.createElement('canvas');
+    c.width = FOG_MASK_SIZE;
+    c.height = FOG_MASK_SIZE;
+    fogMaskCanvas = c;
+  }
+  return fogMaskCanvas;
+}
+
+export function drawAtlasCanvasFog2d(
+  ctx: CanvasRenderingContext2D,
+  fogOfWar: AtlasFogOfWarState | undefined,
+  bounds: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number },
+  activeFloorLevel: number | null,
+  isPlayerView: boolean,
+): void {
+  if (!fogOfWar || !fogOfWar.enabled || !fogOfWar.defaultHidden) return;
+  const activeFl = activeFloorLevel === null ? 0 : Math.round(activeFloorLevel);
+  const w = Math.max(1, bounds.maxX - bounds.minX);
+  const h = Math.max(1, bounds.maxY - bounds.minY);
+  const fogFill = isPlayerView ? 'rgba(6, 10, 18, 0.94)' : 'rgba(15, 23, 42, 0.42)';
+
+  const mask = getFogMaskCanvas();
+  const mctx = mask?.getContext('2d') ?? null;
+  if (!mask || !mctx) {
+    ctx.save();
+    ctx.fillStyle = fogFill;
+    ctx.fillRect(bounds.minX, bounds.minY, w, h);
+    ctx.restore();
+    return;
+  }
+
+  mctx.globalCompositeOperation = 'source-over';
+  mctx.clearRect(0, 0, FOG_MASK_SIZE, FOG_MASK_SIZE);
+  mctx.fillStyle = fogFill;
+  mctx.fillRect(0, 0, FOG_MASK_SIZE, FOG_MASK_SIZE);
+
+  // Union cutout via destination-out so overlapping reveal zones never re-darken each other.
+  mctx.globalCompositeOperation = 'destination-out';
+  mctx.fillStyle = 'rgba(0, 0, 0, 1)';
+  for (const z of fogOfWar.revealedZones) {
+    if ((z.floorLevel ?? 0) !== activeFl) continue;
+    if (z.shape === 'circle' && z.radius && z.radius > 0) {
+      const px = ((z.x - bounds.minX) / w) * FOG_MASK_SIZE;
+      const py = ((z.y - bounds.minY) / h) * FOG_MASK_SIZE;
+      const rx = (z.radius / w) * FOG_MASK_SIZE;
+      const ry = (z.radius / h) * FOG_MASK_SIZE;
+      mctx.save();
+      mctx.translate(px, py);
+      mctx.scale(rx, ry);
+      mctx.beginPath();
+      mctx.arc(0, 0, 1, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.restore();
+    } else if (z.shape === 'rect' && z.w && z.h) {
+      const px = ((z.x - bounds.minX) / w) * FOG_MASK_SIZE;
+      const py = ((z.y - bounds.minY) / h) * FOG_MASK_SIZE;
+      const pw = (z.w / w) * FOG_MASK_SIZE;
+      const ph = (z.h / h) * FOG_MASK_SIZE;
+      mctx.fillRect(px, py, pw, ph);
+    } else if (z.shape === 'polygon' && z.points && z.points.length >= 3) {
+      mctx.beginPath();
+      z.points.forEach((pt, idx) => {
+        const px = ((pt[0] - bounds.minX) / w) * FOG_MASK_SIZE;
+        const py = ((pt[1] - bounds.minY) / h) * FOG_MASK_SIZE;
+        if (idx === 0) mctx.moveTo(px, py);
+        else mctx.lineTo(px, py);
+      });
+      mctx.closePath();
+      mctx.fill();
+    }
+  }
+  mctx.globalCompositeOperation = 'source-over';
+
+  ctx.save();
+  ctx.drawImage(mask, bounds.minX, bounds.minY, w, h);
   ctx.restore();
 }
