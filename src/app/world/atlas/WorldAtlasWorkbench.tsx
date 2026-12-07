@@ -456,14 +456,19 @@ export function WorldAtlasWorkbench({
         : '',
     [worldRootSummaryId, editor.summaries],
   );
-  const childMapLoadContextRef = useRef<readonly [boolean, string | null | undefined, string | null] | null>(null);
+  const childMapLoadContextRef = useRef<
+    readonly [boolean, string | null | undefined, string | null, string] | null
+  >(null);
   const childMapVmsRef = useRef<readonly WorldAtlasMapVm[]>(childMapVms);
-  childMapVmsRef.current = childMapVms;
+  const spatialPersistInFlightRef = useRef(false);
+  if (!spatialPersistInFlightRef.current) {
+    childMapVmsRef.current = childMapVms;
+  }
   const [childLoadRetryTick, setChildLoadRetryTick] = useState(0);
   const childLoadRetryCountRef = useRef(0);
   useEffect(() => {
     childLoadRetryCountRef.current = 0;
-  }, [childSummaryKey, effectivePlayerView, sagaPublicId, worldRootSummaryId]);
+  }, [childSummaryKey, effectivePlayerView, sagaPublicId, worldRootSummaryId, worldProfileId]);
   useEffect(() => {
     if (!childSummaryKey || !worldRootSummaryId || !isHostLibraryEnabled()) {
       childMapLoadContextRef.current = null;
@@ -472,14 +477,18 @@ export function WorldAtlasWorkbench({
     }
     let cancelled = false;
     let retryTimer: number | null = null;
-    const context = [effectivePlayerView, sagaPublicId, worldRootSummaryId] as const;
+    const context = [effectivePlayerView, sagaPublicId, worldRootSummaryId, worldProfileId] as const;
     const prevCtx = childMapLoadContextRef.current;
     const contextChanged =
       !prevCtx ||
       prevCtx[0] !== context[0] ||
       prevCtx[1] !== context[1] ||
-      prevCtx[2] !== context[2];
+      prevCtx[2] !== context[2] ||
+      prevCtx[3] !== context[3];
     childMapLoadContextRef.current = context;
+    if (contextChanged) {
+      setChildMapVms([]);
+    }
 
     const otherSummaries = editor.summaries.filter((s) => s.id !== worldRootSummaryId);
     const wantedIds = new Set(otherSummaries.map((s) => s.id));
@@ -548,7 +557,7 @@ export function WorldAtlasWorkbench({
       cancelled = true;
       if (retryTimer !== null) window.clearTimeout(retryTimer);
     };
-  }, [childSummaryKey, childLoadRetryTick, effectivePlayerView, sagaPublicId, worldRootSummaryId]);
+  }, [childSummaryKey, childLoadRetryTick, effectivePlayerView, sagaPublicId, worldRootSummaryId, worldProfileId]);
 
   const childWorldSceneEntries = useMemo(() => {
     const resolveMapScale = (mapId: string, kind: WorldAtlasMapVm['kind']) => {
@@ -573,13 +582,16 @@ export function WorldAtlasWorkbench({
         status: frame.status,
       });
       if (!parsedDoc) continue;
+      const anchorKey = frame.parentAnchor
+        ? `${frame.parentAnchor.centerX},${frame.parentAnchor.centerY},${frame.parentAnchor.extentX},${frame.parentAnchor.extentY},${frame.parentAnchor.rotationRad}`
+        : 'none';
       sources.push({
         mapId: vm.id,
         doc: parsedDoc,
         mapScale: scale,
         look: scale === 'interior' ? 'indoor' : 'outdoor',
         bounds: vm.bounds,
-        revisionKey: String(vm.revision),
+        revisionKey: `${vm.revision}:${String(vm.updatedAt ?? '')}:${vm.bounds.minX},${vm.bounds.minY},${vm.bounds.maxX},${vm.bounds.maxY}:${anchorKey}`,
       });
     }
     return { maps, sources };
@@ -591,8 +603,15 @@ export function WorldAtlasWorkbench({
   // without rebuilding all child scenes or wiping SCM history on every 60fps pointermove.
   const [rootDocSyncVersion, setRootDocSyncVersion] = useState(0);
   const lastSyncedRootDocRef = useRef<UnifiedCanvasDoc>(editor.canvasDoc);
+  const worldSceneGraphBuiltDocRef = useRef<UnifiedCanvasDoc | null>(null);
   useEffect(() => {
-    if (editor.canvasDoc === lastSyncedRootDocRef.current) return;
+    if (
+      editor.canvasDoc === lastSyncedRootDocRef.current &&
+      (worldSceneGraphBuiltDocRef.current === null ||
+        worldSceneGraphBuiltDocRef.current === editor.canvasDoc)
+    ) {
+      return;
+    }
     const handle = window.setTimeout(() => {
       lastSyncedRootDocRef.current = editor.canvasDoc;
       setRootDocSyncVersion((v) => v + 1);
@@ -602,8 +621,10 @@ export function WorldAtlasWorkbench({
 
   const worldSceneGraph = useMemo(() => {
     if (!editor.map || editor.map.parentMapId !== null || childWorldSceneEntries.maps.length === 0) {
+      worldSceneGraphBuiltDocRef.current = null;
       return null;
     }
+    worldSceneGraphBuiltDocRef.current = editorCanvasDocLatestRef.current;
     const owner = atlasMapOwnerPlace(editor.map.id, worldPlaces, worldLinks);
     const rootScale = owner
       ? atlasMapScaleForKind(tryNodeKindFromPlaceKind(owner.kind))
@@ -650,7 +671,6 @@ export function WorldAtlasWorkbench({
     rootDoc: UnifiedCanvasDoc;
     children: readonly WorldAtlasMapVm[];
   } | null>(null);
-  const spatialPersistInFlightRef = useRef(false);
   const editorMapRef = useRef<WorldAtlasMapVm | null>(editor.map);
   editorMapRef.current = editor.map;
   const editorCanvasDocRef = useRef<UnifiedCanvasDoc>(editor.canvasDoc);
@@ -659,6 +679,8 @@ export function WorldAtlasWorkbench({
 
   useEffect(() => {
     if (!editor.map || editor.map.parentMapId !== null || childMapVms.length === 0) {
+      spatialHydrationStateRef.current = null;
+      setSpatialWorld(null);
       return;
     }
     if (spatialPersistInFlightRef.current && spatialWorldRef.current !== null) {
@@ -1956,7 +1978,7 @@ export function WorldAtlasWorkbench({
                 )}
               </div>
             </div>
-          ) : showUnified && editor.map ? (
+          ) : showUnified && editor.map && editor.isScopeSynced ? (
             <UnifiedAtlasEditor
               key={`${editor.map.id}:${editor.contentEpoch}`}
               mapKey={`${editor.map.id}:${editor.contentEpoch}`}
@@ -2188,6 +2210,8 @@ export function WorldAtlasWorkbench({
               surfaceMode={atlasSurfaceMode}
               onSurfaceModeChange={setAtlasSurfaceMode}
               playerView={effectivePlayerView}
+              worldId={worldProfileId}
+              sagaPublicId={sagaPublicId}
               surfaceActions={atlasSurfaceMode === '2d' ? protoActions : null}
               canvasLeftRail={
                 <div
@@ -2326,7 +2350,9 @@ export function WorldAtlasWorkbench({
             />
           ) : (
             <div className="flex h-full min-h-[24rem] items-center justify-center text-sm text-muted-foreground">
-              Keine Karte ausgewählt.
+              {editor.map && !editor.isScopeSynced
+                ? 'Ansicht wird aktualisiert…'
+                : 'Keine Karte ausgewählt.'}
             </div>
           )}
         </section>

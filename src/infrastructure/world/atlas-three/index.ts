@@ -70,6 +70,12 @@ export {
 } from './atlas-three-world-terrain';
 
 export {
+  AtlasThreeTerrainTileCache,
+  type AtlasThreeTileCacheEntryInput,
+  type AtlasThreeTileCacheStats,
+} from './atlas-three-tile-cache';
+
+export {
   bindAtlasUnifiedInput,
   classifyUnifiedWheelGesture,
   normalizeWheelDelta,

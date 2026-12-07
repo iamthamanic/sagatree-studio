@@ -323,6 +323,10 @@ export type UnifiedAtlasEditorProps = {
   readonly surfaceActions?: ReactNode;
   /** True when rendering party/player view (opaque Fog-of-War shroud). */
   readonly playerView?: boolean;
+  /** Authoritative world profile ID for AuthZ-scoped streaming cache (#1301/#1319). */
+  readonly worldId?: string;
+  /** Active saga public ID for AuthZ-scoped streaming cache (#1301/#1319). */
+  readonly sagaPublicId?: string | null;
   /** Optional floating chrome on the canvas (e.g. Karten hierarchy rail). */
   readonly canvasLeftRail?: ReactNode;
   /** Active map identity for controlled WebGL remount (#721). */
@@ -517,6 +521,8 @@ export function UnifiedAtlasEditor({
   onWebglMountError,
   surfaceActions = null,
   playerView = false,
+  worldId,
+  sagaPublicId = null,
   canvasLeftRail = null,
   mapKey = 'map',
   mapTitle = null,
@@ -3442,11 +3448,13 @@ export function UnifiedAtlasEditor({
           ],
         };
       }
+      // Record pre-edit snapshot into editHistory so edits made in Lite preset remain undoable on Balanced/High.
+      pushHistory(docRef.current);
       docRef.current = synced;
       // Use raw prop — avoid re-deriving runtime from doc (3D state is already authoritative).
       onDocChangeProp(synced);
     },
-    [onDocChangeProp, onWebglRuntimeChange],
+    [onDocChangeProp, onWebglRuntimeChange, pushHistory],
   );
 
   // Product maps: controlled 3D workstation (Three.js PBR on high/balanced, Lite fallback on lite) + Split 2D+3D / Draufsicht.
@@ -3517,7 +3525,7 @@ export function UnifiedAtlasEditor({
           </div>
         ) : null}
         <select
-          className="min-h-9 rounded-lg border border-border/80 bg-background/70 px-2 text-xs text-foreground"
+          className="min-h-11 rounded-lg border border-border/80 bg-background/70 px-2 text-xs text-foreground"
           data-atlas-graphics-preset-select
           aria-label="Grafikqualität der 3D-Ansicht"
           title="Grafikqualität (nur dieses Gerät)"
@@ -3629,6 +3637,8 @@ export function UnifiedAtlasEditor({
                   activeNodeKind={activeNodeKind ?? null}
                   canEdit={canEdit}
                   playerView={playerView}
+                  worldId={worldId}
+                  sagaPublicId={sagaPublicId}
                   previewLocked={forgePreviewActive}
               mapSketchStatus={mapSketchStatus ?? null}
               mapScale={mapScale}

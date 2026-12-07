@@ -1357,7 +1357,9 @@ varying vec3 vCol;varying vec2 vUV;varying float vFogDepth;varying vec3 vWorld;v
         }
       }
       if(!changed)return;
-      state.heightfield={...hf,heights:next,assetRef:{...(hf.assetRef||{kind:'inline'}),version:((hf.assetRef&&hf.assetRef.version)||1)+1}};
+      const nextHf={...hf,heights:next,assetRef:{...(hf.assetRef||{kind:'inline'}),version:((hf.assetRef&&hf.assetRef.version)||1)+1}};
+      if('biomeOnly'in nextHf)delete nextHf.biomeOnly;
+      state.heightfield=nextHf;
     }
     function productHeightfieldInto(b){
       const hf=state.heightfield;if(!hf||!Array.isArray(hf.heights)||hf.cols<2||hf.rows<2)return;
