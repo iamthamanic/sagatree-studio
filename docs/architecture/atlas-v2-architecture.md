@@ -37,7 +37,7 @@ Epic #1196 and Gate D #1218 originally named **Three.js** as the 3D projection. 
 | [#1267](https://github.com/iamthamanic/sagatree/issues/1267)–[#1270](https://github.com/iamthamanic/sagatree/issues/1270) | R02–R05 Three.js migration + Gate R | unlocked by ADR-ST-11 (2026-11-25) |
 | [#1297](https://github.com/iamthamanic/sagatree/issues/1297) / [#1298](https://github.com/iamthamanic/sagatree/issues/1298) / [#1299](https://github.com/iamthamanic/sagatree/issues/1299) | Procedural materials / geometry+LOD / satellite camera | open — future, conditional on GO |
 | [#1300](https://github.com/iamthamanic/sagatree/issues/1300) | ATL3-Q01 independent quality + renderer-retirement gate | open — future |
-| [#1301](https://github.com/iamthamanic/sagatree/issues/1301) | Tile/LOD streaming feasibility (P2) | open — study only |
+| [#1301](https://github.com/iamthamanic/sagatree/issues/1301) / [#1319](https://github.com/iamthamanic/sagatree/issues/1319) | Tile/LOD streaming feasibility (`ATL3-S01`) + continuous world zoom (`ATL4-S02`) | GO (Option B) via [ADR-ST-12](./ADR-ST-12-atl3-s01-tile-lod-streaming.md) & [atl3-s01-tile-lod-streaming-spike.md](../../.qa/design/atl3-s01-tile-lod-streaming-spike.md) |
 
 Rules until then: Custom WebGL stays productive; no second productive 3D mount; `AtlasGL` / `AtlasLite3D` may be removed only after a superseding GO-ADR **and** R05 #1270 CLEAR **and** #1300 CLEAR on the current HEAD. A later Three.js cutover updates this page in a **separate** ATL3 integration/release PR — ATL2 docs must not anticipate it.
 
@@ -48,6 +48,7 @@ Rules until then: Custom WebGL stays productive; no second productive 3D mount; 
 | `AGENTS.md` | Repo workflow, gates, contracts (mandatory) |
 | `docs/architecture/ADR-ST-10-atl2-r01-custom-webgl-product-sot.md` | Renderer SoT (binding) |
 | `docs/architecture/ADR-ST-11-atl3-r01b-three-renderer-go.md` | ATL3-R01B conditional GO for Three.js (proposed; supersedes ADR-ST-10 only once its gates pass) |
+| `docs/architecture/ADR-ST-12-atl3-s01-tile-lod-streaming.md` | ATL3-S01 / ATL4-S02 continuous world zoom & virtual tile/LOD streaming on SWS + Three.js |
 | `docs/architecture/atlas-v2-architecture.md` | This index |
 | `docs/concepts/imagination-first-visualization-contract.md` | IV-* gates (map as spatial aid, no invented geography) |
 | `docs/concepts/adaptive-ui-experience-contract.md` | AU-* gates (device bands, touch, recomposition) |

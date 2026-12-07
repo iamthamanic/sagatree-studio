@@ -45,6 +45,10 @@ import {
   type SharedWorldTerrainBinding,
 } from './atlas-three-scene';
 import {
+  buildAtlasMapGroupCacheKey,
+  type AtlasStreamingPresetBudget,
+} from '../../../domains/world/atlas';
+import {
   createAtlasThreeFogOverlay,
   type AtlasThreeFogOverlayHandle,
 } from './atlas-three-play-objects';
@@ -176,6 +180,9 @@ export type AtlasThreeMultiMapStats = {
   readonly ownPerMapTerrainCount: number;
   readonly terrain: AtlasThreeWorldTerrainStats;
   readonly groupOpacities: Readonly<Record<string, AtlasThreeGroupOpacitySnapshot>>;
+  readonly authScopeKey: string;
+  readonly scopePurgeCount: number;
+  readonly excludedUnlocatedIds: readonly string[];
 };
 
 /** Exponential opacity damping time constant (~180 ms smooth Google-Maps fade). */
@@ -456,7 +463,14 @@ export class AtlasThreeMultiMapGraph {
   private lastTerrainSourceKey = '';
   private lastSiblingSignature = '';
   private lastRootId: string | null = null;
+  private authScopeKey = 'w=default|r=gm|s=none';
+  private scopePurgeCount = 0;
+  private excludedUnlocatedIds: readonly string[] = [];
   private readonly lastHeightfieldsByMapId = new Map<string, AtlasHeightfield>();
+  private readonly lastOverlayMetaByMapId = new Map<
+    string,
+    { readonly placementKey: string; readonly worldBounds: AtlasWorldTerrainBounds }
+  >();
 
   constructor(
     private readonly getMaterial: (key: AtlasThreeSurfaceKey) => THREE.Material,
@@ -466,6 +480,24 @@ export class AtlasThreeMultiMapGraph {
     this.rootGroup.name = 'atlas3:multimap-root';
     this.worldTerrain = new AtlasThreeWorldTerrain(() => this.getMaterial('terrain'));
     this.rootGroup.add(this.worldTerrain.rootGroup);
+  }
+
+  /** Enforce AuthZ isolation across role/view/saga switches: dispose ALL mounted groups & tiles immediately. */
+  setAuthScope(nextAuthScopeKey: string): void {
+    if (nextAuthScopeKey === this.authScopeKey) return;
+    for (const node of this.groups.values()) {
+      this.disposeGroupNode(node);
+    }
+    this.groups.clear();
+    this.activeEditorMapId = null;
+    this.lastTerrainSourceKey = '';
+    this.lastSiblingSignature = '';
+    this.lastRootId = null;
+    this.lastHeightfieldsByMapId.clear();
+    this.lastOverlayMetaByMapId.clear();
+    this.scopePurgeCount += 1;
+    this.authScopeKey = nextAuthScopeKey;
+    this.worldTerrain.setAuthScope(nextAuthScopeKey);
   }
 
   /**
@@ -486,6 +518,7 @@ export class AtlasThreeMultiMapGraph {
         this.lastSiblingSignature = '';
         this.lastRootId = null;
         this.lastHeightfieldsByMapId.clear();
+        this.lastOverlayMetaByMapId.clear();
         this.worldTerrain.setCatalog(null);
       }
       return;
@@ -493,6 +526,7 @@ export class AtlasThreeMultiMapGraph {
 
     const overlays: AtlasWorldHeightfieldOverlay[] = [];
     const overlayParts: string[] = [];
+    const overlayPlacementById = new Map<string, string>();
     const rootHfKey = hfVersionKey(rootHf);
     const rootElevKey = hfElevationKey(rootHf);
     const rootBiomeKey = hfBiomeKey(rootHf);
@@ -584,6 +618,7 @@ export class AtlasThreeMultiMapGraph {
         },
       });
       const placementKey = `${Math.round(wt.centerX * 100)},${Math.round(wt.centerY * 100)},${Math.round(wt.scaleX * 10000)},${Math.round(wt.scaleY * 10000)},${Math.round(wt.rotationRad * 10000)},${Math.round(srcBounds.minX * 100)},${Math.round(srcBounds.minY * 100)},${Math.round(srcBounds.maxX * 100)},${Math.round(srcBounds.maxY * 100)},${Math.round(elevationScale * 10000)}`;
+      overlayPlacementById.set(entry.mapId, placementKey);
       overlayParts.push(`${entry.mapId}:${effectiveHfKey}@${placementKey}`);
     }
 
@@ -607,16 +642,11 @@ export class AtlasThreeMultiMapGraph {
       this.lastHeightfieldsByMapId.size === 0 ||
       this.lastRootId !== (rootId ?? null) ||
       this.lastSiblingSignature !== siblingSignature;
+    let dataMutated = false;
     this.lastRootId = rootId ?? null;
     this.lastSiblingSignature = siblingSignature;
     const activeIds = new Set<string>(overlays.map((o) => o.id));
     if (rootId) activeIds.add(rootId);
-    for (const prevId of [...this.lastHeightfieldsByMapId.keys()]) {
-      if (!activeIds.has(prevId)) {
-        this.lastHeightfieldsByMapId.delete(prevId);
-        hasUnknownDirtyScope = true;
-      }
-    }
     const accumulateDirty = (b: AtlasWorldTerrainBounds | null): void => {
       if (!b) return;
       dirtyWorldBounds = dirtyWorldBounds
@@ -628,22 +658,52 @@ export class AtlasThreeMultiMapGraph {
           }
         : b;
     };
+    for (const prevId of [...this.lastHeightfieldsByMapId.keys()]) {
+      if (!activeIds.has(prevId)) {
+        this.lastHeightfieldsByMapId.delete(prevId);
+        const prevMeta = this.lastOverlayMetaByMapId.get(prevId);
+        if (prevMeta) {
+          accumulateDirty(prevMeta.worldBounds);
+          this.lastOverlayMetaByMapId.delete(prevId);
+        } else {
+          hasUnknownDirtyScope = true;
+        }
+      }
+    }
     if (rootId) {
       const prevRoot = this.lastHeightfieldsByMapId.get(rootId);
-      if (!prevRoot) hasUnknownDirtyScope = true;
-      else if (hfVersionKey(prevRoot) !== rootHfKey) {
+      if (!prevRoot) {
+        hasUnknownDirtyScope = true;
+      } else if (hfVersionKey(prevRoot) !== rootHfKey) {
+        dataMutated = true;
         accumulateDirty(computeHeightfieldDirtyWorldBounds(prevRoot, rootHf));
       }
       this.lastHeightfieldsByMapId.set(rootId, rootHf);
     }
     for (const ov of overlays) {
       const prevOv = this.lastHeightfieldsByMapId.get(ov.id);
+      const prevMeta = this.lastOverlayMetaByMapId.get(ov.id);
+      const nextPlacementKey = overlayPlacementById.get(ov.id) ?? '';
       if (!prevOv) {
         accumulateDirty(ov.worldBounds);
-      } else if (hfVersionKey(prevOv) !== hfVersionKey(ov.heightfield)) {
-        accumulateDirty(computeHeightfieldDirtyWorldBounds(prevOv, ov.heightfield, ov.worldTransform));
+      } else {
+        if (hfVersionKey(prevOv) !== hfVersionKey(ov.heightfield)) {
+          dataMutated = true;
+          accumulateDirty(
+            computeHeightfieldDirtyWorldBounds(prevOv, ov.heightfield, ov.worldTransform),
+          );
+        }
+        if (prevMeta && prevMeta.placementKey !== nextPlacementKey) {
+          dataMutated = true;
+          accumulateDirty(prevMeta.worldBounds);
+          accumulateDirty(ov.worldBounds);
+        }
       }
       this.lastHeightfieldsByMapId.set(ov.id, ov.heightfield);
+      this.lastOverlayMetaByMapId.set(ov.id, {
+        placementKey: nextPlacementKey,
+        worldBounds: ov.worldBounds,
+      });
     }
 
     this.worldTerrain.setCatalog(
@@ -653,6 +713,7 @@ export class AtlasThreeMultiMapGraph {
         waterLevel: rootHf.waterLevel,
       }),
       hasUnknownDirtyScope ? null : dirtyWorldBounds,
+      { preserveCache: !dataMutated && !hasUnknownDirtyScope },
     );
   }
 
@@ -685,7 +746,17 @@ export class AtlasThreeMultiMapGraph {
     readonly lodTier?: AtlasGeometryLodTier;
     /** Party/player view projection flag (#1316) for 3D Fog-of-War shroud opacity. */
     readonly isPlayerView?: boolean;
+    /** AuthZ cache scope key (#1301/#1319). */
+    readonly authScopeKey?: string;
+    /** Preset-scoped streaming & terrain budgets (#1301/#1319). */
+    readonly streamingBudget?: AtlasStreamingPresetBudget;
   }): void {
+    if (input.authScopeKey !== undefined) {
+      this.setAuthScope(input.authScopeKey);
+    }
+    this.excludedUnlocatedIds = (input.scenePlan.excluded ?? [])
+      .filter((e) => e.reason === 'unlocated')
+      .map((e) => e.mapId);
     this.incrementalSyncCount += 1;
     this.activeEditorMapId = input.scenePlan.activeEditorMapId;
     if (input.lodTier && input.lodTier !== this.lodTier) {
@@ -704,6 +775,8 @@ export class AtlasThreeMultiMapGraph {
       this.worldTerrain.sync({
         camera: input.camera,
         viewportPx: input.viewportPx,
+        authScopeKey: this.authScopeKey,
+        streamingBudget: input.streamingBudget,
       });
     }
 
@@ -778,8 +851,19 @@ export class AtlasThreeMultiMapGraph {
         source.mapScale === 'interior' && input.activeFloorLevel != null
           ? String(Math.round(input.activeFloorLevel))
           : 'all';
-      const pvSig = input.isPlayerView ? 1 : 0;
-      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|f${activeFloorSig}|pv${pvSig}|${cSig}|${terrainSig}`;
+      const sig = buildAtlasMapGroupCacheKey({
+        authScopeKey: this.authScopeKey,
+        mapId: entry.mapId,
+        revisionKey: rev,
+        mapScale: source.mapScale,
+        look: source.look,
+        presetId: input.presetId,
+        hideRoofs: effectiveHideRoofs,
+        hideRoads,
+        activeFloorSig,
+        cutoutSig: cSig,
+        terrainSig,
+      });
 
       const childWeight = maxChildWeightByParent.get(entry.mapId) ?? 0;
       // Scale-aware 2-channel handover:
@@ -1356,6 +1440,9 @@ export class AtlasThreeMultiMapGraph {
       ownPerMapTerrainCount,
       terrain,
       groupOpacities,
+      authScopeKey: this.authScopeKey,
+      scopePurgeCount: this.scopePurgeCount,
+      excludedUnlocatedIds: this.excludedUnlocatedIds,
     };
   }
 
@@ -1385,10 +1472,16 @@ export class AtlasThreeMultiMapGraph {
     this.lastSiblingSignature = '';
     this.lastRootId = null;
     this.lastHeightfieldsByMapId.clear();
+    this.lastOverlayMetaByMapId.clear();
   }
 
   private disposeGroupNode(node: AtlasThreeMapGroupNode): void {
     node.fogOverlayHandle?.dispose();
+    node.pivot.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) {
+        obj.dispose();
+      }
+    });
     this.rootGroup.remove(node.pivot);
     for (const geo of node.geometries) {
       geo.dispose();

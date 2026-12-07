@@ -37,6 +37,7 @@ import {
   unlocatedChildMapGeneratorMeta,
   atlasLodFallbackActiveMapId,
   beginAtlasMapLoad,
+  buildAtlasStreamingAuthScopeKey,
   bumpAtlasMapCacheEpoch,
   cancelAtlasMapLoad,
   completeAtlasMapLoad,
@@ -135,8 +136,17 @@ export function useWorldAtlasEditor({
   lodSessionRef.current = lodSession;
   const mapCacheRef = useRef(mapCache);
   mapCacheRef.current = mapCache;
-  /** Warm VMs from ATL2-E04 prefetch — consulted before network on drill. */
+  /** Warm VMs from ATL2-E04 prefetch — strictly scoped by `cacheScopeKey::mapId`. */
+  const cacheScopeKey = buildAtlasStreamingAuthScopeKey({
+    worldId: worldProfileId ?? '',
+    isPlayerView: playerView,
+    sagaPublicId,
+  });
+  const cacheScopeKeyRef = useRef(cacheScopeKey);
+  cacheScopeKeyRef.current = cacheScopeKey;
+  const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null);
   const prefetchedVmRef = useRef<Record<string, WorldAtlasMapVm>>({});
+  const listGenRef = useRef(0);
   const activeMapIdRef = useRef(activeMapId);
   activeMapIdRef.current = activeMapId;
   const saveInFlightRef = useRef(false);
@@ -175,6 +185,7 @@ export function useWorldAtlasEditor({
         return;
       }
     }
+    const listGen = ++listGenRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -182,6 +193,7 @@ export function useWorldAtlasEditor({
       let list = canEdit
         ? await worldAtlasService.ensureRoot(id)
         : await worldAtlasService.listMaps(id, listOpts);
+      if (listGen !== listGenRef.current) return;
 
       // Ensure a non-legacy world root so Unified Canvas is the default path.
       // Dornhain geometry comes from DB seed (098); here only a blank non-demo canvas.
@@ -200,6 +212,7 @@ export function useWorldAtlasEditor({
           },
         });
         list = await worldAtlasService.listMaps(id, listOpts);
+        if (listGen !== listGenRef.current) return;
       }
 
       setSummaries(
@@ -209,23 +222,36 @@ export function useWorldAtlasEditor({
       );
       setActiveMapId((prev) => pickDefaultMapId(list, prev));
     } catch (err) {
+      if (listGen !== listGenRef.current) return;
       setError(err instanceof Error ? err.message : 'Atlas konnte nicht geladen werden.');
       setSummaries([]);
     } finally {
-      setLoading(false);
+      if (listGen === listGenRef.current) {
+        setLoading(false);
+      }
     }
   }, [worldProfileId, canEdit, playerView, sagaPublicId, hasJwtSession, ensureJwtSession, authLoading]);
+
+  useEffect(() => {
+    prefetchedVmRef.current = {};
+    mapCacheRef.current = {};
+    setMapCache({});
+    const nextSession = bumpAtlasMapCacheEpoch(lodSessionRef.current);
+    lodSessionRef.current = nextSession;
+    setLodSession(nextSession);
+    setLoadedScopeKey(null);
+  }, [cacheScopeKey]);
 
   useEffect(() => {
     void reloadList();
   }, [reloadList]);
 
-  const applyLoadedMapVm = useCallback((vm: WorldAtlasMapVm) => {
+  const applyLoadedMapVm = useCallback((vm: WorldAtlasMapVm, scopeKey = cacheScopeKeyRef.current) => {
     const parsed = extractUnifiedCanvasFromGeneratorMeta(vm.generatorMeta);
     const upgrade = shouldUpgradeDornhainUnifiedToWorld(vm.generatorMeta, parsed);
     const nextTitle = normalizeDornhainWorldLayerTitle(vm.title);
     const titleChanged = nextTitle !== vm.title;
-    const fingerprint = `${vm.id}:${String(vm.updatedAt ?? '')}:${upgrade ? 'up' : 'ok'}`;
+    const fingerprint = `${scopeKey}:${vm.id}:${String(vm.updatedAt ?? '')}:${upgrade ? 'up' : 'ok'}`;
     if (upgrade) {
       const worldMeta = buildDornhainUnifiedGeneratorMeta();
       const worldDoc =
@@ -270,7 +296,8 @@ export function useWorldAtlasEditor({
         cachedAtEpoch: lodSessionRef.current.cacheEpoch,
       }),
     );
-    prefetchedVmRef.current[vm.id] = vm;
+    prefetchedVmRef.current[`${scopeKey}::${vm.id}`] = vm;
+    setLoadedScopeKey(scopeKey);
     return fingerprint;
   }, []);
 
@@ -287,6 +314,7 @@ export function useWorldAtlasEditor({
       setLodSession((prev) => cancelAtlasMapLoad(prev));
       return;
     }
+    const reqScopeKey = cacheScopeKey;
     // ATL2-E04: generation token cancels stale loads on rapid hierarchy drill.
     const started = beginAtlasMapLoad(lodSessionRef.current, id, 'loading');
     const generation = started.generation;
@@ -297,20 +325,20 @@ export function useWorldAtlasEditor({
     let disposed = false;
 
     const commitVm = (vm: WorldAtlasMapVm) => {
-      if (disposed) return;
+      if (disposed || reqScopeKey !== cacheScopeKeyRef.current) return;
       if (!shouldApplyAtlasMapLoad(lodSessionRef.current, generation, id)) return;
       // Stay in `transitioning` until the workbench fade completes (Codex P2).
       const transitioned = completeAtlasMapLoad(lodSessionRef.current, generation, id);
       lodSessionRef.current = transitioned;
       setLodSession(transitioned);
-      applyLoadedMapVm(vm);
+      applyLoadedMapVm(vm, reqScopeKey);
       bumpContentEpoch();
     };
 
-    const warmed = prefetchedVmRef.current[id];
+    const warmed = prefetchedVmRef.current[`${reqScopeKey}::${id}`];
     const warmedFp =
       warmed != null
-        ? `${warmed.id}:${String(warmed.updatedAt ?? '')}:${
+        ? `${reqScopeKey}:${warmed.id}:${String(warmed.updatedAt ?? '')}:${
             shouldUpgradeDornhainUnifiedToWorld(
               warmed.generatorMeta,
               extractUnifiedCanvasFromGeneratorMeta(warmed.generatorMeta),
@@ -371,7 +399,7 @@ export function useWorldAtlasEditor({
         setLodSession(cancelled);
       }
     };
-  }, [activeMapId, playerView, sagaPublicId, bumpContentEpoch, applyLoadedMapVm]);
+  }, [activeMapId, playerView, sagaPublicId, cacheScopeKey, bumpContentEpoch, applyLoadedMapVm]);
 
   /** ATL2-E04: finish parent→child fade once UI animation completes. */
   const finishLodTransition = useCallback((generation: number) => {
@@ -391,7 +419,9 @@ export function useWorldAtlasEditor({
       readonly contentFingerprint?: string;
     }): Promise<PrefetchChildDecision> => {
       const id = input.childMapId.trim();
-      const fingerprintHint = (input.contentFingerprint ?? id).trim() || id;
+      const reqScopeKey = cacheScopeKeyRef.current;
+      const prefetchKey = `${reqScopeKey}::${id}`;
+      const fingerprintHint = `${reqScopeKey}:${(input.contentFingerprint ?? id).trim() || id}`;
       const decision = decidePrefetchChildMap({
         childMapId: id,
         childFrame: input.childFrame,
@@ -400,15 +430,15 @@ export function useWorldAtlasEditor({
         cacheEpoch: lodSessionRef.current.cacheEpoch,
       });
       if (!decision.ok) return decision;
-      if (decision.reason === 'cache-hit' && prefetchedVmRef.current[id]) {
+      if (decision.reason === 'cache-hit' && prefetchedVmRef.current[prefetchKey]) {
         return decision;
       }
       try {
         const vm = await worldAtlasService.getMap(id, playerView, sagaPublicId);
-        if (activeMapIdRef.current === id) {
-          // Tip already switched — load effect owns apply; still warm cache.
+        if (reqScopeKey !== cacheScopeKeyRef.current) {
+          return { ok: false, reasonDe: LOD_LOAD_FAILED_DE };
         }
-        const fingerprint = `${vm.id}:${String(vm.updatedAt ?? '')}:${
+        const fingerprint = `${reqScopeKey}:${vm.id}:${String(vm.updatedAt ?? '')}:${
           shouldUpgradeDornhainUnifiedToWorld(
             vm.generatorMeta,
             extractUnifiedCanvasFromGeneratorMeta(vm.generatorMeta),
@@ -416,7 +446,7 @@ export function useWorldAtlasEditor({
             ? 'up'
             : 'ok'
         }`;
-        prefetchedVmRef.current[id] = vm;
+        prefetchedVmRef.current[prefetchKey] = vm;
         setMapCache((prev) =>
           putAtlasMapCacheEntry(prev, {
             mapId: id,
@@ -1108,7 +1138,11 @@ export function useWorldAtlasEditor({
         generatorMeta: effectiveMeta,
         expectedRevision: vm.revision,
       });
-      delete prefetchedVmRef.current[saved.id];
+      for (const k of Object.keys(prefetchedVmRef.current)) {
+        if (k === saved.id || k.endsWith(`::${saved.id}`)) {
+          delete prefetchedVmRef.current[k];
+        }
+      }
       setMapCache((prev) => invalidateAtlasMapCache(prev, saved.id));
       setLodSession((prev) => {
         const next = bumpAtlasMapCacheEpoch(prev);
@@ -1192,5 +1226,6 @@ export function useWorldAtlasEditor({
     finishLodTransition,
     prefetchChildMap,
     persistMapMeta,
+    isScopeSynced: loadedScopeKey === cacheScopeKey,
   };
 }

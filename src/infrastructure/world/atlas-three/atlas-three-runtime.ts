@@ -16,17 +16,21 @@
 import * as THREE from 'three';
 import {
   atlasGeometryLodRank,
+  buildAtlasStreamingAuthScopeKey,
   buildAtlasWorldScenePlan,
   createAtlasWorldCameraState,
+  evaluateAtlasStreamingBudgetHealth,
   floorElevationY,
   resolveAtlasGeometryLodTier,
   resolveAtlasGridOverlayStep,
+  resolveAtlasStreamingBudget,
   wallPointAt,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
   type AtlasMapScale,
   type AtlasScatterKind,
+  type AtlasStreamingPresetBudget,
   type AtlasWorldCameraState,
   type AtlasWorldSceneMapInput,
   type AtlasWorldScenePlan,
@@ -545,6 +549,14 @@ export class AtlasThreeRuntime {
   private selectedId: string | null = null;
   private gizmoVisible = false;
   private isPlayerView = false;
+  private worldId = 'default';
+  private sagaPublicId: string | null = null;
+  private streamingAuthScopeKey = buildAtlasStreamingAuthScopeKey({
+    worldId: 'default',
+    isPlayerView: false,
+    sagaPublicId: null,
+  });
+  private appliedMaterialsStyleKey = '';
   private fogOverlayHandle: AtlasThreeFogOverlayHandle | null = null;
   private plan: AtlasThreeScenePlan | null = null;
   private sceneKey = '';
@@ -932,7 +944,8 @@ export class AtlasThreeRuntime {
     const lightChanged = this.lightingMode !== input.lightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
-    const nextPlayerView = Boolean(input.isPlayerView);
+    const nextPlayerView =
+      input.isPlayerView !== undefined ? Boolean(input.isPlayerView) : this.isPlayerView;
     const playerViewChanged = this.isPlayerView !== nextPlayerView;
     this.doc = input.doc;
     this.mapScale = input.mapScale;
@@ -944,6 +957,7 @@ export class AtlasThreeRuntime {
     this.lightingMode = input.lightingMode;
     this.styleMode = nextStyle;
     this.isPlayerView = nextPlayerView;
+    this.updateStreamingAuthScopeKey();
     this.showGrid = Boolean(input.showGrid);
     this.gridMesh.visible = this.showGrid;
     this.pins = input.pins;
@@ -982,20 +996,24 @@ export class AtlasThreeRuntime {
     this.renderDirty = true;
   }
 
-  private applyStyleToMaterials(): void {
-    for (const [key, mat] of this.materials) {
-      const spec = ATLAS_THREE_SURFACES[key];
-      if (this.styleMode === 'cel') {
-        mat.roughness = Math.min(1, spec.roughness + 0.08);
-        mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
-      } else if (this.styleMode === 'illustrated') {
-        mat.roughness = Math.min(1, spec.roughness + 0.03);
-        mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
-      } else {
-        mat.roughness = spec.roughness;
-        mat.normalScale.set(spec.normalScale, spec.normalScale);
+  private applyStyleToMaterials(skipIfUnchanged = false): void {
+    const nextKey = `${this.styleMode}|${this.materials.size}`;
+    if (!skipIfUnchanged || nextKey !== this.appliedMaterialsStyleKey) {
+      this.appliedMaterialsStyleKey = nextKey;
+      for (const [key, mat] of this.materials) {
+        const spec = ATLAS_THREE_SURFACES[key];
+        if (this.styleMode === 'cel') {
+          mat.roughness = Math.min(1, spec.roughness + 0.08);
+          mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
+        } else if (this.styleMode === 'illustrated') {
+          mat.roughness = Math.min(1, spec.roughness + 0.03);
+          mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
+        } else {
+          mat.roughness = spec.roughness;
+          mat.normalScale.set(spec.normalScale, spec.normalScale);
+        }
+        mat.needsUpdate = true;
       }
-      mat.needsUpdate = true;
     }
     this.multiMap.applyStyleMode(this.styleMode);
   }
@@ -1078,6 +1096,9 @@ export class AtlasThreeRuntime {
 
   /** Two-finger trackpad scroll / drag pan in screen pixels (respects camera yaw). */
   panByScreenDelta(deltaPxX: number, deltaPxY: number): AtlasThreeCameraView {
+    if (!Number.isFinite(deltaPxX) || !Number.isFinite(deltaPxY)) {
+      return { ...this.targetView };
+    }
     this.flight = null;
     this.zoomAnchor = null;
     this.focusTargetMapId = null;
@@ -1098,6 +1119,9 @@ export class AtlasThreeRuntime {
 
   /** Incremental yaw/pitch orbit delta (Shift+Wheel / Trackpad orbit). */
   orbitByDelta(deltaYawRad: number, deltaPitchRad: number): AtlasThreeCameraView {
+    if (!Number.isFinite(deltaYawRad) || !Number.isFinite(deltaPitchRad)) {
+      return { ...this.targetView };
+    }
     this.flight = null;
     this.zoomAnchor = null;
     const nextMode: AtlasThreeCameraMode =
@@ -1141,24 +1165,29 @@ export class AtlasThreeRuntime {
     this.zoomAnchor = null;
     const targetMode: AtlasThreeCameraMode = next.mode ?? this.targetView.mode;
     const minSpan = this.worldMaps.length > 0 || opts?.preserveMinSpan ? 0.08 : 16;
-    const nextSpan = Math.max(minSpan, Math.min(2400, next.span ?? this.targetView.span));
+    const rawSpan =
+      next.span !== undefined && Number.isFinite(next.span) ? next.span : this.targetView.span;
+    const nextSpan = Math.max(minSpan, Math.min(2400, rawSpan));
     if (opts?.manualPitch) {
       this.manualPitchOverride = true;
     } else if (next.mode) {
       this.manualPitchOverride = false;
     }
     const pitch =
-      next.pitchRad !== undefined
+      next.pitchRad !== undefined && Number.isFinite(next.pitchRad)
         ? clampAtlasThreePitch(targetMode, next.pitchRad)
         : next.mode || !this.manualPitchOverride
           ? autoAtlasThreePitchForSpan(targetMode, nextSpan)
           : this.targetView.pitchRad;
     const target: AtlasThreeCameraView = {
       mode: targetMode,
-      x: next.x ?? this.targetView.x,
-      z: next.z ?? this.targetView.z,
+      x: next.x !== undefined && Number.isFinite(next.x) ? next.x : this.targetView.x,
+      z: next.z !== undefined && Number.isFinite(next.z) ? next.z : this.targetView.z,
       span: nextSpan,
-      yawRad: next.yawRad ?? this.targetView.yawRad,
+      yawRad:
+        next.yawRad !== undefined && Number.isFinite(next.yawRad)
+          ? next.yawRad
+          : this.targetView.yawRad,
       pitchRad: pitch,
     };
     if (animate) {
@@ -1719,6 +1748,38 @@ export class AtlasThreeRuntime {
     return [...(this.plan?.ids ?? [])].sort();
   }
 
+  private updateStreamingAuthScopeKey(): void {
+    const nextKey = buildAtlasStreamingAuthScopeKey({
+      worldId: this.worldId,
+      isPlayerView: this.isPlayerView,
+      sagaPublicId: this.sagaPublicId,
+    });
+    if (nextKey === this.streamingAuthScopeKey) return;
+    this.streamingAuthScopeKey = nextKey;
+    this.multiMap.setAuthScope(nextKey);
+    this.sceneKey = '';
+    this.clearRoot();
+    this.renderDirty = true;
+  }
+
+  /** Enforce AuthZ isolation across world/role/saga switches (#1301/#1319). */
+  setStreamingAuthScope(input: {
+    readonly worldId?: string;
+    readonly sagaPublicId?: string | null;
+    readonly isPlayerView?: boolean;
+  }): void {
+    if (input.worldId !== undefined) {
+      this.worldId = input.worldId.trim() || 'default';
+    }
+    if (input.sagaPublicId !== undefined) {
+      this.sagaPublicId = input.sagaPublicId;
+    }
+    if (input.isPlayerView !== undefined) {
+      this.isPlayerView = input.isPlayerView;
+    }
+    this.updateStreamingAuthScopeKey();
+  }
+
   getStats(): {
     readonly calls: number;
     readonly triangles: number;
@@ -1737,6 +1798,48 @@ export class AtlasThreeRuntime {
       lodTier: this.lodTier,
       scatterInstances:
         this.worldMaps.length > 0 ? this.multiMap.getScatterCount() : this.scatterInstanceCount,
+    };
+  }
+
+  getStreamingStats(): {
+    readonly presetId: AtlasGraphicsPresetId;
+    readonly authScopeKey: string;
+    readonly budget: AtlasStreamingPresetBudget;
+    readonly activeMapCount: number;
+    readonly activeChunkCount: number;
+    readonly maxActiveLod: number;
+    readonly scopePurgeCount: number;
+    readonly excludedUnlocatedIds: readonly string[];
+    readonly totalTriangles: number;
+    readonly terrainCache: AtlasThreeMultiMapStats['terrain']['cache'];
+    readonly withinBudget: boolean;
+    readonly warnings: readonly string[];
+  } {
+    const budget = resolveAtlasStreamingBudget(this.presetId, this.worldMaps.length);
+    const mm = this.multiMap.getStats();
+    const activeMapCount = this.worldMaps.length > 0 ? mm.groupCount : 1;
+    const totalTriangles = this.renderer.info.render.triangles;
+    const health = evaluateAtlasStreamingBudgetHealth({
+      budget,
+      activeMapCount,
+      activeChunkCount: mm.terrain.chunkCount,
+      cachedTileCount: mm.terrain.cache.cachedCount,
+      cacheBytes: mm.terrain.cache.estimatedBytes,
+      totalTriangles,
+    });
+    return {
+      presetId: this.presetId,
+      authScopeKey: this.streamingAuthScopeKey,
+      budget,
+      activeMapCount,
+      activeChunkCount: mm.terrain.chunkCount,
+      maxActiveLod: mm.terrain.maxActiveLod,
+      scopePurgeCount: mm.scopePurgeCount,
+      excludedUnlocatedIds: mm.excludedUnlocatedIds,
+      totalTriangles,
+      terrainCache: mm.terrain.cache,
+      withinBudget: health.withinBudget,
+      warnings: health.warnings,
     };
   }
 
@@ -1780,6 +1883,9 @@ export class AtlasThreeRuntime {
         if (child instanceof THREE.Group) {
           disposeGroupChildren(child);
           continue;
+        }
+        if (child instanceof THREE.InstancedMesh) {
+          child.dispose();
         }
         if (child instanceof THREE.Mesh) child.geometry.dispose();
         if (child instanceof THREE.PointLight) child.dispose();
@@ -1840,27 +1946,19 @@ export class AtlasThreeRuntime {
       const w = Math.max(1, this.config.canvas.clientWidth || 1280);
       const h = Math.max(1, this.config.canvas.clientHeight || 800);
       const camState = this.getWorldCameraState();
-      const denseWorld = this.worldMaps.length > 40;
+      const streamingBudget = resolveAtlasStreamingBudget(this.presetId, this.worldMaps.length);
       const nextPlan = buildAtlasWorldScenePlan({
         maps: this.worldMaps,
         camera: camState,
         viewportPx: { width: w, height: h },
         previousPlan: this.worldScenePlan,
         focusTargetMapId: this.focusTargetMapId,
-        config: denseWorld
-          ? {
-              // Tighter GTA-style streaming budget on dense Terra Cona hierarchies.
-              maxActiveMaps: 7,
-              sseRefinePx: 175,
-              sseCoarsenPx: 115,
-              sseReplaceParentPx: 240,
-            }
-          : {
-              maxActiveMaps: 10,
-              sseRefinePx: 140,
-              sseCoarsenPx: 95,
-              sseReplaceParentPx: 210,
-            },
+        config: {
+          maxActiveMaps: streamingBudget.maxActiveMaps,
+          sseRefinePx: streamingBudget.sseRefinePx,
+          sseCoarsenPx: streamingBudget.sseCoarsenPx,
+          sseReplaceParentPx: streamingBudget.sseReplaceParentPx,
+        },
       });
       this.worldScenePlan = nextPlan;
       if (nextPlan.activeEditorMapId !== this.lastReportedEditorMapId) {
@@ -1900,14 +1998,20 @@ export class AtlasThreeRuntime {
         activeFloorLevel: this.activeFloorLevel,
         lodTier: this.lodTier,
         isPlayerView: this.isPlayerView,
+        authScopeKey: this.streamingAuthScopeKey,
+        streamingBudget,
       });
-      this.applyStyleToMaterials();
+      this.applyStyleToMaterials(true);
       this.updateSelectionGizmo();
       return;
     }
 
     this.root.visible = true;
     this.multiMap.rootGroup.visible = false;
+    const mmStats = this.multiMap.getStats();
+    if (mmStats.groupCount > 0 || mmStats.terrain.chunkCount > 0 || mmStats.terrain.cache.cachedCount > 0) {
+      this.multiMap.dispose();
+    }
     // Non-multimap branch never derives indoor from SWS — drop any stale latch.
     if (this.deepIndoorFocus) {
       this.deepIndoorFocus = false;
@@ -1918,7 +2022,7 @@ export class AtlasThreeRuntime {
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
     const effectiveHideRoofs = this.hideRoofs || autoCutaway;
     // SWS-04 (D2): do NOT key on zoom lodBucket — zooming never triggers clearRoot()!
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|pv${this.isPlayerView ? 1 : 0}`;
+    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|${this.streamingAuthScopeKey}`;
     if (key === this.sceneKey && this.plan) return;
 
     this.clearRoot();

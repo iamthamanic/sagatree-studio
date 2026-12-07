@@ -274,13 +274,20 @@ export function planMultiRegionTerrainChunks(input: {
   });
 
   const capped = merged.slice(0, cfg.maxChunks);
+  const cappedMaxActiveLod = capped.reduce(
+    (max, ch) => (ch.lodLevel > max ? ch.lodLevel : max),
+    0,
+  );
+  const cappedCoarseBaseCount = capped.filter(
+    (ch) => ch.isCoarseBase && ch.lodLevel === 0,
+  ).length;
   return {
     format: ATLAS_WORLD_TERRAIN_CHUNK_FORMAT,
     revisionKey: input.catalog.revisionKey,
     waterLevel: input.catalog.waterLevel,
     chunks: capped,
-    maxActiveLod,
-    coarseBaseCount,
+    maxActiveLod: cappedMaxActiveLod,
+    coarseBaseCount: cappedCoarseBaseCount,
     regionIds: input.catalog.regions.map((r) => r.regionId),
     activeRegionIds: active.map((r) => r.regionId),
   };

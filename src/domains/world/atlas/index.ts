@@ -1121,5 +1121,19 @@ export {
   type UnifiedCanvasToken,
 } from './atlas-play-objects';
 
+export {
+  ATLAS_S01_STREAMING_DECISION,
+  ATLAS_STREAMING_PRESET_BUDGETS,
+  buildAtlasMapGroupCacheKey,
+  buildAtlasStreamingAuthScopeKey,
+  buildAtlasTerrainTileCacheKey,
+  estimateTerrainChunkGpuBytes,
+  evaluateAtlasStreamingBudgetHealth,
+  resolveAtlasStreamingBudget,
+  type AtlasStreamingAuthScope,
+  type AtlasStreamingBudgetHealth,
+  type AtlasStreamingPresetBudget,
+} from './atlas-tile-streaming';
+
 
 

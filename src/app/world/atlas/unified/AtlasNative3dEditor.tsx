@@ -101,6 +101,10 @@ export type AtlasNative3dEditorProps = {
   readonly canEdit?: boolean;
   /** Party/player view projection flag (drives Fog-of-War opacity). */
   readonly playerView?: boolean;
+  /** Authoritative world profile ID for AuthZ-scoped streaming cache (#1301/#1319). */
+  readonly worldId?: string;
+  /** Active saga public ID for AuthZ-scoped streaming cache (#1301/#1319). */
+  readonly sagaPublicId?: string | null;
   /** Lock interactive mutations & floor creation while a forge preview overlay is shown. */
   readonly previewLocked?: boolean;
   /** Active map sketch status for honest empty / drill gates (#752). */
@@ -429,6 +433,8 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onNavAdd,
     canEdit = true,
     playerView = false,
+    worldId,
+    sagaPublicId = null,
     previewLocked = false,
     mapScale = 'world',
     mapPins = null,
@@ -490,6 +496,8 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           onAddFloor={onAddFloor}
           canEdit={effectiveCanEdit}
           isPlayerView={playerView}
+          worldId={worldId}
+          sagaPublicId={sagaPublicId}
           mapKey={mapKey}
           mapScale={mapScale}
           graphicsPresetId={graphicsPresetId}

@@ -80,6 +80,7 @@ import {
   serializeAtlasPrefabInstanceRef,
   MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
+  buildAtlasStreamingAuthScopeKey,
   checkContainment,
   classifyAtlasPortalKind,
   computeAtlasPinZoomPresentation,
@@ -91,6 +92,7 @@ import {
   isAtlasConformableRoadStroke,
   isAtlasWorldError,
   localToWorld,
+  resolveAtlasStreamingBudget,
   resolveContinuousZoomTransition,
   resolveWorldCalibrationMetersPerUnit,
   resolveWorldFocusTarget,
@@ -116,6 +118,7 @@ import {
   type AtlasPrefabCategory,
   type AtlasPrefabPreviewKind,
   type AtlasPrefabRoofStyle,
+  type AtlasStreamingPresetBudget,
   type AtlasTerrainSculptMode,
   type AtlasTokenKind,
   type AtlasWorldCameraState,
@@ -276,6 +279,8 @@ export type AtlasThreeWorkstationProps = {
   readonly onAddFloor?: () => void;
   readonly canEdit: boolean;
   readonly isPlayerView?: boolean;
+  readonly worldId?: string;
+  readonly sagaPublicId?: string | null;
   readonly mapKey: string;
   readonly mapScale: AtlasMapScale;
   readonly graphicsPresetId: AtlasGraphicsPresetId;
@@ -441,6 +446,8 @@ export function AtlasThreeWorkstation({
   onAddFloor,
   canEdit,
   isPlayerView = false,
+  worldId = 'default',
+  sagaPublicId = null,
   mapKey,
   mapScale,
   graphicsPresetId,
@@ -481,6 +488,14 @@ export function AtlasThreeWorkstation({
   const dragRef = useRef<DragSession | null>(null);
   const docRef = useRef(doc);
   docRef.current = doc;
+  const isPlayerViewRef = useRef(isPlayerView);
+  isPlayerViewRef.current = isPlayerView;
+  const worldIdRef = useRef(worldId);
+  worldIdRef.current = worldId;
+  const sagaPublicIdRef = useRef(sagaPublicId);
+  sagaPublicIdRef.current = sagaPublicId;
+  const graphicsPresetIdRef = useRef(graphicsPresetId);
+  graphicsPresetIdRef.current = graphicsPresetId;
   const onCommitDocRef = useRef(onCommitDoc);
   onCommitDocRef.current = onCommitDoc;
   const onBeginEditBatchRef = useRef(onBeginEditBatch);
@@ -1060,6 +1075,7 @@ export function AtlasThreeWorkstation({
     const canvas = canvasRef.current;
     if (!canvas) return;
     let rt: AtlasThreeRuntime | null = null;
+    let unregisterBridge: (() => void) | null = null;
     try {
       rt = new AtlasThreeRuntime({
         canvas,
@@ -1242,6 +1258,31 @@ export function AtlasThreeWorkstation({
             readonly dirtyRemeshCount: number;
             readonly chunkCount: number;
           };
+          getStreamingSummary: () => {
+            readonly presetId: AtlasGraphicsPresetId;
+            readonly authScopeKey: string;
+            readonly budget: AtlasStreamingPresetBudget;
+            readonly activeMapCount: number;
+            readonly activeChunkCount: number;
+            readonly maxActiveLod: number;
+            readonly scopePurgeCount: number;
+            readonly excludedUnlocatedIds: readonly string[];
+            readonly totalTriangles: number;
+            readonly terrainCache: {
+              readonly authScopeKey: string;
+              readonly hits: number;
+              readonly misses: number;
+              readonly evictions: number;
+              readonly scopePurges: number;
+              readonly invalidations: number;
+              readonly cachedCount: number;
+              readonly estimatedBytes: number;
+              readonly maxEntries: number;
+              readonly maxBytes: number;
+            };
+            readonly withinBudget: boolean;
+            readonly warnings: readonly string[];
+          };
           getSpatialPrefs: () => SpatialEditPreferences;
           getSpatialState: () => {
             readonly ready: boolean;
@@ -1305,6 +1346,22 @@ export function AtlasThreeWorkstation({
             dirtyRemeshCount: 0,
             activeRegionIds: [],
             chunks: [],
+            cache: {
+              authScopeKey: buildAtlasStreamingAuthScopeKey({
+                worldId,
+                isPlayerView,
+                sagaPublicId,
+              }),
+              hits: 0,
+              misses: 0,
+              evictions: 0,
+              scopePurges: 0,
+              invalidations: 0,
+              cachedCount: 0,
+              estimatedBytes: 0,
+              maxEntries: 40,
+              maxBytes: 48 * 1024 * 1024,
+            },
           };
           const multiMap: AtlasThreeMultiMapStats = rt?.getMultiMapStats() ?? {
             activeMapIds: [],
@@ -1316,6 +1373,9 @@ export function AtlasThreeWorkstation({
             ownPerMapTerrainCount: 0,
             terrain: emptyTerrain,
             groupOpacities: {},
+            authScopeKey: emptyTerrain.cache.authScopeKey,
+            scopePurgeCount: 0,
+            excludedUnlocatedIds: [],
           };
           const view = rt?.getView() ?? {
             mode: 'diorama-oblique' as const,
@@ -1464,7 +1524,7 @@ export function AtlasThreeWorkstation({
             fogEnabled: cur.fogOfWar?.enabled === true,
             defaultHidden: cur.fogOfWar?.defaultHidden !== false,
             revealedZoneCount: cur.fogOfWar?.revealedZones.length ?? 0,
-            isPlayerView,
+            isPlayerView: isPlayerViewRef.current,
           };
         },
         getHeightfieldSummary: () => {
@@ -1587,6 +1647,47 @@ export function AtlasThreeWorkstation({
         requestSpatialIntent: (intent) => dispatchSpatialIntentRef.current(intent),
         undoSpatial: async () => (await spatialContainmentRef.current?.undo()) ?? false,
         redoSpatial: async () => (await spatialContainmentRef.current?.redo()) ?? false,
+        getStreamingSummary: () => {
+          if (rt) return rt.getStreamingStats();
+          const curPreset = graphicsPresetIdRef.current;
+          const fallbackScope = buildAtlasStreamingAuthScopeKey({
+            worldId: worldIdRef.current,
+            isPlayerView: isPlayerViewRef.current,
+            sagaPublicId: sagaPublicIdRef.current,
+          });
+          const fallbackBudget = resolveAtlasStreamingBudget(curPreset, 1);
+          return {
+            presetId: curPreset,
+            authScopeKey: fallbackScope,
+            budget: fallbackBudget,
+            activeMapCount: 1,
+            activeChunkCount: 0,
+            maxActiveLod: 0,
+            scopePurgeCount: 0,
+            excludedUnlocatedIds: [],
+            totalTriangles: 0,
+            terrainCache: {
+              authScopeKey: fallbackScope,
+              hits: 0,
+              misses: 0,
+              evictions: 0,
+              scopePurges: 0,
+              invalidations: 0,
+              cachedCount: 0,
+              estimatedBytes: 0,
+              maxEntries: fallbackBudget.maxCachedTerrainTiles,
+              maxBytes: fallbackBudget.maxCacheBytes,
+            },
+            withinBudget: true,
+            warnings: [],
+          };
+        },
+      };
+      const mountedBridge = win.__sagatreeAtlas;
+      unregisterBridge = () => {
+        if (win.__sagatreeAtlas === mountedBridge) {
+          delete win.__sagatreeAtlas;
+        }
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Three.js WebGL konnte nicht gestartet werden.';
@@ -1594,6 +1695,8 @@ export function AtlasThreeWorkstation({
       setReady(false);
     }
     return () => {
+      unregisterBridge?.();
+      unregisterBridge = null;
       runtimeRef.current = null;
       rt?.dispose();
     };
@@ -1640,6 +1743,11 @@ export function AtlasThreeWorkstation({
 
   // Push live canonical document + pins + visual modes into Three.js runtime.
   useEffect(() => {
+    runtimeRef.current?.setStreamingAuthScope({
+      worldId,
+      sagaPublicId,
+      isPlayerView,
+    });
     runtimeRef.current?.setSceneState({
       doc,
       mapScale,
@@ -1673,6 +1781,8 @@ export function AtlasThreeWorkstation({
     mapPins,
     selectedId,
     isPlayerView,
+    worldId,
+    sagaPublicId,
     canEdit,
     activeTool,
   ]);
@@ -3388,7 +3498,7 @@ export function AtlasThreeWorkstation({
           <span>{spatialErrorDe}</span>
           <button
             type="button"
-            className="ml-auto rounded px-1.5 py-0.5 text-[11px] font-semibold text-foreground hover:text-accent"
+            className="ml-auto flex min-h-11 min-w-11 items-center justify-center rounded px-2.5 text-[11px] font-semibold text-foreground hover:text-accent"
             onClick={() => setSpatialErrorDe(null)}
           >
             Schließen
@@ -3406,6 +3516,7 @@ export function AtlasThreeWorkstation({
           data-atlas-panel-fold="layers"
           aria-label="Ebenen"
           aria-expanded={layersOpen}
+          aria-controls={layersOpen ? 'atlas-layers-drawer' : undefined}
           className={`group pointer-events-auto flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors ${layersOpen
             ? 'border-primary bg-primary text-primary-foreground'
             : 'border-border/90 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
@@ -3433,7 +3544,8 @@ export function AtlasThreeWorkstation({
 
         {layersOpen ? (
           <aside
-            className="pointer-events-auto flex min-h-0 w-72 flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md"
+            id="atlas-layers-drawer"
+            className="pointer-events-auto flex min-h-0 w-[min(18rem,calc(100%-1.5rem))] max-w-full flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md"
             aria-label="Welthierarchie und Ebenen"
           >
             <div className="flex items-center gap-1.5 border-b border-border/80 p-2">
@@ -3446,14 +3558,14 @@ export function AtlasThreeWorkstation({
                   value={navSearch}
                   onChange={(e) => setNavSearch(e.target.value)}
                   placeholder="Ebenen suchen…"
-                  className="min-h-10 pl-8 text-xs"
+                  className="min-h-11 pl-8 text-xs"
                   aria-label="Ebenen durchsuchen"
                 />
               </div>
               {canEdit && onNavAdd && externalNav ? (
                 <button
                   type="button"
-                  className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-accent hover:text-accent"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-accent hover:text-accent"
                   title="Neuen Kontinent anlegen"
                   aria-label="Neuen Kontinent anlegen"
                   onClick={() => onNavAdd({ uiKind: 'kontinent', parentId: externalNav.worldId })}
@@ -3585,7 +3697,7 @@ export function AtlasThreeWorkstation({
                     return (
                     <label
                       key={layer.id}
-                      className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1.5 text-xs hover:bg-muted/60"
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1.5 text-xs hover:bg-muted/60"
                     >
                       <input
                         type="checkbox"
@@ -3700,6 +3812,7 @@ export function AtlasThreeWorkstation({
           type="button"
           data-atlas-panel-fold="tools"
           aria-expanded={toolsOpen}
+          aria-controls={toolsOpen ? 'atlas-tools-drawer' : undefined}
           className={`pointer-events-auto flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors ${toolsOpen
             ? 'border-primary bg-primary text-primary-foreground'
             : 'border-border/90 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
@@ -3716,7 +3829,8 @@ export function AtlasThreeWorkstation({
 
         {toolsOpen ? (
           <aside
-            className="pointer-events-auto flex min-h-0 w-[min(20rem,calc(100vw-1.5rem))] max-w-full flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
+            id="atlas-tools-drawer"
+            className="pointer-events-auto flex min-h-0 w-[min(20rem,calc(100%-1.5rem))] max-w-full flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
             aria-label="Kartenwerkzeuge und Inspektor"
           >
             <div className="flex items-center justify-between border-b border-border/80 px-3 py-2">
@@ -3802,7 +3916,7 @@ export function AtlasThreeWorkstation({
                         type="button"
                         data-atlas-sculpt-mode={m.id}
                         aria-pressed={sculptMode === m.id}
-                        className={`min-h-9 rounded border px-2 text-xs font-medium ${sculptMode === m.id
+                        className={`min-h-11 rounded border px-2 text-xs font-medium ${sculptMode === m.id
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border hover:border-accent'
                           }`}
@@ -3816,7 +3930,7 @@ export function AtlasThreeWorkstation({
                     Radius: <strong>{sculptRadius}</strong>
                     <input
                       type="range"
-                      className="mt-1 w-full accent-primary"
+                      className="mt-1 min-h-11 w-full accent-primary"
                       min={18}
                       max={180}
                       value={sculptRadius}
@@ -3827,7 +3941,7 @@ export function AtlasThreeWorkstation({
                     Stärke: <strong>{sculptStrength.toFixed(1)}</strong>
                     <input
                       type="range"
-                      className="mt-1 w-full accent-primary"
+                      className="mt-1 min-h-11 w-full accent-primary"
                       min={0.5}
                       max={10}
                       step={0.5}
@@ -3840,7 +3954,7 @@ export function AtlasThreeWorkstation({
                       Plateau-Kern: <strong>{Math.round(flattenPlateauRatio * 100)}%</strong>
                       <input
                         type="range"
-                        className="mt-1 w-full accent-primary"
+                        className="mt-1 min-h-11 w-full accent-primary"
                         min={0.2}
                         max={0.85}
                         step={0.05}
@@ -3930,7 +4044,7 @@ export function AtlasThreeWorkstation({
                         Biom-Radius: <strong>{biomeMaskRadius}</strong>
                         <input
                           type="range"
-                          className="mt-1 w-full accent-primary"
+                          className="mt-1 min-h-11 w-full accent-primary"
                           min={18}
                           max={180}
                           value={biomeMaskRadius}
@@ -3941,7 +4055,7 @@ export function AtlasThreeWorkstation({
                         Deckkraft: <strong>{Math.round(biomeMaskStrength * 100)}%</strong>
                         <input
                           type="range"
-                          className="mt-1 w-full accent-primary"
+                          className="mt-1 min-h-11 w-full accent-primary"
                           min={0.2}
                           max={1}
                           step={0.05}
@@ -3958,7 +4072,7 @@ export function AtlasThreeWorkstation({
                             key={b.id}
                             type="button"
                             aria-pressed={biomeId === b.id}
-                            className={`flex min-h-9 items-center gap-2 rounded border px-2 text-left text-xs ${biomeId === b.id
+                            className={`flex min-h-11 items-center gap-2 rounded border px-2 text-left text-xs ${biomeId === b.id
                               ? 'border-primary bg-primary/15 font-semibold text-foreground'
                               : 'border-border hover:border-accent'
                               }`}
@@ -3976,14 +4090,14 @@ export function AtlasThreeWorkstation({
                         Pinselbreite: <strong>{biomeWidth}</strong>
                         <input
                           type="range"
-                          className="mt-1 w-full accent-primary"
+                          className="mt-1 min-h-11 w-full accent-primary"
                           min={8}
                           max={90}
                           value={biomeWidth}
                           onChange={(e) => setBiomeWidth(Number(e.target.value))}
                         />
                       </label>
-                      <label className="flex items-center gap-2 text-[11px]">
+                      <label className="flex min-h-11 items-center gap-2 text-[11px]">
                         <input
                           type="checkbox"
                           data-atlas-road-conform-toggle
@@ -5013,7 +5127,7 @@ export function AtlasThreeWorkstation({
                         key={id}
                         type="button"
                         aria-pressed={lightingMode === id}
-                        className={`flex min-h-9 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors ${lightingMode === id
+                        className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors ${lightingMode === id
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                           }`}
@@ -5038,7 +5152,7 @@ export function AtlasThreeWorkstation({
                       type="button"
                       data-atlas-style-mode={st.id}
                       aria-pressed={styleMode === st.id}
-                      className={`min-h-9 rounded border text-xs font-semibold transition-colors ${styleMode === st.id
+                      className={`min-h-11 rounded border text-xs font-semibold transition-colors ${styleMode === st.id
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                         }`}
@@ -5051,7 +5165,7 @@ export function AtlasThreeWorkstation({
                 <button
                   type="button"
                   aria-pressed={hideRoofs}
-                  className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors ${hideRoofs
+                  className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors ${hideRoofs
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                     }`}
@@ -5146,7 +5260,7 @@ export function AtlasThreeWorkstation({
                     value={featureQuery}
                     onChange={(e) => setFeatureQuery(e.target.value)}
                     placeholder="Elemente suchen…"
-                    className="min-h-10 pl-8 text-xs"
+                    className="min-h-11 pl-8 text-xs"
                     aria-label="Kartenobjekte durchsuchen"
                   />
                 </div>
@@ -5281,7 +5395,7 @@ export function AtlasThreeWorkstation({
           aria-pressed={showGrid}
           title="Kampfgrid ein-/ausblenden (G)"
           aria-label="Kampfgrid ein-/ausblenden"
-          className={`flex min-h-9 min-w-9 items-center justify-center rounded-md transition-colors ${showGrid
+          className={`flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors ${showGrid
             ? 'bg-primary/20 text-primary'
             : 'text-muted-foreground hover:bg-accent/20 hover:text-accent'
             }`}
@@ -5313,7 +5427,7 @@ export function AtlasThreeWorkstation({
           data-atlas-compass-dial
           title="Ziehen: Karte drehen · Klick: Norden (0°)"
           aria-label={`Kartendrehung ${hudYawDeg} Grad — Klick für Norden`}
-          className="relative ml-0.5 flex size-9 shrink-0 cursor-grab items-center justify-center rounded-full border border-muted-foreground/60 text-[10px] font-bold text-foreground transition-colors hover:border-accent hover:text-accent active:cursor-grabbing"
+          className="relative ml-0.5 flex size-11 shrink-0 cursor-grab items-center justify-center rounded-full border border-muted-foreground/60 text-[10px] font-bold text-foreground transition-colors hover:border-accent hover:text-accent active:cursor-grabbing"
           onPointerDown={(ev) => {
             const cur = runtimeRef.current?.getTargetView();
             if (!cur) return;
