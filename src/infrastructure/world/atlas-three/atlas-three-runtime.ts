@@ -2592,8 +2592,8 @@ export class AtlasThreeRuntime {
       let resized = false;
       const dpr = this.renderer.getPixelRatio();
       if (
-        this.config.canvas.width !== Math.round(w * dpr) ||
-        this.config.canvas.height !== Math.round(h * dpr)
+        this.config.canvas.width !== Math.floor(w * dpr) ||
+        this.config.canvas.height !== Math.floor(h * dpr)
       ) {
         this.renderer.setSize(w, h, false);
         resized = true;

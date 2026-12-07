@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `f1a8ba390a7e337a48a1fc69c2d24f1c23f891c3cba17ac419c6f2667d40783d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `05da4aa1506058c7413b1478a5436afe4b20603d261ba5f394f3dd137b7871d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5923,8 +5923,8 @@ export class AtlasThreeRuntime {
       let resized = false;
       const dpr = this.renderer.getPixelRatio();
       if (
-        this.config.canvas.width !== Math.round(w * dpr) ||
-        this.config.canvas.height !== Math.round(h * dpr)
+        this.config.canvas.width !== Math.floor(w * dpr) ||
+        this.config.canvas.height !== Math.floor(h * dpr)
       ) {
         this.renderer.setSize(w, h, false);
         resized = true;
@@ -9465,7 +9465,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `41410118a78ba04170cc33b01210a6b9d33360a34957b2bb0a62e550aec6d12b` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `dee002f67273a67840fa76e17e2048e7e33e17ecb1921e505ae652fe140d9c41` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `f971ba48d5f0ec241478fb8a04793a992649d2cb45843a3340795793633f2cbb` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `45f65a14aa3c163a6755a9554404d621e2d13ef9c8adfe3ffc088db7b7a1f1ca` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `e1564910ba6121905631f4425af8cd032da4f6df4023794d5a9a659150df9034` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `a78c053ccb8a8b72b05a8842b0e06154a36343a1a346e9c045c25c76a16dd6b2` |

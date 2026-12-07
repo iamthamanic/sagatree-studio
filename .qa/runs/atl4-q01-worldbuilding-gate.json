@@ -1,7 +1,7 @@
 {
   "gate": "atl4-q01-worldbuilding-gate",
   "issue": 1318,
-  "head": "30130ed35885810c2b8b81f395aa9569298a1b37",
+  "head": "897085a1924efa8a612e57719c675b633480dbdf",
   "date": "2026-12-07",
   "domain": {
     "dornhainHierarchyVerified": true,
@@ -14,10 +14,10 @@
     "authScopeIsolationVerified": true
   },
   "host": {
-    "worldPublicId": "WO-J29CL",
-    "sagaPublicId": "SA-A862D",
+    "worldPublicId": "WO-FZNR8",
+    "sagaPublicId": "SA-MN7DP",
     "ownerMapCount": 23,
-    "roundTripMapId": "dh-map-place-dornhain__81838a4e490c",
+    "roundTripMapId": "dh-map-place-dornhain__d88327c0e7c5",
     "roundTripRevisionBefore": 1,
     "roundTripRevisionAfter": 2,
     "roundTripElementIdsPreserved": true,

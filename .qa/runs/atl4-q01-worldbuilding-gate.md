@@ -1,7 +1,7 @@
 # ATL4-Q01 — Worldbuilding Quality Gate
 
 - Issue: #1318
-- HEAD: `30130ed35885810c2b8b81f395aa9569298a1b37`
+- HEAD: `897085a1924efa8a612e57719c675b633480dbdf`
 - Date: 2026-12-07
 - Verdict: **CLEAR**
 
@@ -14,10 +14,10 @@
 
 ## 2. Ephemeral Host SQLite + Better Auth HTTP Integration
 
-- World publicId: `WO-J29CL`
-- Saga publicId: `SA-A862D`
+- World publicId: `WO-FZNR8`
+- Saga publicId: `SA-MN7DP`
 - Owner map count: **23**
-- Golden save/reload round-trip: map `dh-map-place-dornhain__81838a4e490c` rev `1` -> `2`, element ID parity: **PASS**
+- Golden save/reload round-trip: map `dh-map-place-dornhain__d88327c0e7c5` rev `1` -> `2`, element ID parity: **PASS**
 - Stale-revision conflict: status **409** (missing revision status: **422**)
 - Unauthenticated HTTP deny: list **401**, get **401**, put **401**
 - Outsider HTTP deny: list **403**, get **403**, put **403**

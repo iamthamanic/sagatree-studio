@@ -38095,7 +38095,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "dee002f67273a67840fa76e17e2048e7e33e17ecb1921e505ae652fe140d9c41"
+            "sha256": "f971ba48d5f0ec241478fb8a04793a992649d2cb45843a3340795793633f2cbb"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
@@ -38159,7 +38159,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "f1a8ba390a7e337a48a1fc69c2d24f1c23f891c3cba17ac419c6f2667d40783d",
+      "sourceContractSha256": "05da4aa1506058c7413b1478a5436afe4b20603d261ba5f394f3dd137b7871d2",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
