@@ -1093,5 +1093,33 @@ export {
   type AtlasPrefabVariant,
 } from './atlas-prefab-core';
 
+export {
+  ATLAS_TOKEN_DEFAULT_COLORS,
+  ATLAS_TOKEN_DEFAULT_RADIUS,
+  ATLAS_TOKEN_MAX_RADIUS,
+  ATLAS_TOKEN_MIN_RADIUS,
+  atlasPlayObjectsFingerprint,
+  clampTokenRadius,
+  createAtlasToken,
+  defaultAtlasFogOfWarState,
+  isBoundsRevealedByFog,
+  isPointRevealedByFog,
+  normalizeTokenAngleDeg,
+  parseAtlasDoorState,
+  parseAtlasFogOfWarState,
+  parseAtlasFogRevealZone,
+  parseAtlasTokenKind,
+  parseUnifiedCanvasToken,
+  projectEncounterParticipantsToTokenSeeds,
+  serializeAtlasFogOfWarState,
+  serializeUnifiedCanvasToken,
+  type AtlasDoorState,
+  type AtlasFogOfWarState,
+  type AtlasFogRevealZone,
+  type AtlasFogZoneShape,
+  type AtlasTokenKind,
+  type UnifiedCanvasToken,
+} from './atlas-play-objects';
+
 
 

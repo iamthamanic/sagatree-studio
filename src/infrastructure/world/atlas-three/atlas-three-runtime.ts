@@ -21,6 +21,7 @@ import {
   floorElevationY,
   resolveAtlasGeometryLodTier,
   resolveAtlasGridOverlayStep,
+  wallPointAt,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
@@ -58,6 +59,10 @@ import {
   type AtlasThreeScenePlan,
   type AtlasThreeSurfaceKey,
 } from './atlas-three-scene';
+import {
+  createAtlasThreeFogOverlay,
+  type AtlasThreeFogOverlayHandle,
+} from './atlas-three-play-objects';
 import { AtlasPbrTextureLibrary } from './pbr-textures';
 
 export type AtlasThreeLightingMode = 'day' | 'evening' | 'night';
@@ -539,6 +544,8 @@ export class AtlasThreeRuntime {
   private pins: readonly AtlasMapPin[] = [];
   private selectedId: string | null = null;
   private gizmoVisible = false;
+  private isPlayerView = false;
+  private fogOverlayHandle: AtlasThreeFogOverlayHandle | null = null;
   private plan: AtlasThreeScenePlan | null = null;
   private sceneKey = '';
   private docRevision = 0;
@@ -911,6 +918,7 @@ export class AtlasThreeRuntime {
     readonly selectedId: string | null;
     readonly gizmoVisible: boolean;
     readonly activeFloorLevel?: number | null;
+    readonly isPlayerView?: boolean;
   }): void {
     const docChanged = this.doc !== input.doc;
     const scaleChanged = this.mapScale !== input.mapScale;
@@ -924,6 +932,8 @@ export class AtlasThreeRuntime {
     const lightChanged = this.lightingMode !== input.lightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
+    const nextPlayerView = Boolean(input.isPlayerView);
+    const playerViewChanged = this.isPlayerView !== nextPlayerView;
     this.doc = input.doc;
     this.mapScale = input.mapScale;
     this.look = input.look;
@@ -933,6 +943,7 @@ export class AtlasThreeRuntime {
     this.activeFloorLevel = nextFloorLevel;
     this.lightingMode = input.lightingMode;
     this.styleMode = nextStyle;
+    this.isPlayerView = nextPlayerView;
     this.showGrid = Boolean(input.showGrid);
     this.gridMesh.visible = this.showGrid;
     this.pins = input.pins;
@@ -953,7 +964,8 @@ export class AtlasThreeRuntime {
       roofChanged ||
       roadsChanged ||
       floorChanged ||
-      lightChanged
+      lightChanged ||
+      playerViewChanged
     ) {
       this.docRevision += 1;
       this.sceneKey = '';
@@ -1609,11 +1621,19 @@ export class AtlasThreeRuntime {
       const triIds = obj.userData.triIds as string[] | undefined;
       const instIds = obj.userData.instanceIds as string[] | undefined;
       if (instIds && obj instanceof THREE.InstancedMesh) {
-        const idx = instIds.indexOf(featureId);
-        if (idx < 0) continue;
+        let instHits = 0;
+        const acc = new THREE.Vector3();
+        const tmpPos = new THREE.Vector3();
         const m = new THREE.Matrix4();
-        obj.getMatrixAt(idx, m);
-        worldPos.setFromMatrixPosition(m);
+        for (let i = 0; i < instIds.length; i += 1) {
+          if (instIds[i] !== featureId) continue;
+          obj.getMatrixAt(i, m);
+          tmpPos.setFromMatrixPosition(m);
+          acc.add(tmpPos);
+          instHits += 1;
+        }
+        if (instHits === 0) continue;
+        worldPos.copy(acc).multiplyScalar(1 / instHits);
         obj.localToWorld(worldPos);
         const screen = this.projectWorldPointToScreen(worldPos.x, worldPos.z, worldPos.y);
         return { ...screen, y: worldPos.y };
@@ -1653,7 +1673,7 @@ export class AtlasThreeRuntime {
     return null;
   }
 
-  /** Raycast screen coordinates to canonical feature ID (objects prioritized over terrain/floors). */
+  /** Raycast screen coordinates to canonical feature ID (tokens -> doors -> objects -> terrain/floors). */
   pickCanonicalId(px: number, py: number): string | null {
     const w = this.config.canvas.clientWidth || 1;
     const h = this.config.canvas.clientHeight || 1;
@@ -1661,12 +1681,18 @@ export class AtlasThreeRuntime {
     this.raycaster.setFromCamera(ndc, this.camera);
     const allPickables = this.getActivePickables();
     const hits = this.raycaster.intersectObjects(allPickables, false);
+    const tokenIds = new Set<string>((this.doc?.tokens ?? []).map((t) => t.id));
+    const doorIds = new Set<string>((this.doc?.doors ?? []).map((d) => d.id));
     const objectIds = new Set<string>((this.doc?.objects ?? []).map((o) => o.id));
     if (this.worldMaps.length > 0) {
       for (const src of this.worldSources.values()) {
+        for (const t of src.doc.tokens ?? []) tokenIds.add(t.id);
+        for (const d of src.doc.doors ?? []) doorIds.add(d.id);
         for (const o of src.doc.objects) objectIds.add(o.id);
       }
     }
+    let firstDoor: string | null = null;
+    let firstObject: string | null = null;
     let fallback: string | null = null;
     for (const hit of hits) {
       let id: string | null = null;
@@ -1678,10 +1704,12 @@ export class AtlasThreeRuntime {
         id = instIds[hit.instanceId] ?? null;
       }
       if (!id || id.startsWith('__') || id === 'g.ocean' || id === 'w.ocean') continue;
-      if (objectIds.has(id)) return id;
+      if (tokenIds.has(id)) return id;
+      if (!firstDoor && doorIds.has(id)) firstDoor = id;
+      if (!firstObject && objectIds.has(id)) firstObject = id;
       if (!fallback) fallback = id;
     }
-    return fallback;
+    return firstDoor ?? firstObject ?? fallback;
   }
 
   getRenderedIds(): string[] {
@@ -1739,6 +1767,10 @@ export class AtlasThreeRuntime {
   }
 
   private clearRoot(): void {
+    if (this.fogOverlayHandle) {
+      this.fogOverlayHandle.dispose();
+      this.fogOverlayHandle = null;
+    }
     if (this.root.children.length > 0) {
       this.clearRootCount += 1;
     }
@@ -1867,6 +1899,7 @@ export class AtlasThreeRuntime {
         suspendWorldTerrain: indoorFocus,
         activeFloorLevel: this.activeFloorLevel,
         lodTier: this.lodTier,
+        isPlayerView: this.isPlayerView,
       });
       this.applyStyleToMaterials();
       this.updateSelectionGizmo();
@@ -1885,7 +1918,7 @@ export class AtlasThreeRuntime {
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
     const effectiveHideRoofs = this.hideRoofs || autoCutaway;
     // SWS-04 (D2): do NOT key on zoom lodBucket — zooming never triggers clearRoot()!
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}`;
+    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|pv${this.isPlayerView ? 1 : 0}`;
     if (key === this.sceneKey && this.plan) return;
 
     this.clearRoot();
@@ -2082,6 +2115,17 @@ export class AtlasThreeRuntime {
     }
 
     this.plan = plan;
+    if (plan.fogOverlay?.fogOfWar.enabled && plan.fogOverlay.fogOfWar.defaultHidden) {
+      this.fogOverlayHandle = createAtlasThreeFogOverlay({
+        fogOfWar: plan.fogOverlay.fogOfWar,
+        activeFloorLevel: plan.fogOverlay.activeFloorLevel,
+        elevationY: plan.fogOverlay.floorY,
+        isPlayerView: this.isPlayerView,
+      });
+      if (this.fogOverlayHandle) {
+        this.root.add(this.fogOverlayHandle.mesh);
+      }
+    }
     this.sceneKey = key;
     this.applyStyleToMaterials();
     this.updateSelectionGizmo();
@@ -2093,24 +2137,62 @@ export class AtlasThreeRuntime {
       return;
     }
     const obj = this.doc.objects.find((o) => o.id === this.selectedId);
-    if (!obj) {
-      this.gizmoGroup.visible = false;
+    if (obj) {
+      const objFloor = obj.floorLevel ?? 0;
+      if (this.activeFloorLevel !== null && objFloor > this.activeFloorLevel) {
+        this.gizmoGroup.visible = false;
+        return;
+      }
+      const floorY = floorElevationY(this.doc.floors ?? [], objFloor);
+      const radius = Math.max(16, obj.size * 44);
+      this.gizmoGroup.position.set(obj.x, floorY + (obj.z ?? 0) + 1.2, obj.y);
+      this.selectionRing.scale.set(radius, 1, radius);
+      this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
+      this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);
+      this.gizmoAxisX.visible = this.gizmoVisible;
+      this.gizmoAxisZ.visible = this.gizmoVisible;
+      this.gizmoGroup.visible = true;
       return;
     }
-    const objFloor = obj.floorLevel ?? 0;
-    if (this.activeFloorLevel !== null && objFloor > this.activeFloorLevel) {
-      this.gizmoGroup.visible = false;
+    const token = (this.doc.tokens ?? []).find((t) => t.id === this.selectedId);
+    if (token) {
+      const tkFloor = token.floorLevel ?? 0;
+      if (this.activeFloorLevel !== null && tkFloor > this.activeFloorLevel) {
+        this.gizmoGroup.visible = false;
+        return;
+      }
+      const floorY = floorElevationY(this.doc.floors ?? [], tkFloor);
+      const radius = Math.max(12, token.radius * 1.45);
+      this.gizmoGroup.position.set(token.x, floorY + (token.z ?? 0) + 1.2, token.y);
+      this.selectionRing.scale.set(radius, 1, radius);
+      this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
+      this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);
+      this.gizmoAxisX.visible = this.gizmoVisible;
+      this.gizmoAxisZ.visible = this.gizmoVisible;
+      this.gizmoGroup.visible = true;
       return;
     }
-    const floorY = floorElevationY(this.doc.floors ?? [], objFloor);
-    const radius = Math.max(16, obj.size * 44);
-    this.gizmoGroup.position.set(obj.x, floorY + (obj.z ?? 0) + 1.2, obj.y);
-    this.selectionRing.scale.set(radius, 1, radius);
-    this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
-    this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);
-    this.gizmoAxisX.visible = this.gizmoVisible;
-    this.gizmoAxisZ.visible = this.gizmoVisible;
-    this.gizmoGroup.visible = true;
+    const door = (this.doc.doors ?? []).find((d) => d.id === this.selectedId);
+    if (door) {
+      const wall = this.doc.walls.find((w) => w.id === door.wallId);
+      if (wall) {
+        const doorFloor = door.floorLevel ?? wall.floorLevel ?? 0;
+        if (this.activeFloorLevel !== null && doorFloor > this.activeFloorLevel) {
+          this.gizmoGroup.visible = false;
+          return;
+        }
+        const [dx, dz] = wallPointAt(wall, door.t);
+        const floorY = floorElevationY(this.doc.floors ?? [], doorFloor);
+        const radius = Math.max(14, door.width * 0.85);
+        this.gizmoGroup.position.set(dx, floorY + 1.2, dz);
+        this.selectionRing.scale.set(radius, 1, radius);
+        this.gizmoAxisX.visible = false;
+        this.gizmoAxisZ.visible = false;
+        this.gizmoGroup.visible = true;
+        return;
+      }
+    }
+    this.gizmoGroup.visible = false;
   }
 
   private syncCameraAndLighting(w: number, h: number, elapsedSec: number): void {

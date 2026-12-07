@@ -45,6 +45,10 @@ import {
   type SharedWorldTerrainBinding,
 } from './atlas-three-scene';
 import {
+  createAtlasThreeFogOverlay,
+  type AtlasThreeFogOverlayHandle,
+} from './atlas-three-play-objects';
+import {
   AtlasThreeWorldTerrain,
   type AtlasThreeWorldTerrainStats,
 } from './atlas-three-world-terrain';
@@ -72,6 +76,7 @@ export type AtlasThreeMapGroupNode = {
   readonly overlayMeshes: THREE.Object3D[];
   readonly waterMeshes: THREE.Object3D[];
   readonly scenePlan: AtlasThreeScenePlan;
+  readonly fogOverlayHandle: AtlasThreeFogOverlayHandle | null;
   readonly buildSignature: string;
   readonly geometries: THREE.BufferGeometry[];
   readonly materials: ClonedGroupMaterial[];
@@ -678,6 +683,8 @@ export class AtlasThreeMultiMapGraph {
     readonly activeFloorLevel?: number | null;
     /** Active procedural geometry LOD tier (#1298). */
     readonly lodTier?: AtlasGeometryLodTier;
+    /** Party/player view projection flag (#1316) for 3D Fog-of-War shroud opacity. */
+    readonly isPlayerView?: boolean;
   }): void {
     this.incrementalSyncCount += 1;
     this.activeEditorMapId = input.scenePlan.activeEditorMapId;
@@ -771,7 +778,8 @@ export class AtlasThreeMultiMapGraph {
         source.mapScale === 'interior' && input.activeFloorLevel != null
           ? String(Math.round(input.activeFloorLevel))
           : 'all';
-      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|f${activeFloorSig}|${cSig}|${terrainSig}`;
+      const pvSig = input.isPlayerView ? 1 : 0;
+      const sig = `${rev}|${source.mapScale}|${source.look}|${input.presetId}|${effectiveHideRoofs ? 1 : 0}|${hideRoads ? 1 : 0}|f${activeFloorSig}|pv${pvSig}|${cSig}|${terrainSig}`;
 
       const childWeight = maxChildWeightByParent.get(entry.mapId) ?? 0;
       // Scale-aware 2-channel handover:
@@ -1133,6 +1141,19 @@ export class AtlasThreeMultiMapGraph {
       }
 
       applyWorldTransformToGroup(pivot, content, entry, source.bounds, baseElevationY);
+      const fogOverlayHandle =
+        plan.fogOverlay?.fogOfWar.enabled && plan.fogOverlay.fogOfWar.defaultHidden
+          ? createAtlasThreeFogOverlay({
+              fogOfWar: plan.fogOverlay.fogOfWar,
+              bounds: source.bounds ?? DEFAULT_ATLAS_BOUNDS,
+              activeFloorLevel: plan.fogOverlay.activeFloorLevel,
+              elevationY: plan.fogOverlay.floorY,
+              isPlayerView: Boolean(input.isPlayerView),
+            })
+          : null;
+      if (fogOverlayHandle) {
+        content.add(fogOverlayHandle.mesh);
+      }
       this.rootGroup.add(pivot);
 
       // Outdoor: damped fade-in (may carry prevOpacity). Indoor: always snap to target —
@@ -1160,6 +1181,7 @@ export class AtlasThreeMultiMapGraph {
         overlayMeshes,
         waterMeshes,
         scenePlan: plan,
+        fogOverlayHandle,
         buildSignature: sig,
         geometries,
         materials,
@@ -1366,6 +1388,7 @@ export class AtlasThreeMultiMapGraph {
   }
 
   private disposeGroupNode(node: AtlasThreeMapGroupNode): void {
+    node.fogOverlayHandle?.dispose();
     this.rootGroup.remove(node.pivot);
     for (const geo of node.geometries) {
       geo.dispose();

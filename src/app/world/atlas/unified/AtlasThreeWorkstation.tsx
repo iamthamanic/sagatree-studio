@@ -28,9 +28,11 @@ import {
   ArrowUUpLeft,
   CaretDown,
   CaretRight,
+  CloudFog,
   Copy,
   Cube,
   Cursor,
+  Door,
   Eraser,
   Eye,
   EyeSlash,
@@ -51,6 +53,7 @@ import {
   Sun,
   SunHorizon,
   Trash,
+  UserCircle,
   Wrench,
 } from '@phosphor-icons/react';
 import {
@@ -59,6 +62,9 @@ import {
   ATLAS_PREFAB_CATEGORIES,
   ATLAS_TERRAIN_BIOME_BRUSHES,
   ATLAS_TERRAIN_SCULPT_MODES,
+  ATLAS_TOKEN_DEFAULT_RADIUS,
+  ATLAS_TOKEN_MAX_RADIUS,
+  ATLAS_TOKEN_MIN_RADIUS,
   DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
   DEFAULT_ATLAS_3D_GRID_STEP,
   applyAtlasAllRoadsSlopeConform,
@@ -66,6 +72,7 @@ import {
   atlasTerrainBiomeFromCode,
   canConformRoadsToHeightfield,
   createAtlasPrefabObject,
+  createAtlasToken,
   getAtlasPrefabById,
   resolveAtlasPrefabFootprint2d,
   resolveAtlasPrefabInstanceParams,
@@ -102,6 +109,7 @@ import {
   type SpatialEditPreferences,
   type WorldOperationPlan,
   type AtlasBiomeBrushId,
+  type AtlasDoorState,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
   type AtlasMapScale,
@@ -109,10 +117,12 @@ import {
   type AtlasPrefabPreviewKind,
   type AtlasPrefabRoofStyle,
   type AtlasTerrainSculptMode,
+  type AtlasTokenKind,
   type AtlasWorldCameraState,
   type AtlasWorldSceneMapInput,
   type UnifiedCanvasDoc,
   type UnifiedCanvasLayerId,
+  type UnifiedCanvasToken,
 } from '../../../../domains/world/atlas';
 import type { AtlasWebglNavNode, AtlasWebglNavTree } from '../../../../domains/world/places';
 import {
@@ -155,6 +165,8 @@ export type AtlasThreeToolId =
   | 'height'
   | 'biome'
   | 'stamp'
+  | 'token'
+  | 'fog'
   | 'eraser';
 
 function PrefabPreviewThumb({
@@ -263,6 +275,7 @@ export type AtlasThreeWorkstationProps = {
   readonly onChangeActiveFloorLevel?: (level: number | null) => void;
   readonly onAddFloor?: () => void;
   readonly canEdit: boolean;
+  readonly isPlayerView?: boolean;
   readonly mapKey: string;
   readonly mapScale: AtlasMapScale;
   readonly graphicsPresetId: AtlasGraphicsPresetId;
@@ -400,6 +413,16 @@ type DragSession =
     moved: boolean;
   }
   | {
+    readonly kind: 'move-token';
+    readonly id: string;
+    readonly startGroundX: number;
+    readonly startGroundZ: number;
+    readonly origX: number;
+    readonly origY: number;
+    readonly planeY?: number;
+    readonly axisLock?: 'x' | 'z' | null;
+  }
+  | {
     readonly kind: 'height';
     readonly targetHeight?: number;
   }
@@ -417,6 +440,7 @@ export function AtlasThreeWorkstation({
   onChangeActiveFloorLevel,
   onAddFloor,
   canEdit,
+  isPlayerView = false,
   mapKey,
   mapScale,
   graphicsPresetId,
@@ -514,7 +538,14 @@ export function AtlasThreeWorkstation({
   const [prefabSeed, setPrefabSeed] = useState<number>(4101);
   const [prefabAngleDeg, setPrefabAngleDeg] = useState<number>(0);
   const [stampSize, setStampSize] = useState(0.72);
+  const [tokenLabel, setTokenLabel] = useState('Held');
+  const [tokenKind, setTokenKind] = useState<AtlasTokenKind>('pc');
+  const [tokenRadius, setTokenRadius] = useState<number>(ATLAS_TOKEN_DEFAULT_RADIUS);
+  const [tokenRefId, setTokenRefId] = useState('');
+  const [tokenSecret, setTokenSecret] = useState(false);
+  const [fogRevealRadius, setFogRevealRadius] = useState(85);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tokenLabelDraft, setTokenLabelDraft] = useState<string>('');
   const [featureQuery, setFeatureQuery] = useState('');
   const [projectedPins, setProjectedPins] = useState<readonly AtlasThreeProjectedPin[]>([]);
   const [hudCoords, setHudCoords] = useState('X 500.0 · Z 500.0');
@@ -1172,6 +1203,31 @@ export function AtlasThreeWorkstation({
               readonly heightScale: number | null;
             }>;
           };
+          getPlayStateSummary: () => {
+            readonly tokenCount: number;
+            readonly tokens: ReadonlyArray<{
+              readonly id: string;
+              readonly label: string;
+              readonly kind: AtlasTokenKind;
+              readonly x: number;
+              readonly y: number;
+              readonly radius: number;
+              readonly angle: number;
+              readonly floorLevel: number;
+              readonly secret: boolean;
+            }>;
+            readonly doorCount: number;
+            readonly doors: ReadonlyArray<{
+              readonly id: string;
+              readonly wallId: string;
+              readonly doorState: AtlasDoorState;
+              readonly secret: boolean;
+            }>;
+            readonly fogEnabled: boolean;
+            readonly defaultHidden: boolean;
+            readonly revealedZoneCount: number;
+            readonly isPlayerView: boolean;
+          };
           getHeightfieldSummary: () => {
             readonly present: boolean;
             readonly version: number;
@@ -1383,6 +1439,34 @@ export function AtlasThreeWorkstation({
             instances,
           };
         },
+        getPlayStateSummary: () => {
+          const cur = docRef.current;
+          return {
+            tokenCount: (cur.tokens ?? []).length,
+            tokens: (cur.tokens ?? []).map((t) => ({
+              id: t.id,
+              label: t.label,
+              kind: t.kind,
+              x: t.x,
+              y: t.y,
+              radius: t.radius,
+              angle: t.angle ?? 0,
+              floorLevel: t.floorLevel ?? 0,
+              secret: t.secret === true,
+            })),
+            doorCount: (cur.doors ?? []).length,
+            doors: (cur.doors ?? []).map((d) => ({
+              id: d.id,
+              wallId: d.wallId,
+              doorState: d.doorState ?? 'closed',
+              secret: d.secret === true,
+            })),
+            fogEnabled: cur.fogOfWar?.enabled === true,
+            defaultHidden: cur.fogOfWar?.defaultHidden !== false,
+            revealedZoneCount: cur.fogOfWar?.revealedZones.length ?? 0,
+            isPlayerView,
+          };
+        },
         getHeightfieldSummary: () => {
           const hf = docRef.current.heightfield;
           const terrainStats = rt?.getMultiMapStats().terrain;
@@ -1570,6 +1654,7 @@ export function AtlasThreeWorkstation({
       showGrid,
       pins: mapPins,
       selectedId,
+      isPlayerView,
       gizmoVisible:
         canEdit &&
         Boolean(selectedId) &&
@@ -1587,6 +1672,7 @@ export function AtlasThreeWorkstation({
     showGrid,
     mapPins,
     selectedId,
+    isPlayerView,
     canEdit,
     activeTool,
   ]);
@@ -1694,6 +1780,23 @@ export function AtlasThreeWorkstation({
       else if (k === 't') setTool('scale');
       else if (k === 'r' && !ev.shiftKey && selectedId) {
         const current = docRef.current;
+        const selTok = (current.tokens ?? []).find((tk) => tk.id === selectedId);
+        if (selTok) {
+          const nextAngle = snapAtlasAngleDeg(
+            (selTok.angle ?? 0) + DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+            DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
+            true,
+          );
+          onCommitDocRef.current(
+            applyMapEdit(current, {
+              op: 'update_token',
+              id: selTok.id,
+              patch: { angle: nextAngle },
+            }),
+            true,
+          );
+          return;
+        }
         const selObj = current.objects.find((o) => o.id === selectedId);
         if (selObj) {
           const nextAngle = snapAtlasAngleDeg(
@@ -1713,6 +1816,22 @@ export function AtlasThreeWorkstation({
       } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
         const current = docRef.current;
         const cutoff = activeFloorLevelRef.current;
+        const targetTok = (current.tokens ?? []).find((tk) => tk.id === selectedId);
+        if (targetTok && (cutoff === null || (targetTok.floorLevel ?? 0) <= cutoff)) {
+          onCommitDocRef.current(applyMapEdit(current, { op: 'remove_token', id: selectedId }), true);
+          setSelectedId(null);
+          return;
+        }
+        const targetDoor = (current.doors ?? []).find((dr) => dr.id === selectedId);
+        if (targetDoor) {
+          const parentWall = current.walls.find((w) => w.id === targetDoor.wallId);
+          const doorFl = targetDoor.floorLevel ?? parentWall?.floorLevel ?? 0;
+          if (cutoff === null || doorFl <= cutoff) {
+            onCommitDocRef.current(applyMapEdit(current, { op: 'remove_door', id: selectedId }), true);
+            setSelectedId(null);
+            return;
+          }
+        }
         const target = current.objects.find((o) => o.id === selectedId);
         if (target && (cutoff === null || (target.floorLevel ?? 0) <= cutoff)) {
           onCommitDocRef.current(applyMapEdit(current, { op: 'remove_object', id: selectedId }), true);
@@ -1910,6 +2029,50 @@ export function AtlasThreeWorkstation({
         return;
       }
 
+      if (activeTool === 'token' && canEdit) {
+        if (!editGround) return;
+        const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
+        const snapped = snapAtlasWorldPoint(editGround.x, editGround.z, DEFAULT_ATLAS_3D_GRID_STEP, effectiveSnap);
+        const tkId = uid();
+        const created = createAtlasToken({
+          id: tkId,
+          label: tokenLabel.trim() || 'Token',
+          kind: tokenKind,
+          x: snapped.x,
+          y: snapped.y,
+          radius: tokenRadius,
+          refId: tokenRefId.trim() || undefined,
+          secret: tokenSecret,
+          ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
+        });
+        if (!created) return;
+        onCommitDocRef.current(applyMapEdit(docRef.current, { op: 'add_token', token: created }), true);
+        setSelectedId(tkId);
+        return;
+      }
+
+      if (activeTool === 'fog' && canEdit) {
+        if (!editGround) return;
+        const curDoc = docRef.current;
+        let next = curDoc;
+        if (!curDoc.fogOfWar?.enabled) {
+          next = applyMapEdit(next, { op: 'set_fog_of_war', enabled: true, defaultHidden: true });
+        }
+        next = applyMapEdit(next, {
+          op: 'add_fog_reveal_zone',
+          zone: {
+            id: uid(),
+            shape: 'circle',
+            x: Math.round(editGround.x * 10) / 10,
+            y: Math.round(editGround.z * 10) / 10,
+            radius: Math.max(20, fogRevealRadius),
+            ...(activeFloor !== null && activeFloor !== 0 ? { floorLevel: activeFloor } : {}),
+          },
+        });
+        onCommitDocRef.current(next, true);
+        return;
+      }
+
       if (activeTool === 'height' && canEdit) {
         // SWS-08 (F1/F2): batch entire height sculpt stroke as ONE undoable entry
         onBeginEditBatchRef.current?.();
@@ -2016,6 +2179,28 @@ export function AtlasThreeWorkstation({
           canvas.setPointerCapture(ev.pointerId);
           return;
         }
+        const selectedTk = (docRef.current.tokens ?? []).find((tk) => tk.id === selectedId);
+        if (selectedTk) {
+          const tkFloor = selectedTk.floorLevel ?? 0;
+          const tkPlaneY =
+            tkFloor !== 0 ? floorElevationY(docRef.current.floors ?? [], tkFloor) : undefined;
+          const tkHit =
+            tkPlaneY !== undefined ? (rt.screenToGround(px, py, tkPlaneY) ?? ground) : ground;
+          rt.setActiveGizmoAxis(pickedGizmoAxis);
+          onBeginEditBatchRef.current?.();
+          dragRef.current = {
+            kind: 'move-token',
+            id: selectedTk.id,
+            startGroundX: tkHit.x,
+            startGroundZ: tkHit.z,
+            origX: selectedTk.x,
+            origY: selectedTk.y,
+            planeY: tkPlaneY,
+            axisLock: pickedGizmoAxis,
+          };
+          canvas.setPointerCapture(ev.pointerId);
+          return;
+        }
       }
 
       const picked = rt.pickCanonicalId(px, py);
@@ -2024,6 +2209,12 @@ export function AtlasThreeWorkstation({
         if (curDoc.objects.some((o) => o.id === picked)) {
           onCommitDocRef.current(applyMapEdit(curDoc, { op: 'remove_object', id: picked }), true);
           if (selectedId === picked) setSelectedId(null);
+        } else if ((curDoc.tokens ?? []).some((tk) => tk.id === picked)) {
+          onCommitDocRef.current(applyMapEdit(curDoc, { op: 'remove_token', id: picked }), true);
+          if (selectedId === picked) setSelectedId(null);
+        } else if ((curDoc.doors ?? []).some((dr) => dr.id === picked)) {
+          onCommitDocRef.current(applyMapEdit(curDoc, { op: 'remove_door', id: picked }), true);
+          if (selectedId === picked) setSelectedId(null);
         } else if (curDoc.strokes.some((s) => s.id === picked)) {
           onCommitDocRef.current(applyMapEdit(curDoc, { op: 'remove_stroke', id: picked }), true);
         }
@@ -2031,6 +2222,33 @@ export function AtlasThreeWorkstation({
       }
 
       if (picked) {
+        const tokenHit = (docRef.current.tokens ?? []).find((tk) => tk.id === picked);
+        if (tokenHit) {
+          setSelectedId(tokenHit.id);
+          if (canEdit && (activeTool === 'move' || activeTool === 'select')) {
+            const tkFloor = tokenHit.floorLevel ?? 0;
+            const tkPlaneY =
+              tkFloor !== 0 ? floorElevationY(docRef.current.floors ?? [], tkFloor) : undefined;
+            const tkHit = tkPlaneY !== undefined ? (rt.screenToGround(px, py, tkPlaneY) ?? ground) : ground;
+            onBeginEditBatchRef.current?.();
+            dragRef.current = {
+              kind: 'move-token',
+              id: tokenHit.id,
+              startGroundX: tkHit.x,
+              startGroundZ: tkHit.z,
+              origX: tokenHit.x,
+              origY: tokenHit.y,
+              planeY: tkPlaneY,
+            };
+            canvas.setPointerCapture(ev.pointerId);
+          }
+          return;
+        }
+        const doorHit = (docRef.current.doors ?? []).find((dr) => dr.id === picked);
+        if (doorHit) {
+          setSelectedId(doorHit.id);
+          return;
+        }
         const obj = docRef.current.objects.find((o) => o.id === picked);
         const spatialEntity = findSpatialEntityForFeature(picked);
         setSelectedId(picked);
@@ -2158,6 +2376,12 @@ export function AtlasThreeWorkstation({
       selectedId,
       selectedPrefabId,
       stampSize,
+      tokenKind,
+      tokenLabel,
+      tokenRadius,
+      tokenRefId,
+      tokenSecret,
+      fogRevealRadius,
     ],
   );
 
@@ -2217,6 +2441,33 @@ export function AtlasThreeWorkstation({
             widthScale: resolvedVar?.widthScale ?? 1,
             ...(footprint2d ? { width: footprint2d.width, depth: footprint2d.depth } : {}),
           });
+        } else if (activeTool === 'token' && canEdit && hudGround) {
+          const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
+          const snapped = snapAtlasWorldPoint(
+            hudGround.x,
+            hudGround.z,
+            DEFAULT_ATLAS_3D_GRID_STEP,
+            effectiveSnap,
+          );
+          rt.setPlacementPreview({
+            x: snapped.x,
+            z: snapped.y,
+            ...(activeFloorPlaneY !== undefined ? { y: activeFloorPlaneY } : {}),
+            radius: tokenRadius,
+            angleDeg: 0,
+            width: tokenRadius * 2,
+            depth: tokenRadius * 2,
+          });
+        } else if (activeTool === 'fog' && canEdit && hudGround) {
+          rt.setPlacementPreview({
+            x: hudGround.x,
+            z: hudGround.z,
+            ...(activeFloorPlaneY !== undefined ? { y: activeFloorPlaneY } : {}),
+            radius: fogRevealRadius,
+            angleDeg: 0,
+            width: fogRevealRadius * 1.4,
+            depth: fogRevealRadius * 1.4,
+          });
         } else {
           rt.setPlacementPreview(null);
         }
@@ -2263,9 +2514,24 @@ export function AtlasThreeWorkstation({
       }
 
       const moveGround =
-        drag.kind === 'move-object' && drag.planeY !== undefined
+        (drag.kind === 'move-object' || drag.kind === 'move-token') && drag.planeY !== undefined
           ? rt.screenToGround(px, py, drag.planeY)
           : ground;
+      if (drag.kind === 'move-token' && moveGround) {
+        let rawX = drag.origX + (moveGround.x - drag.startGroundX);
+        let rawY = drag.origY + (moveGround.z - drag.startGroundZ);
+        if (drag.axisLock === 'x') rawY = drag.origY;
+        else if (drag.axisLock === 'z') rawX = drag.origX;
+        const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
+        const snapped = snapAtlasWorldPoint(rawX, rawY, DEFAULT_ATLAS_3D_GRID_STEP, effectiveSnap);
+        const nx = drag.axisLock === 'z' ? drag.origX : snapped.x;
+        const ny = drag.axisLock === 'x' ? drag.origY : snapped.y;
+        onCommitDocRef.current(
+          applyMapEdit(docRef.current, { op: 'move_token', id: drag.id, x: nx, y: ny }),
+          false,
+        );
+        return;
+      }
       if (drag.kind === 'move-object' && moveGround) {
         const mapNodes = spatialContainmentRef.current?.world.mapNodes;
         let rawX = drag.origX + (moveGround.x - drag.startGroundX);
@@ -2570,6 +2836,7 @@ export function AtlasThreeWorkstation({
 
     const isEditDrag =
       drag.kind === 'move-object' ||
+      drag.kind === 'move-token' ||
       drag.kind === 'rotate-object' ||
       drag.kind === 'scale-object' ||
       drag.kind === 'height' ||
@@ -2617,6 +2884,7 @@ export function AtlasThreeWorkstation({
     runtimeRef.current?.setActiveGizmoAxis(null);
     if (
       drag.kind === 'move-object' ||
+      drag.kind === 'move-token' ||
       drag.kind === 'rotate-object' ||
       drag.kind === 'scale-object' ||
       drag.kind === 'height' ||
@@ -2645,6 +2913,33 @@ export function AtlasThreeWorkstation({
     [selectedId, visibleObjects],
   );
 
+  const visibleTokens = useMemo<readonly UnifiedCanvasToken[]>(
+    () =>
+      activeFloorLevel === null
+        ? (doc.tokens ?? [])
+        : (doc.tokens ?? []).filter((tk) => (tk.floorLevel ?? 0) <= activeFloorLevel),
+    [activeFloorLevel, doc.tokens],
+  );
+
+  const selectedToken = useMemo<UnifiedCanvasToken | null>(
+    () => (selectedId ? visibleTokens.find((tk) => tk.id === selectedId) ?? null : null),
+    [selectedId, visibleTokens],
+  );
+
+  useEffect(() => {
+    setTokenLabelDraft(selectedToken?.label ?? '');
+  }, [selectedToken?.id, selectedToken?.label]);
+
+  const selectedDoor = useMemo(() => {
+    if (!selectedId) return null;
+    const dr = (doc.doors ?? []).find((d) => d.id === selectedId);
+    if (!dr) return null;
+    if (activeFloorLevel === null) return dr;
+    const parentWall = doc.walls.find((w) => w.id === dr.wallId);
+    const fl = dr.floorLevel ?? parentWall?.floorLevel ?? 0;
+    return fl <= activeFloorLevel ? dr : null;
+  }, [activeFloorLevel, doc.doors, doc.walls, selectedId]);
+
   const filteredPrefabs = useMemo(
     () => searchAtlasPrefabs(prefabSearch, prefabCategory),
     [prefabCategory, prefabSearch],
@@ -2666,12 +2961,26 @@ export function AtlasThreeWorkstation({
   );
 
   useEffect(() => {
-    if (activeTool !== 'stamp' || !canEdit) {
+    if ((activeTool !== 'stamp' && activeTool !== 'token' && activeTool !== 'fog') || !canEdit) {
       runtimeRef.current?.setPlacementPreview(null);
     }
   }, [activeTool, canEdit]);
 
   const inspectorBatchRef = useRef(false);
+
+  const filteredTokens = useMemo(() => {
+    const q = featureQuery.trim().toLowerCase();
+    if (!q) return visibleTokens.slice(0, 24);
+    return visibleTokens
+      .filter(
+        (tk) =>
+          tk.id.toLowerCase().includes(q) ||
+          tk.label.toLowerCase().includes(q) ||
+          tk.kind.toLowerCase().includes(q) ||
+          Boolean(tk.refId && tk.refId.toLowerCase().includes(q)),
+      )
+      .slice(0, 40);
+  }, [featureQuery, visibleTokens]);
 
   const filteredObjects = useMemo(() => {
     const q = featureQuery.trim().toLowerCase();
@@ -3459,6 +3768,8 @@ export function AtlasThreeWorkstation({
                     { id: 'height', label: 'Gelände', Icon: Mountains, editOnly: true },
                     { id: 'biome', label: 'Biome', Icon: PaintBrush, editOnly: true },
                     { id: 'stamp', label: 'Stempel', Icon: Stamp, editOnly: true },
+                    { id: 'token', label: 'Tokens', Icon: UserCircle, editOnly: true },
+                    { id: 'fog', label: 'Nebel / FoW', Icon: CloudFog, editOnly: true },
                     { id: 'eraser', label: 'Radierer', Icon: Eraser, editOnly: true },
                   ] as const
                 ).map(({ id, label, Icon, editOnly }) => (
@@ -3859,6 +4170,464 @@ export function AtlasThreeWorkstation({
                       Klick auf die 3D-Szene platziert das gewählte Prefab (mit Raster-/Winkel-Snap).
                     </p>
                   </div>
+                </div>
+              ) : null}
+
+              {/* Contextual Tool Options: 3D Token Tool (#1316) */}
+              {activeTool === 'token' && canEdit ? (
+                <div
+                  className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5"
+                  data-atlas-token-panel
+                >
+                  <p className="text-xs font-semibold">3D-Token platzieren</p>
+                  <label className="block text-[11px]">
+                    Name:
+                    <input
+                      type="text"
+                      data-atlas-token-label-input
+                      aria-label="Token-Name"
+                      maxLength={80}
+                      className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                      value={tokenLabel}
+                      onChange={(e) => setTokenLabel(e.target.value)}
+                    />
+                  </label>
+                  <label className="block text-[11px]">
+                    Typ:
+                    <select
+                      data-atlas-token-kind-select
+                      aria-label="Token-Typ"
+                      className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                      value={tokenKind}
+                      onChange={(e) => setTokenKind(e.target.value as AtlasTokenKind)}
+                    >
+                      <option value="pc">Spielercharakter (Cyan)</option>
+                      <option value="npc">NSC / Verbündeter (Gold)</option>
+                      <option value="creature">Kreatur / Gegner (Rot)</option>
+                      <option value="marker">Hinweis / Marker (Silber)</option>
+                    </select>
+                  </label>
+                  <label className="block text-[11px]">
+                    Radius: <strong>{tokenRadius}</strong>
+                    <input
+                      type="range"
+                      data-atlas-token-radius-input
+                      aria-label="Token-Radius"
+                      className="mt-1 min-h-11 w-full accent-primary"
+                      min={ATLAS_TOKEN_MIN_RADIUS}
+                      max={ATLAS_TOKEN_MAX_RADIUS}
+                      step={2}
+                      value={tokenRadius}
+                      onChange={(e) => setTokenRadius(Number(e.target.value))}
+                    />
+                  </label>
+                  <label className="block text-[11px]">
+                    Charakter-/Encounter-Ref (optional):
+                    <input
+                      type="text"
+                      data-atlas-token-ref-input
+                      aria-label="Token-Referenz"
+                      maxLength={128}
+                      placeholder="z.B. CH-00012"
+                      className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 font-mono text-xs text-foreground"
+                      value={tokenRefId}
+                      onChange={(e) => setTokenRefId(e.target.value)}
+                    />
+                  </label>
+                  <label className="flex min-h-11 items-center gap-2 rounded border border-border/70 bg-background/60 px-2.5 text-xs">
+                    <input
+                      type="checkbox"
+                      data-atlas-token-secret-checkbox
+                      checked={tokenSecret}
+                      onChange={(e) => setTokenSecret(e.target.checked)}
+                    />
+                    <span>Nur für GM sichtbar (Geheim)</span>
+                  </label>
+                  <p className="text-[10px] text-muted-foreground">
+                    Klick auf die 3D-Szene platziert den Token (mit Raster-Snap).
+                  </p>
+                </div>
+              ) : null}
+
+              {/* Contextual Tool Options: Authoritative Fog-of-War (#1316) */}
+              {activeTool === 'fog' && canEdit ? (
+                <div
+                  className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5"
+                  data-atlas-fog-panel
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">Nebel des Krieges (Fog-of-War)</p>
+                    <span
+                      className="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] text-primary"
+                      data-atlas-fog-count
+                    >
+                      {doc.fogOfWar?.revealedZones.length ?? 0} Zonen
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    data-atlas-fog-toggle
+                    aria-pressed={doc.fogOfWar?.enabled === true}
+                    className={`min-h-11 w-full rounded-lg border px-3 text-xs font-semibold transition-colors ${doc.fogOfWar?.enabled
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-background hover:border-accent hover:text-accent'
+                      }`}
+                    onClick={() =>
+                      onCommitDoc(
+                        applyMapEdit(doc, {
+                          op: 'set_fog_of_war',
+                          enabled: !(doc.fogOfWar?.enabled === true),
+                          defaultHidden: true,
+                        }),
+                        true,
+                      )
+                    }
+                  >
+                    {doc.fogOfWar?.enabled ? 'Nebel aktiv (unaufgedeckt verborgen)' : 'Nebel aktivieren'}
+                  </button>
+                  <label className="block text-[11px]">
+                    Aufdeck-Radius: <strong>{fogRevealRadius}</strong>
+                    <input
+                      type="range"
+                      data-atlas-fog-radius
+                      aria-label="Nebel Aufdeck-Radius"
+                      className="mt-1 min-h-11 w-full accent-primary"
+                      min={24}
+                      max={240}
+                      step={4}
+                      value={fogRevealRadius}
+                      onChange={(e) => setFogRevealRadius(Number(e.target.value))}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    data-atlas-fog-clear
+                    disabled={(doc.fogOfWar?.revealedZones.length ?? 0) === 0}
+                    className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-xs font-semibold hover:border-accent disabled:opacity-40"
+                    onClick={() =>
+                      onCommitDoc(
+                        applyMapEdit(doc, {
+                          op: 'clear_fog_reveal_zones',
+                          ...(activeFloorLevel !== null ? { floorLevel: activeFloorLevel } : {}),
+                        }),
+                        true,
+                      )
+                    }
+                  >
+                    Sichtzonen zurücksetzen
+                  </button>
+                  <p className="text-[10px] text-muted-foreground">
+                    Klick in die 3D-Szene deckt den Bereich für Spieler autoritativ auf.
+                  </p>
+                </div>
+              ) : null}
+
+              {/* Selected Token Inspector (#1316) */}
+              {selectedToken ? (
+                <div
+                  className="space-y-2 rounded-lg border border-primary/50 bg-primary/5 p-2.5"
+                  data-atlas-token-inspector
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-bold text-primary">
+                      Token: {selectedToken.label}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                      {selectedToken.id}
+                    </span>
+                  </div>
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    X {Math.round(selectedToken.x)} · Z {Math.round(selectedToken.y)} · R {selectedToken.radius}
+                  </p>
+                  {canEdit ? (
+                    <>
+                      <label className="block text-[11px]">
+                        Name:
+                        <input
+                          type="text"
+                          data-atlas-token-inspector-label
+                          aria-label="Token-Name bearbeiten"
+                          maxLength={80}
+                          className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                          value={tokenLabelDraft}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setTokenLabelDraft(val);
+                            const trimmed = val.trim();
+                            if (trimmed.length === 0) return;
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'update_token',
+                                id: selectedToken.id,
+                                patch: { label: trimmed },
+                              }),
+                              true,
+                            );
+                          }}
+                          onBlur={() => {
+                            if (tokenLabelDraft.trim().length === 0) {
+                              setTokenLabelDraft(selectedToken.label);
+                            }
+                          }}
+                        />
+                      </label>
+                      <label className="block text-[11px]">
+                        Referenz-ID:
+                        <input
+                          type="text"
+                          data-atlas-token-inspector-ref
+                          aria-label="Token-Referenz bearbeiten"
+                          maxLength={128}
+                          placeholder="z.B. CH-00012"
+                          className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 font-mono text-xs text-foreground"
+                          value={selectedToken.refId ?? ''}
+                          onChange={(e) =>
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'update_token',
+                                id: selectedToken.id,
+                                patch: { refId: e.target.value.trim() || undefined },
+                              }),
+                              true,
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="block text-[11px]">
+                        Typ:
+                        <select
+                          data-atlas-token-inspector-kind
+                          aria-label="Token-Typ bearbeiten"
+                          className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                          value={selectedToken.kind}
+                          onChange={(e) =>
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'update_token',
+                                id: selectedToken.id,
+                                patch: { kind: e.target.value as AtlasTokenKind },
+                              }),
+                              true,
+                            )
+                          }
+                        >
+                          <option value="pc">Spielercharakter</option>
+                          <option value="npc">NSC</option>
+                          <option value="creature">Kreatur</option>
+                          <option value="marker">Marker</option>
+                        </select>
+                      </label>
+                      <label className="block text-[11px]">
+                        Blickrichtung: <strong>{Math.round(selectedToken.angle ?? 0)}°</strong>
+                        <input
+                          type="range"
+                          data-atlas-token-inspector-angle
+                          aria-label="Token-Blickrichtung bearbeiten"
+                          className="mt-1 min-h-11 w-full accent-primary"
+                          min={0}
+                          max={355}
+                          step={5}
+                          value={((Math.round(selectedToken.angle ?? 0) % 360) + 360) % 360}
+                          onPointerDown={() => {
+                            if (!inspectorBatchRef.current) {
+                              inspectorBatchRef.current = true;
+                              onBeginEditBatch?.();
+                            }
+                          }}
+                          onPointerUp={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onPointerCancel={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onBlur={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onChange={(e) =>
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'update_token',
+                                id: selectedToken.id,
+                                patch: { angle: Number(e.target.value) },
+                              }),
+                              !inspectorBatchRef.current || !onBeginEditBatch,
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="block text-[11px]">
+                        Radius: <strong>{selectedToken.radius}</strong>
+                        <input
+                          type="range"
+                          data-atlas-token-inspector-radius
+                          aria-label="Token-Radius bearbeiten"
+                          className="mt-1 min-h-11 w-full accent-primary"
+                          min={ATLAS_TOKEN_MIN_RADIUS}
+                          max={ATLAS_TOKEN_MAX_RADIUS}
+                          step={2}
+                          value={selectedToken.radius}
+                          onPointerDown={() => {
+                            if (!inspectorBatchRef.current) {
+                              inspectorBatchRef.current = true;
+                              onBeginEditBatch?.();
+                            }
+                          }}
+                          onPointerUp={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onPointerCancel={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onBlur={() => {
+                            if (inspectorBatchRef.current) {
+                              inspectorBatchRef.current = false;
+                              onCommitEditBatch?.();
+                            }
+                          }}
+                          onChange={(e) =>
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'update_token',
+                                id: selectedToken.id,
+                                patch: { radius: Number(e.target.value) },
+                              }),
+                              !inspectorBatchRef.current || !onBeginEditBatch,
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="flex min-h-11 items-center gap-2 rounded border border-border/70 bg-background/60 px-2.5 text-xs">
+                        <input
+                          type="checkbox"
+                          data-atlas-token-inspector-secret
+                          checked={selectedToken.secret === true}
+                          onChange={(e) =>
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'update_token',
+                                id: selectedToken.id,
+                                patch: { secret: e.target.checked },
+                              }),
+                              true,
+                            )
+                          }
+                        />
+                        <span>Nur für GM sichtbar (Geheim)</span>
+                      </label>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        data-atlas-token-inspector-delete
+                        className="min-h-11 w-full gap-1"
+                        onClick={() => {
+                          onCommitDoc(
+                            applyMapEdit(doc, { op: 'remove_token', id: selectedToken.id }),
+                            true,
+                          );
+                          setSelectedId(null);
+                        }}
+                      >
+                        <Trash className="size-3.5" aria-hidden />
+                        Token löschen
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* Selected Door Inspector (#1316) */}
+              {selectedDoor ? (
+                <div
+                  className="space-y-2 rounded-lg border border-primary/50 bg-primary/5 p-2.5"
+                  data-atlas-door-inspector
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-primary">
+                      <Door className="size-3.5" aria-hidden />
+                      Tür / Durchgang
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      {selectedDoor.id}
+                    </span>
+                  </div>
+                  {canEdit ? (
+                    <>
+                      <div
+                        className="grid grid-cols-3 gap-1"
+                        role="group"
+                        aria-label="Türzustand"
+                      >
+                        {(
+                          [
+                            { id: 'closed', label: 'Geschlossen' },
+                            { id: 'open', label: 'Offen' },
+                            { id: 'locked', label: 'Verschlossen' },
+                          ] as const
+                        ).map((st) => {
+                          const curState = selectedDoor.doorState ?? 'closed';
+                          const active = curState === st.id;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              data-atlas-door-state={st.id}
+                              aria-pressed={active}
+                              className={`min-h-11 rounded border px-1.5 text-[11px] font-semibold transition-colors ${active
+                                ? 'border-primary bg-primary text-primary-foreground'
+                                : 'border-border bg-background hover:border-accent hover:text-accent'
+                                }`}
+                              onClick={() =>
+                                onCommitDoc(
+                                  applyMapEdit(doc, {
+                                    op: 'set_door_state',
+                                    id: selectedDoor.id,
+                                    doorState: st.id,
+                                  }),
+                                  true,
+                                )
+                              }
+                            >
+                              {st.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <label className="flex min-h-11 items-center gap-2 rounded border border-border/70 bg-background/60 px-2.5 text-xs">
+                        <input
+                          type="checkbox"
+                          data-atlas-door-secret
+                          checked={selectedDoor.secret === true}
+                          onChange={(e) =>
+                            onCommitDoc(
+                              applyMapEdit(doc, {
+                                op: 'set_door_state',
+                                id: selectedDoor.id,
+                                secret: e.target.checked,
+                              }),
+                              true,
+                            )
+                          }
+                        />
+                        <span>Geheimtür (nur GM sichtbar)</span>
+                      </label>
+                    </>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -4363,9 +5132,9 @@ export function AtlasThreeWorkstation({
               {/* Feature Search & Catalog */}
               <div className="space-y-2 border-t border-border/80 pt-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">Objekte auf dieser Karte</span>
+                  <span className="text-xs font-semibold">Objekte &amp; Tokens</span>
                   <span className="font-mono text-[10px] text-muted-foreground">
-                    {doc.objects.length}
+                    {doc.objects.length + (doc.tokens?.length ?? 0)}
                   </span>
                 </div>
                 <div className="relative">
@@ -4382,6 +5151,34 @@ export function AtlasThreeWorkstation({
                   />
                 </div>
                 <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
+                  {filteredTokens.map((tk) => (
+                    <button
+                      key={tk.id}
+                      type="button"
+                      data-atlas-token-list-item={tk.id}
+                      className={`flex min-h-11 w-full items-center justify-between gap-2 rounded border px-2 text-left text-xs ${selectedId === tk.id
+                        ? 'border-primary bg-primary/15 font-semibold text-foreground'
+                        : 'border-border/70 hover:border-accent'
+                        }`}
+                      onClick={() => {
+                        setSelectedId(tk.id);
+                        runtimeRef.current?.flyTo(tk.x, tk.y, Math.min(hudSpan, 145));
+                      }}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <UserCircle className="size-3.5 shrink-0 text-primary" aria-hidden />
+                        <span className="truncate">{tk.label}</span>
+                        {tk.secret === true ? (
+                          <span className="shrink-0 rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-400">
+                            Geheim
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                        {tk.kind}
+                      </span>
+                    </button>
+                  ))}
                   {filteredObjects.map((obj) => {
                     const objPrefabDef = obj.prefab
                       ? getAtlasPrefabById(obj.prefab.prefabId)
@@ -4414,7 +5211,7 @@ export function AtlasThreeWorkstation({
                       </button>
                     );
                   })}
-                  {filteredObjects.length === 0 ? (
+                  {filteredTokens.length === 0 && filteredObjects.length === 0 ? (
                     <p className="py-2 text-center text-[11px] text-muted-foreground">
                       Keine passenden Objekte gefunden.
                     </p>

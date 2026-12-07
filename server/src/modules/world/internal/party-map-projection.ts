@@ -1,9 +1,9 @@
 /**
- * party-map-projection — GM/player atlas payload redaction (ATL2-G01 / #1229).
+ * party-map-projection — GM/player atlas payload redaction (ATL2-G01 / #1229 / #1316).
  * Location: server/src/modules/world/internal/party-map-projection.ts
  *
- * Pure domain: strips GM-only secrets from layers + generator_meta for party view.
- * Host stores must call these helpers — never rely on client CSS hiding.
+ * Pure domain: strips GM-only secrets and Fog-of-War hidden objects/tokens/rooms/walls/doors
+ * from layers + generator_meta for party view. Host stores must call these helpers.
  */
 
 /** Golden crypt ids + any entity flagged `secret: true`. */
@@ -58,6 +58,276 @@ export function filterPartyLayers(layers: Record<string, unknown>): Record<strin
   return { type: 'FeatureCollection', features: visible };
 }
 
+type RawFogZone = {
+  readonly id: string;
+  readonly shape: 'circle' | 'rect' | 'polygon';
+  readonly x: number;
+  readonly y: number;
+  readonly radius?: number;
+  readonly w?: number;
+  readonly h?: number;
+  readonly points?: readonly (readonly [number, number])[];
+  readonly floorLevel?: number;
+};
+
+type RawFogState = {
+  readonly enabled: boolean;
+  readonly defaultHidden: boolean;
+  readonly revealedZones: readonly RawFogZone[];
+};
+
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+function pointInPolygonRaw(x: number, y: number, pts: readonly (readonly [number, number])[]): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0];
+    const yi = pts[i][1];
+    const xj = pts[j][0];
+    const yj = pts[j][1];
+    const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function parseRawFog(raw: unknown): RawFogState | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.enabled === undefined || r.enabled === null) return null;
+  const enabled = coercePgBoolean(r.enabled, true);
+  const defaultHidden = coercePgBoolean(r.defaultHidden, true);
+  const zonesRaw = Array.isArray(r.revealedZones) ? r.revealedZones : [];
+  const revealedZones: RawFogZone[] = [];
+  for (const entry of zonesRaw) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const z = entry as Record<string, unknown>;
+    const id = typeof z.id === 'string' ? z.id.trim() : '';
+    if (!id || !isFiniteNum(z.x) || !isFiniteNum(z.y)) continue;
+    const floorLevel = isFiniteNum(z.floorLevel) ? Math.round(z.floorLevel) : undefined;
+    if (z.shape === 'circle' && isFiniteNum(z.radius) && z.radius > 0) {
+      revealedZones.push({
+        id,
+        shape: 'circle',
+        x: z.x,
+        y: z.y,
+        radius: z.radius,
+        ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      });
+    } else if (z.shape === 'rect' && isFiniteNum(z.w) && isFiniteNum(z.h) && z.w > 0 && z.h > 0) {
+      revealedZones.push({
+        id,
+        shape: 'rect',
+        x: z.x,
+        y: z.y,
+        w: z.w,
+        h: z.h,
+        ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      });
+    } else if (z.shape === 'polygon' && Array.isArray(z.points) && z.points.length >= 3) {
+      const pts: [number, number][] = [];
+      let ok = true;
+      for (const p of z.points) {
+        if (!Array.isArray(p) || p.length < 2 || !isFiniteNum(p[0]) || !isFiniteNum(p[1])) {
+          ok = false;
+          break;
+        }
+        pts.push([p[0], p[1]]);
+      }
+      if (ok) {
+        revealedZones.push({
+          id,
+          shape: 'polygon',
+          x: z.x,
+          y: z.y,
+          points: pts,
+          ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+        });
+      }
+    }
+  }
+  return { enabled, defaultHidden, revealedZones };
+}
+
+function pointInRawZone(z: RawFogZone, x: number, y: number): boolean {
+  if (z.shape === 'circle') {
+    const rad = z.radius ?? 0;
+    const dx = x - z.x;
+    const dy = y - z.y;
+    return dx * dx + dy * dy <= rad * rad;
+  }
+  if (z.shape === 'rect') {
+    return x >= z.x && x <= z.x + (z.w ?? 0) && y >= z.y && y <= z.y + (z.h ?? 0);
+  }
+  if (z.shape === 'polygon' && z.points) {
+    return pointInPolygonRaw(x, y, z.points);
+  }
+  return false;
+}
+
+function isPointRevealedByRawFog(
+  fog: RawFogState | null,
+  x: number,
+  y: number,
+  floorLevel: number,
+): boolean {
+  if (!fog || !fog.enabled || !fog.defaultHidden) return true;
+  const lvl = Math.round(floorLevel);
+  for (const z of fog.revealedZones) {
+    if ((z.floorLevel ?? 0) !== lvl) continue;
+    if (pointInRawZone(z, x, y)) return true;
+  }
+  return false;
+}
+
+function isBoundsRevealedByRawFog(
+  fog: RawFogState | null,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+  floorLevel: number,
+): boolean {
+  if (!fog || !fog.enabled || !fog.defaultHidden) return true;
+  const lvl = Math.round(floorLevel);
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  for (const z of fog.revealedZones) {
+    if ((z.floorLevel ?? 0) !== lvl) continue;
+    if (z.shape === 'circle') {
+      const r = z.radius ?? 0;
+      const clampedX = Math.max(minX, Math.min(z.x, maxX));
+      const clampedY = Math.max(minY, Math.min(z.y, maxY));
+      const dx = z.x - clampedX;
+      const dy = z.y - clampedY;
+      if (dx * dx + dy * dy <= r * r) return true;
+    } else if (z.shape === 'rect') {
+      const zx2 = z.x + (z.w ?? 0);
+      const zy2 = z.y + (z.h ?? 0);
+      if (minX <= zx2 && maxX >= z.x && minY <= zy2 && maxY >= z.y) return true;
+    } else if (z.shape === 'polygon' && z.points) {
+      if (
+        pointInRawZone(z, cx, cy) ||
+        pointInRawZone(z, minX, minY) ||
+        pointInRawZone(z, maxX, minY) ||
+        pointInRawZone(z, maxX, maxY) ||
+        pointInRawZone(z, minX, maxY)
+      ) {
+        return true;
+      }
+      for (const pt of z.points) {
+        if (pt[0] >= minX && pt[0] <= maxX && pt[1] >= minY && pt[1] <= maxY) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function getRowFloorLevel(row: Record<string, unknown>): number {
+  return typeof row.floorLevel === 'number' && Number.isFinite(row.floorLevel)
+    ? Math.round(row.floorLevel)
+    : 0;
+}
+
+function isRoomRevealedByRawFog(
+  fog: RawFogState,
+  row: Record<string, unknown>,
+  fl: number,
+): boolean {
+  if (Array.isArray(row.points) && row.points.length >= 3) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const p of row.points) {
+      if (!Array.isArray(p) || p.length < 2 || !isFiniteNum(p[0]) || !isFiniteNum(p[1])) {
+        return false;
+      }
+      if (p[0] < minX) minX = p[0];
+      if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1];
+      if (p[1] > maxY) maxY = p[1];
+    }
+    return isBoundsRevealedByRawFog(fog, minX, minY, maxX, maxY, fl);
+  }
+  if (!isFiniteNum(row.x) || !isFiniteNum(row.y) || !isFiniteNum(row.w) || !isFiniteNum(row.h)) {
+    return false;
+  }
+  return isBoundsRevealedByRawFog(
+    fog,
+    Math.min(row.x, row.x + row.w),
+    Math.min(row.y, row.y + row.h),
+    Math.max(row.x, row.x + row.w),
+    Math.max(row.y, row.y + row.h),
+    fl,
+  );
+}
+
+function isStrokeRevealedByRawFog(
+  fog: RawFogState,
+  row: Record<string, unknown>,
+  fl: number,
+): boolean {
+  if (!Array.isArray(row.points) || row.points.length === 0) return false;
+  const pts: [number, number][] = [];
+  for (const p of row.points) {
+    if (Array.isArray(p) && p.length >= 2 && isFiniteNum(p[0]) && isFiniteNum(p[1])) {
+      pts.push([p[0], p[1]]);
+    } else if (
+      p &&
+      typeof p === 'object' &&
+      !Array.isArray(p) &&
+      isFiniteNum((p as Record<string, unknown>).x) &&
+      isFiniteNum((p as Record<string, unknown>).y)
+    ) {
+      const po = p as Record<string, unknown>;
+      pts.push([po.x as number, po.y as number]);
+    } else {
+      return false;
+    }
+  }
+  if (pts.length === 1) return isPointRevealedByRawFog(fog, pts[0][0], pts[0][1], fl);
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (
+      isBoundsRevealedByRawFog(
+        fog,
+        Math.min(a[0], b[0]),
+        Math.min(a[1], b[1]),
+        Math.max(a[0], b[0]),
+        Math.max(a[1], b[1]),
+        fl,
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isDoorRevealedByRawFog(
+  fog: RawFogState,
+  dRow: Record<string, unknown>,
+  wallById: ReadonlyMap<string, Record<string, unknown>>,
+): boolean {
+  const wallId = dRow.wallId;
+  if (typeof wallId !== 'string') return false;
+  const wall = wallById.get(wallId);
+  if (!wall) return false;
+  if (!isFiniteNum(wall.x1) || !isFiniteNum(wall.y1) || !isFiniteNum(wall.x2) || !isFiniteNum(wall.y2)) {
+    return false;
+  }
+  if (!isFiniteNum(dRow.t)) return false;
+  const u = Math.min(1, Math.max(0, dRow.t));
+  const px = wall.x1 + (wall.x2 - wall.x1) * u;
+  const py = wall.y1 + (wall.y2 - wall.y1) * u;
+  const fl = dRow.floorLevel !== undefined ? getRowFloorLevel(dRow) : getRowFloorLevel(wall);
+  return isPointRevealedByRawFog(fog, px, py, fl);
+}
+
 export function redactUnifiedCanvasForParty(raw: unknown): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
   const doc = raw as Record<string, unknown>;
@@ -80,38 +350,81 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
   }
   const onSecretFloor = (row: Record<string, unknown>): boolean => {
     if (secretFloorLevels.size === 0) return false;
-    const lvl =
-      typeof row.floorLevel === 'number' && Number.isFinite(row.floorLevel)
-        ? Math.round(row.floorLevel)
-        : 0;
-    return secretFloorLevels.has(lvl);
+    return secretFloorLevels.has(getRowFloorLevel(row));
   };
+
+  const rawFog = parseRawFog(doc.fogOfWar);
+  const fogEnforced = Boolean(rawFog && rawFog.enabled && rawFog.defaultHidden);
+
   const filterList = (key: string): unknown => {
     const list = doc[key];
     if (!Array.isArray(list)) return list;
     return list.filter((item) => {
-      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
       const row = item as Record<string, unknown>;
-      return !entityIsSecret(row) && !onSecretFloor(row);
+      if (entityIsSecret(row) || onSecretFloor(row)) return false;
+      if (!fogEnforced || !rawFog) return true;
+      const fl = getRowFloorLevel(row);
+      if (key === 'objects' || key === 'tokens') {
+        return isFiniteNum(row.x) && isFiniteNum(row.y)
+          ? isPointRevealedByRawFog(rawFog, row.x, row.y, fl)
+          : false;
+      }
+      if (key === 'rooms') {
+        return isRoomRevealedByRawFog(rawFog, row, fl);
+      }
+      if (key === 'walls') {
+        if (!isFiniteNum(row.x1) || !isFiniteNum(row.y1) || !isFiniteNum(row.x2) || !isFiniteNum(row.y2)) {
+          return false;
+        }
+        return isBoundsRevealedByRawFog(
+          rawFog,
+          Math.min(row.x1, row.x2),
+          Math.min(row.y1, row.y2),
+          Math.max(row.x1, row.x2),
+          Math.max(row.y1, row.y2),
+          fl,
+        );
+      }
+      if (key === 'strokes') {
+        return isStrokeRevealedByRawFog(rawFog, row, fl);
+      }
+      return true;
     });
   };
   const visibleWalls = filterList('walls');
-  const visibleWallIds = new Set(
-    Array.isArray(visibleWalls)
-      ? visibleWalls
-          .filter((w): w is Record<string, unknown> => Boolean(w && typeof w === 'object'))
-          .map((w) => w.id)
-          .filter((id): id is string => typeof id === 'string')
-      : [],
-  );
+  const visibleWallById = new Map<string, Record<string, unknown>>();
+  if (Array.isArray(visibleWalls)) {
+    for (const w of visibleWalls) {
+      if (w && typeof w === 'object' && typeof (w as Record<string, unknown>).id === 'string') {
+        visibleWallById.set((w as Record<string, unknown>).id as string, w as Record<string, unknown>);
+      }
+    }
+  }
   const rawDoors = filterList('doors');
   const visibleDoors = Array.isArray(rawDoors)
     ? rawDoors.filter((door) => {
         if (!door || typeof door !== 'object' || Array.isArray(door)) return false;
-        const wallId = (door as Record<string, unknown>).wallId;
-        return typeof wallId !== 'string' || visibleWallIds.has(wallId);
+        const dRow = door as Record<string, unknown>;
+        if (typeof dRow.wallId !== 'string') {
+          return !fogEnforced && dRow.wallId === undefined;
+        }
+        if (!visibleWallById.has(dRow.wallId)) return false;
+        if (fogEnforced && rawFog) {
+          return isDoorRevealedByRawFog(rawFog, dRow, visibleWallById);
+        }
+        return true;
       })
     : rawDoors;
+
+  const sanitizedFog = rawFog
+    ? {
+        enabled: rawFog.enabled,
+        defaultHidden: rawFog.defaultHidden,
+        revealedZones: rawFog.revealedZones.filter((z) => !secretFloorLevels.has(z.floorLevel ?? 0)),
+      }
+    : undefined;
+
   return {
     ...doc,
     ...(doc.floors !== undefined ? { floors: filteredFloors } : {}),
@@ -120,6 +433,8 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     strokes: filterList('strokes'),
     walls: visibleWalls,
     doors: visibleDoors,
+    ...(doc.tokens !== undefined ? { tokens: filterList('tokens') } : {}),
+    ...(sanitizedFog ? { fogOfWar: sanitizedFog } : {}),
   };
 }
 
@@ -157,7 +472,7 @@ export function redactPartyGeneratorMeta(
   return out;
 }
 
-/** True when any GM-secret entity remains in a party-projected canvas/layers payload. */
+/** True when any GM-secret or Fog-of-War hidden entity remains in a party-projected payload. */
 export function partyPayloadLeaksSecrets(payload: {
   readonly layers?: unknown;
   readonly generatorMeta?: unknown;
@@ -189,12 +504,58 @@ export function partyPayloadLeaksSecrets(payload: {
         }
       }
     }
-    for (const key of ['objects', 'rooms', 'strokes', 'walls', 'doors'] as const) {
+    const rawFog = parseRawFog((canvas as Record<string, unknown>).fogOfWar);
+    const fogEnforced = Boolean(rawFog && rawFog.enabled && rawFog.defaultHidden);
+    const wallById = new Map<string, Record<string, unknown>>();
+    const wallList = (canvas as Record<string, unknown>).walls;
+    if (Array.isArray(wallList)) {
+      for (const w of wallList) {
+        if (w && typeof w === 'object' && !Array.isArray(w) && typeof (w as Record<string, unknown>).id === 'string') {
+          wallById.set((w as Record<string, unknown>).id as string, w as Record<string, unknown>);
+        }
+      }
+    }
+    for (const key of ['objects', 'rooms', 'strokes', 'walls', 'doors', 'tokens'] as const) {
       const list = (canvas as Record<string, unknown>)[key];
       if (!Array.isArray(list)) continue;
       for (const item of list) {
         if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-        if (entityIsSecret(item as Record<string, unknown>)) return true;
+        const row = item as Record<string, unknown>;
+        if (entityIsSecret(row)) return true;
+        if (!fogEnforced || !rawFog) continue;
+        const fl = getRowFloorLevel(row);
+        if (key === 'objects' || key === 'tokens') {
+          if (
+            !isFiniteNum(row.x) ||
+            !isFiniteNum(row.y) ||
+            !isPointRevealedByRawFog(rawFog, row.x, row.y, fl)
+          ) {
+            return true;
+          }
+        } else if (key === 'rooms') {
+          if (!isRoomRevealedByRawFog(rawFog, row, fl)) return true;
+        } else if (key === 'walls') {
+          if (
+            !isFiniteNum(row.x1) ||
+            !isFiniteNum(row.y1) ||
+            !isFiniteNum(row.x2) ||
+            !isFiniteNum(row.y2) ||
+            !isBoundsRevealedByRawFog(
+              rawFog,
+              Math.min(row.x1, row.x2),
+              Math.min(row.y1, row.y2),
+              Math.max(row.x1, row.x2),
+              Math.max(row.y1, row.y2),
+              fl,
+            )
+          ) {
+            return true;
+          }
+        } else if (key === 'strokes') {
+          if (!isStrokeRevealedByRawFog(rawFog, row, fl)) return true;
+        } else if (key === 'doors') {
+          if (!isDoorRevealedByRawFog(rawFog, row, wallById)) return true;
+        }
       }
     }
   }

@@ -12,6 +12,7 @@ import {
   resolveDocFloors,
 } from './atlas-building-interior';
 import { heightfieldContentFingerprint } from './atlas-heightfield';
+import { atlasPlayObjectsFingerprint, type AtlasDoorState } from './atlas-play-objects';
 import {
   atlasPrefabRefFingerprint,
   type AtlasPrefabInstanceRef,
@@ -75,6 +76,7 @@ export type AtlasProductGeometryPrimitive =
       readonly t: number;
       readonly width: number;
       readonly openingKind: UnifiedCanvasOpeningKind;
+      readonly doorState?: AtlasDoorState;
       readonly position: readonly [number, number];
       readonly tangent: readonly [number, number];
       readonly normal: readonly [number, number];
@@ -244,6 +246,7 @@ export function buildAtlasProductGeometryPlan(
       t: door.t,
       width: door.width,
       openingKind: door.openingKind ?? 'door',
+      ...(door.doorState && door.doorState !== 'closed' ? { doorState: door.doorState } : {}),
       position: place.position,
       tangent: place.tangent,
       normal: place.normal,
@@ -276,6 +279,8 @@ export function buildAtlasProductGeometryPlan(
     counts[kind] += 1;
   }
 
+  const playFp = atlasPlayObjectsFingerprint(doc.tokens, doc.fogOfWar);
+
   const contentFingerprint = [
     `f${floors.map((fl) => `${fl.level}:${fl.height ?? 34}`).join(',')}`,
     `r${doc.rooms.length}`,
@@ -286,7 +291,8 @@ export function buildAtlasProductGeometryPlan(
     heightfieldContentFingerprint(doc.heightfield),
     ...primitives.map((p) => {
       if (p.kind === 'door') {
-        return `door:${p.id}:${p.wallId}:${p.t.toFixed(4)}:${p.width}:${p.openingKind}@${p.floorLevel}`;
+        const dsSuffix = p.doorState && p.doorState !== 'closed' ? `:ds=${p.doorState}` : '';
+        return `door:${p.id}:${p.wallId}:${p.t.toFixed(4)}:${p.width}:${p.openingKind}${dsSuffix}@${p.floorLevel}`;
       }
       if (p.kind === 'wall') {
         return `wall:${p.id}:${p.start.join(',')}:${p.end.join(',')}:${p.width}:h=${p.height ?? ''}:doors=${p.doorIds.join('+')}@${p.floorLevel}`;
@@ -303,6 +309,7 @@ export function buildAtlasProductGeometryPlan(
       }
       return `${p.kind}:${p.id}`;
     }),
+    ...(playFp ? [playFp] : []),
   ].join('|');
 
   return {

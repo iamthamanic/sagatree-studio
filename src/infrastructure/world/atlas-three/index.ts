@@ -37,6 +37,16 @@ export {
 } from './atlas-three-scene';
 
 export {
+  createAtlasThreeFogOverlay,
+  emitAtlasThreeDoorLeaf,
+  emitAtlasThreeTokens,
+  tokenSurfaceKeyForKind,
+  type AtlasThreeFogOverlayHandle,
+  type EmitAtlasThreeDoorLeafInput,
+  type EmitAtlasThreeTokensOptions,
+} from './atlas-three-play-objects';
+
+export {
   emitAtlasPrefabGeometry,
   type EmitAtlasPrefabOptions,
 } from './atlas-three-prefabs';

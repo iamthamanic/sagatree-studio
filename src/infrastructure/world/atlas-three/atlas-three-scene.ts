@@ -27,6 +27,7 @@ import {
   sampleAtlasBiomeBlend,
   sampleHeightfield,
   type AtlasBiomeBlendSample,
+  type AtlasFogOfWarState,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasHeightfield,
@@ -36,6 +37,7 @@ import {
   type UnifiedCanvasDoc,
 } from '../../../domains/world/atlas';
 import type { AtlasPbrKind } from './pbr-textures';
+import { emitAtlasThreeDoorLeaf, emitAtlasThreeTokens } from './atlas-three-play-objects';
 import { emitAtlasPrefabGeometry } from './atlas-three-prefabs';
 
 export type AtlasThreeLook = 'outdoor' | 'indoor';
@@ -99,6 +101,10 @@ export const ATLAS_THREE_SURFACES = {
     emissive: '#ffae45',
   },
   flame: { pbr: null, color: '#ffbe66', roughness: 1, normalScale: 0, tile: 1, emissive: '#ffa342' },
+  'token-pc': { pbr: null, color: '#06b6d4', roughness: 0.35, normalScale: 0, tile: 1, emissive: '#0891b2' },
+  'token-npc': { pbr: null, color: '#f59e0b', roughness: 0.38, normalScale: 0, tile: 1, emissive: '#b45309' },
+  'token-creature': { pbr: null, color: '#ef4444', roughness: 0.42, normalScale: 0, tile: 1, emissive: '#991b1b' },
+  'token-marker': { pbr: null, color: '#94a3b8', roughness: 0.5, normalScale: 0, tile: 1 },
 } as const satisfies Record<string, AtlasThreeSurfaceSpec>;
 
 export type AtlasThreeSurfaceKey = keyof typeof ATLAS_THREE_SURFACES;
@@ -245,6 +251,11 @@ export type AtlasThreeScenePlan = {
   readonly ids: ReadonlySet<string>;
   readonly look: AtlasThreeLook;
   readonly mapScale: AtlasMapScale;
+  readonly fogOverlay?: {
+    readonly fogOfWar: AtlasFogOfWarState;
+    readonly activeFloorLevel: number;
+    readonly floorY: number;
+  } | null;
 };
 
 /** Smooth elevation + slope-based vertex colors for lush fantasy terrain (ATL3-M01 / V8 palette). */
@@ -1803,6 +1814,24 @@ export function buildAtlasThreeScenePlan(
           composeMatrix(mx, wallBaseY + doorH, mz, spanW, jambW, thick * 1.2, rot),
         );
         doorInstances.ids.push(dr.id);
+        if (dr.openingKind === 'door') {
+          const [hx, hz] = pt(a);
+          emitAtlasThreeDoorLeaf(get, getMid, {
+            id: dr.id,
+            doorState: dr.doorState ?? 'closed',
+            centerX: mx,
+            centerZ: mz,
+            hingeX: hx,
+            hingeZ: hz,
+            baseY: wallBaseY,
+            doorH,
+            spanW,
+            thick,
+            wallRotY: rot,
+            presetId: opts.presetId,
+            allowMid: opts.presetId !== 'lite',
+          });
+        }
       }
       cursor = Math.max(cursor, b);
     }
@@ -1886,6 +1915,16 @@ export function buildAtlasThreeScenePlan(
         }
       }
     }
+  }
+
+  if (doc.tokens && doc.tokens.length > 0 && doc.layers.objects !== false) {
+    emitAtlasThreeTokens(get, getMid, getNear, doc.tokens, ids, aoDiscs, {
+      presetId: opts.presetId,
+      fullDetail,
+      sampleGroundY: (tx, tz, fb) => sampleGroundY(tx, tz, fb),
+      floorElevationY: (fl) => floorElevationY(resolvedFloors, fl),
+      floorVisible,
+    });
   }
 
   const terrain =
@@ -2002,6 +2041,16 @@ export function buildAtlasThreeScenePlan(
       fitSpan: opts.mapScale === 'world' ? 430 : opts.mapScale === 'settlement' ? 210 : 130,
     };
 
+  const fogFloorLevel = opts.activeFloorLevel ?? 0;
+  const maxVisibleFloorLevel =
+    opts.activeFloorLevel !== null && opts.activeFloorLevel !== undefined
+      ? opts.activeFloorLevel
+      : Math.max(0, ...resolvedFloors.map((f) => f.level));
+  const fogBaseY =
+    opts.look === 'indoor' || fogFloorLevel !== 0 || maxVisibleFloorLevel > 0
+      ? floorElevationY(resolvedFloors, maxVisibleFloorLevel) + 34
+      : sampleGroundY(500, 500, 0) + 46;
+
   return {
     builders,
     midDetailBuilders,
@@ -2020,6 +2069,15 @@ export function buildAtlasThreeScenePlan(
     ids,
     look: opts.look,
     mapScale: opts.mapScale,
+    ...(doc.fogOfWar?.enabled
+      ? {
+          fogOverlay: {
+            fogOfWar: doc.fogOfWar,
+            activeFloorLevel: fogFloorLevel,
+            floorY: fogBaseY,
+          },
+        }
+      : {}),
   };
 }
 
