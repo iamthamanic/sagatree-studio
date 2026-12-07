@@ -473,8 +473,13 @@ async function saveExplicitChanges(
   initialRevision: number,
 ): Promise<void> {
   const saveBtn = page.locator('[data-atlas-explicit-save]').first();
-  await expect(saveBtn).toBeVisible({ timeout: 10_000 });
-  await saveBtn.click({ timeout: 10_000 });
+  if (await saveBtn.isVisible().catch(() => false)) {
+    // Host autosave (1200ms debounce) can finish right as we click and detach the button from DOM.
+    await Promise.race([
+      saveBtn.click({ timeout: 10_000 }).catch(() => undefined),
+      expect(page.locator('[data-atlas-explicit-save]')).toHaveCount(0, { timeout: 10_000 }),
+    ]);
+  }
   await expect(page.locator('[data-atlas-explicit-save]')).toHaveCount(0, { timeout: 25_000 });
   await expect
     .poll(async () => (await fetchMapSnapshot(page, mapId)).revision, { timeout: 15_000 })
