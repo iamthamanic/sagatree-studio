@@ -1,7 +1,7 @@
 # Composition Gate — atlas-slice5-play-fog
-- HEAD_SHA: 663e2bd387416900f0193794f69062a57098984b
+- HEAD_SHA: 3c34ba347ec0c8a721862042b9bd9574cf93705a
 - BASE_SHA: e32a66dc54a7240f5fb1b1c5bed1b375302d597b
-- HOP_DIGEST: 90b0b8aa8af81bfcf179922e27bc898caffc2b435f2d5e48a6ef7ebcc877630c
+- HOP_DIGEST: e9992c84058728153b50750f41ece40839655314e78321d7d4db626746975315
 - Date: 2026-12-07
 - Verdict: CLEAR
 - Acceptance tier: product-runtime (`npm run test-gate` + Host Browser E2Es: `e2e/atlas-slice5-play-fog.spec.ts` + `e2e/atlas-slice4-prefabs.spec.ts`)
