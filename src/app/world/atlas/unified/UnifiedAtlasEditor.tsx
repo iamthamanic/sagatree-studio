@@ -3448,9 +3448,9 @@ export function UnifiedAtlasEditor({
           ],
         };
       }
-      docRef.current = synced;
-      // Record snapshot into editHistory so edits made in Lite preset remain undoable on Balanced/High.
+      // Record pre-edit snapshot into editHistory so edits made in Lite preset remain undoable on Balanced/High.
       pushHistory(docRef.current);
+      docRef.current = synced;
       // Use raw prop — avoid re-deriving runtime from doc (3D state is already authoritative).
       onDocChangeProp(synced);
     },
