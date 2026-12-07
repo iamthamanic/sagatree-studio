@@ -1120,6 +1120,9 @@ export function AtlasThreeWorkstation({
             rooms: number;
             calls: number;
             triangles: number;
+            geometries: number;
+            textures: number;
+            contextLost: boolean;
             clearRootCount: number;
             activeMapCount: number;
             lodTier: AtlasGeometryLodTier;
@@ -1174,6 +1177,9 @@ export function AtlasThreeWorkstation({
           getStats: () => {
             readonly calls: number;
             readonly triangles: number;
+            readonly geometries: number;
+            readonly textures: number;
+            readonly contextLost: boolean;
             readonly rooms: number;
             readonly clearRootCount: number;
             readonly activeMapCount: number;
@@ -1328,6 +1334,9 @@ export function AtlasThreeWorkstation({
           const stats = rt?.getStats() ?? {
             calls: 0,
             triangles: 0,
+            geometries: 0,
+            textures: 0,
+            contextLost: false,
             rooms: 0,
             clearRootCount: 0,
             activeMapCount: 0,
@@ -1401,6 +1410,9 @@ export function AtlasThreeWorkstation({
             rooms: stats.rooms,
             calls: stats.calls,
             triangles: stats.triangles,
+            geometries: stats.geometries,
+            textures: stats.textures,
+            contextLost: stats.contextLost,
             clearRootCount: stats.clearRootCount,
             activeMapCount: stats.activeMapCount,
             lodTier: stats.lodTier,
@@ -1447,6 +1459,9 @@ export function AtlasThreeWorkstation({
           rt?.getStats() ?? {
             calls: 0,
             triangles: 0,
+            geometries: 0,
+            textures: 0,
+            contextLost: false,
             rooms: 0,
             clearRootCount: 0,
             activeMapCount: 0,
@@ -1859,12 +1874,14 @@ export function AtlasThreeWorkstation({
       const meta = ev.metaKey || ev.ctrlKey;
       const k = ev.key.toLowerCase();
       if (meta && k === 'z') {
+        if (!canEdit) return;
         ev.preventDefault();
         if (ev.shiftKey) onRedo();
         else onUndo();
         return;
       }
       if (meta && k === 'y') {
+        if (!canEdit) return;
         ev.preventDefault();
         onRedo();
         return;
@@ -5479,6 +5496,7 @@ export function AtlasThreeWorkstation({
         <div
           className="absolute inset-0 z-[10] flex items-center justify-center bg-background/80 p-4 text-sm font-semibold text-foreground"
           role="alert"
+          data-atlas-context-lost="true"
         >
           WebGL-Kontext wird wiederhergestellt…
         </div>
