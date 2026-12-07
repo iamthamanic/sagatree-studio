@@ -225,6 +225,136 @@ function isBoundsRevealedByRawFog(
   return false;
 }
 
+function segmentIntersectsCircle(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  cx: number,
+  cy: number,
+  r: number,
+): boolean {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  const t = lenSq > 1e-12 ? Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq)) : 0;
+  const px = x1 + dx * t;
+  const py = y1 + dy * t;
+  const ex = cx - px;
+  const ey = cy - py;
+  return ex * ex + ey * ey <= r * r;
+}
+
+function pointOnSegment2d(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): boolean {
+  return (
+    px >= Math.min(ax, bx) - 1e-9 &&
+    px <= Math.max(ax, bx) + 1e-9 &&
+    py >= Math.min(ay, by) - 1e-9 &&
+    py <= Math.max(ay, by) + 1e-9
+  );
+}
+
+function segmentsIntersect2d(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+): boolean {
+  const cross = (ux: number, uy: number, vx: number, vy: number, wx: number, wy: number) =>
+    (vx - ux) * (wy - uy) - (vy - uy) * (wx - ux);
+  const d1 = cross(cx, cy, dx, dy, ax, ay);
+  const d2 = cross(cx, cy, dx, dy, bx, by);
+  const d3 = cross(ax, ay, bx, by, cx, cy);
+  const d4 = cross(ax, ay, bx, by, dx, dy);
+  if (
+    ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) &&
+    ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9))
+  ) {
+    return true;
+  }
+  if (Math.abs(d1) <= 1e-9 && pointOnSegment2d(ax, ay, cx, cy, dx, dy)) return true;
+  if (Math.abs(d2) <= 1e-9 && pointOnSegment2d(bx, by, cx, cy, dx, dy)) return true;
+  if (Math.abs(d3) <= 1e-9 && pointOnSegment2d(cx, cy, ax, ay, bx, by)) return true;
+  if (Math.abs(d4) <= 1e-9 && pointOnSegment2d(dx, dy, ax, ay, bx, by)) return true;
+  return false;
+}
+
+function segmentIntersectsRect(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  rx1: number,
+  ry1: number,
+  rx2: number,
+  ry2: number,
+): boolean {
+  if (
+    (x1 >= rx1 && x1 <= rx2 && y1 >= ry1 && y1 <= ry2) ||
+    (x2 >= rx1 && x2 <= rx2 && y2 >= ry1 && y2 <= ry2)
+  ) {
+    return true;
+  }
+  return (
+    segmentsIntersect2d(x1, y1, x2, y2, rx1, ry1, rx2, ry1) ||
+    segmentsIntersect2d(x1, y1, x2, y2, rx2, ry1, rx2, ry2) ||
+    segmentsIntersect2d(x1, y1, x2, y2, rx2, ry2, rx1, ry2) ||
+    segmentsIntersect2d(x1, y1, x2, y2, rx1, ry2, rx1, ry1)
+  );
+}
+
+function segmentIntersectsPolygon(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  pts: readonly (readonly [number, number])[],
+): boolean {
+  if (pointInPolygonRaw(x1, y1, pts) || pointInPolygonRaw(x2, y2, pts)) return true;
+  for (let i = 0; i < pts.length; i += 1) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    if (segmentsIntersect2d(x1, y1, x2, y2, a[0], a[1], b[0], b[1])) return true;
+  }
+  return false;
+}
+
+function isSegmentRevealedByRawFog(
+  fog: RawFogState | null,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  floorLevel: number,
+): boolean {
+  if (!fog || !fog.enabled || !fog.defaultHidden) return true;
+  const lvl = Math.round(floorLevel);
+  for (const z of fog.revealedZones) {
+    if ((z.floorLevel ?? 0) !== lvl) continue;
+    if (z.shape === 'circle') {
+      if (segmentIntersectsCircle(x1, y1, x2, y2, z.x, z.y, z.radius ?? 0)) return true;
+    } else if (z.shape === 'rect') {
+      if (segmentIntersectsRect(x1, y1, x2, y2, z.x, z.y, z.x + (z.w ?? 0), z.y + (z.h ?? 0))) {
+        return true;
+      }
+    } else if (z.shape === 'polygon' && z.points) {
+      if (segmentIntersectsPolygon(x1, y1, x2, y2, z.points)) return true;
+    }
+  }
+  return false;
+}
+
 function getRowFloorLevel(row: Record<string, unknown>): number {
   return typeof row.floorLevel === 'number' && Number.isFinite(row.floorLevel)
     ? Math.round(row.floorLevel)
@@ -292,16 +422,7 @@ function isStrokeRevealedByRawFog(
   for (let i = 0; i < pts.length - 1; i += 1) {
     const a = pts[i];
     const b = pts[i + 1];
-    if (
-      isBoundsRevealedByRawFog(
-        fog,
-        Math.min(a[0], b[0]),
-        Math.min(a[1], b[1]),
-        Math.max(a[0], b[0]),
-        Math.max(a[1], b[1]),
-        fl,
-      )
-    ) {
+    if (isSegmentRevealedByRawFog(fog, a[0], a[1], b[0], b[1], fl)) {
       return true;
     }
   }
@@ -377,14 +498,7 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
         if (!isFiniteNum(row.x1) || !isFiniteNum(row.y1) || !isFiniteNum(row.x2) || !isFiniteNum(row.y2)) {
           return false;
         }
-        return isBoundsRevealedByRawFog(
-          rawFog,
-          Math.min(row.x1, row.x2),
-          Math.min(row.y1, row.y2),
-          Math.max(row.x1, row.x2),
-          Math.max(row.y1, row.y2),
-          fl,
-        );
+        return isSegmentRevealedByRawFog(rawFog, row.x1, row.y1, row.x2, row.y2, fl);
       }
       if (key === 'strokes') {
         return isStrokeRevealedByRawFog(rawFog, row, fl);
@@ -540,14 +654,7 @@ export function partyPayloadLeaksSecrets(payload: {
             !isFiniteNum(row.y1) ||
             !isFiniteNum(row.x2) ||
             !isFiniteNum(row.y2) ||
-            !isBoundsRevealedByRawFog(
-              rawFog,
-              Math.min(row.x1, row.x2),
-              Math.min(row.y1, row.y2),
-              Math.max(row.x1, row.x2),
-              Math.max(row.y1, row.y2),
-              fl,
-            )
+            !isSegmentRevealedByRawFog(rawFog, row.x1, row.y1, row.x2, row.y2, fl)
           ) {
             return true;
           }

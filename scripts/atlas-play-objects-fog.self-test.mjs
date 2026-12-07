@@ -252,6 +252,50 @@ assert.equal(
   true,
   'partyPayloadLeaksSecrets flags unrevealed polygon room under Fog-of-War',
 );
+
+// Diagonal wall/stroke intersection regression (Codex P1: AABB overlap must NOT expose distant diagonal geometry)
+{
+  const diagCornerMeta = {
+    engine: 'unified_canvas',
+    unifiedCanvas: {
+      format: 'unified_canvas_v1',
+      walls: [{ id: 'w-diag', x1: 0, y1: 0, x2: 100, y2: 100, width: 12 }],
+      strokes: [{ id: 's-diag', material: 'strasse', width: 12, points: [[0, 0], [100, 100]] }],
+      doors: [],
+      rooms: [],
+      objects: [],
+      fogOfWar: {
+        enabled: true,
+        defaultHidden: true,
+        revealedZones: [{ id: 'z-corner', shape: 'circle', x: 0, y: 100, radius: 5 }],
+      },
+    },
+  };
+  assert.equal(
+    serverProj.partyPayloadLeaksSecrets({ generatorMeta: diagCornerMeta }),
+    true,
+    'partyPayloadLeaksSecrets catches diagonal wall leaking via AABB corner overlap',
+  );
+  const redactedDiag = serverProj.redactPartyGeneratorMeta(diagCornerMeta);
+  assert.equal(redactedDiag.unifiedCanvas.walls.length, 0, 'diagonal wall outside reveal circle stripped');
+  assert.equal(redactedDiag.unifiedCanvas.strokes.length, 0, 'diagonal stroke outside reveal circle stripped');
+  assert.equal(serverProj.partyPayloadLeaksSecrets({ generatorMeta: redactedDiag }), false);
+
+  const touchMeta = {
+    ...diagCornerMeta,
+    unifiedCanvas: {
+      ...diagCornerMeta.unifiedCanvas,
+      fogOfWar: {
+        enabled: true,
+        defaultHidden: true,
+        revealedZones: [{ id: 'z-mid', shape: 'circle', x: 50, y: 50, radius: 5 }],
+      },
+    },
+  };
+  const redactedTouch = serverProj.redactPartyGeneratorMeta(touchMeta);
+  assert.equal(redactedTouch.unifiedCanvas.walls.length, 1, 'diagonal wall touching reveal circle kept');
+  assert.equal(redactedTouch.unifiedCanvas.strokes.length, 1, 'diagonal stroke touching reveal circle kept');
+}
 const serverRedactedMeta = serverProj.redactPartyGeneratorMeta(rawMeta);
 const domainRedactedMeta = atlas.redactPartyGeneratorMeta(rawMeta);
 assert.deepEqual(serverRedactedMeta, domainRedactedMeta, 'server & domain party projection match verbatim');

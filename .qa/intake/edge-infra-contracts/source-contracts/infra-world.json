@@ -459,7 +459,7 @@
     },
     {
       "path": "src/domains/world/atlas/party-map-projection.ts",
-      "sha256": "bbf9dba3b5e40a03648757eca4c67498d32459d94f0f9e2d124761e319884395"
+      "sha256": "a3b5d16167217deff64b3ace21521cb614534a2706579fda6a01ff110fd6b291"
     },
     {
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",

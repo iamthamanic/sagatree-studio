@@ -379,6 +379,20 @@ export function drawAtlasCanvasToken2d(
   ctx.restore();
 }
 
+const FOG_MASK_SIZE = 768;
+let fogMaskCanvas: HTMLCanvasElement | null = null;
+
+function getFogMaskCanvas(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (!fogMaskCanvas) {
+    const c = document.createElement('canvas');
+    c.width = FOG_MASK_SIZE;
+    c.height = FOG_MASK_SIZE;
+    fogMaskCanvas = c;
+  }
+  return fogMaskCanvas;
+}
+
 export function drawAtlasCanvasFog2d(
   ctx: CanvasRenderingContext2D,
   fogOfWar: AtlasFogOfWarState | undefined,
@@ -390,26 +404,61 @@ export function drawAtlasCanvasFog2d(
   const activeFl = activeFloorLevel === null ? 0 : Math.round(activeFloorLevel);
   const w = Math.max(1, bounds.maxX - bounds.minX);
   const h = Math.max(1, bounds.maxY - bounds.minY);
+  const fogFill = isPlayerView ? 'rgba(6, 10, 18, 0.94)' : 'rgba(15, 23, 42, 0.42)';
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(bounds.minX, bounds.minY, w, h);
+  const mask = getFogMaskCanvas();
+  const mctx = mask?.getContext('2d') ?? null;
+  if (!mask || !mctx) {
+    ctx.save();
+    ctx.fillStyle = fogFill;
+    ctx.fillRect(bounds.minX, bounds.minY, w, h);
+    ctx.restore();
+    return;
+  }
+
+  mctx.globalCompositeOperation = 'source-over';
+  mctx.clearRect(0, 0, FOG_MASK_SIZE, FOG_MASK_SIZE);
+  mctx.fillStyle = fogFill;
+  mctx.fillRect(0, 0, FOG_MASK_SIZE, FOG_MASK_SIZE);
+
+  // Union cutout via destination-out so overlapping reveal zones never re-darken each other.
+  mctx.globalCompositeOperation = 'destination-out';
+  mctx.fillStyle = 'rgba(0, 0, 0, 1)';
   for (const z of fogOfWar.revealedZones) {
     if ((z.floorLevel ?? 0) !== activeFl) continue;
     if (z.shape === 'circle' && z.radius && z.radius > 0) {
-      ctx.moveTo(z.x + z.radius, z.y);
-      ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2, true);
+      const px = ((z.x - bounds.minX) / w) * FOG_MASK_SIZE;
+      const py = ((z.y - bounds.minY) / h) * FOG_MASK_SIZE;
+      const rx = (z.radius / w) * FOG_MASK_SIZE;
+      const ry = (z.radius / h) * FOG_MASK_SIZE;
+      mctx.save();
+      mctx.translate(px, py);
+      mctx.scale(rx, ry);
+      mctx.beginPath();
+      mctx.arc(0, 0, 1, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.restore();
     } else if (z.shape === 'rect' && z.w && z.h) {
-      ctx.rect(z.x + z.w, z.y, -z.w, z.h);
+      const px = ((z.x - bounds.minX) / w) * FOG_MASK_SIZE;
+      const py = ((z.y - bounds.minY) / h) * FOG_MASK_SIZE;
+      const pw = (z.w / w) * FOG_MASK_SIZE;
+      const ph = (z.h / h) * FOG_MASK_SIZE;
+      mctx.fillRect(px, py, pw, ph);
     } else if (z.shape === 'polygon' && z.points && z.points.length >= 3) {
-      ctx.moveTo(z.points[0][0], z.points[0][1]);
-      for (let i = z.points.length - 1; i >= 1; i -= 1) {
-        ctx.lineTo(z.points[i][0], z.points[i][1]);
-      }
-      ctx.closePath();
+      mctx.beginPath();
+      z.points.forEach((pt, idx) => {
+        const px = ((pt[0] - bounds.minX) / w) * FOG_MASK_SIZE;
+        const py = ((pt[1] - bounds.minY) / h) * FOG_MASK_SIZE;
+        if (idx === 0) mctx.moveTo(px, py);
+        else mctx.lineTo(px, py);
+      });
+      mctx.closePath();
+      mctx.fill();
     }
   }
-  ctx.fillStyle = isPlayerView ? 'rgba(6, 10, 18, 0.94)' : 'rgba(15, 23, 42, 0.42)';
-  ctx.fill('evenodd');
+  mctx.globalCompositeOperation = 'source-over';
+
+  ctx.save();
+  ctx.drawImage(mask, bounds.minX, bounds.minY, w, h);
   ctx.restore();
 }
