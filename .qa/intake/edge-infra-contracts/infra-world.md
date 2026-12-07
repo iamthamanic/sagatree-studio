@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `141e3613c202885861ed8c59e9200281e5538fcd8f3f74287b1f721c0ede906f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `05da4aa1506058c7413b1478a5436afe4b20603d261ba5f394f3dd137b7871d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3856,7 +3856,7 @@ export class AtlasThreeRuntime {
     readonly baseIntensity: number;
     readonly phase: number;
   }> = [];
-  private readonly envMap: THREE.Texture;
+  private envMap: THREE.Texture;
   private readonly pickables: THREE.Mesh[] = [];
   private readonly raycaster = new THREE.Raycaster();
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -4183,7 +4183,11 @@ export class AtlasThreeRuntime {
       this.onContextLostChange?.(true);
     };
     this.onContextRestoredListener = () => {
+      if (this.disposed) return;
       this.contextLost = false;
+      this.envMap.dispose();
+      this.envMap = createProceduralWarmEnvMap(this.renderer);
+      this.scene.environment = this.envMap;
       this.sceneKey = '';
       this.renderDirty = true;
       this.onContextLostChange?.(false);
@@ -4521,7 +4525,7 @@ export class AtlasThreeRuntime {
           : this.targetView.yawRad,
       pitchRad: pitch,
     };
-    if (animate) {
+      if (animate) {
       const reduced =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -4532,12 +4536,20 @@ export class AtlasThreeRuntime {
         : { from: { ...this.view }, to: target, startMs: performance.now(), durationMs };
       if (!this.flight) {
         this.view = target;
+        this.syncActiveCamera(
+          Math.max(1, this.config.canvas.clientWidth || 1),
+          Math.max(1, this.config.canvas.clientHeight || 1),
+        );
         this.onCameraChange?.(this.view);
       }
     } else {
       this.flight = null;
       this.targetView = target;
       this.view = target;
+      this.syncActiveCamera(
+        Math.max(1, this.config.canvas.clientWidth || 1),
+        Math.max(1, this.config.canvas.clientHeight || 1),
+      );
       this.onCameraChange?.(this.view);
     }
     this.renderDirty = true;
@@ -4722,6 +4734,10 @@ export class AtlasThreeRuntime {
   /** Capture the current WebGL frame as a lightweight JPEG data URL for seamless flight transitions. */
   captureFrameDataUrl(): string | null {
     try {
+      if (this.contextLost) return null;
+      const w = Math.max(1, this.config.canvas.clientWidth || 1);
+      const h = Math.max(1, this.config.canvas.clientHeight || 1);
+      this.syncActiveCamera(w, h);
       this.renderer.render(this.scene, this.camera);
       return this.config.canvas.toDataURL('image/jpeg', 0.84);
     } catch {
@@ -4902,6 +4918,18 @@ export class AtlasThreeRuntime {
     readonly pixelRatio: number;
   } {
     const gl = this.renderer.getContext();
+    if (this.contextLost || gl.isContextLost()) {
+      return {
+        webglRenderer: 'context-lost',
+        webglVendor: 'unknown',
+        isSoftwareWebgl: false,
+        fps: 0,
+        deepIndoorFocus: this.deepIndoorFocus,
+        mapScale: this.mapScale,
+        look: this.look,
+        pixelRatio: this.renderer.getPixelRatio(),
+      };
+    }
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     const webglRenderer = String(
       dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
@@ -5114,6 +5142,9 @@ export class AtlasThreeRuntime {
   getStats(): {
     readonly calls: number;
     readonly triangles: number;
+    readonly geometries: number;
+    readonly textures: number;
+    readonly contextLost: boolean;
     readonly rooms: number;
     readonly clearRootCount: number;
     readonly activeMapCount: number;
@@ -5121,8 +5152,11 @@ export class AtlasThreeRuntime {
     readonly scatterInstances: number;
   } {
     return {
-      calls: this.renderer.info.render.calls,
-      triangles: this.renderer.info.render.triangles,
+      calls: this.contextLost ? 0 : this.renderer.info.render.calls,
+      triangles: this.contextLost ? 0 : this.renderer.info.render.triangles,
+      geometries: this.contextLost ? 0 : this.renderer.info.memory.geometries,
+      textures: this.contextLost ? 0 : this.renderer.info.memory.textures,
+      contextLost: this.contextLost,
       rooms: this.doc?.rooms.length ?? 0,
       clearRootCount: this.clearRootCount,
       activeMapCount: this.worldMaps.length > 0 ? this.multiMap.getStats().groupCount : 1,
@@ -5149,7 +5183,7 @@ export class AtlasThreeRuntime {
     const budget = resolveAtlasStreamingBudget(this.presetId, this.worldMaps.length);
     const mm = this.multiMap.getStats();
     const activeMapCount = this.worldMaps.length > 0 ? mm.groupCount : 1;
-    const totalTriangles = this.renderer.info.render.triangles;
+    const totalTriangles = this.contextLost ? 0 : this.renderer.info.render.triangles;
     const health = evaluateAtlasStreamingBudgetHealth({
       budget,
       activeMapCount,
@@ -5228,6 +5262,7 @@ export class AtlasThreeRuntime {
     this.pickables.length = 0;
     this.scatterTierMeshes.length = 0;
     this.scatterInstanceCount = 0;
+    this.plan = null;
   }
 
   private computeEffectiveLodSpan(): { readonly span: number; readonly scale: AtlasMapScale } {
@@ -5340,7 +5375,12 @@ export class AtlasThreeRuntime {
     this.root.visible = true;
     this.multiMap.rootGroup.visible = false;
     const mmStats = this.multiMap.getStats();
-    if (mmStats.groupCount > 0 || mmStats.terrain.chunkCount > 0 || mmStats.terrain.cache.cachedCount > 0) {
+    if (
+      mmStats.groupCount > 0 ||
+      mmStats.terrain.enabled ||
+      mmStats.terrain.chunkCount > 0 ||
+      mmStats.terrain.cache.cachedCount > 0
+    ) {
       this.multiMap.dispose();
     }
     // Non-multimap branch never derives indoor from SWS — drop any stale latch.
@@ -5630,7 +5670,9 @@ export class AtlasThreeRuntime {
     this.gizmoGroup.visible = false;
   }
 
-  private syncCameraAndLighting(w: number, h: number, elapsedSec: number): void {
+  private syncActiveCamera(w: number, h: number): {
+    readonly rig: ReturnType<typeof buildAtlasThreeCameraRig>;
+  } {
     const aspect = w / Math.max(1, h);
     const sampledY =
       this.worldMaps.length > 0 ? this.multiMap.getActiveEditorElevationY(this.view.x, this.view.z) : 0;
@@ -5666,6 +5708,11 @@ export class AtlasThreeRuntime {
     this.camera.lookAt(rig.at[0], rig.at[1], rig.at[2]);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
+    return { rig };
+  }
+
+  private syncCameraAndLighting(w: number, h: number, elapsedSec: number): void {
+    const { rig } = this.syncActiveCamera(w, h);
 
     const lodCtx = this.computeEffectiveLodSpan();
     const nextLod = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, this.presetId, this.lodTier);
@@ -5874,7 +5921,11 @@ export class AtlasThreeRuntime {
       const h = this.config.canvas.clientHeight;
       if (w < 8 || h < 8) return;
       let resized = false;
-      if (this.config.canvas.width !== Math.round(w * this.renderer.getPixelRatio())) {
+      const dpr = this.renderer.getPixelRatio();
+      if (
+        this.config.canvas.width !== Math.floor(w * dpr) ||
+        this.config.canvas.height !== Math.floor(h * dpr)
+      ) {
         this.renderer.setSize(w, h, false);
         resized = true;
       }
@@ -6002,6 +6053,9 @@ export class AtlasThreeRuntime {
     (this.placementGhostFootprint.material as THREE.Material).dispose();
     this.placementGhostArrow.geometry.dispose();
     (this.placementGhostArrow.material as THREE.Material).dispose();
+    this.sun.dispose();
+    this.hemi.dispose();
+    this.fill.dispose();
     this.renderer.dispose();
   }
 }
@@ -9411,7 +9465,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `41410118a78ba04170cc33b01210a6b9d33360a34957b2bb0a62e550aec6d12b` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `469967e2c066749b893dac224e9dd50b5a6bf718aaaa9c31a66d8714aa9246c6` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `f971ba48d5f0ec241478fb8a04793a992649d2cb45843a3340795793633f2cbb` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `45f65a14aa3c163a6755a9554404d621e2d13ef9c8adfe3ffc088db7b7a1f1ca` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `e1564910ba6121905631f4425af8cd032da4f6df4023794d5a9a659150df9034` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `a78c053ccb8a8b72b05a8842b0e06154a36343a1a346e9c045c25c76a16dd6b2` |

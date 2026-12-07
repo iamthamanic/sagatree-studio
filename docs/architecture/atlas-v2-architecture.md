@@ -35,9 +35,11 @@ Epic #1196 and Gate D #1218 originally named **Three.js** as the 3D projection. 
 | [#1295](https://github.com/iamthamanic/sagatree/issues/1295) | ATL3-V01 visual quality contract + golden scenes | merged (PR #1302); oracle `.qa/fixtures/atl3-v01-visual-contract/golden-scenes.json` |
 | [#1296](https://github.com/iamthamanic/sagatree/issues/1296) | ATL3-R01B — isolated Three.js equal-fidelity PoC (`src/infrastructure/world/atlas-r01b-three-poc/`) + `docs/architecture/ADR-ST-11-atl3-r01b-three-renderer-go.md` | ADR-ST-11 **accepted (both gates passed 2026-11-25)** — owner approval + Apple M4 Pro hardware-webgl evidence committed (`atlasR01bAllowsFollowOnRendererWork() === true`); Custom WebGL stays productive until R04 (#1269) |
 | [#1267](https://github.com/iamthamanic/sagatree/issues/1267)–[#1270](https://github.com/iamthamanic/sagatree/issues/1270) | R02–R05 Three.js migration + Gate R | unlocked by ADR-ST-11 (2026-11-25) |
-| [#1297](https://github.com/iamthamanic/sagatree/issues/1297) / [#1298](https://github.com/iamthamanic/sagatree/issues/1298) / [#1299](https://github.com/iamthamanic/sagatree/issues/1299) | Procedural materials / geometry+LOD / satellite camera | open — future, conditional on GO |
-| [#1300](https://github.com/iamthamanic/sagatree/issues/1300) | ATL3-Q01 independent quality + renderer-retirement gate | open — future |
+| [#1297](https://github.com/iamthamanic/sagatree/issues/1297) / [#1299](https://github.com/iamthamanic/sagatree/issues/1299) | Procedural materials / satellite camera | open — future, conditional on GO |
+| [#1298](https://github.com/iamthamanic/sagatree/issues/1298) | Geometry + LOD baseline (`ATL3-G01`) | closed / merged |
+| [#1300](https://github.com/iamthamanic/sagatree/issues/1300) | ATL3-Q01 independent quality + renderer-retirement gate | Three.js quality `CLEAR` (`RETIREMENT_READY_PENDING_R05_1270`; #1297/#1299 open, R05 #1270 separate retirement PR pending) via `.qa/acceptance/atl3-q01.md` & `scripts/atl3-q01-three-quality-gate.self-test.mjs` |
 | [#1301](https://github.com/iamthamanic/sagatree/issues/1301) / [#1319](https://github.com/iamthamanic/sagatree/issues/1319) | Tile/LOD streaming feasibility (`ATL3-S01`) + continuous world zoom (`ATL4-S02`) | GO (Option B) via [ADR-ST-12](./ADR-ST-12-atl3-s01-tile-lod-streaming.md) & [atl3-s01-tile-lod-streaming-spike.md](../../.qa/design/atl3-s01-tile-lod-streaming-spike.md) |
+| [#1318](https://github.com/iamthamanic/sagatree/issues/1318) | ATL4-Q01 Unified Worldbuilding Quality Gate | `CLEAR` via `.qa/acceptance/atl4-q01.md` & `scripts/atl4-q01-worldbuilding-gate.self-test.mjs` |
 
 Rules until then: Custom WebGL stays productive; no second productive 3D mount; `AtlasGL` / `AtlasLite3D` may be removed only after a superseding GO-ADR **and** R05 #1270 CLEAR **and** #1300 CLEAR on the current HEAD. A later Three.js cutover updates this page in a **separate** ATL3 integration/release PR — ATL2 docs must not anticipate it.
 
@@ -47,7 +49,7 @@ Rules until then: Custom WebGL stays productive; no second productive 3D mount; 
 | --- | --- |
 | `AGENTS.md` | Repo workflow, gates, contracts (mandatory) |
 | `docs/architecture/ADR-ST-10-atl2-r01-custom-webgl-product-sot.md` | Renderer SoT (binding) |
-| `docs/architecture/ADR-ST-11-atl3-r01b-three-renderer-go.md` | ATL3-R01B conditional GO for Three.js (proposed; supersedes ADR-ST-10 only once its gates pass) |
+| `docs/architecture/ADR-ST-11-atl3-r01b-three-renderer-go.md` | ATL3-R01B conditional GO for Three.js (accepted 2026-11-25; supersedes ADR-ST-10 only at R04/R05 cutover) |
 | `docs/architecture/ADR-ST-12-atl3-s01-tile-lod-streaming.md` | ATL3-S01 / ATL4-S02 continuous world zoom & virtual tile/LOD streaming on SWS + Three.js |
 | `docs/architecture/atlas-v2-architecture.md` | This index |
 | `docs/concepts/imagination-first-visualization-contract.md` | IV-* gates (map as spatial aid, no invented geography) |
@@ -92,7 +94,7 @@ Golden screenshots and measurements are valid only when produced by the real hos
 | Host Browser E2E, full suite as in CI (ephemeral host + SQLite + Better Auth) | `npm run test:e2e` (= `node scripts/browser-e2e-with-host.mjs`) |
 | Host Browser E2E, single spec | `npm run test:e2e -- e2e/atl2-h01-cleanup.spec.ts --project=chromium` (args forwarded to Playwright since ATL2-H02) |
 | Device matrix (phone / tablet) | `npm run test:e2e -- e2e/golden-mobile-journeys.spec.ts e2e/adaptive-ui-quality.spec.ts --project=mobile-chrome --project=tablet-chrome` |
-| Atlas gate specs | `e2e/atl2-a04-gate-a.spec.ts`, `e2e/atl2-c06-gate-c.spec.ts`, `e2e/atl2-d07-gate-d.spec.ts`, `e2e/atl2-e05-gate-e.spec.ts`, `e2e/atl2-g04-golden-visual.spec.ts`, `e2e/atl2-g05-gate-g.spec.ts`, `e2e/atl2-h01-cleanup.spec.ts`, `e2e/atl2-h03-golden-journey.spec.ts` (Golden journey incl. phone/tablet viewports) |
+| Atlas gate specs | `e2e/atl2-a04-gate-a.spec.ts`, `e2e/atl2-c06-gate-c.spec.ts`, `e2e/atl2-d07-gate-d.spec.ts`, `e2e/atl2-e05-gate-e.spec.ts`, `e2e/atl2-g04-golden-visual.spec.ts`, `e2e/atl2-g05-gate-g.spec.ts`, `e2e/atl2-h01-cleanup.spec.ts`, `e2e/atl2-h03-golden-journey.spec.ts`, `e2e/atlas-slice7-quality-gate.spec.ts` (Golden journey incl. phone/tablet viewports) |
 
 ## 6. Certification checklist (per gate)
 
@@ -108,6 +110,8 @@ A gate counts as CLEAR only if its evidence is reproducible on the current HEAD 
 | F | #1228 | `.qa/acceptance/atl2-f05.md` | `scripts/atl2-f05-gate-f.self-test.mjs` | (in acceptance) |
 | G | #1233 | `.qa/acceptance/atl2-g05.md` | `scripts/atl2-g05-gate-g.self-test.mjs` | `.qa/runs/atl2-g05-gate-g.md` |
 | H | #1234–#1237 | `.qa/acceptance/atl2-h01.md`, `.qa/acceptance/atl2-h02.md`, `.qa/acceptance/atl2-h03.md` (H04 pending) | `scripts/atl2-h01-cleanup.self-test.mjs`, `scripts/atl2-h02-docs-sync.self-test.mjs`, `scripts/atl2-h03-golden-e2e.self-test.mjs` | — |
+| ATL4-Q01 | #1318 | `.qa/acceptance/atl4-q01.md` | `scripts/atl4-q01-worldbuilding-gate.self-test.mjs` | `.qa/runs/atl4-q01-worldbuilding-gate.md` |
+| ATL3-Q01 | #1300 | `.qa/acceptance/atl3-q01.md` | `scripts/atl3-q01-three-quality-gate.self-test.mjs` | `.qa/runs/atl3-q01-three-quality-gate.md` |
 
 ## 7. Migration / upgrade notes
 

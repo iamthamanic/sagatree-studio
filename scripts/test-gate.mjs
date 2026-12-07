@@ -4583,6 +4583,8 @@ function checkSwsSharedWorldSpace() {
     'scripts/scm-cascade-prefs.self-test.mjs',
     'scripts/atlas-world-terrain-chunks.self-test.mjs',
     'scripts/atlas-tile-streaming.self-test.mjs',
+    'scripts/atl4-q01-worldbuilding-gate.self-test.mjs',
+    'scripts/atl3-q01-three-quality-gate.self-test.mjs',
   ]) {
     execFileSync(process.execPath, [script], { cwd: root, stdio: 'inherit' });
   }

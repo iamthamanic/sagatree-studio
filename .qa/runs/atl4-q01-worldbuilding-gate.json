@@ -1,0 +1,58 @@
+{
+  "gate": "atl4-q01-worldbuilding-gate",
+  "issue": 1318,
+  "head": "a47292e4224f70f90cb21fedacc8f4c0de825030",
+  "date": "2026-12-07",
+  "domain": {
+    "dornhainHierarchyVerified": true,
+    "calibratedMapCount": 22,
+    "lruCapsVerified": true,
+    "balancedMaxEntries": 40,
+    "balancedMaxBytes": 50331648,
+    "terrainChunkInvariantsVerified": true,
+    "terrainChunkCount": 17,
+    "authScopeIsolationVerified": true
+  },
+  "host": {
+    "worldPublicId": "WO-V4AR5",
+    "sagaPublicId": "SA-TKG6D",
+    "ownerMapCount": 23,
+    "roundTripMapId": "dh-map-place-dornhain__8f80e4d91932",
+    "roundTripRevisionBefore": 1,
+    "roundTripRevisionAfter": 2,
+    "roundTripElementIdsPreserved": true,
+    "staleRevisionStatus": 409,
+    "missingRevisionStatus": 422,
+    "unauthListStatus": 401,
+    "unauthGetStatus": 401,
+    "unauthPutStatus": 401,
+    "outsiderListStatus": 403,
+    "outsiderGetStatus": 403,
+    "outsiderPutStatus": 403,
+    "unrevealedPlayerCryptStatus": 404,
+    "playerViewRedactionVerified": true,
+    "activePlayerCryptRedactionVerified": true,
+    "ensureStarterIdempotent": true,
+    "playerPutStatus": 403
+  },
+  "escapeHatchScan": {
+    "scannedFiles": [
+      "scripts/atl4-q01-worldbuilding-gate.self-test.mjs",
+      "src/app/world/atlas/unified/AtlasThreeWorkstation.tsx",
+      "e2e/atlas-slice7-quality-gate.spec.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-camera.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-play-objects.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
+      "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
+      "src/infrastructure/world/atlas-three/atlas-unified-input.ts",
+      "src/infrastructure/world/atlas-three/index.ts",
+      "src/infrastructure/world/atlas-three/pbr-textures.ts"
+    ],
+    "matchCount": 0
+  },
+  "verdict": "CLEAR"
+}

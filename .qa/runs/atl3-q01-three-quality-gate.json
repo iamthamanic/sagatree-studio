@@ -1,0 +1,148 @@
+{
+  "format": "atl3-q01-three-quality-gate-v1",
+  "issue": 1300,
+  "slug": "atl3-q01-three-quality-gate",
+  "threeProductQualityVerdict": "CLEAR",
+  "atlasGlRetirementStatus": "RETIREMENT_READY_PENDING_R05_1270",
+  "openPrerequisites": [
+    {
+      "issue": "#1297",
+      "status": "open",
+      "scope": "Procedural materials / texture provenance & hardware V01 MAT/SHD check"
+    },
+    {
+      "issue": "#1299",
+      "status": "open",
+      "scope": "Satellite camera / ortho-topdown parity"
+    },
+    {
+      "issue": "#1270",
+      "status": "pending",
+      "scope": "R05 acceptance & separate retirement PR for AtlasGL/AtlasLite3D/AtlasSpatialViewport"
+    }
+  ],
+  "softwareVsHardwareCaveat": "Chromium SwiftShader software WebGL measures CPU rasterization only and is informational (never hardware GPU proof). Node checks verify pure scene/camera/cache/disposal invariants without DOM WebGL; Apple M4 Pro hardware-webgl evidence covers desktop-reference in ADR-ST-11 while tablet-tier hardware validation remains in R05 (#1270).",
+  "residuals": [
+    {
+      "severity": "Critical",
+      "status": "none",
+      "detail": "none"
+    },
+    {
+      "severity": "High",
+      "status": "none",
+      "detail": "none"
+    },
+    {
+      "severity": "Medium",
+      "status": "none",
+      "detail": "none"
+    },
+    {
+      "severity": "Low",
+      "status": "open",
+      "detail": "Chromium CI runs under SwiftShader software WebGL and exercises context-loss/restore via synthetic/WEBGL_lose_context checks rather than native GPU driver eviction; tablet hardware validation remains pending R05 (#1270)."
+    },
+    {
+      "severity": "Info",
+      "status": "recorded",
+      "detail": "ATL3-Q01 self-test executes in Node without DOM WebGL; open #1297 (procedural materials) and #1299 (satellite camera) remain separate milestones, and AtlasGL / AtlasLite3D / AtlasSpatialViewport intentionally stay intact until R05 (#1270) (RETIREMENT_READY_PENDING_R05_1270)."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "dornhain",
+      "label": "Dornhain",
+      "canonicalIds": 13,
+      "liteTriangles": 4648,
+      "balancedTriangles": 5056,
+      "cameras": [
+        {
+          "mode": "ortho-topdown",
+          "visibleSpan": 394.4,
+          "distance": 591.6
+        },
+        {
+          "mode": "diorama-oblique",
+          "visibleSpan": 438.72,
+          "distance": 591.6
+        },
+        {
+          "mode": "perspective",
+          "visibleSpan": 477.38,
+          "distance": 464.57
+        }
+      ]
+    },
+    {
+      "id": "schankraum",
+      "label": "Schankraum",
+      "canonicalIds": 13,
+      "liteTriangles": 948,
+      "balancedTriangles": 1944,
+      "cameras": [
+        {
+          "mode": "ortho-topdown",
+          "visibleSpan": 330,
+          "distance": 495
+        },
+        {
+          "mode": "diorama-oblique",
+          "visibleSpan": 369.87,
+          "distance": 495
+        },
+        {
+          "mode": "perspective",
+          "visibleSpan": 403.71,
+          "distance": 388.72
+        }
+      ]
+    },
+    {
+      "id": "krypta",
+      "label": "Krypta",
+      "canonicalIds": 201,
+      "liteTriangles": 2970,
+      "balancedTriangles": 11022,
+      "cameras": [
+        {
+          "mode": "ortho-topdown",
+          "visibleSpan": 241.92,
+          "distance": 362.88
+        },
+        {
+          "mode": "diorama-oblique",
+          "visibleSpan": 275.31,
+          "distance": 362.88
+        },
+        {
+          "mode": "perspective",
+          "visibleSpan": 302.34,
+          "distance": 284.96
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "golden-scenes-cameras-presets",
+      "status": "PASS",
+      "detail": "3 scenes (Dornhain/Schankraum/Krypta) x 3 cameras (9/9) + lite<->balanced continuity"
+    },
+    {
+      "id": "disposal-memory-authz-purge",
+      "status": "PASS",
+      "detail": "TileCache caps <=40 / <=48 MiB, WorldTerrain & MultiMapGraph dispose zeroes live counts, AuthZ scopePurges verified"
+    },
+    {
+      "id": "telemetry-context-loss-contract",
+      "status": "PASS",
+      "detail": "AtlasThreeRuntime.getStats() + window.__sagatreeAtlas.getState() expose geometries/textures/contextLost & data-atlas-context-lost=\"true\""
+    },
+    {
+      "id": "immutability-anti-retirement-guards",
+      "status": "PASS",
+      "detail": "ADR-ST-10/11 intact, custom-webgl target unchanged, AtlasGL/AtlasLite3D/AtlasSpatialViewport present, 707 docs/scripts clean, 14 code files zero escape hatches"
+    }
+  ]
+}
