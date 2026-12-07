@@ -204,6 +204,7 @@ import {
 import { AtlasNative3dEditor } from './AtlasNative3dEditor';
 import type { AtlasThreeWorldMapSource } from '../../../../infrastructure/world/atlas-three';
 import { AtlasSplit2dCanvas } from './AtlasSplit2dCanvas';
+import { drawAtlasCanvasObject2d } from './atlas-2d-object-draw';
 import { useAtlasGraphicsPreset } from './useAtlasGraphicsPreset';
 import type { AtlasSpatialContainmentAdapter } from './useSpatialEditPreferences';
 
@@ -476,94 +477,6 @@ const PAINT_HEIGHT: Record<EldoriaStage, number> = {
   city: 1,
   inn: 0.18,
 };
-
-function drawStamp(
-  c: CanvasRenderingContext2D,
-  type: UnifiedCanvasStampType,
-  x: number,
-  y: number,
-  size: number,
-  angle = 0,
-): void {
-  c.save();
-  c.translate(x, y);
-  c.rotate((angle * Math.PI) / 180);
-  c.scale(size / 100, size / 100);
-  c.fillStyle = '#3d6c47';
-  c.strokeStyle = '#284633';
-  c.lineWidth = 3;
-  if (type === 'baum' || type === 'tanne') {
-    c.beginPath();
-    c.arc(0, 0, 40, 0, Math.PI * 2);
-    c.fill();
-  } else if (type === 'haus') {
-    c.fillStyle = '#d7c6a5';
-    c.fillRect(-40, -30, 80, 60);
-    c.fillStyle = '#794c3c';
-    c.beginPath();
-    c.moveTo(-45, -30);
-    c.lineTo(0, -50);
-    c.lineTo(45, -30);
-    c.closePath();
-    c.fill();
-  } else if (type === 'tisch') {
-    c.fillStyle = '#6e422b';
-    c.fillRect(-40, -24, 80, 48);
-    c.fillStyle = '#ae774c';
-    c.fillRect(-34, -18, 68, 36);
-  } else if (type === 'stuhl') {
-    c.fillStyle = '#805336';
-    c.fillRect(-22, -22, 44, 44);
-  } else if (type === 'fass') {
-    c.fillStyle = '#a97b49';
-    c.beginPath();
-    c.ellipse(0, 0, 28, 34, 0, 0, Math.PI * 2);
-    c.fill();
-  } else if (type === 'bett') {
-    c.fillStyle = '#5b3427';
-    c.fillRect(-40, -30, 80, 60);
-    c.fillStyle = '#ddc7aa';
-    c.fillRect(-32, -24, 64, 18);
-  } else if (type === 'lampe') {
-    const g = c.createRadialGradient(0, 0, 1, 0, 0, 50);
-    g.addColorStop(0, '#f7d28a99');
-    g.addColorStop(1, '#eb924100');
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(0, 0, 50, 0, Math.PI * 2);
-    c.fill();
-  } else if (type === 'teppich') {
-    c.fillStyle = '#854b42';
-    c.fillRect(-40, -24, 80, 48);
-  } else if (type === 'treppe') {
-    c.fillStyle = '#5c3c24';
-    c.fillRect(-24, -36, 48, 72);
-    c.fillStyle = '#b48356';
-    for (let i = 0; i < 6; i += 1) {
-      c.fillRect(-19, -31 + i * 11, 38, 7);
-    }
-    c.strokeStyle = '#fef3c7';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(0, 26);
-    c.lineTo(0, -24);
-    c.lineTo(-8, -14);
-    c.moveTo(0, -24);
-    c.lineTo(8, -14);
-    c.stroke();
-  } else {
-    c.fillStyle = '#77827f';
-    c.beginPath();
-    c.moveTo(-30, -10);
-    c.lineTo(0, -35);
-    c.lineTo(30, -10);
-    c.lineTo(20, 30);
-    c.lineTo(-25, 25);
-    c.closePath();
-    c.fill();
-  }
-  c.restore();
-}
 
 export function UnifiedAtlasEditor({
   doc,
@@ -1669,11 +1582,11 @@ export function UnifiedAtlasEditor({
           ctx.globalAlpha = isTerraCapital
             ? terraOverlay.capitalStampAlpha
             : terraOverlay.burgStampAlpha;
-          drawStamp(ctx, o.type, o.x, o.y, o.size * 100, o.angle ?? 0);
+          drawAtlasCanvasObject2d(ctx, o);
           ctx.restore();
           continue;
         }
-        drawStamp(ctx, o.type, o.x, o.y, o.size * 100, o.angle ?? 0);
+        drawAtlasCanvasObject2d(ctx, o);
       }
     }
     if (!isDemo && (protoLod ? protoLod.grid : layers.grid)) {
@@ -3462,6 +3375,7 @@ export function UnifiedAtlasEditor({
           ...(resolvedFloor !== undefined ? { floorLevel: resolvedFloor } : {}),
           ...(prev?.buildingId ? { buildingId: prev.buildingId } : {}),
           ...(prev?.secret ? { secret: true as const } : {}),
+          ...(prev?.prefab ? { prefab: prev.prefab } : {}),
         };
       };
       const preserveStroke = (s: typeof syncedRaw.strokes[number]) => {
@@ -4394,7 +4308,7 @@ export function UnifiedAtlasEditor({
                     applyMapEdit(workingDoc, {
                       op: 'transform_object',
                       id: selectedId,
-                      patch: { angle: (obj.angle ?? 0) + 90 },
+                      patch: { angle: ((obj.angle ?? 0) + 90) % 360 },
                     }),
                     true,
                   );

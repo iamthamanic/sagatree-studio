@@ -482,6 +482,10 @@ export class AtlasThreeRuntime {
   private readonly selectionRing: THREE.Mesh;
   private readonly gizmoAxisX: THREE.Mesh;
   private readonly gizmoAxisZ: THREE.Mesh;
+  private readonly placementGhostGroup = new THREE.Group();
+  private readonly placementGhostRing: THREE.Mesh;
+  private readonly placementGhostFootprint: THREE.Mesh;
+  private readonly placementGhostArrow: THREE.Mesh;
   private readonly skyDome: THREE.Mesh;
   private readonly skyMat: THREE.ShaderMaterial;
   private readonly infiniteOcean: THREE.Mesh;
@@ -741,6 +745,49 @@ export class AtlasThreeRuntime {
     );
     this.gizmoGroup.add(this.selectionRing, this.gizmoAxisX, this.gizmoAxisZ);
     this.gizmoGroup.visible = false;
+
+    // 5b) Translucent 3D Prefab Placement Ghost Preview (#1313)
+    const ghostRingGeo = new THREE.RingGeometry(0.84, 1.0, 36);
+    ghostRingGeo.rotateX(-Math.PI / 2);
+    this.placementGhostRing = new THREE.Mesh(
+      ghostRingGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0x06b6d4,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.72,
+      }),
+    );
+    const ghostFootGeo = new THREE.BoxGeometry(1, 0.25, 1);
+    ghostFootGeo.translate(0, 0.14, 0);
+    this.placementGhostFootprint = new THREE.Mesh(
+      ghostFootGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0x06b6d4,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.24,
+      }),
+    );
+    const ghostArrowGeo = new THREE.ConeGeometry(0.24, 0.52, 4);
+    ghostArrowGeo.rotateX(Math.PI / 2);
+    this.placementGhostArrow = new THREE.Mesh(
+      ghostArrowGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.85,
+      }),
+    );
+    this.placementGhostGroup.add(
+      this.placementGhostRing,
+      this.placementGhostFootprint,
+      this.placementGhostArrow,
+    );
+    this.placementGhostGroup.visible = false;
+    this.scene.add(this.placementGhostGroup);
 
     // 6) Atmospheric sprite & contact-shadow textures
     this.haloTex = createRadialSoftTexture(
@@ -1388,6 +1435,53 @@ export class AtlasThreeRuntime {
       },
       true,
     );
+  }
+
+  /** Show or hide translucent 3D placement ghost indicator at snapped ground coords (#1313). */
+  setPlacementPreview(
+    preview: {
+      readonly x: number;
+      readonly z: number;
+      readonly y?: number;
+      readonly radius: number;
+      readonly angleDeg: number;
+      readonly widthScale?: number;
+      readonly width?: number;
+      readonly depth?: number;
+    } | null,
+  ): void {
+    if (!preview || !Number.isFinite(preview.x) || !Number.isFinite(preview.z)) {
+      if (this.placementGhostGroup.visible) {
+        this.placementGhostGroup.visible = false;
+        this.renderDirty = true;
+      }
+      return;
+    }
+    const r = Math.max(4, preview.radius);
+    const wScale = Math.max(0.4, Math.min(2.5, preview.widthScale ?? 1));
+    const width =
+      typeof preview.width === 'number' && Number.isFinite(preview.width) && preview.width > 0
+        ? preview.width
+        : r * 1.4 * wScale;
+    const depth =
+      typeof preview.depth === 'number' && Number.isFinite(preview.depth) && preview.depth > 0
+        ? preview.depth
+        : r * 1.4;
+    const groundY =
+      typeof preview.y === 'number' && Number.isFinite(preview.y)
+        ? preview.y
+        : this.worldMaps.length > 0
+          ? this.multiMap.getActiveEditorElevationY(preview.x, preview.z)
+          : 0;
+    this.placementGhostGroup.position.set(preview.x, groundY + 0.35, preview.z);
+    this.placementGhostGroup.rotation.set(0, (preview.angleDeg * Math.PI) / 180, 0);
+    this.placementGhostRing.scale.set(width * 0.62, 1, depth * 0.62);
+    this.placementGhostFootprint.scale.set(width, 1, depth);
+    const arrowScale = Math.max(6, Math.min(28, Math.min(width, depth) * 0.45));
+    this.placementGhostArrow.scale.set(arrowScale, arrowScale, arrowScale);
+    this.placementGhostArrow.position.set(0, 0.28, depth * 0.5 + arrowScale * 0.45 + 2);
+    this.placementGhostGroup.visible = true;
+    this.renderDirty = true;
   }
 
   /** Raycast screen coordinates (px relative to canvas) to ground or elevated floor plane (x, z). */
@@ -2380,8 +2474,17 @@ export class AtlasThreeRuntime {
     this.mistTex.dispose();
     this.mistMat.dispose();
     this.selectionRing.geometry.dispose();
+    (this.selectionRing.material as THREE.Material).dispose();
     this.gizmoAxisX.geometry.dispose();
+    (this.gizmoAxisX.material as THREE.Material).dispose();
     this.gizmoAxisZ.geometry.dispose();
+    (this.gizmoAxisZ.material as THREE.Material).dispose();
+    this.placementGhostRing.geometry.dispose();
+    (this.placementGhostRing.material as THREE.Material).dispose();
+    this.placementGhostFootprint.geometry.dispose();
+    (this.placementGhostFootprint.material as THREE.Material).dispose();
+    this.placementGhostArrow.geometry.dispose();
+    (this.placementGhostArrow.material as THREE.Material).dispose();
     this.renderer.dispose();
   }
 }

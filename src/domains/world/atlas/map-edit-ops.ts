@@ -12,6 +12,11 @@ import {
   type AtlasTerrainBiomeId,
 } from './atlas-biome-brush';
 import {
+  parseAtlasPrefabInstanceRef,
+  serializeAtlasPrefabInstanceRef,
+  type AtlasPrefabInstanceRef,
+} from './atlas-prefab-core';
+import {
   applyHeightBrush,
   clearAtlasHeightfield,
   emptyAtlasHeightfield,
@@ -43,6 +48,8 @@ export type MapTransform = {
   readonly angle?: number;
   readonly size?: number;
   readonly height?: number;
+  readonly prefab?: AtlasPrefabInstanceRef | null;
+  readonly secret?: boolean;
 };
 
 export type MapEditOperation =
@@ -153,19 +160,60 @@ export function applyMapEdit(doc: UnifiedCanvasDoc, edit: MapEditOperation): Uni
       };
     }
     case 'transform_object': {
+      let changed = false;
+      const objects = doc.objects.map((o) => {
+        if (o.id !== edit.id) return o;
+        const next = { ...o };
+        let objChanged = false;
+        if (finite(edit.patch.x)) {
+          next.x = edit.patch.x;
+          objChanged = true;
+        }
+        if (finite(edit.patch.y)) {
+          next.y = edit.patch.y;
+          objChanged = true;
+        }
+        if (finite(edit.patch.z)) {
+          next.z = edit.patch.z;
+          objChanged = true;
+        }
+        if (finite(edit.patch.angle)) {
+          const rawAngle = edit.patch.angle!;
+          next.angle =
+            rawAngle >= 0 && rawAngle < 360 ? rawAngle : ((rawAngle % 360) + 360) % 360;
+          objChanged = true;
+        }
+        if (finite(edit.patch.size) && edit.patch.size! > 0) {
+          next.size = edit.patch.size!;
+          objChanged = true;
+        }
+        if (finite(edit.patch.height) && edit.patch.height! > 0) {
+          next.height = edit.patch.height;
+          objChanged = true;
+        }
+        if (edit.patch.prefab === null) {
+          delete next.prefab;
+          objChanged = true;
+        } else if (edit.patch.prefab !== undefined) {
+          const parsedPrefab = parseAtlasPrefabInstanceRef(edit.patch.prefab);
+          if (parsedPrefab) {
+            next.prefab = serializeAtlasPrefabInstanceRef(parsedPrefab);
+            objChanged = true;
+          }
+        }
+        if (typeof edit.patch.secret === 'boolean') {
+          if (edit.patch.secret) next.secret = true;
+          else delete next.secret;
+          objChanged = true;
+        }
+        if (!objChanged) return o;
+        changed = true;
+        return next;
+      });
+      if (!changed) return doc;
       return {
         ...doc,
-        objects: doc.objects.map((o) => {
-          if (o.id !== edit.id) return o;
-          const next = { ...o };
-          if (finite(edit.patch.x)) next.x = edit.patch.x;
-          if (finite(edit.patch.y)) next.y = edit.patch.y;
-          if (finite(edit.patch.z)) next.z = edit.patch.z;
-          if (finite(edit.patch.angle)) next.angle = edit.patch.angle;
-          if (finite(edit.patch.size) && edit.patch.size! > 0) next.size = edit.patch.size!;
-          if (finite(edit.patch.height) && edit.patch.height! > 0) next.height = edit.patch.height;
-          return next;
-        }),
+        objects,
         demoSeed: false,
       };
     }

@@ -14,6 +14,7 @@ import {
   type UnifiedCanvasDoc,
   type WorldAtlasBounds,
 } from '../../../../domains/world/atlas';
+import { drawAtlasCanvasObject2d } from './atlas-2d-object-draw';
 
 const MATERIAL_FILL: Readonly<Record<string, string>> = {
   wasser: '#1d586c',
@@ -208,34 +209,10 @@ export function AtlasSplit2dCanvas({
       ctx.stroke();
     }
 
-    // 5) Canonical Objects
+    // 5) Canonical Objects & Prefab Instances (rotation + footprint + secret parity with 3D)
     if (doc.layers.objects !== false) {
       for (const obj of doc.objects) {
-        const rad = Math.max(5, obj.size * 22);
-        ctx.beginPath();
-        if (obj.type === 'haus' || obj.type === 'turm') {
-          ctx.fillStyle = '#e8b679';
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 2;
-          ctx.rect(obj.x - rad, obj.y - rad * 0.8, rad * 2, rad * 1.6);
-          ctx.fill();
-          ctx.stroke();
-        } else if (obj.type === 'baum' || obj.type === 'tanne') {
-          ctx.fillStyle = '#2d6a4f';
-          ctx.arc(obj.x, obj.y, rad * 0.9, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (obj.type === 'fels') {
-          ctx.fillStyle = '#94a3b8';
-          ctx.moveTo(obj.x, obj.y - rad);
-          ctx.lineTo(obj.x + rad, obj.y + rad * 0.7);
-          ctx.lineTo(obj.x - rad, obj.y + rad * 0.7);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          ctx.fillStyle = '#f59e0b';
-          ctx.arc(obj.x, obj.y, Math.max(4, rad * 0.6), 0, Math.PI * 2);
-          ctx.fill();
-        }
+        drawAtlasCanvasObject2d(ctx, obj);
       }
     }
 

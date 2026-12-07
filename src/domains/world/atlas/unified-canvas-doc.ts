@@ -12,6 +12,11 @@ import {
   type AtlasHeightfield,
 } from './atlas-heightfield';
 import {
+  parseAtlasPrefabInstanceRef,
+  serializeAtlasPrefabInstanceRef,
+  type AtlasPrefabInstanceRef,
+} from './atlas-prefab-core';
+import {
   bboxFromPoints,
   sanitizePolygonPoints,
   validateClosedPolygon,
@@ -103,6 +108,8 @@ export type UnifiedCanvasObject = {
   readonly floorLevel?: number;
   /** Optional owning building / structure identifier (#1315). */
   readonly buildingId?: string;
+  /** Optional parametric prefab reference, seed & overrides (#1312). */
+  readonly prefab?: AtlasPrefabInstanceRef;
   /** GM-only; stripped from party/player projections. */
   readonly secret?: boolean;
 };
@@ -350,6 +357,12 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     if (typeof row.id !== 'string' || !STAMPS.has(String(row.type))) return null;
     if (!isFiniteNum(row.x) || !isFiniteNum(row.y) || !isFiniteNum(row.size)) return null;
     const floorLevel = parseFloorLevel(row.floorLevel);
+    let prefab: AtlasPrefabInstanceRef | undefined;
+    if (row.prefab !== undefined) {
+      const parsedPrefab = parseAtlasPrefabInstanceRef(row.prefab);
+      if (!parsedPrefab) return null;
+      prefab = parsedPrefab;
+    }
     objects.push({
       id: row.id,
       type: row.type as UnifiedCanvasStampType,
@@ -363,6 +376,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
       ...(typeof row.buildingId === 'string' && row.buildingId.length > 0
         ? { buildingId: row.buildingId }
         : {}),
+      ...(prefab ? { prefab } : {}),
       ...(row.secret === true ? { secret: true } : {}),
     });
   }
@@ -529,6 +543,7 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       ...(typeof o.buildingId === 'string' && o.buildingId.length > 0
         ? { buildingId: o.buildingId }
         : {}),
+      ...(o.prefab ? { prefab: serializeAtlasPrefabInstanceRef(o.prefab) } : {}),
       ...(o.secret === true ? { secret: true } : {}),
     })),
     rooms: doc.rooms.map((r) => ({

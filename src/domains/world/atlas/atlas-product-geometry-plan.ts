@@ -12,6 +12,10 @@ import {
   resolveDocFloors,
 } from './atlas-building-interior';
 import { heightfieldContentFingerprint } from './atlas-heightfield';
+import {
+  atlasPrefabRefFingerprint,
+  type AtlasPrefabInstanceRef,
+} from './atlas-prefab-core';
 import { triangulatePolygon } from './canvas-polygon';
 import {
   wallPointAt,
@@ -89,6 +93,7 @@ export type AtlasProductGeometryPrimitive =
       readonly stamp: string;
       readonly floorLevel: number;
       readonly floorElevationY: number;
+      readonly prefab?: AtlasPrefabInstanceRef;
     };
 
 export type AtlasProductGeometryPlan = {
@@ -266,6 +271,7 @@ export function buildAtlasProductGeometryPlan(
       stamp: obj.type,
       floorLevel: fl,
       floorElevationY: floorY(fl),
+      ...(obj.prefab ? { prefab: obj.prefab } : {}),
     });
     counts[kind] += 1;
   }
@@ -292,7 +298,8 @@ export function buildAtlasProductGeometryPlan(
         return `${p.kind}:${p.id}:tris=${p.triangles.length}@${p.floorLevel}`;
       }
       if (p.kind === 'prop' || p.kind === 'building_footprint') {
-        return `${p.kind}:${p.id}:${p.x},${p.y}:${p.size}:${p.elevation}:${p.height}:${p.stamp}@${p.floorLevel}`;
+        const pfSuffix = p.prefab ? `:${atlasPrefabRefFingerprint(p.prefab)}` : '';
+        return `${p.kind}:${p.id}:${p.x},${p.y}:${p.size}:${p.elevation}:${p.height}:${p.stamp}@${p.floorLevel}${pfSuffix}`;
       }
       return `${p.kind}:${p.id}`;
     }),

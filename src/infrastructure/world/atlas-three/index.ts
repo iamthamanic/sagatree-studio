@@ -37,6 +37,11 @@ export {
 } from './atlas-three-scene';
 
 export {
+  emitAtlasPrefabGeometry,
+  type EmitAtlasPrefabOptions,
+} from './atlas-three-prefabs';
+
+export {
   AtlasThreeMultiMapGraph,
   applyLocalCutoutFilter,
   applyWorldTransformToGroup,
