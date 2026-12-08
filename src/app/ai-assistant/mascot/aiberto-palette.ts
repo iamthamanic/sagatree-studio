@@ -5,6 +5,15 @@
 
 export type AibertoColorVariant = 'cyan' | 'gold' | 'custom';
 
+export type AibertoPaletteOverrides = {
+  /** Hutgürtel / Band — null = aus Körpervariante ableiten */
+  bandHex?: string | null;
+  /** Hutsterne — null = aus Körpervariante ableiten */
+  starHex?: string | null;
+  /** Augen — null = Standard dunkel */
+  eyeHex?: string | null;
+};
+
 export type AibertoPalette = {
   ghost: string;
   ghostShadow: string;
@@ -47,6 +56,10 @@ export const AIBERTO_GOLD_PALETTE: AibertoPalette = {
   face: FACE,
   tileBoost: false,
 };
+
+export const AIBERTO_DEFAULT_EYE = FACE;
+export const AIBERTO_DEFAULT_BAND_CYAN = AIBERTO_CYAN_PALETTE.band;
+export const AIBERTO_DEFAULT_STAR_CYAN = AIBERTO_CYAN_PALETTE.magic;
 
 function clampByte(n: number): number {
   return Math.max(0, Math.min(255, Math.round(n)));
@@ -95,6 +108,20 @@ export function normalizeAibertoHex(input: string): string | null {
   return rgbToHex(rgb.r, rgb.g, rgb.b);
 }
 
+function lighten(hex: string, amount: number): string {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return hex;
+  const mixed = mix(rgb, { r: 255, g: 255, b: 255 }, amount);
+  return rgbToHex(mixed.r, mixed.g, mixed.b);
+}
+
+function darken(hex: string, amount: number): string {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return hex;
+  const mixed = mix(rgb, { r: 0, g: 0, b: 0 }, amount);
+  return rgbToHex(mixed.r, mixed.g, mixed.b);
+}
+
 export function deriveCustomPalette(hex: string): AibertoPalette {
   const normalized = normalizeAibertoHex(hex) ?? AIBERTO_CYAN_PALETTE.ghost;
   const rgb = hexToRgb(normalized)!;
@@ -124,13 +151,75 @@ export function deriveCustomPalette(hex: string): AibertoPalette {
   };
 }
 
+function basePalette(variant: AibertoColorVariant, customHex: string): AibertoPalette {
+  if (variant === 'gold') return { ...AIBERTO_GOLD_PALETTE };
+  if (variant === 'custom') return deriveCustomPalette(customHex);
+  return { ...AIBERTO_CYAN_PALETTE };
+}
+
+function applyOverrides(
+  palette: AibertoPalette,
+  overrides?: AibertoPaletteOverrides | null,
+): AibertoPalette {
+  if (!overrides) return palette;
+  const next = { ...palette };
+
+  const band = normalizeAibertoHex(overrides.bandHex ?? '');
+  if (band) {
+    next.band = band;
+    next.buckle = lighten(band, 0.28);
+  }
+
+  const star = normalizeAibertoHex(overrides.starHex ?? '');
+  if (star) {
+    next.magic = star;
+    next.magicLight = lighten(star, 0.35);
+    next.magicDark = darken(star, 0.4);
+  }
+
+  const eye = normalizeAibertoHex(overrides.eyeHex ?? '');
+  if (eye) {
+    next.face = eye;
+  }
+
+  const body = hexToRgb(next.ghost);
+  const faceRgb = hexToRgb(next.face);
+  if (body && faceRgb) {
+    const contrast =
+      (Math.max(relativeLuminance(body), relativeLuminance(faceRgb)) + 0.05) /
+      (Math.min(relativeLuminance(body), relativeLuminance(faceRgb)) + 0.05);
+    next.tileBoost = contrast < 3 || relativeLuminance(body) < 0.12;
+  }
+
+  return next;
+}
+
 export function resolveAibertoPalette(
   variant: AibertoColorVariant,
   customHex: string,
+  overrides?: AibertoPaletteOverrides | null,
 ): AibertoPalette {
-  if (variant === 'gold') return AIBERTO_GOLD_PALETTE;
-  if (variant === 'custom') return deriveCustomPalette(customHex);
-  return AIBERTO_CYAN_PALETTE;
+  return applyOverrides(basePalette(variant, customHex), overrides);
+}
+
+/** Effective swatches for settings UI (auto = base palette value). */
+export function effectiveDetailColors(
+  variant: AibertoColorVariant,
+  customHex: string,
+  overrides?: AibertoPaletteOverrides | null,
+): { band: string; star: string; eye: string; bandAuto: boolean; starAuto: boolean; eyeAuto: boolean } {
+  const base = basePalette(variant, customHex);
+  const band = normalizeAibertoHex(overrides?.bandHex ?? '');
+  const star = normalizeAibertoHex(overrides?.starHex ?? '');
+  const eye = normalizeAibertoHex(overrides?.eyeHex ?? '');
+  return {
+    band: band ?? base.band,
+    star: star ?? base.magic,
+    eye: eye ?? base.face,
+    bandAuto: !band,
+    starAuto: !star,
+    eyeAuto: !eye,
+  };
 }
 
 export function applyPaletteToSvg(svg: SVGSVGElement, palette: AibertoPalette): void {

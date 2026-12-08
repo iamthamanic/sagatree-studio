@@ -19,6 +19,12 @@ export type AibertoPrefs = {
   widthPx: number;
   colorVariant: AibertoColorVariant;
   customHex: string;
+  /** Hutgürtel — null = aus Körpervariante */
+  bandHex: string | null;
+  /** Hutsterne — null = aus Körpervariante */
+  starHex: string | null;
+  /** Augen — null = Standard dunkel */
+  eyeHex: string | null;
   playfulGestures: boolean;
   mouseFollow: boolean;
   reduceMotion: boolean;
@@ -49,6 +55,9 @@ export function defaultAibertoPrefs(): AibertoPrefs {
     widthPx: AIBERTO_DOCK_DEFAULT_PX,
     colorVariant: 'cyan',
     customHex: '#06B6D4',
+    bandHex: null,
+    starHex: null,
+    eyeHex: null,
     playfulGestures: true,
     mouseFollow: true,
     reduceMotion: false,
@@ -58,6 +67,11 @@ export function defaultAibertoPrefs(): AibertoPrefs {
 function parseVariant(value: unknown): AibertoColorVariant {
   if (value === 'gold' || value === 'custom' || value === 'cyan') return value;
   return 'cyan';
+}
+
+function parseOptionalHex(value: unknown): string | null {
+  if (value == null || value === '') return null;
+  return normalizeAibertoHex(String(value));
 }
 
 export function readAibertoPrefs(): AibertoPrefs {
@@ -75,6 +89,9 @@ export function readAibertoPrefs(): AibertoPrefs {
       ),
       colorVariant: parseVariant(parsed.colorVariant),
       customHex,
+      bandHex: parseOptionalHex(parsed.bandHex),
+      starHex: parseOptionalHex(parsed.starHex),
+      eyeHex: parseOptionalHex(parsed.eyeHex),
       playfulGestures:
         typeof parsed.playfulGestures === 'boolean'
           ? parsed.playfulGestures
@@ -99,6 +116,9 @@ export function writeAibertoPrefs(prefs: AibertoPrefs): void {
         widthPx: clampAibertoDockWidth(prefs.widthPx),
         colorVariant: parseVariant(prefs.colorVariant),
         customHex,
+        bandHex: parseOptionalHex(prefs.bandHex),
+        starHex: parseOptionalHex(prefs.starHex),
+        eyeHex: parseOptionalHex(prefs.eyeHex),
         playfulGestures: Boolean(prefs.playfulGestures),
         mouseFollow: Boolean(prefs.mouseFollow),
         reduceMotion: Boolean(prefs.reduceMotion),

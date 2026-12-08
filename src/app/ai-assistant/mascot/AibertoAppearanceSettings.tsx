@@ -14,7 +14,11 @@ import {
   subscribeAibertoPrefs,
   type AibertoPrefs,
 } from '../aiberto-prefs';
-import { normalizeAibertoHex, type AibertoColorVariant } from './aiberto-palette';
+import {
+  effectiveDetailColors,
+  normalizeAibertoHex,
+  type AibertoColorVariant,
+} from './aiberto-palette';
 import { AibertoMascot } from './AibertoMascot';
 import { setAibertoMotionMode, type AibertoGestureId } from './aiberto-runtime';
 import { previewAibertoGesture } from './aiberto-mascot-engine';
@@ -33,13 +37,102 @@ const PREVIEW_GESTURES: AibertoGestureId[] = [
   'hop',
 ];
 
+type DetailKey = 'bandHex' | 'starHex' | 'eyeHex';
+
+function DetailColorRow({
+  id,
+  label,
+  hint,
+  value,
+  isAuto,
+  onChange,
+  onReset,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  value: string;
+  isAuto: boolean;
+  onChange: (hex: string) => void;
+  onReset: () => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  const commit = (raw: string) => {
+    const normalized = normalizeAibertoHex(raw);
+    if (!normalized) return;
+    setDraft(normalized);
+    onChange(normalized);
+  };
+
+  return (
+    <div className="space-y-2 rounded-lg border border-border p-3" data-aiberto-detail={id}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium">{label}</p>
+          <p className="text-xs text-muted-foreground">{hint}</p>
+        </div>
+        <span
+          className="mt-0.5 size-4 shrink-0 rounded-full border border-border"
+          style={{ background: value }}
+          aria-hidden
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          id={`${id}-picker`}
+          type="color"
+          className="h-11 w-14 cursor-pointer p-1"
+          value={normalizeAibertoHex(draft) ?? value}
+          onChange={(event) => commit(event.target.value)}
+          aria-label={`${label} wählen`}
+        />
+        <Input
+          id={`${id}-hex`}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={() => commit(draft)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              commit(draft);
+            }
+          }}
+          className="h-11 min-w-[7.5rem] flex-1 font-mono text-sm"
+          placeholder="#000000"
+          aria-label={`${label} HEX`}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          disabled={isAuto}
+          onClick={onReset}
+        >
+          Automatisch
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {isAuto ? 'Folgt der Körpervariante.' : 'Eigene Farbe aktiv.'}
+      </p>
+    </div>
+  );
+}
+
 export function AibertoAppearanceSettings() {
   const [prefs, setPrefs] = useState<AibertoPrefs>(() => readAibertoPrefs());
   const [hexDraft, setHexDraft] = useState(prefs.customHex);
   const [hexError, setHexError] = useState<string | null>(null);
 
   useEffect(() => {
-    return subscribeAibertoPrefs(() => setPrefs(readAibertoPrefs()));
+    return subscribeAibertoPrefs(() => {
+      const next = readAibertoPrefs();
+      setPrefs(next);
+      setHexDraft(next.customHex);
+    });
   }, []);
 
   const apply = (patch: Partial<AibertoPrefs>) => {
@@ -56,6 +149,16 @@ export function AibertoAppearanceSettings() {
     }
     setHexError(null);
     apply({ colorVariant: 'custom', customHex: normalized });
+  };
+
+  const details = effectiveDetailColors(prefs.colorVariant, prefs.customHex, {
+    bandHex: prefs.bandHex,
+    starHex: prefs.starHex,
+    eyeHex: prefs.eyeHex,
+  });
+
+  const setDetail = (key: DetailKey, hex: string | null) => {
+    apply({ [key]: hex });
   };
 
   return (
@@ -103,7 +206,7 @@ export function AibertoAppearanceSettings() {
 
       {prefs.colorVariant === 'custom' ? (
         <div className="space-y-2 rounded-lg border border-border p-3">
-          <Label htmlFor="aiberto-custom-hex">Individuelle Farbe</Label>
+          <Label htmlFor="aiberto-custom-hex">Individuelle Körperfarbe</Label>
           <div className="flex flex-wrap items-center gap-2">
             <Input
               id="aiberto-custom-hex-picker"
@@ -114,7 +217,7 @@ export function AibertoAppearanceSettings() {
                 setHexDraft(event.target.value.toUpperCase());
                 setHexError(null);
               }}
-              aria-label="Farbe wählen"
+              aria-label="Körperfarbe wählen"
             />
             <Input
               id="aiberto-custom-hex"
@@ -138,7 +241,13 @@ export function AibertoAppearanceSettings() {
                 const defaults = defaultAibertoPrefs();
                 setHexDraft(defaults.customHex);
                 setHexError(null);
-                apply({ colorVariant: 'cyan', customHex: defaults.customHex });
+                apply({
+                  colorVariant: 'cyan',
+                  customHex: defaults.customHex,
+                  bandHex: null,
+                  starHex: null,
+                  eyeHex: null,
+                });
               }}
             >
               Zurücksetzen
@@ -150,11 +259,47 @@ export function AibertoAppearanceSettings() {
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Vorschau links aktualisiert sich nach dem Übernehmen.
+              Vorschau aktualisiert sich nach dem Übernehmen.
             </p>
           )}
         </div>
       ) : null}
+
+      <div className="space-y-3 border-t border-border pt-4">
+        <div>
+          <p className="text-sm font-medium md:text-base">Details</p>
+          <p className="text-xs text-muted-foreground md:text-sm">
+            Hutgürtel, Sterne und Augen getrennt vom Körper einstellen.
+          </p>
+        </div>
+        <DetailColorRow
+          id="aiberto-band"
+          label="Hutgürtel"
+          hint="Band und Schnalle am Zauberhut"
+          value={details.band}
+          isAuto={details.bandAuto}
+          onChange={(hex) => setDetail('bandHex', hex)}
+          onReset={() => setDetail('bandHex', null)}
+        />
+        <DetailColorRow
+          id="aiberto-star"
+          label="Sterne"
+          hint="Sterne auf dem Hut (hellere Variante wird abgeleitet)"
+          value={details.star}
+          isAuto={details.starAuto}
+          onChange={(hex) => setDetail('starHex', hex)}
+          onReset={() => setDetail('starHex', null)}
+        />
+        <DetailColorRow
+          id="aiberto-eye"
+          label="Augen"
+          hint="Augenfarbe inklusive Erfolgs-Sternaugen"
+          value={details.eye}
+          isAuto={details.eyeAuto}
+          onChange={(hex) => setDetail('eyeHex', hex)}
+          onReset={() => setDetail('eyeHex', null)}
+        />
+      </div>
 
       <div className="space-y-3 border-t border-border pt-4">
         <p className="text-sm font-medium md:text-base">Animationen</p>

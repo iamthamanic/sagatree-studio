@@ -448,11 +448,11 @@ function buildFigure(svg: SVGSVGElement, id: string): Figure {
   const shade = el('g', { 'clip-path': `url(#${bodyClipId})` }, head);
   const bodyLight = el('path', { fill: 'var(--ghost)', transform: 'translate(-1.6 -3.2)' }, shade);
   const eyes = el('g', {}, head);
-  const eye1 = el('rect', { x: -18, y: -8, width: 10, height: 16, rx: 5, fill: '#080d18' }, eyes);
-  const eye2 = el('rect', { x: 8, y: -8, width: 10, height: 16, rx: 5, fill: '#080d18' }, eyes);
+  const eye1 = el('rect', { x: -18, y: -8, width: 10, height: 16, rx: 5, fill: 'var(--face)' }, eyes);
+  const eye2 = el('rect', { x: 8, y: -8, width: 10, height: 16, rx: 5, fill: 'var(--face)' }, eyes);
   const starEyes = el('g', { display: 'none' }, eyes);
-  const starLeft = el('path', { d: starPath(0, 0, 11, 0.48), fill: '#080d18' }, starEyes);
-  const starRight = el('path', { d: starPath(0, 0, 11, 0.48), fill: '#080d18' }, starEyes);
+  const starLeft = el('path', { d: starPath(0, 0, 11, 0.48), fill: 'var(--face)' }, starEyes);
+  const starRight = el('path', { d: starPath(0, 0, 11, 0.48), fill: 'var(--face)' }, starEyes);
   const brows = el(
     'g',
     {
@@ -898,7 +898,11 @@ function syncPrefs() {
   playful = prefs.playfulGestures;
   follow = prefs.mouseFollow;
   forceReduce = prefs.reduceMotion;
-  palette = resolveAibertoPalette(prefs.colorVariant, prefs.customHex);
+  palette = resolveAibertoPalette(prefs.colorVariant, prefs.customHex, {
+    bandHex: prefs.bandHex,
+    starHex: prefs.starHex,
+    eyeHex: prefs.eyeHex,
+  });
   for (const figure of figures.values()) applyPaletteToSvg(figure.svg, palette);
   if (!playful) activeGesture = null;
   if (prefersReduced()) activeGesture = null;

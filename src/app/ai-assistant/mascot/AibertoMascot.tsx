@@ -30,13 +30,23 @@ export function AibertoMascot({
   const uid = useId().replace(/:/g, '');
   const [tileBoost, setTileBoost] = useState(() => {
     const prefs = readAibertoPrefs();
-    return resolveAibertoPalette(prefs.colorVariant, prefs.customHex).tileBoost;
+    return resolveAibertoPalette(prefs.colorVariant, prefs.customHex, {
+      bandHex: prefs.bandHex,
+      starHex: prefs.starHex,
+      eyeHex: prefs.eyeHex,
+    }).tileBoost;
   });
 
   useEffect(() => {
     const sync = () => {
       const prefs = readAibertoPrefs();
-      setTileBoost(resolveAibertoPalette(prefs.colorVariant, prefs.customHex).tileBoost);
+      setTileBoost(
+        resolveAibertoPalette(prefs.colorVariant, prefs.customHex, {
+          bandHex: prefs.bandHex,
+          starHex: prefs.starHex,
+          eyeHex: prefs.eyeHex,
+        }).tileBoost,
+      );
     };
     return subscribeAibertoPrefs(sync);
   }, []);
