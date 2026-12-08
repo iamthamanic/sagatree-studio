@@ -2,11 +2,11 @@
  * AibertoCompanion — shell-global rulebook + chat companion (AIB-02 / AIB-05).
  * Location: src/app/ai-assistant/AibertoCompanion.tsx
  *
- * Desktop/tablet: right dock 320–520px with drag resize.
+ * Desktop/tablet: freestanding side panel (not a layout-pushing drawer).
  * Phone: AdaptiveSheet. Always Regeln + Chat tabs.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpenText, ChatCircleText, X } from '@phosphor-icons/react';
+import { BookOpenText, ChatCircleText, Gear, X } from '@phosphor-icons/react';
 import {
   AdaptiveSheet,
   AdaptiveSheetContent,
@@ -15,10 +15,12 @@ import {
   useAdaptiveBand,
 } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '../../shared/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { AibertoDotFace } from './AibertoDotFace';
 import { RulebookBrowser } from './RulebookBrowser';
 import { AibertoChatPanel } from './AibertoChatPanel';
+import { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
 import { isAibertoCompanionEnabled } from './aiberto-flags';
 import {
   AIBERTO_DOCK_MAX_PX,
@@ -36,6 +38,35 @@ export type AibertoCompanionProps = {
 };
 
 type PanelTab = 'rules' | 'chat';
+
+function AibertoSettingsGear() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-11 w-11 shrink-0"
+          aria-label="Aiberto anpassen"
+          data-aiberto-settings
+        >
+          <Gear size={18} weight="regular" aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        side="bottom"
+        sideOffset={8}
+        className="z-[60] w-[min(22rem,calc(100vw-1.5rem))] max-h-[min(70vh,36rem)] overflow-y-auto p-4"
+        data-aiberto-settings-panel
+      >
+        <p className="mb-3 text-sm font-semibold">Aiberto anpassen</p>
+        <AibertoAppearanceSettings variant="panel" />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompanionProps) {
   const enabled = isAibertoCompanionEnabled();
@@ -145,10 +176,13 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
           aria-describedby={undefined}
         >
           <AdaptiveSheetHeader className="shrink-0 border-b border-border px-4 py-3">
-            <AdaptiveSheetTitle className="flex items-center gap-2">
-              <AibertoDotFace open={open} size="md" chrome="bare" />
-              Aiberto
-            </AdaptiveSheetTitle>
+            <div className="flex items-center gap-2">
+              <AdaptiveSheetTitle className="flex min-w-0 flex-1 items-center gap-2">
+                <AibertoDotFace open={open} size="md" chrome="bare" />
+                <span className="truncate">Aiberto</span>
+              </AdaptiveSheetTitle>
+              <AibertoSettingsGear />
+            </div>
           </AdaptiveSheetHeader>
           <div className="min-h-0 flex-1 overflow-hidden p-4">{body}</div>
         </AdaptiveSheetContent>
@@ -160,10 +194,10 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
 
   return (
     <aside
-      data-aiberto-companion="dock"
+      data-aiberto-companion="panel"
       data-adaptive-band={band}
       aria-label="Aiberto Companion"
-      className="relative flex h-full min-h-0 shrink-0 flex-col border-l border-border bg-card"
+      className="pointer-events-auto fixed top-3 right-3 bottom-3 z-40 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/95 shadow-2xl shadow-black/40 backdrop-blur-md"
       style={{ width: prefs.widthPx }}
     >
       <button
@@ -176,7 +210,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
         aria-valuenow={prefs.widthPx}
         aria-valuetext={`${prefs.widthPx} Pixel`}
         title="Breite ziehen oder Pfeiltasten (320–520px)"
-        className="absolute top-0 bottom-0 left-0 z-10 w-2 -translate-x-1 cursor-col-resize touch-none hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="absolute top-3 bottom-3 left-0 z-10 w-2 -translate-x-1 cursor-col-resize touch-none rounded-full hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onPointerDown={(event) => {
           event.preventDefault();
           dragRef.current = { startX: event.clientX, startWidth: prefs.widthPx };
@@ -201,25 +235,28 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
         }}
         data-aiberto-resize
       />
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <AibertoDotFace open={open} size="md" chrome="bare" className="shrink-0" />
           <span className="truncate">Aiberto</span>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-11 w-11 shrink-0"
-          aria-label="Aiberto schließen"
-          onClick={() => setOpen(false)}
-        >
-          <X size={18} weight="regular" aria-hidden />
-        </Button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <AibertoSettingsGear />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11 shrink-0"
+            aria-label="Aiberto schließen"
+            onClick={() => setOpen(false)}
+          >
+            <X size={18} weight="regular" aria-hidden />
+          </Button>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden p-3">{body}</div>
       <p className="sr-only">
-        Dockbreite {prefs.widthPx}px, erlaubt {AIBERTO_DOCK_MIN_PX}–{AIBERTO_DOCK_MAX_PX}px.
+        Panelbreite {prefs.widthPx}px, erlaubt {AIBERTO_DOCK_MIN_PX}–{AIBERTO_DOCK_MAX_PX}px.
       </p>
     </aside>
   );

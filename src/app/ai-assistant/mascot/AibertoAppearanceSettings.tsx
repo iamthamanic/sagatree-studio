@@ -122,7 +122,14 @@ function DetailColorRow({
   );
 }
 
-export function AibertoAppearanceSettings() {
+export type AibertoAppearanceSettingsProps = {
+  /** `panel` hides the long motion preview block (gear popover). */
+  variant?: 'full' | 'panel';
+};
+
+export function AibertoAppearanceSettings({
+  variant = 'full',
+}: AibertoAppearanceSettingsProps) {
   const [prefs, setPrefs] = useState<AibertoPrefs>(() => readAibertoPrefs());
   const [hexDraft, setHexDraft] = useState(prefs.customHex);
   const [hexError, setHexError] = useState<string | null>(null);
@@ -342,51 +349,53 @@ export function AibertoAppearanceSettings() {
         </div>
       </div>
 
-      <div className="space-y-2 border-t border-border pt-4">
-        <p className="text-sm font-medium">Kurzvorschau (Entwicklung)</p>
-        <p className="text-xs text-muted-foreground">
-          Löst funktionale Zustände bzw. Gesten einmalig aus — nicht Teil der Sidebar.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ['idle', 'Leerlauf'],
-              ['curious', 'Neugierig'],
-              ['thinking', 'Denken'],
-              ['working', 'Arbeiten'],
-              ['speaking', 'Antworten'],
-              ['success', 'Erfolg'],
-              ['error', 'Fehler'],
-            ] as const
-          ).map(([id, label]) => (
-            <Button
-              key={id}
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9"
-              onClick={() => setAibertoMotionMode(id)}
-            >
-              {label}
-            </Button>
-          ))}
-          {PREVIEW_GESTURES.map((id) => (
-            <Button
-              key={id}
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-9"
-              onClick={() => {
-                setAibertoMotionMode('idle');
-                previewAibertoGesture(id);
-              }}
-            >
-              {id}
-            </Button>
-          ))}
+      {variant === 'full' ? (
+        <div className="space-y-2 border-t border-border pt-4">
+          <p className="text-sm font-medium">Kurzvorschau (Entwicklung)</p>
+          <p className="text-xs text-muted-foreground">
+            Löst funktionale Zustände bzw. Gesten einmalig aus — nicht Teil der Sidebar.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['idle', 'Leerlauf'],
+                ['curious', 'Neugierig'],
+                ['thinking', 'Denken'],
+                ['working', 'Arbeiten'],
+                ['speaking', 'Antworten'],
+                ['success', 'Erfolg'],
+                ['error', 'Fehler'],
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9"
+                onClick={() => setAibertoMotionMode(id)}
+              >
+                {label}
+              </Button>
+            ))}
+            {PREVIEW_GESTURES.map((id) => (
+              <Button
+                key={id}
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-9"
+                onClick={() => {
+                  setAibertoMotionMode('idle');
+                  previewAibertoGesture(id);
+                }}
+              >
+                {id}
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
