@@ -55,6 +55,12 @@ function applyClientNavigate(path: string, navigateToPath: (path: string) => voi
   navigateToPath(path);
 }
 
+type ContextChip = {
+  readonly kind: string;
+  readonly id: string;
+  readonly label: string;
+};
+
 export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const toolsEnabled = isAibertoToolsReadEnabled();
   const { navigateToPath } = useAppLocation();
@@ -63,8 +69,17 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [activities, setActivities] = useState<AibertoToolActivity[]>([]);
+  const [contextChips, setContextChips] = useState<ContextChip[]>([]);
+  const [contextPicker, setContextPicker] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const addContextChip = useCallback((chip: ContextChip) => {
+    setContextChips((prev) => {
+      if (prev.some((c) => c.kind === chip.kind && c.id === chip.id)) return prev;
+      return [...prev, chip];
+    });
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -201,7 +216,15 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     if (!question || busy) return;
     setDraft('');
     setBanner(null);
-    const userMsg: ChatMessage = { id: newId(), role: 'user', text: question };
+    const contextPrefix =
+      contextChips.length > 0
+        ? `Kontext: ${contextChips.map((c) => `${c.kind}:${c.id} (${c.label})`).join('; ')}\n\n`
+        : '';
+    const userMsg: ChatMessage = {
+      id: newId(),
+      role: 'user',
+      text: contextPrefix ? `${contextPrefix}${question}` : question,
+    };
     const assistantId = newId();
     setMessages((prev) => [
       ...prev,
@@ -212,8 +235,9 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    const askText = contextPrefix ? `${contextPrefix}${question}` : question;
     await streamAibertoAsk(
-      question,
+      askText,
       {
         onToken: (text) => {
           setMessages((prev) =>
@@ -270,7 +294,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
 
     abortRef.current = null;
     setBusy(false);
-  }, [busy, draft]);
+  }, [busy, draft, contextChips]);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3" data-aiberto-chat>
@@ -369,7 +393,76 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         </ul>
       </ScrollArea>
 
-      <div className="shrink-0 space-y-2">
+      <div
+        className="shrink-0 space-y-2"
+        data-aiberto-context-dropzone
+        onDragOver={(event) => {
+          event.preventDefault();
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const kind = event.dataTransfer.getData('application/x-sagatree-entity-kind');
+          const id = event.dataTransfer.getData('application/x-sagatree-entity-id');
+          const label =
+            event.dataTransfer.getData('application/x-sagatree-entity-label') || id;
+          if (!kind || !id) return;
+          addContextChip({ kind, id, label });
+        }}
+      >
+        {contextChips.length > 0 ? (
+          <div className="flex flex-wrap gap-2" data-aiberto-context-chips>
+            {contextChips.map((chip) => (
+              <Badge
+                key={`${chip.kind}:${chip.id}`}
+                variant="secondary"
+                className="gap-1"
+                data-aiberto-context-chip={chip.kind}
+              >
+                <span>
+                  {chip.kind}: {chip.label}
+                </span>
+                <button
+                  type="button"
+                  className="ml-1 underline-offset-2 hover:underline"
+                  aria-label={`${chip.label} entfernen`}
+                  onClick={() =>
+                    setContextChips((prev) =>
+                      prev.filter((c) => !(c.kind === chip.kind && c.id === chip.id)),
+                    )
+                  }
+                >
+                  Entfernen
+                </button>
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex gap-2">
+          <label className="sr-only" htmlFor="aiberto-context-picker">
+            Kontext anhängen
+          </label>
+          <input
+            id="aiberto-context-picker"
+            className="min-h-11 flex-1 rounded-md border border-border bg-background px-3 text-sm"
+            placeholder="Kontext: art:ID Titel (Enter)"
+            value={contextPicker}
+            onChange={(event) => setContextPicker(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              const raw = contextPicker.trim();
+              const match = raw.match(/^([a-z_]+):([^\s]+)\s*(.*)$/i);
+              if (!match) return;
+              addContextChip({
+                kind: match[1]!,
+                id: match[2]!,
+                label: match[3]?.trim() || match[2]!,
+              });
+              setContextPicker('');
+            }}
+            data-aiberto-context-picker
+          />
+        </div>
         <label className="sr-only" htmlFor="aiberto-chat-input">
           Frage an Aiberto
         </label>

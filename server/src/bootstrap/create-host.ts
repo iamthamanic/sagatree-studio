@@ -76,6 +76,11 @@ import {
   type MarketplacePorts,
 } from '../modules/marketplace/index.ts';
 import {
+  createLorekeeperPorts,
+  createLorekeeperPortsStub,
+  type LorekeeperPorts,
+} from '../modules/lorekeeper/index.ts';
+import {
   createSessionInfraPorts,
   type SessionInfraPorts,
 } from '../modules/session/session-infra-ports.ts';
@@ -215,6 +220,8 @@ export type HostInstance = {
   readonly inventory: InventoryPorts;
   /** MIG-305 marketplace catalog + download counter ports (HTTP cutover → MIG-600). */
   readonly marketplace: MarketplacePorts;
+  /** Lorekeeper worldbuilding / wiki / graph / chronicle / notes / canvas / quests. */
+  readonly lorekeeper: LorekeeperPorts;
   /** MIG-311 flat session infra ports for dual-path FE adapter (HTTP cutover → MIG-602). */
   readonly sessionInfra: SessionInfraPorts | null;
   /** MIG-307 NPC/creature definition + instance ports (HTTP cutover → MIG-600). */
@@ -692,6 +699,9 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     const marketplace: MarketplacePorts = db
       ? createMarketplacePorts({ db })
       : createMarketplacePortsStub();
+    const lorekeeper: LorekeeperPorts = db
+      ? createLorekeeperPorts({ db, project })
+      : createLorekeeperPortsStub();
     const saga: SagaPorts = db
       ? createSagaPorts({
           db,
@@ -1099,6 +1109,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       marketplace,
       rulesets,
       userProfile,
+      lorekeeper,
     });
 
     return {
@@ -1115,6 +1126,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       character,
       inventory,
       marketplace,
+      lorekeeper,
       sessionInfra: sessionInfraPorts,
       npcCreature,
       userProfile,

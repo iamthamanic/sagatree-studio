@@ -237,6 +237,77 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
   );
 }
 
+/** Animated companion face for shell nav (eyes follow pointer within a small radius). */
+function AibertoFace({ open, busy = false }: { open: boolean; busy?: boolean }) {
+  const faceRef = useRef<SVGSVGElement | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [blink, setBlink] = useState(false);
+  const reduceMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const onMove = (event: PointerEvent) => {
+      const el = faceRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = Math.max(-1, Math.min(1, (event.clientX - cx) / 48));
+      const dy = Math.max(-1, Math.min(1, (event.clientY - cy) / 48));
+      setOffset({ x: dx * 1.6, y: dy * 1.2 });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const id = window.setInterval(() => {
+      setBlink(true);
+      window.setTimeout(() => setBlink(false), 120);
+    }, 4200 + Math.random() * 1800);
+    return () => window.clearInterval(id);
+  }, [reduceMotion]);
+
+  const eyeY = blink ? 0.2 : 1;
+  return (
+    <svg
+      ref={faceRef}
+      viewBox="0 0 24 24"
+      className={`h-5 w-5 shrink-0 ${busy ? 'animate-pulse' : ''}`}
+      aria-hidden
+      data-aiberto-face={open ? 'open' : 'idle'}
+    >
+      <circle cx="12" cy="12" r="10" className="fill-current opacity-15" />
+      <circle
+        cx={9 + offset.x}
+        cy={10 + offset.y}
+        r={blink ? 0.4 : 1.5 * eyeY}
+        className="fill-current"
+      />
+      <circle
+        cx={15 + offset.x}
+        cy={10 + offset.y}
+        r={blink ? 0.4 : 1.5 * eyeY}
+        className="fill-current"
+      />
+      <path
+        d={
+          open
+            ? 'M8 15.5c1.2 1.4 2.6 2 4 2s2.8-.6 4-2'
+            : 'M9 15.2c.8.7 1.8 1 3 1s2.2-.3 3-1'
+        }
+        className="stroke-current"
+        strokeWidth="1.4"
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 /** Chrome toggle control for shell nav / header. */
 export function AibertoToggleButton({
   open,
@@ -266,7 +337,7 @@ export function AibertoToggleButton({
           : 'text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
       }`}
     >
-      <BookOpenText className="h-5 w-5 shrink-0" size={20} weight="regular" aria-hidden />
+      <AibertoFace open={open} />
       {!compact ? <span className="truncate">Aiberto</span> : null}
     </button>
   );
