@@ -3,7 +3,7 @@
  * Location: src/app/ai-assistant/AibertoCompanion.tsx
  *
  * Desktop/tablet: right dock 320–520px with drag resize.
- * Phone: AdaptiveSheet. Chat tab only when VITE_AIBERTO_CHAT_ENABLED.
+ * Phone: AdaptiveSheet. Always Regeln + Chat tabs.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpenText, ChatCircleText, X } from '@phosphor-icons/react';
@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { AibertoDotFace } from './AibertoDotFace';
 import { RulebookBrowser } from './RulebookBrowser';
 import { AibertoChatPanel } from './AibertoChatPanel';
-import { isAibertoChatEnabled, isAibertoCompanionEnabled } from './aiberto-flags';
+import { isAibertoCompanionEnabled } from './aiberto-flags';
 import {
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,
@@ -39,22 +39,16 @@ type PanelTab = 'rules' | 'chat';
 
 export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompanionProps) {
   const enabled = isAibertoCompanionEnabled();
-  const chatEnabled = isAibertoChatEnabled();
   const band = useAdaptiveBand();
   const phone = band === 'phone';
   const [prefs, setPrefs] = useState<AibertoPrefs>(() => readAibertoPrefs());
-  const [tab, setTab] = useState<PanelTab>('rules');
+  const [tab, setTab] = useState<PanelTab>('chat');
   const [ruleSectionId, setRuleSectionId] = useState<string | null>(null);
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
 
   useEffect(() => {
     setPrefs(readAibertoPrefs());
   }, []);
-
-  // Chat capability off → force rules tab (no disabled chat stub).
-  useEffect(() => {
-    if (!chatEnabled && tab === 'chat') setTab('rules');
-  }, [chatEnabled, tab]);
 
   const open = openProp ?? prefs.open;
 
@@ -106,45 +100,38 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
   if (!enabled) return null;
 
   const body = (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      {chatEnabled ? (
-        <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(value === 'chat' ? 'chat' : 'rules')}
-          className="flex min-h-0 flex-1 flex-col gap-2"
-          data-aiberto-tabs
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value === 'chat' ? 'chat' : 'rules')}
+        className="flex min-h-0 flex-1 flex-col gap-2"
+        data-aiberto-tabs
+      >
+        <TabsList className="h-11 w-full shrink-0" aria-label="Aiberto-Modus">
+          <TabsTrigger value="rules" className="min-h-11 flex-1" data-aiberto-tab="rules">
+            <BookOpenText size={16} weight="regular" aria-hidden className="mr-1.5" />
+            Regeln
+          </TabsTrigger>
+          <TabsTrigger value="chat" className="min-h-11 flex-1" data-aiberto-tab="chat">
+            <ChatCircleText size={16} weight="regular" aria-hidden className="mr-1.5" />
+            Chat
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="rules" className="mt-0 min-h-0 flex-1 overflow-hidden">
+          <RulebookBrowser
+            selectedSectionId={ruleSectionId}
+            onSelectedSectionIdChange={setRuleSectionId}
+          />
+        </TabsContent>
+        {/* forceMount: citation → Regeln must not unmount Chat (RAM history). */}
+        <TabsContent
+          value="chat"
+          forceMount
+          className="mt-0 min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden"
         >
-          <TabsList className="h-11 w-full shrink-0" aria-label="Aiberto-Modus">
-            <TabsTrigger value="rules" className="min-h-11 flex-1" data-aiberto-tab="rules">
-              <BookOpenText size={16} weight="regular" aria-hidden className="mr-1.5" />
-              Regeln
-            </TabsTrigger>
-            <TabsTrigger value="chat" className="min-h-11 flex-1" data-aiberto-tab="chat">
-              <ChatCircleText size={16} weight="regular" aria-hidden className="mr-1.5" />
-              Chat
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="rules" className="mt-0 min-h-0 flex-1 overflow-hidden">
-            <RulebookBrowser
-              selectedSectionId={ruleSectionId}
-              onSelectedSectionIdChange={setRuleSectionId}
-            />
-          </TabsContent>
-          {/* forceMount: citation → Regeln must not unmount Chat (RAM history). */}
-          <TabsContent
-            value="chat"
-            forceMount
-            className="mt-0 min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden"
-          >
-            <AibertoChatPanel onOpenSection={openSectionFromChat} />
-          </TabsContent>
-        </Tabs>
-      ) : (
-        <RulebookBrowser
-          selectedSectionId={ruleSectionId}
-          onSelectedSectionIdChange={setRuleSectionId}
-        />
-      )}
+          <AibertoChatPanel onOpenSection={openSectionFromChat} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 

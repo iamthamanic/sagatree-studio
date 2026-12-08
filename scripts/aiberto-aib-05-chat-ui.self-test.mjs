@@ -26,11 +26,11 @@ console.log('AIB-05: static surface + safe markdown + host client…');
 const flags = readFileSync(join(root, 'src/app/ai-assistant/aiberto-flags.ts'), 'utf8');
 check(flags.includes('isAibertoChatEnabled'), 'chat flag export');
 check(flags.includes('VITE_AIBERTO_CHAT_ENABLED'), 'VITE chat flag');
-check(/defaultEnabled,\s*false\)|false\)/.test(flags.replace(/\s+/g, '')), 'chat default off');
+check(flags.includes('defaultEnabled, true') || /envFlagEnabled\([^,]+,\s*true\)/.test(flags), 'chat default on');
 
 const companion = readFileSync(join(root, 'src/app/ai-assistant/AibertoCompanion.tsx'), 'utf8');
-check(companion.includes('isAibertoChatEnabled'), 'companion gates chat tab');
 check(companion.includes('data-aiberto-tab="chat"'), 'chat tab marker');
+check(companion.includes('data-aiberto-tab="rules"'), 'rules tab marker');
 check(companion.includes('AibertoChatPanel'), 'chat panel composed');
 check(companion.includes('onOpenSection'), 'citation → section wiring');
 check(/forceMount/.test(companion), 'chat TabsContent forceMount keeps history');
@@ -41,6 +41,9 @@ check(chat.includes('streamAibertoAsk'), 'uses aiberto-ask service');
 check(chat.includes('data-aiberto-chat-stop'), 'stop control');
 check(chat.includes('AbortController'), 'abortable stream');
 check(chat.includes('renderSafeChatMarkdown'), 'safe markdown renderer');
+check(chat.includes('data-aiberto-attach-image'), 'image attach control');
+check(chat.includes('data-aiberto-attach-voice'), 'voice attach control');
+check(chat.includes('MediaRecorder'), 'voice recorder');
 check(!chat.includes('dangerouslySetInnerHTML'), 'no HTML injection in chat');
 
 const md = readFileSync(join(root, 'src/app/ai-assistant/safe-chat-markdown.tsx'), 'utf8');
