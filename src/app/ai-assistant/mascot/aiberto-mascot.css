@@ -4,8 +4,6 @@
  */
 
 .aiberto-mascot {
-  --aiberto-tile: color-mix(in srgb, #354b61 42%, transparent);
-  --aiberto-tile-boost: color-mix(in srgb, #405870 55%, transparent);
   position: relative;
   display: inline-flex;
   width: 56px;
@@ -16,7 +14,7 @@
   vertical-align: middle;
   border-radius: 12px;
   border: 0;
-  background: var(--aiberto-tile);
+  background: transparent;
 }
 
 .aiberto-mascot[data-size='sm'] {
@@ -58,16 +56,10 @@
   height: 56px;
 }
 
-.aiberto-mascot[data-open='true'] {
-  background: color-mix(in srgb, #67e8f9 18%, transparent);
-}
-
-.aiberto-mascot[data-tile-boost='true'] {
-  background: var(--aiberto-tile-boost);
-}
-
+.aiberto-mascot[data-open='true'],
+.aiberto-mascot[data-tile-boost='true'],
 .aiberto-mascot[data-chrome='tile']:hover {
-  background: color-mix(in srgb, #405870 58%, transparent);
+  background: transparent;
 }
 
 .aiberto-mascot svg {
