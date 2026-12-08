@@ -25,6 +25,12 @@ import {
   type AibertoToolActivityStatus,
 } from './AibertoToolActivityCard';
 import { isAibertoToolsReadEnabled } from './aiberto-flags';
+import {
+  clearAibertoCuriousIfIdle,
+  markAibertoUserInteraction,
+  nudgeAibertoCurious,
+  setAibertoMotionMode,
+} from './mascot/aiberto-runtime';
 
 export type AibertoChatPanelProps = {
   readonly onOpenSection: (sectionId: string) => void;
@@ -77,6 +83,8 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const addContextChip = useCallback((chip: ContextChip) => {
     setContextChips((prev) => {
       if (prev.some((c) => c.kind === chip.kind && c.id === chip.id)) return prev;
+      nudgeAibertoCurious();
+      markAibertoUserInteraction();
       return [...prev, chip];
     });
   }, []);
@@ -98,6 +106,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     setMessages((prev) =>
       prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
     );
+    setAibertoMotionMode('idle');
   }, []);
 
   const runToolSearch = useCallback(async () => {
@@ -112,6 +121,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     };
     setActivities((prev) => [pendingSearch, ...prev].slice(0, 12));
     setBusy(true);
+    setAibertoMotionMode('working');
     const result = await invokeAibertoTool('rulebook.search', { query, limit: 5 });
     if (result.status === 'ok') {
       const hits =
@@ -162,7 +172,11 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         ),
       );
       setBanner(result.message);
+      setAibertoMotionMode('error');
+      setBusy(false);
+      return;
     }
+    setAibertoMotionMode('success');
     setBusy(false);
   }, [busy, draft, toolsEnabled]);
 
@@ -178,6 +192,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       };
       setActivities((prev) => [pendingNav, ...prev].slice(0, 12));
       setBusy(true);
+      setAibertoMotionMode('working');
       const result = await invokeAibertoTool('app.navigate', { route });
       if (result.status === 'ok' && result.clientAction) {
         setActivities((prev) =>
@@ -192,6 +207,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           ),
         );
         applyClientNavigate(result.clientAction.path, navigateToPath);
+        setAibertoMotionMode('success');
       } else {
         setActivities((prev) =>
           prev.map((a) =>
@@ -205,6 +221,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           ),
         );
         if (result.status !== 'ok') setBanner(result.message);
+        setAibertoMotionMode('error');
       }
       setBusy(false);
     },
@@ -232,14 +249,21 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       { id: assistantId, role: 'assistant', text: '', streaming: true, citations: [] },
     ]);
     setBusy(true);
+    setAibertoMotionMode('thinking');
     const controller = new AbortController();
     abortRef.current = controller;
+    let sawToken = false;
+    let terminal: 'success' | 'error' | 'idle' | null = null;
 
     const askText = contextPrefix ? `${contextPrefix}${question}` : question;
     await streamAibertoAsk(
       askText,
       {
         onToken: (text) => {
+          if (!sawToken) {
+            sawToken = true;
+            setAibertoMotionMode('speaking');
+          }
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId ? { ...m, text: `${m.text}${text}` } : m,
@@ -260,6 +284,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   : m,
               ),
             );
+            terminal = 'success';
           } else {
             const msg = statusMessage(data);
             setBanner(msg);
@@ -275,6 +300,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   : m,
               ),
             );
+            terminal = 'error';
           }
         },
         onError: (data) => {
@@ -287,13 +313,20 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                 : m,
             ),
           );
+          terminal = 'error';
         },
       },
       { signal: controller.signal },
     );
 
+    const wasAborted = controller.signal.aborted;
     abortRef.current = null;
     setBusy(false);
+    if (wasAborted) {
+      setAibertoMotionMode('idle');
+    } else {
+      setAibertoMotionMode(terminal ?? 'idle');
+    }
   }, [busy, draft, contextChips]);
 
   return (
@@ -469,13 +502,27 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         <Textarea
           id="aiberto-chat-input"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            const value = event.target.value;
+            setDraft(value);
+            markAibertoUserInteraction();
+            if (value.trim()) nudgeAibertoCurious();
+            else clearAibertoCuriousIfIdle();
+          }}
+          onFocus={() => {
+            markAibertoUserInteraction();
+            if (draft.trim() || contextChips.length > 0) nudgeAibertoCurious();
+          }}
+          onBlur={() => {
+            if (!draft.trim() && contextChips.length === 0) clearAibertoCuriousIfIdle();
+          }}
           placeholder="Frage zu den Core-Regeln…"
           className="min-h-11 resize-none"
           rows={3}
           disabled={busy}
           data-aiberto-chat-input
           onKeyDown={(event) => {
+            markAibertoUserInteraction();
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();
               void send();

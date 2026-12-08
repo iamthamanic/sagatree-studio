@@ -3,6 +3,9 @@
  * Location: src/app/ai-assistant/index.ts
  */
 export { AibertoCompanion, AibertoToggleButton } from './AibertoCompanion';
+export { AibertoDotFace } from './AibertoDotFace';
+export { AibertoMascot } from './mascot/AibertoMascot';
+export { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
 export { AibertoChatPanel } from './AibertoChatPanel';
 export { RulebookBrowser } from './RulebookBrowser';
 export {
@@ -23,7 +26,9 @@ export {
   AIBERTO_PREFS_KEY,
   clampAibertoDockWidth,
   defaultAibertoPrefs,
+  patchAibertoPrefs,
   readAibertoPrefs,
+  subscribeAibertoPrefs,
   writeAibertoPrefs,
   type AibertoPrefs,
 } from './aiberto-prefs';
@@ -33,3 +38,8 @@ export {
   renderSafeChatMarkdown,
   stripCitationMarkers,
 } from './safe-chat-markdown';
+export {
+  setAibertoMotionMode,
+  getAibertoMotionMode,
+  type AibertoMotionMode,
+} from './mascot/aiberto-runtime';

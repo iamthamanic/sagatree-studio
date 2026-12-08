@@ -9,7 +9,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Books,
-  BookOpenText,
   CaretLeft,
   CaretRight,
   Chalkboard,
@@ -31,6 +30,7 @@ import {
 } from '../../domains/user-profile';
 import {
   AibertoCompanion,
+  AibertoDotFace,
   AibertoToggleButton,
   isAibertoCompanionEnabled,
   readAibertoPrefs,
@@ -212,7 +212,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
             </div>
           </div>
 
-          <nav className={`flex-1 overflow-y-auto ${sidebarCollapsed ? 'p-2' : 'p-4'}`}>
+          <nav className={`flex-1 overflow-y-auto overflow-x-visible ${sidebarCollapsed ? 'p-2' : 'p-4'}`}>
             <div className="space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -365,17 +365,14 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   <button
                     type="button"
                     onClick={toggleAiberto}
-                    className={`p-2 rounded-lg transition-colors min-h-11 min-w-11 ${
-                      aibertoOpen
-                        ? 'bg-primary text-primary-foreground'
-                        : 'hover:bg-muted'
-                    }`}
+                    className="flex h-14 w-14 items-center justify-center overflow-visible rounded-lg border-0 bg-transparent p-0"
                     title="Aiberto"
                     aria-label="Aiberto Companion"
                     aria-pressed={aibertoOpen}
+                    aria-expanded={aibertoOpen}
                     data-aiberto-toggle="mobile-header"
                   >
-                    <BookOpenText className="w-5 h-5" size={20} weight="regular" aria-hidden />
+                    <AibertoDotFace open={aibertoOpen} size="sm" chrome="tile" />
                   </button>
                 ) : null}
                 <button

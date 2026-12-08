@@ -1,0 +1,78 @@
+/**
+ * Aiberto mascot — sidebar tile + SVG figure sizing.
+ * Location: src/app/ai-assistant/mascot/aiberto-mascot.css
+ */
+
+.aiberto-mascot {
+  --aiberto-tile: #354b61;
+  --aiberto-tile-boost: #405870;
+  position: relative;
+  display: inline-flex;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  overflow: hidden;
+  line-height: 0;
+  vertical-align: middle;
+  border-radius: 10px;
+  border: 1px solid #536a80;
+  background: var(--aiberto-tile);
+}
+
+.aiberto-mascot[data-size='sm'] {
+  width: 56px;
+  height: 56px;
+}
+
+.aiberto-mascot[data-size='md'] {
+  width: 56px;
+  height: 56px;
+}
+
+.aiberto-mascot[data-size='lg'] {
+  width: 72px;
+  height: 72px;
+}
+
+.aiberto-mascot[data-chrome='bare'] {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.aiberto-mascot[data-chrome='bare'][data-size='sm'] {
+  width: 36px;
+  height: 36px;
+}
+
+.aiberto-mascot[data-chrome='bare'][data-size='md'] {
+  width: 42px;
+  height: 42px;
+}
+
+.aiberto-mascot[data-chrome='bare'][data-size='lg'] {
+  width: 56px;
+  height: 56px;
+}
+
+.aiberto-mascot[data-open='true'] {
+  border-color: #67e8f9;
+}
+
+.aiberto-mascot[data-tile-boost='true'] {
+  background: var(--aiberto-tile-boost);
+}
+
+.aiberto-mascot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: hidden;
+}
+
+.aiberto-mascot[data-chrome='bare'] svg {
+  overflow: visible;
+}
