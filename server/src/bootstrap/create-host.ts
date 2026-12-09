@@ -42,7 +42,12 @@ import {
   type ResumableUploadPorts,
 } from '../assets/uploads/index.ts';
 import { createMediaPorts, type MediaPorts } from '../modules/media/index.ts';
-import { createAiPorts, createAiPortsStub, type AiPorts } from '../modules/ai/index.ts';
+import {
+  createAiPorts,
+  createAiPortsStub,
+  fetchOllamaEndpointModels,
+  type AiPorts,
+} from '../modules/ai/index.ts';
 import {
   createRulesetPorts,
   createRulesetPortsStub,
@@ -75,6 +80,11 @@ import {
   createMarketplacePortsStub,
   type MarketplacePorts,
 } from '../modules/marketplace/index.ts';
+import {
+  createLorekeeperPorts,
+  createLorekeeperPortsStub,
+  type LorekeeperPorts,
+} from '../modules/lorekeeper/index.ts';
 import {
   createSessionInfraPorts,
   type SessionInfraPorts,
@@ -170,6 +180,7 @@ import {
   OLLAMA_PROVIDER_ID,
 } from '../modules/ai/internal/registry.ts';
 import { assertSafeOllamaBaseUrl } from '../modules/ai/internal/ollama-url-policy.ts';
+import { resolveStoredTextProvider } from '../modules/ai/internal/text-provider-resolve.ts';
 import {
   createSessionPorts,
   createSessionProjectLookup,
@@ -192,6 +203,7 @@ import {
   type HostBetterAuth,
 } from '../auth/index.ts';
 import { ensureDornhainDefaultCatalog } from './ensure-dornhain-default.ts';
+import { resolveCredentialsEncryptionKey } from './credentials-encryption-key.ts';
 
 export type HostInstance = {
   readonly config: HostConfig;
@@ -215,6 +227,8 @@ export type HostInstance = {
   readonly inventory: InventoryPorts;
   /** MIG-305 marketplace catalog + download counter ports (HTTP cutover → MIG-600). */
   readonly marketplace: MarketplacePorts;
+  /** Lorekeeper worldbuilding / wiki / graph / chronicle / notes / canvas / quests. */
+  readonly lorekeeper: LorekeeperPorts;
   /** MIG-311 flat session infra ports for dual-path FE adapter (HTTP cutover → MIG-602). */
   readonly sessionInfra: SessionInfraPorts | null;
   /** MIG-307 NPC/creature definition + instance ports (HTTP cutover → MIG-600). */
@@ -256,6 +270,21 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       return { error: identityResult.error, code: 1 };
     }
     const actorId = identityResult.actorId;
+
+    // B-10 / SC-06: solo may persist a local key once; remote never auto-mints.
+    // Env always wins. Invalid/corrupt material fails closed (no hardcoded default).
+    const encKeyResult = resolveCredentialsEncryptionKey({
+      dataDir: config.dataDir,
+      mode: config.mode,
+      envRaw: env.CREDENTIALS_ENCRYPTION_KEY,
+    });
+    if (!encKeyResult.ok) {
+      return { error: encKeyResult.error, code: 1 };
+    }
+    const aiEnv: NodeJS.ProcessEnv = { ...env };
+    if (encKeyResult.keyRaw) {
+      aiEnv.CREDENTIALS_ENCRYPTION_KEY = encKeyResult.keyRaw;
+    }
 
     const persistence = bootstrapHostPersistence({ dataDir: config.dataDir });
     if (!persistence.ok) {
@@ -334,7 +363,9 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       : createResumableUploadPortsStub(false);
     // Media owns asset-table policy surface; codecs remain in browser optimizer (infra-media).
     const media = createMediaPorts();
-    const ai: AiPorts = db ? createAiPorts({ db, env }) : createAiPortsStub();
+    const ai: AiPorts = db
+      ? createAiPorts({ db, env: aiEnv, fetchModels: fetchOllamaEndpointModels })
+      : createAiPortsStub();
     const aiCredentials = createAiProviderCredentialsUseCases(ai);
     const aiOllama = createOllamaSettingsUseCases(ai);
 
@@ -431,7 +462,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
           if (safe.ok) {
             let apiKey = '';
             if (row.secretCiphertext && row.secretCiphertext !== OLLAMA_NONE_SECRET) {
-              const enc = parseCredentialsEncryptionKey(env.CREDENTIALS_ENCRYPTION_KEY);
+              const enc = parseCredentialsEncryptionKey(aiEnv.CREDENTIALS_ENCRYPTION_KEY);
               if (enc) {
                 try {
                   apiKey = await decryptProviderSecret(row.secretCiphertext, enc);
@@ -475,63 +506,22 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     });
 
     async function resolveAibertoTextProviderForUser(userId: string) {
-      // 1) Explicit AIBERTO_AI_* env wins (dedicated companion config — Codex P2).
+      // 1) Explicit AIBERTO_AI_* env wins (dedicated companion config).
       const aibertoEnv = resolveTextInferenceProviderConfig((key) => {
         if (key.startsWith('AIBERTO_')) return env[key];
         return undefined;
       });
       if (aibertoEnv) return aibertoEnv;
 
-      // 2) Per-user Ollama Organize row only (no CHARACTER_* env fallback here).
+      // 2) Per-user Organize credentials (API-key cloud LLMs, then Ollama).
       const store = ai.store;
-      const row =
-        store && typeof store.loadWithSecret === 'function'
-          ? store.loadWithSecret(userId, OLLAMA_PROVIDER_ID)
-          : null;
-      if (row && row.status === 'active') {
-        const meta = row.meta;
-        const model = typeof meta.model === 'string' ? meta.model.trim() : '';
-        if (model) {
-          const useCloud = meta.useCloud === true;
-          const baseRaw =
-            typeof meta.baseUrl === 'string' && meta.baseUrl.trim()
-              ? meta.baseUrl.trim()
-              : useCloud
-                ? 'https://ollama.com/v1'
-                : 'http://127.0.0.1:11434';
-          const safe = assertSafeOllamaBaseUrl(baseRaw);
-          if (safe.ok) {
-            let apiKey = '';
-            if (row.secretCiphertext && row.secretCiphertext !== OLLAMA_NONE_SECRET) {
-              const enc = parseCredentialsEncryptionKey(env.CREDENTIALS_ENCRYPTION_KEY);
-              if (enc) {
-                try {
-                  apiKey = await decryptProviderSecret(row.secretCiphertext, enc);
-                } catch {
-                  apiKey = '';
-                }
-              }
-            }
-            if (useCloud) {
-              if (apiKey) {
-                return {
-                  provider: 'openai-compatible' as const,
-                  baseUrl: safe.url,
-                  model,
-                  apiKey,
-                };
-              }
-            } else {
-              const native = safe.url.replace(/\/v1\/?$/i, '');
-              return {
-                provider: 'ollama' as const,
-                baseUrl: native,
-                model,
-                ...(apiKey ? { apiKey } : {}),
-              };
-            }
-          }
-        }
+      if (store && typeof store.loadWithSecret === 'function') {
+        const stored = await resolveStoredTextProvider({
+          store,
+          userId,
+          encryptionKeyRaw: aiEnv.CREDENTIALS_ENCRYPTION_KEY,
+        });
+        if (stored.kind === 'config') return stored.config;
       }
 
       // 3) Shared CHARACTER_/OLLAMA_ env fallback via text-inference resolver.
@@ -692,6 +682,9 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     const marketplace: MarketplacePorts = db
       ? createMarketplacePorts({ db })
       : createMarketplacePortsStub();
+    const lorekeeper: LorekeeperPorts = db
+      ? createLorekeeperPorts({ db, project })
+      : createLorekeeperPortsStub();
     const saga: SagaPorts = db
       ? createSagaPorts({
           db,
@@ -1099,6 +1092,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       marketplace,
       rulesets,
       userProfile,
+      lorekeeper,
     });
 
     return {
@@ -1115,6 +1109,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       character,
       inventory,
       marketplace,
+      lorekeeper,
       sessionInfra: sessionInfraPorts,
       npcCreature,
       userProfile,

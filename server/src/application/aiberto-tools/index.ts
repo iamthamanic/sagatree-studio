@@ -3,7 +3,7 @@
  * Location: server/src/application/aiberto-tools/index.ts
  *
  * Reuses existing ports (character owned, inventory, world, session, rulebook).
- * No write tools. No second AI provider stack. Flag AIBERTO_TOOLS_READ_ENABLED default off.
+ * No write tools. No second AI provider stack. Flag AIBERTO_TOOLS_READ_ENABLED default on.
  */
 import type { Actor } from '../../modules/identity/index.ts';
 import {
@@ -82,6 +82,8 @@ export function isAibertoToolsReadEnabled(
   envGet: (key: string) => string | undefined,
 ): boolean {
   const raw = (envGet('AIBERTO_TOOLS_READ_ENABLED') || '').trim().toLowerCase();
+  if (!raw) return true;
+  if (raw === '0' || raw === 'false' || raw === 'no' || raw === 'off') return false;
   return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
 }
 

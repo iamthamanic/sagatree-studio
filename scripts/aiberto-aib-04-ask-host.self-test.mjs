@@ -82,16 +82,16 @@ const claimed = runtime.extractClaimedCitationIds(
 );
 check(claimed.includes(retrievedIds[0].toLowerCase()), 'T-003 extract cite marker');
 
-// --- Media modality catalog unchanged ---
+// --- Media modalities retained; text added for LLM BYOK providers ---
 const registrySrc = readFileSync(
   join(root, 'server/src/modules/ai/internal/registry.ts'),
   'utf8',
 );
 check(
-  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio';/.test(registrySrc),
-  'AiModality media catalog unchanged',
+  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio' \| 'text';/.test(registrySrc),
+  'AiModality includes media + text (LLM BYOK)',
 );
-check(!/AiModality = .*text/.test(registrySrc), 'no text modality in media catalog');
+check(/'image'/.test(registrySrc) && /'3d'/.test(registrySrc), 'media modalities still listed');
 
 const aiIndex = readFileSync(join(root, 'server/src/modules/ai/index.ts'), 'utf8');
 check(aiIndex.includes('inferText'), 'text inference port exported from modules/ai');
@@ -122,7 +122,11 @@ const {
   createAibertoRateLimitStore,
 } = askMod;
 
-check(isAibertoChatEnabled(() => undefined) === false, 'flag default off');
+check(isAibertoChatEnabled(() => undefined) === true, 'flag default on');
+check(
+  isAibertoChatEnabled((k) => (k === 'AIBERTO_CHAT_ENABLED' ? '0' : undefined)) === false,
+  'flag explicit off',
+);
 check(isAibertoChatEnabled((k) => (k === 'AIBERTO_CHAT_ENABLED' ? '1' : undefined)) === true, 'flag on');
 
 const actor = { kind: 'solo-local', actorId: '11111111-1111-4111-8111-111111111111' };
@@ -164,7 +168,9 @@ function makeUc(overrides = {}) {
 
 console.log('AIB-04: T-004 auth / unanswered / flag…');
 {
-  const uc = makeUc({ envGet: () => undefined });
+  const uc = makeUc({
+    envGet: (k) => (k === 'AIBERTO_CHAT_ENABLED' ? '0' : undefined),
+  });
   const disabled = await uc.ask(actor, { body: { question: 'Drive' } });
   check(disabled.status === 'disabled', 'T-004 flag off → disabled');
 }

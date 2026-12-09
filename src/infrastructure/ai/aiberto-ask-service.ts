@@ -3,7 +3,7 @@
  * Location: src/infrastructure/ai/aiberto-ask-service.ts
  *
  * Reuses host cookie auth; streams SSE from POST `/api/v1/ai/aiberto-ask/stream`.
- * No second chat backend — same AIB-04 use-case.
+ * Companion chat uses `mode: 'chat'`; rulebook evidence Q&A uses `mode: 'rulebook'`.
  */
 import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';
 import { isHostLibraryEnabled } from '../host/host-library-http';
@@ -135,14 +135,20 @@ function parseSseBlocks(buffer: string): { events: { event: string; data: string
   return { events, rest };
 }
 
+export type AibertoAskStreamOptions = {
+  readonly signal?: AbortSignal;
+  readonly fetchImpl?: typeof fetch;
+  readonly env?: EnvLike;
+  /** Companion freeform (default) vs evidence-gated rulebook ask. */
+  readonly mode?: 'chat' | 'rulebook';
+  /** data:image/…;base64 URLs only — host rejects remote URLs. */
+  readonly images?: readonly string[];
+};
+
 export async function streamAibertoAsk(
   question: string,
   handlers: AibertoAskStreamHandlers,
-  options?: {
-    readonly signal?: AbortSignal;
-    readonly fetchImpl?: typeof fetch;
-    readonly env?: EnvLike;
-  },
+  options?: AibertoAskStreamOptions,
 ): Promise<void> {
   const fetchImpl = options?.fetchImpl ?? fetch;
   const env = options?.env ?? ((import.meta as ImportMeta & { env?: EnvLike }).env ?? {});
@@ -156,13 +162,18 @@ export async function streamAibertoAsk(
     return;
   }
 
+  const mode = options?.mode ?? 'chat';
+  const images = options?.images?.filter((v) => typeof v === 'string' && v.startsWith('data:image/')) ?? [];
+  const body: Record<string, unknown> = { question, mode };
+  if (mode === 'chat' && images.length > 0) body.images = images;
+
   let response: Response;
   try {
     response = await fetchImpl(url, {
       method: 'POST',
       credentials: 'include',
       headers: { Accept: 'text/event-stream', 'content-type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(body),
       signal: options?.signal,
     });
   } catch (err) {

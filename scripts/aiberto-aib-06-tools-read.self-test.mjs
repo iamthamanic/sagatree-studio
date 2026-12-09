@@ -73,8 +73,8 @@ const registrySrc = readFileSync(
   'utf8',
 );
 check(
-  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio';/.test(registrySrc),
-  'AiModality media catalog unchanged',
+  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio' \| 'text';/.test(registrySrc),
+  'AiModality includes media + text (LLM BYOK)',
 );
 
 console.log('AIB-06: ensure rulebook host-runtime…');
@@ -108,7 +108,12 @@ const {
   AIBERTO_TOOL_IDS,
 } = toolsMod;
 
-check(isAibertoToolsReadEnabled(() => undefined) === false, 'tools flag default off');
+check(isAibertoToolsReadEnabled(() => undefined) === true, 'tools flag default on');
+check(
+  isAibertoToolsReadEnabled((k) => (k === 'AIBERTO_TOOLS_READ_ENABLED' ? '0' : undefined)) ===
+    false,
+  'tools flag explicit off',
+);
 check(
   isAibertoToolsReadEnabled((k) => (k === 'AIBERTO_TOOLS_READ_ENABLED' ? '1' : undefined)) ===
     true,
@@ -207,7 +212,9 @@ function makeUc(overrides = {}) {
 console.log('AIB-06: TOOL_UNKNOWN / INVALID_ARGS / cross-owner…');
 const uc = makeUc();
 
-const disabledUc = makeUc({ envGet: () => undefined });
+const disabledUc = makeUc({
+  envGet: (k) => (k === 'AIBERTO_TOOLS_READ_ENABLED' ? '0' : undefined),
+});
 const disabled = await disabledUc.invoke(actor, {
   toolId: 'rulebook.search',
   args: { query: 'x' },

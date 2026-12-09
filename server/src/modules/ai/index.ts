@@ -2,7 +2,7 @@
  * ai module public API — BYOK credentials + Ollama prefs + text inference (MIG-402 / #818, AIB-04 / #1127).
  * Location: server/src/modules/ai/index.ts
  *
- * Media AiModality catalog remains image|3d|video|audio. Text is a separate inference port.
+ * Media AiModality catalog: image|3d|video|audio. Text LLM providers (Aiberto Organize) use modality `text`.
  */
 import type { Actor } from '../identity/index.ts';
 import type { HostDatabase } from '../../persistence/open-database.ts';
@@ -17,14 +17,24 @@ import {
   AI_PROVIDER_CATALOG,
   getProviderDefinition,
   isAiModality,
+  isTextLlmProviderId,
   listProvidersForModality,
+  looksLikeLlmSecret,
   looksLikeMeshyApiKey,
   OLLAMA_CLOUD_OPENAI_BASE,
   OLLAMA_NONE_SECRET,
   OLLAMA_PROVIDER_ID,
   type AiModality,
 } from './internal/registry.ts';
+import {
+  anthropicFallbackModels,
+  fetchOllamaEndpointModels,
+  fetchOpenAiCompatibleModels,
+  resolveLlmModelsBaseUrl,
+} from './internal/llm-model-list.ts';
 import { assertSafeOllamaBaseUrl, defaultLocalOllamaBase } from './internal/ollama-url-policy.ts';
+
+export { fetchOllamaEndpointModels, fetchOpenAiCompatibleModels, resolveLlmModelsBaseUrl };
 
 export type AiResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -41,7 +51,12 @@ export type ProviderPublicView = {
   readonly status: string | null;
   readonly addedAt: string | null;
   readonly lastValidatedAt: string | null;
-  readonly meta: { readonly credits?: number };
+  readonly meta: {
+    readonly credits?: number;
+    readonly authKind?: string;
+    readonly baseUrl?: string;
+    readonly model?: string;
+  };
 };
 
 export type OllamaSettingsView = {
@@ -83,11 +98,20 @@ function getRateLimit(env: EnvMap): number {
     : DEFAULT_RATE_LIMIT;
 }
 
-function publicCredits(meta: Record<string, unknown>): { credits?: number } {
-  const credits = typeof meta.credits === 'number' && Number.isFinite(meta.credits)
-    ? Math.max(0, Math.round(meta.credits))
-    : undefined;
-  return credits === undefined ? {} : { credits };
+function publicMeta(meta: Record<string, unknown>): ProviderPublicView['meta'] {
+  const credits =
+    typeof meta.credits === 'number' && Number.isFinite(meta.credits)
+      ? Math.max(0, Math.round(meta.credits))
+      : undefined;
+  const authKind = typeof meta.authKind === 'string' ? meta.authKind : undefined;
+  const baseUrl = typeof meta.baseUrl === 'string' ? meta.baseUrl : undefined;
+  const model = typeof meta.model === 'string' ? meta.model : undefined;
+  return {
+    ...(credits === undefined ? {} : { credits }),
+    ...(authKind ? { authKind } : {}),
+    ...(baseUrl ? { baseUrl } : {}),
+    ...(model ? { model } : {}),
+  };
 }
 
 export type AiPorts = {
@@ -101,6 +125,7 @@ export type AiPorts = {
     actor: Actor,
     providerId: string,
     apiKey: string,
+    options?: { authKind?: string; baseUrl?: string; model?: string },
   ) => Promise<AiResult<{ status: 'ok'; provider: ProviderPublicView }>>;
   readonly refreshCredential: (
     actor: Actor,
@@ -110,6 +135,11 @@ export type AiPorts = {
     actor: Actor,
     providerId: string,
   ) => Promise<AiResult<{ status: 'ok'; providerId: string }>>;
+  /** Probe OpenAI-compatible /models (BYOK connect UI). Does not persist the key. */
+  readonly listLlmModels: (
+    actor: Actor,
+    input: { providerId: string; apiKey: string; baseUrl?: string },
+  ) => Promise<AiResult<{ status: 'ok'; models: readonly string[] }>>;
   readonly getOllamaSettings: (actor: Actor) => Promise<AiResult<{ status: 'ok'; settings: OllamaSettingsView }>>;
   readonly upsertOllamaSettings: (
     actor: Actor,
@@ -139,6 +169,13 @@ export function createAiPorts(deps: {
   const validateProvider: ValidateProviderFn =
     deps.validateProvider ??
     (async (providerId, apiKey) => {
+      if (isTextLlmProviderId(providerId)) {
+        if (!looksLikeLlmSecret(apiKey)) {
+          return { ok: false, message: 'Secret zu kurz oder ungültig.' };
+        }
+        // LLM keys / setup-tokens: accept shape without live outbound (test is separate).
+        return { ok: true };
+      }
       if (providerId !== 'meshy') return { ok: false, message: 'Unbekannter Provider.' };
       if (!looksLikeMeshyApiKey(apiKey)) {
         return { ok: false, message: 'Ungültiges Meshy-API-Key-Format (erwartet msy_…).' };
@@ -184,7 +221,7 @@ export function createAiPorts(deps: {
       status: row.status,
       addedAt: row.addedAt,
       lastValidatedAt: row.lastValidatedAt,
-      meta: publicCredits(row.meta),
+      meta: publicMeta(row.meta),
     };
   }
 
@@ -251,14 +288,20 @@ export function createAiPorts(deps: {
       return { ok: true, value: { status: 'ok', modality, providers } };
     },
 
-    async upsertCredential(actor, providerIdRaw, apiKeyRaw) {
+    async upsertCredential(actor, providerIdRaw, apiKeyRaw, options) {
       const userId = actorUserId(actor);
       if (!userId) return { ok: false, error: 'Nicht angemeldet.', status: 401 };
       const providerId = providerIdRaw.trim();
       const apiKey = apiKeyRaw.trim();
       const def = getProviderDefinition(providerId);
       if (!def) return { ok: false, error: 'Unbekannter Provider.', status: 400 };
-      if (!apiKey) return { ok: false, error: 'API-Key fehlt.', status: 400 };
+      if (!apiKey) {
+        return {
+          ok: false,
+          error: isTextLlmProviderId(providerId) ? 'Secret / Token fehlt.' : 'API-Key fehlt.',
+          status: 400,
+        };
+      }
 
       if (!store.consumeRateLimit(userId, getRateLimit(env), RATE_WINDOW_SECONDS)) {
         return {
@@ -283,13 +326,51 @@ export function createAiPorts(deps: {
       if (providerId === 'meshy' && !looksLikeMeshyApiKey(apiKey)) {
         return { ok: false, error: 'Ungültiges Meshy-API-Key-Format (erwartet msy_…).', status: 400 };
       }
+      if (isTextLlmProviderId(providerId) && !looksLikeLlmSecret(apiKey)) {
+        return { ok: false, error: 'Secret zu kurz oder ungültig.', status: 400 };
+      }
 
       const validated = await validateProvider(providerId, apiKey);
       if (!validated.ok) return { ok: false, error: validated.message, status: 400 };
 
+      const requestedAuth =
+        typeof options?.authKind === 'string' && options.authKind.trim()
+          ? options.authKind.trim()
+          : def.auth;
+      if (
+        requestedAuth === 'oauth_subscription' ||
+        requestedAuth === 'setup_token' ||
+        requestedAuth === 'cli_reuse'
+      ) {
+        return {
+          ok: false,
+          error:
+            'Abo-Login und Setup-Token sind entfernt. Bitte einen API-Key speichern oder Extern per MCP nutzen.',
+          status: 400,
+          code: 'auth-kind-removed',
+        };
+      }
+      const allowedAuth = new Set(['api_key', 'openai_compatible', def.auth]);
+      if (!allowedAuth.has(requestedAuth)) {
+        return { ok: false, error: 'Ungültige Authentifizierungsart für diesen Provider.', status: 400 };
+      }
+      const authKind = requestedAuth;
       const ciphertext = await encryptProviderSecret(apiKey, encRaw);
       const keyHint = buildKeyHint(apiKey);
-      const meta = validated.credits === undefined ? {} : { credits: validated.credits };
+      const baseUrl =
+        typeof options?.baseUrl === 'string' && options.baseUrl.trim()
+          ? options.baseUrl.trim()
+          : undefined;
+      const model =
+        typeof options?.model === 'string' && options.model.trim()
+          ? options.model.trim()
+          : undefined;
+      const meta: Record<string, unknown> = {
+        ...(validated.credits === undefined ? {} : { credits: validated.credits }),
+        authKind,
+        ...(baseUrl ? { baseUrl } : {}),
+        ...(model ? { model } : {}),
+      };
       const saved = store.upsert({
         userId,
         providerId,
@@ -543,6 +624,43 @@ export function createAiPorts(deps: {
       return { ok: true, value: { status: 'ok', models: models.models } };
     },
 
+    async listLlmModels(actor, input) {
+      const userId = actorUserId(actor);
+      if (!userId) return { ok: false, error: 'Nicht angemeldet.', status: 401 };
+      const providerId = input.providerId.trim();
+      const apiKey = input.apiKey.trim();
+      if (!providerId || !isTextLlmProviderId(providerId)) {
+        return { ok: false, error: 'Unbekannter Text-Provider.', status: 400 };
+      }
+      if (!apiKey || !looksLikeLlmSecret(apiKey)) {
+        return { ok: false, error: 'Secret zu kurz oder ungültig.', status: 400 };
+      }
+      if (!store.consumeRateLimit(userId, getRateLimit(env), RATE_WINDOW_SECONDS)) {
+        return {
+          ok: false,
+          error: 'Zu viele Versuche. Bitte kurz warten.',
+          status: 429,
+          code: 'rate_limited',
+        };
+      }
+      const resolved = resolveLlmModelsBaseUrl(providerId, input.baseUrl);
+      if (!resolved.ok) return { ok: false, error: resolved.message, status: 400 };
+      if (!resolved.url) {
+        return { ok: true, value: { status: 'ok', models: [...anthropicFallbackModels()] } };
+      }
+      const probed = await fetchOpenAiCompatibleModels(resolved.url, apiKey);
+      if (!probed.ok) {
+        if (providerId === 'anthropic') {
+          return { ok: true, value: { status: 'ok', models: [...anthropicFallbackModels()] } };
+        }
+        return { ok: false, error: probed.message, status: 400 };
+      }
+      if (probed.models.length === 0 && providerId === 'anthropic') {
+        return { ok: true, value: { status: 'ok', models: [...anthropicFallbackModels()] } };
+      }
+      return { ok: true, value: { status: 'ok', models: probed.models } };
+    },
+
     async clearOllamaSettings(actor) {
       const userId = actorUserId(actor);
       if (!userId) return { ok: false, error: 'Nicht angemeldet.', status: 401 };
@@ -562,6 +680,7 @@ export function createAiPortsStub(): AiPorts {
     upsertCredential: deny,
     refreshCredential: deny,
     deleteCredential: deny,
+    listLlmModels: deny,
     getOllamaSettings: deny,
     upsertOllamaSettings: deny,
     testOllamaSettings: deny,
@@ -606,6 +725,7 @@ export {
   textInferenceErrorContainsSecrets,
 } from './internal/text-inference.ts';
 export type {
+  TextInferenceContentPart,
   TextInferenceErr,
   TextInferenceMessage,
   TextInferenceOk,

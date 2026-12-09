@@ -16,9 +16,14 @@ export type TextInferenceProviderConfig = {
   readonly apiKey?: string;
 };
 
+export type TextInferenceContentPart =
+  | { readonly type: 'text'; readonly text: string }
+  | { readonly type: 'image_url'; readonly image_url: { readonly url: string } };
+
 export type TextInferenceMessage = {
   readonly role: 'system' | 'user' | 'assistant';
-  readonly content: string;
+  /** String for text-only; content parts for openai-compatible vision. */
+  readonly content: string | readonly TextInferenceContentPart[];
 };
 
 export type TextInferenceRequest = {
@@ -164,10 +169,107 @@ function mapFetchError(err: unknown): TextInferenceErr {
   };
 }
 
+function isAnthropicBase(baseUrl: string): boolean {
+  try {
+    return new URL(baseUrl).hostname === 'api.anthropic.com';
+  } catch {
+    return false;
+  }
+}
+
+function contentAsPlainText(content: TextInferenceMessage['content']): string {
+  if (typeof content === 'string') return content;
+  return content
+    .filter((part): part is { type: 'text'; text: string } => part.type === 'text')
+    .map((part) => part.text)
+    .join('\n');
+}
+
+function ollamaImagesFromContent(content: TextInferenceMessage['content']): string[] | undefined {
+  if (typeof content === 'string') return undefined;
+  const images: string[] = [];
+  for (const part of content) {
+    if (part.type !== 'image_url') continue;
+    const url = part.image_url.url;
+    const match = url.match(/^data:image\/[^;]+;base64,(.+)$/i);
+    images.push(match?.[1] ?? url);
+  }
+  return images.length > 0 ? images : undefined;
+}
+
+function extractAnthropicContent(body: unknown): string | null {
+  if (!isRecord(body) || !Array.isArray(body.content)) return null;
+  const parts: string[] = [];
+  for (const block of body.content) {
+    if (isRecord(block) && block.type === 'text' && typeof block.text === 'string') {
+      parts.push(block.text);
+    }
+  }
+  const text = parts.join('').trim();
+  return text || null;
+}
+
+async function inferAnthropicMessages(
+  config: TextInferenceProviderConfig,
+  request: TextInferenceRequest,
+): Promise<TextInferenceResult> {
+  try {
+    const system = request.messages
+      .filter((m) => m.role === 'system')
+      .map((m) => contentAsPlainText(m.content))
+      .join('\n')
+      .trim();
+    const messages = request.messages
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: contentAsPlainText(m.content),
+      }));
+    const response = await fetch(`${config.baseUrl}/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': config.apiKey ?? '',
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: config.model,
+        max_tokens: 4096,
+        temperature: request.temperature ?? 0.2,
+        ...(system ? { system } : {}),
+        messages,
+      }),
+      signal: request.signal ?? AbortSignal.timeout(60_000),
+    });
+    if (!response.ok) {
+      return {
+        ok: false,
+        code: 'PROVIDER_UNAVAILABLE',
+        message: 'Text-Provider antwortet nicht. Bitte später erneut versuchen.',
+      };
+    }
+    const body: unknown = await response.json();
+    const text = extractAnthropicContent(body);
+    if (!text) {
+      return {
+        ok: false,
+        code: 'INVALID_RESPONSE',
+        message: 'Text-Provider lieferte eine ungültige Antwort.',
+      };
+    }
+    return { ok: true, text, provider: config.provider, model: config.model };
+  } catch (err) {
+    return mapFetchError(err);
+  }
+}
+
 async function inferOpenAiCompatible(
   config: TextInferenceProviderConfig,
   request: TextInferenceRequest,
 ): Promise<TextInferenceResult> {
+  if (isAnthropicBase(config.baseUrl)) {
+    return inferAnthropicMessages(config, request);
+  }
   try {
     const response = await fetch(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
@@ -179,7 +281,10 @@ async function inferOpenAiCompatible(
         model: config.model,
         temperature: request.temperature ?? 0.2,
         stream: false,
-        messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: request.messages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
       }),
       signal: request.signal ?? AbortSignal.timeout(60_000),
     });
@@ -216,7 +321,14 @@ async function inferOllama(
       body: JSON.stringify({
         model: config.model,
         stream: false,
-        messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: request.messages.map((m) => {
+          const images = ollamaImagesFromContent(m.content);
+          return {
+            role: m.role,
+            content: contentAsPlainText(m.content),
+            ...(images ? { images } : {}),
+          };
+        }),
         options: { temperature: request.temperature ?? 0.2 },
       }),
       signal: request.signal ?? AbortSignal.timeout(60_000),
@@ -279,6 +391,17 @@ export async function* streamTextInference(
   }
 
   if (config.provider === 'openai-compatible') {
+    if (isAnthropicBase(config.baseUrl)) {
+      // Anthropic Messages has no OpenAI SSE parity here — fall back to one-shot.
+      const once = await inferAnthropicMessages(config, request);
+      if (!once.ok) {
+        yield { type: 'error', code: once.code, message: once.message };
+        return;
+      }
+      if (once.text) yield { type: 'token', text: once.text };
+      yield { type: 'done', text: once.text };
+      return;
+    }
     yield* streamOpenAiCompatible(config, request);
     return;
   }
@@ -370,7 +493,14 @@ async function* streamOllama(
       body: JSON.stringify({
         model: config.model,
         stream: true,
-        messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: request.messages.map((m) => {
+          const images = ollamaImagesFromContent(m.content);
+          return {
+            role: m.role,
+            content: contentAsPlainText(m.content),
+            ...(images ? { images } : {}),
+          };
+        }),
         options: { temperature: request.temperature ?? 0.2 },
       }),
       signal: request.signal ?? AbortSignal.timeout(90_000),

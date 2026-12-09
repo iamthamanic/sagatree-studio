@@ -818,6 +818,24 @@ function checkMig402AiProviderCredentials() {
       stdio: 'inherit',
     },
   );
+  console.log('LLM model-list probe (Ollama / OpenAI-compatible)...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/llm-model-list.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  console.log('CREDENTIALS_ENCRYPTION_KEY solo bootstrap (B-10 / SC-06)...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/credentials-encryption-key.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkMig403BestiaryQuarantine() {
@@ -3819,6 +3837,15 @@ function checkAibertoAib04AskHost() {
     cwd: root,
     stdio: 'inherit',
   });
+  console.log('Aiberto companion chat mode: freeform skips evidence gate...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-companion-chat-mode.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkAibertoAib05ChatUi() {

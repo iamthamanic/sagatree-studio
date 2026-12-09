@@ -83,6 +83,15 @@ export function RulebookBrowser({
   return (
     <div className="flex h-full min-h-0 flex-col gap-3" data-aiberto-rulebook>
       <div className="shrink-0 space-y-2">
+        <div className="space-y-1 px-0.5">
+          <h2 className="text-base font-semibold leading-snug text-foreground">
+            SagaTree Core — Handbuch
+          </h2>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Volltextsuche und Inhaltsverzeichnis wie in einem Regelbuch (z.&nbsp;B. D&amp;D 5e).
+            Ohne Chatbot — nur Nachschlagen.
+          </p>
+        </div>
         <label className="sr-only" htmlFor="aiberto-rulebook-search">
           Regelbuch durchsuchen
         </label>
@@ -98,8 +107,8 @@ export function RulebookBrowser({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Suche in den Core-Regeln…"
-            className="h-11 pl-9"
+            placeholder="Begriff, §-Nummer oder Thema suchen…"
+            className="h-11 border-border pl-9"
             autoComplete="off"
             data-aiberto-search
           />
