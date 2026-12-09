@@ -1,6 +1,6 @@
 # Composition Gate — lorekeeper-worldbuilding-aiberto
 
-- HEAD_SHA: af5efd76ae70966a6ea38f555790d6858ab6b156
+- HEAD_SHA: c2194d62acc61d40e15af56adbf559f43e300bc2
 - BASE_SHA: 708320d3d9130fe7825d89e6e9ff11f219cb5b6b
 - Date: 2026-12-09
 - Verdict: CLEAR
@@ -23,9 +23,9 @@ Owner authorizes Lorekeeper CRUD under a saga, and Aiberto hatch/connect flows g
 
 | Case | Intended | Composed | Result |
 |------|----------|----------|--------|
-| 1 event, N actors | owner-scoped saga CRUD only | Policy + service checks; no cross-owner FK | pass |
-| invalid / missing | unauth / flag-off / skip connect | 401/403 / fail-closed OAuth / hatch skip leave | pass |
-| 2 consumers / crash | Edge lorekeeper vs host module | Edge paths 404; host `/api/v1/sagas/.../lorekeeper` mounts | pass |
+| N-actors | owner-scoped saga CRUD only | Policy + service checks; no cross-owner FK | pass |
+| Invalid/missing | unauth / flag-off / skip connect | 401/403 / fail-closed OAuth / hatch skip leave | pass |
+| Two consumers / crash | Edge lorekeeper vs host module | Edge paths 404; host `/api/v1/sagas/.../lorekeeper` mounts | pass |
 | Aiberto Ja | connect prompt before service line | outro `connect-ai` then yesReply | pass |
 | Aiberto Nein | silhouette → egg; sidebar slot empty | landing event + hatchOpen hide slot | pass |
 | Atlas isolation | atlas paths untouched | no atlas domain/app/infra edits in slice | pass |
