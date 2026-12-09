@@ -171,7 +171,7 @@ const FIXTURE_BEATS: readonly PreparedAdventureBeat[] = [
     kind: 'social',
     title: 'Gespräch mit der Wirtin',
     scenePresetId: null,
-    notes: 'Sozialcheck mit Bürger-NSC; Informationen zum Banditenlager.',
+    notes: 'Sozialcheck mit Bürger-NPC; Informationen zum Banditenlager.',
   },
   {
     id: 'beat.combat',

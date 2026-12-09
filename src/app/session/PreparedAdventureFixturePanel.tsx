@@ -105,7 +105,7 @@ export function PreparedAdventureFixturePanel({
       }
 
       toast.success(
-        `Player-Test-Abenteuer vorbereitet: ${spawned} NSC-Instanzen für „${project.name}“.`,
+        `Player-Test-Abenteuer vorbereitet: ${spawned} NPC-Instanzen für „${project.name}“.`,
       );
     } catch (err) {
       console.error('Prepare fixture failed:', err);
@@ -204,7 +204,7 @@ export function PreparedAdventureFixturePanel({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">NSC-Plan ({npcPlan.length})</h3>
+          <h3 className="text-sm font-medium">NPC-Plan ({npcPlan.length})</h3>
           <ul className="list-inside list-disc text-xs text-muted-foreground" data-fixture-npc-plan>
             {npcPlan.map((entry) => (
               <li key={entry.id}>
