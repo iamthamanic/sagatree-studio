@@ -26,6 +26,8 @@ async function expectRulebookOpen(page: Page) {
     .locator('[data-aiberto-companion="dock"]')
     .or(page.locator('[data-aiberto-companion="sheet"]'));
   await expect(companion.first()).toBeVisible();
+  // Default tab is Chat (AIB-05) — switch to Regeln for rulebook chrome asserts.
+  await page.locator('[data-aiberto-tab="rules"]').click();
   await expect(page.locator('[data-aiberto-rulebook]')).toBeVisible();
   await expect(page.locator('[data-aiberto-orc-notice]')).toBeVisible();
   await expect(page.locator('[data-aiberto-version]')).toBeVisible();
