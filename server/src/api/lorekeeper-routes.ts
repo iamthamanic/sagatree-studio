@@ -52,7 +52,8 @@ async function resolveActor(
   body?: unknown,
 ): Promise<{ ok: true; actor: Actor } | { ok: false; status: number; error: string }> {
   const remote = await deps.identity.resolveRemoteSession(headers, {
-    allowSameOriginRead: true,
+    // Mutations pass a body → CSRF/Origin fail-closed like AI routes.
+    allowSameOriginRead: body === undefined,
     body,
   });
   if (remote.ok) return { ok: true, actor: remote.actor };
@@ -292,6 +293,12 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     const body = asRecord(json.body);
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     if (!title) return c.json({ error: 'invalid-title' }, 400);
+    const requestedVisibility =
+      typeof body.visibility === 'string' ? body.visibility : undefined;
+    const visibility =
+      !resolved.value.access.isGm && requestedVisibility === 'public_candidate'
+        ? 'party'
+        : requestedVisibility;
     const item = ports.store.createArticle(resolved.value.projectId, resolved.value.ownerUserId, {
       title,
       summary: typeof body.summary === 'string' ? body.summary : undefined,
@@ -304,7 +311,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
           ? (body.properties as Record<string, unknown>)
           : undefined,
       tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
-      visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+      visibility,
       status: typeof body.status === 'string' ? body.status : undefined,
       scope: typeof body.scope === 'string' ? body.scope : undefined,
     });
@@ -893,6 +900,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
     const body = asRecord(json.body);
     const revision = typeof body.revision === 'number' ? body.revision : 1;
     const result = ports.store.confirmProposal(

@@ -32,7 +32,11 @@ function canSee(
   const isOwner = access.actorIds.includes(ownerUserId);
   if (visibility === 'private') return isOwner || access.isGm;
   if (visibility === 'gm') return access.isGm;
-  return access.isMember || access.isGm || isOwner;
+  if (visibility === 'party' || visibility === 'public_candidate') {
+    return access.isMember || access.isGm || isOwner;
+  }
+  // Unknown visibility fails closed (matches domains/lorekeeper lore-visibility).
+  return false;
 }
 
 const DEFAULT_CATEGORIES = [
@@ -287,7 +291,8 @@ export function createLorekeeperStore(db: HostDatabase) {
     };
   }
 
-  function mapQuest(row: Record<string, unknown>) {
+  function mapQuest(row: Record<string, unknown>, access?: LoreAccess) {
+    const gmNotes = String(row.gm_notes ?? '');
     return {
       id: String(row.id),
       projectId: String(row.project_id),
@@ -301,7 +306,7 @@ export function createLorekeeperStore(db: HostDatabase) {
       prerequisites: parseJson(String(row.prerequisites_json ?? '[]'), [] as string[]),
       objectives: parseJson(String(row.objectives_json ?? '[]'), [] as unknown[]),
       rewardsDescription: String(row.rewards_description ?? ''),
-      gmNotes: String(row.gm_notes ?? ''),
+      gmNotes: access?.isGm ? gmNotes : '',
       visibility: String(row.visibility ?? 'gm'),
       links: parseJson(String(row.links_json ?? '[]'), [] as unknown[]),
       createdAt: String(row.created_at),
@@ -601,6 +606,22 @@ export function createLorekeeperStore(db: HostDatabase) {
       if (!existing) return null;
       const isOwner = access.actorIds.includes(existing.ownerUserId);
       if (!access.isGm && !isOwner) return null;
+      const nextPublish =
+        patch.publishStatus === undefined
+          ? existing.publishStatus
+          : access.isGm
+            ? patch.publishStatus
+            : patch.publishStatus === 'approved'
+              ? existing.publishStatus
+              : patch.publishStatus;
+      const nextVisibility = patch.visibility ?? existing.visibility;
+      if (
+        !access.isGm &&
+        nextVisibility === 'public_candidate' &&
+        existing.visibility !== 'public_candidate'
+      ) {
+        return null;
+      }
       const ts = nowIso();
       const body = patch.bodyMarkdown ?? existing.bodyMarkdown;
       db.prepare(
@@ -618,9 +639,9 @@ export function createLorekeeperStore(db: HostDatabase) {
         patch.coverAssetId === undefined ? existing.coverAssetId : patch.coverAssetId,
         JSON.stringify(patch.properties ?? existing.properties),
         JSON.stringify(patch.tags ?? existing.tags),
-        patch.visibility ?? existing.visibility,
+        nextVisibility,
         patch.status ?? existing.status,
-        patch.publishStatus ?? existing.publishStatus,
+        nextPublish,
         ts,
         id,
       );
@@ -1213,7 +1234,7 @@ export function createLorekeeperStore(db: HostDatabase) {
           )
           .all(projectId) as Record<string, unknown>[]
       )
-        .map(mapQuest)
+        .map((row) => mapQuest(row, access))
         .filter((q) => canSee(q.visibility, q.ownerUserId, access));
     },
 
@@ -1222,7 +1243,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         .prepare(`SELECT * FROM lore_quests WHERE id = ? AND project_id = ?`)
         .get(id, projectId) as Record<string, unknown> | undefined;
       if (!row) return null;
-      const quest = mapQuest(row);
+      const quest = mapQuest(row, access);
       if (!canSee(quest.visibility, quest.ownerUserId, access)) return null;
       return quest;
     },
@@ -1271,8 +1292,10 @@ export function createLorekeeperStore(db: HostDatabase) {
         ts,
         ts,
       );
+      // createQuest is GM-gated at HTTP; include gmNotes in response.
       return mapQuest(
         db.prepare(`SELECT * FROM lore_quests WHERE id = ?`).get(id) as Record<string, unknown>,
+        { isGm: true, isMember: true, actorIds: [ownerUserId] },
       );
     },
 
@@ -1298,6 +1321,15 @@ export function createLorekeeperStore(db: HostDatabase) {
       const existing = this.getQuest(id, projectId, access);
       if (!existing) return null;
       if (!access.isGm && !access.actorIds.includes(existing.ownerUserId)) return null;
+      const persistedGmNotes = access.isGm
+        ? (patch.gmNotes ?? existing.gmNotes)
+        : String(
+            (
+              db.prepare(`SELECT gm_notes FROM lore_quests WHERE id = ?`).get(id) as
+                | Record<string, unknown>
+                | undefined
+            )?.gm_notes ?? '',
+          );
       const ts = nowIso();
       db.prepare(
         `UPDATE lore_quests SET
@@ -1315,7 +1347,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         JSON.stringify(patch.prerequisites ?? existing.prerequisites),
         JSON.stringify(patch.objectives ?? existing.objectives),
         patch.rewardsDescription ?? existing.rewardsDescription,
-        patch.gmNotes ?? existing.gmNotes,
+        persistedGmNotes,
         patch.visibility ?? existing.visibility,
         JSON.stringify(patch.links ?? existing.links),
         ts,
@@ -1457,7 +1489,8 @@ ${article.summary ? `> ${article.summary}\n\n` : ''}${article.bodyMarkdown}
       if (!proposal) return { ok: false as const, error: 'not-found' };
       if (proposal.status !== 'pending') return { ok: false as const, error: 'stale' };
       if (proposal.revision !== expectedRevision) return { ok: false as const, error: 'stale' };
-      if (!access.isGm && !access.actorIds.includes(proposal.ownerUserId)) {
+      // Confirm applies GM-gated kinds (relationships/events); only GMs may confirm.
+      if (!access.isGm) {
         return { ok: false as const, error: 'not-authorized' };
       }
       const after = proposal.after as Record<string, unknown>;

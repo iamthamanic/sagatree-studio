@@ -320,12 +320,33 @@ export function createAiPorts(deps: {
       const validated = await validateProvider(providerId, apiKey);
       if (!validated.ok) return { ok: false, error: validated.message, status: 400 };
 
-      const ciphertext = await encryptProviderSecret(apiKey, encRaw);
-      const keyHint = buildKeyHint(apiKey);
-      const authKind =
+      const requestedAuth =
         typeof options?.authKind === 'string' && options.authKind.trim()
           ? options.authKind.trim()
           : def.auth;
+      // Subscription OAuth is not a secret-upsert path — fail closed until host OAuth is wired.
+      if (requestedAuth === 'oauth_subscription') {
+        return {
+          ok: false,
+          error:
+            'Abo-Anmeldung ist noch nicht konfiguriert. Bitte API-Key / Setup-Token verwenden.',
+          status: 501,
+          code: 'oauth-not-configured',
+        };
+      }
+      const allowedAuth = new Set([
+        def.auth,
+        'api_key',
+        'setup_token',
+        'cli_reuse',
+        'openai_compatible',
+      ]);
+      if (!allowedAuth.has(requestedAuth)) {
+        return { ok: false, error: 'Ungültige Authentifizierungsart für diesen Provider.', status: 400 };
+      }
+      const authKind = requestedAuth;
+      const ciphertext = await encryptProviderSecret(apiKey, encRaw);
+      const keyHint = buildKeyHint(apiKey);
       const baseUrl =
         typeof options?.baseUrl === 'string' && options.baseUrl.trim()
           ? options.baseUrl.trim()
