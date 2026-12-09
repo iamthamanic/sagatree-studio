@@ -38,7 +38,7 @@ export async function fetchOpenAiCompatibleModels(
   apiKey: string,
 ): Promise<{ ok: true; models: string[] } | { ok: false; message: string }> {
   const root = baseUrl.replace(/\/+$/, '');
-  const endpoint = root.endsWith('/v1') ? `${root}/models` : `${root}/models`;
+  const endpoint = `${root}/models`;
   let res: Response;
   try {
     res = await fetch(endpoint, {
@@ -85,6 +85,74 @@ export async function fetchOpenAiCompatibleModels(
     .sort((a, b) => a.localeCompare(b));
   // de-dupe
   return { ok: true, models: [...new Set(models)] };
+}
+
+function parseNativeOllamaTags(body: unknown): string[] {
+  if (!body || typeof body !== 'object' || !Array.isArray((body as { models?: unknown }).models)) {
+    return [];
+  }
+  const names: string[] = [];
+  for (const entry of (body as { models: unknown[] }).models) {
+    if (!entry || typeof entry !== 'object') continue;
+    const name = typeof (entry as { name?: unknown }).name === 'string'
+      ? String((entry as { name: string }).name).trim()
+      : '';
+    if (name) names.push(name);
+  }
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Ollama Organize probe: OpenAI-compatible `/v1/models` for cloud/`/v1` bases,
+ * native `/api/tags` for local Ollama hosts.
+ */
+export async function fetchOllamaEndpointModels(
+  baseUrl: string,
+  apiKey: string | null,
+): Promise<{ ok: true; models: string[] } | { ok: false; message: string }> {
+  const root = baseUrl.replace(/\/+$/, '');
+  const openAiCompat = /\/v1$/i.test(root);
+  if (openAiCompat) {
+    const key = typeof apiKey === 'string' ? apiKey.trim() : '';
+    if (!key) {
+      return { ok: false, message: 'API-Key erforderlich für diesen Endpoint.' };
+    }
+    return fetchOpenAiCompatibleModels(root, key);
+  }
+
+  const nativeRoot = root.replace(/\/v1$/i, '');
+  const tagsUrl = `${nativeRoot}/api/tags`;
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (typeof apiKey === 'string' && apiKey.trim()) {
+    headers.authorization = `Bearer ${apiKey.trim()}`;
+  }
+  let res: Response;
+  try {
+    res = await fetch(tagsUrl, {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    return {
+      ok: false,
+      message: 'Verbindung fehlgeschlagen. Prüfe URL und Erreichbarkeit vom Server.',
+    };
+  }
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, message: 'Authentifizierung fehlgeschlagen. API-Key prüfen.' };
+  }
+  if (!res.ok) {
+    return { ok: false, message: `Ollama antwortete mit Status ${res.status}.` };
+  }
+  let json: unknown;
+  try {
+    json = await res.json();
+  } catch {
+    return { ok: false, message: 'Ungültige Antwort von Ollama (/api/tags).' };
+  }
+  const models = parseNativeOllamaTags(json);
+  return { ok: true, models };
 }
 
 export function anthropicFallbackModels(): readonly string[] {

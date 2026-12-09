@@ -42,7 +42,12 @@ import {
   type ResumableUploadPorts,
 } from '../assets/uploads/index.ts';
 import { createMediaPorts, type MediaPorts } from '../modules/media/index.ts';
-import { createAiPorts, createAiPortsStub, type AiPorts } from '../modules/ai/index.ts';
+import {
+  createAiPorts,
+  createAiPortsStub,
+  fetchOllamaEndpointModels,
+  type AiPorts,
+} from '../modules/ai/index.ts';
 import {
   createRulesetPorts,
   createRulesetPortsStub,
@@ -342,7 +347,9 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       : createResumableUploadPortsStub(false);
     // Media owns asset-table policy surface; codecs remain in browser optimizer (infra-media).
     const media = createMediaPorts();
-    const ai: AiPorts = db ? createAiPorts({ db, env }) : createAiPortsStub();
+    const ai: AiPorts = db
+      ? createAiPorts({ db, env, fetchModels: fetchOllamaEndpointModels })
+      : createAiPortsStub();
     const aiCredentials = createAiProviderCredentialsUseCases(ai);
     const aiOllama = createOllamaSettingsUseCases(ai);
 

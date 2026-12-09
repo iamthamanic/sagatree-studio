@@ -28,10 +28,13 @@ import {
 } from './internal/registry.ts';
 import {
   anthropicFallbackModels,
+  fetchOllamaEndpointModels,
   fetchOpenAiCompatibleModels,
   resolveLlmModelsBaseUrl,
 } from './internal/llm-model-list.ts';
 import { assertSafeOllamaBaseUrl, defaultLocalOllamaBase } from './internal/ollama-url-policy.ts';
+
+export { fetchOllamaEndpointModels, fetchOpenAiCompatibleModels, resolveLlmModelsBaseUrl };
 
 export type AiResult<T> =
   | { readonly ok: true; readonly value: T }

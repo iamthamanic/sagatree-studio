@@ -818,6 +818,15 @@ function checkMig402AiProviderCredentials() {
       stdio: 'inherit',
     },
   );
+  console.log('LLM model-list probe (Ollama / OpenAI-compatible)...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/llm-model-list.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkMig403BestiaryQuarantine() {
