@@ -35,4 +35,5 @@ Primary product path: open SagaTree.net in system browser. No Studio commerce du
 ## Composition Gate
 
 - Proof: `.qa/runs/composition-gate-lorekeeper-worldbuilding-aiberto.md`
-- Verdict: CLEAR (WORKTREE at authoring; re-pin HEAD_SHA on commit)
+- Verdict: CLEAR
+- HEAD_SHA: 349015814fec87e2d6438917744eede691fedc91
