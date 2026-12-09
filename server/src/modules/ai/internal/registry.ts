@@ -1,15 +1,10 @@
 /**
- * AI provider catalog (MIG-402) + Aiberto LLM text providers (subscription/BYOK).
+ * AI provider catalog (MIG-402) + Aiberto LLM text providers (API-Key / custom URL).
  * Location: server/src/modules/ai/internal/registry.ts
  */
 export type AiModality = 'image' | '3d' | 'video' | 'audio' | 'text';
 
-export type AiProviderAuthKind =
-  | 'api_key'
-  | 'oauth_subscription'
-  | 'setup_token'
-  | 'cli_reuse'
-  | 'openai_compatible';
+export type AiProviderAuthKind = 'api_key' | 'openai_compatible';
 
 export type AiProviderDefinition = {
   readonly id: string;
@@ -31,28 +26,28 @@ export const AI_PROVIDER_CATALOG: readonly AiProviderDefinition[] = [
     id: 'openai',
     displayName: 'ChatGPT',
     modalities: ['text'],
-    auth: 'oauth_subscription',
-    docsUrl: 'https://platform.openai.com/docs/guides/authentication',
+    auth: 'api_key',
+    docsUrl: 'https://platform.openai.com/api-keys',
   },
   {
     id: 'anthropic',
     displayName: 'Claude',
     modalities: ['text'],
-    auth: 'setup_token',
-    docsUrl: 'https://docs.anthropic.com/en/docs/initial-setup',
+    auth: 'api_key',
+    docsUrl: 'https://console.anthropic.com/settings/keys',
   },
   {
     id: 'gemini',
     displayName: 'Gemini',
     modalities: ['text'],
-    auth: 'oauth_subscription',
-    docsUrl: 'https://ai.google.dev/gemini-api/docs/api-key',
+    auth: 'api_key',
+    docsUrl: 'https://aistudio.google.com/apikey',
   },
   {
     id: 'grok',
     displayName: 'Grok',
     modalities: ['text'],
-    auth: 'oauth_subscription',
+    auth: 'api_key',
     docsUrl: 'https://docs.x.ai/docs',
   },
   {

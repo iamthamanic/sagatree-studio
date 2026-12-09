@@ -5,18 +5,13 @@
 
 export type AiModality = 'image' | '3d' | 'video' | 'audio' | 'text';
 
-export type AiProviderAuthKind =
-  | 'api_key'
-  | 'oauth_subscription'
-  | 'setup_token'
-  | 'cli_reuse'
-  | 'openai_compatible';
+export type AiProviderAuthKind = 'api_key' | 'openai_compatible';
 
 export type AiProviderCredentialStatus = 'active' | 'invalid' | 'revoked';
 
 export interface AiProviderCredentialMeta {
   credits?: number;
-  /** How this credential was connected (Abo / token / key). */
+  /** How this credential was connected (API-Key / custom URL). */
   authKind?: AiProviderAuthKind;
   baseUrl?: string;
   model?: string;

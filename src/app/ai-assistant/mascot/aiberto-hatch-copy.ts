@@ -16,7 +16,7 @@ export type AibertoHatchCopy = {
   /** After Ja: ask which LLM subscription / API to wire. */
   connectPrompt: string;
   connectSkip: string;
-  /** After “Später in Organize” — book + rulebook nudge before leave. */
+  /** After “Später verbinden” — AI/rules nudge before magic teleport. */
   skipReply: string;
   eggLabel: string;
 };
@@ -30,7 +30,7 @@ const COPY: Record<AibertoIntroLocale, AibertoHatchCopy> = {
     yesReply: 'Na gut, Aiberto, stets zu deinen Diensten.',
     noReply: 'Ja dann geh ich wieder pennen. Beschwör mich, wenn du nicht klar kommst.',
     connectPrompt:
-      'Okay — mit welcher KI willst du mich verbinden, damit Berto vollständig ist?',
+      'Okay — mit welcher AI willst du mich verbinden, damit Berto vollständig ist?',
     connectSkip: 'Später in Organize (Aiberto)',
     skipReply:
       'Berto braucht AI, um dir wirklich nützlich zu sein. Aber du kannst dir die Regeln von SagaTree Core bei mir jederzeit durchlesen. Geht auch ohne AI.',

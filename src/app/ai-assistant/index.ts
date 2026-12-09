@@ -8,7 +8,10 @@ export { AibertoMascot } from './mascot/AibertoMascot';
 export { AibertoGalaxyEgg } from './mascot/AibertoGalaxyEgg';
 export { AibertoHatchModal } from './mascot/AibertoHatchModal';
 export { AibertoEggCoachmark } from './mascot/AibertoEggCoachmark';
-export { startAibertoEggTutorial } from './mascot/aiberto-tutorial';
+export {
+  clearAibertoEggHint,
+  startAibertoEggTutorial,
+} from './mascot/aiberto-tutorial';
 export { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
 export { AibertoChatPanel } from './AibertoChatPanel';
 export { RulebookBrowser } from './RulebookBrowser';

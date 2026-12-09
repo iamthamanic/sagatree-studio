@@ -1,15 +1,10 @@
 /**
- * LLM providers for Aiberto Organize — subscription (Abo) + API-key + custom URL.
- * Mirrors Hermes/OpenClaw auth shapes; secrets never live in this module.
+ * LLM providers for Aiberto Organize — API-Key / Ollama / custom URL only.
+ * Chat-Abo OAuth is not a product path; external Abo users connect via MCP.
  * Location: src/domains/ai-providers/llm-providers.ts
  */
 
-export type AibertoLlmAuthMethod =
-  | 'oauth_subscription'
-  | 'setup_token'
-  | 'cli_reuse'
-  | 'api_key'
-  | 'openai_compatible';
+export type AibertoLlmAuthMethod = 'api_key' | 'openai_compatible';
 
 export type AibertoLlmProviderId =
   | 'openai'
@@ -39,45 +34,45 @@ export const AIBERTO_LLM_PROVIDERS: readonly AibertoLlmProviderDefinition[] = [
     id: 'openai',
     displayName: 'ChatGPT',
     shortLabel: 'ChatGPT',
-    hatchChipDe: 'Abo',
-    primaryAuth: 'oauth_subscription',
-    supportedAuth: ['oauth_subscription', 'api_key'],
+    hatchChipDe: 'Key',
+    primaryAuth: 'api_key',
+    supportedAuth: ['api_key'],
     needsBaseUrl: false,
-    docsUrl: 'https://platform.openai.com/docs/guides/authentication',
-    blurbDe: 'ChatGPT-Abo (Codex / Sign in with ChatGPT) oder OpenAI API-Key.',
+    docsUrl: 'https://platform.openai.com/api-keys',
+    blurbDe: 'OpenAI API-Key für Aiberto in der App. Ein ChatGPT-Abo zählt hier nicht — dafür Extern per MCP.',
   },
   {
     id: 'anthropic',
     displayName: 'Claude',
     shortLabel: 'Claude',
-    hatchChipDe: 'Abo',
-    primaryAuth: 'setup_token',
-    supportedAuth: ['setup_token', 'cli_reuse', 'api_key'],
+    hatchChipDe: 'Key',
+    primaryAuth: 'api_key',
+    supportedAuth: ['api_key'],
     needsBaseUrl: false,
-    docsUrl: 'https://docs.anthropic.com/en/docs/initial-setup',
-    blurbDe: 'Claude-Abo via Setup-Token / Claude CLI, oder Anthropic API-Key.',
+    docsUrl: 'https://console.anthropic.com/settings/keys',
+    blurbDe: 'Anthropic API-Key für Aiberto. Claude.ai-Abo läuft über Extern per MCP, nicht über diesen Key.',
   },
   {
     id: 'gemini',
     displayName: 'Gemini',
     shortLabel: 'Gemini',
-    hatchChipDe: 'Abo',
-    primaryAuth: 'oauth_subscription',
-    supportedAuth: ['oauth_subscription', 'api_key'],
+    hatchChipDe: 'Key',
+    primaryAuth: 'api_key',
+    supportedAuth: ['api_key'],
     needsBaseUrl: false,
-    docsUrl: 'https://ai.google.dev/gemini-api/docs/api-key',
-    blurbDe: 'Google-Konto / Gemini-Abo (OAuth) oder Google AI API-Key.',
+    docsUrl: 'https://aistudio.google.com/apikey',
+    blurbDe: 'Google AI API-Key für Aiberto. Gemini-Abo in der App ist kein Login-Pfad.',
   },
   {
     id: 'grok',
     displayName: 'Grok',
     shortLabel: 'Grok',
-    hatchChipDe: 'Abo',
-    primaryAuth: 'oauth_subscription',
-    supportedAuth: ['oauth_subscription', 'api_key'],
+    hatchChipDe: 'Key',
+    primaryAuth: 'api_key',
+    supportedAuth: ['api_key'],
     needsBaseUrl: false,
-    docsUrl: 'https://docs.x.ai/docs',
-    blurbDe: 'xAI / Grok-Abo oder xAI API-Key.',
+    docsUrl: 'https://console.x.ai/',
+    blurbDe: 'xAI API-Key für Aiberto. Grok-Abo ersetzt diesen Key nicht.',
   },
   {
     id: 'openai-compatible',
@@ -109,17 +104,18 @@ export function getAibertoLlmProvider(
   return AIBERTO_LLM_PROVIDERS.find((p) => p.id === id) ?? null;
 }
 
-export function authMethodLabelDe(method: AibertoLlmAuthMethod): string {
+export function authMethodLabelDe(method: AibertoLlmAuthMethod | string): string {
   switch (method) {
-    case 'oauth_subscription':
-      return 'Abo / OAuth';
-    case 'setup_token':
-      return 'Setup-Token';
-    case 'cli_reuse':
-      return 'CLI-Login';
     case 'api_key':
       return 'API-Key';
     case 'openai_compatible':
       return 'URL + Key';
+    // Legacy values from older rows — never offer in UI.
+    case 'oauth_subscription':
+    case 'setup_token':
+    case 'cli_reuse':
+      return 'API-Key';
+    default:
+      return 'API-Key';
   }
 }

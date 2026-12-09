@@ -1007,6 +1007,8 @@ function startGesture(id: AibertoGestureId) {
 /** Dev / settings preview of a one-shot gesture while idle. */
 export function previewAibertoGesture(id: AibertoGestureId): void {
   if (mode !== 'idle' && mode !== 'curious') return;
+  // Same gesture already playing — restarting reads as a hard cut (hatch evolve).
+  if (activeGesture === id) return;
   startGesture(id);
 }
 

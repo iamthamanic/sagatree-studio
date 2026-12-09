@@ -1,5 +1,6 @@
 /**
- * AibertoHatchModal — hatch birth + yes/no; organic morph / smoke-poof to sidebar.
+ * AibertoHatchModal — hatch birth + yes/no; in-modal morph then body teleport poof.
+ * Single instance owned by Layout (never dual ToggleButton portals).
  * Location: src/app/ai-assistant/mascot/AibertoHatchModal.tsx
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -35,22 +36,20 @@ export type AibertoHatchModalProps = {
 };
 
 export const AIBERTO_SIDEBAR_ARRIVE_EVENT = 'sagatree:aiberto-sidebar-arrive';
-/** Hide sidebar face while the teleport portal owns that pixel. */
+/** Hide sidebar face while hatch morph / teleport owns that pixel. */
 export const AIBERTO_SIDEBAR_LANDING_EVENT = 'sagatree:aiberto-sidebar-landing';
 
 type HatchPhase = 'idle' | 'crack' | 'burst' | 'emerge' | 'reveal';
 type Choice = null | 'yes' | 'no';
 type Outro = 'idle' | 'reply' | 'connect-ai' | 'to-egg' | 'leaving';
-
-const HATCH_CONNECT_PROVIDERS = AIBERTO_LLM_PROVIDERS.filter((p) => p.id !== 'ollama');
-
 type Box = { left: number; top: number; width: number; height: number };
-
 type TeleportSpec = {
   kind: 'aiberto' | 'egg';
   from: Box;
   to: Box;
 };
+
+const HATCH_CONNECT_PROVIDERS = AIBERTO_LLM_PROVIDERS.filter((p) => p.id !== 'ollama');
 
 /** Keep CSS keyframe durations in lockstep with these. */
 const POOF_OUT_MS = 520;
@@ -60,11 +59,11 @@ const POOF_IN_MS = 600;
 const NO_WINDUP_MS = 380;
 const NO_SILHOUETTE_MS = 720;
 const NO_EGG_POP_MS = 520;
-/** Hold with the egg clearly visible in the modal before closing. */
+/** Hold with the egg clearly visible in the modal before teleport. */
 const EGG_SHOW_HOLD_MS = 780;
-/** Ja: short beat after the service/skip line so the charge can kick, then poof. */
-const YES_KICK_MS = 320;
-/** Absolute ceiling so the dialog never sticks open. */
+/** After Nein / Ja reply finishes: let the user read before morph / teleport. */
+const REPLY_READ_MS = 1000;
+/** Absolute ceiling from morph start so the dialog never sticks open. */
 const NO_FAILSAFE_MS =
   NO_WINDUP_MS +
   NO_SILHOUETTE_MS +
@@ -80,14 +79,28 @@ function HatchMagicCharge({
 }: {
   mode: 'yes' | 'return' | 'swirl';
 }) {
+  if (mode === 'yes') {
+    // Tight Pokémon-style aura: soft halo + 2 thin orbits. No face wash, no veil.
+    return (
+      <div className="aiberto-hatch-charge aiberto-hatch-charge--yes aiberto-hatch-charge--tight" aria-hidden>
+        <span className="aiberto-hatch-charge__halo" />
+        <span className="aiberto-hatch-charge__orbit" />
+        <span className="aiberto-hatch-charge__orbit aiberto-hatch-charge__orbit--b" />
+        <span className="aiberto-hatch-charge__spark" />
+        <span className="aiberto-hatch-charge__spark" />
+        <span className="aiberto-hatch-charge__spark" />
+        <span className="aiberto-hatch-charge__spark" />
+        <span className="aiberto-hatch-charge__spark" />
+        <span className="aiberto-hatch-charge__spark" />
+      </div>
+    );
+  }
   return (
     <div className={`aiberto-hatch-charge aiberto-hatch-charge--${mode}`} aria-hidden>
       <span className="aiberto-hatch-charge__glow" />
       <span className="aiberto-hatch-charge__ring aiberto-hatch-charge__ring--a" />
       <span className="aiberto-hatch-charge__ring aiberto-hatch-charge__ring--b" />
       <span className="aiberto-hatch-charge__ring aiberto-hatch-charge__ring--c" />
-      <span className="aiberto-hatch-charge__spark" />
-      <span className="aiberto-hatch-charge__spark" />
       <span className="aiberto-hatch-charge__spark" />
       <span className="aiberto-hatch-charge__spark" />
       <span className="aiberto-hatch-charge__spark" />
@@ -99,6 +112,23 @@ function HatchMagicCharge({
           <span className="aiberto-hatch-charge__veil" />
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** Rising motes around the silhouette — never covers the face. */
+function EvolveBodyFx() {
+  return (
+    <div className="aiberto-evolve-body" aria-hidden>
+      <span className="aiberto-evolve-body__rim" />
+      <span className="aiberto-evolve-body__mote" />
+      <span className="aiberto-evolve-body__mote" />
+      <span className="aiberto-evolve-body__mote" />
+      <span className="aiberto-evolve-body__mote" />
+      <span className="aiberto-evolve-body__mote" />
+      <span className="aiberto-evolve-body__mote" />
+      <span className="aiberto-evolve-body__mote" />
+      <span className="aiberto-evolve-body__mote" />
     </div>
   );
 }
@@ -146,6 +176,19 @@ function useStreamedText(text: string, active: boolean): { shown: string; done: 
   return { shown, done };
 }
 
+function setSidebarLanding(active: boolean) {
+  window.dispatchEvent(
+    new CustomEvent(AIBERTO_SIDEBAR_LANDING_EVENT, { detail: { active } }),
+  );
+}
+
+/**
+ * Never remove [data-aiberto-teleport] via DOM APIs.
+ * Those nodes are React portal hosts — node.remove() / removeChild races React's
+ * unmount and blanks #root (solid #0F172A "blue screen"). React owns the lifecycle
+ * via `setTeleport(null)`.
+ */
+
 function readVisualRect(root: Element | null): DOMRect | null {
   if (!root || !(root instanceof HTMLElement)) return null;
   const inner =
@@ -174,16 +217,6 @@ function boxFromRect(rect: DOMRect): Box {
   };
 }
 
-function setSidebarLanding(active: boolean) {
-  window.dispatchEvent(
-    new CustomEvent(AIBERTO_SIDEBAR_LANDING_EVENT, { detail: { active } }),
-  );
-}
-
-function purgeStrayPoofs() {
-  document.querySelectorAll('[data-aiberto-teleport]').forEach((node) => node.remove());
-}
-
 function SmokePuffs() {
   return (
     <div className="aiberto-smoke" aria-hidden>
@@ -197,7 +230,7 @@ function SmokePuffs() {
   );
 }
 
-/** Body portal: smoke vanish at from → smoke appear at sidebar. */
+/** Body portal: smoke vanish at from → smoke appear at sidebar. Sibling of Dialog. */
 function HatchTeleportPortal({
   spec,
   onLandIn,
@@ -246,8 +279,6 @@ function HatchTeleportPortal({
       window.clearTimeout(tDone);
     };
   }, [spec.kind]);
-
-  useEffect(() => () => purgeStrayPoofs(), []);
 
   if (typeof document === 'undefined') return null;
 
@@ -299,7 +330,11 @@ function HatchTeleportPortal({
   );
 }
 
-export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHatchModalProps) {
+export function AibertoHatchModal({
+  open,
+  onOpenChange,
+  onAccepted,
+}: AibertoHatchModalProps) {
   const copy = getAibertoHatchCopy(resolveAibertoIntroLocale());
   const [phase, setPhase] = useState<HatchPhase>('idle');
   const [choice, setChoice] = useState<Choice>(null);
@@ -311,8 +346,12 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
   const [lightCore, setLightCore] = useState(false);
   const [yesLine, setYesLine] = useState<'service' | 'skip' | null>(null);
   const [connectProviderId, setConnectProviderId] = useState<AibertoLlmProviderId | null>(null);
+  /** 0→1 continuous evolve intensity (Pokémon-style — never loops/resets mid-charge). */
+  const [evolve, setEvolve] = useState(0);
+  const [evolveFlash, setEvolveFlash] = useState(false);
   const magicRef = useRef<HTMLDivElement | null>(null);
   const eggBeamRef = useRef<HTMLDivElement | null>(null);
+  const evolveStartRef = useRef<number | null>(null);
   const leavingRef = useRef(false);
   const finishedRef = useRef(false);
   const noStartedRef = useRef(false);
@@ -343,7 +382,7 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
 
   const leaving = outro === 'leaving';
   const curlingToEgg = outro === 'to-egg';
-  /** Keep egg painted until the body portal owns it — never blank the dialog mid-morph. */
+  /** Keep egg painted until the body portal owns it — never blank mid-morph. */
   const showReturnEgg = returnEggVisible && (curlingToEgg || leaving) && !teleport;
   const showHero =
     (phase === 'emerge' || phase === 'reveal') && !leaving && !heroGone && !teleport;
@@ -376,16 +415,33 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
     setLightCore(false);
     setYesLine(null);
     setConnectProviderId(null);
+    setEvolve(0);
+    setEvolveFlash(false);
+    evolveStartRef.current = null;
     leavingRef.current = false;
     finishedRef.current = false;
     noStartedRef.current = false;
-    purgeStrayPoofs();
     setSidebarLanding(false);
   }, [clearNoTimers, clearYesTimer]);
 
   useEffect(() => {
     if (!open) {
-      resetAll();
+      // Closed: full reset is safe — React already owns portal unmount via setTeleport.
+      clearNoTimers();
+      clearYesTimer();
+      setTeleport(null);
+      setConnectProviderId(null);
+      setSidebarLanding(false);
+      setOutro('idle');
+      setChoice(null);
+      setYesLine(null);
+      setReturnEggVisible(false);
+      setHeroGone(false);
+      setSilhouetteActive(false);
+      setLightCore(false);
+      setEvolve(0);
+      setEvolveFlash(false);
+      leavingRef.current = false;
       return;
     }
     resetAll();
@@ -418,57 +474,133 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
       window.clearTimeout(tEmerge);
       window.clearTimeout(tReveal);
     };
-  }, [open, resetAll]);
+  }, [open, resetAll, clearNoTimers, clearYesTimer]);
+
+  const restoreShellChrome = useCallback(() => {
+    // Unlock scroll/pointer-events only. Never touch React portal DOM nodes.
+    try {
+      document.body.style.removeProperty('pointer-events');
+      document.body.style.removeProperty('overflow');
+      document.body.style.removeProperty('padding-right');
+      document.body.style.removeProperty('margin-right');
+      document.body.removeAttribute('data-scroll-locked');
+      document.body.removeAttribute('data-aria-hidden');
+      document.documentElement.style.removeProperty('overflow');
+      document.documentElement.style.removeProperty('padding-right');
+      document.documentElement.style.removeProperty('pointer-events');
+      // Force-hide leftover dialog overlays — a stuck open overlay is the "blue screen".
+      document.querySelectorAll('[data-slot="dialog-overlay"]').forEach((overlay) => {
+        const el = overlay as HTMLElement;
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        el.style.visibility = 'hidden';
+      });
+      document.querySelectorAll('[data-slot="dialog-content"]').forEach((content) => {
+        const el = content as HTMLElement;
+        if (el.hasAttribute('data-aiberto-hatch-modal') || el.closest('[data-slot="dialog-portal"]')) {
+          el.style.pointerEvents = 'none';
+        }
+      });
+      const root = document.getElementById('root');
+      if (root) {
+        root.removeAttribute('aria-hidden');
+        root.removeAttribute('inert');
+        root.removeAttribute('data-aria-hidden');
+        root.style.removeProperty('pointer-events');
+        root.style.removeProperty('opacity');
+        root.style.removeProperty('visibility');
+      }
+      document.querySelectorAll('[aria-hidden="true"]').forEach((node) => {
+        const el = node as HTMLElement;
+        if (
+          el.id === 'root' ||
+          el.hasAttribute('data-app-shell') ||
+          el.hasAttribute('data-aiberto-companion')
+        ) {
+          el.removeAttribute('aria-hidden');
+          el.removeAttribute('inert');
+          el.removeAttribute('data-aria-hidden');
+        }
+      });
+    } catch {
+      /* ignore DOM cleanup failures */
+    }
+  }, []);
 
   const finishLeave = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
     clearNoTimers();
     clearYesTimer();
+    setConnectProviderId(null);
     setSidebarLanding(false);
+    setAibertoMotionMode('idle');
     if (choiceRef.current === 'yes') {
       window.dispatchEvent(new CustomEvent(AIBERTO_SIDEBAR_ARRIVE_EVENT));
     } else {
       window.dispatchEvent(new CustomEvent(AIBERTO_EGG_HINT_EVENT));
     }
-    setTeleport(null);
-    purgeStrayPoofs();
-    leavingRef.current = false;
+
+    // Close Dialog FIRST so the overlay cannot linger as a solid blue screen.
+    // Teleport portal is a sibling outside Dialog — React unmounts it via setTeleport.
+    // Stay on the current route — no navigate.
     onOpenChangeRef.current(false);
-  }, [clearNoTimers, clearYesTimer]);
+    setTeleport(null);
+    leavingRef.current = false;
+    restoreShellChrome();
+    window.requestAnimationFrame(() => {
+      restoreShellChrome();
+      window.setTimeout(() => restoreShellChrome(), 100);
+      window.setTimeout(() => restoreShellChrome(), 280);
+    });
+  }, [clearNoTimers, clearYesTimer, restoreShellChrome]);
 
   const onLandIn = useCallback(() => {
     setSidebarLanding(true);
-    if (choiceRef.current === 'yes') onAcceptedRef.current();
+    if (choiceRef.current === 'yes') {
+      try {
+        onAcceptedRef.current();
+      } catch {
+        /* prefs must not block teleport */
+      }
+    }
   }, []);
 
+  /**
+   * Measure in-dialog, hand off to body teleport portal, then close Dialog.
+   * Portal is a sibling of Dialog so it survives the close.
+   */
   const startLeave = useCallback(
     (kind: 'aiberto' | 'egg', fromEl: HTMLElement | null) => {
       if (leavingRef.current || finishedRef.current) return;
       leavingRef.current = true;
+      setConnectProviderId(null);
 
       const fromRect =
         readVisualRect(fromEl) ??
         (fromEl ? fromEl.getBoundingClientRect() : null) ??
         readSidebarAnchor();
-
       const fallback: Box = { left: 8, top: 200, width: 56, height: 56 };
       const from =
-        fromRect && fromRect.width >= 1
-          ? boxFromRect(fromRect)
-          : fallback;
+        fromRect && fromRect.width >= 1 ? boxFromRect(fromRect) : fallback;
       const toRect = readSidebarAnchor();
       const to = toRect ? boxFromRect(toRect) : fallback;
 
       if (prefersReducedMotion()) {
         setOutro('leaving');
         setTeleport(null);
-        if (kind === 'aiberto') onAcceptedRef.current();
-        window.setTimeout(finishLeave, 60);
+        if (kind === 'aiberto') {
+          try {
+            onAcceptedRef.current();
+          } catch {
+            /* ignore */
+          }
+        }
+        window.setTimeout(() => finishLeave(), 60);
         return;
       }
 
-      // Measure first while egg is still in the dialog, then hand off to portal.
+      // Measure first while subject is still in the dialog, then hand off to portal.
       setTeleport({ kind, from, to });
       setOutro('leaving');
     },
@@ -558,48 +690,60 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
     );
   }, [clearNoTimers, finishLeave, startLeave]);
 
-  // After reply finishes: Nein morphs back; Ja (post-connect) kicks then leaves.
+  // After reply finishes: Nein waits so the line is readable, then morphs; Ja settles then teleports.
   useEffect(() => {
     if (!open || outro !== 'reply' || !replyStream.done || !choice) return;
 
     if (choice === 'no') {
-      beginReturnToEgg();
-      return;
+      // Full noReply must stay on screen — only then wait 1s before morph/teleport.
+      const readMs = prefersReducedMotion() ? 0 : REPLY_READ_MS;
+      const id = window.setTimeout(() => beginReturnToEgg(), readMs);
+      return () => window.clearTimeout(id);
     }
 
+    // Ja (service or skip): hold evolve peak 1s, flash, then teleport — no gesture restart.
     clearYesTimer();
-    const delay = prefersReducedMotion() ? 0 : YES_KICK_MS;
+    setAibertoMotionMode('curious');
+    const delay = prefersReducedMotion() ? 0 : REPLY_READ_MS;
     yesTimerRef.current = window.setTimeout(() => {
-      startLeave('aiberto', magicRef.current);
+      setEvolve(1);
+      setEvolveFlash(true);
+      yesTimerRef.current = window.setTimeout(() => {
+        startLeave('aiberto', magicRef.current);
+      }, prefersReducedMotion() ? 0 : 220);
     }, delay);
     return () => clearYesTimer();
-  }, [open, outro, replyStream.done, choice, beginReturnToEgg, clearYesTimer, startLeave]);
+  }, [
+    open,
+    outro,
+    replyStream.done,
+    choice,
+    yesLine,
+    beginReturnToEgg,
+    clearYesTimer,
+    startLeave,
+  ]);
 
-  /** After provider connect: stream yesReply, then kick out. */
+  /** After provider connect: stream yesReply with magic charge, then teleport. */
   const beginYesServiceReply = useCallback(() => {
     setConnectProviderId(null);
     setYesLine('service');
     setOutro('reply');
-    setAibertoMotionMode('idle');
+    setAibertoMotionMode('curious');
     previewAibertoGesture('magic');
   }, []);
 
-  /** “Später in Organize”: rulebook nudge + reading book, then leave kick. */
+  /** “Später verbinden”: magic charge while the skip line streams, then teleport. */
   const beginSkipOrganizeReply = useCallback(() => {
     setConnectProviderId(null);
     setYesLine('skip');
     setOutro('reply');
-    setAibertoMotionMode('idle');
-    previewAibertoGesture('reading');
+    setAibertoMotionMode('curious');
+    previewAibertoGesture('magic');
   }, []);
 
   const skipConnectToOrganize = useCallback(() => {
-    try {
-      window.history.pushState({}, '', '/settings/ai');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    } catch {
-      /* ignore navigation failures — hatch still completes */
-    }
+    // Stay on the current screen after teleport — no route change.
     beginSkipOrganizeReply();
   }, [beginSkipOrganizeReply]);
 
@@ -607,7 +751,7 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
     if (choice || leavingRef.current) return;
     setChoice(next);
     if (next === 'yes') {
-      // Connect prompt first — service/skip lines only after connect or skip.
+      // Connect prompt first — magic charge builds while they pick a provider.
       setOutro('connect-ai');
       setAibertoMotionMode('curious');
       previewAibertoGesture('magic');
@@ -618,29 +762,48 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
     previewAibertoGesture('magic');
   };
 
-  // Keep the book flipping while the skip line streams.
+  // One magic cue at charge start — never re-trigger (restarts look like hard cuts).
   useEffect(() => {
-    if (!open || outro !== 'reply' || yesLine !== 'skip' || replyStream.done) return;
-    setAibertoMotionMode('idle');
-    previewAibertoGesture('reading');
-    const id = window.setInterval(() => {
-      previewAibertoGesture('reading');
-    }, 2800);
-    return () => window.clearInterval(id);
-  }, [open, outro, yesLine, replyStream.done]);
+    if (!open || choice !== 'yes' || leaving) return;
+    if (outro !== 'connect-ai' && outro !== 'reply') return;
+    setAibertoMotionMode('curious');
+    previewAibertoGesture('magic');
+  }, [open, choice, outro, leaving]);
 
   const connectingAi = outro === 'connect-ai';
   const chargingYes =
     choice === 'yes' &&
-    yesLine !== 'skip' &&
     (outro === 'reply' || connectingAi) &&
     !leaving;
   const chargingNo = choice === 'no' && outro === 'reply' && !leaving;
-  const yesKick = choice === 'yes' && outro === 'reply' && replyStream.done;
+
+  // Continuous 0→1 evolve from Ja (connect screen) through reply — never resets mid-flow.
+  useEffect(() => {
+    if (!chargingYes) {
+      if (!leaving) {
+        evolveStartRef.current = null;
+        setEvolve(0);
+        setEvolveFlash(false);
+      }
+      return;
+    }
+    if (evolveStartRef.current == null) {
+      evolveStartRef.current = performance.now();
+    }
+    let raf = 0;
+    const tick = (now: number) => {
+      const started = evolveStartRef.current ?? now;
+      // Slow build across connect pick + reply + 1s hold.
+      const next = Math.min(1, (now - started) / 14000);
+      setEvolve(next);
+      if (next < 1) raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [chargingYes, leaving]);
   const returnSwirl = curlingToEgg;
   const busyOutro =
     outro === 'reply' || outro === 'connect-ai' || outro === 'to-egg' || outro === 'leaving';
-  const dialogOpen = open && !leaving;
   const connectDefinition = connectProviderId ? getAibertoLlmProvider(connectProviderId) : null;
   const magicChargeMode = returnSwirl
     ? 'swirl'
@@ -649,27 +812,40 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
       : chargingYes
         ? 'yes'
         : null;
+  // Keep Dialog open until finishLeave — closing mid-teleport stuck the blue overlay.
+  const dialogOpen = open;
+  const chargeOverflow =
+    chargingYes || chargingNo || curlingToEgg || Boolean(teleport);
+  // Hide dialog chrome for the whole leave (teleport + close) — never flash an empty overlay.
+  const hideDialogChrome = Boolean(teleport) || leaving;
 
   return (
     <>
       <Dialog
         open={dialogOpen}
         onOpenChange={(next) => {
-          if (leavingRef.current || finishedRef.current) return;
+          if (leavingRef.current || finishedRef.current || teleport) return;
           if (curlingToEgg || connectingAi) return;
           if (!next && (choice || phase !== 'reveal')) return;
-          if (!next) onOpenChange(false);
+          if (!next) {
+            restoreShellChrome();
+            onOpenChange(false);
+          }
         }}
       >
         <DialogContent
           className={[
-            'z-[80] overflow-hidden',
+            'z-[80]',
+            chargeOverflow ? 'overflow-visible' : 'overflow-hidden',
             connectingAi ? 'sm:max-w-xl' : 'sm:max-w-lg',
-            curlingToEgg || (leaving && returnEggVisible) ? 'aiberto-hatch-modal--to-egg' : '',
+            curlingToEgg ? 'aiberto-hatch-modal--to-egg' : '',
+            hideDialogChrome ? 'aiberto-hatch-modal--teleporting' : '',
+            chargingYes ? 'aiberto-hatch-modal--charging' : '',
           ]
             .filter(Boolean)
             .join(' ')}
           data-aiberto-hatch-modal
+          data-teleport-hide={hideDialogChrome ? 'true' : undefined}
           onPointerDownOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
             if (phase !== 'reveal' || choice) event.preventDefault();
@@ -745,18 +921,16 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
                   curlingToEgg ? 'aiberto-hatch-magic--return' : '',
                   silhouetteActive ? 'aiberto-hatch-magic--silhouette' : '',
                   chargingYes || chargingNo ? 'aiberto-hatch-magic--charge' : '',
-                  yesKick ? 'aiberto-hatch-magic--kick' : '',
+                  chargingYes ? 'aiberto-hatch-magic--evolve' : '',
+                  evolveFlash ? 'aiberto-hatch-magic--evolve-flash' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                data-charge={
+                data-charge={chargingYes ? 'build' : chargingNo ? 'return' : undefined}
+                style={
                   chargingYes
-                    ? yesKick
-                      ? 'kick'
-                      : 'build'
-                    : chargingNo
-                      ? 'return'
-                      : undefined
+                    ? ({ ['--evolve']: String(evolve) } as CSSProperties)
+                    : undefined
                 }
                 key="hatch-magic"
                 aria-hidden
@@ -764,7 +938,15 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
                 {magicChargeMode === 'yes' || magicChargeMode === 'return' ? (
                   <HatchMagicCharge mode={magicChargeMode} />
                 ) : null}
-                <div className="aiberto-hatch-magic__subject">
+                <div
+                  className={[
+                    'aiberto-hatch-magic__subject',
+                    chargingYes ? 'aiberto-hatch-magic__subject--evolve' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {chargingYes ? <EvolveBodyFx /> : null}
                   <AibertoMascot open size="xl" chrome="bare" />
                 </div>
               </div>
@@ -779,7 +961,7 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
               <div
                 className="aiberto-hatch-connect-row"
                 role="list"
-                aria-label="KI-Anbieter"
+                aria-label="AI-Anbieter"
               >
                 {HATCH_CONNECT_PROVIDERS.map((provider) => (
                   <button
@@ -878,7 +1060,11 @@ export function AibertoHatchModal({ open, onOpenChange, onAccepted }: AibertoHat
       />
 
       {teleport ? (
-        <HatchTeleportPortal spec={teleport} onLandIn={onLandIn} onDone={finishLeave} />
+        <HatchTeleportPortal
+          spec={teleport}
+          onLandIn={onLandIn}
+          onDone={finishLeave}
+        />
       ) : null}
     </>
   );

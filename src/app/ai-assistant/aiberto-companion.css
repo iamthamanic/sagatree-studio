@@ -37,38 +37,39 @@
   }
 }
 
-aside[data-aiberto-companion='panel'] {
+/* Marker is `dock` (AIB-02) — keep selectors in sync with AibertoCompanion.tsx */
+aside[data-aiberto-companion='dock'] {
   transform-origin: left center;
   will-change: transform, opacity, filter;
 }
 
-aside[data-aiberto-companion='panel'][data-aiberto-motion='enter'] {
+aside[data-aiberto-companion='dock'][data-aiberto-motion='enter'] {
   animation: aiberto-panel-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-aside[data-aiberto-companion='panel'][data-aiberto-motion='exit'] {
+aside[data-aiberto-companion='dock'][data-aiberto-motion='exit'] {
   animation: aiberto-panel-exit 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
   pointer-events: none;
 }
 
 /* Closed but still mounted — chat/tools keep running; mascot shows work modes. */
-aside[data-aiberto-companion='panel'][data-aiberto-motion='hidden'] {
+aside[data-aiberto-companion='dock'][data-aiberto-motion='hidden'] {
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  aside[data-aiberto-companion='panel'][data-aiberto-motion='enter'],
-  aside[data-aiberto-companion='panel'][data-aiberto-motion='exit'] {
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='enter'],
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='exit'] {
     animation: none;
     opacity: 1;
     transform: none;
     filter: none;
   }
 
-  aside[data-aiberto-companion='panel'][data-aiberto-motion='exit'],
-  aside[data-aiberto-companion='panel'][data-aiberto-motion='hidden'] {
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='exit'],
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='hidden'] {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;

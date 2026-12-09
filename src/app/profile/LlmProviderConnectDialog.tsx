@@ -1,7 +1,6 @@
 /**
- * LlmProviderConnectDialog — Connect ChatGPT/Claude/Gemini/Custom via Abo or API-Key.
- * Hermes/OpenClaw-style subscription paths + classic BYOK. Secrets stay on the host.
- * Location: src/app/profile/LlmProviderConnectDialog.tsx
+ * LlmProviderConnectDialog — store an API key (or custom URL+key) for Aiberto.
+ * No Abo / OAuth / Setup-Token UI. Location: src/app/profile/LlmProviderConnectDialog.tsx
  */
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/button';
@@ -15,14 +14,20 @@ import {
   DialogTitle,
 } from '../../shared/ui/dialog';
 import {
-  authMethodLabelDe,
-  type AibertoLlmAuthMethod,
-  type AibertoLlmProviderDefinition,
-  type AiProviderCredentialView,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../shared/ui/select';
+import type {
+  AibertoLlmAuthMethod,
+  AibertoLlmProviderDefinition,
+  AiProviderCredentialView,
 } from '../../domains/ai-providers';
 import { aiProviderCredentialsService } from '../../infrastructure/ai/ai-provider-credentials-service';
 import { toast } from 'sonner';
-import { CircleNotch, FloppyDisk, Key, SignIn } from '@phosphor-icons/react';
+import { CircleNotch, FloppyDisk, MagnifyingGlass } from '@phosphor-icons/react';
 
 export type LlmProviderConnectDialogProps = {
   open: boolean;
@@ -32,8 +37,8 @@ export type LlmProviderConnectDialogProps = {
   onSaved: (provider: AiProviderCredentialView) => void;
 };
 
-function defaultMethod(def: AibertoLlmProviderDefinition): AibertoLlmAuthMethod {
-  return def.primaryAuth;
+function resolveMethod(def: AibertoLlmProviderDefinition): AibertoLlmAuthMethod {
+  return def.primaryAuth === 'openai_compatible' ? 'openai_compatible' : 'api_key';
 }
 
 export function LlmProviderConnectDialog({
@@ -43,10 +48,11 @@ export function LlmProviderConnectDialog({
   existing,
   onSaved,
 }: LlmProviderConnectDialogProps) {
-  const [method, setMethod] = useState<AibertoLlmAuthMethod>('api_key');
   const [secret, setSecret] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [model, setModel] = useState('');
+  const [modelOptions, setModelOptions] = useState<string[]>([]);
+  const [modelsBusy, setModelsBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true);
 
@@ -59,29 +65,25 @@ export function LlmProviderConnectDialog({
 
   useEffect(() => {
     if (!open || !definition) return;
-    setMethod(defaultMethod(definition));
     setSecret('');
     setBaseUrl(existing?.meta.baseUrl ?? '');
     setModel(existing?.meta.model ?? '');
+    setModelOptions([]);
+    setModelsBusy(false);
     setBusy(false);
   }, [open, definition, existing?.meta.baseUrl, existing?.meta.model, existing?.providerId]);
 
   if (!definition) return null;
 
+  const method = resolveMethod(definition);
   const needsUrl = definition.needsBaseUrl || method === 'openai_compatible';
-  const isSubscription =
-    method === 'oauth_subscription' || method === 'setup_token' || method === 'cli_reuse';
+  const canProbeModels =
+    Boolean(secret.trim()) && (!needsUrl || Boolean(baseUrl.trim()));
 
   async function handleSave() {
     const value = secret.trim();
     if (!value) {
-      toast.error(
-        method === 'setup_token'
-          ? 'Bitte das Setup-Token einfügen (claude setup-token).'
-          : method === 'oauth_subscription'
-            ? 'OAuth-Client fehlt noch auf dem Host — nutze API-Key oder Setup-Token.'
-            : 'Bitte Secret / API-Key eingeben.',
-      );
+      toast.error('Bitte einen API-Key eingeben.');
       return;
     }
     if (needsUrl && !baseUrl.trim()) {
@@ -110,16 +112,38 @@ export function LlmProviderConnectDialog({
     }
   }
 
-  function handleOAuthStart() {
-    // Host OAuth client registration (SIWC / Codex) is env-gated — fail closed with guidance.
-    toast.message('Abo-Login', {
-      description:
-        'ChatGPT-Abo braucht SAGATREE_OPENAI_OAUTH_CLIENT_ID auf dem Host (wie OpenClaw SIWC/Codex). Bis dahin: API-Key. Claude: Setup-Token aus `claude setup-token`.',
-    });
-    if (definition.id === 'anthropic') {
-      setMethod('setup_token');
-    } else {
-      setMethod('api_key');
+  async function handleCheckModels() {
+    if (!canProbeModels) {
+      toast.error(
+        needsUrl
+          ? 'Bitte Base-URL und API-Key eingeben, dann Modelle prüfen.'
+          : 'Bitte API-Key eingeben, dann Modelle prüfen.',
+      );
+      return;
+    }
+    setModelsBusy(true);
+    try {
+      const models = await aiProviderCredentialsService.listModels(definition.id, secret.trim(), {
+        ...(needsUrl ? { baseUrl: baseUrl.trim() } : {}),
+      });
+      if (!mounted.current) return;
+      setModelOptions(models);
+      if (models.length === 0) {
+        toast.message('Keine Modelle gefunden', {
+          description: 'Du kannst den Modellnamen weiterhin manuell eintragen.',
+        });
+        return;
+      }
+      if (model.trim() && !models.includes(model.trim())) {
+        setModel(models[0] ?? '');
+      } else if (!model.trim()) {
+        setModel(models[0] ?? '');
+      }
+      toast.success(`${models.length} Modelle geladen.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Modelle konnten nicht geladen werden.');
+    } finally {
+      if (mounted.current) setModelsBusy(false);
     }
   }
 
@@ -135,126 +159,107 @@ export function LlmProviderConnectDialog({
           <DialogDescription>{definition.blurbDe}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap gap-2">
-          {definition.supportedAuth.map((id) => (
-            <Button
-              key={id}
-              type="button"
-              size="sm"
-              variant={method === id ? 'default' : 'outline'}
-              className="h-9"
-              onClick={() => setMethod(id)}
-              data-auth-method={id}
-            >
-              {authMethodLabelDe(id)}
-            </Button>
-          ))}
-        </div>
-
-        {method === 'oauth_subscription' ? (
-          <div className="space-y-3 rounded-lg border border-foreground/10 bg-muted/20 p-3">
-            <p className="text-sm text-muted-foreground">
-              Abo-Login wie bei Hermes/OpenClaw: Browser-OAuth (ChatGPT SIWC/Codex) bzw. Google
-              OAuth. Der Host speichert Refresh-Tokens verschlüsselt.
-            </p>
-            <Button
-              type="button"
-              className="h-11 w-full"
-              onClick={handleOAuthStart}
-              data-aiberto-oauth-start
-            >
-              <SignIn className="size-4" aria-hidden />
-              Mit {definition.shortLabel}-Abo anmelden
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              Noch kein OAuth-Client konfiguriert? Wechsle auf API-Key oder (Claude) Setup-Token.
-            </p>
-          </div>
-        ) : null}
-
-        {method === 'cli_reuse' ? (
-          <p className="text-sm text-muted-foreground">
-            Self-Host: Claude Code muss auf dem Host eingeloggt sein. Bis der CLI-Bridge-Pfad live
-            ist, nutze Setup-Token.
-          </p>
-        ) : null}
-
-        {method === 'setup_token' || method === 'api_key' || method === 'openai_compatible' ? (
-          <div className="space-y-3">
-            {needsUrl ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="llm-base-url">Base-URL *</Label>
-                <Input
-                  id="llm-base-url"
-                  value={baseUrl}
-                  onChange={(event) => setBaseUrl(event.target.value)}
-                  placeholder="https://api.example.com/v1"
-                  className="min-h-11"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </div>
-            ) : null}
-
+        <div className="space-y-3">
+          {needsUrl ? (
             <div className="space-y-1.5">
-              <Label htmlFor="llm-secret">
-                {method === 'setup_token' ? 'Setup-Token *' : 'API-Key / Secret *'}
-              </Label>
+              <Label htmlFor="llm-base-url">Base-URL *</Label>
               <Input
-                id="llm-secret"
-                type="password"
-                value={secret}
-                onChange={(event) => setSecret(event.target.value)}
-                placeholder={
-                  method === 'setup_token'
-                    ? 'Ausgabe von: claude setup-token'
-                    : existing?.keyHint
-                      ? `Hinterlegt: ${existing.keyHint}`
-                      : 'sk-… / Token'
-                }
-                className="min-h-11 font-mono text-sm"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              {method === 'setup_token' ? (
-                <p className="text-xs text-muted-foreground">
-                  Auf einem Rechner mit Claude Code: <code>claude setup-token</code> ausführen und
-                  hier einfügen (Abo-Nutzung wie OpenClaw).
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="llm-model">Modell (optional)</Label>
-              <Input
-                id="llm-model"
-                value={model}
-                onChange={(event) => setModel(event.target.value)}
-                placeholder="z. B. gpt-4.1-mini / claude-sonnet-4 / gemini-2.0-flash"
+                id="llm-base-url"
+                value={baseUrl}
+                onChange={(event) => setBaseUrl(event.target.value)}
+                placeholder="https://api.example.com/v1"
                 className="min-h-11"
                 autoComplete="off"
                 spellCheck={false}
               />
             </div>
+          ) : null}
 
-            <Button
-              type="button"
-              className="h-11 w-full"
-              disabled={busy}
-              onClick={() => void handleSave()}
-              data-aiberto-llm-save
-            >
-              {busy ? (
-                <CircleNotch className="size-4 animate-spin" aria-hidden />
-              ) : isSubscription ? (
-                <Key className="size-4" aria-hidden />
-              ) : (
-                <FloppyDisk className="size-4" aria-hidden />
-              )}
-              Speichern
-            </Button>
+          <div className="space-y-1.5">
+            <Label htmlFor="llm-secret">API-Key *</Label>
+            <Input
+              id="llm-secret"
+              type="password"
+              value={secret}
+              onChange={(event) => setSecret(event.target.value)}
+              placeholder={existing?.keyHint ? `Hinterlegt: ${existing.keyHint}` : 'sk-… / Key'}
+              className="min-h-11 font-mono text-sm"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {definition.docsUrl ? (
+              <a
+                href={definition.docsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-primary underline-offset-2 hover:underline"
+              >
+                Key bei {definition.displayName} erstellen
+              </a>
+            ) : null}
           </div>
-        ) : null}
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="llm-model">Modell (optional)</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9"
+                disabled={modelsBusy || busy || !canProbeModels}
+                onClick={() => void handleCheckModels()}
+                data-aiberto-llm-check-models
+              >
+                {modelsBusy ? (
+                  <CircleNotch className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <MagnifyingGlass className="size-4" aria-hidden />
+                )}
+                Modelle prüfen
+              </Button>
+            </div>
+            {modelOptions.length > 0 ? (
+              <Select value={model || undefined} onValueChange={(value) => setModel(value)}>
+                <SelectTrigger id="llm-model" className="h-11 w-full" data-aiberto-llm-model-select>
+                  <SelectValue placeholder="Modell wählen…" />
+                </SelectTrigger>
+                <SelectContent className="z-[100] max-h-72">
+                  {modelOptions.map((id) => (
+                    <SelectItem key={id} value={id}>
+                      {id}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                id="llm-model"
+                value={model}
+                onChange={(event) => setModel(event.target.value)}
+                placeholder="z. B. gpt-4o-mini / claude-sonnet-4 / gemini-2.0-flash"
+                className="min-h-11"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            )}
+          </div>
+
+          <Button
+            type="button"
+            className="h-11 w-full"
+            disabled={busy}
+            onClick={() => void handleSave()}
+            data-aiberto-llm-save
+          >
+            {busy ? (
+              <CircleNotch className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <FloppyDisk className="size-4" aria-hidden />
+            )}
+            Speichern
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

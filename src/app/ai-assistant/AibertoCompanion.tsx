@@ -8,7 +8,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpenText, ChatCircleText, Gear, X } from '@phosphor-icons/react';
 import { AibertoGalaxyEgg } from './mascot/AibertoGalaxyEgg';
-import { AibertoHatchModal } from './mascot/AibertoHatchModal';
 import { getAibertoHatchCopy } from './mascot/aiberto-hatch-copy';
 import {
   AIBERTO_EGG_TRANSFORM_EVENT,
@@ -54,7 +53,6 @@ import {
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,
   clampAibertoDockWidth,
-  patchAibertoPrefs,
   readAibertoPrefs,
   subscribeAibertoPrefs,
   writeAibertoPrefs,
@@ -164,6 +162,20 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
       return true;
     });
   }, [open, phone, busy]);
+
+  // Failsafe: if exit CSS/animationend never fires, still unmount the closed dock.
+  useEffect(() => {
+    if (phone || open || panelMotion !== 'exit') return;
+    const t = window.setTimeout(() => {
+      if (isAibertoBusy()) {
+        setPanelMotion('hidden');
+        return;
+      }
+      setPanelMounted(false);
+      setPanelMotion('idle');
+    }, 500);
+    return () => window.clearTimeout(t);
+  }, [open, phone, panelMotion]);
 
   // After background work finishes while panel stays closed, fully dismiss the host.
   useEffect(() => {
@@ -372,16 +384,20 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
 export function AibertoToggleButton({
   open,
   onToggle,
+  hatchOpen = false,
+  onRequestHatch,
   compact = false,
   'data-aiberto-toggle': toggleMarker = true,
 }: {
   open: boolean;
   onToggle: () => void;
+  /** Shared hatch dialog open — Layout owns the single modal (no dual portals). */
+  hatchOpen?: boolean;
+  onRequestHatch?: () => void;
   compact?: boolean;
   'data-aiberto-toggle'?: string | boolean;
 }) {
   const [hatched, setHatched] = useState(() => readAibertoPrefs().hatched);
-  const [hatchOpen, setHatchOpen] = useState(false);
   const [morphing, setMorphing] = useState(false);
   const [eggArrive, setEggArrive] = useState(false);
   const [sidebarArrive, setSidebarArrive] = useState(false);
@@ -468,7 +484,7 @@ export function AibertoToggleButton({
     markAibertoUserInteraction();
     if (!hatched) {
       clearAibertoEggHint();
-      setHatchOpen(true);
+      onRequestHatch?.();
       return;
     }
     if (open) {
@@ -481,70 +497,56 @@ export function AibertoToggleButton({
   };
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={onClick}
-        onMouseEnter={onHoverEnter}
-        onMouseLeave={onHoverLeave}
-        onFocus={onHoverEnter}
-        onBlur={onHoverLeave}
-        title={hatched ? 'Aiberto' : eggCopy.eggLabel}
-        aria-label={hatched ? 'Aiberto Companion' : eggCopy.eggLabel}
-        aria-pressed={hatched ? open : undefined}
-        aria-expanded={hatched ? open : hatchOpen}
-        data-aiberto-toggle={toggleMarker}
-        data-aiberto-egg={hatched ? undefined : 'true'}
-        className={`flex items-center rounded-lg text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
-          compact
-            ? 'h-14 w-14 justify-center overflow-visible border-0 bg-transparent p-0 hover:bg-transparent'
-            : 'min-h-14 gap-3 overflow-visible border border-transparent px-3 py-2 text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
-        }${sidebarArrive ? ' aiberto-sidebar-arrive' : ''}${
-          sidebarLanding || hatchOpen ? ' aiberto-sidebar-landing' : ''
-        }`}
+    <button
+      type="button"
+      onClick={onClick}
+      onMouseEnter={onHoverEnter}
+      onMouseLeave={onHoverLeave}
+      onFocus={onHoverEnter}
+      onBlur={onHoverLeave}
+      title={hatched ? 'Aiberto' : eggCopy.eggLabel}
+      aria-label={hatched ? 'Aiberto Companion' : eggCopy.eggLabel}
+      aria-pressed={hatched ? open : undefined}
+      aria-expanded={hatched ? open : hatchOpen}
+      data-aiberto-toggle={toggleMarker}
+      data-aiberto-egg={hatched ? undefined : 'true'}
+      className={`flex items-center rounded-lg text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
+        compact
+          ? 'h-14 w-14 justify-center overflow-visible border-0 bg-transparent p-0 hover:bg-transparent'
+          : 'min-h-14 gap-3 overflow-visible border border-transparent px-3 py-2 text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
+      }${sidebarArrive ? ' aiberto-sidebar-arrive' : ''}${
+        sidebarLanding || hatchOpen ? ' aiberto-sidebar-landing' : ''
+      }`}
+    >
+      <span
+        className={
+          sidebarLanding || hatchOpen
+            ? 'aiberto-sidebar-slot aiberto-sidebar-slot--hidden'
+            : 'aiberto-sidebar-slot'
+        }
       >
-        <span
-          className={
-            sidebarLanding || hatchOpen
-              ? 'aiberto-sidebar-slot aiberto-sidebar-slot--hidden'
-              : 'aiberto-sidebar-slot'
-          }
-        >
-          {morphing && hatched ? (
-            <span className="aiberto-morph" data-aiberto-morph aria-hidden>
-              <span className="aiberto-morph__ring" />
-              <span className="aiberto-morph__spark" />
-              <span className="aiberto-morph__spark" />
-              <span className="aiberto-morph__spark" />
-              <span className="aiberto-morph__spark" />
-              <span className="aiberto-morph__spark" />
-              <span className="aiberto-morph__spark" />
-              <span className="aiberto-morph__subject">
-                <AibertoDotFace open={open} size="sm" chrome="tile" />
-              </span>
+        {morphing && hatched ? (
+          <span className="aiberto-morph" data-aiberto-morph aria-hidden>
+            <span className="aiberto-morph__ring" />
+            <span className="aiberto-morph__spark" />
+            <span className="aiberto-morph__spark" />
+            <span className="aiberto-morph__spark" />
+            <span className="aiberto-morph__spark" />
+            <span className="aiberto-morph__spark" />
+            <span className="aiberto-morph__spark" />
+            <span className="aiberto-morph__subject">
+              <AibertoDotFace open={open} size="sm" chrome="tile" />
             </span>
-          ) : hatched ? (
-            <AibertoDotFace open={open} size="sm" chrome="tile" />
-          ) : (
-            <AibertoGalaxyEgg size="sm" arrive={eggArrive} />
-          )}
-        </span>
-        {!compact ? (
-          <span className="truncate font-medium">{hatched ? 'Aiberto' : 'Ei'}</span>
-        ) : null}
-      </button>
-      <AibertoHatchModal
-        open={hatchOpen}
-        onOpenChange={setHatchOpen}
-        onAccepted={() => {
-          clearAibertoEggHint();
-          // Land in the sidebar slot — panel stays closed until they click him.
-          // No hop here: hop would offset the slot while the teleport portal is aligning.
-          patchAibertoPrefs({ hatched: true, open: false });
-          setHatched(true);
-          setAibertoMotionMode('idle');
-        }}
-      />
-    </>
+          </span>
+        ) : hatched ? (
+          <AibertoDotFace open={open} size="sm" chrome="tile" />
+        ) : (
+          <AibertoGalaxyEgg size="sm" arrive={eggArrive} />
+        )}
+      </span>
+      {!compact ? (
+        <span className="truncate font-medium">{hatched ? 'Aiberto' : 'Ei'}</span>
+      ) : null}
+    </button>
   );
 }

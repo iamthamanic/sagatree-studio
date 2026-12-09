@@ -16,5 +16,9 @@ export function createAiProviderCredentialsUseCases(ai: AiPorts) {
     ) => ai.upsertCredential(actor, providerId, apiKey, options),
     refresh: (actor: Actor, providerId: string) => ai.refreshCredential(actor, providerId),
     delete: (actor: Actor, providerId: string) => ai.deleteCredential(actor, providerId),
+    listModels: (
+      actor: Actor,
+      input: { providerId: string; apiKey: string; baseUrl?: string },
+    ) => ai.listLlmModels(actor, input),
   };
 }

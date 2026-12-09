@@ -25,7 +25,13 @@ import {
   type AibertoAskFinal,
 } from '../../infrastructure/ai/aiberto-ask-service';
 import { invokeAibertoTool } from '../../infrastructure/ai/aiberto-tools-service';
-import { useAppLocation } from '../shell';
+import { pathForSettingsTab, useAppLocation } from '../shell';
+import {
+  AI_ROUTE_EVENT,
+  readAiRoute,
+  writeAiRoute,
+  type AiRoute,
+} from './ai-route-preference';
 import { renderSafeChatMarkdown } from './safe-chat-markdown';
 import {
   AibertoToolActivityList,
@@ -119,6 +125,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const chatAiEnabled = isAibertoChatEnabled();
   const toolsEnabled = isAibertoToolsReadEnabled();
   const { navigateToPath } = useAppLocation();
+  const [route, setRoute] = useState<AiRoute>(() => readAiRoute());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -155,6 +162,16 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       markAibertoUserInteraction();
       return [...prev, chip];
     });
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setRoute(readAiRoute());
+    window.addEventListener(AI_ROUTE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(AI_ROUTE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -548,6 +565,43 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   ]);
 
   const canSend = !busy && (draft.trim().length > 0 || pending.length > 0);
+
+  if (route === 'external') {
+    return (
+      <div
+        className="flex h-full min-h-0 flex-col justify-center gap-4 p-3"
+        data-aiberto-chat
+        data-aiberto-external
+      >
+        <div className="space-y-2 rounded-lg border border-foreground/10 bg-muted/20 p-4">
+          <p className="text-base font-medium text-foreground">Aiberto spricht hier nicht</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Du nutzt die KI außerhalb. ChatGPT oder Claude stellt die Fragen, SagaTree
+            liefert Regeln und Figuren. Aiberto bekommt dadurch kein Modell.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            className="min-h-11"
+            onClick={() => writeAiRoute('aiberto')}
+            data-aiberto-use-in-app
+          >
+            Doch mit Aiberto sprechen
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => navigateToPath(pathForSettingsTab('ai'))}
+            data-aiberto-open-ai-settings
+          >
+            Verbindung ansehen
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-aiberto-chat>

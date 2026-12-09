@@ -417,7 +417,7 @@ export function Profile() {
                   AI
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  LLM / KI-Abos (Organize · Aiberto) und generative Medien (Bild, 3D, Video, Audio)
+                  Aiberto in der App (API-Key / Ollama) oder Extern per MCP. Medien unter Bild, 3D, Video, Audio.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -430,7 +430,7 @@ export function Profile() {
                   <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
                     <TabsTrigger value="organize" className="gap-1.5" data-settings-ai-tab="organize">
                       <Folders className="size-3.5" aria-hidden="true" />
-                      Organize (Aiberto)
+                      Organize
                     </TabsTrigger>
                     <TabsTrigger value="bild" className="gap-1.5" data-settings-ai-tab="bild">
                       <Image className="size-3.5" aria-hidden="true" />

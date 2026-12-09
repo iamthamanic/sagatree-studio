@@ -1,6 +1,6 @@
 /**
- * OllamaOrganizePanel — Settings → AI → Organize (Aiberto): LLM list + Abo/API connect.
- * ChatGPT / Claude / Gemini / Eigenes API / Ollama. Location: src/app/profile/OllamaOrganizePanel.tsx
+ * OllamaOrganizePanel — Settings → AI → Organize: Aiberto via API-Key / Ollama, or MCP outside.
+ * Location: src/app/profile/OllamaOrganizePanel.tsx
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -25,6 +25,12 @@ import {
 import { useProviderListSearch } from './useProviderListSearch';
 import { OllamaOrganizeEditDialog } from './OllamaOrganizeEditDialog';
 import { LlmProviderConnectDialog } from './LlmProviderConnectDialog';
+import { AiConnectionChoice } from './AiConnectionChoice';
+import {
+  AI_ROUTE_EVENT,
+  readAiRoute,
+  type AiRoute,
+} from '../ai-assistant/ai-route-preference';
 import { toast } from 'sonner';
 
 interface OrganizeProviderRow {
@@ -54,7 +60,7 @@ function buildRows(
         id: definition.id,
         displayName: definition.displayName,
         configured: Boolean(configured),
-        chips: [modeLabel, authMethodLabelDe(definition.primaryAuth)],
+        chips: [modeLabel, 'Aiberto'],
         meta: [
           { label: 'Endpoint', value: endpoint },
           { label: 'Modell', value: model, empty: 'Kein Modell gewählt' },
@@ -74,7 +80,6 @@ function buildRows(
           model ?? '',
           keyHint ?? '',
           configured ? 'verbunden' : 'nicht konfiguriert',
-          'abo',
         ].join(' '),
         definition,
         credential: null,
@@ -82,19 +87,14 @@ function buildRows(
     }
 
     const credential = byId.get(definition.id) ?? null;
-    const authKind = credential?.meta.authKind ?? definition.primaryAuth;
     return {
       id: definition.id,
       displayName: definition.displayName,
       configured: Boolean(credential?.configured),
-      chips: [authMethodLabelDe(authKind), 'Aiberto'],
+      chips: [authMethodLabelDe(definition.primaryAuth), 'Aiberto'],
       meta: [
         {
-          label: 'Auth',
-          value: authMethodLabelDe(authKind),
-        },
-        {
-          label: 'Secret',
+          label: 'API-Key',
           value: credential?.keyHint ?? null,
           empty: 'Nicht hinterlegt',
         },
@@ -118,9 +118,7 @@ function buildRows(
         definition.displayName,
         definition.blurbDe,
         'aiberto',
-        'abo',
-        'oauth',
-        authMethodLabelDe(authKind),
+        'api-key',
         credential?.configured ? 'verbunden' : 'nicht konfiguriert',
         credential?.keyHint ?? '',
         credential?.meta.model ?? '',
@@ -138,12 +136,23 @@ export function OllamaOrganizePanel() {
   const [loading, setLoading] = useState(true);
   const [editOllama, setEditOllama] = useState(false);
   const [editLlmId, setEditLlmId] = useState<AibertoLlmProviderId | null>(null);
+  const [route, setRoute] = useState<AiRoute>(() => readAiRoute());
   const mounted = useRef(true);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setRoute(readAiRoute());
+    window.addEventListener(AI_ROUTE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(AI_ROUTE_EVENT, sync);
+      window.removeEventListener('storage', sync);
     };
   }, []);
 
@@ -190,39 +199,40 @@ export function OllamaOrganizePanel() {
 
   return (
     <div className="space-y-3" data-ollama-organize-panel data-aiberto-organize-panel>
-      <p className="text-sm text-muted-foreground">
-        Verbinde ChatGPT-, Claude-, Gemini- oder Grok-Abo (wie Hermes/OpenClaw) — oder API-Key /
-        eigenes Endpoint. Das speist Aiberto.
-      </p>
+      <AiConnectionChoice />
 
-      <ProviderListSearch
-        id="organize-provider-search"
-        value={query}
-        onChange={setQuery}
-      />
-
-      <ProviderListShell empty={filtered.length === 0}>
-        {filtered.map((row) => (
-          <ProviderListCard
-            key={row.id}
-            id={row.id}
-            displayName={row.displayName}
-            configured={row.configured}
-            chips={
-              <>
-                {row.chips.map((chip) => (
-                  <ProviderChip key={chip}>{chip}</ProviderChip>
-                ))}
-              </>
-            }
-            meta={row.meta}
-            onEdit={() => {
-              if (row.id === 'ollama') setEditOllama(true);
-              else setEditLlmId(row.id);
-            }}
+      {route === 'external' ? null : (
+        <>
+          <ProviderListSearch
+            id="organize-provider-search"
+            value={query}
+            onChange={setQuery}
           />
-        ))}
-      </ProviderListShell>
+
+          <ProviderListShell empty={filtered.length === 0}>
+            {filtered.map((row) => (
+              <ProviderListCard
+                key={row.id}
+                id={row.id}
+                displayName={row.displayName}
+                configured={row.configured}
+                chips={
+                  <>
+                    {row.chips.map((chip) => (
+                      <ProviderChip key={chip}>{chip}</ProviderChip>
+                    ))}
+                  </>
+                }
+                meta={row.meta}
+                onEdit={() => {
+                  if (row.id === 'ollama') setEditOllama(true);
+                  else setEditLlmId(row.id);
+                }}
+              />
+            ))}
+          </ProviderListShell>
+        </>
+      )}
 
       {ollama ? (
         <OllamaOrganizeEditDialog

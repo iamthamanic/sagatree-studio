@@ -26,6 +26,11 @@ import {
   OLLAMA_PROVIDER_ID,
   type AiModality,
 } from './internal/registry.ts';
+import {
+  anthropicFallbackModels,
+  fetchOpenAiCompatibleModels,
+  resolveLlmModelsBaseUrl,
+} from './internal/llm-model-list.ts';
 import { assertSafeOllamaBaseUrl, defaultLocalOllamaBase } from './internal/ollama-url-policy.ts';
 
 export type AiResult<T> =
@@ -127,6 +132,11 @@ export type AiPorts = {
     actor: Actor,
     providerId: string,
   ) => Promise<AiResult<{ status: 'ok'; providerId: string }>>;
+  /** Probe OpenAI-compatible /models (BYOK connect UI). Does not persist the key. */
+  readonly listLlmModels: (
+    actor: Actor,
+    input: { providerId: string; apiKey: string; baseUrl?: string },
+  ) => Promise<AiResult<{ status: 'ok'; models: readonly string[] }>>;
   readonly getOllamaSettings: (actor: Actor) => Promise<AiResult<{ status: 'ok'; settings: OllamaSettingsView }>>;
   readonly upsertOllamaSettings: (
     actor: Actor,
@@ -324,23 +334,20 @@ export function createAiPorts(deps: {
         typeof options?.authKind === 'string' && options.authKind.trim()
           ? options.authKind.trim()
           : def.auth;
-      // Subscription OAuth is not a secret-upsert path — fail closed until host OAuth is wired.
-      if (requestedAuth === 'oauth_subscription') {
+      if (
+        requestedAuth === 'oauth_subscription' ||
+        requestedAuth === 'setup_token' ||
+        requestedAuth === 'cli_reuse'
+      ) {
         return {
           ok: false,
           error:
-            'Abo-Anmeldung ist noch nicht konfiguriert. Bitte API-Key / Setup-Token verwenden.',
-          status: 501,
-          code: 'oauth-not-configured',
+            'Abo-Login und Setup-Token sind entfernt. Bitte einen API-Key speichern oder Extern per MCP nutzen.',
+          status: 400,
+          code: 'auth-kind-removed',
         };
       }
-      const allowedAuth = new Set([
-        def.auth,
-        'api_key',
-        'setup_token',
-        'cli_reuse',
-        'openai_compatible',
-      ]);
+      const allowedAuth = new Set(['api_key', 'openai_compatible', def.auth]);
       if (!allowedAuth.has(requestedAuth)) {
         return { ok: false, error: 'Ungültige Authentifizierungsart für diesen Provider.', status: 400 };
       }
@@ -614,6 +621,43 @@ export function createAiPorts(deps: {
       return { ok: true, value: { status: 'ok', models: models.models } };
     },
 
+    async listLlmModels(actor, input) {
+      const userId = actorUserId(actor);
+      if (!userId) return { ok: false, error: 'Nicht angemeldet.', status: 401 };
+      const providerId = input.providerId.trim();
+      const apiKey = input.apiKey.trim();
+      if (!providerId || !isTextLlmProviderId(providerId)) {
+        return { ok: false, error: 'Unbekannter Text-Provider.', status: 400 };
+      }
+      if (!apiKey || !looksLikeLlmSecret(apiKey)) {
+        return { ok: false, error: 'Secret zu kurz oder ungültig.', status: 400 };
+      }
+      if (!store.consumeRateLimit(userId, getRateLimit(env), RATE_WINDOW_SECONDS)) {
+        return {
+          ok: false,
+          error: 'Zu viele Versuche. Bitte kurz warten.',
+          status: 429,
+          code: 'rate_limited',
+        };
+      }
+      const resolved = resolveLlmModelsBaseUrl(providerId, input.baseUrl);
+      if (!resolved.ok) return { ok: false, error: resolved.message, status: 400 };
+      if (!resolved.url) {
+        return { ok: true, value: { status: 'ok', models: [...anthropicFallbackModels()] } };
+      }
+      const probed = await fetchOpenAiCompatibleModels(resolved.url, apiKey);
+      if (!probed.ok) {
+        if (providerId === 'anthropic') {
+          return { ok: true, value: { status: 'ok', models: [...anthropicFallbackModels()] } };
+        }
+        return { ok: false, error: probed.message, status: 400 };
+      }
+      if (probed.models.length === 0 && providerId === 'anthropic') {
+        return { ok: true, value: { status: 'ok', models: [...anthropicFallbackModels()] } };
+      }
+      return { ok: true, value: { status: 'ok', models: probed.models } };
+    },
+
     async clearOllamaSettings(actor) {
       const userId = actorUserId(actor);
       if (!userId) return { ok: false, error: 'Nicht angemeldet.', status: 401 };
@@ -633,6 +677,7 @@ export function createAiPortsStub(): AiPorts {
     upsertCredential: deny,
     refreshCredential: deny,
     deleteCredential: deny,
+    listLlmModels: deny,
     getOllamaSettings: deny,
     upsertOllamaSettings: deny,
     testOllamaSettings: deny,

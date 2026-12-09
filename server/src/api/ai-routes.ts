@@ -61,9 +61,9 @@ export type AiHttpDeps = {
 
 type JsonBody = Record<string, unknown>;
 
-const CREDENTIAL_ACTIONS = new Set(['list', 'upsert', 'refresh', 'delete']);
+const CREDENTIAL_ACTIONS = new Set(['list', 'upsert', 'refresh', 'delete', 'listModels']);
 const OLLAMA_ACTIONS = new Set(['get', 'upsert', 'test', 'listModels', 'clear']);
-const CREDENTIAL_MODALITIES = new Set(['image', '3d', 'video', 'audio']);
+const CREDENTIAL_MODALITIES = new Set(['image', '3d', 'video', 'audio', 'text']);
 
 function isRecord(value: unknown): value is JsonBody {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -246,6 +246,24 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
         return c.json({ status: 'error', message: 'providerId ist erforderlich.' }, 400);
       }
       const result = await deps.credentials.refresh(actor, providerId);
+      if (!result.ok) {
+        return c.json(aiFailBody(result.error, result.status, result.code), result.status);
+      }
+      return c.json(result.value, 200);
+    }
+    if (action === 'listModels') {
+      const providerId = parseProviderId(body);
+      const apiKey = parseApiKey(body);
+      if (!providerId || !apiKey.trim()) {
+        return c.json({ status: 'error', message: 'providerId und apiKey sind erforderlich.' }, 400);
+      }
+      const result = await deps.credentials.listModels(actor, {
+        providerId,
+        apiKey,
+        ...(typeof body.baseUrl === 'string' && body.baseUrl.trim()
+          ? { baseUrl: body.baseUrl.trim() }
+          : {}),
+      });
       if (!result.ok) {
         return c.json(aiFailBody(result.error, result.status, result.code), result.status);
       }

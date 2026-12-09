@@ -52,15 +52,8 @@ function parseModality(value: unknown): AiModality | null {
 }
 
 function parseAuth(value: unknown): AiProviderAuthKind {
-  if (
-    value === 'oauth_subscription' ||
-    value === 'setup_token' ||
-    value === 'cli_reuse' ||
-    value === 'openai_compatible' ||
-    value === 'api_key'
-  ) {
-    return value;
-  }
+  if (value === 'openai_compatible') return 'openai_compatible';
+  // Legacy Abo / Setup-Token rows still decrypt as API secrets — show as API-Key.
   return 'api_key';
 }
 
@@ -156,6 +149,23 @@ export class AiProviderCredentialsService {
   async delete(providerId: string): Promise<void> {
     const response = await this.invoke({ action: 'delete', providerId });
     if (response.status !== 'ok') throw new Error(response.message);
+  }
+
+  /** Probe OpenAI-compatible model list; does not persist the key. */
+  async listModels(
+    providerId: string,
+    apiKey: string,
+    options?: { baseUrl?: string },
+  ): Promise<string[]> {
+    const response = await this.invoke({
+      action: 'listModels',
+      providerId,
+      apiKey,
+      ...(options?.baseUrl ? { baseUrl: options.baseUrl } : {}),
+    });
+    if (response.status !== 'ok') throw new Error(response.message);
+    const models = Array.isArray(response.models) ? response.models : [];
+    return models.filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
   }
 }
 
