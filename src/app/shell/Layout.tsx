@@ -30,10 +30,11 @@ import {
 } from '../../domains/user-profile';
 import {
   AibertoCompanion,
-  AibertoDotFace,
+  AibertoEggCoachmark,
   AibertoToggleButton,
   isAibertoCompanionEnabled,
   readAibertoPrefs,
+  subscribeAibertoPrefs,
   writeAibertoPrefs,
 } from '../ai-assistant';
 import { useAccountAvatar } from './useAccountAvatar';
@@ -107,6 +108,9 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
   useEffect(() => {
     if (!aibertoEnabled) return;
     setAibertoOpen(readAibertoPrefs().open);
+    return subscribeAibertoPrefs(() => {
+      setAibertoOpen(readAibertoPrefs().open);
+    });
   }, [aibertoEnabled]);
 
   const toggleAiberto = () => {
@@ -362,18 +366,12 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   </button>
                 ) : null}
                 {aibertoEnabled ? (
-                  <button
-                    type="button"
-                    onClick={toggleAiberto}
-                    className="flex h-14 w-14 items-center justify-center overflow-visible rounded-lg border-0 bg-transparent p-0"
-                    title="Aiberto"
-                    aria-label="Aiberto Companion"
-                    aria-pressed={aibertoOpen}
-                    aria-expanded={aibertoOpen}
+                  <AibertoToggleButton
+                    open={aibertoOpen}
+                    onToggle={toggleAiberto}
+                    compact
                     data-aiberto-toggle="mobile-header"
-                  >
-                    <AibertoDotFace open={aibertoOpen} size="sm" chrome="tile" />
-                  </button>
+                  />
                 ) : null}
                 <button
                   type="button"
@@ -404,7 +402,10 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
               {children}
             </main>
             {aibertoEnabled ? (
-              <AibertoCompanion open={aibertoOpen} onOpenChange={setAibertoOpen} />
+              <>
+                <AibertoCompanion open={aibertoOpen} onOpenChange={setAibertoOpen} />
+                <AibertoEggCoachmark />
+              </>
             ) : null}
           </div>
         </div>

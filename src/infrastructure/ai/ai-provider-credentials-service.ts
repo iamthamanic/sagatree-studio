@@ -39,11 +39,28 @@ function parseResponse(value: unknown): FunctionResponse {
 }
 
 function parseModality(value: unknown): AiModality | null {
-  if (value === 'image' || value === '3d' || value === 'video' || value === 'audio') return value;
+  if (
+    value === 'image' ||
+    value === '3d' ||
+    value === 'video' ||
+    value === 'audio' ||
+    value === 'text'
+  ) {
+    return value;
+  }
   return null;
 }
 
-function parseAuth(_value: unknown): AiProviderAuthKind {
+function parseAuth(value: unknown): AiProviderAuthKind {
+  if (
+    value === 'oauth_subscription' ||
+    value === 'setup_token' ||
+    value === 'cli_reuse' ||
+    value === 'openai_compatible' ||
+    value === 'api_key'
+  ) {
+    return value;
+  }
   return 'api_key';
 }
 
@@ -62,6 +79,9 @@ function parseProviderView(value: unknown): AiProviderCredentialView | null {
     typeof meta.credits === 'number' && Number.isFinite(meta.credits)
       ? Math.max(0, Math.round(meta.credits))
       : undefined;
+  const authKind = parseAuth(meta.authKind ?? value.auth);
+  const baseUrl = typeof meta.baseUrl === 'string' ? meta.baseUrl : undefined;
+  const model = typeof meta.model === 'string' ? meta.model : undefined;
 
   return {
     providerId: value.providerId,
@@ -74,7 +94,12 @@ function parseProviderView(value: unknown): AiProviderCredentialView | null {
     status: parseStatus(value.status),
     addedAt: typeof value.addedAt === 'string' ? value.addedAt : null,
     lastValidatedAt: typeof value.lastValidatedAt === 'string' ? value.lastValidatedAt : null,
-    meta: credits === undefined ? {} : { credits },
+    meta: {
+      ...(credits === undefined ? {} : { credits }),
+      authKind,
+      ...(baseUrl ? { baseUrl } : {}),
+      ...(model ? { model } : {}),
+    },
   };
 }
 
@@ -101,11 +126,18 @@ export class AiProviderCredentialsService {
       .filter((row): row is AiProviderCredentialView => row !== null);
   }
 
-  async upsert(providerId: string, apiKey: string): Promise<AiProviderCredentialView> {
+  async upsert(
+    providerId: string,
+    apiKey: string,
+    options?: { authKind?: AiProviderAuthKind; baseUrl?: string; model?: string },
+  ): Promise<AiProviderCredentialView> {
     const response = await this.invoke({
       action: 'upsert',
       providerId,
       apiKey,
+      ...(options?.authKind ? { authKind: options.authKind } : {}),
+      ...(options?.baseUrl ? { baseUrl: options.baseUrl } : {}),
+      ...(options?.model ? { model: options.model } : {}),
     });
     if (response.status !== 'ok') throw new Error(response.message);
     const provider = parseProviderView(response.provider);

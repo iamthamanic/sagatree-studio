@@ -5,7 +5,7 @@
   "sourceFiles": [
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "sha256": "deabff23986dd311748c7efff1539c2fe977465fa8357c5a1fda1577c5562e51"
+      "sha256": "5f04e28031d8b94256be4f13b7f4ccfc2808200306f0e1f38e9b4e5960305155"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
@@ -27,11 +27,15 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/ai-providers/contracts.ts",
-      "sha256": "7ddd1f75a92998d2ed8ec32d8bf868ed74ef8d2cd5a4f1b1aa07e57e587102cb"
+      "sha256": "8994932e365e4ce75c309ed309596a4f9cc5abd8a9582fe6954a95d7b3e12a48"
     },
     {
       "path": "src/domains/ai-providers/index.ts",
-      "sha256": "460e4fa3639a12e0e028b19de91b947e482fee90585dc9844d6f8cfa70df2f05"
+      "sha256": "0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2"
+    },
+    {
+      "path": "src/domains/ai-providers/llm-providers.ts",
+      "sha256": "e9c463e7fde700cbcaa851ef0798de022c4d0bf6c3f2f74977d457091db340ee"
     },
     {
       "path": "src/domains/ai-providers/ollama-settings.ts",
@@ -53,39 +57,63 @@
       "path": "src/domains/ai-providers/contracts.ts",
       "line": 6,
       "endLine": 6,
-      "text": "export type AiModality = 'image' | '3d' | 'video' | 'audio';"
+      "text": "export type AiModality = 'image' | '3d' | 'video' | 'audio' | 'text';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AiProviderAuthKind",
       "path": "src/domains/ai-providers/contracts.ts",
       "line": 8,
-      "endLine": 8,
-      "text": "export type AiProviderAuthKind = 'api_key';"
+      "endLine": 13,
+      "text": "export type AiProviderAuthKind =\n  | 'api_key'\n  | 'oauth_subscription'\n  | 'setup_token'\n  | 'cli_reuse'\n  | 'openai_compatible';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AiProviderCredentialStatus",
       "path": "src/domains/ai-providers/contracts.ts",
-      "line": 10,
-      "endLine": 10,
+      "line": 15,
+      "endLine": 15,
       "text": "export type AiProviderCredentialStatus = 'active' | 'invalid' | 'revoked';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AiProviderCredentialMeta",
       "path": "src/domains/ai-providers/contracts.ts",
-      "line": 12,
-      "endLine": 14,
-      "text": "export interface AiProviderCredentialMeta {\n  credits?: number;\n}"
+      "line": 17,
+      "endLine": 23,
+      "text": "export interface AiProviderCredentialMeta {\n  credits?: number;\n  /** How this credential was connected (Abo / token / key). */\n  authKind?: AiProviderAuthKind;\n  baseUrl?: string;\n  model?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AiProviderCredentialView",
       "path": "src/domains/ai-providers/contracts.ts",
-      "line": 16,
-      "endLine": 28,
+      "line": 25,
+      "endLine": 37,
       "text": "export interface AiProviderCredentialView {\n  providerId: string;\n  displayName: string;\n  modalities: readonly AiModality[];\n  auth: AiProviderAuthKind;\n  docsUrl: string | null;\n  configured: boolean;\n  keyHint: string | null;\n  status: AiProviderCredentialStatus | null;\n  addedAt: string | null;\n  lastValidatedAt: string | null;\n  meta: AiProviderCredentialMeta;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AibertoLlmAuthMethod",
+      "path": "src/domains/ai-providers/llm-providers.ts",
+      "line": 7,
+      "endLine": 12,
+      "text": "export type AibertoLlmAuthMethod =\n  | 'oauth_subscription'\n  | 'setup_token'\n  | 'cli_reuse'\n  | 'api_key'\n  | 'openai_compatible';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AibertoLlmProviderId",
+      "path": "src/domains/ai-providers/llm-providers.ts",
+      "line": 14,
+      "endLine": 20,
+      "text": "export type AibertoLlmProviderId =\n  | 'openai'\n  | 'anthropic'\n  | 'gemini'\n  | 'grok'\n  | 'openai-compatible'\n  | 'ollama';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AibertoLlmProviderDefinition",
+      "path": "src/domains/ai-providers/llm-providers.ts",
+      "line": 22,
+      "endLine": 34,
+      "text": "export type AibertoLlmProviderDefinition = {\n  readonly id: AibertoLlmProviderId;\n  readonly displayName: string;\n  readonly shortLabel: string;\n  /** One-word hatch chip under the logo. */\n  readonly hatchChipDe: string;\n  /** Primary connect path shown in hatch / Organize. */\n  readonly primaryAuth: AibertoLlmAuthMethod;\n  readonly supportedAuth: readonly AibertoLlmAuthMethod[];\n  readonly needsBaseUrl: boolean;\n  readonly docsUrl: string | null;\n  readonly blurbDe: string;\n};"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -278,14 +306,14 @@
   "publicDeclarations": [
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 81,
-      "endLine": 128,
-      "text": "export class AiProviderCredentialsService {\n  private readonly invokeFn: AiInvokeFn;\n\n  constructor(invokeFn: AiInvokeFn = createAiInvoke()) {\n    this.invokeFn = invokeFn;\n  }\n\n  private async invoke(body: Record<string, unknown>): Promise<FunctionResponse> {\n    return parseResponse(await this.invokeFn('provider-credentials', body));\n  }\n\n  async list(modality?: AiModality): Promise<AiProviderCredentialView[]> {\n    const response = await this.invoke({\n      action: 'list',\n      ...(modality ? { modality } : {}),\n    });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const providers = Array.isArray(response.providers) ? response.providers : [];\n    return providers\n      .map((row) => parseProviderView(row))\n      .filter((row): row is AiProviderCredentialView => row !== null);\n  }\n\n  async upsert(providerId: string, apiKey: string): Promise<AiProviderCredentialView> {\n    const response = await this.invoke({\n      action: 'upsert',\n      providerId,\n      apiKey,\n    });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const provider = parseProviderView(response.provider);\n    if (!provider) throw new Error('Speicher-Antwort unvollständig.');\n    return provider;\n  }\n\n  async refresh(providerId: string): Promise<AiProviderCredentialView> {\n    const response = await this.invoke({ action: 'refresh', providerId });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const provider = parseProviderView(response.provider);\n    if (!provider) throw new Error('Aktualisierungs-Antwort unvollständig.');\n    return provider;\n  }\n\n  async delete(providerId: string): Promise<void> {\n    const response = await this.invoke({ action: 'delete', providerId });\n    if (response.status !== 'ok') throw new Error(response.message);\n  }\n}"
+      "line": 106,
+      "endLine": 160,
+      "text": "export class AiProviderCredentialsService {\n  private readonly invokeFn: AiInvokeFn;\n\n  constructor(invokeFn: AiInvokeFn = createAiInvoke()) {\n    this.invokeFn = invokeFn;\n  }\n\n  private async invoke(body: Record<string, unknown>): Promise<FunctionResponse> {\n    return parseResponse(await this.invokeFn('provider-credentials', body));\n  }\n\n  async list(modality?: AiModality): Promise<AiProviderCredentialView[]> {\n    const response = await this.invoke({\n      action: 'list',\n      ...(modality ? { modality } : {}),\n    });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const providers = Array.isArray(response.providers) ? response.providers : [];\n    return providers\n      .map((row) => parseProviderView(row))\n      .filter((row): row is AiProviderCredentialView => row !== null);\n  }\n\n  async upsert(\n    providerId: string,\n    apiKey: string,\n    options?: { authKind?: AiProviderAuthKind; baseUrl?: string; model?: string },\n  ): Promise<AiProviderCredentialView> {\n    const response = await this.invoke({\n      action: 'upsert',\n      providerId,\n      apiKey,\n      ...(options?.authKind ? { authKind: options.authKind } : {}),\n      ...(options?.baseUrl ? { baseUrl: options.baseUrl } : {}),\n      ...(options?.model ? { model: options.model } : {}),\n    });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const provider = parseProviderView(response.provider);\n    if (!provider) throw new Error('Speicher-Antwort unvollständig.');\n    return provider;\n  }\n\n  async refresh(providerId: string): Promise<AiProviderCredentialView> {\n    const response = await this.invoke({ action: 'refresh', providerId });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const provider = parseProviderView(response.provider);\n    if (!provider) throw new Error('Aktualisierungs-Antwort unvollständig.');\n    return provider;\n  }\n\n  async delete(providerId: string): Promise<void> {\n    const response = await this.invoke({ action: 'delete', providerId });\n    if (response.status !== 'ok') throw new Error(response.message);\n  }\n}"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 130,
-      "endLine": 130,
+      "line": 162,
+      "endLine": 162,
       "text": "export const aiProviderCredentialsService = new AiProviderCredentialsService();"
     },
     {
@@ -397,77 +425,77 @@
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
       "line": 41,
-      "endLine": 44,
+      "endLine": 52,
       "name": "parseModality",
-      "text": "function parseModality(value: unknown): AiModality | null {\n  if (value === 'image' || value === '3d' || value === 'video' || value === 'audio') return value;\n  return null;\n}"
+      "text": "function parseModality(value: unknown): AiModality | null {\n  if (\n    value === 'image' ||\n    value === '3d' ||\n    value === 'video' ||\n    value === 'audio' ||\n    value === 'text'\n  ) {\n    return value;\n  }\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 46,
-      "endLine": 48,
+      "line": 54,
+      "endLine": 65,
       "name": "parseAuth",
-      "text": "function parseAuth(_value: unknown): AiProviderAuthKind {\n  return 'api_key';\n}"
+      "text": "function parseAuth(value: unknown): AiProviderAuthKind {\n  if (\n    value === 'oauth_subscription' ||\n    value === 'setup_token' ||\n    value === 'cli_reuse' ||\n    value === 'openai_compatible' ||\n    value === 'api_key'\n  ) {\n    return value;\n  }\n  return 'api_key';\n}"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 50,
-      "endLine": 53,
+      "line": 67,
+      "endLine": 70,
       "name": "parseStatus",
       "text": "function parseStatus(value: unknown): AiProviderCredentialStatus | null {\n  if (value === 'active' || value === 'invalid' || value === 'revoked') return value;\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 55,
-      "endLine": 79,
+      "line": 72,
+      "endLine": 104,
       "name": "parseProviderView",
-      "text": "function parseProviderView(value: unknown): AiProviderCredentialView | null {\n  if (!isRecord(value) || typeof value.providerId !== 'string') return null;\n  const modalities = Array.isArray(value.modalities)\n    ? value.modalities.filter((m): m is AiModality => parseModality(m) !== null)\n    : [];\n  const meta = isRecord(value.meta) ? value.meta : {};\n  const credits =\n    typeof meta.credits === 'number' && Number.isFinite(meta.credits)\n      ? Math.max(0, Math.round(meta.credits))\n      : undefined;\n\n  return {\n    providerId: value.providerId,\n    displayName: typeof value.displayName === 'string' ? value.displayName : value.providerId,\n    modalities,\n    auth: parseAuth(value.auth),\n    docsUrl: typeof value.docsUrl === 'string' ? value.docsUrl : null,\n    configured: value.configured === true,\n    keyHint: typeof value.keyHint === 'string' ? value.keyHint : null,\n    status: parseStatus(value.status),\n    addedAt: typeof value.addedAt === 'string' ? value.addedAt : null,\n    lastValidatedAt: typeof value.lastValidatedAt === 'string' ? value.lastValidatedAt : null,\n    meta: credits === undefined ? {} : { credits },\n  };\n}"
+      "text": "function parseProviderView(value: unknown): AiProviderCredentialView | null {\n  if (!isRecord(value) || typeof value.providerId !== 'string') return null;\n  const modalities = Array.isArray(value.modalities)\n    ? value.modalities.filter((m): m is AiModality => parseModality(m) !== null)\n    : [];\n  const meta = isRecord(value.meta) ? value.meta : {};\n  const credits =\n    typeof meta.credits === 'number' && Number.isFinite(meta.credits)\n      ? Math.max(0, Math.round(meta.credits))\n      : undefined;\n  const authKind = parseAuth(meta.authKind ?? value.auth);\n  const baseUrl = typeof meta.baseUrl === 'string' ? meta.baseUrl : undefined;\n  const model = typeof meta.model === 'string' ? meta.model : undefined;\n\n  return {\n    providerId: value.providerId,\n    displayName: typeof value.displayName === 'string' ? value.displayName : value.providerId,\n    modalities,\n    auth: parseAuth(value.auth),\n    docsUrl: typeof value.docsUrl === 'string' ? value.docsUrl : null,\n    configured: value.configured === true,\n    keyHint: typeof value.keyHint === 'string' ? value.keyHint : null,\n    status: parseStatus(value.status),\n    addedAt: typeof value.addedAt === 'string' ? value.addedAt : null,\n    lastValidatedAt: typeof value.lastValidatedAt === 'string' ? value.lastValidatedAt : null,\n    meta: {\n      ...(credits === undefined ? {} : { credits }),\n      authKind,\n      ...(baseUrl ? { baseUrl } : {}),\n      ...(model ? { model } : {}),\n    },\n  };\n}"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 58,
-      "endLine": 58,
+      "line": 75,
+      "endLine": 75,
       "name": "callback",
       "text": "(m): m is AiModality => parseModality(m) !== null"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 92,
-      "endLine": 102,
+      "line": 117,
+      "endLine": 127,
       "name": "list",
       "text": "async list(modality?: AiModality): Promise<AiProviderCredentialView[]> {\n    const response = await this.invoke({\n      action: 'list',\n      ...(modality ? { modality } : {}),\n    });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const providers = Array.isArray(response.providers) ? response.providers : [];\n    return providers\n      .map((row) => parseProviderView(row))\n      .filter((row): row is AiProviderCredentialView => row !== null);\n  }"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 100,
-      "endLine": 100,
+      "line": 125,
+      "endLine": 125,
       "name": "callback",
       "text": "(row) => parseProviderView(row)"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 101,
-      "endLine": 101,
+      "line": 126,
+      "endLine": 126,
       "name": "callback",
       "text": "(row): row is AiProviderCredentialView => row !== null"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 104,
-      "endLine": 114,
+      "line": 129,
+      "endLine": 146,
       "name": "upsert",
-      "text": "async upsert(providerId: string, apiKey: string): Promise<AiProviderCredentialView> {\n    const response = await this.invoke({\n      action: 'upsert',\n      providerId,\n      apiKey,\n    });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const provider = parseProviderView(response.provider);\n    if (!provider) throw new Error('Speicher-Antwort unvollständig.');\n    return provider;\n  }"
+      "text": "async upsert(\n    providerId: string,\n    apiKey: string,\n    options?: { authKind?: AiProviderAuthKind; baseUrl?: string; model?: string },\n  ): Promise<AiProviderCredentialView> {\n    const response = await this.invoke({\n      action: 'upsert',\n      providerId,\n      apiKey,\n      ...(options?.authKind ? { authKind: options.authKind } : {}),\n      ...(options?.baseUrl ? { baseUrl: options.baseUrl } : {}),\n      ...(options?.model ? { model: options.model } : {}),\n    });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const provider = parseProviderView(response.provider);\n    if (!provider) throw new Error('Speicher-Antwort unvollständig.');\n    return provider;\n  }"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 116,
-      "endLine": 122,
+      "line": 148,
+      "endLine": 154,
       "name": "refresh",
       "text": "async refresh(providerId: string): Promise<AiProviderCredentialView> {\n    const response = await this.invoke({ action: 'refresh', providerId });\n    if (response.status !== 'ok') throw new Error(response.message);\n    const provider = parseProviderView(response.provider);\n    if (!provider) throw new Error('Aktualisierungs-Antwort unvollständig.');\n    return provider;\n  }"
     },
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-      "line": 124,
-      "endLine": 127,
+      "line": 156,
+      "endLine": 159,
       "name": "delete",
       "text": "async delete(providerId: string): Promise<void> {\n    const response = await this.invoke({ action: 'delete', providerId });\n    if (response.status !== 'ok') throw new Error(response.message);\n  }"
     },

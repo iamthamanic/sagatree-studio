@@ -12,7 +12,7 @@ import './aiberto-mascot.css';
 
 export type AibertoMascotProps = {
   open?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   /** `tile` = 56×56 sidebar box; `bare` = header/dock without chrome. */
   chrome?: 'tile' | 'bare';
   className?: string;
@@ -31,6 +31,7 @@ export function AibertoMascot({
   const [tileBoost, setTileBoost] = useState(() => {
     const prefs = readAibertoPrefs();
     return resolveAibertoPalette(prefs.colorVariant, prefs.customHex, {
+      hatHex: prefs.hatHex,
       bandHex: prefs.bandHex,
       starHex: prefs.starHex,
       eyeHex: prefs.eyeHex,
@@ -42,6 +43,7 @@ export function AibertoMascot({
       const prefs = readAibertoPrefs();
       setTileBoost(
         resolveAibertoPalette(prefs.colorVariant, prefs.customHex, {
+          hatHex: prefs.hatHex,
           bandHex: prefs.bandHex,
           starHex: prefs.starHex,
           eyeHex: prefs.eyeHex,

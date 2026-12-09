@@ -7,6 +7,18 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpenText, ChatCircleText, Gear, X } from '@phosphor-icons/react';
+import { AibertoGalaxyEgg } from './mascot/AibertoGalaxyEgg';
+import { AibertoHatchModal } from './mascot/AibertoHatchModal';
+import { getAibertoHatchCopy } from './mascot/aiberto-hatch-copy';
+import {
+  AIBERTO_EGG_TRANSFORM_EVENT,
+  clearAibertoEggHint,
+} from './mascot/aiberto-tutorial';
+import {
+  AIBERTO_SIDEBAR_ARRIVE_EVENT,
+  AIBERTO_SIDEBAR_LANDING_EVENT,
+} from './mascot/AibertoHatchModal';
+import './mascot/aiberto-galaxy-egg.css';
 import {
   AdaptiveSheet,
   AdaptiveSheetContent,
@@ -15,21 +27,40 @@ import {
   useAdaptiveBand,
 } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '../../shared/ui/popover';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '../../shared/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { AibertoDotFace } from './AibertoDotFace';
 import { RulebookBrowser } from './RulebookBrowser';
 import { AibertoChatPanel } from './AibertoChatPanel';
 import { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
+import { previewAibertoGesture } from './mascot/aiberto-mascot-engine';
+import {
+  isAibertoBusy,
+  markAibertoUserInteraction,
+  settleAibertoIfIdle,
+  setAibertoMotionMode,
+  setAibertoPanelOpen,
+  subscribeAibertoRuntime,
+} from './mascot/aiberto-runtime';
 import { isAibertoCompanionEnabled } from './aiberto-flags';
 import {
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,
   clampAibertoDockWidth,
+  patchAibertoPrefs,
   readAibertoPrefs,
+  subscribeAibertoPrefs,
   writeAibertoPrefs,
   type AibertoPrefs,
 } from './aiberto-prefs';
+import './aiberto-companion.css';
 
 export type AibertoCompanionProps = {
   /** Controlled open from shell chrome; falls back to prefs when omitted. */
@@ -41,8 +72,8 @@ type PanelTab = 'rules' | 'chat';
 
 function AibertoSettingsGear() {
   return (
-    <Popover>
-      <PopoverTrigger asChild>
+    <Dialog>
+      <DialogTrigger asChild>
         <Button
           type="button"
           variant="ghost"
@@ -53,18 +84,20 @@ function AibertoSettingsGear() {
         >
           <Gear size={18} weight="regular" aria-hidden />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        side="bottom"
-        sideOffset={8}
-        className="z-[60] w-[min(22rem,calc(100vw-1.5rem))] max-h-[min(70vh,36rem)] overflow-y-auto p-4"
-        data-aiberto-settings-panel
+      </DialogTrigger>
+      <DialogContent
+        className="z-[70] max-h-[min(85vh,42rem)] overflow-y-auto sm:max-w-xl"
+        data-aiberto-settings-modal
       >
-        <p className="mb-3 text-sm font-semibold">Aiberto anpassen</p>
+        <DialogHeader>
+          <DialogTitle>Aiberto anpassen</DialogTitle>
+          <DialogDescription>
+            Farbe, Details und Bewegungsverhalten des Companions.
+          </DialogDescription>
+        </DialogHeader>
         <AibertoAppearanceSettings variant="panel" />
-      </PopoverContent>
-    </Popover>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -75,13 +108,70 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
   const [prefs, setPrefs] = useState<AibertoPrefs>(() => readAibertoPrefs());
   const [tab, setTab] = useState<PanelTab>('chat');
   const [ruleSectionId, setRuleSectionId] = useState<string | null>(null);
+  const [panelMotion, setPanelMotion] = useState<'enter' | 'exit' | 'idle' | 'hidden'>('idle');
+  const [panelMounted, setPanelMounted] = useState(() => Boolean(openProp ?? readAibertoPrefs().open));
+  const [busy, setBusy] = useState(() => isAibertoBusy());
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const reduceMotionRef = useRef(false);
 
   useEffect(() => {
     setPrefs(readAibertoPrefs());
+    return subscribeAibertoPrefs(() => setPrefs(readAibertoPrefs()));
   }, []);
 
-  const open = openProp ?? prefs.open;
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      reduceMotionRef.current = media.matches || readAibertoPrefs().reduceMotion;
+    };
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  const hatched = prefs.hatched;
+  const open = hatched ? (openProp ?? prefs.open) : false;
+
+  useEffect(() => {
+    if (!enabled) return;
+    setAibertoPanelOpen(open);
+  }, [enabled, open]);
+
+  useEffect(() => {
+    return subscribeAibertoRuntime(() => setBusy(isAibertoBusy()));
+  }, []);
+
+  useEffect(() => {
+    if (phone) {
+      setPanelMounted(open || busy);
+      setPanelMotion('idle');
+      return;
+    }
+    if (open) {
+      setPanelMounted(true);
+      setPanelMotion(reduceMotionRef.current ? 'idle' : 'enter');
+      return;
+    }
+    // Closing: keep mounted while busy so chat/work continues in the background.
+    setPanelMounted((mounted) => {
+      if (!mounted) return busy;
+      if (reduceMotionRef.current) {
+        setPanelMotion(busy ? 'hidden' : 'idle');
+        return busy;
+      }
+      setPanelMotion('exit');
+      return true;
+    });
+  }, [open, phone, busy]);
+
+  // After background work finishes while panel stays closed, fully dismiss the host.
+  useEffect(() => {
+    if (phone || open || busy) return;
+    if (panelMotion !== 'hidden') return;
+    setPanelMounted(false);
+    setPanelMotion('idle');
+  }, [busy, open, phone, panelMotion]);
 
   const setOpen = useCallback(
     (next: boolean) => {
@@ -190,13 +280,29 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
     );
   }
 
-  if (!open) return null;
+  if (!panelMounted) return null;
 
   return (
     <aside
-      data-aiberto-companion="panel"
+      data-aiberto-companion="dock"
+      data-aiberto-motion={panelMotion}
       data-adaptive-band={band}
       aria-label="Aiberto Companion"
+      aria-hidden={!open}
+      data-aiberto-open={open ? 'true' : 'false'}
+      onAnimationEnd={(event) => {
+        if (event.currentTarget !== event.target) return;
+        if (panelMotion === 'enter') setPanelMotion('idle');
+        if (panelMotion === 'exit' && !open) {
+          if (isAibertoBusy()) {
+            // Stay mounted + invisible so background work keeps running.
+            setPanelMotion('hidden');
+            return;
+          }
+          setPanelMounted(false);
+          setPanelMotion('idle');
+        }
+      }}
       className="pointer-events-auto fixed top-3 right-3 bottom-3 z-40 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/95 shadow-2xl shadow-black/40 backdrop-blur-md"
       style={{ width: prefs.widthPx }}
     >
@@ -262,34 +368,183 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
   );
 }
 
-/** Chrome toggle control for shell nav / header. */
+/** Chrome toggle control for shell nav / header (egg until first hatch). */
 export function AibertoToggleButton({
   open,
   onToggle,
   compact = false,
+  'data-aiberto-toggle': toggleMarker = true,
 }: {
   open: boolean;
   onToggle: () => void;
   compact?: boolean;
+  'data-aiberto-toggle'?: string | boolean;
 }) {
+  const [hatched, setHatched] = useState(() => readAibertoPrefs().hatched);
+  const [hatchOpen, setHatchOpen] = useState(false);
+  const [morphing, setMorphing] = useState(false);
+  const [eggArrive, setEggArrive] = useState(false);
+  const [sidebarArrive, setSidebarArrive] = useState(false);
+  const [sidebarLanding, setSidebarLanding] = useState(false);
+  const eggCopy = getAibertoHatchCopy();
+
+  useEffect(() => {
+    return subscribeAibertoPrefs(() => {
+      const next = readAibertoPrefs().hatched;
+      setHatched((prev) => {
+        if (prev && !next) setEggArrive(true);
+        return next;
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!eggArrive) return;
+    const t = window.setTimeout(() => setEggArrive(false), 900);
+    return () => window.clearTimeout(t);
+  }, [eggArrive]);
+
+  useEffect(() => {
+    const onTransform = () => {
+      if (!readAibertoPrefs().hatched) return;
+      setMorphing(true);
+      setAibertoMotionMode('curious');
+      previewAibertoGesture('magic');
+    };
+    window.addEventListener(AIBERTO_EGG_TRANSFORM_EVENT, onTransform);
+    return () => window.removeEventListener(AIBERTO_EGG_TRANSFORM_EVENT, onTransform);
+  }, []);
+
+  useEffect(() => {
+    const onArrive = () => {
+      setSidebarArrive(true);
+      setAibertoMotionMode('idle');
+      previewAibertoGesture('hop');
+      window.setTimeout(() => setSidebarArrive(false), 550);
+    };
+    const onLanding = (event: Event) => {
+      const detail = (event as CustomEvent<{ active?: boolean }>).detail;
+      setSidebarLanding(Boolean(detail?.active));
+    };
+    window.addEventListener(AIBERTO_SIDEBAR_ARRIVE_EVENT, onArrive);
+    window.addEventListener(AIBERTO_SIDEBAR_LANDING_EVENT, onLanding);
+    return () => {
+      window.removeEventListener(AIBERTO_SIDEBAR_ARRIVE_EVENT, onArrive);
+      window.removeEventListener(AIBERTO_SIDEBAR_LANDING_EVENT, onLanding);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (morphing && !hatched) setMorphing(false);
+  }, [morphing, hatched]);
+
+  useEffect(() => {
+    if (!morphing) return;
+    // Fallback if prefs never flip (should not happen).
+    const t = window.setTimeout(() => setMorphing(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [morphing]);
+
   if (!isAibertoCompanionEnabled()) return null;
+
+  const onHoverEnter = () => {
+    if (!hatched) return;
+    markAibertoUserInteraction();
+    if (isAibertoBusy()) return;
+    if (!open) {
+      setAibertoMotionMode('curious');
+      previewAibertoGesture('peek');
+    } else {
+      previewAibertoGesture('wink');
+    }
+  };
+
+  const onHoverLeave = () => {
+    if (!hatched) return;
+    if (!open) settleAibertoIfIdle();
+  };
+
+  const onClick = () => {
+    markAibertoUserInteraction();
+    if (!hatched) {
+      clearAibertoEggHint();
+      setHatchOpen(true);
+      return;
+    }
+    if (open) {
+      if (!isAibertoBusy()) previewAibertoGesture('nod');
+    } else if (!isAibertoBusy()) {
+      setAibertoMotionMode('idle');
+      previewAibertoGesture('hop');
+    }
+    onToggle();
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      title="Aiberto"
-      aria-label="Aiberto Companion"
-      aria-pressed={open}
-      aria-expanded={open}
-      data-aiberto-toggle
-      className={`flex items-center rounded-lg text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
-        compact
-          ? 'h-14 w-14 justify-center overflow-visible border-0 bg-transparent p-0 hover:bg-transparent'
-          : 'min-h-14 gap-3 overflow-visible border border-transparent px-3 py-2 text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
-      }`}
-    >
-      <AibertoDotFace open={open} size="sm" chrome="tile" />
-      {!compact ? <span className="truncate font-medium">Aiberto</span> : null}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={onClick}
+        onMouseEnter={onHoverEnter}
+        onMouseLeave={onHoverLeave}
+        onFocus={onHoverEnter}
+        onBlur={onHoverLeave}
+        title={hatched ? 'Aiberto' : eggCopy.eggLabel}
+        aria-label={hatched ? 'Aiberto Companion' : eggCopy.eggLabel}
+        aria-pressed={hatched ? open : undefined}
+        aria-expanded={hatched ? open : hatchOpen}
+        data-aiberto-toggle={toggleMarker}
+        data-aiberto-egg={hatched ? undefined : 'true'}
+        className={`flex items-center rounded-lg text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
+          compact
+            ? 'h-14 w-14 justify-center overflow-visible border-0 bg-transparent p-0 hover:bg-transparent'
+            : 'min-h-14 gap-3 overflow-visible border border-transparent px-3 py-2 text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
+        }${sidebarArrive ? ' aiberto-sidebar-arrive' : ''}${
+          sidebarLanding || hatchOpen ? ' aiberto-sidebar-landing' : ''
+        }`}
+      >
+        <span
+          className={
+            sidebarLanding || hatchOpen
+              ? 'aiberto-sidebar-slot aiberto-sidebar-slot--hidden'
+              : 'aiberto-sidebar-slot'
+          }
+        >
+          {morphing && hatched ? (
+            <span className="aiberto-morph" data-aiberto-morph aria-hidden>
+              <span className="aiberto-morph__ring" />
+              <span className="aiberto-morph__spark" />
+              <span className="aiberto-morph__spark" />
+              <span className="aiberto-morph__spark" />
+              <span className="aiberto-morph__spark" />
+              <span className="aiberto-morph__spark" />
+              <span className="aiberto-morph__spark" />
+              <span className="aiberto-morph__subject">
+                <AibertoDotFace open={open} size="sm" chrome="tile" />
+              </span>
+            </span>
+          ) : hatched ? (
+            <AibertoDotFace open={open} size="sm" chrome="tile" />
+          ) : (
+            <AibertoGalaxyEgg size="sm" arrive={eggArrive} />
+          )}
+        </span>
+        {!compact ? (
+          <span className="truncate font-medium">{hatched ? 'Aiberto' : 'Ei'}</span>
+        ) : null}
+      </button>
+      <AibertoHatchModal
+        open={hatchOpen}
+        onOpenChange={setHatchOpen}
+        onAccepted={() => {
+          clearAibertoEggHint();
+          // Land in the sidebar slot — panel stays closed until they click him.
+          // No hop here: hop would offset the slot while the teleport portal is aligning.
+          patchAibertoPrefs({ hatched: true, open: false });
+          setHatched(true);
+          setAibertoMotionMode('idle');
+        }}
+      />
+    </>
   );
 }

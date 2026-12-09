@@ -3,14 +3,23 @@
  * Location: src/domains/ai-providers/contracts.ts
  */
 
-export type AiModality = 'image' | '3d' | 'video' | 'audio';
+export type AiModality = 'image' | '3d' | 'video' | 'audio' | 'text';
 
-export type AiProviderAuthKind = 'api_key';
+export type AiProviderAuthKind =
+  | 'api_key'
+  | 'oauth_subscription'
+  | 'setup_token'
+  | 'cli_reuse'
+  | 'openai_compatible';
 
 export type AiProviderCredentialStatus = 'active' | 'invalid' | 'revoked';
 
 export interface AiProviderCredentialMeta {
   credits?: number;
+  /** How this credential was connected (Abo / token / key). */
+  authKind?: AiProviderAuthKind;
+  baseUrl?: string;
+  model?: string;
 }
 
 export interface AiProviderCredentialView {

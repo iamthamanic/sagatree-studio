@@ -5,6 +5,10 @@
 export { AibertoCompanion, AibertoToggleButton } from './AibertoCompanion';
 export { AibertoDotFace } from './AibertoDotFace';
 export { AibertoMascot } from './mascot/AibertoMascot';
+export { AibertoGalaxyEgg } from './mascot/AibertoGalaxyEgg';
+export { AibertoHatchModal } from './mascot/AibertoHatchModal';
+export { AibertoEggCoachmark } from './mascot/AibertoEggCoachmark';
+export { startAibertoEggTutorial } from './mascot/aiberto-tutorial';
 export { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
 export { AibertoChatPanel } from './AibertoChatPanel';
 export { RulebookBrowser } from './RulebookBrowser';
@@ -41,5 +45,11 @@ export {
 export {
   setAibertoMotionMode,
   getAibertoMotionMode,
+  setAibertoPanelOpen,
+  getAibertoRestMode,
+  isAibertoBusy,
+  settleAibertoIfIdle,
+  markAibertoUserInteraction,
   type AibertoMotionMode,
 } from './mascot/aiberto-runtime';
+export { previewAibertoGesture } from './mascot/aiberto-mascot-engine';

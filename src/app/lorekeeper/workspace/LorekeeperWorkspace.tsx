@@ -2,15 +2,20 @@
  * LorekeeperWorkspace — Saga Welt → Lorekeeper panes (wiki / relationships / chronicle / canvas / notes).
  * Location: src/app/lorekeeper/workspace/LorekeeperWorkspace.tsx
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   BookOpen,
   CirclesThree,
   ClockCounterClockwise,
+  Cursor,
+  HandGrabbing,
+  MagnifyingGlass,
+  Minus,
   NotePencil,
   Plus,
+  PushPin,
   SquaresFour,
-  MagnifyingGlass,
+  TextT,
 } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
@@ -18,22 +23,23 @@ import { Textarea } from '../../../shared/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
 import { Badge } from '../../../shared/ui/badge';
 import type {
-  LoreArticle,
-  LoreCategory,
-  LoreEntityType,
-  LoreEvent,
   LoreNote,
-  LoreRelationship,
-  LoreCalendar,
-  LoreAge,
   LoreCanvasBoard,
   LoreCanvasNode,
   LoreCanvasEdge,
   LorekeeperPaneId,
+  LoreCategory,
+  LoreEntityType,
 } from '../../../domains/lorekeeper';
 import { LOREKEEPER_PANES } from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
+import { useAuth } from '../../../lib/auth-context';
 import { toast } from 'sonner';
+import { LoreWikiPane } from './LoreWikiPane';
+import { LoreRelationshipsPane } from './LoreRelationshipsPane';
+import { LoreChroniclePane } from './LoreChroniclePane';
+import { IconWell, PanelHead, VaultEmpty } from './lore-visual';
+import './lorekeeper-craft.css';
 
 const PANE_META: Record<
   LorekeeperPaneId,
@@ -119,7 +125,11 @@ export function LorekeeperWorkspace({
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-4" data-lorekeeper-workspace data-au-surface="lorekeeper">
+    <div
+      className="lore-vault flex min-h-0 flex-col gap-4"
+      data-lorekeeper-workspace
+      data-au-surface="lorekeeper"
+    >
       <Tabs
         value={active}
         onValueChange={(v) => changePane(v as LorekeeperPaneId)}
@@ -145,7 +155,7 @@ export function LorekeeperWorkspace({
       </Tabs>
 
       {active === 'wiki' ? (
-        <WikiPane
+        <LoreWikiPane
           sagaPublicId={sagaPublicId}
           categories={categories}
           entityTypes={entityTypes}
@@ -155,14 +165,14 @@ export function LorekeeperWorkspace({
         />
       ) : null}
       {active === 'relationships' ? (
-        <RelationshipsPane
+        <LoreRelationshipsPane
           sagaPublicId={sagaPublicId}
           relationTypes={relationTypes}
           isGm={isGm}
         />
       ) : null}
       {active === 'chronicle' ? (
-        <ChroniclePane sagaPublicId={sagaPublicId} isGm={isGm} />
+        <LoreChroniclePane sagaPublicId={sagaPublicId} isGm={isGm} />
       ) : null}
       {active === 'canvas' ? <CanvasPane sagaPublicId={sagaPublicId} /> : null}
       {active === 'notes' ? <NotesPane sagaPublicId={sagaPublicId} /> : null}
@@ -170,849 +180,18 @@ export function LorekeeperWorkspace({
   );
 }
 
-function WikiPane({
-  sagaPublicId,
-  categories,
-  entityTypes,
-  isGm,
-  onCategoriesChange,
-  onEntityTypesChange,
-}: {
-  sagaPublicId: string;
-  categories: LoreCategory[];
-  entityTypes: LoreEntityType[];
-  isGm: boolean;
-  onCategoriesChange: (rows: LoreCategory[]) => void;
-  onEntityTypesChange: (rows: LoreEntityType[]) => void;
-}) {
-  const [view, setView] = useState<'categories' | 'list' | 'table' | 'cards'>('categories');
-  const [articles, setArticles] = useState<LoreArticle[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<LoreArticle | null>(null);
-  const [backlinks, setBacklinks] = useState<
-    { id: string; sourceArticleId: string; sourceTitle: string; label: string }[]
-  >([]);
-  const [q, setQ] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('');
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftBody, setDraftBody] = useState('');
-  const [draftCategoryId, setDraftCategoryId] = useState<string>('');
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [newTypeName, setNewTypeName] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const reload = async () => {
-    const rows = await loreApi.listArticles(sagaPublicId, {
-      q: q || undefined,
-      categoryId: categoryFilter || undefined,
-    });
-    setArticles(rows);
-  };
-
-  useEffect(() => {
-    void reload().catch((err) =>
-      toast.error(err instanceof Error ? err.message : 'Artikel konnten nicht geladen werden'),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sagaPublicId, categoryFilter]);
-
-  useEffect(() => {
-    if (!selectedId) {
-      setSelected(null);
-      setBacklinks([]);
-      return;
-    }
-    void loreApi
-      .getArticle(sagaPublicId, selectedId)
-      .then((res) => {
-        setSelected(res.item);
-        setBacklinks(res.backlinks);
-        setDraftTitle(res.item.title);
-        setDraftBody(res.item.bodyMarkdown);
-        setDraftCategoryId(res.item.categoryId ?? '');
-      })
-      .catch((err) => toast.error(err instanceof Error ? err.message : 'Artikel nicht geladen'));
-  }, [sagaPublicId, selectedId]);
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, LoreArticle[]>();
-    for (const cat of categories.filter((c) => !c.archived)) {
-      map.set(cat.id, []);
-    }
-    map.set('__none__', []);
-    for (const article of articles) {
-      const key = article.categoryId && map.has(article.categoryId) ? article.categoryId : '__none__';
-      map.get(key)!.push(article);
-    }
-    return map;
-  }, [articles, categories]);
-
-  const createArticle = async () => {
-    setBusy(true);
-    try {
-      const item = await loreApi.createArticle(sagaPublicId, {
-        title: draftTitle.trim() || 'Neuer Lore-Artikel',
-        bodyMarkdown: draftBody,
-        categoryId: draftCategoryId || null,
-        status: 'draft',
-        visibility: 'party',
-      });
-      toast.success('Artikel erstellt');
-      setSelectedId(item.id);
-      await reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Anlegen fehlgeschlagen');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveArticle = async () => {
-    if (!selectedId) return;
-    setBusy(true);
-    try {
-      const item = await loreApi.updateArticle(sagaPublicId, selectedId, {
-        title: draftTitle.trim(),
-        bodyMarkdown: draftBody,
-        categoryId: draftCategoryId || null,
-      });
-      setSelected(item);
-      toast.success('Gespeichert');
-      await reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Speichern fehlgeschlagen');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="grid gap-4 @[56rem]/grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,20rem)]" data-lorekeeper-wiki>
-      <aside className="space-y-3 rounded-lg border border-border bg-card p-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold">Kategorien</p>
-          <Badge variant="secondary">{categories.filter((c) => !c.archived).length}</Badge>
-        </div>
-        <button
-          type="button"
-          className={`flex min-h-11 w-full items-center rounded-md px-2 text-left text-sm ${
-            !categoryFilter ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
-          }`}
-          onClick={() => setCategoryFilter('')}
-        >
-          Alle
-        </button>
-        {categories
-          .filter((c) => !c.archived)
-          .map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              className={`flex min-h-11 w-full flex-col items-start rounded-md px-2 py-2 text-left ${
-                categoryFilter === cat.id ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
-              }`}
-              onClick={() => setCategoryFilter(cat.id)}
-            >
-              <span className="text-sm font-medium">{cat.name}</span>
-              <span className="text-xs opacity-80 line-clamp-2">{cat.description}</span>
-            </button>
-          ))}
-        {isGm ? (
-          <div className="space-y-2 border-t border-border pt-3">
-            <Input
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              placeholder="Neue Kategorie"
-              className="min-h-11"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full"
-              disabled={!newCategoryName.trim() || busy}
-              onClick={() => {
-                void (async () => {
-                  setBusy(true);
-                  try {
-                    const item = await loreApi.createCategory(sagaPublicId, {
-                      name: newCategoryName.trim(),
-                    });
-                    onCategoriesChange([...categories, item]);
-                    setNewCategoryName('');
-                    toast.success('Kategorie angelegt');
-                  } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Fehler');
-                  } finally {
-                    setBusy(false);
-                  }
-                })();
-              }}
-            >
-              <Plus className="mr-2 size-4" aria-hidden />
-              Kategorie
-            </Button>
-            <Input
-              value={newTypeName}
-              onChange={(e) => setNewTypeName(e.target.value)}
-              placeholder="Neuer Entitätstyp"
-              className="min-h-11"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full"
-              disabled={!newTypeName.trim() || busy}
-              onClick={() => {
-                void (async () => {
-                  setBusy(true);
-                  try {
-                    const item = await loreApi.createEntityType(sagaPublicId, {
-                      name: newTypeName.trim(),
-                      categoryId: categoryFilter || null,
-                      fields: [
-                        { id: 'field-summary', label: 'Kurzbeschreibung', type: 'long_text' },
-                      ],
-                    });
-                    onEntityTypesChange([...entityTypes, item]);
-                    setNewTypeName('');
-                    toast.success('Entitätstyp angelegt');
-                  } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Fehler');
-                  } finally {
-                    setBusy(false);
-                  }
-                })();
-              }}
-            >
-              <Plus className="mr-2 size-4" aria-hidden />
-              Entitätstyp
-            </Button>
-          </div>
-        ) : null}
-      </aside>
-
-      <section className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[12rem] flex-1">
-            <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void reload();
-              }}
-              placeholder="Suche in Artikeln…"
-              className="min-h-11 pl-9"
-            />
-          </div>
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => void reload()}>
-            Suchen
-          </Button>
-          {(['categories', 'list', 'table', 'cards'] as const).map((v) => (
-            <Button
-              key={v}
-              type="button"
-              size="sm"
-              variant={view === v ? 'default' : 'outline'}
-              className="min-h-11"
-              onClick={() => setView(v)}
-              data-lorekeeper-view={v}
-            >
-              {v === 'categories'
-                ? 'Kategorien'
-                : v === 'list'
-                  ? 'Liste'
-                  : v === 'table'
-                    ? 'Tabelle'
-                    : 'Karten'}
-            </Button>
-          ))}
-        </div>
-
-        {view === 'table' ? (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[36rem] text-left text-sm">
-              <thead className="border-b border-border bg-muted/40">
-                <tr>
-                  <th className="p-3">Titel</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Tags</th>
-                  <th className="p-3">Aktualisiert</th>
-                </tr>
-              </thead>
-              <tbody>
-                {articles.map((a) => (
-                  <tr
-                    key={a.id}
-                    className="cursor-pointer border-b border-border hover:bg-accent/40"
-                    onClick={() => setSelectedId(a.id)}
-                  >
-                    <td className="p-3 font-medium">{a.title}</td>
-                    <td className="p-3">{a.status}</td>
-                    <td className="p-3">{a.tags.join(', ')}</td>
-                    <td className="p-3 text-muted-foreground">
-                      {new Date(a.updatedAt).toLocaleString('de-DE')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        {view === 'list' || view === 'cards' ? (
-          <ul className={view === 'cards' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}>
-            {articles.map((a) => (
-              <li key={a.id}>
-                <button
-                  type="button"
-                  className={`min-h-11 w-full rounded-lg border border-border p-3 text-left hover:border-primary ${
-                    selectedId === a.id ? 'border-primary bg-primary/5' : 'bg-card'
-                  }`}
-                  draggable
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData('application/x-sagatree-entity-kind', 'lore_article');
-                    event.dataTransfer.setData('application/x-sagatree-entity-id', a.id);
-                    event.dataTransfer.setData('application/x-sagatree-entity-label', a.title);
-                  }}
-                  onClick={() => setSelectedId(a.id)}
-                >
-                  <p className="font-medium">{a.title}</p>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{a.summary || a.bodyMarkdown}</p>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {view === 'categories' ? (
-          <div className="space-y-4">
-            {[...grouped.entries()].map(([catId, rows]) => {
-              if (rows.length === 0 && catId !== '__none__') return null;
-              const cat = categories.find((c) => c.id === catId);
-              return (
-                <div key={catId} className="space-y-2">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {cat?.name ?? 'Ohne Kategorie'}
-                  </h3>
-                  <ul className="space-y-2">
-                    {rows.map((a) => (
-                      <li key={a.id}>
-                        <button
-                          type="button"
-                          className="min-h-11 w-full rounded-md border border-border bg-card px-3 py-2 text-left hover:border-primary"
-                          onClick={() => setSelectedId(a.id)}
-                        >
-                          {a.title}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        ) : null}
-      </section>
-
-      <aside className="space-y-3 rounded-lg border border-border bg-card p-3">
-        <p className="text-sm font-semibold">{selected ? 'Artikel bearbeiten' : 'Neuer Artikel'}</p>
-        <Input
-          value={draftTitle}
-          onChange={(e) => setDraftTitle(e.target.value)}
-          placeholder="Titel"
-          className="min-h-11"
-        />
-        <label className="block space-y-1 text-sm">
-          <span className="text-muted-foreground">Kategorie</span>
-          <select
-            className="min-h-11 w-full rounded-md border border-border bg-background px-3"
-            value={draftCategoryId}
-            onChange={(e) => setDraftCategoryId(e.target.value)}
-          >
-            <option value="">—</option>
-            {categories
-              .filter((c) => !c.archived)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </select>
-        </label>
-        <Textarea
-          value={draftBody}
-          onChange={(e) => setDraftBody(e.target.value)}
-          placeholder="Inhalt (Markdown, [[Wikilinks]])"
-          className="min-h-40"
-        />
-        <div className="flex flex-wrap gap-2">
-          {selected ? (
-            <Button type="button" className="min-h-11" disabled={busy} onClick={() => void saveArticle()}>
-              Speichern
-            </Button>
-          ) : (
-            <Button type="button" className="min-h-11" disabled={busy} onClick={() => void createArticle()}>
-              Anlegen
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => {
-              setSelectedId(null);
-              setDraftTitle('');
-              setDraftBody('');
-              setDraftCategoryId(categoryFilter);
-            }}
-          >
-            Neu
-          </Button>
-          {selectedId ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                window.open(
-                  loreApi.articleExportUrl(sagaPublicId, selectedId),
-                  '_blank',
-                  'noopener,noreferrer',
-                );
-              }}
-            >
-              Markdown export
-            </Button>
-          ) : null}
-          {isGm ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                void (async () => {
-                  try {
-                    const md = `---\ntitle: "${draftTitle.trim() || 'Import'}"\n---\n\n# ${
-                      draftTitle.trim() || 'Import'
-                    }\n\n${draftBody}`;
-                    const preview = await loreApi.previewMarkdownImport(sagaPublicId, md);
-                    if (preview.preview.action === 'skip-conflict') {
-                      toast.error(`Konflikt mit vorhandenem Artikel (${preview.preview.conflictId})`);
-                      return;
-                    }
-                    await loreApi.commitMarkdownImport(sagaPublicId, md);
-                    toast.success('Import übernommen');
-                    await reload();
-                  } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Import fehlgeschlagen');
-                  }
-                })();
-              }}
-            >
-              MD-Import
-            </Button>
-          ) : null}
-          {isGm ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                void loreApi
-                  .fetchPublishPreview(sagaPublicId)
-                  .then((pkg) => {
-                    toast.message(
-                      `Veröffentlichungsvorschau: ${pkg.items.length} Artikel (v${pkg.packageVersion})`,
-                    );
-                  })
-                  .catch((err) =>
-                    toast.error(err instanceof Error ? err.message : 'Vorschau fehlgeschlagen'),
-                  );
-              }}
-            >
-              Publish-Preview
-            </Button>
-          ) : null}
-        </div>
-        {backlinks.length > 0 ? (
-          <div className="space-y-2 border-t border-border pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Backlinks
-            </p>
-            <ul className="space-y-1">
-              {backlinks.map((b) => (
-                <li key={b.id}>
-                  <button
-                    type="button"
-                    className="text-sm text-primary underline-offset-2 hover:underline"
-                    onClick={() => setSelectedId(b.sourceArticleId)}
-                  >
-                    {b.sourceTitle}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {entityTypes.length > 0 ? (
-          <div className="space-y-1 border-t border-border pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Entitätstypen
-            </p>
-            <ul className="space-y-1 text-sm">
-              {entityTypes.map((t) => (
-                <li key={t.id}>
-                  {t.name}{' '}
-                  <span className="text-muted-foreground">({t.fields.length} Felder)</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </aside>
-    </div>
-  );
-}
-
-function RelationshipsPane({
-  sagaPublicId,
-  relationTypes,
-  isGm,
-}: {
-  sagaPublicId: string;
-  relationTypes: string[];
-  isGm: boolean;
-}) {
-  const [items, setItems] = useState<LoreRelationship[]>([]);
-  const [articles, setArticles] = useState<LoreArticle[]>([]);
-  const [sourceId, setSourceId] = useState('');
-  const [targetId, setTargetId] = useState('');
-  const [relationType, setRelationType] = useState(relationTypes[0] ?? 'mentions');
-  const [focusMode, setFocusMode] = useState<'all' | 'local'>('all');
-
-  const reload = async () => {
-    const focus =
-      focusMode === 'local' && sourceId
-        ? { kind: 'lore_article', id: sourceId }
-        : undefined;
-    const [rels, arts] = await Promise.all([
-      loreApi.listRelationships(sagaPublicId, focus),
-      loreApi.listArticles(sagaPublicId),
-    ]);
-    setItems(rels);
-    setArticles(arts);
-    if (!sourceId && arts[0]) setSourceId(arts[0].id);
-    if (!targetId && arts[1]) setTargetId(arts[1].id);
-  };
-
-  useEffect(() => {
-    void reload().catch((err) =>
-      toast.error(err instanceof Error ? err.message : 'Beziehungen fehlgeschlagen'),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sagaPublicId, focusMode, sourceId]);
-
-  const nodes = useMemo(() => {
-    const ids = new Set<string>();
-    for (const r of items) {
-      ids.add(`${r.sourceKind}:${r.sourceId}`);
-      ids.add(`${r.targetKind}:${r.targetId}`);
-    }
-    return [...ids];
-  }, [items]);
-
-  return (
-    <div className="space-y-4" data-lorekeeper-relationships>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant={focusMode === 'all' ? 'default' : 'outline'}
-          className="min-h-11"
-          onClick={() => setFocusMode('all')}
-        >
-          Gesamter Graph
-        </Button>
-        <Button
-          type="button"
-          variant={focusMode === 'local' ? 'default' : 'outline'}
-          className="min-h-11"
-          onClick={() => setFocusMode('local')}
-        >
-          Lokaler Graph
-        </Button>
-      </div>
-
-      {isGm ? (
-        <div className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-4">
-          <select
-            className="min-h-11 rounded-md border border-border bg-background px-2"
-            value={sourceId}
-            onChange={(e) => setSourceId(e.target.value)}
-          >
-            {articles.map((a) => (
-              <option key={a.id} value={a.id}>
-                Quelle: {a.title}
-              </option>
-            ))}
-          </select>
-          <select
-            className="min-h-11 rounded-md border border-border bg-background px-2"
-            value={relationType}
-            onChange={(e) => setRelationType(e.target.value)}
-          >
-            {relationTypes.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          <select
-            className="min-h-11 rounded-md border border-border bg-background px-2"
-            value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
-          >
-            {articles.map((a) => (
-              <option key={a.id} value={a.id}>
-                Ziel: {a.title}
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            className="min-h-11"
-            disabled={!sourceId || !targetId || sourceId === targetId}
-            onClick={() => {
-              void (async () => {
-                try {
-                  await loreApi.createRelationship(sagaPublicId, {
-                    sourceKind: 'lore_article',
-                    sourceId,
-                    targetKind: 'lore_article',
-                    targetId,
-                    relationType,
-                    symmetric: ['sibling_of', 'spouse_of', 'friend_of', 'ally_of'].includes(
-                      relationType,
-                    ),
-                  });
-                  toast.success('Beziehung angelegt');
-                  await reload();
-                } catch (err) {
-                  toast.error(err instanceof Error ? err.message : 'Fehler');
-                }
-              })();
-            }}
-          >
-            Beziehung anlegen
-          </Button>
-        </div>
-      ) : null}
-
-      <div className="overflow-hidden rounded-lg border border-border bg-card p-4">
-        <svg viewBox="0 0 800 420" className="h-[280px] w-full" role="img" aria-label="World Graph">
-          {nodes.map((node, index) => {
-            const angle = (index / Math.max(nodes.length, 1)) * Math.PI * 2;
-            const cx = 400 + Math.cos(angle) * 140;
-            const cy = 210 + Math.sin(angle) * 120;
-            const label = node.split(':')[1] ?? node;
-            const article = articles.find((a) => a.id === label);
-            return (
-              <g key={node}>
-                <circle cx={cx} cy={cy} r={18} className="fill-primary/20 stroke-primary" />
-                <text x={cx} y={cy + 32} textAnchor="middle" className="fill-foreground text-[10px]">
-                  {(article?.title ?? label).slice(0, 18)}
-                </text>
-              </g>
-            );
-          })}
-          {items.map((r, i) => {
-            const si = nodes.indexOf(`${r.sourceKind}:${r.sourceId}`);
-            const ti = nodes.indexOf(`${r.targetKind}:${r.targetId}`);
-            if (si < 0 || ti < 0) return null;
-            const sa = (si / Math.max(nodes.length, 1)) * Math.PI * 2;
-            const ta = (ti / Math.max(nodes.length, 1)) * Math.PI * 2;
-            const x1 = 400 + Math.cos(sa) * 140;
-            const y1 = 210 + Math.sin(sa) * 120;
-            const x2 = 400 + Math.cos(ta) * 140;
-            const y2 = 210 + Math.sin(ta) * 120;
-            return (
-              <g key={r.id}>
-                <line x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-border" strokeWidth={1.5} />
-                <text
-                  x={(x1 + x2) / 2}
-                  y={(y1 + y2) / 2 - 4}
-                  textAnchor="middle"
-                  className="fill-muted-foreground text-[9px]"
-                >
-                  {r.relationType}
-                </text>
-                {i < 0 ? null : null}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-
-      <ul className="space-y-2">
-        {items.map((r) => (
-          <li key={r.id} className="rounded-md border border-border bg-card px-3 py-2 text-sm">
-            <span className="font-medium">{r.sourceId}</span> — {r.relationType} →{' '}
-            <span className="font-medium">{r.targetId}</span>
-            {r.description ? (
-              <span className="text-muted-foreground"> · {r.description}</span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function ChroniclePane({ sagaPublicId, isGm }: { sagaPublicId: string; isGm: boolean }) {
-  const [calendars, setCalendars] = useState<LoreCalendar[]>([]);
-  const [ages, setAges] = useState<LoreAge[]>([]);
-  const [events, setEvents] = useState<LoreEvent[]>([]);
-  const [title, setTitle] = useState('');
-  const [year, setYear] = useState('100');
-  const [calendarName, setCalendarName] = useState('Weltkalender');
-
-  const reload = async () => {
-    const data = await loreApi.fetchChronicle(sagaPublicId);
-    setCalendars(data.calendars);
-    setAges(data.ages);
-    setEvents(data.events);
-  };
-
-  useEffect(() => {
-    void reload().catch((err) =>
-      toast.error(err instanceof Error ? err.message : 'Chronik fehlgeschlagen'),
-    );
-  }, [sagaPublicId]);
-
-  return (
-    <div className="space-y-4" data-lorekeeper-chronicle>
-      <div className="grid gap-3 md:grid-cols-2">
-        {isGm ? (
-          <>
-            <div className="space-y-2 rounded-lg border border-border bg-card p-3">
-              <p className="text-sm font-semibold">Kalender</p>
-              <Input
-                className="min-h-11"
-                value={calendarName}
-                onChange={(e) => setCalendarName(e.target.value)}
-              />
-              <Button
-                type="button"
-                className="min-h-11"
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      const cal = await loreApi.createCalendar(sagaPublicId, {
-                        name: calendarName.trim() || 'Kalender',
-                        epochLabel: 'Jahr 0',
-                      });
-                      await loreApi.createAge(sagaPublicId, {
-                        calendarId: cal.id,
-                        name: 'Erstes Zeitalter',
-                        startSortKey: '00000000-001-001',
-                        description: 'Beginn der bekannten Geschichte',
-                      });
-                      toast.success('Kalender & Zeitalter angelegt');
-                      await reload();
-                    } catch (err) {
-                      toast.error(err instanceof Error ? err.message : 'Fehler');
-                    }
-                  })();
-                }}
-              >
-                Kalender anlegen
-              </Button>
-              <ul className="space-y-1 text-sm">
-                {calendars.map((c) => (
-                  <li key={c.id}>
-                    {c.name} · {c.months.length} Monate · {c.weekdays.length} Wochentage
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="space-y-2 rounded-lg border border-border bg-card p-3">
-              <p className="text-sm font-semibold">Ereignis</p>
-              <Input
-                className="min-h-11"
-                placeholder="Titel"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              <Input
-                className="min-h-11"
-                placeholder="Jahr"
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-              />
-              <Button
-                type="button"
-                className="min-h-11"
-                disabled={!title.trim()}
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      const y = Number(year) || 0;
-                      const sortKey = `${String(y).padStart(8, '0')}-001-001`;
-                      await loreApi.createEvent(sagaPublicId, {
-                        title: title.trim(),
-                        startSortKey: sortKey,
-                        startDisplay: `Jahr ${y}`,
-                        calendarId: calendars[0]?.id ?? null,
-                        ageId: ages[0]?.id ?? null,
-                      });
-                      setTitle('');
-                      toast.success('Ereignis angelegt');
-                      await reload();
-                    } catch (err) {
-                      toast.error(err instanceof Error ? err.message : 'Fehler');
-                    }
-                  })();
-                }}
-              >
-                Ereignis anlegen
-              </Button>
-            </div>
-          </>
-        ) : null}
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm font-semibold">Zeitalter</p>
-        <div className="flex flex-wrap gap-2">
-          {ages.map((a) => (
-            <Badge key={a.id} variant="secondary">
-              {a.name}
-            </Badge>
-          ))}
-        </div>
-      </div>
-
-      <div className="relative space-y-3 border-l-2 border-primary/40 pl-4">
-        {events.map((e) => (
-          <div key={e.id} className="relative rounded-lg border border-border bg-card p-3">
-            <span className="absolute -left-[1.4rem] top-4 size-3 rounded-full bg-primary" />
-            <p className="text-xs text-muted-foreground">{e.startDisplay || e.startSortKey}</p>
-            <p className="font-medium">{e.title}</p>
-            {e.description ? <p className="text-sm text-muted-foreground">{e.description}</p> : null}
-          </div>
-        ))}
-        {events.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Noch keine historischen Ereignisse.</p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
+type NoteDateFilter = 'all' | '7d' | '30d' | 'created_desc' | 'updated_desc';
 
 function NotesPane({ sagaPublicId }: { sagaPublicId: string }) {
+  const { user } = useAuth();
   const [items, setItems] = useState<LoreNote[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [q, setQ] = useState('');
+  const [authorFilter, setAuthorFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState<NoteDateFilter>('all');
+  const [busy, setBusy] = useState(false);
 
   const reload = async () => {
     setItems(await loreApi.listNotes(sagaPublicId));
@@ -1024,69 +203,244 @@ function NotesPane({ sagaPublicId }: { sagaPublicId: string }) {
     );
   }, [sagaPublicId]);
 
+  const authors = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const n of items) {
+      const label =
+        n.ownerUserId === user?.id
+          ? `Ich (${user.email ?? 'du'})`
+          : n.ownerUserId.slice(0, 8);
+      map.set(n.ownerUserId, label);
+    }
+    return [...map.entries()];
+  }, [items, user?.email, user?.id]);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const now = Date.now();
+    let rows = [...items];
+    if (needle) {
+      rows = rows.filter(
+        (n) =>
+          n.title.toLowerCase().includes(needle) ||
+          n.bodyMarkdown.toLowerCase().includes(needle) ||
+          n.tags.some((t) => t.toLowerCase().includes(needle)),
+      );
+    }
+    if (authorFilter !== 'all') {
+      rows = rows.filter((n) => n.ownerUserId === authorFilter);
+    }
+    if (dateFilter === '7d' || dateFilter === '30d') {
+      const days = dateFilter === '7d' ? 7 : 30;
+      const min = now - days * 86400000;
+      rows = rows.filter((n) => new Date(n.updatedAt).getTime() >= min);
+    }
+    rows.sort((a, b) => {
+      if (dateFilter === 'created_desc') {
+        return b.createdAt.localeCompare(a.createdAt);
+      }
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+    return rows;
+  }, [items, q, authorFilter, dateFilter]);
+
+  const openNote = (n: LoreNote) => {
+    setSelectedId(n.id);
+    setTitle(n.title);
+    setBody(n.bodyMarkdown);
+  };
+
+  const startNew = () => {
+    setSelectedId(null);
+    setTitle('');
+    setBody('');
+  };
+
+  const save = async () => {
+    if (!title.trim()) return;
+    setBusy(true);
+    try {
+      if (selectedId) {
+        const item = await loreApi.updateNote(sagaPublicId, selectedId, {
+          title: title.trim(),
+          bodyMarkdown: body,
+        });
+        setSelectedId(item.id);
+        toast.success('Notiz aktualisiert');
+      } else {
+        const item = await loreApi.createNote(sagaPublicId, {
+          title: title.trim(),
+          bodyMarkdown: body,
+          visibility: 'private',
+        });
+        setSelectedId(item.id);
+        toast.success('Notiz angelegt');
+      }
+      await reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Fehler');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]" data-lorekeeper-notes>
-      <ul className="space-y-2">
-        {items.map((n) => (
-          <li key={n.id} className="rounded-lg border border-border bg-card p-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-medium">{n.title}</p>
-              {n.pinned ? <Badge>Angepinnt</Badge> : null}
-            </div>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{n.bodyMarkdown}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{n.visibility}</p>
-          </li>
-        ))}
-      </ul>
-      <div className="space-y-2 rounded-lg border border-border bg-card p-3">
-        <Input
-          className="min-h-11"
-          placeholder="Titel"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <Textarea
-          className="min-h-32"
-          placeholder="Notiz"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        <Button
-          type="button"
-          className="min-h-11 w-full"
-          disabled={!title.trim()}
-          onClick={() => {
-            void (async () => {
-              try {
-                await loreApi.createNote(sagaPublicId, {
-                  title: title.trim(),
-                  bodyMarkdown: body,
-                  visibility: 'private',
-                });
-                setTitle('');
-                setBody('');
-                toast.success('Notiz gespeichert');
-                await reload();
-              } catch (err) {
-                toast.error(err instanceof Error ? err.message : 'Fehler');
-              }
-            })();
-          }}
-        >
-          Notiz anlegen
+    <div className="lore-vault space-y-3" data-lorekeeper-notes>
+      <div className="lore-toolbar">
+        <div className="lore-toolbar-grow">
+          <MagnifyingGlass
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            className="min-h-11 pl-9"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Volltextsuche in Notizen…"
+          />
+        </div>
+        <label className="lore-field min-w-[8.5rem]">
+          <span className="sr-only">Autor</span>
+          <select
+            value={authorFilter}
+            onChange={(e) => setAuthorFilter(e.target.value)}
+            aria-label="Autor filtern"
+          >
+            <option value="all">Autor: Alle</option>
+            {authors.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="lore-field min-w-[10.5rem]">
+          <span className="sr-only">Zeit</span>
+          <select
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value as NoteDateFilter)}
+            aria-label="Zeit filtern"
+          >
+            <option value="all">Zeit: Alle</option>
+            <option value="updated_desc">Zuletzt bearbeitet</option>
+            <option value="created_desc">Zuletzt angelegt</option>
+            <option value="7d">7 Tage</option>
+            <option value="30d">30 Tage</option>
+          </select>
+        </label>
+        <Button type="button" className="min-h-11" onClick={startNew}>
+          <Plus size={16} className="mr-1.5" aria-hidden />
+          Neu
         </Button>
+      </div>
+
+      <div className="lore-workstation" data-layout="notes">
+        {filtered.length === 0 ? (
+          <VaultEmpty
+            icon={NotePencil}
+            title={items.length === 0 ? 'Keine Notizen' : 'Keine Treffer'}
+            hint={
+              items.length === 0
+                ? 'Schnelle GM-/Spieler-Notizen — später wieder bearbeiten und filtern.'
+                : 'Suche oder Filter anpassen.'
+            }
+          />
+        ) : (
+          <ul className="space-y-2">
+            {filtered.map((n) => (
+              <li key={n.id}>
+                <button
+                  type="button"
+                  className="lore-sticky w-full p-3 text-left"
+                  data-active={selectedId === n.id ? 'true' : 'false'}
+                  onClick={() => openNote(n)}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                  <p className="flex items-center gap-2 font-semibold tracking-tight">
+                    <IconWell icon={NotePencil} size={14} />
+                    <span>
+                      <span className="lore-vault-slash">/</span>
+                      {n.title}
+                    </span>
+                  </p>
+                    {n.pinned ? (
+                      <Badge className="gap-1 shrink-0">
+                        <PushPin size={12} aria-hidden />
+                        Pin
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    {n.bodyMarkdown || '—'}
+                  </p>
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    Angelegt {new Date(n.createdAt).toLocaleString('de-DE')} · Bearbeitet{' '}
+                    {new Date(n.updatedAt).toLocaleString('de-DE')}
+                    {n.ownerUserId === user?.id ? ' · du' : ''}
+                  </p>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="lore-composer lore-pane-enter">
+          <PanelHead
+            icon={NotePencil}
+            title={selectedId ? 'Notiz bearbeiten' : 'Notiz anlegen'}
+            meta={selectedId ? 'Änderungen speichern' : 'Privat'}
+          />
+          <label className="lore-field">
+            <span>Titel</span>
+            <Input
+              className="min-h-11"
+              placeholder="Titel"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <label className="lore-field">
+            <span>Inhalt</span>
+            <Textarea
+              className="min-h-40"
+              placeholder="Notiz"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          </label>
+          <Button
+            type="button"
+            className="min-h-11 w-full"
+            disabled={!title.trim() || busy}
+            onClick={() => void save()}
+          >
+            {selectedId ? 'Speichern' : 'Anlegen'}
+          </Button>
+        </div>
       </div>
     </div>
   );
 }
+
+type CanvaTool = 'select' | 'pan' | 'text';
 
 function CanvasPane({ sagaPublicId }: { sagaPublicId: string }) {
   const [boards, setBoards] = useState<LoreCanvasBoard[]>([]);
   const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
   const [nodes, setNodes] = useState<LoreCanvasNode[]>([]);
   const [edges, setEdges] = useState<LoreCanvasEdge[]>([]);
-  const [title, setTitle] = useState('Ideenboard');
-  const [dragId, setDragId] = useState<string | null>(null);
+  const [tool, setTool] = useState<CanvaTool>('select');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [panning, setPanning] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const panOrigin = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const dragRef = useRef<{
+    id: string;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
 
   const reloadBoards = async () => {
     const rows = await loreApi.listBoards(sagaPublicId);
@@ -1113,143 +467,313 @@ function CanvasPane({ sagaPublicId }: { sagaPublicId: string }) {
     );
   }, [activeBoardId, sagaPublicId]);
 
+  const ensureBoard = async () => {
+    if (activeBoardId) return activeBoardId;
+    const board = await loreApi.createBoard(sagaPublicId, {
+      title: 'Ideenboard',
+      visibility: 'private',
+    });
+    setActiveBoardId(board.id);
+    await reloadBoards();
+    return board.id;
+  };
+
+  const addTextCard = async () => {
+    try {
+      const boardId = await ensureBoard();
+      const centerX = (180 - pan.x) / zoom;
+      const centerY = (140 - pan.y) / zoom;
+      await loreApi.upsertCanvasNode(sagaPublicId, boardId, {
+        kind: 'text',
+        title: 'Karte',
+        body: 'Neue Idee',
+        x: centerX + nodes.length * 18,
+        y: centerY + nodes.length * 12,
+        width: 180,
+        height: 100,
+      });
+      setTool('select');
+      await reloadBoard(boardId);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Fehler');
+    }
+  };
+
+  const onStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (tool !== 'pan') return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    panOrigin.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+    setPanning(true);
+  };
+
+  const onStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (tool === 'pan' && panOrigin.current) {
+      const dx = e.clientX - panOrigin.current.x;
+      const dy = e.clientY - panOrigin.current.y;
+      setPan({ x: panOrigin.current.panX + dx, y: panOrigin.current.panY + dy });
+      return;
+    }
+    const drag = dragRef.current;
+    if (tool === 'select' && drag) {
+      const dx = (e.clientX - drag.startX) / zoom;
+      const dy = (e.clientY - drag.startY) / zoom;
+      setNodes((prev) =>
+        prev.map((n) =>
+          n.id === drag.id ? { ...n, x: drag.origX + dx, y: drag.origY + dy } : n,
+        ),
+      );
+    }
+  };
+
+  const onStagePointerUp = async () => {
+    panOrigin.current = null;
+    setPanning(false);
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag || !activeBoardId) return;
+    const node = nodes.find((n) => n.id === drag.id);
+    if (!node) return;
+    try {
+      await loreApi.upsertCanvasNode(sagaPublicId, activeBoardId, {
+        id: node.id,
+        kind: node.kind,
+        refId: node.refId,
+        title: node.title,
+        body: node.body,
+        x: node.x,
+        y: node.y,
+        width: node.width,
+        height: node.height,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Fehler');
+      await reloadBoard(activeBoardId);
+    }
+  };
+
   return (
-    <div className="space-y-3" data-lorekeeper-canvas>
-      <div className="flex flex-wrap gap-2">
-        <Input
-          className="min-h-11 max-w-xs"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Board-Titel"
-        />
+    <div className="lore-vault space-y-2" data-lorekeeper-canvas>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="lore-field min-w-[12rem]">
+          <span className="sr-only">Board</span>
+          <select
+            value={activeBoardId ?? ''}
+            onChange={(e) => setActiveBoardId(e.target.value || null)}
+            aria-label="Board wählen"
+          >
+            <option value="">Board wählen…</option>
+            {boards.map((b) => (
+              <option key={b.id} value={b.id}>
+                /{b.title}
+              </option>
+            ))}
+          </select>
+        </label>
         <Button
           type="button"
+          variant="outline"
           className="min-h-11"
           onClick={() => {
             void (async () => {
               try {
-                const board = await loreApi.createBoard(sagaPublicId, {
-                  title: title.trim() || 'Ideenboard',
-                  visibility: 'private',
-                });
-                setActiveBoardId(board.id);
-                toast.success('Board angelegt');
-                await reloadBoards();
+                await ensureBoard();
+                toast.success('Board bereit');
               } catch (err) {
                 toast.error(err instanceof Error ? err.message : 'Fehler');
               }
             })();
           }}
         >
-          Board anlegen
+          <Plus size={16} className="mr-1.5" aria-hidden />
+          Board
         </Button>
-        <select
-          className="min-h-11 rounded-md border border-border bg-background px-2"
-          value={activeBoardId ?? ''}
-          onChange={(e) => setActiveBoardId(e.target.value || null)}
-        >
-          <option value="">Board wählen…</option>
-          {boards.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.title}
-            </option>
-          ))}
-        </select>
-        {activeBoardId ? (
+        <div className="ml-auto flex items-center gap-1">
           <Button
             type="button"
             variant="outline"
-            className="min-h-11"
-            onClick={() => {
-              void (async () => {
-                try {
-                  await loreApi.upsertCanvasNode(sagaPublicId, activeBoardId, {
-                    kind: 'text',
-                    title: 'Karte',
-                    body: 'Neue Idee',
-                    x: 40 + nodes.length * 24,
-                    y: 40 + nodes.length * 16,
-                  });
-                  await reloadBoard(activeBoardId);
-                } catch (err) {
-                  toast.error(err instanceof Error ? err.message : 'Fehler');
-                }
-              })();
-            }}
+            size="sm"
+            className="min-h-10 w-10 px-0"
+            aria-label="Verkleinern"
+            onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.1).toFixed(2))))}
           >
-            Textkarte
+            <Minus size={16} />
           </Button>
-        ) : null}
+          <span className="min-w-[3.5rem] text-center text-xs tabular-nums text-muted-foreground">
+            {Math.round(zoom * 100)}%
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-10 w-10 px-0"
+            aria-label="Vergrößern"
+            onClick={() => setZoom((z) => Math.min(2, Number((z + 0.1).toFixed(2))))}
+          >
+            <Plus size={16} />
+          </Button>
+        </div>
       </div>
 
-      <div
-        className="relative h-[360px] overflow-hidden rounded-lg border border-border bg-muted/20"
-        data-lorekeeper-canvas-surface
-      >
-        {nodes.map((n) => (
-          <div
-            key={n.id}
-            className="absolute cursor-grab rounded-md border border-border bg-card p-2 shadow-sm active:cursor-grabbing"
-            style={{ left: n.x, top: n.y, width: n.width, minHeight: n.height }}
-            draggable
-            onDragStart={() => setDragId(n.id)}
-            onDragEnd={(e) => {
-              if (!activeBoardId || dragId !== n.id) return;
-              const host = (e.target as HTMLElement).offsetParent as HTMLElement | null;
-              const rect = host?.getBoundingClientRect();
-              if (!rect) return;
-              const x = e.clientX - rect.left - n.width / 2;
-              const y = e.clientY - rect.top - 20;
-              void loreApi
-                .upsertCanvasNode(sagaPublicId, activeBoardId, {
-                  id: n.id,
-                  kind: n.kind,
-                  refId: n.refId,
-                  title: n.title,
-                  body: n.body,
-                  x: Math.max(0, x),
-                  y: Math.max(0, y),
-                  width: n.width,
-                  height: n.height,
-                })
-                .then(() => reloadBoard(activeBoardId))
-                .catch((err) => toast.error(err instanceof Error ? err.message : 'Fehler'));
-              setDragId(null);
-            }}
-          >
-            <p className="text-sm font-medium">{n.title || n.kind}</p>
-            <p className="text-xs text-muted-foreground whitespace-pre-wrap">{n.body}</p>
-          </div>
-        ))}
-        {activeBoardId && nodes.length >= 2 ? (
-          <Button
+      <div className="lore-canva" data-lorekeeper-canvas-surface>
+        <div className="lore-canva-rail" role="toolbar" aria-label="Canvas-Werkzeuge">
+          <button
             type="button"
-            size="sm"
-            variant="outline"
-            className="absolute bottom-3 right-3 min-h-11"
+            data-active={tool === 'select' ? 'true' : 'false'}
+            aria-label="Auswählen"
+            onClick={() => setTool('select')}
+          >
+            <Cursor size={18} />
+          </button>
+          <button
+            type="button"
+            data-active={tool === 'pan' ? 'true' : 'false'}
+            aria-label="Verschieben"
+            onClick={() => setTool('pan')}
+          >
+            <HandGrabbing size={18} />
+          </button>
+          <button
+            type="button"
+            data-active={tool === 'text' ? 'true' : 'false'}
+            aria-label="Textkarte"
             onClick={() => {
-              void loreApi
-                .createCanvasEdge(sagaPublicId, activeBoardId, {
-                  fromNodeId: nodes[0]!.id,
-                  toNodeId: nodes[1]!.id,
-                  label: 'verbunden',
-                })
-                .then(() => reloadBoard(activeBoardId))
-                .catch((err) => toast.error(err instanceof Error ? err.message : 'Fehler'));
+              setTool('text');
+              void addTextCard();
             }}
           >
-            Erste beiden verbinden
-          </Button>
-        ) : null}
-        {edges.length > 0 ? (
-          <p className="absolute left-3 bottom-3 text-xs text-muted-foreground">
-            {edges.length} Verbindung(en)
-          </p>
-        ) : null}
+            <TextT size={18} />
+          </button>
+        </div>
+
+        <div
+          className="lore-canva-stage"
+          data-tool={tool}
+          data-panning={panning ? 'true' : 'false'}
+          onPointerDown={onStagePointerDown}
+          onPointerMove={onStagePointerMove}
+          onPointerUp={() => void onStagePointerUp()}
+          onPointerCancel={() => void onStagePointerUp()}
+        >
+          {!activeBoardId && nodes.length === 0 ? (
+            <div className="relative z-[2] flex h-full min-h-[20rem] items-center justify-center p-6">
+              <VaultEmpty
+                icon={SquaresFour}
+                title="Leere Fläche"
+                hint="Links Werkzeuge · Textkarte anlegen · Hand zum Schieben."
+                actionLabel="Board + Karte"
+                onAction={() => void addTextCard()}
+              />
+            </div>
+          ) : null}
+
+          <div
+            className="lore-canva-world z-[1]"
+            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+          >
+            {nodes.map((n) => (
+              <div
+                key={n.id}
+                className="lore-sticky absolute p-3"
+                style={{
+                  left: n.x,
+                  top: n.y,
+                  width: Math.max(n.width, 160),
+                  minHeight: Math.max(n.height, 88),
+                  cursor: tool === 'select' ? 'grab' : 'inherit',
+                }}
+                onPointerDown={(e) => {
+                  if (tool !== 'select') return;
+                  e.stopPropagation();
+                  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                  dragRef.current = {
+                    id: n.id,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origX: n.x,
+                    origY: n.y,
+                  };
+                }}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  setEditingId(n.id);
+                }}
+              >
+                {editingId === n.id ? (
+                  <div className="space-y-2" onPointerDown={(e) => e.stopPropagation()}>
+                    <Input
+                      className="min-h-9"
+                      value={n.title}
+                      onChange={(e) =>
+                        setNodes((prev) =>
+                          prev.map((row) =>
+                            row.id === n.id ? { ...row, title: e.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                    <Textarea
+                      className="min-h-20 text-xs"
+                      value={n.body}
+                      onChange={(e) =>
+                        setNodes((prev) =>
+                          prev.map((row) =>
+                            row.id === n.id ? { ...row, body: e.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="min-h-9"
+                      onClick={() => {
+                        if (!activeBoardId) return;
+                        void loreApi
+                          .upsertCanvasNode(sagaPublicId, activeBoardId, {
+                            id: n.id,
+                            kind: n.kind,
+                            refId: n.refId,
+                            title: n.title,
+                            body: n.body,
+                            x: n.x,
+                            y: n.y,
+                            width: n.width,
+                            height: n.height,
+                          })
+                          .then(() => {
+                            setEditingId(null);
+                            toast.success('Karte gespeichert');
+                          })
+                          .catch((err) =>
+                            toast.error(err instanceof Error ? err.message : 'Fehler'),
+                          );
+                      }}
+                    >
+                      Fertig
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold">
+                      <span className="lore-vault-slash">/</span>
+                      {n.title || n.kind}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                      {n.body}
+                    </p>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {edges.length > 0 ? (
+            <Badge variant="outline" className="absolute bottom-3 left-3 z-[2] backdrop-blur-sm">
+              {edges.length} Verbindungen
+            </Badge>
+          ) : null}
+        </div>
       </div>
-      <p className="text-xs text-muted-foreground md:hidden">
-        Auf dem Smartphone: Karten über Buttons anlegen; Ziehen funktioniert am besten auf Tablet/Desktop.
-      </p>
     </div>
   );
 }

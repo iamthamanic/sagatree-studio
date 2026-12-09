@@ -17,8 +17,12 @@ export const AIBERTO_DOCK_DEFAULT_PX = 380;
 export type AibertoPrefs = {
   open: boolean;
   widthPx: number;
+  /** First-run hatch complete — false shows galaxy egg until intro modal. */
+  hatched: boolean;
   colorVariant: AibertoColorVariant;
   customHex: string;
+  /** Zauberhut — null = Standard dunkelblau */
+  hatHex: string | null;
   /** Hutgürtel — null = aus Körpervariante */
   bandHex: string | null;
   /** Hutsterne — null = aus Körpervariante */
@@ -53,8 +57,10 @@ export function defaultAibertoPrefs(): AibertoPrefs {
   return {
     open: false,
     widthPx: AIBERTO_DOCK_DEFAULT_PX,
-    colorVariant: 'cyan',
+    hatched: false,
+    colorVariant: 'custom',
     customHex: '#06B6D4',
+    hatHex: null,
     bandHex: null,
     starHex: null,
     eyeHex: null,
@@ -82,13 +88,17 @@ export function readAibertoPrefs(): AibertoPrefs {
     const parsed = JSON.parse(raw) as Partial<AibertoPrefs>;
     const customHex = normalizeAibertoHex(String(parsed.customHex ?? defaults.customHex))
       ?? defaults.customHex;
+    // Existing installs without `hatched` already know Aiberto — skip egg intro.
+    const hatched = typeof parsed.hatched === 'boolean' ? parsed.hatched : true;
     return {
       open: Boolean(parsed.open),
       widthPx: clampAibertoDockWidth(
         typeof parsed.widthPx === 'number' ? parsed.widthPx : defaults.widthPx,
       ),
+      hatched,
       colorVariant: parseVariant(parsed.colorVariant),
       customHex,
+      hatHex: parseOptionalHex(parsed.hatHex),
       bandHex: parseOptionalHex(parsed.bandHex),
       starHex: parseOptionalHex(parsed.starHex),
       eyeHex: parseOptionalHex(parsed.eyeHex),
@@ -114,8 +124,10 @@ export function writeAibertoPrefs(prefs: AibertoPrefs): void {
       JSON.stringify({
         open: Boolean(prefs.open),
         widthPx: clampAibertoDockWidth(prefs.widthPx),
+        hatched: Boolean(prefs.hatched),
         colorVariant: parseVariant(prefs.colorVariant),
         customHex,
+        hatHex: parseOptionalHex(prefs.hatHex),
         bandHex: parseOptionalHex(prefs.bandHex),
         starHex: parseOptionalHex(prefs.starHex),
         eyeHex: parseOptionalHex(prefs.eyeHex),

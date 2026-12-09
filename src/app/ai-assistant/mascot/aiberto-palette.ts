@@ -6,6 +6,8 @@
 export type AibertoColorVariant = 'cyan' | 'gold' | 'custom';
 
 export type AibertoPaletteOverrides = {
+  /** Zauberhut — null = Standard dunkelblau */
+  hatHex?: string | null;
   /** Hutgürtel / Band — null = aus Körpervariante ableiten */
   bandHex?: string | null;
   /** Hutsterne — null = aus Körpervariante ableiten */
@@ -23,43 +25,20 @@ export type AibertoPalette = {
   band: string;
   buckle: string;
   hat: string;
+  /** Lower brim / hat plate — tracks hat color. */
+  hatBrim: string;
+  /** Hat stroke / under-edge / buckle well. */
+  hatShadow: string;
   face: string;
   /** Slightly lifted tile behind the figure when contrast is weak. */
   tileBoost: boolean;
 };
 
-const HAT = '#082f82';
+export const AIBERTO_DEFAULT_HAT = '#082f82';
+export const AIBERTO_DEFAULT_HAT_BRIM = '#073487';
+export const AIBERTO_DEFAULT_HAT_SHADOW = '#061a47';
 const FACE = '#080d18';
-
-export const AIBERTO_CYAN_PALETTE: AibertoPalette = {
-  ghost: '#06B6D4',
-  ghostShadow: '#0891B2',
-  magic: '#67e8f9',
-  magicLight: '#a5f3fc',
-  magicDark: '#075985',
-  band: '#31d1f2',
-  buckle: '#52def7',
-  hat: HAT,
-  face: FACE,
-  tileBoost: false,
-};
-
-export const AIBERTO_GOLD_PALETTE: AibertoPalette = {
-  ghost: '#F59E0B',
-  ghostShadow: '#D97706',
-  magic: '#fcd34d',
-  magicLight: '#fef3c7',
-  magicDark: '#725015',
-  band: '#fbbf24',
-  buckle: '#fcd34d',
-  hat: HAT,
-  face: FACE,
-  tileBoost: false,
-};
-
-export const AIBERTO_DEFAULT_EYE = FACE;
-export const AIBERTO_DEFAULT_BAND_CYAN = AIBERTO_CYAN_PALETTE.band;
-export const AIBERTO_DEFAULT_STAR_CYAN = AIBERTO_CYAN_PALETTE.magic;
+const HAT = AIBERTO_DEFAULT_HAT;
 
 function clampByte(n: number): number {
   return Math.max(0, Math.min(255, Math.round(n)));
@@ -122,6 +101,52 @@ function darken(hex: string, amount: number): string {
   return rgbToHex(mixed.r, mixed.g, mixed.b);
 }
 
+function hatFamily(hatHex: string): Pick<AibertoPalette, 'hat' | 'hatBrim' | 'hatShadow'> {
+  const hat = normalizeAibertoHex(hatHex) ?? AIBERTO_DEFAULT_HAT;
+  if (hat === AIBERTO_DEFAULT_HAT) {
+    return {
+      hat: AIBERTO_DEFAULT_HAT,
+      hatBrim: AIBERTO_DEFAULT_HAT_BRIM,
+      hatShadow: AIBERTO_DEFAULT_HAT_SHADOW,
+    };
+  }
+  return {
+    hat,
+    hatBrim: darken(hat, 0.14),
+    hatShadow: darken(hat, 0.38),
+  };
+}
+
+export const AIBERTO_CYAN_PALETTE: AibertoPalette = {
+  ghost: '#06B6D4',
+  ghostShadow: '#0891B2',
+  magic: '#67e8f9',
+  magicLight: '#a5f3fc',
+  magicDark: '#075985',
+  band: '#31d1f2',
+  buckle: '#52def7',
+  ...hatFamily(HAT),
+  face: FACE,
+  tileBoost: false,
+};
+
+export const AIBERTO_GOLD_PALETTE: AibertoPalette = {
+  ghost: '#F59E0B',
+  ghostShadow: '#D97706',
+  magic: '#fcd34d',
+  magicLight: '#fef3c7',
+  magicDark: '#725015',
+  band: '#fbbf24',
+  buckle: '#fcd34d',
+  ...hatFamily(HAT),
+  face: FACE,
+  tileBoost: false,
+};
+
+export const AIBERTO_DEFAULT_EYE = FACE;
+export const AIBERTO_DEFAULT_BAND_CYAN = AIBERTO_CYAN_PALETTE.band;
+export const AIBERTO_DEFAULT_STAR_CYAN = AIBERTO_CYAN_PALETTE.magic;
+
 export function deriveCustomPalette(hex: string): AibertoPalette {
   const normalized = normalizeAibertoHex(hex) ?? AIBERTO_CYAN_PALETTE.ghost;
   const rgb = hexToRgb(normalized)!;
@@ -145,7 +170,7 @@ export function deriveCustomPalette(hex: string): AibertoPalette {
     magicDark: rgbToHex(magicDark.r, magicDark.g, magicDark.b),
     band: rgbToHex(band.r, band.g, band.b),
     buckle: rgbToHex(buckle.r, buckle.g, buckle.b),
-    hat: HAT,
+    ...hatFamily(HAT),
     face: FACE,
     tileBoost: contrast < 3 || relativeLuminance(rgb) < 0.12,
   };
@@ -163,6 +188,11 @@ function applyOverrides(
 ): AibertoPalette {
   if (!overrides) return palette;
   const next = { ...palette };
+
+  const hat = normalizeAibertoHex(overrides.hatHex ?? '');
+  if (hat) {
+    Object.assign(next, hatFamily(hat));
+  }
 
   const band = normalizeAibertoHex(overrides.bandHex ?? '');
   if (band) {
@@ -207,15 +237,29 @@ export function effectiveDetailColors(
   variant: AibertoColorVariant,
   customHex: string,
   overrides?: AibertoPaletteOverrides | null,
-): { band: string; star: string; eye: string; bandAuto: boolean; starAuto: boolean; eyeAuto: boolean } {
+): {
+  body: string;
+  hat: string;
+  band: string;
+  star: string;
+  eye: string;
+  hatAuto: boolean;
+  bandAuto: boolean;
+  starAuto: boolean;
+  eyeAuto: boolean;
+} {
   const base = basePalette(variant, customHex);
+  const hat = normalizeAibertoHex(overrides?.hatHex ?? '');
   const band = normalizeAibertoHex(overrides?.bandHex ?? '');
   const star = normalizeAibertoHex(overrides?.starHex ?? '');
   const eye = normalizeAibertoHex(overrides?.eyeHex ?? '');
   return {
+    body: base.ghost,
+    hat: hat ?? base.hat,
     band: band ?? base.band,
     star: star ?? base.magic,
     eye: eye ?? base.face,
+    hatAuto: !hat,
     bandAuto: !band,
     starAuto: !star,
     eyeAuto: !eye,
@@ -231,6 +275,8 @@ export function applyPaletteToSvg(svg: SVGSVGElement, palette: AibertoPalette): 
   svg.style.setProperty('--band', palette.band);
   svg.style.setProperty('--buckle', palette.buckle);
   svg.style.setProperty('--hat', palette.hat);
+  svg.style.setProperty('--hat-brim', palette.hatBrim);
+  svg.style.setProperty('--hat-shadow', palette.hatShadow);
   svg.style.setProperty('--face', palette.face);
   svg.dataset.tileBoost = palette.tileBoost ? 'true' : 'false';
 }

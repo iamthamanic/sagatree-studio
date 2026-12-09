@@ -24,3 +24,15 @@ Protected paths must remain unchanged:
 ## Marketplace
 
 Primary product path: open SagaTree.net in system browser. No Studio commerce dual path.
+
+## Aiberto hatch / LLM
+
+- Ja → connect prompt first; service line only after connect/skip
+- Nein → light-silhouette return to egg; sidebar slot empties while hatch open
+- Skip Organize → book speech + reading gesture, then leave
+- Real LLM provider marks; subscription OAuth stays fail-closed until wired
+
+## Composition Gate
+
+- Proof: `.qa/runs/composition-gate-lorekeeper-worldbuilding-aiberto.md`
+- Verdict: CLEAR (WORKTREE at authoring; re-pin HEAD_SHA on commit)

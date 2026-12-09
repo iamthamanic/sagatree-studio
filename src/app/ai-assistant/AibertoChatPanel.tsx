@@ -37,6 +37,7 @@ import {
   clearAibertoCuriousIfIdle,
   markAibertoUserInteraction,
   nudgeAibertoCurious,
+  getAibertoRestMode,
   setAibertoMotionMode,
 } from './mascot/aiberto-runtime';
 
@@ -178,7 +179,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     setMessages((prev) =>
       prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
     );
-    setAibertoMotionMode('idle');
+    setAibertoMotionMode(getAibertoRestMode());
   }, []);
 
   const removePending = useCallback(
@@ -530,9 +531,11 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     abortRef.current = null;
     setBusy(false);
     if (wasAborted) {
-      setAibertoMotionMode('idle');
+      setAibertoMotionMode(getAibertoRestMode());
+    } else if (terminal === 'success' || terminal === 'error') {
+      setAibertoMotionMode(terminal);
     } else {
-      setAibertoMotionMode(terminal ?? 'idle');
+      setAibertoMotionMode(getAibertoRestMode());
     }
   }, [
     busy,

@@ -1,11 +1,11 @@
 /**
- * AibertoAppearanceSettings — color + motion prefs (Darstellung / Aiberto).
+ * AibertoAppearanceSettings — live color + motion prefs (Darstellung / Aiberto).
  * Location: src/app/ai-assistant/mascot/AibertoAppearanceSettings.tsx
  */
-import { useEffect, useState } from 'react';
-import { Label } from '../../../shared/ui/label';
-import { Input } from '../../../shared/ui/input';
+import { useEffect, useState, type ComponentType } from 'react';
+import { ArrowCounterClockwise, Belt, Eye, Ghost, Star, Student } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
+import { Input } from '../../../shared/ui/input';
 import { Switch } from '../../../shared/ui/switch';
 import {
   defaultAibertoPrefs,
@@ -14,20 +14,12 @@ import {
   subscribeAibertoPrefs,
   type AibertoPrefs,
 } from '../aiberto-prefs';
-import {
-  effectiveDetailColors,
-  normalizeAibertoHex,
-  type AibertoColorVariant,
-} from './aiberto-palette';
+import { effectiveDetailColors, normalizeAibertoHex } from './aiberto-palette';
 import { AibertoMascot } from './AibertoMascot';
 import { setAibertoMotionMode, type AibertoGestureId } from './aiberto-runtime';
-import { previewAibertoGesture } from './aiberto-mascot-engine';
-
-const PRESETS: { id: AibertoColorVariant; label: string; swatch: string }[] = [
-  { id: 'cyan', label: 'SagaTree Cyan', swatch: '#06B6D4' },
-  { id: 'gold', label: 'SagaTree Gold', swatch: '#F59E0B' },
-  { id: 'custom', label: 'Individuell', swatch: '#94A3B8' },
-];
+import { AIBERTO_GESTURES, previewAibertoGesture } from './aiberto-mascot-engine';
+import { startAibertoEggTutorial } from './aiberto-tutorial';
+import { WizardHatIcon } from './WizardHatIcon';
 
 const PREVIEW_GESTURES: AibertoGestureId[] = [
   'doubleblink',
@@ -35,24 +27,49 @@ const PREVIEW_GESTURES: AibertoGestureId[] = [
   'nod',
   'hatplay',
   'hop',
+  'scratch',
 ];
 
-type DetailKey = 'bandHex' | 'starHex' | 'eyeHex';
+function gestureLabel(id: AibertoGestureId): string {
+  return AIBERTO_GESTURES.find((g) => g[0] === id)?.[1] ?? id;
+}
 
-function DetailColorRow({
+type ColorKey = 'body' | 'hatHex' | 'bandHex' | 'starHex' | 'eyeHex';
+
+function colorChipStyle(hex: string): { background: string; color: string; borderColor: string } {
+  const normalized = normalizeAibertoHex(hex) ?? '#64748B';
+  const raw = normalized.replace('#', '');
+  const r = parseInt(raw.slice(0, 2), 16) / 255;
+  const g = parseInt(raw.slice(2, 4), 16) / 255;
+  const b = parseInt(raw.slice(4, 6), 16) / 255;
+  const lin = [r, g, b].map((c) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+  );
+  const luminance = 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
+  const dark = luminance < 0.42;
+  return {
+    background: normalized,
+    color: dark ? '#F8FAFC' : '#0F172A',
+    borderColor: dark ? 'rgb(255 255 255 / 0.28)' : 'rgb(15 23 42 / 0.22)',
+  };
+}
+
+function LiveColorRow({
   id,
   label,
-  hint,
   value,
   isAuto,
+  showAuto = true,
+  icon: Icon,
   onChange,
   onReset,
 }: {
   id: string;
   label: string;
-  hint: string;
   value: string;
   isAuto: boolean;
+  showAuto?: boolean;
+  icon: ComponentType<{ size?: number | string; weight?: string; className?: string }>;
   onChange: (hex: string) => void;
   onReset: () => void;
 }) {
@@ -61,69 +78,80 @@ function DetailColorRow({
     setDraft(value);
   }, [value]);
 
-  const commit = (raw: string) => {
+  const commitLive = (raw: string) => {
     const normalized = normalizeAibertoHex(raw);
-    if (!normalized) return;
+    if (!normalized) return false;
     setDraft(normalized);
     onChange(normalized);
+    return true;
   };
 
+  const chip = colorChipStyle(value);
+
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3" data-aiberto-detail={id}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium">{label}</p>
-          <p className="text-xs text-muted-foreground">{hint}</p>
-        </div>
-        <span
-          className="mt-0.5 size-4 shrink-0 rounded-full border border-border"
-          style={{ background: value }}
-          aria-hidden
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+    <div
+      className="grid grid-cols-[auto_minmax(0,1fr)_minmax(6.5rem,auto)] items-center gap-2 sm:gap-3"
+      data-aiberto-detail={id}
+    >
+      <span
+        className="flex size-9 shrink-0 items-center justify-center rounded-md border"
+        style={chip}
+        aria-hidden
+        title={label}
+      >
+        <Icon size={18} weight="fill" />
+      </span>
+      <div className="flex min-w-0 items-center gap-2">
         <Input
           id={`${id}-picker`}
           type="color"
-          className="h-11 w-14 cursor-pointer p-1"
+          className="h-10 w-11 shrink-0 cursor-pointer p-1"
           value={normalizeAibertoHex(draft) ?? value}
-          onChange={(event) => commit(event.target.value)}
+          onChange={(event) => commitLive(event.target.value)}
           aria-label={`${label} wählen`}
         />
         <Input
           id={`${id}-hex`}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={() => commit(draft)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              commit(draft);
-            }
+          onChange={(event) => {
+            const next = event.target.value;
+            setDraft(next);
+            commitLive(next);
           }}
-          className="h-11 min-w-[7.5rem] flex-1 font-mono text-sm"
+          onBlur={() => {
+            if (!normalizeAibertoHex(draft)) setDraft(value);
+          }}
+          className="h-10 min-w-0 flex-1 font-mono text-sm"
           placeholder="#000000"
           aria-label={`${label} HEX`}
         />
+      </div>
+      {showAuto ? (
         <Button
           type="button"
-          variant="outline"
-          className="h-11"
+          variant="ghost"
+          className="h-10 shrink-0 px-2.5 text-xs"
           disabled={isAuto}
           onClick={onReset}
         >
-          Automatisch
+          {isAuto ? 'Automatisch' : 'Zurücksetzen'}
         </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {isAuto ? 'Folgt der Körpervariante.' : 'Eigene Farbe aktiv.'}
-      </p>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-10 shrink-0 px-2.5 text-xs"
+          onClick={onReset}
+        >
+          Zurücksetzen
+        </Button>
+      )}
     </div>
   );
 }
 
 export type AibertoAppearanceSettingsProps = {
-  /** `panel` hides the long motion preview block (gear popover). */
+  /** `panel` hides the long motion preview block (gear modal). */
   variant?: 'full' | 'panel';
 };
 
@@ -131,181 +159,142 @@ export function AibertoAppearanceSettings({
   variant = 'full',
 }: AibertoAppearanceSettingsProps) {
   const [prefs, setPrefs] = useState<AibertoPrefs>(() => readAibertoPrefs());
-  const [hexDraft, setHexDraft] = useState(prefs.customHex);
-  const [hexError, setHexError] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeAibertoPrefs(() => {
-      const next = readAibertoPrefs();
-      setPrefs(next);
-      setHexDraft(next.customHex);
+      setPrefs(readAibertoPrefs());
     });
   }, []);
 
   const apply = (patch: Partial<AibertoPrefs>) => {
-    const next = patchAibertoPrefs(patch);
-    setPrefs(next);
-    if (patch.customHex) setHexDraft(next.customHex);
-  };
-
-  const applyCustomHex = () => {
-    const normalized = normalizeAibertoHex(hexDraft);
-    if (!normalized) {
-      setHexError('Ungültiger HEX-Wert (z. B. #06B6D4).');
-      return;
-    }
-    setHexError(null);
-    apply({ colorVariant: 'custom', customHex: normalized });
+    setPrefs(patchAibertoPrefs(patch));
   };
 
   const details = effectiveDetailColors(prefs.colorVariant, prefs.customHex, {
+    hatHex: prefs.hatHex,
     bandHex: prefs.bandHex,
     starHex: prefs.starHex,
     eyeHex: prefs.eyeHex,
   });
 
-  const setDetail = (key: DetailKey, hex: string | null) => {
+  const setColor = (key: ColorKey, hex: string) => {
+    if (key === 'body') {
+      apply({ colorVariant: 'custom', customHex: hex });
+      return;
+    }
     apply({ [key]: hex });
   };
 
+  const resetColor = (key: ColorKey) => {
+    if (key === 'body') {
+      const defaults = defaultAibertoPrefs();
+      apply({ colorVariant: 'custom', customHex: defaults.customHex });
+      return;
+    }
+    if (key === 'hatHex') {
+      apply({ hatHex: null });
+      return;
+    }
+    apply({ [key]: null });
+  };
+
+  const resetStandardDesign = () => {
+    const defaults = defaultAibertoPrefs();
+    apply({
+      colorVariant: 'custom',
+      customHex: defaults.customHex,
+      hatHex: null,
+      bandHex: null,
+      starHex: null,
+      eyeHex: null,
+      playfulGestures: defaults.playfulGestures,
+      mouseFollow: defaults.mouseFollow,
+      reduceMotion: defaults.reduceMotion,
+    });
+  };
+
   return (
-    <div className="space-y-5" data-aiberto-appearance>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-sm font-medium md:text-base">Aiberto-Farbe</p>
-          <p className="text-xs text-muted-foreground md:text-sm">
-            Körperfarbe für alle sichtbaren Companion-Instanzen. Der Zauberhut bleibt dunkelblau.
+    <div className="space-y-6" data-aiberto-appearance>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-medium md:text-base">Farben</p>
+          <p className="text-xs text-muted-foreground">
+            Live für alle sichtbaren Companion-Instanzen.
           </p>
         </div>
-        <AibertoMascot open size="lg" chrome="tile" className="self-start" />
+        <AibertoMascot open size="lg" chrome="tile" className="shrink-0" />
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Aiberto-Farbvariante">
-        {PRESETS.map((preset) => {
-          const selected = prefs.colorVariant === preset.id;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
-                selected
-                  ? 'border-primary bg-primary/10 text-foreground'
-                  : 'border-border hover:border-primary/50'
-              }`}
-              onClick={() => apply({ colorVariant: preset.id })}
-              data-aiberto-color={preset.id}
-            >
-              <span
-                className="size-3.5 shrink-0 rounded-full border border-border"
-                style={{
-                  background:
-                    preset.id === 'custom' ? prefs.customHex : preset.swatch,
-                }}
-                aria-hidden
-              />
-              <span>{preset.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {prefs.colorVariant === 'custom' ? (
-        <div className="space-y-2 rounded-lg border border-border p-3">
-          <Label htmlFor="aiberto-custom-hex">Individuelle Körperfarbe</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              id="aiberto-custom-hex-picker"
-              type="color"
-              className="h-11 w-14 cursor-pointer p-1"
-              value={normalizeAibertoHex(hexDraft) ?? '#06B6D4'}
-              onChange={(event) => {
-                setHexDraft(event.target.value.toUpperCase());
-                setHexError(null);
-              }}
-              aria-label="Körperfarbe wählen"
-            />
-            <Input
-              id="aiberto-custom-hex"
-              value={hexDraft}
-              onChange={(event) => {
-                setHexDraft(event.target.value);
-                setHexError(null);
-              }}
-              className="h-11 min-w-[8rem] flex-1 font-mono text-sm"
-              placeholder="#06B6D4"
-              aria-invalid={Boolean(hexError)}
-            />
-            <Button type="button" className="h-11" onClick={applyCustomHex}>
-              Übernehmen
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              onClick={() => {
-                const defaults = defaultAibertoPrefs();
-                setHexDraft(defaults.customHex);
-                setHexError(null);
-                apply({
-                  colorVariant: 'cyan',
-                  customHex: defaults.customHex,
-                  bandHex: null,
-                  starHex: null,
-                  eyeHex: null,
-                });
-              }}
-            >
-              Zurücksetzen
-            </Button>
-          </div>
-          {hexError ? (
-            <p className="text-xs text-destructive" role="alert">
-              {hexError}
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Vorschau aktualisiert sich nach dem Übernehmen.
-            </p>
-          )}
-        </div>
-      ) : null}
-
-      <div className="space-y-3 border-t border-border pt-4">
-        <div>
-          <p className="text-sm font-medium md:text-base">Details</p>
-          <p className="text-xs text-muted-foreground md:text-sm">
-            Hutgürtel, Sterne und Augen getrennt vom Körper einstellen.
-          </p>
-        </div>
-        <DetailColorRow
+      <div className="space-y-2.5">
+        <LiveColorRow
+          id="aiberto-body"
+          label="Körper"
+          icon={Ghost}
+          value={details.body}
+          isAuto={false}
+          showAuto={false}
+          onChange={(hex) => setColor('body', hex)}
+          onReset={() => resetColor('body')}
+        />
+        <LiveColorRow
+          id="aiberto-hat"
+          label="Hut"
+          icon={WizardHatIcon}
+          value={details.hat}
+          isAuto={details.hatAuto}
+          onChange={(hex) => setColor('hatHex', hex)}
+          onReset={() => resetColor('hatHex')}
+        />
+        <LiveColorRow
           id="aiberto-band"
           label="Hutgürtel"
-          hint="Band und Schnalle am Zauberhut"
+          icon={Belt}
           value={details.band}
           isAuto={details.bandAuto}
-          onChange={(hex) => setDetail('bandHex', hex)}
-          onReset={() => setDetail('bandHex', null)}
+          onChange={(hex) => setColor('bandHex', hex)}
+          onReset={() => resetColor('bandHex')}
         />
-        <DetailColorRow
+        <LiveColorRow
           id="aiberto-star"
           label="Sterne"
-          hint="Sterne auf dem Hut (hellere Variante wird abgeleitet)"
+          icon={Star}
           value={details.star}
           isAuto={details.starAuto}
-          onChange={(hex) => setDetail('starHex', hex)}
-          onReset={() => setDetail('starHex', null)}
+          onChange={(hex) => setColor('starHex', hex)}
+          onReset={() => resetColor('starHex')}
         />
-        <DetailColorRow
+        <LiveColorRow
           id="aiberto-eye"
           label="Augen"
-          hint="Augenfarbe inklusive Erfolgs-Sternaugen"
+          icon={Eye}
           value={details.eye}
           isAuto={details.eyeAuto}
-          onChange={(hex) => setDetail('eyeHex', hex)}
-          onReset={() => setDetail('eyeHex', null)}
+          onChange={(hex) => setColor('eyeHex', hex)}
+          onReset={() => resetColor('eyeHex')}
         />
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 gap-2"
+          data-aiberto-reset-standard
+          onClick={resetStandardDesign}
+        >
+          <ArrowCounterClockwise size={18} weight="regular" aria-hidden />
+          Standard-Design
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 gap-2"
+          data-aiberto-tutorial
+          onClick={() => startAibertoEggTutorial()}
+        >
+          <Student size={18} weight="regular" aria-hidden />
+          Tutorial
+        </Button>
       </div>
 
       <div className="space-y-3 border-t border-border pt-4">
@@ -313,9 +302,7 @@ export function AibertoAppearanceSettings({
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm">Spontane Gesten</p>
-            <p className="text-xs text-muted-foreground">
-              Gelegentliche Idle-Gesten, wenn keine Anfrage läuft
-            </p>
+            <p className="text-xs text-muted-foreground">Idle-Gesten ohne laufende Anfrage</p>
           </div>
           <Switch
             checked={prefs.playfulGestures}
@@ -326,7 +313,7 @@ export function AibertoAppearanceSettings({
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm">Mauszeigerverfolgung</p>
-            <p className="text-xs text-muted-foreground">Blick folgt dem Zeiger im Idle</p>
+            <p className="text-xs text-muted-foreground">Augen folgen dem Zeiger</p>
           </div>
           <Switch
             checked={prefs.mouseFollow}
@@ -337,9 +324,7 @@ export function AibertoAppearanceSettings({
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm">Bewegungen reduzieren</p>
-            <p className="text-xs text-muted-foreground">
-              Ergänzt bzw. erzwingt reduzierte Bewegung (zusätzlich zur Systemeinstellung)
-            </p>
+            <p className="text-xs text-muted-foreground">Zusätzlich zur Systemeinstellung</p>
           </div>
           <Switch
             checked={prefs.reduceMotion}
@@ -353,7 +338,7 @@ export function AibertoAppearanceSettings({
         <div className="space-y-2 border-t border-border pt-4">
           <p className="text-sm font-medium">Kurzvorschau (Entwicklung)</p>
           <p className="text-xs text-muted-foreground">
-            Löst funktionale Zustände bzw. Gesten einmalig aus — nicht Teil der Sidebar.
+            Löst Zustände/Gesten einmalig aus — nicht Teil der Sidebar.
           </p>
           <div className="flex flex-wrap gap-2">
             {(
@@ -390,7 +375,7 @@ export function AibertoAppearanceSettings({
                   previewAibertoGesture(id);
                 }}
               >
-                {id}
+                {gestureLabel(id)}
               </Button>
             ))}
           </div>

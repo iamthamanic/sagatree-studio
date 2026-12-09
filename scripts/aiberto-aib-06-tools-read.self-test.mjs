@@ -73,8 +73,8 @@ const registrySrc = readFileSync(
   'utf8',
 );
 check(
-  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio';/.test(registrySrc),
-  'AiModality media catalog unchanged',
+  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio' \| 'text';/.test(registrySrc),
+  'AiModality includes media + text (LLM BYOK)',
 );
 
 console.log('AIB-06: ensure rulebook host-runtime…');

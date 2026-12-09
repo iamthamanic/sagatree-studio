@@ -40,6 +40,7 @@ export const AIBERTO_GESTURES: readonly GestureDef[] = [
   ['startled', 'Überraschung', 'Große Augen und Ausrufezeichen', 1.45, 'play'],
   ['bow', 'Verbeugen', 'Kleiner höflicher Gruß', 1.65, 'play'],
   ['hop', 'Freudensprung', 'Ein kleiner federnder Hüpfer', 1.3, 'play'],
+  ['scratch', 'Hinterkratzen', 'Gemütlich hinterm Ohr kratzen', 2.25, 'play'],
   ['flip', 'Salto', 'Ein seltener Überschlag', 1.15, 'rare'],
 ] as const;
 
@@ -88,6 +89,9 @@ type GesturePose = {
   eyeR: number;
   star: number;
   starPhase: number;
+  /** Extra silhouette arm lift (outline armL / armR). */
+  armL: number;
+  armR: number;
   dx?: number;
 };
 
@@ -132,6 +136,7 @@ type Figure = {
   cheers: SVGPathElement[];
   sad: SVGGElement;
   sleep: SVGGElement;
+  sleepZeds: SVGPathElement[];
   magic: SVGGElement;
   magicStar: SVGPathElement;
   grip: [number, number] | null;
@@ -302,6 +307,8 @@ function emptyGesturePose(): GesturePose {
     eyeR: 1,
     star: 0,
     starPhase: 0,
+    armL: 0,
+    armR: 0,
   };
 }
 
@@ -411,14 +418,43 @@ function gesturePose(id: string, progress: number): GesturePose {
     v.rot = -2 * b;
   }
   if (id === 'hop') {
+    // Freudensprung — readable crouch → pop → soft land at 56×56.
     const prep = pulse(0.14, 0.14);
-    const up = pulse(0.48, 0.32);
-    const land = pulse(0.82, 0.16);
-    v.dy = -6.1 * up + 1.5 * prep + 1.1 * land;
-    v.rx = 2.2 * (prep + land) - 1.4 * up;
-    v.ry = -2.4 * (prep + land) + 1.2 * up;
-    v.eyeH = 1 - 0.56 * (prep + land);
-    v.scale = 1 - 0.035 * up;
+    const up = pulse(0.48, 0.34);
+    const land = pulse(0.84, 0.16);
+    v.dy = -10.5 * up + 2.4 * prep + 1.6 * land;
+    v.rx = 3.2 * (prep + land) - 2.2 * up;
+    v.ry = -3.2 * (prep + land) + 1.8 * up;
+    v.eyeH = 1 - 0.62 * (prep + land) + 0.12 * up;
+    v.rot = -3 * up + 1.5 * land;
+    v.scale = 1 - 0.06 * prep + 0.05 * up - 0.03 * land;
+    v.hatAngle = 4 * up - 2 * land;
+  }
+  if (id === 'scratch') {
+    // Hinterkratzen — reach up behind the ear, itch in short bursts, settle soft.
+    // squash/stretch + asymmetric arm so it reads at 56×56 and xl.
+    const reachUp = smooth(clamp((p - 0.04) / 0.18, 0, 1)) * (1 - smooth((p - 0.82) / 0.16));
+    const itchWindow = smooth(clamp((p - 0.2) / 0.1, 0, 1)) * (1 - smooth((p - 0.74) / 0.1));
+    // ~5 crisp scratches with a soft envelope (not a mechanical buzz).
+    const itch =
+      Math.sin(p * Math.PI * 11.2) * itchWindow * (0.55 + 0.45 * Math.sin(p * Math.PI * 2.2));
+    const settle = pulse(0.9, 0.12);
+    const content = itchWindow * 0.85 + reachUp * 0.25;
+
+    v.armR = 5.5 * reachUp + 17.5 * reachUp + 3.4 * itch;
+    v.armL = -1.2 * reachUp + 0.8 * settle;
+    v.rot = 5.2 * reachUp + 1.6 * itch - 1.2 * settle;
+    v.hatAngle = -3.8 * reachUp - 2.4 * itch + 1.5 * settle;
+    v.rx = 1.4 * reachUp + 0.9 * Math.abs(itch);
+    v.ry = -1.8 * reachUp - 0.7 * Math.abs(itch);
+    v.dy = 0.8 * reachUp + 0.55 * Math.abs(itch);
+    v.ex = 2.6 * reachUp + 1.1 * itch;
+    v.ey = 1.4 * content;
+    // Content squint while itching, soft blink on settle.
+    v.eyeH = 1 - 0.42 * content - 0.5 * settle;
+    v.eyeL = 1 - 0.08 * content;
+    v.eyeR = 1 - 0.18 * content;
+    v.scale = 1 - 0.02 * reachUp + 0.015 * Math.abs(itch);
   }
   return v;
 }
@@ -489,7 +525,7 @@ function buildFigure(svg: SVGSVGElement, id: string): Figure {
     {
       d: crown,
       fill: 'var(--hat, #082f82)',
-      stroke: '#061a47',
+      stroke: 'var(--hat-shadow, #061a47)',
       'stroke-width': 1.4,
       'stroke-linejoin': 'round',
     },
@@ -525,7 +561,7 @@ function buildFigure(svg: SVGSVGElement, id: string): Figure {
     {
       d: 'M -25 -13 Q 0 -17 25 -13 L 29 0 Q 0 -4 -29 0 Z',
       fill: 'var(--band)',
-      stroke: '#061a47',
+      stroke: 'var(--hat-shadow, #061a47)',
       'stroke-width': 1.1,
       'stroke-linejoin': 'round',
     },
@@ -535,13 +571,17 @@ function buildFigure(svg: SVGSVGElement, id: string): Figure {
     'path',
     {
       d: 'M -32 -3 Q 0 -8 32 -3 Q 42 -1 42 3 Q 42 8 32 8 Q 0 4 -32 8 Q -42 8 -42 3 Q -42 -1 -32 -3 Z',
-      fill: '#073487',
-      stroke: '#061a47',
+      fill: 'var(--hat-brim, #073487)',
+      stroke: 'var(--hat-shadow, #061a47)',
       'stroke-width': 1.1,
     },
     hat,
   );
-  el('path', { d: 'M -35 5 Q 0 -.5 35 5 Q 0 3 -35 5 Z', fill: '#061a47' }, hat);
+  el(
+    'path',
+    { d: 'M -35 5 Q 0 -.5 35 5 Q 0 3 -35 5 Z', fill: 'var(--hat-shadow, #061a47)' },
+    hat,
+  );
   const buckle = el('g', { transform: 'rotate(-3 0 -11)' }, hat);
   el(
     'rect',
@@ -552,12 +592,23 @@ function buildFigure(svg: SVGSVGElement, id: string): Figure {
       height: 15,
       rx: 4,
       fill: 'var(--buckle)',
-      stroke: '#061a47',
+      stroke: 'var(--hat-shadow, #061a47)',
       'stroke-width': 1.5,
     },
     buckle,
   );
-  el('rect', { x: -4.6, y: -14.5, width: 9.2, height: 8, rx: 2, fill: '#082f82' }, buckle);
+  el(
+    'rect',
+    {
+      x: -4.6,
+      y: -14.5,
+      width: 9.2,
+      height: 8,
+      rx: 2,
+      fill: 'var(--hat, #082f82)',
+    },
+    buckle,
+  );
   el(
     'path',
     { d: 'M -3 -10.5 H 1', stroke: 'var(--buckle)', 'stroke-width': 1.7, 'stroke-linecap': 'round' },
@@ -790,17 +841,36 @@ function buildFigure(svg: SVGSVGElement, id: string): Figure {
     sad,
   );
   const sleep = prop('sleep');
-  el(
-    'path',
-    {
-      d: 'M 103 20 H 113 L 103 31 H 113 M 116 8 H 123 L 116 16 H 123',
-      fill: 'none',
-      stroke: 'var(--magic)',
-      'stroke-width': 2.5,
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-    },
-    sleep,
+  // Filled block-letter Z's — readable at 56×56 while floating.
+  const sleepZeds = (
+    [
+      // Large near crown
+      [
+        'M0 0 H12 V2.6 L3.4 9.4 H12 V12 H0 V9.4 L8.6 2.6 H0 Z',
+        'var(--magic-light)',
+      ],
+      // Mid trail
+      [
+        'M0 0 H9.5 V2.1 L2.7 7.5 H9.5 V9.6 H0 V7.5 L6.8 2.1 H0 Z',
+        'var(--magic)',
+      ],
+      // Small tip of trail
+      [
+        'M0 0 H7 V1.6 L2 5.6 H7 V7.2 H0 V5.6 L5 1.6 H0 Z',
+        'var(--magic-light)',
+      ],
+    ] as const
+  ).map(([d, fill]) =>
+    el(
+      'path',
+      {
+        d,
+        fill,
+        stroke: 'none',
+        opacity: '0',
+      },
+      sleep,
+    ),
   );
   const magic = prop('magic');
   const magicStar = el('path', { d: starPath(0, 0, 7, 0.28, 4), fill: 'var(--magic-light)' }, magic);
@@ -838,6 +908,7 @@ function buildFigure(svg: SVGSVGElement, id: string): Figure {
     cheers,
     sad,
     sleep,
+    sleepZeds,
     magic,
     magicStar,
     grip: null,
@@ -899,6 +970,7 @@ function syncPrefs() {
   follow = prefs.mouseFollow;
   forceReduce = prefs.reduceMotion;
   palette = resolveAibertoPalette(prefs.colorVariant, prefs.customHex, {
+    hatHex: prefs.hatHex,
     bandHex: prefs.bandHex,
     starHex: prefs.starHex,
     eyeHex: prefs.eyeHex,
@@ -948,7 +1020,19 @@ function maybeIdleGesture() {
   if (editing || quietFor < 3) return;
   let choices: AibertoGestureId[] = [];
   if (elapsed >= nextPlayAt && quietFor >= 10) {
-    choices = ['stretch', 'hatplay', 'stargaze', 'reading', 'magic', 'bow', 'hop', 'startled'];
+    // Scratch is weighted by appearing twice — cozy idle signature when awake.
+    choices = [
+      'stretch',
+      'hatplay',
+      'stargaze',
+      'reading',
+      'magic',
+      'bow',
+      'hop',
+      'scratch',
+      'scratch',
+      'startled',
+    ];
     if (elapsed - lastBigAt >= 140 && elapsed >= 120) choices.push('flip');
   } else if (elapsed >= nextIdleAt) {
     choices = ['doubleblink', 'glance', 'peek', 'nod', 'wink'];
@@ -1040,12 +1124,20 @@ function target(t: number, u: number): Pose {
     v.ey = -2;
   }
   if (mode === 'sleep') {
-    v.rx += 2.6;
-    v.ry -= 4.2;
-    v.eyeH = 0.12;
-    v.eyeW = 1.15;
-    v.lift = -0.8 + 0.22 * Math.sin(t * 0.7);
-    v.rot = 1.5;
+    // Dreamy slumber: soft compound breath, head droop, rounded body.
+    const breath = 0.72 * Math.sin(t * 0.55) + 0.28 * Math.sin(t * 1.05 + 0.4);
+    const sway = Math.sin(t * 0.33);
+    const settle = smooth(Math.min(1, u / 0.9));
+    v.rx += (3.4 + 0.55 * breath) * settle;
+    v.ry -= (4.8 - 0.4 * breath) * settle;
+    v.eyeH = 0.06;
+    v.eyeW = 1.22;
+    v.ey = 2.2 * settle;
+    v.ex = 0.6 * sway * settle;
+    v.lift = (-1.15 + 0.42 * breath) * settle;
+    v.rot = (6.5 + 1.4 * sway + 0.35 * breath) * settle;
+    v.hatAngle = (2.8 + 0.9 * sway) * settle;
+    v.sk = 0.55 * sway * settle;
   }
   return v;
 }
@@ -1145,7 +1237,45 @@ function propsPose(f: Figure, _t: number, u: number, motion: boolean) {
     ),
   );
   show(f.sad, error, entry);
-  show(f.sleep, mode === 'sleep', entry);
+  const sleeping = mode === 'sleep';
+  show(f.sleep, sleeping, entry);
+  if (sleeping) {
+    // Cascading Zzz trail — ease rise, soft fade, gentle tilt.
+    const zBases: Array<[number, number, number]> = [
+      [98, 26, 1.15],
+      [110, 14, 0.92],
+      [120, 4, 0.72],
+    ];
+    f.sleepZeds.forEach((zed, i) => {
+      const [bx, by, baseScale] = zBases[i]!;
+      if (!motion) {
+        zed.setAttribute('opacity', (0.7 * entry).toFixed(2));
+        zed.setAttribute(
+          'transform',
+          `translate(${bx} ${by - i * 3}) rotate(${(-8 - i * 6).toFixed(1)}) scale(${baseScale.toFixed(3)})`,
+        );
+        return;
+      }
+      const cycle = (phase * 0.22 + i * 0.34) % 1;
+      const ease = smooth(cycle);
+      const rise = ease * 14;
+      const drift = ease * (4 + i * 1.5) + 0.8 * Math.sin(phase * 0.9 + i);
+      // Soft envelope: fade in, hold, fade out.
+      const fade =
+        cycle < 0.12
+          ? smooth(cycle / 0.12)
+          : cycle > 0.72
+            ? 1 - smooth((cycle - 0.72) / 0.28)
+            : 1;
+      const grow = baseScale * (0.85 + 0.35 * ease);
+      const tilt = -6 - i * 7 - 4 * Math.sin(phase * 0.7 + i);
+      zed.setAttribute('opacity', (fade * entry * 0.95).toFixed(3));
+      zed.setAttribute(
+        'transform',
+        `translate(${(bx + drift).toFixed(2)} ${(by - rise).toFixed(2)}) rotate(${tilt.toFixed(2)}) scale(${grow.toFixed(3)})`,
+      );
+    });
+  }
   show(f.magic, gest === 'magic', env);
   f.magicStar.setAttribute(
     'transform',
@@ -1196,7 +1326,9 @@ function paint(now: number) {
     v.ry = base.ry;
     v.w = base.w;
   }
-  const blend = prefersReduced() ? 1 : 1 - Math.exp(-dt * 19);
+  // Sleep eases softer so breath/droop never feels snappy.
+  const blendRate = mode === 'sleep' ? 7.5 : 19;
+  const blend = prefersReduced() ? 1 : 1 - Math.exp(-dt * blendRate);
   for (const k of Object.keys(current) as (keyof Pose)[]) {
     current[k] = lerp(current[k], v[k], blend);
   }
@@ -1212,20 +1344,28 @@ function paint(now: number) {
   const rise = mode === 'success' ? smooth(u / 0.16) * (1 - smooth((u - 0.85) / 0.55)) : 0;
   const reach =
     activeGesture === 'reading' ? smooth(gp / 0.15) * (1 - smooth((gp - 0.85) / 0.15)) : 0;
+  const sleepBreath =
+    mode === 'sleep' ? 0.72 * Math.sin(t * 0.55) + 0.28 * Math.sin(t * 1.05 + 0.4) : 0;
+  const sleepTuck = mode === 'sleep' ? 2.8 + 0.55 * sleepBreath : 0;
   const armL =
     (mode === 'curious' ? 3 * smooth(u / 0.3) : 0) +
     (mode === 'success' ? 8 * rise : 0) +
     (activeGesture === 'hatplay' ? 10 * armPulse : 0) +
     (activeGesture === 'magic' ? 8 * armPulse : 0) +
-    (activeGesture === 'hop' ? 6 * armPulse : 0) +
-    (activeGesture === 'bow' ? 2 * armPulse : 0) -
+    (activeGesture === 'hop' ? 11 * armPulse : 0) +
+    (activeGesture === 'bow' ? 2 * armPulse : 0) +
+    g.armL -
+    sleepTuck -
     9 * reach;
   const armR =
     (mode === 'working'
       ? 8 - 11 * Math.exp(-(((((u % 0.78) / 0.78 - 0.4) / 0.16) ** 2)))
       : 0) +
     (mode === 'success' ? 8 * rise : 0) +
-    (activeGesture === 'hatplay' ? 6 * armPulse : 0) -
+    (activeGesture === 'hatplay' ? 6 * armPulse : 0) +
+    (activeGesture === 'hop' ? 11 * armPulse : 0) +
+    g.armR -
+    sleepTuck * 0.85 -
     9 * reach;
   const compact =
     activeGesture === 'flip' ? smooth(gp / 0.15) * (1 - smooth((gp - 0.85) / 0.15)) : 0;
@@ -1259,24 +1399,31 @@ function paint(now: number) {
     let y = c.ey + g.ey;
     let lx = 0;
     let ly = 0;
+    // Eyes track the pointer whenever open (not sleeping / star-eyes / reduced motion).
     if (
       mouse &&
       follow &&
       !activeGesture &&
-      (mode === 'idle' || mode === 'curious') &&
+      mode !== 'sleep' &&
+      mode !== 'success' &&
       !prefersReduced()
     ) {
       const b = f.svg.getBoundingClientRect();
       const dx = mouse.x - (b.left + b.width * 0.5);
-      const dy = mouse.y - (b.top + b.height * 0.59);
-      const radius = Math.max(140, b.width * 1.7);
+      const dy = mouse.y - (b.top + b.height * 0.55);
+      // Wide radius so far-away cursor still yanks the gaze hard.
+      const radius = Math.max(280, b.width * 4.2);
       const distance = Math.hypot(dx, dy);
-      const influence = 1 - smooth(clamp((distance - radius * 0.38) / (radius * 0.62), 0, 1));
-      lx = clamp((dx / Math.max(65, b.width * 0.75)) * 4, -3.4, 3.4) * influence;
-      ly = clamp((dy / Math.max(65, b.width * 0.75)) * 3, -2.5, 2.5) * influence;
+      const influence = 1 - smooth(clamp((distance - radius * 0.08) / (radius * 0.92), 0, 1));
+      const gain = mode === 'working' || mode === 'thinking' ? 0.88 : 1;
+      const denom = Math.max(28, b.width * 0.32);
+      lx = clamp((dx / denom) * 11.5, -10.5, 10.5) * influence * gain;
+      ly = clamp((dy / denom) * 9.2, -8.2, 8.2) * influence * gain;
     }
-    f.lookX = lerp(f.lookX, lx, blend);
-    f.lookY = lerp(f.lookY, ly, blend);
+    // Snappier than body pose — pupils should feel glued to the cursor.
+    const lookBlend = prefersReduced() ? 1 : 1 - Math.exp(-dt * 32);
+    f.lookX = lerp(f.lookX, lx, lookBlend);
+    f.lookY = lerp(f.lookY, ly, lookBlend);
     x += f.lookX;
     y += f.lookY;
     f.eyes.setAttribute(

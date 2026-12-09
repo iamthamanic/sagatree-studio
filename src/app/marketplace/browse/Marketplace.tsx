@@ -4,9 +4,14 @@
  *
  * Embedding sagatree.net is blocked (frame-ancestors none / X-Frame-Options DENY).
  * Studio keeps chrome + Aiberto; commerce opens in the system browser.
+ * In-app paid purchase stays honesty-deferred (#493).
  */
 import { ArrowSquareOut, Storefront } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
+import {
+  marketplacePaidActionEnabled,
+  marketplacePaidCtaLabelDe,
+} from '../../../domains/session/contracts/production-ux-integrity';
 
 export const SAGATREE_NET_URL = 'https://sagatree.net';
 
@@ -14,6 +19,11 @@ export function Marketplace() {
   const openHub = () => {
     window.open(SAGATREE_NET_URL, '_blank', 'noopener,noreferrer');
   };
+
+  // Honesty gate: Studio never pretends paid in-app checkout is live.
+  const samplePaidPrice = 1;
+  const paidDeferredLabel = marketplacePaidCtaLabelDe(samplePaidPrice);
+  const paidDeferredEnabled = marketplacePaidActionEnabled(samplePaidPrice);
 
   return (
     <div
@@ -44,6 +54,17 @@ export function Marketplace() {
         >
           <ArrowSquareOut className="size-5 shrink-0" aria-hidden />
           SagaTree.net im Browser öffnen
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full max-w-sm"
+          disabled={!paidDeferredEnabled}
+          data-paid-deferred
+          aria-disabled={!paidDeferredEnabled}
+          title={paidDeferredLabel}
+        >
+          {paidDeferredLabel}
         </Button>
         <p className="text-xs text-muted-foreground" data-marketplace-hub-url>
           {SAGATREE_NET_URL}

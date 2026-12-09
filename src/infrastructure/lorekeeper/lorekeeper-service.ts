@@ -259,6 +259,7 @@ export async function createEvent(
     ageId?: string | null;
     startDisplay?: string;
     sourceSessionId?: string | null;
+    eventType?: string;
   },
 ): Promise<LoreEvent> {
   const data = await hostJson<{ item: LoreEvent }>(

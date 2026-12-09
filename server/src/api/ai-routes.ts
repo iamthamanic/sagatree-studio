@@ -218,7 +218,23 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
       if (!providerId || !apiKey.trim()) {
         return c.json({ status: 'error', message: 'providerId und apiKey sind erforderlich.' }, 400);
       }
-      const result = await deps.credentials.upsert(actor, providerId, apiKey);
+      const options = {
+        ...(typeof body.authKind === 'string' && body.authKind.trim()
+          ? { authKind: body.authKind.trim() }
+          : {}),
+        ...(typeof body.baseUrl === 'string' && body.baseUrl.trim()
+          ? { baseUrl: body.baseUrl.trim() }
+          : {}),
+        ...(typeof body.model === 'string' && body.model.trim()
+          ? { model: body.model.trim() }
+          : {}),
+      };
+      const result = await deps.credentials.upsert(
+        actor,
+        providerId,
+        apiKey,
+        Object.keys(options).length > 0 ? options : undefined,
+      );
       if (!result.ok) {
         return c.json(aiFailBody(result.error, result.status, result.code), result.status);
       }
