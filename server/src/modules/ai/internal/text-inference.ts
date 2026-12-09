@@ -16,9 +16,14 @@ export type TextInferenceProviderConfig = {
   readonly apiKey?: string;
 };
 
+export type TextInferenceContentPart =
+  | { readonly type: 'text'; readonly text: string }
+  | { readonly type: 'image_url'; readonly image_url: { readonly url: string } };
+
 export type TextInferenceMessage = {
   readonly role: 'system' | 'user' | 'assistant';
-  readonly content: string;
+  /** String for text-only; content parts for openai-compatible vision. */
+  readonly content: string | readonly TextInferenceContentPart[];
 };
 
 export type TextInferenceRequest = {
@@ -172,6 +177,26 @@ function isAnthropicBase(baseUrl: string): boolean {
   }
 }
 
+function contentAsPlainText(content: TextInferenceMessage['content']): string {
+  if (typeof content === 'string') return content;
+  return content
+    .filter((part): part is { type: 'text'; text: string } => part.type === 'text')
+    .map((part) => part.text)
+    .join('\n');
+}
+
+function ollamaImagesFromContent(content: TextInferenceMessage['content']): string[] | undefined {
+  if (typeof content === 'string') return undefined;
+  const images: string[] = [];
+  for (const part of content) {
+    if (part.type !== 'image_url') continue;
+    const url = part.image_url.url;
+    const match = url.match(/^data:image\/[^;]+;base64,(.+)$/i);
+    images.push(match?.[1] ?? url);
+  }
+  return images.length > 0 ? images : undefined;
+}
+
 function extractAnthropicContent(body: unknown): string | null {
   if (!isRecord(body) || !Array.isArray(body.content)) return null;
   const parts: string[] = [];
@@ -191,12 +216,15 @@ async function inferAnthropicMessages(
   try {
     const system = request.messages
       .filter((m) => m.role === 'system')
-      .map((m) => m.content)
+      .map((m) => contentAsPlainText(m.content))
       .join('\n')
       .trim();
     const messages = request.messages
       .filter((m) => m.role !== 'system')
-      .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }));
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: contentAsPlainText(m.content),
+      }));
     const response = await fetch(`${config.baseUrl}/messages`, {
       method: 'POST',
       headers: {
@@ -253,7 +281,10 @@ async function inferOpenAiCompatible(
         model: config.model,
         temperature: request.temperature ?? 0.2,
         stream: false,
-        messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: request.messages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
       }),
       signal: request.signal ?? AbortSignal.timeout(60_000),
     });
@@ -290,7 +321,14 @@ async function inferOllama(
       body: JSON.stringify({
         model: config.model,
         stream: false,
-        messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: request.messages.map((m) => {
+          const images = ollamaImagesFromContent(m.content);
+          return {
+            role: m.role,
+            content: contentAsPlainText(m.content),
+            ...(images ? { images } : {}),
+          };
+        }),
         options: { temperature: request.temperature ?? 0.2 },
       }),
       signal: request.signal ?? AbortSignal.timeout(60_000),
@@ -455,7 +493,14 @@ async function* streamOllama(
       body: JSON.stringify({
         model: config.model,
         stream: true,
-        messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: request.messages.map((m) => {
+          const images = ollamaImagesFromContent(m.content);
+          return {
+            role: m.role,
+            content: contentAsPlainText(m.content),
+            ...(images ? { images } : {}),
+          };
+        }),
         options: { temperature: request.temperature ?? 0.2 },
       }),
       signal: request.signal ?? AbortSignal.timeout(90_000),

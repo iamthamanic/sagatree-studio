@@ -725,6 +725,7 @@ export {
   textInferenceErrorContainsSecrets,
 } from './internal/text-inference.ts';
 export type {
+  TextInferenceContentPart,
   TextInferenceErr,
   TextInferenceMessage,
   TextInferenceOk,

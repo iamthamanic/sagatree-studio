@@ -240,13 +240,21 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
         className="flex min-h-0 flex-1 flex-col gap-2"
         data-aiberto-tabs
       >
-        <TabsList className="h-11 w-full shrink-0" aria-label="Aiberto-Modus">
-          <TabsTrigger value="rules" className="min-h-11 flex-1" data-aiberto-tab="rules">
-            <BookOpenText size={16} weight="regular" aria-hidden className="mr-1.5" />
+        <TabsList className="grid h-11 w-full shrink-0 grid-cols-2 gap-1 p-1" aria-label="Aiberto-Modus">
+          <TabsTrigger
+            value="rules"
+            className="min-h-10 gap-1.5 rounded-md px-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            data-aiberto-tab="rules"
+          >
+            <BookOpenText size={16} weight="regular" aria-hidden />
             Regeln
           </TabsTrigger>
-          <TabsTrigger value="chat" className="min-h-11 flex-1" data-aiberto-tab="chat">
-            <ChatCircleText size={16} weight="regular" aria-hidden className="mr-1.5" />
+          <TabsTrigger
+            value="chat"
+            className="min-h-10 gap-1.5 rounded-md px-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            data-aiberto-tab="chat"
+          >
+            <ChatCircleText size={16} weight="regular" aria-hidden />
             Chat
           </TabsTrigger>
         </TabsList>

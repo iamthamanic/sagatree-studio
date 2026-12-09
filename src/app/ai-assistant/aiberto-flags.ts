@@ -29,7 +29,7 @@ export function isAibertoChatEnabled(): boolean {
   return envFlagEnabled(import.meta.env.VITE_AIBERTO_CHAT_ENABLED, true);
 }
 
-/** Read/Nav tools capability — default off (Release C1). */
+/** Read/Nav tools capability — default on for companion steering (host flag must match). */
 export function isAibertoToolsReadEnabled(): boolean {
-  return envFlagEnabled(import.meta.env.VITE_AIBERTO_TOOLS_READ_ENABLED, false);
+  return envFlagEnabled(import.meta.env.VITE_AIBERTO_TOOLS_READ_ENABLED, true);
 }

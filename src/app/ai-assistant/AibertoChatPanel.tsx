@@ -3,7 +3,8 @@
  * Location: src/app/ai-assistant/AibertoChatPanel.tsx
  *
  * Chat is RAM-only (reload clears). Media stays as session blob URLs.
- * AI ask remains text-based; attachments are shown in-thread and noted in the prompt.
+ * Chat uses host `mode: chat` (Organize provider). Images as data-URLs; voice via MediaRecorder
+ * + optional Web Speech transcript into the composer.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -115,6 +116,43 @@ function attachmentPromptNote(attachments: readonly ChatAttachment[]): string {
   return `[Anhang: ${parts.join(', ')}]`;
 }
 
+async function blobUrlToDataUrl(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) return null;
+    if (blob.size > 180_000) return null;
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+};
+
+function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
+  const w = window as Window & {
+    SpeechRecognition?: new () => SpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
 type ContextChip = {
   readonly kind: string;
   readonly id: string;
@@ -143,6 +181,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordChunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const speechRef = useRef<SpeechRecognitionLike | null>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
 
   const trackUrl = useCallback((url: string) => {
@@ -246,6 +285,12 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       clearInterval(recordTimerRef.current);
       recordTimerRef.current = null;
     }
+    try {
+      speechRef.current?.stop();
+    } catch {
+      /* ignore */
+    }
+    speechRef.current = null;
     setRecording(false);
   }, []);
 
@@ -302,6 +347,39 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       recordTimerRef.current = setInterval(() => {
         setRecordSeconds((s) => s + 1);
       }, 1000);
+
+      // Browser STT (Whisper-ähnlich lokal) → Transkript in den Composer.
+      const SpeechCtor = getSpeechRecognitionCtor();
+      if (SpeechCtor) {
+        try {
+          const recognition = new SpeechCtor();
+          recognition.lang = 'de-DE';
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.onresult = (event) => {
+            let finalChunk = '';
+            for (let i = 0; i < event.results.length; i += 1) {
+              const row = event.results[i];
+              if (row?.isFinal && row[0]?.transcript) finalChunk += row[0].transcript;
+            }
+            const text = finalChunk.trim();
+            if (!text) return;
+            setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+          };
+          recognition.onerror = () => undefined;
+          recognition.onend = () => undefined;
+          speechRef.current = recognition;
+          recognition.start();
+        } catch {
+          /* STT optional */
+        }
+      } else {
+        setBanner((prev) =>
+          prev ??
+            'Sprachnachricht wird angehängt. Transkript (Web Speech) ist in diesem Browser nicht verfügbar.',
+        );
+      }
+
       markAibertoUserInteraction();
     } catch {
       setBanner('Mikrofonzugriff wurde verweigert oder ist nicht verfügbar.');
@@ -481,8 +559,20 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     let sawToken = false;
     let terminal: 'success' | 'error' | 'idle' | null = null;
 
+    const imageDataUrls: string[] = [];
+    for (const att of attachments) {
+      if (att.kind !== 'image') continue;
+      const dataUrl = await blobUrlToDataUrl(att.url);
+      if (dataUrl) imageDataUrls.push(dataUrl);
+    }
+    if (attachments.some((a) => a.kind === 'image') && imageDataUrls.length === 0) {
+      setBanner(
+        'Bild war zu groß für den Chat (kompakte Vorschaubilder, max. ~180 KB). Text wird ohne Bild gesendet.',
+      );
+    }
+
     await streamAibertoAsk(
-      askBody,
+      askBody || 'Beschreibe kurz, was du auf dem Bild siehst, und hilf im SagaTree-Kontext.',
       {
         onToken: (text) => {
           if (!sawToken) {
@@ -541,7 +631,11 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           terminal = 'error';
         },
       },
-      { signal: controller.signal },
+      {
+        signal: controller.signal,
+        mode: 'chat',
+        images: imageDataUrls.slice(0, 2),
+      },
     );
 
     const wasAborted = controller.signal.aborted;

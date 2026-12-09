@@ -108,7 +108,12 @@ const {
   AIBERTO_TOOL_IDS,
 } = toolsMod;
 
-check(isAibertoToolsReadEnabled(() => undefined) === false, 'tools flag default off');
+check(isAibertoToolsReadEnabled(() => undefined) === true, 'tools flag default on');
+check(
+  isAibertoToolsReadEnabled((k) => (k === 'AIBERTO_TOOLS_READ_ENABLED' ? '0' : undefined)) ===
+    false,
+  'tools flag explicit off',
+);
 check(
   isAibertoToolsReadEnabled((k) => (k === 'AIBERTO_TOOLS_READ_ENABLED' ? '1' : undefined)) ===
     true,
@@ -207,7 +212,9 @@ function makeUc(overrides = {}) {
 console.log('AIB-06: TOOL_UNKNOWN / INVALID_ARGS / cross-owner…');
 const uc = makeUc();
 
-const disabledUc = makeUc({ envGet: () => undefined });
+const disabledUc = makeUc({
+  envGet: (k) => (k === 'AIBERTO_TOOLS_READ_ENABLED' ? '0' : undefined),
+});
 const disabled = await disabledUc.invoke(actor, {
   toolId: 'rulebook.search',
   args: { query: 'x' },

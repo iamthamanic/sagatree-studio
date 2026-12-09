@@ -122,7 +122,11 @@ const {
   createAibertoRateLimitStore,
 } = askMod;
 
-check(isAibertoChatEnabled(() => undefined) === false, 'flag default off');
+check(isAibertoChatEnabled(() => undefined) === true, 'flag default on');
+check(
+  isAibertoChatEnabled((k) => (k === 'AIBERTO_CHAT_ENABLED' ? '0' : undefined)) === false,
+  'flag explicit off',
+);
 check(isAibertoChatEnabled((k) => (k === 'AIBERTO_CHAT_ENABLED' ? '1' : undefined)) === true, 'flag on');
 
 const actor = { kind: 'solo-local', actorId: '11111111-1111-4111-8111-111111111111' };
@@ -164,7 +168,9 @@ function makeUc(overrides = {}) {
 
 console.log('AIB-04: T-004 auth / unanswered / flag…');
 {
-  const uc = makeUc({ envGet: () => undefined });
+  const uc = makeUc({
+    envGet: (k) => (k === 'AIBERTO_CHAT_ENABLED' ? '0' : undefined),
+  });
   const disabled = await uc.ask(actor, { body: { question: 'Drive' } });
   check(disabled.status === 'disabled', 'T-004 flag off → disabled');
 }

@@ -3837,6 +3837,15 @@ function checkAibertoAib04AskHost() {
     cwd: root,
     stdio: 'inherit',
   });
+  console.log('Aiberto companion chat mode: freeform skips evidence gate...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-companion-chat-mode.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkAibertoAib05ChatUi() {
