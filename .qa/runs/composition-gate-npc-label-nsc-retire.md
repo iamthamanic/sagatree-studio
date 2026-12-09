@@ -1,6 +1,6 @@
 # Composition Gate — npc-label-nsc-retire
 
-- HEAD_SHA: 708320d3d9130fe7825d89e6e9ff11f219cb5b6b
+- HEAD_SHA: 1f4ea2c9e436653c009253e72cdcf757736e4152
 - BASE_SHA: 708320d3d9130fe7825d89e6e9ff11f219cb5b6b
 - Date: 2026-12-09
 - Verdict: SKIPPED
