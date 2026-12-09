@@ -315,6 +315,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       status: typeof body.status === 'string' ? body.status : undefined,
       scope: typeof body.scope === 'string' ? body.scope : undefined,
     });
+    if (!item) return c.json({ error: 'invalid-article-refs' }, 400);
     return c.json({ item }, 201);
   });
 
@@ -362,7 +363,15 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
         publishStatus: typeof body.publishStatus === 'string' ? body.publishStatus : undefined,
       },
     );
-    if (!item) return c.json({ error: 'not-found' }, 404);
+    if (!item) {
+      const existing = ports.store.getArticle(
+        c.req.param('id'),
+        resolved.value.projectId,
+        resolved.value.access,
+      );
+      if (existing) return c.json({ error: 'invalid-article-refs' }, 400);
+      return c.json({ error: 'not-found' }, 404);
+    }
     return c.json({ item });
   });
 

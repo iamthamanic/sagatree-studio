@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `f108e04135221dd9a38348243b262fe60182c3faacf8544a3e75cb6503118ed9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `7e199f6a3fd5cb9f2f52be9f0177e19e15bd450f4c5ffe5bb9c0a38253355b7d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -48,7 +48,7 @@ This area has no RPC, Edge, table, storage, realtime, fetch or auth calls. Its p
 
 ## Complete public declarations and facade operation contracts
 
-### src/infrastructure/ai/ai-provider-credentials-service.ts:106
+### src/infrastructure/ai/ai-provider-credentials-service.ts:99
 
 ```ts
 export class AiProviderCredentialsService {
@@ -105,10 +105,27 @@ export class AiProviderCredentialsService {
     const response = await this.invoke({ action: 'delete', providerId });
     if (response.status !== 'ok') throw new Error(response.message);
   }
+
+  /** Probe OpenAI-compatible model list; does not persist the key. */
+  async listModels(
+    providerId: string,
+    apiKey: string,
+    options?: { baseUrl?: string },
+  ): Promise<string[]> {
+    const response = await this.invoke({
+      action: 'listModels',
+      providerId,
+      apiKey,
+      ...(options?.baseUrl ? { baseUrl: options.baseUrl } : {}),
+    });
+    if (response.status !== 'ok') throw new Error(response.message);
+    const models = Array.isArray(response.models) ? response.models : [];
+    return models.filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
+  }
 }
 ```
 
-### src/infrastructure/ai/ai-provider-credentials-service.ts:162
+### src/infrastructure/ai/ai-provider-credentials-service.ts:172
 
 ```ts
 export const aiProviderCredentialsService = new AiProviderCredentialsService();
@@ -569,11 +586,11 @@ All backend operations are included in the public declarations above.
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/ai-providers/contracts.ts` | `8994932e365e4ce75c309ed309596a4f9cc5abd8a9582fe6954a95d7b3e12a48` |
+| `src/domains/ai-providers/contracts.ts` | `f9d6a6608a86fef2f5a86886940d71b81c98adc40d50e4f40503bb683aba5d18` |
 | `src/domains/ai-providers/index.ts` | `0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2` |
-| `src/domains/ai-providers/llm-providers.ts` | `e9c463e7fde700cbcaa851ef0798de022c4d0bf6c3f2f74977d457091db340ee` |
+| `src/domains/ai-providers/llm-providers.ts` | `c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e` |
 | `src/domains/ai-providers/ollama-settings.ts` | `f3cbc6de1a3822b21cf3edf08f6debb19ea27299b46f54dbd1bfac0eaf83150c` |
-| `src/infrastructure/ai/ai-provider-credentials-service.ts` | `5f04e28031d8b94256be4f13b7f4ccfc2808200306f0e1f38e9b4e5960305155` |
+| `src/infrastructure/ai/ai-provider-credentials-service.ts` | `49d6db899a06bae33be29f9899024be8a56c61b2fa7ec1087203c2fe5c294dbf` |
 | `src/infrastructure/ai/aiberto-ask-service.ts` | `c70d02b82d012089fa26299ace355ca5edbb73f967c8c462fb4864e46f5f0441` |
 | `src/infrastructure/ai/aiberto-tools-service.ts` | `e466ae827b15233b575789e500cb9a0cc29121d242cf96924bec6d6d3d8ca640` |
 | `src/infrastructure/ai/host-ai-invoke.ts` | `1d85a9e6c3aad0022c11202a5e829f35eb40a9b503f3eced462d028169fb81db` |

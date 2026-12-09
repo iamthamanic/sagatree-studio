@@ -9,7 +9,7 @@ import {
   readAiRoute,
   writeAiRoute,
   type AiRoute,
-} from '../ai-assistant/ai-route-preference';
+} from '../ai-assistant';
 
 const MCP_STEPS = [
   'Aiberto bekommt hier keine KI. Er bleibt in der App still.',

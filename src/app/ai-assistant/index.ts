@@ -27,6 +27,14 @@ export {
   isAibertoToolsReadEnabled,
 } from './aiberto-flags';
 export {
+  AI_ROUTE_EVENT,
+  AI_ROUTE_KEY,
+  parseAiRoute,
+  readAiRoute,
+  writeAiRoute,
+  type AiRoute,
+} from './ai-route-preference';
+export {
   AIBERTO_DOCK_DEFAULT_PX,
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,

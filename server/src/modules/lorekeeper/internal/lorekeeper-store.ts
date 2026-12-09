@@ -293,6 +293,7 @@ export function createLorekeeperStore(db: HostDatabase) {
 
   function mapQuest(row: Record<string, unknown>, access?: LoreAccess) {
     const gmNotes = String(row.gm_notes ?? '');
+    // Server-side redaction: party/shared responses never leak gmNotes to non-GMs.
     return {
       id: String(row.id),
       projectId: String(row.project_id),
@@ -306,12 +307,33 @@ export function createLorekeeperStore(db: HostDatabase) {
       prerequisites: parseJson(String(row.prerequisites_json ?? '[]'), [] as string[]),
       objectives: parseJson(String(row.objectives_json ?? '[]'), [] as unknown[]),
       rewardsDescription: String(row.rewards_description ?? ''),
-      gmNotes: access?.isGm ? gmNotes : '',
+      gmNotes: access?.isGm === true ? gmNotes : '',
       visibility: String(row.visibility ?? 'gm'),
       links: parseJson(String(row.links_json ?? '[]'), [] as unknown[]),
       createdAt: String(row.created_at),
       updatedAt: String(row.updated_at),
     };
+  }
+
+  /** Category/entity-type FKs must belong to the authorized saga (not merely exist). */
+  function assertScopedArticleRefs(
+    projectId: string,
+    categoryId: string | null | undefined,
+    entityTypeId: string | null | undefined,
+  ): boolean {
+    if (categoryId) {
+      const cat = db
+        .prepare(`SELECT id FROM lore_categories WHERE id = ? AND project_id = ?`)
+        .get(categoryId, projectId);
+      if (!cat) return false;
+    }
+    if (entityTypeId) {
+      const typ = db
+        .prepare(`SELECT id FROM lore_entity_types WHERE id = ? AND project_id = ?`)
+        .get(entityTypeId, projectId);
+      if (!typ) return false;
+    }
+    return true;
   }
 
   return {
@@ -553,6 +575,9 @@ export function createLorekeeperStore(db: HostDatabase) {
         scope?: string;
       },
     ) {
+      if (!assertScopedArticleRefs(projectId, input.categoryId, input.entityTypeId)) {
+        return null;
+      }
       const ts = nowIso();
       const id = `lk-art-${randomUUID()}`;
       db.prepare(
@@ -606,6 +631,13 @@ export function createLorekeeperStore(db: HostDatabase) {
       if (!existing) return null;
       const isOwner = access.actorIds.includes(existing.ownerUserId);
       if (!access.isGm && !isOwner) return null;
+      const nextCategoryId =
+        patch.categoryId === undefined ? existing.categoryId : patch.categoryId;
+      const nextEntityTypeId =
+        patch.entityTypeId === undefined ? existing.entityTypeId : patch.entityTypeId;
+      if (!assertScopedArticleRefs(projectId, nextCategoryId, nextEntityTypeId)) {
+        return null;
+      }
       const nextPublish =
         patch.publishStatus === undefined
           ? existing.publishStatus
@@ -634,8 +666,8 @@ export function createLorekeeperStore(db: HostDatabase) {
         patch.title?.trim() ?? existing.title,
         patch.summary ?? existing.summary,
         body,
-        patch.categoryId === undefined ? existing.categoryId : patch.categoryId,
-        patch.entityTypeId === undefined ? existing.entityTypeId : patch.entityTypeId,
+        nextCategoryId,
+        nextEntityTypeId,
         patch.coverAssetId === undefined ? existing.coverAssetId : patch.coverAssetId,
         JSON.stringify(patch.properties ?? existing.properties),
         JSON.stringify(patch.tags ?? existing.tags),
@@ -1506,6 +1538,30 @@ ${article.summary ? `> ${article.summary}\n\n` : ''}${article.bodyMarkdown}
           status: 'draft',
         });
       } else if (proposal.kind === 'update_article' && proposal.targetId) {
+        const current = this.getArticle(proposal.targetId, projectId, access);
+        if (!current) return { ok: false as const, error: 'not-found' };
+        const before =
+          proposal.before && typeof proposal.before === 'object' && !Array.isArray(proposal.before)
+            ? (proposal.before as Record<string, unknown>)
+            : null;
+        if (!before) return { ok: false as const, error: 'stale' };
+        const beforeUpdatedAt =
+          typeof before.updatedAt === 'string' ? before.updatedAt : null;
+        if (beforeUpdatedAt) {
+          if (beforeUpdatedAt !== current.updatedAt) {
+            return { ok: false as const, error: 'stale' };
+          }
+        } else {
+          const beforeTitle = typeof before.title === 'string' ? before.title : null;
+          const beforeBody =
+            typeof before.bodyMarkdown === 'string' ? before.bodyMarkdown : null;
+          if (
+            (beforeTitle !== null && beforeTitle !== current.title) ||
+            (beforeBody !== null && beforeBody !== current.bodyMarkdown)
+          ) {
+            return { ok: false as const, error: 'stale' };
+          }
+        }
         applied = this.updateArticle(proposal.targetId, projectId, access, {
           title: typeof after.title === 'string' ? after.title : undefined,
           summary: typeof after.summary === 'string' ? after.summary : undefined,

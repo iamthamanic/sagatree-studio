@@ -30,7 +30,7 @@ import {
   AI_ROUTE_EVENT,
   readAiRoute,
   type AiRoute,
-} from '../ai-assistant/ai-route-preference';
+} from '../ai-assistant';
 import { toast } from 'sonner';
 
 interface OrganizeProviderRow {
