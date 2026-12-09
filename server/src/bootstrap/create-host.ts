@@ -203,6 +203,7 @@ import {
   type HostBetterAuth,
 } from '../auth/index.ts';
 import { ensureDornhainDefaultCatalog } from './ensure-dornhain-default.ts';
+import { resolveCredentialsEncryptionKey } from './credentials-encryption-key.ts';
 
 export type HostInstance = {
   readonly config: HostConfig;
@@ -269,6 +270,21 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       return { error: identityResult.error, code: 1 };
     }
     const actorId = identityResult.actorId;
+
+    // B-10 / SC-06: solo may persist a local key once; remote never auto-mints.
+    // Env always wins. Invalid/corrupt material fails closed (no hardcoded default).
+    const encKeyResult = resolveCredentialsEncryptionKey({
+      dataDir: config.dataDir,
+      mode: config.mode,
+      envRaw: env.CREDENTIALS_ENCRYPTION_KEY,
+    });
+    if (!encKeyResult.ok) {
+      return { error: encKeyResult.error, code: 1 };
+    }
+    const aiEnv: NodeJS.ProcessEnv = { ...env };
+    if (encKeyResult.keyRaw) {
+      aiEnv.CREDENTIALS_ENCRYPTION_KEY = encKeyResult.keyRaw;
+    }
 
     const persistence = bootstrapHostPersistence({ dataDir: config.dataDir });
     if (!persistence.ok) {
@@ -348,7 +364,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     // Media owns asset-table policy surface; codecs remain in browser optimizer (infra-media).
     const media = createMediaPorts();
     const ai: AiPorts = db
-      ? createAiPorts({ db, env, fetchModels: fetchOllamaEndpointModels })
+      ? createAiPorts({ db, env: aiEnv, fetchModels: fetchOllamaEndpointModels })
       : createAiPortsStub();
     const aiCredentials = createAiProviderCredentialsUseCases(ai);
     const aiOllama = createOllamaSettingsUseCases(ai);
@@ -446,7 +462,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
           if (safe.ok) {
             let apiKey = '';
             if (row.secretCiphertext && row.secretCiphertext !== OLLAMA_NONE_SECRET) {
-              const enc = parseCredentialsEncryptionKey(env.CREDENTIALS_ENCRYPTION_KEY);
+              const enc = parseCredentialsEncryptionKey(aiEnv.CREDENTIALS_ENCRYPTION_KEY);
               if (enc) {
                 try {
                   apiKey = await decryptProviderSecret(row.secretCiphertext, enc);
@@ -503,7 +519,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
         const stored = await resolveStoredTextProvider({
           store,
           userId,
-          encryptionKeyRaw: env.CREDENTIALS_ENCRYPTION_KEY,
+          encryptionKeyRaw: aiEnv.CREDENTIALS_ENCRYPTION_KEY,
         });
         if (stored.kind === 'config') return stored.config;
       }
