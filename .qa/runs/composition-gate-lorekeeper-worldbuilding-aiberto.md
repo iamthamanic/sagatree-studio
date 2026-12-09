@@ -1,6 +1,6 @@
 # Composition Gate — lorekeeper-worldbuilding-aiberto
 
-- HEAD_SHA: 767713b702152f4c6e350e5cc7d35f918d3e9aaf
+- HEAD_SHA: 2abe383f7a39d2b0fd881753543f29ae1d9c8130
 - Date: 2026-12-09
 - Verdict: CLEAR
 - Acceptance tier: host-http + shell-ui
