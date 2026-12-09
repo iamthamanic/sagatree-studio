@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * mig-413-lorekeeper-quarantine.self-test — preserve 404; isolate fixtures (#829).
+ * mig-413-lorekeeper-quarantine.self-test — Edge lorekeeper stays 404; host module may mount (#829).
  * Location: scripts/mig-413-lorekeeper-quarantine.self-test.mjs
  */
 import { createServer } from 'node:http';
@@ -90,18 +90,37 @@ function node(id, type, name) {
   };
 }
 
-// --- Fall 1: dispatcher + host keep lorekeeper unmounted ---
-assert(LOREKEEPER_PUBLIC_ACTIVATION_AUTHORIZED === false, 'public activation denied');
+// --- Fall 1: Edge lorekeeper stays unmounted; host-native module may mount ---
+assert(LOREKEEPER_PUBLIC_ACTIVATION_AUTHORIZED === false, 'Edge quarantine activation denied');
 assert(isEdgeDispatcherAllowed('lorekeeper') === false, 'isEdgeDispatcherAllowed(lorekeeper) false');
 assert(
   !EDGE_DISPATCHER_ALLOWLIST.includes('lorekeeper'),
   'lorekeeper absent from EDGE_DISPATCHER_ALLOWLIST values',
 );
 
+const hostLore = await import(
+  pathToFileURL(join(root, 'server/src/modules/lorekeeper/index.ts')).href
+);
+assert(
+  hostLore.LOREKEEPER_PUBLIC_ACTIVATION_AUTHORIZED === true,
+  'host lorekeeper module activation authorized',
+);
+
 const createApp = readFileSync(join(root, 'server/src/api/create-app.ts'), 'utf8');
-assert(!/lorekeeper/i.test(createApp), 'create-app has no lorekeeper route');
+assert(
+  /mountLorekeeperHttpRoutes/.test(createApp),
+  'create-app mounts host lorekeeper routes',
+);
+assert(!/functions\/v1\/lorekeeper/.test(createApp), 'create-app has no Edge functions/v1/lorekeeper mount');
+assert(
+  !/['"`]\/lorekeeper(?:\/|['"`])/.test(createApp),
+  'create-app has no bare /lorekeeper Edge mount',
+);
 const routeRegistry = readFileSync(join(root, 'server/src/http/route-registry.ts'), 'utf8');
-assert(!/lorekeeper/i.test(routeRegistry), 'route-registry has no lorekeeper route');
+assert(
+  !/functions\/v1\/lorekeeper|['"`]\/lorekeeper(?:\/|['"`])/.test(routeRegistry),
+  'route-registry has no Edge lorekeeper mount',
+);
 
 await withHandler(stubDeps({ trustedOrigins: [] }), async (base) => {
   for (const path of [

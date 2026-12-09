@@ -82,16 +82,16 @@ const claimed = runtime.extractClaimedCitationIds(
 );
 check(claimed.includes(retrievedIds[0].toLowerCase()), 'T-003 extract cite marker');
 
-// --- Media modality catalog unchanged ---
+// --- Media modalities retained; text added for LLM BYOK providers ---
 const registrySrc = readFileSync(
   join(root, 'server/src/modules/ai/internal/registry.ts'),
   'utf8',
 );
 check(
-  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio';/.test(registrySrc),
-  'AiModality media catalog unchanged',
+  /export type AiModality = 'image' \| '3d' \| 'video' \| 'audio' \| 'text';/.test(registrySrc),
+  'AiModality includes media + text (LLM BYOK)',
 );
-check(!/AiModality = .*text/.test(registrySrc), 'no text modality in media catalog');
+check(/'image'/.test(registrySrc) && /'3d'/.test(registrySrc), 'media modalities still listed');
 
 const aiIndex = readFileSync(join(root, 'server/src/modules/ai/index.ts'), 'utf8');
 check(aiIndex.includes('inferText'), 'text inference port exported from modules/ai');

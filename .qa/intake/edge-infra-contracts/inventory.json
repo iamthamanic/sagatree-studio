@@ -28700,11 +28700,15 @@
         "sourceFiles": [
           {
             "path": "src/domains/ai-providers/contracts.ts",
-            "sha256": "7ddd1f75a92998d2ed8ec32d8bf868ed74ef8d2cd5a4f1b1aa07e57e587102cb"
+            "sha256": "f9d6a6608a86fef2f5a86886940d71b81c98adc40d50e4f40503bb683aba5d18"
           },
           {
             "path": "src/domains/ai-providers/index.ts",
-            "sha256": "460e4fa3639a12e0e028b19de91b947e482fee90585dc9844d6f8cfa70df2f05"
+            "sha256": "0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2"
+          },
+          {
+            "path": "src/domains/ai-providers/llm-providers.ts",
+            "sha256": "c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e"
           },
           {
             "path": "src/domains/ai-providers/ollama-settings.ts",
@@ -28712,7 +28716,7 @@
           },
           {
             "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-            "sha256": "deabff23986dd311748c7efff1539c2fe977465fa8357c5a1fda1577c5562e51"
+            "sha256": "49d6db899a06bae33be29f9899024be8a56c61b2fa7ec1087203c2fe5c294dbf"
           },
           {
             "path": "src/infrastructure/ai/aiberto-ask-service.ts",
@@ -28744,7 +28748,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "83aee082ecc5fe371cfb4a399e3136805895c4dbb7671f5d6133361ca60b993a",
+      "sourceContractSha256": "7e199f6a3fd5cb9f2f52be9f0177e19e15bd450f4c5ffe5bb9c0a38253355b7d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -28777,50 +28781,56 @@
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
           "line": 41,
-          "endLine": 44,
+          "endLine": 52,
           "name": "parseModality"
         },
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-          "line": 46,
-          "endLine": 48,
+          "line": 54,
+          "endLine": 58,
           "name": "parseAuth"
         },
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-          "line": 50,
-          "endLine": 53,
+          "line": 60,
+          "endLine": 63,
           "name": "parseStatus"
         },
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-          "line": 55,
-          "endLine": 79,
+          "line": 65,
+          "endLine": 97,
           "name": "parseProviderView"
         },
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-          "line": 92,
-          "endLine": 102,
+          "line": 110,
+          "endLine": 120,
           "name": "list"
         },
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-          "line": 104,
-          "endLine": 114,
+          "line": 122,
+          "endLine": 139,
           "name": "upsert"
         },
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-          "line": 116,
-          "endLine": 122,
+          "line": 141,
+          "endLine": 147,
           "name": "refresh"
         },
         {
           "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
-          "line": 124,
-          "endLine": 127,
+          "line": 149,
+          "endLine": 152,
           "name": "delete"
+        },
+        {
+          "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
+          "line": 155,
+          "endLine": 169,
+          "name": "listModels"
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",

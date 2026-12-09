@@ -1,12 +1,20 @@
 /**
- * AibertoChatPanel — in-memory streaming chat + optional Tool-Activity (AIB-05/06).
+ * AibertoChatPanel — chatbox UI with text, image and voice attachments (AIB-05/06).
  * Location: src/app/ai-assistant/AibertoChatPanel.tsx
  *
- * Chat is RAM-only (reload clears). Citations jump to Rulebook via callback.
- * Tools (flag) show Activity cards; navigate ClientActions use History API.
+ * Chat is RAM-only (reload clears). Media stays as session blob URLs.
+ * AI ask remains text-based; attachments are shown in-thread and noted in the prompt.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PaperPlaneTilt, Stop, Wrench } from '@phosphor-icons/react';
+import {
+  Image as ImageIcon,
+  Microphone,
+  PaperPlaneTilt,
+  Stop,
+  Trash,
+  Wrench,
+  X,
+} from '@phosphor-icons/react';
 import { Button } from '../../shared/ui/button';
 import { Textarea } from '../../shared/ui/textarea';
 import { ScrollArea } from '../../shared/ui/scroll-area';
@@ -17,14 +25,27 @@ import {
   type AibertoAskFinal,
 } from '../../infrastructure/ai/aiberto-ask-service';
 import { invokeAibertoTool } from '../../infrastructure/ai/aiberto-tools-service';
-import { useAppLocation } from '../shell';
+import { pathForSettingsTab, useAppLocation } from '../shell';
+import {
+  AI_ROUTE_EVENT,
+  readAiRoute,
+  writeAiRoute,
+  type AiRoute,
+} from './ai-route-preference';
 import { renderSafeChatMarkdown } from './safe-chat-markdown';
 import {
   AibertoToolActivityList,
   type AibertoToolActivity,
   type AibertoToolActivityStatus,
 } from './AibertoToolActivityCard';
-import { isAibertoToolsReadEnabled } from './aiberto-flags';
+import { isAibertoChatEnabled, isAibertoToolsReadEnabled } from './aiberto-flags';
+import {
+  clearAibertoCuriousIfIdle,
+  markAibertoUserInteraction,
+  nudgeAibertoCurious,
+  getAibertoRestMode,
+  setAibertoMotionMode,
+} from './mascot/aiberto-runtime';
 
 export type AibertoChatPanelProps = {
   readonly onOpenSection: (sectionId: string) => void;
@@ -32,13 +53,29 @@ export type AibertoChatPanelProps = {
 
 type ChatRole = 'user' | 'assistant' | 'system';
 
+type ChatAttachment = {
+  readonly id: string;
+  readonly kind: 'image' | 'audio';
+  readonly url: string;
+  readonly name: string;
+  readonly mime: string;
+  readonly sizeBytes: number;
+};
+
 type ChatMessage = {
   readonly id: string;
   readonly role: ChatRole;
   readonly text: string;
+  readonly attachments?: readonly ChatAttachment[];
   readonly citations?: readonly AibertoAskCitation[];
   readonly streaming?: boolean;
 };
+
+type PendingAttachment = ChatAttachment;
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
+const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 
 function newId(): string {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -55,24 +92,100 @@ function applyClientNavigate(path: string, navigateToPath: (path: string) => voi
   navigateToPath(path);
 }
 
+function revokeUrl(url: string): void {
+  try {
+    URL.revokeObjectURL(url);
+  } catch {
+    // ignore
+  }
+}
+
+function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function attachmentPromptNote(attachments: readonly ChatAttachment[]): string {
+  if (attachments.length === 0) return '';
+  const parts = attachments.map((a) =>
+    a.kind === 'image' ? `Bild „${a.name}“` : `Sprachnachricht „${a.name}“`,
+  );
+  return `[Anhang: ${parts.join(', ')}]`;
+}
+
+type ContextChip = {
+  readonly kind: string;
+  readonly id: string;
+  readonly label: string;
+};
+
 export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
+  const chatAiEnabled = isAibertoChatEnabled();
   const toolsEnabled = isAibertoToolsReadEnabled();
   const { navigateToPath } = useAppLocation();
+  const [route, setRoute] = useState<AiRoute>(() => readAiRoute());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [activities, setActivities] = useState<AibertoToolActivity[]>([]);
+  const [contextChips, setContextChips] = useState<ContextChip[]>([]);
+  const [contextPicker, setContextPicker] = useState('');
+  const [pending, setPending] = useState<PendingAttachment[]>([]);
+  const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordChunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
+
+  const trackUrl = useCallback((url: string) => {
+    objectUrlsRef.current.add(url);
+    return url;
+  }, []);
+
+  const releaseUrl = useCallback((url: string) => {
+    objectUrlsRef.current.delete(url);
+    revokeUrl(url);
+  }, []);
+
+  const addContextChip = useCallback((chip: ContextChip) => {
+    setContextChips((prev) => {
+      if (prev.some((c) => c.kind === chip.kind && c.id === chip.id)) return prev;
+      nudgeAibertoCurious();
+      markAibertoUserInteraction();
+      return [...prev, chip];
+    });
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setRoute(readAiRoute());
+    window.addEventListener(AI_ROUTE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(AI_ROUTE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, busy, activities]);
+  }, [messages, busy, activities, pending]);
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+      mediaRecorderRef.current?.stop();
+      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
+      for (const url of objectUrlsRef.current) revokeUrl(url);
+      objectUrlsRef.current.clear();
     };
   }, []);
 
@@ -83,7 +196,118 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     setMessages((prev) =>
       prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
     );
+    setAibertoMotionMode(getAibertoRestMode());
   }, []);
+
+  const removePending = useCallback(
+    (id: string) => {
+      setPending((prev) => {
+        const target = prev.find((p) => p.id === id);
+        if (target) releaseUrl(target.url);
+        return prev.filter((p) => p.id !== id);
+      });
+    },
+    [releaseUrl],
+  );
+
+  const addImageFiles = useCallback(
+    (files: FileList | File[]) => {
+      const list = Array.from(files);
+      for (const file of list) {
+        if (!file.type.startsWith('image/')) {
+          setBanner('Nur Bilddateien (PNG, JPEG, WebP, GIF) sind erlaubt.');
+          continue;
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+          setBanner('Bild ist zu groß (max. 8 MB).');
+          continue;
+        }
+        const url = trackUrl(URL.createObjectURL(file));
+        const attachment: PendingAttachment = {
+          id: newId(),
+          kind: 'image',
+          url,
+          name: file.name || 'bild.png',
+          mime: file.type || 'image/png',
+          sizeBytes: file.size,
+        };
+        setPending((prev) => [...prev, attachment].slice(-6));
+        nudgeAibertoCurious();
+        markAibertoUserInteraction();
+      }
+    },
+    [trackUrl],
+  );
+
+  const stopRecording = useCallback(() => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    setRecording(false);
+  }, []);
+
+  const startRecording = useCallback(async () => {
+    if (recording || busy) return;
+    if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setBanner('Sprachnachrichten werden in diesem Browser nicht unterstützt.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      const mime =
+        MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : MediaRecorder.isTypeSupported('audio/webm')
+            ? 'audio/webm'
+            : '';
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recordChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) recordChunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        const blob = new Blob(recordChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        recordChunksRef.current = [];
+        if (blob.size === 0) return;
+        if (blob.size > MAX_AUDIO_BYTES) {
+          setBanner('Sprachnachricht ist zu groß (max. 12 MB).');
+          return;
+        }
+        const url = trackUrl(URL.createObjectURL(blob));
+        const attachment: PendingAttachment = {
+          id: newId(),
+          kind: 'audio',
+          url,
+          name: `sprachnachricht-${Date.now()}.webm`,
+          mime: blob.type || 'audio/webm',
+          sizeBytes: blob.size,
+        };
+        setPending((prev) => [...prev, attachment].slice(-6));
+        nudgeAibertoCurious();
+        markAibertoUserInteraction();
+      };
+      recorder.start();
+      setRecording(true);
+      setRecordSeconds(0);
+      recordTimerRef.current = setInterval(() => {
+        setRecordSeconds((s) => s + 1);
+      }, 1000);
+      markAibertoUserInteraction();
+    } catch {
+      setBanner('Mikrofonzugriff wurde verweigert oder ist nicht verfügbar.');
+      setRecording(false);
+    }
+  }, [busy, recording, trackUrl]);
 
   const runToolSearch = useCallback(async () => {
     const query = draft.trim();
@@ -97,6 +321,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     };
     setActivities((prev) => [pendingSearch, ...prev].slice(0, 12));
     setBusy(true);
+    setAibertoMotionMode('working');
     const result = await invokeAibertoTool('rulebook.search', { query, limit: 5 });
     if (result.status === 'ok') {
       const hits =
@@ -147,7 +372,11 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         ),
       );
       setBanner(result.message);
+      setAibertoMotionMode('error');
+      setBusy(false);
+      return;
     }
+    setAibertoMotionMode('success');
     setBusy(false);
   }, [busy, draft, toolsEnabled]);
 
@@ -163,6 +392,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       };
       setActivities((prev) => [pendingNav, ...prev].slice(0, 12));
       setBusy(true);
+      setAibertoMotionMode('working');
       const result = await invokeAibertoTool('app.navigate', { route });
       if (result.status === 'ok' && result.clientAction) {
         setActivities((prev) =>
@@ -177,6 +407,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           ),
         );
         applyClientNavigate(result.clientAction.path, navigateToPath);
+        setAibertoMotionMode('success');
       } else {
         setActivities((prev) =>
           prev.map((a) =>
@@ -190,6 +421,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           ),
         );
         if (result.status !== 'ok') setBanner(result.message);
+        setAibertoMotionMode('error');
       }
       setBusy(false);
     },
@@ -198,10 +430,44 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
 
   const send = useCallback(async () => {
     const question = draft.trim();
-    if (!question || busy) return;
+    const attachments = pending;
+    if ((!question && attachments.length === 0) || busy) return;
+    if (recording) stopRecording();
+
     setDraft('');
+    setPending([]);
     setBanner(null);
-    const userMsg: ChatMessage = { id: newId(), role: 'user', text: question };
+    const contextPrefix =
+      contextChips.length > 0
+        ? `Kontext: ${contextChips.map((c) => `${c.kind}:${c.id} (${c.label})`).join('; ')}\n\n`
+        : '';
+    const note = attachmentPromptNote(attachments);
+    const displayText = question || (attachments.length > 0 ? note : '');
+    const askBody = [contextPrefix.trim(), note, question].filter(Boolean).join('\n\n');
+
+    const userMsg: ChatMessage = {
+      id: newId(),
+      role: 'user',
+      text: displayText,
+      attachments,
+    };
+
+    // Local-only media message when AI chat is off or only attachments without text AI path.
+    if (!chatAiEnabled) {
+      setMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: newId(),
+          role: 'system',
+          text:
+            'Nachricht gespeichert. Aiberto-KI ist nicht freigeschaltet — Bilder und Sprache bleiben lokal in diesem Tab.',
+        },
+      ]);
+      setAibertoMotionMode('success');
+      return;
+    }
+
     const assistantId = newId();
     setMessages((prev) => [
       ...prev,
@@ -209,13 +475,20 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       { id: assistantId, role: 'assistant', text: '', streaming: true, citations: [] },
     ]);
     setBusy(true);
+    setAibertoMotionMode('thinking');
     const controller = new AbortController();
     abortRef.current = controller;
+    let sawToken = false;
+    let terminal: 'success' | 'error' | 'idle' | null = null;
 
     await streamAibertoAsk(
-      question,
+      askBody,
       {
         onToken: (text) => {
+          if (!sawToken) {
+            sawToken = true;
+            setAibertoMotionMode('speaking');
+          }
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId ? { ...m, text: `${m.text}${text}` } : m,
@@ -236,6 +509,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   : m,
               ),
             );
+            terminal = 'success';
           } else {
             const msg = statusMessage(data);
             setBanner(msg);
@@ -251,6 +525,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   : m,
               ),
             );
+            terminal = 'error';
           }
         },
         onError: (data) => {
@@ -263,29 +538,85 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                 : m,
             ),
           );
+          terminal = 'error';
         },
       },
       { signal: controller.signal },
     );
 
+    const wasAborted = controller.signal.aborted;
     abortRef.current = null;
     setBusy(false);
-  }, [busy, draft]);
+    if (wasAborted) {
+      setAibertoMotionMode(getAibertoRestMode());
+    } else if (terminal === 'success' || terminal === 'error') {
+      setAibertoMotionMode(terminal);
+    } else {
+      setAibertoMotionMode(getAibertoRestMode());
+    }
+  }, [
+    busy,
+    chatAiEnabled,
+    contextChips,
+    draft,
+    pending,
+    recording,
+    stopRecording,
+  ]);
+
+  const canSend = !busy && (draft.trim().length > 0 || pending.length > 0);
+
+  if (route === 'external') {
+    return (
+      <div
+        className="flex h-full min-h-0 flex-col justify-center gap-4 p-3"
+        data-aiberto-chat
+        data-aiberto-external
+      >
+        <div className="space-y-2 rounded-lg border border-foreground/10 bg-muted/20 p-4">
+          <p className="text-base font-medium text-foreground">Aiberto spricht hier nicht</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Du nutzt die KI außerhalb. ChatGPT oder Claude stellt die Fragen, SagaTree
+            liefert Regeln und Figuren. Aiberto bekommt dadurch kein Modell.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            type="button"
+            className="min-h-11"
+            onClick={() => writeAiRoute('aiberto')}
+            data-aiberto-use-in-app
+          >
+            Doch mit Aiberto sprechen
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => navigateToPath(pathForSettingsTab('ai'))}
+            data-aiberto-open-ai-settings
+          >
+            Verbindung ansehen
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3" data-aiberto-chat>
+    <div className="flex h-full min-h-0 flex-col" data-aiberto-chat>
       {banner ? (
         <div
           role="status"
-          className="shrink-0 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+          className="mx-1 mb-2 shrink-0 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
           data-aiberto-chat-banner
         >
-          {banner} · Regelbuch bleibt unter „Regeln“ nutzbar.
+          {banner}
         </div>
       ) : null}
 
       {toolsEnabled ? (
-        <div className="shrink-0 space-y-2" data-aiberto-tools-surface>
+        <div className="mb-2 shrink-0 space-y-2 px-1" data-aiberto-tools-surface>
           <AibertoToolActivityList activities={activities} />
           <div className="flex flex-wrap gap-2">
             <Button
@@ -315,107 +646,339 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         </div>
       ) : null}
 
-      <ScrollArea className="min-h-0 flex-1 rounded-lg border border-border">
-        <ul className="space-y-3 p-3" data-aiberto-chat-messages>
+      <ScrollArea className="min-h-0 flex-1 rounded-xl bg-muted/20">
+        <ul className="flex flex-col gap-2 p-3" data-aiberto-chat-messages>
           {messages.length === 0 ? (
-            <li className="text-sm text-muted-foreground">
-              Stelle eine Frage zu den SagaTree Core-Regeln. Antworten sind quellengebunden.
-              Der Verlauf bleibt nur in diesem Tab (Reload löscht den Chat).
+            <li className="rounded-xl border border-dashed border-border bg-card/60 px-4 py-6 text-center text-sm text-muted-foreground">
+              Schreib Aiberto, häng ein Bild an oder nimm eine Sprachnachricht auf.
+              <span className="mt-1 block text-xs">Verlauf nur in diesem Tab · Reload löscht den Chat.</span>
             </li>
           ) : null}
-          {messages.map((message) => (
-            <li
-              key={message.id}
-              className={`rounded-lg px-3 py-2 text-sm ${
-                message.role === 'user'
-                  ? 'ml-6 bg-primary text-primary-foreground'
-                  : message.role === 'system'
-                    ? 'border border-border bg-muted/40 text-muted-foreground'
-                    : 'mr-6 border border-border bg-card'
-              }`}
-              data-aiberto-chat-role={message.role}
-            >
-              {message.role === 'assistant' || message.role === 'system' ? (
-                <div data-aiberto-safe-markdown>
-                  {renderSafeChatMarkdown(message.text || (message.streaming ? '…' : ''))}
+          {messages.map((message) => {
+            const isUser = message.role === 'user';
+            return (
+              <li
+                key={message.id}
+                className={`flex w-full ${isUser ? 'justify-end' : 'justify-start'}`}
+                data-aiberto-chat-role={message.role}
+              >
+                <div
+                  className={`max-w-[92%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                    isUser
+                      ? 'rounded-br-md bg-primary text-primary-foreground'
+                      : message.role === 'system'
+                        ? 'rounded-bl-md border border-border bg-muted/50 text-muted-foreground'
+                        : 'rounded-bl-md border border-border bg-card text-foreground'
+                  }`}
+                >
+                  {message.attachments && message.attachments.length > 0 ? (
+                    <div className="mb-2 space-y-2">
+                      {message.attachments.map((att) =>
+                        att.kind === 'image' ? (
+                          <a
+                            key={att.id}
+                            href={att.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block overflow-hidden rounded-xl"
+                          >
+                            <img
+                              src={att.url}
+                              alt={att.name}
+                              className="max-h-56 w-full object-cover"
+                            />
+                          </a>
+                        ) : (
+                          <div key={att.id} className="rounded-xl bg-black/10 p-2 dark:bg-white/10">
+                            <audio controls src={att.url} className="w-full" preload="metadata">
+                              Sprachnachricht
+                            </audio>
+                            <p className="mt-1 truncate text-[11px] opacity-80">{att.name}</p>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  ) : null}
+                  {message.role === 'assistant' || message.role === 'system' ? (
+                    <div data-aiberto-safe-markdown>
+                      {renderSafeChatMarkdown(message.text || (message.streaming ? '…' : ''))}
+                    </div>
+                  ) : message.text ? (
+                    <p className="whitespace-pre-wrap">{message.text}</p>
+                  ) : null}
+                  {message.streaming ? (
+                    <p className="mt-1 text-xs opacity-70">Antwortet…</p>
+                  ) : null}
+                  {message.citations && message.citations.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-2" data-aiberto-citations>
+                      {message.citations.map((cite) => (
+                        <button
+                          key={cite.sectionId}
+                          type="button"
+                          className="focus-visible:ring-2 focus-visible:ring-primary"
+                          onClick={() => onOpenSection(cite.sectionId)}
+                          aria-label={`Regelabschnitt ${cite.sectionId} öffnen`}
+                        >
+                          <Badge
+                            variant="outline"
+                            className="cursor-pointer hover:border-accent hover:text-accent"
+                          >
+                            {cite.number ? `§${cite.number}` : cite.sectionId}
+                            {cite.title ? ` · ${cite.title}` : ''}
+                          </Badge>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              ) : (
-                <p className="whitespace-pre-wrap">{message.text}</p>
-              )}
-              {message.streaming ? (
-                <p className="mt-1 text-xs opacity-70">Antwortet…</p>
-              ) : null}
-              {message.citations && message.citations.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-2" data-aiberto-citations>
-                  {message.citations.map((cite) => (
-                    <button
-                      key={cite.sectionId}
-                      type="button"
-                      className="focus-visible:ring-2 focus-visible:ring-primary"
-                      onClick={() => onOpenSection(cite.sectionId)}
-                      aria-label={`Regelabschnitt ${cite.sectionId} öffnen`}
-                    >
-                      <Badge variant="outline" className="cursor-pointer hover:border-accent hover:text-accent">
-                        {cite.number ? `§${cite.number}` : cite.sectionId}
-                        {cite.title ? ` · ${cite.title}` : ''}
-                      </Badge>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </li>
-          ))}
+              </li>
+            );
+          })}
           <div ref={bottomRef} />
         </ul>
       </ScrollArea>
 
-      <div className="shrink-0 space-y-2">
-        <label className="sr-only" htmlFor="aiberto-chat-input">
-          Frage an Aiberto
-        </label>
-        <Textarea
-          id="aiberto-chat-input"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="Frage zu den Core-Regeln…"
-          className="min-h-11 resize-none"
-          rows={3}
-          disabled={busy}
-          data-aiberto-chat-input
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
+      <div
+        className="mt-2 shrink-0 space-y-2 border-t border-border pt-2"
+        data-aiberto-context-dropzone
+        onDragOver={(event) => {
+          event.preventDefault();
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const files = event.dataTransfer.files;
+          if (files?.length) {
+            addImageFiles(files);
+            return;
+          }
+          const kind = event.dataTransfer.getData('application/x-sagatree-entity-kind');
+          const id = event.dataTransfer.getData('application/x-sagatree-entity-id');
+          const label =
+            event.dataTransfer.getData('application/x-sagatree-entity-label') || id;
+          if (!kind || !id) return;
+          addContextChip({ kind, id, label });
+        }}
+      >
+        {contextChips.length > 0 ? (
+          <div className="flex flex-wrap gap-2 px-1" data-aiberto-context-chips>
+            {contextChips.map((chip) => (
+              <Badge
+                key={`${chip.kind}:${chip.id}`}
+                variant="secondary"
+                className="gap-1"
+                data-aiberto-context-chip={chip.kind}
+              >
+                <span>
+                  {chip.kind}: {chip.label}
+                </span>
+                <button
+                  type="button"
+                  className="ml-1 underline-offset-2 hover:underline"
+                  aria-label={`${chip.label} entfernen`}
+                  onClick={() =>
+                    setContextChips((prev) =>
+                      prev.filter((c) => !(c.kind === chip.kind && c.id === chip.id)),
+                    )
+                  }
+                >
+                  Entfernen
+                </button>
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+
+        {pending.length > 0 ? (
+          <div className="flex flex-wrap gap-2 px-1" data-aiberto-pending-attachments>
+            {pending.map((att) => (
+              <div
+                key={att.id}
+                className="relative overflow-hidden rounded-lg border border-border bg-card"
+              >
+                {att.kind === 'image' ? (
+                  <img src={att.url} alt={att.name} className="h-16 w-16 object-cover" />
+                ) : (
+                  <div className="flex h-16 min-w-[9rem] items-center gap-2 px-2">
+                    <Microphone size={18} weight="regular" aria-hidden />
+                    <span className="max-w-[6rem] truncate text-xs">{att.name}</span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-background/90 text-foreground shadow"
+                  aria-label="Anhang entfernen"
+                  onClick={() => removePending(att.id)}
+                >
+                  <X size={14} weight="bold" aria-hidden />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="hidden">
+          <label className="sr-only" htmlFor="aiberto-context-picker">
+            Kontext anhängen
+          </label>
+          <input
+            id="aiberto-context-picker"
+            className="min-h-11 flex-1 rounded-md border border-border bg-background px-3 text-sm"
+            placeholder="Kontext: art:ID Titel (Enter)"
+            value={contextPicker}
+            onChange={(event) => setContextPicker(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
               event.preventDefault();
-              void send();
-            }
+              const raw = contextPicker.trim();
+              const match = raw.match(/^([a-z_]+):([^\s]+)\s*(.*)$/i);
+              if (!match) return;
+              addContextChip({
+                kind: match[1]!,
+                id: match[2]!,
+                label: match[3]?.trim() || match[2]!,
+              });
+              setContextPicker('');
+            }}
+            data-aiberto-context-picker
+          />
+        </div>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept={IMAGE_ACCEPT}
+          className="sr-only"
+          multiple
+          data-aiberto-image-input
+          onChange={(event) => {
+            if (event.target.files) addImageFiles(event.target.files);
+            event.target.value = '';
           }}
         />
-        <div className="flex items-center justify-end gap-2">
+
+        <div className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11 shrink-0"
+            disabled={busy}
+            aria-label="Bild anhängen"
+            data-aiberto-attach-image
+            onClick={() => fileRef.current?.click()}
+          >
+            <ImageIcon size={20} weight="regular" aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant={recording ? 'destructive' : 'ghost'}
+            size="icon"
+            className="h-11 w-11 shrink-0"
+            disabled={busy}
+            aria-label={recording ? 'Aufnahme stoppen' : 'Sprachnachricht aufnehmen'}
+            aria-pressed={recording}
+            data-aiberto-attach-voice
+            onClick={() => {
+              if (recording) stopRecording();
+              else void startRecording();
+            }}
+          >
+            {recording ? (
+              <Stop size={20} weight="fill" aria-hidden />
+            ) : (
+              <Microphone size={20} weight="regular" aria-hidden />
+            )}
+          </Button>
+          <div className="min-w-0 flex-1">
+            {recording ? (
+              <p className="flex min-h-11 items-center gap-2 px-2 text-sm text-destructive" role="status">
+                <span className="size-2 animate-pulse rounded-full bg-destructive" aria-hidden />
+                Aufnahme {formatDuration(recordSeconds)} — erneut tippen zum Beenden
+              </p>
+            ) : (
+              <>
+                <label className="sr-only" htmlFor="aiberto-chat-input">
+                  Nachricht an Aiberto
+                </label>
+                <Textarea
+                  id="aiberto-chat-input"
+                  value={draft}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDraft(value);
+                    markAibertoUserInteraction();
+                    if (value.trim() || pending.length > 0) nudgeAibertoCurious();
+                    else clearAibertoCuriousIfIdle();
+                  }}
+                  onFocus={() => {
+                    markAibertoUserInteraction();
+                    if (draft.trim() || pending.length > 0 || contextChips.length > 0) {
+                      nudgeAibertoCurious();
+                    }
+                  }}
+                  onBlur={() => {
+                    if (!draft.trim() && pending.length === 0 && contextChips.length === 0) {
+                      clearAibertoCuriousIfIdle();
+                    }
+                  }}
+                  placeholder="Nachricht schreiben…"
+                  className="min-h-11 max-h-32 resize-none border-0 bg-transparent px-2 py-2.5 shadow-none focus-visible:ring-0"
+                  rows={1}
+                  disabled={busy}
+                  data-aiberto-chat-input
+                  onKeyDown={(event) => {
+                    markAibertoUserInteraction();
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault();
+                      void send();
+                    }
+                  }}
+                />
+              </>
+            )}
+          </div>
           {busy ? (
             <Button
               type="button"
               variant="outline"
-              className="h-11 min-w-11"
+              size="icon"
+              className="h-11 w-11 shrink-0"
               onClick={stop}
               aria-label="Antwort stoppen"
               data-aiberto-chat-stop
             >
               <Stop size={18} weight="regular" aria-hidden />
-              Stop
             </Button>
           ) : (
             <Button
               type="button"
-              className="h-11 min-w-11"
+              size="icon"
+              className="h-11 w-11 shrink-0"
               onClick={() => void send()}
-              disabled={!draft.trim()}
-              aria-label="Frage senden"
+              disabled={!canSend || recording}
+              aria-label="Nachricht senden"
               data-aiberto-chat-send
             >
               <PaperPlaneTilt size={18} weight="regular" aria-hidden />
-              Senden
             </Button>
           )}
         </div>
+        {pending.length > 0 ? (
+          <div className="flex justify-end px-1">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-9 text-xs text-muted-foreground"
+              onClick={() => {
+                for (const att of pending) releaseUrl(att.url);
+                setPending([]);
+              }}
+            >
+              <Trash size={14} weight="regular" aria-hidden className="mr-1" />
+              Anhänge verwerfen
+            </Button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

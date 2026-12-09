@@ -9,7 +9,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Books,
-  BookOpenText,
   CaretLeft,
   CaretRight,
   Chalkboard,
@@ -31,9 +30,15 @@ import {
 } from '../../domains/user-profile';
 import {
   AibertoCompanion,
+  AibertoEggCoachmark,
+  AibertoHatchModal,
   AibertoToggleButton,
+  clearAibertoEggHint,
   isAibertoCompanionEnabled,
+  patchAibertoPrefs,
   readAibertoPrefs,
+  setAibertoMotionMode,
+  subscribeAibertoPrefs,
   writeAibertoPrefs,
 } from '../ai-assistant';
 import { useAccountAvatar } from './useAccountAvatar';
@@ -87,6 +92,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [userExpandedDesktop, setUserExpandedDesktop] = useState(false);
   const [aibertoOpen, setAibertoOpen] = useState(false);
+  /** One hatch dialog for desktop + mobile chrome — dual portals blanked the shell. */
+  const [aibertoHatchOpen, setAibertoHatchOpen] = useState(false);
   const { avatarUrl } = useAccountAvatar();
   const isDesktop = useIsDesktop();
   const viewportBand = useAdaptiveBand();
@@ -107,6 +114,9 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
   useEffect(() => {
     if (!aibertoEnabled) return;
     setAibertoOpen(readAibertoPrefs().open);
+    return subscribeAibertoPrefs(() => {
+      setAibertoOpen(readAibertoPrefs().open);
+    });
   }, [aibertoEnabled]);
 
   const toggleAiberto = () => {
@@ -212,7 +222,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
             </div>
           </div>
 
-          <nav className={`flex-1 overflow-y-auto ${sidebarCollapsed ? 'p-2' : 'p-4'}`}>
+          <nav className={`flex-1 overflow-y-auto overflow-x-visible ${sidebarCollapsed ? 'p-2' : 'p-4'}`}>
             <div className="space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -246,6 +256,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                 <AibertoToggleButton
                   open={aibertoOpen}
                   onToggle={toggleAiberto}
+                  hatchOpen={aibertoHatchOpen}
+                  onRequestHatch={() => setAibertoHatchOpen(true)}
                   compact={sidebarCollapsed}
                 />
               ) : null}
@@ -362,21 +374,14 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   </button>
                 ) : null}
                 {aibertoEnabled ? (
-                  <button
-                    type="button"
-                    onClick={toggleAiberto}
-                    className={`p-2 rounded-lg transition-colors min-h-11 min-w-11 ${
-                      aibertoOpen
-                        ? 'bg-primary text-primary-foreground'
-                        : 'hover:bg-muted'
-                    }`}
-                    title="Aiberto"
-                    aria-label="Aiberto Companion"
-                    aria-pressed={aibertoOpen}
+                  <AibertoToggleButton
+                    open={aibertoOpen}
+                    onToggle={toggleAiberto}
+                    hatchOpen={aibertoHatchOpen}
+                    onRequestHatch={() => setAibertoHatchOpen(true)}
+                    compact
                     data-aiberto-toggle="mobile-header"
-                  >
-                    <BookOpenText className="w-5 h-5" size={20} weight="regular" aria-hidden />
-                  </button>
+                  />
                 ) : null}
                 <button
                   type="button"
@@ -407,7 +412,19 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
               {children}
             </main>
             {aibertoEnabled ? (
-              <AibertoCompanion open={aibertoOpen} onOpenChange={setAibertoOpen} />
+              <>
+                <AibertoCompanion open={aibertoOpen} onOpenChange={setAibertoOpen} />
+                <AibertoEggCoachmark />
+                <AibertoHatchModal
+                  open={aibertoHatchOpen}
+                  onOpenChange={setAibertoHatchOpen}
+                  onAccepted={() => {
+                    clearAibertoEggHint();
+                    patchAibertoPrefs({ hatched: true, open: false });
+                    setAibertoMotionMode('idle');
+                  }}
+                />
+              </>
             ) : null}
           </div>
         </div>
