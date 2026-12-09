@@ -8,6 +8,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ensureLoggedIn, dashboardReadyLocator } from './helpers/auth';
 import { expectMinTouchTargets, expectNoHorizontalOverflow } from './helpers/adaptive-ui-quality';
+import { seedAibertoHatched } from './helpers/aiberto-prefs';
 
 /** Visible Aiberto chrome control (sidebar vs `md:hidden` mobile header). */
 function aibertoToggle(page: Page) {
@@ -42,6 +43,8 @@ async function closeAiberto(page: Page) {
 test.describe('Aiberto Phase-A quality (AIB-03)', () => {
   test('open → search → section → close; shell main remains', async ({ page }, testInfo) => {
     test.setTimeout(90_000);
+    // Skip egg/hatch — Phase-A covers companion rulebook chrome after first hatch.
+    await seedAibertoHatched(page);
     await ensureLoggedIn(page);
     await expect(dashboardReadyLocator(page)).toBeVisible();
 
@@ -78,6 +81,7 @@ test.describe('Aiberto Phase-A quality (AIB-03)', () => {
   test('narrow 320px: companion usable without horizontal overflow', async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 320, height: 720 });
+    await seedAibertoHatched(page);
     await ensureLoggedIn(page);
     await openAiberto(page);
     await expectRulebookOpen(page);

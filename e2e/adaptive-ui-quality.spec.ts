@@ -13,6 +13,7 @@ import {
   expectNoHorizontalOverflow,
 } from './helpers/adaptive-ui-quality';
 import { MOCK_ADVENTURE_PROJECTS, mockHostLibraryProjects } from './helpers/host-route-mocks';
+import { seedAibertoHatched } from './helpers/aiberto-prefs';
 
 async function mockLibraryApis(page: Page) {
   await mockHostLibraryProjects(page, [MOCK_ADVENTURE_PROJECTS[0]!]);
@@ -20,6 +21,8 @@ async function mockLibraryApis(page: Page) {
 
 async function openLibraryAdventures(page: Page) {
   await mockLibraryApis(page);
+  // Hatched face matches library visual baselines (egg would fail maxDiff).
+  await seedAibertoHatched(page);
   await ensureLoggedIn(page);
   await page.getByRole('button', { name: 'Bibliothek' }).first().click();
   await expect(page.getByRole('heading', { name: 'Meine Bibliothek' })).toBeVisible();
