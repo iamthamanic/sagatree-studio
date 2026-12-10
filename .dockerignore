@@ -3,7 +3,10 @@
 
 .git
 .github
-.qa
+.qa/**
+!.qa/fixtures/auenwelt-v1/terra-cona-hierarchy.json
+!.qa/fixtures/auenwelt-v1/terra-cona-meta.json
+!.qa/fixtures/auenwelt-v1/unified-canvas/**
 .cursor
 .vscode
 .idea

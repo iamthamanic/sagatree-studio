@@ -101,6 +101,15 @@ assert(/node_modules/.test(dockerignore), '.dockerignore excludes node_modules')
 assert(/\.git/.test(dockerignore), '.dockerignore excludes .git');
 assert(/supabase/.test(dockerignore), '.dockerignore excludes supabase');
 assert(/public\/assets|\.qa/.test(dockerignore), '.dockerignore excludes heavy/non-host trees');
+assert(dockerfile.includes('COPY .qa/fixtures/auenwelt-v1/ ./.qa/fixtures/auenwelt-v1/'),
+  'host image installs the Terra Cona map pack at the provisioner fixture root');
+const dockerIgnoreRules = dockerignore.split(/\r?\n/);
+const qaExclusion = dockerIgnoreRules.indexOf('.qa/**');
+assert(qaExclusion >= 0, 'QA is excluded from the build context by default');
+for (const fixture of ['terra-cona-hierarchy.json', 'terra-cona-meta.json', 'unified-canvas/**']) {
+  assert(dockerIgnoreRules.indexOf(`!.qa/fixtures/auenwelt-v1/${fixture}`) > qaExclusion,
+    `host build context includes the Terra Cona runtime fixture ${fixture}`);
+}
 
 console.log('ok: static deployment compose / Dockerfile / runbook / .dockerignore');
 
