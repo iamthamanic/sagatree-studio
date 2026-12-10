@@ -206,7 +206,7 @@ function SagaWorldShell({
 }) {
   const sub = resolveSagaWorldSub(section) ?? 'map';
   const isMap = sub === 'map' || sub === 'places';
-  // Keep WebGL atlas mounted across NSC/Items/… so Karte returns map-first (no remount flash).
+  // Keep WebGL atlas mounted across NPC/Items/… so Karte returns map-first (no remount flash).
   const [mapWarm, setMapWarm] = useState(isMap);
   useEffect(() => {
     if (isMap) setMapWarm(true);

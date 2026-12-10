@@ -297,7 +297,7 @@ export function SagaWorkspaceCatalogSection({
         bindingsError={bindingsError}
         projectId={projectId}
         canReveal={canReveal}
-        primaryLabel={canCreate ? 'NSC erstellen' : undefined}
+        primaryLabel={canCreate ? 'NPC erstellen' : undefined}
         onPrimary={canCreate ? () => onNavigate(pathForNpcCreatureCreate()) : undefined}
         secondaryLabel="Bibliothek · NSCs"
         onSecondary={() => onNavigate(pathForLibraryTab('npcs'))}
@@ -343,7 +343,7 @@ function assetKindLabelDe(kind: SagaAssetKind | string): string {
     case 'character':
       return 'Charakter';
     case 'npc':
-      return 'NSC';
+      return 'NPC';
     case 'item':
       return 'Gegenstand';
     case 'quest':
