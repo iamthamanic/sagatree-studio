@@ -10,6 +10,8 @@ RUN cd server && npm ci --omit=dev
 
 COPY server/migrations ./server/migrations
 COPY server/src ./server/src
+# The opt-in Terra Cona provisioner resolves its map pack from the repository root.
+COPY .qa/fixtures/auenwelt-v1/ ./.qa/fixtures/auenwelt-v1/
 
 # Container must listen on 0.0.0.0 so Docker port-publish can reach the process.
 # Host-side exposure stays loopback via Compose (`127.0.0.1:8787:8787`).
