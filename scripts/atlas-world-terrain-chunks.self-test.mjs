@@ -326,6 +326,48 @@ let passed = 0;
   const isleStats = graph.worldTerrain.getStats();
   assert.ok(isleStats.chunkCount >= 1, 'isle chunks mounted');
   assert.ok(isleStats.activeRegionIds.includes('synthetic.isle-nordlicht'));
+  const terrain = graph.worldTerrain;
+  const refined = terrain.sync({
+    camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: isleCenter.x, y: isleCenter.y, z: 0 }, span: 8 }),
+    viewportPx: { width: 1280, height: 800 },
+    config: { maxActiveRegions: 1, maxChunks: 8 },
+  });
+  const coarse = refined.chunks.find((chunk) => chunk.isCoarseBase && chunk.lodLevel === 0);
+  const fine = refined.chunks.find((chunk) => chunk.lodLevel > 0);
+  assert.ok(coarse && fine, 'LOD 0 remains mounted alongside its refinement');
+  const coarseMesh = terrain.getChunkMeshes().find((mesh) => mesh.userData.chunkId === coarse.chunkId);
+  const fineMesh = terrain.getChunkMeshes().find((mesh) => mesh.userData.chunkId === fine.chunkId);
+  assert.ok(coarseMesh && fineMesh);
+  const fineBounds = fine.boundsWorld;
+  const coveredX = (fineBounds.minX + fineBounds.maxX) / 2;
+  const coveredZ = (fineBounds.minZ + fineBounds.maxZ) / 2;
+  const coveredY = terrain.sampleElevation(coveredX, coveredZ);
+  const aboveRefinement = { x: coveredX, y: coveredY + 2, z: coveredZ };
+  const belowRefinement = { x: coveredX, y: coveredY - 2, z: coveredZ };
+  assert.equal(terrain.isTerrainHitVisible(coarseMesh, aboveRefinement), false);
+  assert.equal(terrain.isTerrainHitVisible(coarseMesh, belowRefinement), true);
+  assert.equal(terrain.isTerrainHitVisible(fineMesh, aboveRefinement), true);
+  const shader = {
+    uniforms: {},
+    vertexShader: '#include <common>\n#include <worldpos_vertex>',
+    fragmentShader: '#include <common>\n#include <clipping_planes_fragment>',
+  };
+  coarseMesh.material.onBeforeCompile(shader);
+  assert.ok(shader.fragmentShader.includes('discard'));
+  assert.ok(shader.uniforms.atlasFallbackCount.value > 0);
+  const filled = shader.uniforms.atlasFallbackBounds.value.slice(0, shader.uniforms.atlasFallbackCount.value);
+  assert.ok(filled.some((bounds) => bounds.x === fineBounds.minX && bounds.y === fineBounds.minZ &&
+    bounds.z === fineBounds.maxX && bounds.w === fineBounds.maxZ));
+  const coarseBounds = coarse.boundsWorld;
+  const uncovered = Array.from({ length: 16 }, (_, index) => ({
+    x: coarseBounds.minX + (coarseBounds.maxX - coarseBounds.minX) * ((index % 4) + 0.5) / 4,
+    z: coarseBounds.minZ + (coarseBounds.maxZ - coarseBounds.minZ) * (Math.floor(index / 4) + 0.5) / 4,
+  })).find(({ x, z }) => !filled.some((bounds) => x >= bounds.x && x <= bounds.z && z >= bounds.y && z <= bounds.w));
+  assert.ok(uncovered, 'some unrefined fallback remains');
+  assert.ok(shader.uniforms.atlasFallbackHeight.value.isDataTexture);
+  assert.equal(terrain.isTerrainHitVisible(coarseMesh, { ...uncovered, y: 120 }), true);
+  let coarseDisposed = false;
+  coarseMesh.material.addEventListener('dispose', () => { coarseDisposed = true; });
   // Far west of Terra Cona with tight span — isle AABB must leave the padded frustum.
   graph.worldTerrain.sync({
     camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: 120, y: 120, z: 0 }, span: 90 }),
@@ -341,6 +383,7 @@ let passed = 0;
     !after.chunks.some((c) => String(c.chunkId).includes('synthetic.isle-nordlicht')),
     'isle chunks disposed after focus leaves region',
   );
+  assert.equal(coarseDisposed, true, 'evicted fallback material disposed');
   graph.dispose();
   assert.equal(graph.worldTerrain.getStats().liveGeometryCount, 0, 'full dispose clears terrain GPU nodes');
   baseMat.dispose();
