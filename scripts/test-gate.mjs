@@ -2233,10 +2233,20 @@ function checkWorldAtlasEditor() {
     stdio: 'inherit',
   });
   console.log('ATL2-R01 renderer hybrid GO/NO-GO decision...');
+  // Hard timeout: historical hang after PASS left HTTP listen open (R01 server.close).
   execFileSync(process.execPath, ['scripts/atl2-r01-renderer-decision.self-test.mjs'], {
-      cwd: root,
-      stdio: 'inherit',
-    });
+    cwd: root,
+    stdio: 'inherit',
+    timeout: 120_000,
+    killSignal: 'SIGKILL',
+  });
+  console.log('ATL2-R01 exit regression (must not hang after PASS)...');
+  execFileSync(process.execPath, ['scripts/atl2-r01-exit-regression.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+    timeout: 90_000,
+    killSignal: 'SIGKILL',
+  });
   console.log('ATL2-H01 non-destructive atlas cleanup (one renderer / writer, quarantine) (#1234)...');
   execFileSync(process.execPath, ['scripts/atl2-h01-cleanup.self-test.mjs'], {
     cwd: root,
@@ -3866,6 +3876,49 @@ function checkAibertoAib06ToolsRead() {
   });
 }
 
+function checkAibertoMcpLocalFirst() {
+  console.log('Aiberto Local-First MCP: adapter + connections/activity/permissions...');
+  execFileSync(process.execPath, ['scripts/aiberto-mcp-adapter.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-mcp-local-first.self-test.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+  console.log('Aiberto Local-First MCP: remote-access defaults (cloud off)...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-mcp-remote-access.self-test.mjs'],
+    { cwd: root, stdio: 'inherit', timeout: 30_000, killSignal: 'SIGKILL' },
+  );
+  console.log('Aiberto Local-First MCP: UI shield / activity chain...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-mcp-ui-shield.self-test.mjs'],
+    { cwd: root, stdio: 'inherit', timeout: 60_000, killSignal: 'SIGKILL' },
+  );
+  console.log('Aiberto Local-First MCP: live host HTTP + revoke + restart...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-mcp-live-host.self-test.mjs'],
+    { cwd: root, stdio: 'inherit', timeout: 180_000, killSignal: 'SIGKILL' },
+  );
+  console.log('Aiberto Local-First MCP: Studio packaging bundle (no global Node)...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-mcp-packaging.self-test.mjs'],
+    { cwd: root, stdio: 'inherit', timeout: 180_000, killSignal: 'SIGKILL' },
+  );
+  console.log('Aiberto Local-First MCP: real client CLIs (Claude/Gemini when present)...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/aiberto-mcp-real-clients.self-test.mjs'],
+    { cwd: root, stdio: 'inherit', timeout: 240_000, killSignal: 'SIGKILL' },
+  );
+}
+
 function checkPowersEssencesValidation() {
   console.log('Powers/essences validation (#25): deterministic §12 power model audit...');
   execFileSync(process.execPath, ['scripts/validate-powers-essences-ranks.mjs'], {
@@ -4594,6 +4647,7 @@ checkAibertoAib03PhaseAQa();
 checkAibertoAib04AskHost();
 checkAibertoAib05ChatUi();
 checkAibertoAib06ToolsRead();
+checkAibertoMcpLocalFirst();
 function checkSwsSharedWorldSpace() {
   console.log('SWS + SCM (Shared World Space & Spatial Containment Model): transforms, write guards, ownership, calibrated world, scene plan, multi-map/input/3D undo, SCM-01..08...');
   for (const script of [

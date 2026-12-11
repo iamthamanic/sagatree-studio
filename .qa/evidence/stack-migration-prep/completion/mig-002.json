@@ -4,8 +4,8 @@
   "localId": "MIG-002",
   "result": "PASS",
   "githubClosed": true,
-  "mergeRef": "PR #860 \u2192 main (after #782)",
-  "note": "Inventories regenerated after VS-08 focus poll + feature mesh projection harden; edge inventory sha256 refreshed. Re-pinned for Auenwelt #1332 project-service RPC/edge inventory refresh. Re-pinned for Terra Cona #1333 atlas source closure (label hierarchy, terrain chunks, three runtime/scene). Re-pinned for lorekeeper/Aiberto branch: infra-ai source fingerprint refresh (LLM providers + Codex finding fixes).",
+  "mergeRef": "PR #860 → main (after #782)",
+  "note": "Inventories regenerated after VS-08 focus poll + feature mesh projection harden; edge inventory sha256 refreshed. Re-pinned for Auenwelt #1332 project-service RPC/edge inventory refresh. Re-pinned for Terra Cona #1333 atlas source closure (label hierarchy, terrain chunks, three runtime/scene). Re-pinned for lorekeeper/Aiberto branch: infra-ai source fingerprint refresh (LLM providers + Codex finding fixes). Re-pinned for Aiberto 2.0 infra-ai fingerprint (ask-service/stream). Re-pinned inventory after Local-First MCP.",
   "checks": [
     {
       "command": "legacy inventory matrix",
@@ -23,7 +23,7 @@
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "6fd94d52d43e7700b48922335ae739bd66eedffc869463cf9515b9a9a77ba44b"
+      "sha256": "91919372e52b6f932aa7843770b62ad56f0ce4ea32b16408be219d35505d8beb"
     }
   ],
   "testedCommit": "c1ddf1555872df2578a987d9dd3230e068d2d94d"

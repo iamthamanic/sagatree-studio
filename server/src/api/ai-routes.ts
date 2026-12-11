@@ -27,6 +27,8 @@ import {
   AIBERTO_TOOLS_MAX_REQUEST_BYTES,
   checkAibertoToolsBodySize,
 } from '../application/aiberto-tools/index.ts';
+import type { AibertoTranscribeUseCases } from '../application/aiberto-transcribe/index.ts';
+import { AIBERTO_TRANSCRIBE_MAX_AUDIO_BYTES } from '../application/aiberto-transcribe/index.ts';
 import {
   LOOK_REF_MAX_REQUEST_BYTES,
   checkContentLengthEnvelope,
@@ -57,6 +59,8 @@ export type AiHttpDeps = {
   readonly aibertoAsk?: AibertoAskUseCases;
   /** AIB-06 — Read/Nav tool registry + dispatcher. */
   readonly aibertoTools?: AibertoToolsUseCases;
+  /** Local OpenWhisper / whisper.cpp STT. */
+  readonly aibertoTranscribe?: AibertoTranscribeUseCases;
 };
 
 type JsonBody = Record<string, unknown>;
@@ -833,10 +837,19 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
       const encoder = new TextEncoder();
       const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
-          const write = (event: string, data: unknown) => {
-            controller.enqueue(
-              encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
-            );
+          let clientGone = false;
+          const write = (event: string, data: unknown): boolean => {
+            if (clientGone) return false;
+            try {
+              controller.enqueue(
+                encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+              );
+              return true;
+            } catch {
+              // Client aborted (often after app.navigate remount) — stop quietly.
+              clientGone = true;
+              return false;
+            }
           };
           try {
             for await (const evt of ask.askStream(actorResult.actor, {
@@ -844,13 +857,17 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
               contentLengthHeader: parsed.contentLengthHeader,
               rawBodyUtf8Bytes: parsed.rawBodyUtf8Bytes,
             })) {
-              write(evt.event, evt.data);
+              if (!write(evt.event, evt.data)) break;
             }
-          } catch {
+          } catch (err) {
+            const detail =
+              err instanceof Error && err.message.trim()
+                ? err.message.trim().slice(0, 280)
+                : 'unbekannter Fehler';
             write('error', {
               status: 'error',
               code: 'INTERNAL',
-              message: 'Aiberto-Ask Stream fehlgeschlagen.',
+              message: `Aiberto-Ask Stream fehlgeschlagen: ${detail}`,
               httpStatus: 500,
             });
           } finally {
@@ -985,6 +1002,124 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
           code: result.code,
           message: result.message,
           ...(result.toolId ? { toolId: result.toolId } : {}),
+        },
+        result.httpStatus,
+      );
+    });
+  }
+
+  // Local Whisper / OpenWhisper-compatible STT
+  if (deps.aibertoTranscribe) {
+    app.get('/api/v1/ai/aiberto-transcribe/status', async (c) => {
+      const stt = deps.aibertoTranscribe;
+      if (!stt) {
+        return c.json(
+          { status: 'error', message: 'Aiberto-Transkription ist vorübergehend nicht verfügbar.' },
+          503,
+        );
+      }
+      const actorResult = await resolveActor(deps, c.req.raw.headers, {});
+      if (!actorResult.ok) {
+        return c.json(
+          { status: 'error', message: 'Nicht angemeldet.', code: actorResult.error },
+          actorResult.status,
+        );
+      }
+      return c.json(stt.status(), 200);
+    });
+
+    app.post('/api/v1/ai/aiberto-transcribe', async (c) => {
+      const stt = deps.aibertoTranscribe;
+      if (!stt) {
+        return c.json(
+          { status: 'error', message: 'Aiberto-Transkription ist vorübergehend nicht verfügbar.' },
+          503,
+        );
+      }
+      const contentLengthHeader = c.req.header('content-length') ?? null;
+      if (contentLengthHeader != null && contentLengthHeader !== '') {
+        const n = Number.parseInt(contentLengthHeader, 10);
+        if (Number.isFinite(n) && n > AIBERTO_TRANSCRIBE_MAX_AUDIO_BYTES + 64 * 1024) {
+          return c.json(
+            {
+              status: 'error',
+              code: 'PAYLOAD_TOO_LARGE',
+              message: 'Sprachnachricht ist zu groß (max. 12 MB).',
+            },
+            413,
+          );
+        }
+      }
+
+      const contentType = (c.req.header('content-type') ?? '').toLowerCase();
+      if (!contentType.includes('multipart/form-data')) {
+        return c.json(
+          { status: 'error', message: 'Content-Type multipart/form-data erforderlich.' },
+          415,
+        );
+      }
+
+      let body: Record<string, unknown>;
+      try {
+        body = (await c.req.parseBody({ all: true })) as Record<string, unknown>;
+      } catch {
+        return c.json({ status: 'error', message: 'Ungültiges Multipart-Form.' }, 400);
+      }
+
+      const actorResult = await resolveActor(deps, c.req.raw.headers, {});
+      if (!actorResult.ok) {
+        return c.json(
+          { status: 'error', message: 'Nicht angemeldet.', code: actorResult.error },
+          actorResult.status,
+        );
+      }
+
+      const fileField = body.file ?? body.audio ?? body.voice;
+      const fileCandidate = Array.isArray(fileField) ? fileField[0] : fileField;
+      if (
+        !fileCandidate ||
+        typeof fileCandidate !== 'object' ||
+        typeof (fileCandidate as Blob).arrayBuffer !== 'function'
+      ) {
+        return c.json(
+          { status: 'error', code: 'INVALID_AUDIO', message: 'Audiodatei (file) fehlt.' },
+          400,
+        );
+      }
+
+      const file = fileCandidate as File;
+      const ab = await file.arrayBuffer();
+      const bytes = new Uint8Array(ab);
+      const mimeType =
+        (typeof file.type === 'string' && file.type) ||
+        (typeof body.mimeType === 'string' ? body.mimeType : '') ||
+        'audio/webm';
+      const filename =
+        typeof file.name === 'string' && file.name.trim()
+          ? file.name.trim()
+          : typeof body.filename === 'string'
+            ? body.filename
+            : undefined;
+      const language =
+        typeof body.language === 'string' ? body.language : undefined;
+
+      const result = await stt.transcribe(actorResult.actor, {
+        bytes,
+        mimeType,
+        filename,
+        language,
+      });
+      if (result.status === 'ok' || result.status === 'not-configured') {
+        return c.json(result, 200);
+      }
+      if (result.status === 'disabled') {
+        return c.json(result, 503);
+      }
+      return c.json(
+        {
+          status: 'error' as const,
+          code: result.code,
+          message: result.message,
         },
         result.httpStatus,
       );

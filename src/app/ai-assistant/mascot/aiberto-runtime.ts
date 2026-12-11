@@ -3,6 +3,7 @@
  * Location: src/app/ai-assistant/mascot/aiberto-runtime.ts
  *
  * One mode for every mount. Chat/tool lifecycle writes here; the mascot engine reads.
+ * Stage: header dock vs in-chat presence (hops while busy).
  */
 
 export type AibertoMotionMode =
@@ -15,7 +16,12 @@ export type AibertoMotionMode =
   | 'error'
   | 'waiting'
   | 'blocked'
-  | 'sleep';
+  | 'sleep'
+  /** External MCP tool activity — mascot holds MCP shield (not internal Aiberto tools). */
+  | 'mcp-active';
+
+/** Where the living mascot is rendered. */
+export type AibertoStage = 'header' | 'chat';
 
 export type AibertoGestureId =
   | 'doubleblink'
@@ -44,6 +50,7 @@ const ACTIVE_MODES: ReadonlySet<AibertoMotionMode> = new Set([
   'speaking',
   'waiting',
   'blocked',
+  'mcp-active',
 ]);
 
 /** Active + short success/error holds — do not interrupt with sleep/curious. */
@@ -55,12 +62,77 @@ const BUSY_MODES: ReadonlySet<AibertoMotionMode> = new Set([
 
 let mode: AibertoMotionMode = 'sleep';
 let modeToken = 0;
+let stage: AibertoStage = 'header';
 let panelOpen = false;
 let idleReturnTimer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<Listener>();
 
 function emit(): void {
   for (const listener of listeners) listener();
+}
+
+function stageForMode(next: AibertoMotionMode): AibertoStage {
+  if (
+    next === 'thinking' ||
+    next === 'working' ||
+    next === 'speaking' ||
+    next === 'waiting' ||
+    next === 'blocked' ||
+    next === 'mcp-active' ||
+    next === 'success' ||
+    next === 'error'
+  ) {
+    return 'chat';
+  }
+  return 'header';
+}
+
+let mcpShieldVisible = false;
+let mcpConfigured = false;
+
+/** True while at least one external MCP run is active (aggregated). */
+export function getAibertoMcpShieldVisible(): boolean {
+  return mcpShieldVisible;
+}
+
+export function getAibertoMcpConfigured(): boolean {
+  return mcpConfigured;
+}
+
+/**
+ * Drive MCP shield from activity hub — never from “MCP enabled in settings” alone.
+ * Internal Aiberto busy modes win over mcp-active.
+ */
+export function syncAibertoMcpActivity(input: {
+  readonly activeExternalOps: number;
+  readonly configured?: boolean;
+  readonly lastStatus?: 'success' | 'error' | 'denied' | null;
+}): void {
+  if (typeof input.configured === 'boolean') mcpConfigured = input.configured;
+  const active = input.activeExternalOps > 0;
+  // Shield only for live external tool runs — never for “MCP configured” alone.
+  mcpShieldVisible = active;
+  if (ACTIVE_MODES.has(mode) && mode !== 'mcp-active') {
+    emit();
+    return;
+  }
+  if (active) {
+    setAibertoMotionMode('mcp-active');
+    return;
+  }
+  if (input.lastStatus === 'success') {
+    setAibertoMotionMode('success', { holdMs: 1200 });
+    return;
+  }
+  if (input.lastStatus === 'error' || input.lastStatus === 'denied') {
+    setAibertoMotionMode('error', { holdMs: 1800 });
+    return;
+  }
+  if (mode === 'mcp-active') {
+    setAibertoMotionMode(getAibertoRestMode());
+  } else {
+    emit();
+  }
 }
 
 function clearIdleReturn(): void {
@@ -98,11 +170,18 @@ export function setAibertoPanelOpen(open: boolean): void {
   }
   if (mode === 'sleep' || mode === 'curious') {
     setAibertoMotionMode('idle');
+  } else {
+    stage = stageForMode(mode);
+    emit();
   }
 }
 
 export function getAibertoMotionMode(): AibertoMotionMode {
   return mode;
+}
+
+export function getAibertoStage(): AibertoStage {
+  return stage;
 }
 
 export function getAibertoMotionToken(): number {
@@ -127,6 +206,7 @@ export function setAibertoMotionMode(
   clearIdleReturn();
   if (mode === next && next !== 'success' && next !== 'error') return;
   mode = next;
+  stage = stageForMode(next);
   modeToken += 1;
   emit();
   if (next === 'success' || next === 'error') {
@@ -135,6 +215,7 @@ export function setAibertoMotionMode(
     idleReturnTimer = setTimeout(() => {
       if (modeToken !== token) return;
       mode = getAibertoRestMode();
+      stage = stageForMode(mode);
       modeToken += 1;
       emit();
     }, hold);

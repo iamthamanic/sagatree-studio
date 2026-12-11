@@ -1,0 +1,1 @@
+aiberto-openui-detect.self-test: PASS

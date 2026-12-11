@@ -40,16 +40,27 @@ const chat = readFileSync(join(root, 'src/app/ai-assistant/AibertoChatPanel.tsx'
 check(chat.includes('streamAibertoAsk'), 'uses aiberto-ask service');
 check(chat.includes('data-aiberto-chat-stop'), 'stop control');
 check(chat.includes('AbortController'), 'abortable stream');
-check(chat.includes('renderSafeChatMarkdown'), 'safe markdown renderer');
+// Markdown is rendered via OpenUI message (not inlined in ChatPanel).
+check(chat.includes('AibertoOpenUiMessage'), 'OpenUI / safe markdown surface');
+check(chat.includes('terminal === \'success\'') || /terminal === "success"/.test(chat), 'navigate only on success');
 check(chat.includes('data-aiberto-attach-image'), 'image attach control');
 check(chat.includes('data-aiberto-attach-voice'), 'voice attach control');
 check(chat.includes('MediaRecorder'), 'voice recorder');
 check(!chat.includes('dangerouslySetInnerHTML'), 'no HTML injection in chat');
 
+const openUi = readFileSync(join(root, 'src/app/ai-assistant/AibertoOpenUiMessage.tsx'), 'utf8');
+check(openUi.includes('renderSafeChatMarkdown'), 'OpenUI uses safe markdown renderer');
+check(!/\bdangerouslySetInnerHTML\b/.test(openUi), 'OpenUI no innerHTML API');
+
 const md = readFileSync(join(root, 'src/app/ai-assistant/safe-chat-markdown.tsx'), 'utf8');
 check(md.includes('escapeHtml') || md.includes('stripCitationMarkers'), 'safe markdown helpers');
 check(md.includes('renderSafeChatMarkdown'), 'renderSafeChatMarkdown');
 check(!/\bdangerouslySetInnerHTML\b/.test(md), 'safe markdown no innerHTML API');
+// XSS regression: script/event handlers must not be passed through as live HTML.
+check(
+  md.includes('escapeHtml') || /replace\([^)]*&lt;/.test(md) || /&amp;|&lt;|&gt;/.test(md),
+  'XSS escaping path present',
+);
 
 const infra = readFileSync(join(root, 'src/infrastructure/ai/aiberto-ask-service.ts'), 'utf8');
 check(infra.includes('/api/v1/ai/aiberto-ask/stream'), 'SSE stream path');

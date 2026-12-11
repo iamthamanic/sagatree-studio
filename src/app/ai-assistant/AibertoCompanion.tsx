@@ -35,10 +35,16 @@ import {
   DialogTrigger,
 } from '../../shared/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
-import { AibertoDotFace } from './AibertoDotFace';
+import { AibertoHeaderStatus } from './AibertoHeaderStatus';
+import { AibertoHeaderMascotSlot } from './AibertoStageMascot';
 import { RulebookBrowser } from './RulebookBrowser';
 import { AibertoChatPanel } from './AibertoChatPanel';
-import { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
+import {
+  AibertoMcpActivityBridge,
+  AibertoMcpActivityFeed,
+} from './AibertoMcpActivityBridge';
+import { AibertoSettingsPanel } from './AibertoSettingsPanel';
+import { AibertoDotFace } from './AibertoDotFace';
 import { previewAibertoGesture } from './mascot/aiberto-mascot-engine';
 import {
   isAibertoBusy,
@@ -90,10 +96,10 @@ function AibertoSettingsGear() {
         <DialogHeader>
           <DialogTitle>Aiberto anpassen</DialogTitle>
           <DialogDescription>
-            Farbe, Details und Bewegungsverhalten des Companions.
+            Aussehen, Organize, Fähigkeiten/Registry und Gedächtnis — wie unter Einstellungen → Aiberto.
           </DialogDescription>
         </DialogHeader>
-        <AibertoAppearanceSettings variant="panel" />
+        <AibertoSettingsPanel />
       </DialogContent>
     </Dialog>
   );
@@ -240,10 +246,13 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
         className="flex min-h-0 flex-1 flex-col gap-2"
         data-aiberto-tabs
       >
-        <TabsList className="grid h-11 w-full shrink-0 grid-cols-2 gap-1 p-1" aria-label="Aiberto-Modus">
+        <TabsList
+          className="grid h-11 w-full shrink-0 grid-cols-2 gap-1 overflow-hidden p-1"
+          aria-label="Aiberto-Modus"
+        >
           <TabsTrigger
             value="rules"
-            className="min-h-10 gap-1.5 rounded-md px-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            className="h-full min-h-0 w-full gap-1.5 rounded-md px-3"
             data-aiberto-tab="rules"
           >
             <BookOpenText size={16} weight="regular" aria-hidden />
@@ -251,7 +260,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
           </TabsTrigger>
           <TabsTrigger
             value="chat"
-            className="min-h-10 gap-1.5 rounded-md px-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            className="h-full min-h-0 w-full gap-1.5 rounded-md px-3"
             data-aiberto-tab="chat"
           >
             <ChatCircleText size={16} weight="regular" aria-hidden />
@@ -270,9 +279,17 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
           forceMount
           className="mt-0 min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden"
         >
-          <AibertoChatPanel onOpenSection={openSectionFromChat} />
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <AibertoChatPanel onOpenSection={openSectionFromChat} />
+            </div>
+            <div className="max-h-40 shrink-0 overflow-y-auto border-t border-border">
+              <AibertoMcpActivityFeed />
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
+      <AibertoMcpActivityBridge />
     </div>
   );
 
@@ -288,8 +305,8 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
           <AdaptiveSheetHeader className="shrink-0 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
               <AdaptiveSheetTitle className="flex min-w-0 flex-1 items-center gap-2">
-                <AibertoDotFace open={open} size="md" chrome="bare" />
-                <span className="truncate">Aiberto</span>
+                <AibertoHeaderMascotSlot open={open} size="md" />
+                <AibertoHeaderStatus />
               </AdaptiveSheetTitle>
               <AibertoSettingsGear />
             </div>
@@ -362,9 +379,9 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
         data-aiberto-resize
       />
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <AibertoDotFace open={open} size="md" chrome="bare" className="shrink-0" />
-          <span className="truncate">Aiberto</span>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <AibertoHeaderMascotSlot open={open} size="md" />
+          <AibertoHeaderStatus />
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <AibertoSettingsGear />

@@ -125,17 +125,17 @@ export function NpcCreatureSpawnInstanceDialog({
         data-npc-spawn-instance-dialog
       >
         <DialogHeader>
-          <DialogTitle>Zum Abenteuer hinzufügen</DialogTitle>
+          <DialogTitle>Zu einer weiteren Saga hinzufügen</DialogTitle>
           <DialogDescription>
             {definition
               ? `Erzeugt eine eigene Instanz von „${definition.name}“ mit eigenem Laufzeitstatus.`
-              : 'Wähle eine Figur und ein Abenteuer.'}
+              : 'Wähle eine Figur und eine Saga.'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="npc-spawn-project">Abenteuer</Label>
+            <Label htmlFor="npc-spawn-project">Saga</Label>
             <Select
               value={projectId}
               onValueChange={setProjectId}
@@ -146,7 +146,7 @@ export function NpcCreatureSpawnInstanceDialog({
                 className="h-11 min-h-11"
                 data-npc-spawn-project
               >
-                <SelectValue placeholder="Abenteuer wählen" />
+                <SelectValue placeholder="Saga wählen" />
               </SelectTrigger>
               <SelectContent>
                 {gmProjects.map((project) => (

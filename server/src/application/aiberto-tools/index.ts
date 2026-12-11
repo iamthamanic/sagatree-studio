@@ -1,19 +1,27 @@
 /**
- * aiberto-tools — Host Read/Nav tool registry + dispatcher (AIB-06 / #1129).
+ * aiberto-tools — Host Read/Nav/Write tool registry + dispatcher (AIB-06 + writes).
  * Location: server/src/application/aiberto-tools/index.ts
  *
- * Reuses existing ports (character owned, inventory, world, session, rulebook).
- * No write tools. No second AI provider stack. Flag AIBERTO_TOOLS_READ_ENABLED default on.
+ * Reuses existing ports (character owned, inventory, world, project, session, rulebook).
+ * Writes are owner/GM-scoped via ports — never client-elevated identity.
+ * Flag AIBERTO_TOOLS_READ_ENABLED default on (gates the whole catalog).
  */
 import type { Actor } from '../../modules/identity/index.ts';
 import {
   actorIdsForGovernance,
   type PolicyDecision,
 } from '../../modules/permissions/index.ts';
-import type { CharacterPorts } from '../../modules/character/index.ts';
+import type {
+  CharacterPorts,
+  CharacterSheetRecord,
+} from '../../modules/character/index.ts';
 import type { InventoryPorts } from '../../modules/inventory/index.ts';
+import type { LookProfilePorts } from '../../modules/look/index.ts';
+import type { NpcCreaturePorts } from '../../modules/npc-creature/index.ts';
+import type { ProjectPorts } from '../../modules/project/index.ts';
 import type { WorldPorts } from '../../modules/world/index.ts';
 import type { SessionPorts } from '../../modules/session/index.ts';
+import type { LorekeeperPorts } from '../../modules/lorekeeper/index.ts';
 import {
   consumeAibertoAskRateLimit,
   createAibertoRateLimitStore,
@@ -27,6 +35,13 @@ import {
   listAibertoToolCapabilities,
   type AibertoToolId,
 } from './registry.ts';
+import {
+  createMemoryAibertoIdempotencyStore,
+  hashAibertoToolPayload,
+  readIdempotencyKey,
+  type AibertoIdempotencyStore,
+} from './idempotency.ts';
+import { validateAibertoToolArgs } from './schemas.ts';
 import {
   resolveNavigateAllowlist,
   type AibertoClientNavigateAction,
@@ -45,6 +60,12 @@ export {
   resolveNavigateAllowlist,
   type AibertoClientNavigateAction,
 } from './navigate-allowlist.ts';
+export {
+  createMemoryAibertoIdempotencyStore,
+  hashAibertoToolPayload,
+  type AibertoIdempotencyStore,
+} from './idempotency.ts';
+export { createSqliteAibertoIdempotencyStore } from './sqlite-idempotency.ts';
 
 export const AIBERTO_TOOLS_MAX_ARGS_BYTES = 8_000;
 /** Whole invoke JSON body (toolId + args + wrapper) — enforced at HTTP boundary. */
@@ -128,6 +149,34 @@ function stripElevatedArgs(args: Record<string, unknown>): Record<string, unknow
   return out;
 }
 
+function asObjectRecord(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return { ...(value as Record<string, unknown>) };
+}
+
+function mergeCharacterSheet(
+  current: Readonly<Record<string, unknown>>,
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  const base =
+    args.sheet !== undefined ? { ...current, ...asObjectRecord(args.sheet) } : { ...current };
+  if (args.skills !== undefined) {
+    base.skills = {
+      ...asObjectRecord(current.skills),
+      ...asObjectRecord(args.skills),
+      ...asObjectRecord(asObjectRecord(args.sheet).skills),
+    };
+  }
+  if (args.attributes !== undefined) {
+    base.attributes = {
+      ...asObjectRecord(current.attributes),
+      ...asObjectRecord(args.attributes),
+      ...asObjectRecord(asObjectRecord(args.sheet).attributes),
+    };
+  }
+  return base;
+}
+
 export type CharacterPublicDto = {
   readonly id: string;
   readonly publicId: string;
@@ -137,7 +186,16 @@ export type CharacterPublicDto = {
   readonly level: number;
   readonly description: string;
   readonly updatedAt: string;
+  /** Sheet fields needed for authorized updates (skills/attributes/refs). */
+  readonly skills?: Readonly<Record<string, unknown>>;
+  readonly attributes?: Readonly<Record<string, unknown>>;
+  readonly sheet?: Readonly<Record<string, unknown>>;
 };
+
+function sheetRecord(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  return value as Record<string, unknown>;
+}
 
 function toCharacterDto(row: {
   readonly id: string;
@@ -152,6 +210,9 @@ function toCharacterDto(row: {
   readonly sheet?: unknown;
   readonly portraitStoragePath?: string | null;
 }): CharacterPublicDto {
+  const sheet = sheetRecord(row.sheet);
+  const skills = sheet ? sheetRecord(sheet.skills) : undefined;
+  const attributes = sheet ? sheetRecord(sheet.attributes) : undefined;
   return {
     id: row.id,
     publicId: row.publicId,
@@ -161,6 +222,9 @@ function toCharacterDto(row: {
     level: row.level,
     description: row.description,
     updatedAt: row.updatedAt,
+    ...(skills ? { skills } : {}),
+    ...(attributes ? { attributes } : {}),
+    ...(sheet ? { sheet } : {}),
   };
 }
 
@@ -172,6 +236,7 @@ export type AibertoToolErrorCode =
   | 'BUDGET_EXCEEDED'
   | 'NOT_FOUND'
   | 'FORBIDDEN'
+  | 'IDEMPOTENCY_CONFLICT'
   | 'INTERNAL';
 
 export type AibertoToolInvokeResult =
@@ -222,10 +287,16 @@ export type AibertoToolsDeps = {
   readonly character: CharacterPorts;
   readonly inventory: InventoryPorts;
   readonly world: WorldPorts;
+  readonly project: ProjectPorts | null;
   readonly session: SessionPorts | null;
+  readonly npcCreature: NpcCreaturePorts | null;
+  readonly look: LookProfilePorts | null;
+  readonly lorekeeper?: LorekeeperPorts | null;
   readonly rateLimitStore?: AibertoRateLimitStore;
   readonly budgetPerMinute?: number;
   readonly loadRulebook?: () => Promise<RulebookHostApi>;
+  /** Optional durable/memory idempotency ledger for create writes. */
+  readonly idempotencyStore?: AibertoIdempotencyStore;
 };
 
 export type AibertoToolsUseCases = {
@@ -242,6 +313,54 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
     deps.envGet('AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE'),
   );
   const loadRulebook = deps.loadRulebook ?? loadRulebookHostApi;
+  const idempotency = deps.idempotencyStore ?? createMemoryAibertoIdempotencyStore();
+
+  async function withCreateIdempotency(
+    toolId: AibertoToolId,
+    actorId: string,
+    args: Record<string, unknown>,
+    run: () => Promise<AibertoToolInvokeResult>,
+  ): Promise<AibertoToolInvokeResult> {
+    const key = readIdempotencyKey(args);
+    if (!key) return run();
+    const payloadHash = hashAibertoToolPayload(args);
+    const prior = idempotency.get(actorId, toolId, key);
+    if (prior) {
+      if (prior.payloadHash !== payloadHash) {
+        return {
+          status: 'error',
+          code: 'IDEMPOTENCY_CONFLICT',
+          message:
+            'Idempotency-Key bereits mit anderen Argumenten verwendet. Bitte neuen Key nutzen.',
+          httpStatus: 409,
+          toolId,
+        };
+      }
+      try {
+        const replayed = JSON.parse(prior.resultJson) as AibertoToolInvokeResult;
+        if (replayed && typeof replayed === 'object' && replayed.status === 'ok') {
+          return replayed;
+        }
+      } catch {
+        return {
+          status: 'error',
+          code: 'INTERNAL',
+          message: 'Gespeichertes Idempotency-Ergebnis ungültig.',
+          httpStatus: 500,
+          toolId,
+        };
+      }
+    }
+    const result = await run();
+    if (result.status === 'ok') {
+      idempotency.put(actorId, toolId, key, {
+        payloadHash,
+        resultJson: JSON.stringify(result),
+        createdAt: new Date().toISOString(),
+      });
+    }
+    return result;
+  }
 
   function capabilities(actor: Actor): AibertoToolsCapabilitiesResult {
     if (!isAibertoToolsReadEnabled(deps.envGet)) {
@@ -354,6 +473,18 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
       }
       args = stripElevatedArgs(input.args);
     }
+
+    const validated = validateAibertoToolArgs(toolId, args);
+    if (!validated.ok) {
+      return {
+        status: 'error',
+        code: 'INVALID_ARGS',
+        message: validated.message,
+        httpStatus: 400,
+        toolId,
+      };
+    }
+    args = validated.args;
 
     const budgetKey = `aiberto-tools:${userId}`;
     const limited = consumeAibertoAskRateLimit(
@@ -506,6 +637,8 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         for (const ownerId of ownerIds) {
           const result = deps.character.getOwnedCharacter(ownerId, characterId);
           if (!result.ok) {
+            // Wrong linked identity for this row — try next owner id (do not 503).
+            if (result.error === 'not-authorized') continue;
             return {
               status: 'error',
               code: 'INTERNAL',
@@ -531,6 +664,134 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         }
         return { status: 'ok', toolId, data: { character: found } };
       }
+      case 'character.create': {
+        return withCreateIdempotency(toolId, userId, args, async () => {
+          if (typeof args.name !== 'string' || !args.name.trim()) {
+            return {
+              status: 'error',
+              code: 'INVALID_ARGS',
+              message: 'character.create erfordert name.',
+              httpStatus: 400,
+              toolId,
+            };
+          }
+          const draft: {
+            name: string;
+            description?: string;
+            level?: number;
+            sheet?: Record<string, unknown>;
+          } = { name: args.name.trim() };
+          if (typeof args.description === 'string') draft.description = args.description;
+          if (typeof args.level === 'number' && Number.isFinite(args.level)) {
+            draft.level = Math.floor(args.level);
+          }
+          if (args.sheet !== undefined) draft.sheet = asObjectRecord(args.sheet);
+          const created = deps.character.createOwnedCharacter(userId, draft);
+          if (!created.ok) {
+            return {
+              status: 'error',
+              code: created.error === 'name-required' ? 'INVALID_ARGS' : 'INTERNAL',
+              message:
+                created.error === 'name-required'
+                  ? 'Name fehlt.'
+                  : 'Charakter konnte nicht angelegt werden.',
+              httpStatus: created.error === 'name-required' ? 400 : 503,
+              toolId,
+            };
+          }
+          const dto = toCharacterDto(created.value);
+          const path = `/characters/${dto.publicId}`;
+          return {
+            status: 'ok',
+            toolId,
+            data: { character: dto, path },
+            clientAction: { type: 'app.navigate', path },
+          };
+        });
+      }
+      case 'character.update': {
+        if (typeof args.characterId !== 'string' || !args.characterId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'character.update erfordert characterId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const characterKey = args.characterId.trim();
+        const ownerIds = actorIdsForGovernance(actor);
+        let owningId: string | null = null;
+        let existing: CharacterSheetRecord | null = null;
+        for (const ownerId of ownerIds) {
+          const owned = deps.character.getOwnedCharacter(ownerId, characterKey);
+          if (!owned.ok) {
+            if (owned.error === 'not-authorized') continue;
+            return {
+              status: 'error',
+              code: 'INTERNAL',
+              message: 'Charakter nicht verfügbar.',
+              httpStatus: 503,
+              toolId,
+            };
+          }
+          if (owned.value != null) {
+            owningId = ownerId;
+            existing = owned.value;
+            break;
+          }
+        }
+        if (owningId == null || existing == null) {
+          return {
+            status: 'error',
+            code: 'FORBIDDEN',
+            message: 'Charakter nicht gefunden oder kein Zugriff.',
+            httpStatus: 403,
+            toolId,
+          };
+        }
+        const draft: Record<string, unknown> = {};
+        if (typeof args.name === 'string') draft.name = args.name.trim();
+        if (typeof args.description === 'string') draft.description = args.description;
+        if (typeof args.level === 'number' && Number.isFinite(args.level)) {
+          draft.level = Math.floor(args.level);
+        }
+        if (typeof args.sheetStatus === 'string') draft.sheetStatus = args.sheetStatus;
+        const wantsSheetPatch =
+          args.sheet !== undefined || args.skills !== undefined || args.attributes !== undefined;
+        if (wantsSheetPatch) {
+          draft.sheet = mergeCharacterSheet(asObjectRecord(existing.sheet), args);
+        }
+        // Always update by internal UUID — CH- public ids resolve in getOwned only.
+        const updated = deps.character.updateOwnedCharacter(owningId, existing.id, draft);
+        if (!updated.ok) {
+          const bad =
+            updated.error === 'name-required' ||
+            updated.error === 'incomplete-sheet' ||
+            updated.error === 'not-found';
+          return {
+            status: 'error',
+            code: bad
+              ? updated.error === 'not-found'
+                ? 'FORBIDDEN'
+                : 'INVALID_ARGS'
+              : 'INTERNAL',
+            message:
+              updated.error === 'incomplete-sheet'
+                ? 'Sheet ist unvollständig für Status complete.'
+                : updated.error === 'not-found'
+                  ? 'Charakter nicht gefunden oder kein Zugriff.'
+                  : 'Charakter konnte nicht aktualisiert werden.',
+            httpStatus: bad ? (updated.error === 'not-found' ? 403 : 400) : 503,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: { character: toCharacterDto(updated.value) },
+        };
+      }
       case 'inventory.list': {
         if (typeof args.characterId !== 'string' || !args.characterId.trim()) {
           return {
@@ -547,6 +808,7 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         for (const ownerId of ownerIds) {
           const owned = deps.character.getOwnedCharacter(ownerId, characterId);
           if (!owned.ok) {
+            if (owned.error === 'not-authorized') continue;
             return {
               status: 'error',
               code: 'INTERNAL',
@@ -594,6 +856,667 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
               : null,
           },
         };
+      }
+      case 'item.list': {
+        const ownerIds = actorIdsForGovernance(actor);
+        const query =
+          typeof args.query === 'string' && args.query.trim() ? args.query.trim() : undefined;
+        const worldProfileId =
+          typeof args.worldProfileId === 'string' && args.worldProfileId.trim()
+            ? args.worldProfileId.trim()
+            : undefined;
+        const result = deps.inventory.listCatalog(ownerIds, {
+          ...(query ? { query } : {}),
+          ...(worldProfileId ? { worldProfileId } : {}),
+        });
+        if (!result.ok) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Gegenstandskatalog nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            items: result.value.slice(0, 80).map((row) => ({
+              id: row.id,
+              publicId: row.publicId,
+              name: row.name,
+              origin: row.origin,
+              status: row.status,
+              worldProfileId: row.worldProfileId,
+            })),
+          },
+        };
+      }
+      case 'item.get': {
+        if (typeof args.definitionId !== 'string' || !args.definitionId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'item.get erfordert definitionId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const ownerIds = actorIdsForGovernance(actor);
+        const result = deps.inventory.getDefinition(ownerIds, args.definitionId.trim());
+        if (!result.ok) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Gegenstand nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        if (!result.value) {
+          return {
+            status: 'error',
+            code: 'NOT_FOUND',
+            message: 'Gegenstand nicht gefunden.',
+            httpStatus: 404,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            item: {
+              id: result.value.id,
+              publicId: result.value.publicId,
+              name: result.value.name,
+              origin: result.value.origin,
+              status: result.value.status,
+              worldProfileId: result.value.worldProfileId,
+              payload: result.value.payload,
+            },
+          },
+        };
+      }
+      case 'npc.list': {
+        if (!deps.npcCreature) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'NPC-Modul nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        const scopeRaw = typeof args.scope === 'string' ? args.scope.trim() : '';
+        const scope =
+          scopeRaw === 'personal' ||
+          scopeRaw === 'world' ||
+          scopeRaw === 'core' ||
+          scopeRaw === 'builtin'
+            ? scopeRaw
+            : undefined;
+        const worldProfileId =
+          typeof args.worldProfileId === 'string' && args.worldProfileId.trim()
+            ? args.worldProfileId.trim()
+            : undefined;
+        const result = deps.npcCreature.listDefinitions(actor, {
+          ...(scope ? { scope } : {}),
+          ...(worldProfileId ? { worldProfileId } : {}),
+        });
+        if (!result.ok) {
+          return {
+            status: 'error',
+            code: 'FORBIDDEN',
+            message: 'NPC-Liste nicht verfügbar.',
+            httpStatus: 403,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            npcs: result.value.slice(0, 80).map((row) => ({
+              id: row.id,
+              publicId: row.publicId,
+              scope: row.scope,
+              status: row.status,
+              worldProfileId: row.worldProfileId,
+              name:
+                typeof row.payload.name === 'string'
+                  ? row.payload.name
+                  : typeof row.payload.displayName === 'string'
+                    ? row.payload.displayName
+                    : null,
+            })),
+          },
+        };
+      }
+      case 'npc.get': {
+        if (!deps.npcCreature) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'NPC-Modul nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        if (typeof args.definitionId !== 'string' || !args.definitionId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'npc.get erfordert definitionId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const result = deps.npcCreature.getDefinition(actor, args.definitionId.trim());
+        if (!result.ok) {
+          return {
+            status: 'error',
+            code: 'FORBIDDEN',
+            message: 'NPC nicht verfügbar.',
+            httpStatus: 403,
+            toolId,
+          };
+        }
+        if (!result.value) {
+          return {
+            status: 'error',
+            code: 'NOT_FOUND',
+            message: 'NPC nicht gefunden.',
+            httpStatus: 404,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            npc: {
+              id: result.value.id,
+              publicId: result.value.publicId,
+              scope: result.value.scope,
+              status: result.value.status,
+              worldProfileId: result.value.worldProfileId,
+              payload: result.value.payload,
+            },
+          },
+        };
+      }
+      case 'look.list': {
+        if (!deps.look) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Look-Modul nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        const result = deps.look.listProfiles(actor);
+        if (!result.ok) {
+          return {
+            status: 'error',
+            code: 'FORBIDDEN',
+            message: 'Look-Liste nicht verfügbar.',
+            httpStatus: 403,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            looks: result.value.slice(0, 80).map((row) => ({
+              id: row.profile.id,
+              publicId: row.profile.publicId,
+              status: row.status,
+              displayName: row.current?.displayName ?? null,
+            })),
+          },
+        };
+      }
+      case 'look.get': {
+        if (!deps.look) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Look-Modul nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        if (typeof args.profileId !== 'string' || !args.profileId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'look.get erfordert profileId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const result = deps.look.getProfileById(actor, args.profileId.trim());
+        if (!result.ok) {
+          return {
+            status: 'error',
+            code: 'FORBIDDEN',
+            message: 'Look nicht verfügbar.',
+            httpStatus: 403,
+            toolId,
+          };
+        }
+        if (!result.value) {
+          return {
+            status: 'error',
+            code: 'NOT_FOUND',
+            message: 'Look nicht gefunden.',
+            httpStatus: 404,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            look: {
+              id: result.value.profile.id,
+              publicId: result.value.profile.publicId,
+              status: result.value.status,
+              displayName: result.value.current?.displayName ?? null,
+              current: result.value.current,
+            },
+          },
+        };
+      }
+      case 'world.list': {
+        const result = deps.world.read.listOwnedWorlds(actor);
+        if (!result.ok) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Weltenliste nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            worlds: result.value.map((w) => ({
+              id: w.id,
+              title: w.title,
+              publicId: w.publicId,
+              createdAt: w.createdAt,
+            })),
+          },
+        };
+      }
+      case 'project.list': {
+        if (!deps.project) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Projekt-Modul nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        const ownerIds = actorIdsForGovernance(actor);
+        const merged = new Map<
+          string,
+          {
+            readonly id: string;
+            readonly publicId: string;
+            readonly title: string;
+            readonly status: string;
+            readonly worldId: string;
+            readonly updatedAt: string;
+          }
+        >();
+        for (const ownerId of ownerIds) {
+          const result = deps.project.listOwnedProjects(ownerId);
+          if (!result.ok) {
+            return {
+              status: 'error',
+              code: 'INTERNAL',
+              message: 'Abenteuerliste nicht verfügbar.',
+              httpStatus: 503,
+              toolId,
+            };
+          }
+          for (const row of result.value) {
+            if (merged.has(row.id)) continue;
+            merged.set(row.id, {
+              id: row.id,
+              publicId: row.publicId,
+              title: row.title,
+              status: row.status,
+              worldId: row.worldId,
+              updatedAt: row.updatedAt,
+            });
+          }
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: { projects: [...merged.values()] },
+        };
+      }
+      case 'project.create': {
+        return withCreateIdempotency(toolId, userId, args, async () => {
+          if (!deps.project) {
+            return {
+              status: 'error',
+              code: 'INTERNAL',
+              message: 'Projekt-Modul nicht verfügbar.',
+              httpStatus: 503,
+              toolId,
+            };
+          }
+          if (typeof args.title !== 'string' || !args.title.trim()) {
+            return {
+              status: 'error',
+              code: 'INVALID_ARGS',
+              message: 'project.create erfordert title.',
+              httpStatus: 400,
+              toolId,
+            };
+          }
+          let worldId =
+            typeof args.worldId === 'string' && args.worldId.trim()
+              ? args.worldId.trim()
+              : '';
+          if (!worldId) {
+            const worlds = deps.world.read.listOwnedWorlds(actor);
+            if (!worlds.ok || worlds.value.length === 0) {
+              return {
+                status: 'error',
+                code: 'INVALID_ARGS',
+                message:
+                  'Keine Welt gefunden — worldId angeben oder zuerst eine Welt anlegen.',
+                httpStatus: 400,
+                toolId,
+              };
+            }
+            // Never silently pick the first of many worlds (ambiguous target).
+            if (worlds.value.length !== 1) {
+              return {
+                status: 'error',
+                code: 'INVALID_ARGS',
+                message:
+                  'Mehrere Welten vorhanden — bitte worldId explizit angeben (kein automatischer Fallback).',
+                httpStatus: 400,
+                toolId,
+              };
+            }
+            worldId = worlds.value[0]!.id;
+          }
+          const created = deps.project.createBlank(actor, {
+            worldId,
+            title: args.title.trim(),
+            description:
+              typeof args.description === 'string' ? args.description : null,
+          });
+          if (!created.ok) {
+            return {
+              status: 'error',
+              code: created.error === '42501' ? 'FORBIDDEN' : 'INTERNAL',
+              message: 'Abenteuer konnte nicht angelegt werden.',
+              httpStatus: created.error === '42501' ? 403 : 503,
+              toolId,
+            };
+          }
+          const pub =
+            typeof created.value.publicId === 'string' ? created.value.publicId : '';
+          const path = pub ? `/sagas/${pub}/overview` : '/library/sagas';
+          return {
+            status: 'ok',
+            toolId,
+            data: {
+              project: {
+                id: created.value.id,
+                publicId: created.value.publicId,
+                title: created.value.title,
+                status: created.value.status,
+                worldId: created.value.worldId,
+              },
+              path,
+            },
+            clientAction: { type: 'app.navigate', path },
+          };
+        });
+      }
+      case 'project.update': {
+        if (!deps.project) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Projekt-Modul nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        if (typeof args.projectId !== 'string' || !args.projectId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'project.update erfordert projectId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const key = args.projectId.trim();
+        const keyUpper = key.toUpperCase();
+        const ownerIds = actorIdsForGovernance(actor);
+        let resolvedId: string | null = null;
+        for (const ownerId of ownerIds) {
+          const listed = deps.project.listOwnedProjects(ownerId);
+          if (!listed.ok) continue;
+          const hit = listed.value.find(
+            (p) =>
+              p.id === key ||
+              (typeof p.publicId === 'string' && p.publicId.toUpperCase() === keyUpper),
+          );
+          if (hit) {
+            resolvedId = hit.id;
+            break;
+          }
+        }
+        if (!resolvedId) {
+          return {
+            status: 'error',
+            code: 'FORBIDDEN',
+            message: 'Abenteuer nicht gefunden oder kein Zugriff.',
+            httpStatus: 403,
+            toolId,
+          };
+        }
+        const patch: {
+          title?: string;
+          description?: string | null;
+          status?: string;
+        } = {};
+        if (typeof args.title === 'string' && args.title.trim()) {
+          patch.title = args.title.trim();
+        }
+        if (args.description !== undefined) {
+          patch.description =
+            typeof args.description === 'string' ? args.description : null;
+        }
+        if (typeof args.status === 'string' && args.status.trim()) {
+          patch.status = args.status.trim();
+        }
+        if (Object.keys(patch).length === 0) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'project.update braucht mindestens title, description oder status.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const updated = deps.project.updateOwned(actor, resolvedId, patch);
+        if (!updated.ok) {
+          return {
+            status: 'error',
+            code: updated.error === '42501' ? 'FORBIDDEN' : 'INTERNAL',
+            message: 'Abenteuer konnte nicht aktualisiert werden.',
+            httpStatus: updated.error === '42501' ? 403 : 503,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            project: {
+              id: updated.value.id,
+              publicId: updated.value.publicId,
+              title: updated.value.title,
+              status: updated.value.status,
+              worldId: updated.value.worldId,
+            },
+          },
+        };
+      }
+      case 'session.list': {
+        if (!deps.session) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Session-Modul nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        const listed = deps.session.lifecycle.listAccessiblePlaySessions(actor);
+        if (!listed.ok) {
+          return {
+            status: 'error',
+            code: listed.error === '42501' ? 'FORBIDDEN' : 'INTERNAL',
+            message: 'Sessionliste nicht verfügbar.',
+            httpStatus: listed.error === '42501' ? 403 : 503,
+            toolId,
+          };
+        }
+        const filterProjectId =
+          typeof args.projectId === 'string' && args.projectId.trim()
+            ? args.projectId.trim()
+            : null;
+        const sessions = listed.value
+          .filter((row) => !filterProjectId || row.projectId === filterProjectId)
+          .map((row) => ({
+            sessionId: row.sessionId,
+            projectId: row.projectId,
+            publicId: row.publicId,
+            status: row.status,
+            sessionNumber: row.sessionNumber,
+            name: row.name,
+            createdAt: row.createdAt,
+            startedAt: row.startedAt,
+          }));
+        return { status: 'ok', toolId, data: { sessions } };
+      }
+      case 'session.create': {
+        return withCreateIdempotency(toolId, userId, args, async () => {
+          if (!deps.session || !deps.project) {
+            return {
+              status: 'error',
+              code: 'INTERNAL',
+              message: 'Session-/Projekt-Modul nicht verfügbar.',
+              httpStatus: 503,
+              toolId,
+            };
+          }
+          if (typeof args.projectId !== 'string' || !args.projectId.trim()) {
+            return {
+              status: 'error',
+              code: 'INVALID_ARGS',
+              message: 'session.create erfordert projectId (UUID oder SA-…).',
+              httpStatus: 400,
+              toolId,
+            };
+          }
+          const projectKey = args.projectId.trim();
+          const keyUpper = projectKey.toUpperCase();
+          const ownerIds = actorIdsForGovernance(actor);
+          let projectRow: {
+            readonly id: string;
+            readonly publicId: string;
+            readonly title: string;
+          } | null = null;
+          for (const ownerId of ownerIds) {
+            const listed = deps.project.listOwnedProjects(ownerId);
+            if (!listed.ok) continue;
+            const hit = listed.value.find(
+              (p) =>
+                p.id === projectKey ||
+                (typeof p.publicId === 'string' && p.publicId.toUpperCase() === keyUpper),
+            );
+            if (hit && typeof hit.publicId === 'string') {
+              projectRow = {
+                id: hit.id,
+                publicId: hit.publicId,
+                title: hit.title,
+              };
+              break;
+            }
+          }
+          if (!projectRow) {
+            return {
+              status: 'error',
+              code: 'FORBIDDEN',
+              message: 'Abenteuer nicht gefunden oder kein Zugriff.',
+              httpStatus: 403,
+              toolId,
+            };
+          }
+          const name =
+            typeof args.name === 'string' && args.name.trim() ? args.name.trim() : null;
+          const created = deps.session.lifecycle.createProjectSession(
+            actor,
+            projectRow.id,
+            name,
+            null,
+          );
+          if (!created.ok) {
+            return {
+              status: 'error',
+              code: created.error === '42501' ? 'FORBIDDEN' : 'INTERNAL',
+              message: 'Session konnte nicht angelegt werden.',
+              httpStatus: created.error === '42501' ? 403 : 503,
+              toolId,
+            };
+          }
+          const openLive = args.openLive === true || args.openLive === 'true';
+          const se = created.value.publicId;
+          const sa = projectRow.publicId;
+          const path = openLive
+            ? `/sagas/${sa}/sessions/${se}/live/gamemaster`
+            : `/sagas/${sa}/sessions/${se}/prepare`;
+          return {
+            status: 'ok',
+            toolId,
+            data: {
+              session: {
+                sessionId: created.value.sessionId,
+                publicId: se,
+                projectId: created.value.projectId,
+                sagaPublicId: sa,
+                status: created.value.status,
+                sessionNumber: created.value.sessionNumber,
+                name: created.value.name,
+              },
+              path,
+            },
+            clientAction: { type: 'app.navigate', path },
+          };
+        });
       }
       case 'world.get': {
         const worldId =
@@ -729,7 +1652,19 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         return { status: 'ok', toolId, data: { state: projected } };
       }
       case 'app.navigate': {
-        const resolved = resolveNavigateAllowlist(args.route);
+        const sagaPublicId =
+          typeof args.sagaPublicId === 'string'
+            ? args.sagaPublicId
+            : typeof args.projectPublicId === 'string'
+              ? args.projectPublicId
+              : undefined;
+        const disabledNavRouteGroups = Array.isArray(args.disabledNavRouteGroups)
+          ? args.disabledNavRouteGroups.filter((g): g is string => typeof g === 'string')
+          : undefined;
+        const resolved = resolveNavigateAllowlist(args.route, {
+          sagaPublicId,
+          disabledNavRouteGroups,
+        });
         if (!resolved.ok) {
           return {
             status: 'error',
@@ -739,11 +1674,225 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
             toolId,
           };
         }
+
+        // Saga deep-links must hit an active, accessible project — never archived history IDs.
+        const sagaInPath = resolved.action.path.match(/\/sagas\/(SA-[A-Z0-9]+)/i);
+        let openedProject:
+          | { readonly publicId: string; readonly title: string; readonly status: string }
+          | undefined;
+        if (sagaInPath) {
+          if (!deps.project) {
+            return {
+              status: 'error',
+              code: 'INTERNAL',
+              message: 'Projekt-Modul nicht verfügbar.',
+              httpStatus: 503,
+              toolId,
+            };
+          }
+          const want = sagaInPath[1].toUpperCase();
+          const ownerIds = actorIdsForGovernance(actor);
+          for (const ownerId of ownerIds) {
+            const listed = deps.project.listOwnedProjects(ownerId);
+            if (!listed.ok) continue;
+            const hit = listed.value.find(
+              (p) => typeof p.publicId === 'string' && p.publicId.toUpperCase() === want,
+            );
+            if (hit) {
+              openedProject = {
+                publicId: hit.publicId,
+                title: hit.title,
+                status: hit.status,
+              };
+              break;
+            }
+          }
+          if (!openedProject) {
+            return {
+              status: 'error',
+              code: 'FORBIDDEN',
+              message:
+                `Saga ${want} ist nicht in deiner aktiven Bibliothek (archiviert oder fremd). ` +
+                'Zuerst project.list aufrufen und die Public-ID des aktiven Abenteuers verwenden.',
+              httpStatus: 403,
+              toolId,
+            };
+          }
+        }
+
         return {
           status: 'ok',
           toolId,
-          data: { path: resolved.action.path },
+          data: {
+            path: resolved.action.path,
+            ...(openedProject ? { project: openedProject } : {}),
+          },
           clientAction: resolved.action,
+        };
+      }
+      case 'lore.search': {
+        const lore = deps.lorekeeper;
+        if (!lore?.store) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Lorekeeper nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        if (typeof args.sagaPublicId !== 'string' || !args.sagaPublicId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'lore.search erfordert sagaPublicId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        if (typeof args.query !== 'string' || !args.query.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'lore.search erfordert query.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const access = lore.resolveAccess(actor, args.sagaPublicId.trim());
+        if (!access.ok) {
+          return {
+            status: 'error',
+            code: access.error === 'not-authorized' ? 'FORBIDDEN' : 'NOT_FOUND',
+            message: 'Saga-Lore nicht gefunden oder kein Zugriff.',
+            httpStatus: access.error === 'not-authorized' ? 403 : 404,
+            toolId,
+          };
+        }
+        const limit =
+          typeof args.limit === 'number' && Number.isFinite(args.limit)
+            ? Math.min(Math.max(1, Math.floor(args.limit)), 25)
+            : 12;
+        const found = lore.store.search(
+          access.value.projectId,
+          access.value.access,
+          args.query.trim(),
+        );
+        const mapHit = (row: {
+          readonly id: string;
+          readonly title: string;
+          readonly summary?: string;
+          readonly visibility?: string;
+          readonly updatedAt?: string;
+        }) => ({
+          id: row.id,
+          title: row.title,
+          summary: typeof row.summary === 'string' ? row.summary.slice(0, 280) : undefined,
+          visibility: row.visibility,
+          updatedAt: row.updatedAt,
+        });
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            sagaPublicId: args.sagaPublicId.trim(),
+            query: args.query.trim(),
+            incomplete: false,
+            articles: found.articles.slice(0, limit).map(mapHit),
+            notes: found.notes.slice(0, limit).map((n) => ({
+              id: n.id,
+              title: n.title,
+              updatedAt: n.updatedAt,
+            })),
+            events: found.events.slice(0, limit).map((e) => ({
+              id: e.id,
+              title: e.title,
+              updatedAt: e.updatedAt,
+            })),
+            quests: found.quests.slice(0, limit).map((q) => ({
+              id: q.id,
+              title: q.title,
+              updatedAt: q.updatedAt,
+            })),
+            totals: {
+              articles: found.articles.length,
+              notes: found.notes.length,
+              events: found.events.length,
+              quests: found.quests.length,
+            },
+          },
+        };
+      }
+      case 'lore.get_article': {
+        const lore = deps.lorekeeper;
+        if (!lore?.store) {
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: 'Lorekeeper nicht verfügbar.',
+            httpStatus: 503,
+            toolId,
+          };
+        }
+        if (typeof args.sagaPublicId !== 'string' || !args.sagaPublicId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'lore.get_article erfordert sagaPublicId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        if (typeof args.articleId !== 'string' || !args.articleId.trim()) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'lore.get_article erfordert articleId.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        const access = lore.resolveAccess(actor, args.sagaPublicId.trim());
+        if (!access.ok) {
+          return {
+            status: 'error',
+            code: access.error === 'not-authorized' ? 'FORBIDDEN' : 'NOT_FOUND',
+            message: 'Saga-Lore nicht gefunden oder kein Zugriff.',
+            httpStatus: access.error === 'not-authorized' ? 403 : 404,
+            toolId,
+          };
+        }
+        const article = lore.store.getArticle(
+          args.articleId.trim(),
+          access.value.projectId,
+          access.value.access,
+        );
+        if (!article) {
+          return {
+            status: 'error',
+            code: 'FORBIDDEN',
+            message: 'Artikel nicht gefunden oder kein Zugriff.',
+            httpStatus: 403,
+            toolId,
+          };
+        }
+        return {
+          status: 'ok',
+          toolId,
+          data: {
+            article: {
+              id: article.id,
+              title: article.title,
+              summary: article.summary,
+              bodyMarkdown: article.bodyMarkdown,
+              status: article.status,
+              visibility: article.visibility,
+              tags: article.tags,
+              categoryId: article.categoryId,
+              entityTypeId: article.entityTypeId,
+              updatedAt: article.updatedAt,
+            },
+          },
         };
       }
       default: {

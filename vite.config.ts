@@ -8,7 +8,12 @@
     plugins: [react(), tailwindcss()],
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
+      // OpenUI (@openuidev/*) can otherwise pull a second React → blank navy screen
+      // (`Cannot read properties of null (reading 'useState')`).
+      dedupe: ['react', 'react-dom'],
       alias: {
+        react: path.resolve(__dirname, './node_modules/react'),
+        'react-dom': path.resolve(__dirname, './node_modules/react-dom'),
         'vaul@1.1.2': 'vaul',
         'sonner@2.0.3': 'sonner',
         'recharts@2.15.2': 'recharts',
@@ -59,6 +64,14 @@
     // /.vite/deps/webp_enc*.wasm — Vite SPA-falls back to index.html
     // (magic 0a 20 20 3c) and WebAssembly.instantiate fails on profile upload.
     optimizeDeps: {
+      include: [
+        '@openuidev/intelligent-ui-library',
+        '@openuidev/react-lang',
+        '@openuidev/react-components',
+        '@openuidev/lang-core',
+        'lucide-react',
+        'katex',
+      ],
       exclude: [
         '@jsquash/webp',
         '@jsquash/webp/encode',
@@ -102,7 +115,9 @@
       // Avoids localhost↔127.0.0.1 cross-site SameSite=Lax drops after sign-in.
       proxy: {
         '/api': {
-          target: process.env.SAGATREE_HOST_PROXY_TARGET || 'http://127.0.0.1:8787',
+          // Lorekeeper default host is :8788 (see .env SAGATREE_PORT). Override with
+          // SAGATREE_HOST_PROXY_TARGET when pointing at another host instance.
+          target: process.env.SAGATREE_HOST_PROXY_TARGET || 'http://127.0.0.1:8788',
           changeOrigin: true,
         },
       },

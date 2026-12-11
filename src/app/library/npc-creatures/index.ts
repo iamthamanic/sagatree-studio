@@ -4,6 +4,7 @@
  */
 
 export { NpcCreatureLibraryBrowser } from './NpcCreatureLibraryBrowser';
+export { NpcCreatureCardMenus } from './NpcCreatureCardMenus';
 export { NpcCreatureAssignControllerDialog } from './NpcCreatureAssignControllerDialog';
 export { NpcCreatureSpawnInstanceDialog } from './NpcCreatureSpawnInstanceDialog';
 export { useNpcCreatureLibrary } from './useNpcCreatureLibrary';

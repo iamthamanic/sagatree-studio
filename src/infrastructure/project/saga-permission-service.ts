@@ -19,6 +19,10 @@ import {
   fetchHostMySagaPermissions,
   fetchHostSagaLoreTimeline,
   isHostLibraryEnabled,
+  bindHostSagaCharacter,
+  bindHostSagaItem,
+  removeHostSagaBinding,
+  bindHostSagaNpc,
   listHostSagaBindings,
   listHostSagaMemberPermissionState,
   setHostSagaBindingReveal,
@@ -177,6 +181,52 @@ export const sagaPermissionService = {
           ? data
           : [];
     return parseBindings(bindings);
+  },
+
+  async removeBinding(input: { projectId: string; bindingId: string }): Promise<void> {
+    assertHost();
+    await removeHostSagaBinding(input.projectId, input.bindingId);
+  },
+
+  async bindItem(input: {
+    projectId: string;
+    definitionId: string;
+    name: string;
+  }): Promise<SagaAssetBindingVm> {
+    assertHost();
+    const data = await bindHostSagaItem(input.projectId, input.definitionId, input.name);
+    const parsed = parseBindings([data]);
+    if (parsed.length === 0) {
+      throw new Error('Gegenstand konnte nicht hinzugefügt werden');
+    }
+    return parsed[0]!;
+  },
+
+  async bindNpc(input: {
+    projectId: string;
+    definitionId: string;
+    name: string;
+  }): Promise<SagaAssetBindingVm> {
+    assertHost();
+    const data = await bindHostSagaNpc(input.projectId, input.definitionId, input.name);
+    const parsed = parseBindings([data]);
+    if (parsed.length === 0) {
+      throw new Error('NPC konnte nicht hinzugefügt werden');
+    }
+    return parsed[0]!;
+  },
+
+  async bindCharacter(input: {
+    projectId: string;
+    characterId: string;
+  }): Promise<SagaAssetBindingVm> {
+    assertHost();
+    const data = await bindHostSagaCharacter(input.projectId, input.characterId);
+    const parsed = parseBindings([data]);
+    if (parsed.length === 0) {
+      throw new Error('Charakter konnte nicht hinzugefügt werden');
+    }
+    return parsed[0]!;
   },
 
   async setBindingReveal(input: {

@@ -573,6 +573,82 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
     return c.json({ members: result.value }, 200);
   });
 
+  app.delete('/api/v1/projects/:projectId/bindings/:bindingId', async (c) => {
+    const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const result = infra.removeSagaBinding(
+      actorResult.actor,
+      c.req.param('projectId'),
+      c.req.param('bindingId'),
+    );
+    if (!result.ok) return c.json({ error: result.error }, infraStatus(result.error));
+    return c.json(result.value, 200);
+  });
+
+  app.post('/api/v1/projects/:projectId/items', async (c) => {
+    const parsed = await readJsonSafe(c);
+    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    const body = asRecord(parsed.body);
+    const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    if (typeof body.definitionId !== 'string' || body.definitionId.trim().length === 0) {
+      return c.json({ error: '22023' }, 422);
+    }
+    const result = infra.bindSagaItem(
+      actorResult.actor,
+      c.req.param('projectId'),
+      body.definitionId,
+      typeof body.name === 'string' ? body.name : '',
+    );
+    if (!result.ok) return c.json({ error: result.error }, infraStatus(result.error));
+    return c.json(result.value, 200);
+  });
+
+  app.post('/api/v1/projects/:projectId/npc-creatures', async (c) => {
+    const parsed = await readJsonSafe(c);
+    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    const body = asRecord(parsed.body);
+    const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    if (typeof body.definitionId !== 'string' || body.definitionId.trim().length === 0) {
+      return c.json({ error: '22023' }, 422);
+    }
+    const result = infra.bindSagaNpc(
+      actorResult.actor,
+      c.req.param('projectId'),
+      body.definitionId,
+      typeof body.name === 'string' ? body.name : '',
+    );
+    if (!result.ok) return c.json({ error: result.error }, infraStatus(result.error));
+    return c.json(result.value, 200);
+  });
+
+  app.post('/api/v1/projects/:projectId/characters', async (c) => {
+    const parsed = await readJsonSafe(c);
+    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    const body = asRecord(parsed.body);
+    const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    if (typeof body.characterId !== 'string' || body.characterId.trim().length === 0) {
+      return c.json({ error: '22023' }, 422);
+    }
+    const result = infra.bindSagaCharacter(
+      actorResult.actor,
+      c.req.param('projectId'),
+      body.characterId,
+    );
+    if (!result.ok) return c.json({ error: result.error }, infraStatus(result.error));
+    return c.json(result.value, 200);
+  });
+
   app.post('/api/v1/projects/:projectId/bindings/:bindingId/reveal', async (c) => {
     const parsed = await readJsonSafe(c);
     if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);

@@ -1,10 +1,10 @@
 /**
- * AibertoChatPanel — chatbox UI with text, image and voice attachments (AIB-05/06).
+ * AibertoChatPanel — harness chat with inline tool calls (AIB-05 + harness-loop).
  * Location: src/app/ai-assistant/AibertoChatPanel.tsx
  *
  * Chat is RAM-only (reload clears). Media stays as session blob URLs.
- * Chat uses host `mode: chat` (Organize provider). Images as data-URLs; voice via MediaRecorder
- * + optional Web Speech transcript into the composer.
+ * Host `mode: chat` may emit SSE tool events → Cursor-like cards + navigate clientActions.
+ * Voice → Host local Whisper when configured, else Web Speech fallback.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -13,19 +13,22 @@ import {
   PaperPlaneTilt,
   Stop,
   Trash,
-  Wrench,
   X,
 } from '@phosphor-icons/react';
+import { AibertoChatCopyButton } from './AibertoChatCopyButton';
 import { Button } from '../../shared/ui/button';
 import { Textarea } from '../../shared/ui/textarea';
-import { ScrollArea } from '../../shared/ui/scroll-area';
 import { Badge } from '../../shared/ui/badge';
 import {
   streamAibertoAsk,
   type AibertoAskCitation,
   type AibertoAskFinal,
+  type AibertoAskToolEvent,
 } from '../../infrastructure/ai/aiberto-ask-service';
-import { invokeAibertoTool } from '../../infrastructure/ai/aiberto-tools-service';
+import {
+  fetchAibertoTranscribeStatus,
+  transcribeAibertoAudio,
+} from '../../infrastructure/ai/aiberto-transcribe-service';
 import { pathForSettingsTab, useAppLocation } from '../shell';
 import {
   AI_ROUTE_EVENT,
@@ -33,13 +36,36 @@ import {
   writeAiRoute,
   type AiRoute,
 } from './ai-route-preference';
-import { renderSafeChatMarkdown } from './safe-chat-markdown';
+import { AibertoOpenUiMessage } from './AibertoOpenUiMessage';
+import { looksLikeOpenUiLang } from './openui/looks-like-openui';
+import { isAibertoChatEnabled } from './aiberto-flags';
 import {
-  AibertoToolActivityList,
+  AibertoToolActivityCard,
   type AibertoToolActivity,
   type AibertoToolActivityStatus,
 } from './AibertoToolActivityCard';
-import { isAibertoChatEnabled, isAibertoToolsReadEnabled } from './aiberto-flags';
+import { AibertoChatStageMascot } from './AibertoStageMascot';
+import {
+  historyTurnsForAsk,
+  ingestAibertoExchange,
+  readAibertoChatHistory,
+  retrieveAibertoMemoryForQuery,
+  subscribeAibertoChatHistory,
+  writeAibertoChatHistory,
+  type AibertoStoredChatMessage,
+} from './aiberto-chat-store';
+import {
+  clearAibertoLiveChat,
+  readAibertoLiveChat,
+  writeAibertoLiveChat,
+  type AibertoLiveMessage,
+} from './aiberto-live-chat';
+import {
+  addAibertoSessionTokens,
+  estimateModelContextWindow,
+  estimateTokensFromText,
+  setAibertoSessionProvider,
+} from './aiberto-session-metrics';
 import {
   clearAibertoCuriousIfIdle,
   markAibertoUserInteraction,
@@ -47,6 +73,9 @@ import {
   getAibertoRestMode,
   setAibertoMotionMode,
 } from './mascot/aiberto-runtime';
+import { readAibertoPrefs } from './aiberto-prefs';
+import { prefetchAibertoProjects } from './aiberto-library-cache';
+import { runAibertoClientFastPath } from './aiberto-client-fast-path';
 
 export type AibertoChatPanelProps = {
   readonly onOpenSection: (sectionId: string) => void;
@@ -63,7 +92,8 @@ type ChatAttachment = {
   readonly sizeBytes: number;
 };
 
-type ChatMessage = {
+type ChatTextMessage = {
+  readonly kind?: 'text';
   readonly id: string;
   readonly role: ChatRole;
   readonly text: string;
@@ -71,6 +101,25 @@ type ChatMessage = {
   readonly citations?: readonly AibertoAskCitation[];
   readonly streaming?: boolean;
 };
+
+type ChatToolMessage = {
+  readonly kind: 'tool';
+  readonly id: string;
+  readonly activity: AibertoToolActivity;
+};
+
+type ChatMessage = ChatTextMessage | ChatToolMessage;
+
+function isToolMessage(message: ChatMessage): message is ChatToolMessage {
+  return message.kind === 'tool';
+}
+
+function toolStatusFromEvent(event: AibertoAskToolEvent): AibertoToolActivityStatus {
+  if (event.phase === 'start') return 'pending';
+  if (event.status === 'ok') return 'ok';
+  if (event.status === 'denied') return 'denied';
+  return 'error';
+}
 
 type PendingAttachment = ChatAttachment;
 
@@ -87,10 +136,6 @@ function statusMessage(final: AibertoAskFinal): string {
   if (final.status === 'disabled' || final.status === 'not-configured') return final.message;
   if (final.status === 'error') return final.message;
   return '';
-}
-
-function applyClientNavigate(path: string, navigateToPath: (path: string) => void): void {
-  navigateToPath(path);
 }
 
 function revokeUrl(url: string): void {
@@ -161,19 +206,30 @@ type ContextChip = {
 
 export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const chatAiEnabled = isAibertoChatEnabled();
-  const toolsEnabled = isAibertoToolsReadEnabled();
   const { navigateToPath } = useAppLocation();
   const [route, setRoute] = useState<AiRoute>(() => readAiRoute());
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const live = readAibertoLiveChat();
+    if (live.length > 0) return live as ChatMessage[];
+    const stored = readAibertoChatHistory();
+    return stored.map(
+      (m): ChatTextMessage => ({
+        id: m.id,
+        role: m.role,
+        text: m.text,
+      }),
+    );
+  });
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [activities, setActivities] = useState<AibertoToolActivity[]>([]);
   const [contextChips, setContextChips] = useState<ContextChip[]>([]);
   const [contextPicker, setContextPicker] = useState('');
   const [pending, setPending] = useState<PendingAttachment[]>([]);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [whisperReady, setWhisperReady] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -182,7 +238,24 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const recordChunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const speechRef = useRef<SpeechRecognitionLike | null>(null);
+  const whisperReadyRef = useRef(false);
   const objectUrlsRef = useRef<Set<string>>(new Set());
+
+  // Settings „Gedächtnis & Chat leeren“ / „Nur Chat leeren“ → sichtbaren Chat mitleeren.
+  useEffect(() => {
+    return subscribeAibertoChatHistory(() => {
+      if (readAibertoChatHistory().length === 0) {
+        clearAibertoLiveChat();
+        setMessages([]);
+        setBanner(null);
+      }
+    });
+  }, []);
+
+  // Keep session transcript across route remounts.
+  useEffect(() => {
+    writeAibertoLiveChat(messages as AibertoLiveMessage[]);
+  }, [messages]);
 
   const trackUrl = useCallback((url: string) => {
     objectUrlsRef.current.add(url);
@@ -214,12 +287,56 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    const probe = async () => {
+      const status = await fetchAibertoTranscribeStatus();
+      if (cancelled) return;
+      const ready = status.status === 'ok' && status.configured === true;
+      whisperReadyRef.current = ready;
+      setWhisperReady(ready);
+    };
+    void probe();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Warm project.list so „öffne mein Abenteuer“ can resolve without waiting on the model.
+  useEffect(() => {
+    if (!chatAiEnabled) return;
+    void prefetchAibertoProjects();
+  }, [chatAiEnabled]);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, busy, activities, pending]);
+  }, [messages, busy, pending]);
+
+  useEffect(() => {
+    // Persist text turns only (no tool cards / blob attachments).
+    // Never write [] from this effect — remount races would wipe history.
+    // Explicit clear goes through clearAibertoChatHistory().
+    const storable: AibertoStoredChatMessage[] = [];
+    for (const m of messages) {
+      if (isToolMessage(m)) continue;
+      if (m.streaming) continue;
+      const text = m.text.trim();
+      if (!text) continue;
+      storable.push({
+        id: m.id,
+        role: m.role,
+        text: text.slice(0, 4_000),
+        at: new Date().toISOString(),
+      });
+    }
+    if (storable.length === 0) return;
+    writeAibertoChatHistory(storable);
+  }, [messages]);
 
   useEffect(() => {
     return () => {
-      abortRef.current?.abort();
+      // Do NOT abort in-flight ask on unmount — app.navigate / route swaps remount
+      // the panel and were killing the harness mid-answer ("Stream fehlgeschlagen").
+      // Explicit Stop still aborts via stop().
       if (recordTimerRef.current) clearInterval(recordTimerRef.current);
       mediaRecorderRef.current?.stop();
       mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
@@ -233,7 +350,9 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     abortRef.current = null;
     setBusy(false);
     setMessages((prev) =>
-      prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
+      prev.map((m) =>
+        !isToolMessage(m) && m.streaming ? { ...m, streaming: false } : m,
+      ),
     );
     setAibertoMotionMode(getAibertoRestMode());
   }, []);
@@ -340,6 +459,39 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         setPending((prev) => [...prev, attachment].slice(-6));
         nudgeAibertoCurious();
         markAibertoUserInteraction();
+
+        // Prefer host local Whisper (OpenWhisper / whisper.cpp) over browser Web Speech.
+        if (!whisperReadyRef.current) return;
+        setTranscribing(true);
+        setBanner('Transkribiere lokal mit Whisper…');
+        void transcribeAibertoAudio(blob, {
+          filename: attachment.name,
+          language: 'de',
+        })
+          .then((result) => {
+            if (result.status === 'ok' && result.text.trim()) {
+              const text = result.text.trim();
+              setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+              setBanner(null);
+              return;
+            }
+            if (result.status === 'not-configured' || result.status === 'disabled') {
+              whisperReadyRef.current = false;
+              setWhisperReady(false);
+              setBanner(
+                result.message ||
+                  'Lokales Whisper ist nicht konfiguriert — Sprachnachricht bleibt angehängt.',
+              );
+              return;
+            }
+            setBanner(
+              (result.status === 'error' && result.message) ||
+                'Lokale Transkription fehlgeschlagen — Sprachnachricht bleibt angehängt.',
+            );
+          })
+          .finally(() => {
+            setTranscribing(false);
+          });
       };
       recorder.start();
       setRecording(true);
@@ -348,36 +500,38 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         setRecordSeconds((s) => s + 1);
       }, 1000);
 
-      // Browser STT (Whisper-ähnlich lokal) → Transkript in den Composer.
-      const SpeechCtor = getSpeechRecognitionCtor();
-      if (SpeechCtor) {
-        try {
-          const recognition = new SpeechCtor();
-          recognition.lang = 'de-DE';
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          recognition.onresult = (event) => {
-            let finalChunk = '';
-            for (let i = 0; i < event.results.length; i += 1) {
-              const row = event.results[i];
-              if (row?.isFinal && row[0]?.transcript) finalChunk += row[0].transcript;
-            }
-            const text = finalChunk.trim();
-            if (!text) return;
-            setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
-          };
-          recognition.onerror = () => undefined;
-          recognition.onend = () => undefined;
-          speechRef.current = recognition;
-          recognition.start();
-        } catch {
-          /* STT optional */
+      // Fallback: browser Web Speech only when host Whisper is not configured.
+      if (!whisperReadyRef.current) {
+        const SpeechCtor = getSpeechRecognitionCtor();
+        if (SpeechCtor) {
+          try {
+            const recognition = new SpeechCtor();
+            recognition.lang = 'de-DE';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.onresult = (event) => {
+              let finalChunk = '';
+              for (let i = 0; i < event.results.length; i += 1) {
+                const row = event.results[i];
+                if (row?.isFinal && row[0]?.transcript) finalChunk += row[0].transcript;
+              }
+              const text = finalChunk.trim();
+              if (!text) return;
+              setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+            };
+            recognition.onerror = () => undefined;
+            recognition.onend = () => undefined;
+            speechRef.current = recognition;
+            recognition.start();
+          } catch {
+            /* STT optional */
+          }
+        } else {
+          setBanner((prev) =>
+            prev ??
+              'Sprachnachricht wird angehängt. Für lokales Whisper: AIBERTO_WHISPER_BASE_URL setzen (whisper.cpp / OpenWhisper-Speech).',
+          );
         }
-      } else {
-        setBanner((prev) =>
-          prev ??
-            'Sprachnachricht wird angehängt. Transkript (Web Speech) ist in diesem Browser nicht verfügbar.',
-        );
       }
 
       markAibertoUserInteraction();
@@ -387,134 +541,12 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     }
   }, [busy, recording, trackUrl]);
 
-  const runToolSearch = useCallback(async () => {
-    const query = draft.trim();
-    if (!query || !toolsEnabled || busy) return;
-    const activityId = newId();
-    const pendingSearch: AibertoToolActivity = {
-      id: activityId,
-      toolId: 'rulebook.search',
-      labelDe: 'Regelbuch suchen',
-      status: 'pending',
-    };
-    setActivities((prev) => [pendingSearch, ...prev].slice(0, 12));
-    setBusy(true);
-    setAibertoMotionMode('working');
-    const result = await invokeAibertoTool('rulebook.search', { query, limit: 5 });
-    if (result.status === 'ok') {
-      const hits =
-        result.data &&
-        typeof result.data === 'object' &&
-        result.data !== null &&
-        'hits' in result.data &&
-        Array.isArray((result.data as { hits: unknown }).hits)
-          ? (result.data as { hits: readonly { sectionId?: string; title?: string }[] }).hits
-          : [];
-      setActivities((prev) =>
-        prev.map((a) =>
-          a.id === activityId
-            ? {
-                ...a,
-                status: 'ok' satisfies AibertoToolActivityStatus,
-                detail: `${hits.length} Treffer`,
-              }
-            : a,
-        ),
-      );
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: newId(),
-          role: 'system',
-          text:
-            hits.length > 0
-              ? `Tool rulebook.search: ${hits
-                  .slice(0, 5)
-                  .map((h) => h.title || h.sectionId || '?')
-                  .join(' · ')}`
-              : 'Tool rulebook.search: keine Treffer.',
-        },
-      ]);
-    } else {
-      const denied = result.status === 'error' && result.code === 'FORBIDDEN';
-      const nextStatus: AibertoToolActivityStatus = denied ? 'denied' : 'error';
-      setActivities((prev) =>
-        prev.map((a) =>
-          a.id === activityId
-            ? {
-                ...a,
-                status: nextStatus,
-                detail: result.message,
-              }
-            : a,
-        ),
-      );
-      setBanner(result.message);
-      setAibertoMotionMode('error');
-      setBusy(false);
-      return;
-    }
-    setAibertoMotionMode('success');
-    setBusy(false);
-  }, [busy, draft, toolsEnabled]);
-
-  const runToolNavigate = useCallback(
-    async (route: string) => {
-      if (!toolsEnabled || busy) return;
-      const activityId = newId();
-      const pendingNav: AibertoToolActivity = {
-        id: activityId,
-        toolId: 'app.navigate',
-        labelDe: 'Navigieren',
-        status: 'pending',
-      };
-      setActivities((prev) => [pendingNav, ...prev].slice(0, 12));
-      setBusy(true);
-      setAibertoMotionMode('working');
-      const result = await invokeAibertoTool('app.navigate', { route });
-      if (result.status === 'ok' && result.clientAction) {
-        setActivities((prev) =>
-          prev.map((a) =>
-            a.id === activityId
-              ? {
-                  ...a,
-                  status: 'ok' satisfies AibertoToolActivityStatus,
-                  detail: result.clientAction?.path,
-                }
-              : a,
-          ),
-        );
-        applyClientNavigate(result.clientAction.path, navigateToPath);
-        setAibertoMotionMode('success');
-      } else {
-        setActivities((prev) =>
-          prev.map((a) =>
-            a.id === activityId
-              ? {
-                  ...a,
-                  status: 'error' satisfies AibertoToolActivityStatus,
-                  detail: result.status === 'ok' ? 'Keine ClientAction' : result.message,
-                }
-              : a,
-          ),
-        );
-        if (result.status !== 'ok') setBanner(result.message);
-        setAibertoMotionMode('error');
-      }
-      setBusy(false);
-    },
-    [busy, navigateToPath, toolsEnabled],
-  );
-
   const send = useCallback(async () => {
     const question = draft.trim();
     const attachments = pending;
     if ((!question && attachments.length === 0) || busy) return;
     if (recording) stopRecording();
 
-    setDraft('');
-    setPending([]);
-    setBanner(null);
     const contextPrefix =
       contextChips.length > 0
         ? `Kontext: ${contextChips.map((c) => `${c.kind}:${c.id} (${c.label})`).join('; ')}\n\n`
@@ -522,6 +554,18 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     const note = attachmentPromptNote(attachments);
     const displayText = question || (attachments.length > 0 ? note : '');
     const askBody = [contextPrefix.trim(), note, question].filter(Boolean).join('\n\n');
+    // Keep in sync with server AIBERTO_ASK_MAX_QUESTION_CHARS (120_000).
+    const maxQuestionChars = 120_000;
+    if (askBody.length > maxQuestionChars) {
+      setBanner(
+        `Nachricht zu lang: ${askBody.length.toLocaleString('de-DE')} Zeichen (max. ${maxQuestionChars.toLocaleString('de-DE')}). Bitte kürzen oder in zwei Teile senden.`,
+      );
+      return;
+    }
+
+    setDraft('');
+    setPending([]);
+    setBanner(null);
 
     const userMsg: ChatMessage = {
       id: newId(),
@@ -571,9 +615,128 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       );
     }
 
+    addAibertoSessionTokens(estimateTokensFromText(askBody));
+
+    let finalAssistantText = '';
+    /** Navigate after the harness finishes — mid-stream route swaps aborted the SSE. */
+    let pendingNavigatePath: string | null = null;
+
+    // Client fast-path: known intents → tools.invoke only (no LLM / SSE wait).
+    if (imageDataUrls.length === 0 && question.trim()) {
+      setAibertoMotionMode('working');
+      const fast = await runAibertoClientFastPath(question);
+      if (fast) {
+        const toolMsgs: ChatMessage[] = fast.activities.map((activity) => ({
+          kind: 'tool' as const,
+          id: activity.id,
+          activity,
+        }));
+        // Commit chat UI first, then navigate — so a route remount still sees history.
+        setMessages((prev) => {
+          const out: ChatMessage[] = [];
+          for (const m of prev) {
+            if (!isToolMessage(m) && m.id === assistantId) {
+              out.push(...toolMsgs);
+              out.push({
+                ...m,
+                text: fast.answer,
+                streaming: false,
+              });
+              continue;
+            }
+            out.push(m);
+          }
+          return out;
+        });
+        ingestAibertoExchange(displayText || askBody, fast.answer);
+        finalAssistantText = fast.answer;
+        terminal = 'success';
+        abortRef.current = null;
+        setBusy(false);
+        setAibertoMotionMode('success');
+        if (fast.navigatePath) {
+          // Defer so message persist + paint happen before shell route swap.
+          window.setTimeout(() => navigateToPath(fast.navigatePath!), 0);
+        }
+        return;
+      }
+    }
+
+    const priorHistory = historyTurnsForAsk(
+      messages.filter((m): m is ChatTextMessage => !isToolMessage(m)),
+      10,
+    );
+    const memoryFacts = retrieveAibertoMemoryForQuery(askBody, 12).map((f) => ({
+      text: f.text,
+    }));
+
     await streamAibertoAsk(
       askBody || 'Beschreibe kurz, was du auf dem Bild siehst, und hilf im SagaTree-Kontext.',
       {
+        onMeta: (meta) => {
+          const provider = typeof meta.provider === 'string' ? meta.provider : null;
+          const model = typeof meta.model === 'string' ? meta.model : null;
+          if (provider || model) {
+            setAibertoSessionProvider(provider, model, {
+              contextWindow: estimateModelContextWindow(model, provider),
+            });
+          }
+        },
+        onTool: (event) => {
+          setAibertoMotionMode('working');
+          addAibertoSessionTokens(
+            estimateTokensFromText(
+              `${event.toolId} ${event.argsPreview ?? ''} ${event.resultPreview ?? ''}`,
+            ),
+          );
+          // Navigate only after a confirmed successful navigate tool result.
+          const navPath = event.clientAction?.path;
+          if (
+            navPath &&
+            event.phase === 'result' &&
+            event.status === 'ok' &&
+            event.toolId === 'app.navigate'
+          ) {
+            pendingNavigatePath = navPath;
+          } else if (
+            event.phase === 'result' &&
+            event.toolId === 'app.navigate' &&
+            event.status !== 'ok'
+          ) {
+            pendingNavigatePath = null;
+          }
+          setMessages((prev) => {
+            const existing = prev.findIndex(
+              (m) => isToolMessage(m) && m.activity.id === event.id,
+            );
+            const activity: AibertoToolActivity = {
+              id: event.id,
+              toolId: event.toolId,
+              labelDe: event.labelDe,
+              status: toolStatusFromEvent(event),
+              argsPreview: event.argsPreview,
+              detail: event.resultPreview,
+              clientPath: event.clientAction?.path,
+            };
+            if (existing >= 0) {
+              return prev.map((m, i) =>
+                i === existing ? { kind: 'tool' as const, id: event.id, activity } : m,
+              );
+            }
+            // Insert tool card before the streaming assistant bubble.
+            const out: ChatMessage[] = [];
+            let inserted = false;
+            for (const m of prev) {
+              if (!inserted && m.id === assistantId) {
+                out.push({ kind: 'tool', id: event.id, activity });
+                inserted = true;
+              }
+              out.push(m);
+            }
+            if (!inserted) out.push({ kind: 'tool', id: event.id, activity });
+            return out;
+          });
+        },
         onToken: (text) => {
           if (!sawToken) {
             sawToken = true;
@@ -581,15 +744,27 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           }
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === assistantId ? { ...m, text: `${m.text}${text}` } : m,
+              !isToolMessage(m) && m.id === assistantId
+                ? { ...m, text: `${m.text}${text}` }
+                : m,
             ),
           );
         },
         onFinal: (data) => {
           if (data.status === 'ok') {
+            if (data.provider || data.model) {
+              setAibertoSessionProvider(data.provider ?? null, data.model ?? null, {
+                contextWindow: estimateModelContextWindow(
+                  data.model ?? null,
+                  data.provider ?? null,
+                ),
+              });
+            }
+            addAibertoSessionTokens(estimateTokensFromText(data.answer));
+            finalAssistantText = data.answer || '';
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantId
+                !isToolMessage(m) && m.id === assistantId
                   ? {
                       ...m,
                       text: data.answer || m.text,
@@ -605,7 +780,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
             setBanner(msg);
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantId
+                !isToolMessage(m) && m.id === assistantId
                   ? {
                       ...m,
                       text: m.text.trim() || msg,
@@ -623,7 +798,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           setBanner(msg);
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === assistantId
+              !isToolMessage(m) && m.id === assistantId
                 ? { ...m, text: m.text.trim() || msg, streaming: false, role: 'system' }
                 : m,
             ),
@@ -635,12 +810,19 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         signal: controller.signal,
         mode: 'chat',
         images: imageDataUrls.slice(0, 2),
+        history: priorHistory,
+        memory: memoryFacts,
+        disabledToolIds: readAibertoPrefs().disabledToolIds,
+        disabledNavRouteGroups: readAibertoPrefs().disabledNavRouteGroups,
       },
     );
 
     const wasAborted = controller.signal.aborted;
     abortRef.current = null;
     setBusy(false);
+    if (!wasAborted && terminal === 'success' && finalAssistantText) {
+      ingestAibertoExchange(displayText || askBody, finalAssistantText);
+    }
     if (wasAborted) {
       setAibertoMotionMode(getAibertoRestMode());
     } else if (terminal === 'success' || terminal === 'error') {
@@ -648,11 +830,17 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     } else {
       setAibertoMotionMode(getAibertoRestMode());
     }
+    // Never navigate on aborted/error streams — success-only after validated tool result.
+    if (!wasAborted && terminal === 'success' && pendingNavigatePath) {
+      const path = pendingNavigatePath;
+      window.setTimeout(() => navigateToPath(path), 0);
+    }
   }, [
     busy,
     chatAiEnabled,
     contextChips,
     draft,
+    navigateToPath,
     pending,
     recording,
     stopRecording,
@@ -687,7 +875,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
             type="button"
             variant="outline"
             className="min-h-11"
-            onClick={() => navigateToPath(pathForSettingsTab('ai'))}
+            onClick={() => navigateToPath(pathForSettingsTab('aiberto'))}
             data-aiberto-open-ai-settings
           >
             Verbindung ansehen
@@ -709,47 +897,51 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         </div>
       ) : null}
 
-      {toolsEnabled ? (
-        <div className="mb-2 shrink-0 space-y-2 px-1" data-aiberto-tools-surface>
-          <AibertoToolActivityList activities={activities} />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              disabled={busy || !draft.trim()}
-              onClick={() => void runToolSearch()}
-              aria-label="Regelbuch-Tool suchen"
-              data-aiberto-tool-run="rulebook.search"
-            >
-              <Wrench size={16} weight="regular" aria-hidden className="mr-1.5" />
-              Tool: Suche
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              disabled={busy}
-              onClick={() => void runToolNavigate('library')}
-              aria-label="Zur Bibliothek navigieren"
-              data-aiberto-tool-run="app.navigate"
-            >
-              Tool: Bibliothek
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      <ScrollArea className="min-h-0 flex-1 rounded-xl bg-muted/20">
+      <div className="min-h-[12rem] flex-1 overflow-y-auto rounded-xl bg-muted/20">
         <ul className="flex flex-col gap-2 p-3" data-aiberto-chat-messages>
           {messages.length === 0 ? (
             <li className="rounded-xl border border-dashed border-border bg-card/60 px-4 py-6 text-center text-sm text-muted-foreground">
-              Schreib Aiberto, häng ein Bild an oder nimm eine Sprachnachricht auf.
-              <span className="mt-1 block text-xs">Verlauf nur in diesem Tab · Reload löscht den Chat.</span>
+              Schreib Aiberto — er kann Tools in SagaTree aufrufen (sichtbar im Chat).
+              <span className="mt-1 block text-xs">
+                z. B. „öffne mein Abenteuer“, „zeig meine Charaktere“, „öffne Bibliothek“
+              </span>
             </li>
           ) : null}
           {messages.map((message) => {
+            if (isToolMessage(message)) {
+              return (
+                <li
+                  key={message.id}
+                  className="flex w-full justify-start"
+                  data-aiberto-chat-role="tool"
+                >
+                  <AibertoToolActivityCard activity={message.activity} />
+                </li>
+              );
+            }
             const isUser = message.role === 'user';
+            const hideEmptyAssistant =
+              message.role === 'assistant' &&
+              message.streaming &&
+              !message.text.trim() &&
+              !message.attachments?.length;
+            if (hideEmptyAssistant) {
+              return (
+                <li
+                  key={message.id}
+                  className="flex w-full justify-start"
+                  data-aiberto-chat-role="assistant"
+                >
+                  <p className="px-1 text-xs text-muted-foreground" role="status">
+                    Aiberto arbeitet…
+                  </p>
+                </li>
+              );
+            }
+            const openUi =
+              !isUser &&
+              message.role === 'assistant' &&
+              looksLikeOpenUiLang(message.text || '');
             return (
               <li
                 key={message.id}
@@ -757,14 +949,25 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                 data-aiberto-chat-role={message.role}
               >
                 <div
-                  className={`max-w-[92%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                  className={`group/bubble relative ${openUi ? 'max-w-full w-full' : 'max-w-[92%]'} rounded-2xl px-3 py-2 text-sm shadow-sm ${
                     isUser
-                      ? 'rounded-br-md bg-primary text-primary-foreground'
+                      ? 'rounded-br-md border border-cyan-500/40 bg-cyan-600 text-white dark:bg-cyan-500 dark:text-slate-950'
                       : message.role === 'system'
                         ? 'rounded-bl-md border border-border bg-muted/50 text-muted-foreground'
                         : 'rounded-bl-md border border-border bg-card text-foreground'
                   }`}
                 >
+                  {!message.streaming && message.text.trim() ? (
+                    <div
+                      className={`absolute top-1.5 ${isUser ? 'left-1.5' : 'right-1.5'} z-10 opacity-100 sm:opacity-0 sm:group-hover/bubble:opacity-100 sm:focus-within:opacity-100`}
+                    >
+                      <AibertoChatCopyButton
+                        text={message.text}
+                        label={isUser ? 'Nachricht' : 'Antwort'}
+                        tone={isUser ? 'user' : 'assistant'}
+                      />
+                    </div>
+                  ) : null}
                   {message.attachments && message.attachments.length > 0 ? (
                     <div className="mb-2 space-y-2">
                       {message.attachments.map((att) =>
@@ -794,13 +997,22 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                     </div>
                   ) : null}
                   {message.role === 'assistant' || message.role === 'system' ? (
-                    <div data-aiberto-safe-markdown>
-                      {renderSafeChatMarkdown(message.text || (message.streaming ? '…' : ''))}
+                    <div className={message.text.trim() && !message.streaming ? 'pr-9' : undefined}>
+                      <AibertoOpenUiMessage
+                        text={message.text}
+                        streaming={Boolean(message.streaming)}
+                      />
                     </div>
-                  ) : message.text ? (
-                    <p className="whitespace-pre-wrap">{message.text}</p>
-                  ) : null}
-                  {message.streaming ? (
+                  ) : (
+                    <p
+                      className={`whitespace-pre-wrap break-words ${
+                        message.text.trim() ? 'pl-9' : ''
+                      }`}
+                    >
+                      {message.text.trim() || '(Nachricht)'}
+                    </p>
+                  )}
+                  {message.streaming && message.text.trim() ? (
                     <p className="mt-1 text-xs opacity-70">Antwortet…</p>
                   ) : null}
                   {message.citations && message.citations.length > 0 ? (
@@ -828,9 +1040,14 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
               </li>
             );
           })}
-          <div ref={bottomRef} />
+          <li className="flex w-full justify-start">
+            <AibertoChatStageMascot open />
+          </li>
+          <li aria-hidden className="h-0 w-0 overflow-hidden">
+            <div ref={bottomRef} />
+          </li>
         </ul>
-      </ScrollArea>
+      </div>
 
       <div
         className="mt-2 shrink-0 space-y-2 border-t border-border pt-2"
@@ -968,10 +1185,22 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
             variant={recording ? 'destructive' : 'ghost'}
             size="icon"
             className="h-11 w-11 shrink-0"
-            disabled={busy}
-            aria-label={recording ? 'Aufnahme stoppen' : 'Sprachnachricht aufnehmen'}
+            disabled={busy || transcribing}
+            aria-label={
+              recording
+                ? 'Aufnahme stoppen'
+                : whisperReady
+                  ? 'Sprachnachricht aufnehmen (lokales Whisper)'
+                  : 'Sprachnachricht aufnehmen'
+            }
             aria-pressed={recording}
+            title={
+              whisperReady
+                ? 'Lokales Whisper (OpenWhisper / whisper.cpp)'
+                : 'Sprachnachricht — lokales Whisper nicht konfiguriert'
+            }
             data-aiberto-attach-voice
+            data-aiberto-whisper={whisperReady ? 'ready' : 'off'}
             onClick={() => {
               if (recording) stopRecording();
               else void startRecording();
@@ -987,7 +1216,12 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
             {recording ? (
               <p className="flex min-h-11 items-center gap-2 px-2 text-sm text-destructive" role="status">
                 <span className="size-2 animate-pulse rounded-full bg-destructive" aria-hidden />
-                Aufnahme {formatDuration(recordSeconds)} — erneut tippen zum Beenden
+                Aufnahme {formatDuration(recordSeconds)}
+                {whisperReady ? ' · Whisper lokal' : ''} — erneut tippen zum Beenden
+              </p>
+            ) : transcribing ? (
+              <p className="flex min-h-11 items-center gap-2 px-2 text-sm text-muted-foreground" role="status">
+                Transkribiere lokal mit Whisper…
               </p>
             ) : (
               <>

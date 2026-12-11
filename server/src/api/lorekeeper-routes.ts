@@ -556,6 +556,10 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     const item = ports.store.createEvent(resolved.value.projectId, resolved.value.ownerUserId, {
       title,
       description: typeof body.description === 'string' ? body.description : undefined,
+      transcriptMarkdown:
+        typeof body.transcriptMarkdown === 'string' ? body.transcriptMarkdown : undefined,
+      storyChunks: Array.isArray(body.storyChunks) ? body.storyChunks : undefined,
+      storyRoster: Array.isArray(body.storyRoster) ? body.storyRoster : undefined,
       eventType: typeof body.eventType === 'string' ? body.eventType : undefined,
       calendarId: typeof body.calendarId === 'string' ? body.calendarId : null,
       ageId: typeof body.ageId === 'string' ? body.ageId : null,
@@ -570,6 +574,35 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       sourceSessionId: typeof body.sourceSessionId === 'string' ? body.sourceSessionId : null,
     });
     return c.json({ item }, 201);
+  });
+
+  app.patch(`${base}/events/:id`, async (c) => {
+    const json = await readJsonSafe(c);
+    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
+    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
+    const body = asRecord(json.body);
+    const item = ports.store.updateEvent(
+      c.req.param('id'),
+      resolved.value.projectId,
+      resolved.value.access,
+      {
+        title: typeof body.title === 'string' ? body.title : undefined,
+        description: typeof body.description === 'string' ? body.description : undefined,
+        transcriptMarkdown:
+          typeof body.transcriptMarkdown === 'string' ? body.transcriptMarkdown : undefined,
+        storyChunks: Array.isArray(body.storyChunks) ? body.storyChunks : undefined,
+        storyRoster: Array.isArray(body.storyRoster) ? body.storyRoster : undefined,
+        startDisplay: typeof body.startDisplay === 'string' ? body.startDisplay : undefined,
+        tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
+        visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+      },
+    );
+    if (!item) return c.json({ error: 'not-found' }, 404);
+    return c.json({ item });
   });
 
   app.get(`${base}/notes`, async (c) => {
@@ -654,6 +687,27 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     return c.json({ item }, 201);
   });
 
+  app.patch(`${base}/canvas/:boardId`, async (c) => {
+    const json = await readJsonSafe(c);
+    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
+    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    const body = asRecord(json.body);
+    const item = ports.store.updateBoard(
+      c.req.param('boardId'),
+      resolved.value.projectId,
+      resolved.value.access,
+      {
+        background: typeof body.background === 'string' ? body.background : undefined,
+        title: typeof body.title === 'string' ? body.title : undefined,
+      },
+    );
+    if (!item) return c.json({ error: 'invalid-background' }, 400);
+    return c.json({ item });
+  });
+
   app.get(`${base}/canvas/:boardId`, async (c) => {
     const auth = await resolveActor(deps, c.req.raw.headers);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
@@ -702,6 +756,21 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     );
     if (!item) return c.json({ error: 'not-found' }, 404);
     return c.json({ item }, 201);
+  });
+
+  app.delete(`${base}/canvas/:boardId/nodes/:nodeId`, async (c) => {
+    const auth = await resolveActor(deps, c.req.raw.headers);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    const removed = ports.store.deleteCanvasNode(
+      c.req.param('boardId'),
+      resolved.value.projectId,
+      resolved.value.access,
+      c.req.param('nodeId'),
+    );
+    if (!removed) return c.json({ error: 'not-found' }, 404);
+    return c.json({ ok: true });
   });
 
   app.post(`${base}/canvas/:boardId/edges`, async (c) => {

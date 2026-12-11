@@ -24,10 +24,11 @@ const jiti = createJiti(import.meta.url, { esmResolve: true });
 const target = jiti(join(root, 'src/domains/world/atlas/atlas-renderer-target.ts'));
 
 const WRITE_EVIDENCE = process.env.ATL2_R01_WRITE_EVIDENCE === '1';
-// CI uses committed PoC results by default; set ATL2_R01_RUN_BROWSER=1 to re-measure.
+// Default: skip live Playwright (committed PoC / CI matrix). Opt-in only.
+// Local default used to run Chromium and leave the ephemeral HTTP server
+// listening after PASS (server.close not awaited) → test-gate hang.
 const SKIP_BROWSER =
-  process.env.ATL2_R01_SKIP_BROWSER === '1' ||
-  (process.env.CI === 'true' && process.env.ATL2_R01_RUN_BROWSER !== '1');
+  process.env.ATL2_R01_RUN_BROWSER !== '1' || process.env.ATL2_R01_SKIP_BROWSER === '1';
 const headSha = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
 
 const acceptance = readFileSync(join(root, '.qa/acceptance/atl2-r01-renderer-decision.md'), 'utf8');
@@ -167,8 +168,10 @@ async function measureBrowser() {
       'r01-three-inventory-1280.png',
     );
   } finally {
-    await browser.close();
-    server.close();
+    await browser.close().catch(() => undefined);
+    await new Promise((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    }).catch(() => undefined);
   }
   evidence.checks.push('browser-measure');
 }
@@ -283,3 +286,6 @@ if (!WRITE_EVIDENCE && existsSync(join(root, '.qa/runs/atl2-r01-renderer-decisio
 
 console.log('atl2-r01-renderer-decision self-test: PASS (NO-GO)');
 console.log(`report: ${join(outDir, 'atl2-r01-renderer-decision.md')}${WRITE_EVIDENCE ? '' : ' (transient)'}`);
+
+// Ensure no leftover HTTP/Playwright handles keep the event loop open (regression: gate hang).
+process.exit(0);

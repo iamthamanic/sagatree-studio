@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-10T08:21:23.723Z",
+  "chain": [
+    "MCP tool dispatch → activity hub/store",
+    "activeExternalOps>0 → motionMode mcp-active + shield visible",
+    "status ok → success hold; error → error hold",
+    "ops=0 → shield down; remount upsert by eventId dedupes"
+  ],
+  "assertions": "PASS"
+}

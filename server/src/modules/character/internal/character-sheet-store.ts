@@ -176,12 +176,23 @@ export class CharacterSheetStore {
   }
 
   getOwned(actorId: string, characterId: string): CharacterSheetResult<CharacterSheetRecord | null> {
-    const any = this.#db
+    const key = characterId.trim();
+    const byId = this.#db
       .prepare(
         `SELECT * FROM characters
          WHERE id = ? AND deleted_at IS NULL AND character_type = 'pc'`,
       )
-      .get(characterId) as CharacterRow | undefined;
+      .get(key) as CharacterRow | undefined;
+    const any =
+      byId ??
+      (key.toUpperCase().startsWith('CH-')
+        ? (this.#db
+            .prepare(
+              `SELECT * FROM characters
+               WHERE public_id = ? AND deleted_at IS NULL AND character_type = 'pc'`,
+            )
+            .get(key.toUpperCase()) as CharacterRow | undefined)
+        : undefined);
     if (!any) return { ok: true, value: null };
     if (any.owner_user_id !== actorId) return { ok: false, error: 'not-authorized' };
     return { ok: true, value: mapRow(any) };

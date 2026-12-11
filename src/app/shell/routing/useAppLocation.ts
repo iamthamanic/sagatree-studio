@@ -128,6 +128,10 @@ export function useAppLocation() {
     } else {
       window.history.pushState(null, '', href);
     }
+    // useAppLocation is not a shared context — App.tsx owns the screen tree.
+    // Notify every hook instance (same pattern as SagaResourceScreen) so nested
+    // callers (e.g. AibertoChatPanel) actually change the visible route.
+    window.dispatchEvent(new PopStateEvent('popstate'));
     setPathname(normalized);
     setSearch(nextSearch);
   };

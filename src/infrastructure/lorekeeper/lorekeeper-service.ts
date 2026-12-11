@@ -215,6 +215,31 @@ export async function createRelationship(
   return data.item;
 }
 
+export async function updateRelationship(
+  sagaPublicId: string,
+  id: string,
+  body: {
+    relationType?: string;
+    description?: string;
+    symmetric?: boolean;
+    visibility?: string;
+  },
+): Promise<LoreRelationship> {
+  const data = await hostJson<{ item: LoreRelationship }>(
+    basePath(sagaPublicId) + `/relationships/${encodeURIComponent(id)}`,
+    'PATCH',
+    body,
+  );
+  return data.item;
+}
+
+export async function deleteRelationship(sagaPublicId: string, id: string): Promise<void> {
+  await hostJson<{ ok: boolean }>(
+    basePath(sagaPublicId) + `/relationships/${encodeURIComponent(id)}`,
+    'DELETE',
+  );
+}
+
 export async function fetchChronicle(sagaPublicId: string): Promise<{
   calendars: LoreCalendar[];
   ages: LoreAge[];
@@ -255,6 +280,9 @@ export async function createEvent(
     title: string;
     startSortKey: string;
     description?: string;
+    transcriptMarkdown?: string;
+    storyChunks?: LoreEvent['storyChunks'];
+    storyRoster?: LoreEvent['storyRoster'];
     calendarId?: string | null;
     ageId?: string | null;
     startDisplay?: string;
@@ -265,6 +293,28 @@ export async function createEvent(
   const data = await hostJson<{ item: LoreEvent }>(
     basePath(sagaPublicId) + '/events',
     'POST',
+    body,
+  );
+  return data.item;
+}
+
+export async function updateEvent(
+  sagaPublicId: string,
+  id: string,
+  body: {
+    title?: string;
+    description?: string;
+    transcriptMarkdown?: string;
+    storyChunks?: LoreEvent['storyChunks'];
+    storyRoster?: LoreEvent['storyRoster'];
+    startDisplay?: string;
+    tags?: string[];
+    visibility?: string;
+  },
+): Promise<LoreEvent> {
+  const data = await hostJson<{ item: LoreEvent }>(
+    basePath(sagaPublicId) + `/events/${encodeURIComponent(id)}`,
+    'PATCH',
     body,
   );
   return data.item;
@@ -281,6 +331,39 @@ export async function createNote(
 ): Promise<LoreNote> {
   const data = await hostJson<{ item: LoreNote }>(basePath(sagaPublicId) + '/notes', 'POST', body);
   return data.item;
+}
+
+/** Copies visible notes into unsorted wiki articles, then archives the notes. */
+export async function adoptNotesAsUnsortedArticles(sagaPublicId: string): Promise<number> {
+  const [notes, articles] = await Promise.all([
+    listNotes(sagaPublicId),
+    listArticles(sagaPublicId),
+  ]);
+  const migrated = new Set(
+    articles
+      .map((article) => article.properties.migratedFromNoteId)
+      .filter((id): id is string => typeof id === 'string'),
+  );
+  let count = 0;
+  for (const note of notes) {
+    if (note.archived || migrated.has(note.id)) continue;
+    const visibility =
+      note.visibility === 'party' || note.visibility === 'gm' || note.visibility === 'private'
+        ? note.visibility
+        : 'private';
+    await createArticle(sagaPublicId, {
+      title: note.title.trim() || 'Unbenannte Notiz',
+      bodyMarkdown: note.bodyMarkdown,
+      tags: [...note.tags],
+      categoryId: null,
+      visibility,
+      status: 'draft',
+      properties: { migratedFromNoteId: note.id },
+    });
+    await updateNote(sagaPublicId, note.id, { archived: true });
+    count += 1;
+  }
+  return count;
 }
 
 export async function updateNote(
@@ -316,6 +399,19 @@ export async function createBoard(
   return data.item;
 }
 
+export async function updateBoard(
+  sagaPublicId: string,
+  boardId: string,
+  patch: { background?: string; title?: string },
+): Promise<LoreCanvasBoard> {
+  const data = await hostJson<{ item: LoreCanvasBoard }>(
+    basePath(sagaPublicId) + `/canvas/${encodeURIComponent(boardId)}`,
+    'PATCH',
+    patch,
+  );
+  return data.item;
+}
+
 export async function getBoard(
   sagaPublicId: string,
   boardId: string,
@@ -334,6 +430,18 @@ export async function upsertCanvasNode(
     body,
   );
   return data.item;
+}
+
+export async function deleteCanvasNode(
+  sagaPublicId: string,
+  boardId: string,
+  nodeId: string,
+): Promise<void> {
+  await hostJson(
+    basePath(sagaPublicId) +
+      `/canvas/${encodeURIComponent(boardId)}/nodes/${encodeURIComponent(nodeId)}`,
+    'DELETE',
+  );
 }
 
 export async function createCanvasEdge(

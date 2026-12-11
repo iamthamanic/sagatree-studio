@@ -212,6 +212,9 @@ export function createLorekeeperStore(db: HostDatabase) {
       ageId: (row.age_id as string | null) ?? null,
       title: String(row.title),
       description: String(row.description ?? ''),
+      transcriptMarkdown: String(row.transcript_markdown ?? ''),
+      storyChunks: parseJson(String(row.story_chunks_json ?? '[]'), [] as unknown[]),
+      storyRoster: parseJson(String(row.story_roster_json ?? '[]'), [] as unknown[]),
       eventType: String(row.event_type ?? 'history'),
       startSortKey: String(row.start_sort_key),
       endSortKey: (row.end_sort_key as string | null) ?? null,
@@ -970,6 +973,9 @@ export function createLorekeeperStore(db: HostDatabase) {
         visibility?: string;
         sourceSessionId?: string | null;
         scope?: string;
+        transcriptMarkdown?: string;
+        storyChunks?: unknown[];
+        storyRoster?: unknown[];
       },
     ) {
       if (input.sourceSessionId) {
@@ -993,8 +999,9 @@ export function createLorekeeperStore(db: HostDatabase) {
         `INSERT INTO lore_events
           (id, world_id, project_id, scope, owner_user_id, calendar_id, age_id, title, description, event_type,
            start_sort_key, end_sort_key, start_display, end_display, fuzzy, participants_json, tags_json,
-           visibility, source_session_id, created_at, updated_at)
-         VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           visibility, source_session_id, transcript_markdown, story_chunks_json, story_roster_json,
+           created_at, updated_at)
+         VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         id,
         projectId,
@@ -1014,8 +1021,62 @@ export function createLorekeeperStore(db: HostDatabase) {
         JSON.stringify(input.tags ?? []),
         input.visibility ?? 'party',
         input.sourceSessionId ?? null,
+        input.transcriptMarkdown?.trim() ?? '',
+        JSON.stringify(input.storyChunks ?? []),
+        JSON.stringify(input.storyRoster ?? []),
         ts,
         ts,
+      );
+      return mapEvent(
+        db.prepare(`SELECT * FROM lore_events WHERE id = ?`).get(id) as Record<string, unknown>,
+      );
+    },
+
+    updateEvent(
+      id: string,
+      projectId: string,
+      access: LoreAccess,
+      patch: {
+        title?: string;
+        description?: string;
+        transcriptMarkdown?: string;
+        storyChunks?: unknown[];
+        storyRoster?: unknown[];
+        startDisplay?: string;
+        tags?: string[];
+        visibility?: string;
+      },
+    ) {
+      const existing = db
+        .prepare(`SELECT * FROM lore_events WHERE id = ? AND project_id = ?`)
+        .get(id, projectId) as Record<string, unknown> | undefined;
+      if (!existing) return null;
+      const mapped = mapEvent(existing);
+      if (!canSee(mapped.visibility, mapped.ownerUserId, access) || !access.isGm) return null;
+      const ts = nowIso();
+      db.prepare(
+        `UPDATE lore_events SET
+          title = ?, description = ?, transcript_markdown = ?,
+          story_chunks_json = ?, story_roster_json = ?, start_display = ?,
+          tags_json = ?, visibility = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(
+        patch.title?.trim() ?? mapped.title,
+        patch.description !== undefined ? patch.description : mapped.description,
+        patch.transcriptMarkdown !== undefined
+          ? patch.transcriptMarkdown
+          : mapped.transcriptMarkdown,
+        JSON.stringify(
+          patch.storyChunks !== undefined ? patch.storyChunks : mapped.storyChunks,
+        ),
+        JSON.stringify(
+          patch.storyRoster !== undefined ? patch.storyRoster : mapped.storyRoster,
+        ),
+        patch.startDisplay ?? mapped.startDisplay,
+        JSON.stringify(patch.tags ?? mapped.tags),
+        patch.visibility ?? mapped.visibility,
+        ts,
+        id,
       );
       return mapEvent(
         db.prepare(`SELECT * FROM lore_events WHERE id = ?`).get(id) as Record<string, unknown>,
@@ -1132,7 +1193,7 @@ export function createLorekeeperStore(db: HostDatabase) {
       db.prepare(
         `INSERT INTO lore_canvas_boards
           (id, world_id, project_id, scope, owner_user_id, title, visibility, viewport_json, archived, created_at, updated_at)
-         VALUES (?, NULL, ?, ?, ?, ?, ?, '{"x":0,"y":0,"zoom":1}', 0, ?, ?)`,
+         VALUES (?, NULL, ?, ?, ?, ?, ?, '{"x":0,"y":0,"zoom":1,"background":"#FFFFFF"}', 0, ?, ?)`,
       ).run(
         id,
         projectId,
@@ -1145,6 +1206,31 @@ export function createLorekeeperStore(db: HostDatabase) {
       );
       return mapBoard(
         db.prepare(`SELECT * FROM lore_canvas_boards WHERE id = ?`).get(id) as Record<string, unknown>,
+      );
+    },
+
+    updateBoard(
+      boardId: string,
+      projectId: string,
+      access: LoreAccess,
+      patch: { background?: string; title?: string },
+    ) {
+      const bundle = this.getBoardBundle(boardId, projectId, access);
+      if (!bundle) return null;
+      if (!access.isGm && !access.actorIds.includes(bundle.board.ownerUserId)) return null;
+      const title = patch.title?.trim();
+      if (patch.title !== undefined && !title) return null;
+      if (patch.background !== undefined && !/^#[0-9A-Fa-f]{6}$/.test(patch.background)) return null;
+      const viewport = {
+        ...bundle.board.viewport,
+        ...(patch.background ? { background: patch.background.toUpperCase() } : {}),
+      };
+      const ts = nowIso();
+      db.prepare(
+        `UPDATE lore_canvas_boards SET title = ?, viewport_json = ?, updated_at = ? WHERE id = ?`,
+      ).run(title || bundle.board.title, JSON.stringify(viewport), ts, boardId);
+      return mapBoard(
+        db.prepare(`SELECT * FROM lore_canvas_boards WHERE id = ?`).get(boardId) as Record<string, unknown>,
       );
     },
 
@@ -1256,6 +1342,22 @@ export function createLorekeeperStore(db: HostDatabase) {
       return mapEdge(
         db.prepare(`SELECT * FROM lore_canvas_edges WHERE id = ?`).get(id) as Record<string, unknown>,
       );
+    },
+
+    deleteCanvasNode(boardId: string, projectId: string, access: LoreAccess, nodeId: string) {
+      const bundle = this.getBoardBundle(boardId, projectId, access);
+      if (!bundle) return false;
+      if (!access.isGm && !access.actorIds.includes(bundle.board.ownerUserId)) return false;
+      const node = db
+        .prepare(`SELECT id FROM lore_canvas_nodes WHERE id = ? AND board_id = ?`)
+        .get(nodeId, boardId);
+      if (!node) return false;
+      db.prepare(
+        `DELETE FROM lore_canvas_edges WHERE board_id = ? AND (from_node_id = ? OR to_node_id = ?)`,
+      ).run(boardId, nodeId, nodeId);
+      db.prepare(`DELETE FROM lore_canvas_nodes WHERE id = ? AND board_id = ?`).run(nodeId, boardId);
+      db.prepare(`UPDATE lore_canvas_boards SET updated_at = ? WHERE id = ?`).run(nowIso(), boardId);
+      return true;
     },
 
     listQuests(projectId: string, access: LoreAccess) {

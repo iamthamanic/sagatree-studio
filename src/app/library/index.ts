@@ -5,10 +5,11 @@
  * The Library screen mounts via `./root` (composition root only) so this barrel
  * stays free of the screen — items/workbench imports labels from here without cycles.
  */
-export { ItemLibraryBrowser, useItemLibrary } from './items';
+export { ItemLibraryBrowser, ItemLibraryCard, useItemLibrary } from './items';
 export type { UseItemLibraryOptions, UseItemLibraryResult } from './items';
 export * from './items/itemLibraryLabels';
 export {
+  NpcCreatureCardMenus,
   NpcCreatureLibraryBrowser,
   useNpcCreatureLibrary,
   NpcCreatureStatblockView,

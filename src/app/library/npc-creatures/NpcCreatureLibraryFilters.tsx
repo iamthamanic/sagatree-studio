@@ -22,11 +22,12 @@ import type {
 } from '../../../domains/rules/sagatree/npc-creature-power';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
+import { ExplainedSelectItem } from '../../../shared/ui/explained-select-item';
 import { Label } from '../../../shared/ui/label';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../../shared/ui/tooltip';
 import {
   Select,
   SelectContent,
-  SelectItem,
   SelectTrigger,
   SelectValue,
 } from '../../../shared/ui/select';
@@ -39,11 +40,51 @@ import {
   NPC_MACHTGRAD_LABELS,
 } from './npcCreatureLibraryLabels';
 
-const KIND_OPTIONS: readonly { value: NpcCreatureLibraryKindFilter; label: string }[] = [
-  { value: 'all', label: 'Alle' },
-  { value: 'npc', label: 'NPCs' },
-  { value: 'creature', label: 'Kreaturen' },
+const KIND_OPTIONS: readonly {
+  value: NpcCreatureLibraryKindFilter;
+  label: string;
+  hint: string;
+}[] = [
+  { value: 'all', label: 'Alle', hint: 'NPCs und Kreaturen zusammen anzeigen.' },
+  { value: 'npc', label: 'NPCs', hint: 'Personen, die keine Spielercharaktere sind.' },
+  { value: 'creature', label: 'Kreaturen', hint: 'Tiere, Monster und andere nicht-menschliche Wesen.' },
 ];
+
+const CATEGORY_HINTS: Record<NpcCreatureCategory, string> = {
+  npc: 'Personen mit einer Rolle in der Welt.',
+  tier: 'Gewöhnliche Tiere ohne übernatürliche Eigenschaften.',
+  kreatur: 'Wilde oder fantastische Wesen.',
+  konstrukt: 'Erschaffene Wesen, zum Beispiel Golems.',
+  untot: 'Untote Körper, zum Beispiel Skelette und Zombies.',
+  geist: 'Körperlose oder geisterhafte Wesen.',
+  sonstige: 'Passt in keine andere Kategorie.',
+};
+
+const MACHTGRAD_HINTS: Record<SagaTreeMachtgrad, string> = {
+  gering: 'Stufe 1–4. Leichte Begegnung.',
+  mittel: 'Stufe 5–8. Eine normale Herausforderung.',
+  hoch: 'Stufe 9–12. Deutlich gefährlich.',
+  extrem: 'Stufe 13–16. Für starke Gruppen.',
+  legendaer: 'Stufe 17–20. Ein außergewöhnlicher Gegner.',
+};
+
+const ROLE_HINTS: Record<SagaTreeCombatRole, string> = {
+  standard: 'Ein normaler Gegner dieser Stufe.',
+  elite: 'Gefährlicher als der Standard, dafür seltener.',
+  boss: 'Ein einzelner, deutlich stärkerer Gegner.',
+};
+
+const SHEET_HINTS: Record<NpcCreatureSheetMode, string> = {
+  compact: 'Kurzer Statblock für die Spielleitung.',
+  full: 'Vollständiger Bogen wie bei einer Spielerfigur.',
+};
+
+const SOURCE_HINTS: Record<LibraryNpcCreatureSource, string> = {
+  core: 'Grundfiguren, die immer in der Bibliothek liegen.',
+  pack: 'Figuren aus einem Themenpaket.',
+  personal: 'Von dir selbst angelegt.',
+  world: 'An eine bestimmte Welt gebunden.',
+};
 
 const COMBAT_ROLES: readonly SagaTreeCombatRole[] = ['standard', 'elite', 'boss'];
 const MACHTGRADE: readonly SagaTreeMachtgrad[] = [
@@ -173,18 +214,23 @@ export function NpcCreatureLibraryFiltersBar({
         {KIND_OPTIONS.map((option) => {
           const selected = filters.kind === option.value;
           return (
-            <Button
-              key={option.value}
-              type="button"
-              variant={selected ? 'default' : 'outline'}
-              size="sm"
-              className={cn('h-11 min-h-11 min-w-11 px-4', selected && 'shadow-sm')}
-              aria-pressed={selected}
-              onClick={() => onChange({ ...filters, kind: option.value })}
-              data-npc-kind-filter={option.value}
-            >
-              {option.label}
-            </Button>
+            <Tooltip key={option.value}>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant={selected ? 'default' : 'outline'}
+                  size="sm"
+                  className={cn('h-11 min-h-11 min-w-11 px-4', selected && 'shadow-sm')}
+                  aria-pressed={selected}
+                  title={option.hint}
+                  onClick={() => onChange({ ...filters, kind: option.value })}
+                  data-npc-kind-filter={option.value}
+                >
+                  {option.label}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{option.hint}</TooltipContent>
+            </Tooltip>
           );
         })}
       </div>
@@ -206,10 +252,13 @@ export function NpcCreatureLibraryFiltersBar({
           }
         >
           {NPC_CREATURE_CATEGORIES.map((category) => (
-            <SelectItem key={category} value={category}>
-              {NPC_CREATURE_CATEGORY_LABELS[category]}
-              {filters.categories.includes(category) ? ' ✓' : ''}
-            </SelectItem>
+            <ExplainedSelectItem
+              key={category}
+              value={category}
+              label={NPC_CREATURE_CATEGORY_LABELS[category]}
+              hint={CATEGORY_HINTS[category]}
+              marked={filters.categories.includes(category)}
+            />
           ))}
         </FilterSelect>
 
@@ -229,10 +278,13 @@ export function NpcCreatureLibraryFiltersBar({
           }
         >
           {MACHTGRADE.map((machtgrad) => (
-            <SelectItem key={machtgrad} value={machtgrad}>
-              {NPC_MACHTGRAD_LABELS[machtgrad]}
-              {filters.machtgrade.includes(machtgrad) ? ' ✓' : ''}
-            </SelectItem>
+            <ExplainedSelectItem
+              key={machtgrad}
+              value={machtgrad}
+              label={NPC_MACHTGRAD_LABELS[machtgrad]}
+              hint={MACHTGRAD_HINTS[machtgrad]}
+              marked={filters.machtgrade.includes(machtgrad)}
+            />
           ))}
         </FilterSelect>
 
@@ -252,10 +304,13 @@ export function NpcCreatureLibraryFiltersBar({
           }
         >
           {COMBAT_ROLES.map((role) => (
-            <SelectItem key={role} value={role}>
-              {NPC_COMBAT_ROLE_LABELS[role]}
-              {filters.combatRoles.includes(role) ? ' ✓' : ''}
-            </SelectItem>
+            <ExplainedSelectItem
+              key={role}
+              value={role}
+              label={NPC_COMBAT_ROLE_LABELS[role]}
+              hint={ROLE_HINTS[role]}
+              marked={filters.combatRoles.includes(role)}
+            />
           ))}
         </FilterSelect>
 
@@ -275,10 +330,13 @@ export function NpcCreatureLibraryFiltersBar({
           }
         >
           {NPC_CREATURE_SHEET_MODES.map((mode) => (
-            <SelectItem key={mode} value={mode}>
-              {NPC_CREATURE_SHEET_MODE_LABELS[mode]}
-              {filters.sheetModes.includes(mode) ? ' ✓' : ''}
-            </SelectItem>
+            <ExplainedSelectItem
+              key={mode}
+              value={mode}
+              label={NPC_CREATURE_SHEET_MODE_LABELS[mode]}
+              hint={SHEET_HINTS[mode]}
+              marked={filters.sheetModes.includes(mode)}
+            />
           ))}
         </FilterSelect>
 
@@ -298,10 +356,13 @@ export function NpcCreatureLibraryFiltersBar({
           }
         >
           {LIBRARY_NPC_CREATURE_SOURCES.map((source) => (
-            <SelectItem key={source} value={source}>
-              {LIBRARY_NPC_SOURCE_LABELS[source]}
-              {filters.sources.includes(source) ? ' ✓' : ''}
-            </SelectItem>
+            <ExplainedSelectItem
+              key={source}
+              value={source}
+              label={LIBRARY_NPC_SOURCE_LABELS[source]}
+              hint={SOURCE_HINTS[source]}
+              marked={filters.sources.includes(source)}
+            />
           ))}
         </FilterSelect>
       </div>

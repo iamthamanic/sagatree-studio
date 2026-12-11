@@ -44,9 +44,21 @@ export type AibertoAskFinal =
       readonly httpStatus?: number;
     };
 
+export type AibertoAskToolEvent = {
+  readonly id: string;
+  readonly phase: 'start' | 'result';
+  readonly toolId: string;
+  readonly labelDe: string;
+  readonly argsPreview?: string;
+  readonly status?: 'ok' | 'denied' | 'error';
+  readonly resultPreview?: string;
+  readonly clientAction?: { readonly type: 'navigate'; readonly path: string };
+};
+
 export type AibertoAskStreamHandlers = {
   readonly onMeta?: (data: Record<string, unknown>) => void;
   readonly onToken?: (text: string) => void;
+  readonly onTool?: (data: AibertoAskToolEvent) => void;
   readonly onFinal?: (data: AibertoAskFinal) => void;
   readonly onError?: (data: AibertoAskFinal) => void;
 };
@@ -64,6 +76,34 @@ function askUrl(env: EnvLike, stream: boolean): string | null {
   if (base === null || !isHostLibraryEnabled(env)) return null;
   const path = stream ? '/api/v1/ai/aiberto-ask/stream' : '/api/v1/ai/aiberto-ask';
   return base === '' ? path : `${base}${path}`;
+}
+
+function parseToolEvent(value: Record<string, unknown>): AibertoAskToolEvent | null {
+  if (typeof value.id !== 'string' || !value.id.trim()) return null;
+  if (value.phase !== 'start' && value.phase !== 'result') return null;
+  if (typeof value.toolId !== 'string' || !value.toolId.trim()) return null;
+  if (typeof value.labelDe !== 'string' || !value.labelDe.trim()) return null;
+  let clientAction: AibertoAskToolEvent['clientAction'];
+  if (isRecord(value.clientAction) && value.clientAction.type === 'navigate') {
+    const path = value.clientAction.path;
+    if (typeof path === 'string' && path.startsWith('/')) {
+      clientAction = { type: 'navigate', path };
+    }
+  }
+  const status =
+    value.status === 'ok' || value.status === 'denied' || value.status === 'error'
+      ? value.status
+      : undefined;
+  return {
+    id: value.id.trim(),
+    phase: value.phase,
+    toolId: value.toolId.trim(),
+    labelDe: value.labelDe.trim(),
+    argsPreview: typeof value.argsPreview === 'string' ? value.argsPreview : undefined,
+    status,
+    resultPreview: typeof value.resultPreview === 'string' ? value.resultPreview : undefined,
+    clientAction,
+  };
 }
 
 function parseFinal(value: unknown): AibertoAskFinal | null {
@@ -143,6 +183,14 @@ export type AibertoAskStreamOptions = {
   readonly mode?: 'chat' | 'rulebook';
   /** data:image/…;base64 URLs only — host rejects remote URLs. */
   readonly images?: readonly string[];
+  /** Prior user/assistant turns (compact) for continuity. */
+  readonly history?: readonly { readonly role: 'user' | 'assistant'; readonly content: string }[];
+  /** Compact memory facts for RAG injection. */
+  readonly memory?: readonly { readonly text: string }[] | readonly string[];
+  /** Local prefs: tools the user disabled in Aiberto settings. */
+  readonly disabledToolIds?: readonly string[];
+  /** Local prefs: navigate route groups the user disabled. */
+  readonly disabledNavRouteGroups?: readonly string[];
 };
 
 export async function streamAibertoAsk(
@@ -166,6 +214,24 @@ export async function streamAibertoAsk(
   const images = options?.images?.filter((v) => typeof v === 'string' && v.startsWith('data:image/')) ?? [];
   const body: Record<string, unknown> = { question, mode };
   if (mode === 'chat' && images.length > 0) body.images = images;
+  if (mode === 'chat' && options?.history && options.history.length > 0) {
+    body.history = options.history.slice(-12);
+  }
+  if (mode === 'chat' && options?.memory && options.memory.length > 0) {
+    body.memory = options.memory.slice(0, 24).map((m) =>
+      typeof m === 'string' ? { text: m } : { text: m.text },
+    );
+  }
+  if (mode === 'chat' && options?.disabledToolIds && options.disabledToolIds.length > 0) {
+    body.disabledToolIds = options.disabledToolIds.slice(0, 64);
+  }
+  if (
+    mode === 'chat' &&
+    options?.disabledNavRouteGroups &&
+    options.disabledNavRouteGroups.length > 0
+  ) {
+    body.disabledNavRouteGroups = options.disabledNavRouteGroups.slice(0, 32);
+  }
 
   let response: Response;
   try {
@@ -227,6 +293,9 @@ export async function streamAibertoAsk(
           handlers.onMeta?.(parsed);
         } else if (evt.event === 'token' && isRecord(parsed) && typeof parsed.text === 'string') {
           handlers.onToken?.(parsed.text);
+        } else if (evt.event === 'tool' && isRecord(parsed)) {
+          const tool = parseToolEvent(parsed);
+          if (tool) handlers.onTool?.(tool);
         } else if (evt.event === 'final') {
           const final = parseFinal(parsed);
           if (final) {

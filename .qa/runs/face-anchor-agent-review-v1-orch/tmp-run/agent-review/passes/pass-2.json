@@ -2,7 +2,7 @@
   "protocolVersion": "face-anchor-agent-review-v1",
   "passIndex": 2,
   "reviewerId": "agent-pass-2",
-  "evidenceManifestSha256": "c65275c028c2042ba02261d11d1321cdbfc4f93b314efaa9349734ee574819e5",
+  "evidenceManifestSha256": "9d98d18a542a97996f1014aef629fd4810d5519d785dc9002ad607d5c695a349",
   "modelSha256": "357e5d6fafa34d27360fec24b4326d3534905e33c6acdee60198fb078b7b79e5",
   "anchorsSha256": "53f8b498bcb62a4dfb5e40c77bc2834e007b0b4e1435f91c64abc234957e9109",
   "topologyFingerprint": "v1:t1000:m50",

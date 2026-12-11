@@ -18,6 +18,7 @@ function nowIso(): string {
 }
 
 const ASSET_READ_KEYS: Record<string, { party: string; hidden: string }> = {
+  character: { party: 'saga.characters.read', hidden: 'saga.secrets.read' },
   npc: { party: 'saga.npc.read', hidden: 'saga.npc.read_hidden' },
   item: { party: 'saga.items.read', hidden: 'saga.items.read_hidden' },
   quest: { party: 'saga.quests.read', hidden: 'saga.quests.read_hidden' },
@@ -380,6 +381,160 @@ export class SagaGovernanceStore {
       | undefined;
     if (!updated) return { ok: false, error: 'binding not found' };
     return { ok: true, value: updated };
+  }
+
+  /**
+   * Bind an already-authorized character into this saga.
+   * Caller must prove ownership. Idempotent for the same character.
+   */
+  bindCharacter(
+    actorIds: ActorIds,
+    projectId: string,
+    characterId: string,
+    label: string,
+  ) {
+    return this.#bindPartyAsset(
+      actorIds,
+      projectId,
+      'character',
+      characterId,
+      label,
+      'saga.characters.assign',
+    );
+  }
+
+  /**
+   * Bind an already-authorized NPC or creature into this saga.
+   * Caller must prove the actor may read that definition.
+   */
+  bindNpc(
+    actorIds: ActorIds,
+    projectId: string,
+    definitionId: string,
+    label: string,
+  ) {
+    return this.#bindPartyAsset(
+      actorIds,
+      projectId,
+      'npc',
+      definitionId,
+      label,
+      'saga.npc.create',
+    );
+  }
+
+  /**
+   * Bind an already-authorized item into this saga.
+   * Caller must prove the actor may read that definition.
+   */
+  removeBinding(
+    actorIds: ActorIds,
+    projectId: string,
+    bindingId: string,
+  ): Ok<{ id: string }> | GovernanceError {
+    if (actorIds.length === 0 || !actorIds[0]) return { ok: false, error: 'not authenticated' };
+    const id = bindingId.trim();
+    if (!id) return { ok: false, error: '22023' };
+    const row = this.#db
+      .prepare(
+        `SELECT id, asset_kind AS assetKind FROM saga_asset_bindings
+         WHERE id = ? AND project_id = ?
+         LIMIT 1`,
+      )
+      .get(id, projectId) as { id: string; assetKind: string } | undefined;
+    if (!row) return { ok: false, error: 'binding not found' };
+    const permissionKey =
+      row.assetKind === 'item'
+        ? 'saga.items.create'
+        : row.assetKind === 'character'
+          ? 'saga.characters.assign'
+          : 'saga.npc.create';
+    if (!this.hasSagaPermission(projectId, actorIds, permissionKey)) {
+      return { ok: false, error: 'not-authorized' };
+    }
+    this.#db
+      .prepare(`DELETE FROM saga_asset_bindings WHERE id = ? AND project_id = ?`)
+      .run(id, projectId);
+    return { ok: true, value: { id } };
+  }
+
+  bindItem(
+    actorIds: ActorIds,
+    projectId: string,
+    definitionId: string,
+    label: string,
+  ) {
+    return this.#bindPartyAsset(
+      actorIds,
+      projectId,
+      'item',
+      definitionId,
+      label,
+      'saga.items.create',
+    );
+  }
+
+  #bindPartyAsset(
+    actorIds: ActorIds,
+    projectId: string,
+    assetKind: 'character' | 'npc' | 'item',
+    rawAssetId: string,
+    rawLabel: string,
+    permissionKey: string,
+  ): Ok<{
+    id: string;
+    assetKind: 'character' | 'npc' | 'item';
+    assetId: string;
+    reveal: 'party';
+    label: string;
+    created: boolean;
+  }> | GovernanceError {
+    if (actorIds.length === 0 || !actorIds[0]) return { ok: false, error: 'not authenticated' };
+    const assetId = rawAssetId.trim();
+    const name = rawLabel.trim();
+    if (!assetId || !name) return { ok: false, error: '22023' };
+    if (!this.hasSagaPermission(projectId, actorIds, permissionKey)) {
+      return { ok: false, error: 'not-authorized' };
+    }
+    const existing = this.#db
+      .prepare(
+        `SELECT id FROM saga_asset_bindings
+         WHERE project_id = ? AND asset_kind = ? AND asset_id = ?
+         LIMIT 1`,
+      )
+      .get(projectId, assetKind, assetId) as { id: string } | undefined;
+    if (existing) {
+      this.#db
+        .prepare(
+          `UPDATE saga_asset_bindings
+           SET reveal = 'party', label = ?, updated_at = ?
+           WHERE id = ? AND project_id = ?`,
+        )
+        .run(name, nowIso(), existing.id, projectId);
+      return {
+        ok: true,
+        value: {
+          id: existing.id,
+          assetKind,
+          assetId,
+          reveal: 'party',
+          label: name,
+          created: false,
+        },
+      };
+    }
+    const id = randomUUID();
+    this.#db
+      .prepare(
+        `INSERT INTO saga_asset_bindings
+           (id, project_id, asset_kind, asset_id, reveal, label, metadata, updated_at)
+         VALUES (?, ?, ?, ?, 'party', ?, '{}', ?)`,
+      )
+      .run(id, projectId, assetKind, assetId, name, nowIso());
+    return {
+      ok: true,
+      value: { id, assetKind, assetId, reveal: 'party', label: name, created: true },
+    };
   }
 
   seedBindingForTests(input: {

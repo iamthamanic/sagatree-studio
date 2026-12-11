@@ -107,9 +107,20 @@ import {
 } from '../application/aiberto-ask/index.ts';
 import {
   createAibertoToolsUseCases,
+  createSqliteAibertoIdempotencyStore,
   resolveAibertoToolsBudget,
   type AibertoToolsUseCases,
 } from '../application/aiberto-tools/index.ts';
+import {
+  createAibertoMcpActivityHub,
+  createSqliteAibertoMcpStore,
+  type AibertoMcpActivityHub,
+  type AibertoMcpStore,
+} from '../application/aiberto-mcp/index.ts';
+import {
+  createAibertoTranscribeUseCases,
+  type AibertoTranscribeUseCases,
+} from '../application/aiberto-transcribe/index.ts';
 import {
   createAibertoRateLimitStore,
   resolveTextInferenceProviderConfig,
@@ -202,7 +213,6 @@ import {
   ensureSoloIdentityFile,
   type HostBetterAuth,
 } from '../auth/index.ts';
-import { ensureDornhainDefaultCatalog } from './ensure-dornhain-default.ts';
 import { resolveCredentialsEncryptionKey } from './credentials-encryption-key.ts';
 
 export type HostInstance = {
@@ -293,19 +303,6 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     }
     let db: HostDatabase | null = persistence.db;
     const schemaVersion = persistence.schemaVersion;
-
-    // Solo product default: Dornhain must exist without Supabase seed migrations.
-    if (db) {
-      try {
-        ensureDornhainDefaultCatalog(db, actorId);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        return {
-          error: `dornhain-default-seed-failed: ${redactLogMessage(message)}`,
-          code: 1,
-        };
-      }
-    }
 
     let ready = false;
     let acceptingMutations = true;
@@ -522,22 +519,50 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
           encryptionKeyRaw: aiEnv.CREDENTIALS_ENCRYPTION_KEY,
         });
         if (stored.kind === 'config') return stored.config;
+        // Active but unusable Organize row: do not silently fall back to env —
+        // user expects their connected provider.
+        if (stored.kind === 'unusable') return null;
       }
 
       // 3) Shared CHARACTER_/OLLAMA_ env fallback via text-inference resolver.
       return resolveTextInferenceProviderConfig((key) => env[key]);
     }
 
+    const aibertoAskRateLimitStore = createAibertoRateLimitStore();
+    const aibertoAskRateLimitPerMinute = resolveAibertoAskRateLimit(
+      env.AIBERTO_ASK_RATE_LIMIT_PER_MINUTE ||
+        env.AIBERTO_AI_RATE_LIMIT_PER_MINUTE ||
+        env.CHARACTER_AI_RATE_LIMIT_PER_MINUTE,
+    );
+    /** Filled after aibertoTools is constructed (ports exist later in bootstrap). */
+    const aibertoToolInvokeRef: {
+      invoke: AibertoToolsUseCases['invoke'] | null;
+    } = { invoke: null };
+
     const aibertoAsk: AibertoAskUseCases = createAibertoAskUseCases({
       envGet: (key) => env[key],
       authorize: (actor) => permissions.authorize('aiberto.ask', actor, {}),
       resolveProvider: resolveAibertoTextProviderForUser,
+      rateLimitStore: aibertoAskRateLimitStore,
+      rateLimitPerMinute: aibertoAskRateLimitPerMinute,
+      invokeTool: (actor, input) => {
+        const invoke = aibertoToolInvokeRef.invoke;
+        if (!invoke) {
+          return Promise.resolve({
+            status: 'disabled',
+            code: 'FLAG_DISABLED',
+            message: 'Aiberto-Tools sind noch nicht bereit.',
+          });
+        }
+        return invoke(actor, input);
+      },
+    });
+
+    const aibertoTranscribe: AibertoTranscribeUseCases = createAibertoTranscribeUseCases({
+      envGet: (key) => env[key],
+      authorize: (actor) => permissions.authorize('aiberto.ask', actor, {}),
       rateLimitStore: createAibertoRateLimitStore(),
-      rateLimitPerMinute: resolveAibertoAskRateLimit(
-        env.AIBERTO_ASK_RATE_LIMIT_PER_MINUTE ||
-          env.AIBERTO_AI_RATE_LIMIT_PER_MINUTE ||
-          env.CHARACTER_AI_RATE_LIMIT_PER_MINUTE,
-      ),
+      rateLimitPerMinute: aibertoAskRateLimitPerMinute,
     });
 
     const lookVisionConfig = resolveLookRefVisionProviderConfig((key) => env[key]);
@@ -789,10 +814,23 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       character,
       inventory,
       world,
+      project,
       session: sessionPorts,
+      npcCreature,
+      look,
+      lorekeeper,
       rateLimitStore: createAibertoRateLimitStore(),
       budgetPerMinute: resolveAibertoToolsBudget(env.AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE),
+      idempotencyStore: db ? createSqliteAibertoIdempotencyStore(db) : undefined,
     });
+    aibertoToolInvokeRef.invoke = aibertoTools.invoke.bind(aibertoTools);
+
+    const aibertoMcpStore: AibertoMcpStore | undefined = db
+      ? createSqliteAibertoMcpStore(db)
+      : undefined;
+    const aibertoMcpActivityHub: AibertoMcpActivityHub | undefined = db
+      ? createAibertoMcpActivityHub()
+      : undefined;
 
     const projectInfra: ProjectInfraPorts =
       db && sessionPorts
@@ -804,12 +842,8 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
             permissions,
             session: sessionPorts,
             db,
-            // FE-HOST-10: each remote demo user gets an owned Dornhain copy
-            // (solo-link alone cannot cover admin + player).
-            ensureOwnedDornhainStarter: (ownerUserId) => {
-              const before = ensureDornhainDefaultCatalog(db, ownerUserId);
-              return { projectId: before.projectId, created: before.seeded };
-            },
+            npc: npcCreature,
+            inventory,
           })
         : createProjectInfraPortsStub();
 
@@ -1069,7 +1103,10 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       aiOllama,
       characterLore,
       aibertoAsk,
+      aibertoTranscribe,
       aibertoTools,
+      aibertoMcpStore,
+      aibertoMcpActivityHub,
       lookReferenceAnalysis,
       characterAvatarMeshy,
       sessionRecapGenerate,

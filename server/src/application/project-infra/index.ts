@@ -7,6 +7,8 @@
  */
 import type { Actor } from '../../modules/identity/index.ts';
 import type { CharacterPorts } from '../../modules/character/index.ts';
+import type { InventoryPorts } from '../../modules/inventory/index.ts';
+import type { NpcCreaturePorts } from '../../modules/npc-creature/index.ts';
 import type { PermissionsPorts } from '../../modules/permissions/index.ts';
 import type { ProjectPorts } from '../../modules/project/index.ts';
 import type { SagaPorts } from '../../modules/saga/index.ts';
@@ -22,6 +24,10 @@ import { leave_project_membership } from '../commands/leave_project_membership.t
 import { list_saga_bindings } from '../commands/list_saga_bindings.ts';
 import { list_saga_member_permission_state } from '../commands/list_saga_member_permission_state.ts';
 import { set_my_project_character } from '../commands/set_my_project_character.ts';
+import { bind_saga_character } from '../commands/bind_saga_character.ts';
+import { bind_saga_item } from '../commands/bind_saga_item.ts';
+import { remove_saga_binding } from '../commands/remove_saga_binding.ts';
+import { bind_saga_npc } from '../commands/bind_saga_npc.ts';
 import { set_saga_binding_reveal } from '../commands/set_saga_binding_reveal.ts';
 import { set_saga_member_bundle } from '../commands/set_saga_member_bundle.ts';
 import {
@@ -97,6 +103,28 @@ export type ProjectInfraPorts = {
     bindingId: string,
     reveal: string,
   ) => ProjectInfraResult<Readonly<Record<string, unknown>> & { id: string }>;
+  readonly bindSagaCharacter: (
+    actor: Actor,
+    projectId: string,
+    characterId: string,
+  ) => ProjectInfraResult<Readonly<Record<string, unknown>> & { id: string }>;
+  readonly bindSagaNpc: (
+    actor: Actor,
+    projectId: string,
+    definitionId: string,
+    name: string,
+  ) => ProjectInfraResult<Readonly<Record<string, unknown>> & { id: string }>;
+  readonly bindSagaItem: (
+    actor: Actor,
+    projectId: string,
+    definitionId: string,
+    name: string,
+  ) => ProjectInfraResult<Readonly<Record<string, unknown>> & { id: string }>;
+  readonly removeSagaBinding: (
+    actor: Actor,
+    projectId: string,
+    bindingId: string,
+  ) => ProjectInfraResult<{ id: string }>;
   readonly setSagaMemberBundle: (
     actor: Actor,
     projectId: string,
@@ -182,6 +210,8 @@ export function createProjectInfraPorts(deps: {
   };
   /** Required for Auenwelt provision (SQLite crosswalk + atlas writes). */
   readonly db?: HostDatabase;
+  readonly npc?: NpcCreaturePorts;
+  readonly inventory?: InventoryPorts;
 }): ProjectInfraPorts {
   const createSession = create_project_session(deps.session);
   const ensureStarter = ensure_native_starter_project({
@@ -207,6 +237,17 @@ export function createProjectInfraPorts(deps: {
     character: deps.character,
   });
   const setReveal = set_saga_binding_reveal({ permissions: deps.permissions });
+  const bindCharacter = bind_saga_character({
+    permissions: deps.permissions,
+    character: deps.character,
+  });
+  const bindNpc = deps.npc
+    ? bind_saga_npc({ permissions: deps.permissions, npc: deps.npc })
+    : null;
+  const bindItem = deps.inventory
+    ? bind_saga_item({ permissions: deps.permissions, inventory: deps.inventory })
+    : null;
+  const removeBinding = remove_saga_binding({ permissions: deps.permissions });
   const setBundle = set_saga_member_bundle({ permissions: deps.permissions });
 
   return {
@@ -254,6 +295,18 @@ export function createProjectInfraPorts(deps: {
       mapMemberId(setCharacter(actor, projectId, characterId)),
     setSagaBindingReveal: (actor, projectId, bindingId, reveal) =>
       mapOkValue(setReveal(actor, projectId, bindingId, reveal)),
+    bindSagaCharacter: (actor, projectId, characterId) =>
+      mapOkValue(bindCharacter(actor, projectId, characterId)),
+    bindSagaNpc: (actor, projectId, definitionId, name) => {
+      if (!bindNpc) return { ok: false, error: 'store-unavailable' };
+      return mapOkValue(bindNpc(actor, projectId, definitionId, name));
+    },
+    bindSagaItem: (actor, projectId, definitionId, name) => {
+      if (!bindItem) return { ok: false, error: 'store-unavailable' };
+      return mapOkValue(bindItem(actor, projectId, definitionId, name));
+    },
+    removeSagaBinding: (actor, projectId, bindingId) =>
+      mapOkValue(removeBinding(actor, projectId, bindingId)),
     setSagaMemberBundle: (actor, projectId, memberId, bundleId) =>
       mapOkValue(setBundle(actor, projectId, memberId, bundleId)),
     provisionAuenweltTestSaga: (actor, input) => {
@@ -283,6 +336,10 @@ export function createProjectInfraPortsStub(): ProjectInfraPorts {
     listSagaMemberPermissionState: fail,
     setMyProjectCharacter: fail,
     setSagaBindingReveal: fail,
+    bindSagaCharacter: fail,
+    bindSagaNpc: fail,
+    bindSagaItem: fail,
+    removeSagaBinding: fail,
     setSagaMemberBundle: fail,
     provisionAuenweltTestSaga: fail,
   };

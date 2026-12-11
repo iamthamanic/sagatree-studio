@@ -29,7 +29,13 @@ import type { LobbyReadyHub, RealtimeSessionRooms } from '../realtime/index.ts';
 import { actorToWhoamiDto } from '../auth/session.ts';
 import { authDenyStatus, transportStatus } from './errors.ts';
 import { mountAiHttpRoutes } from './ai-routes.ts';
+import { mountAibertoMcpHttpRoutes } from './aiberto-mcp-routes.ts';
 import { mountAssetHttpRoutes } from './asset-routes.ts';
+import {
+  resolveAibertoMcpRemoteAccess,
+  type AibertoMcpActivityHub,
+  type AibertoMcpStore,
+} from '../application/aiberto-mcp/index.ts';
 import { mountCatalogHttpRoutes } from './catalog-routes.ts';
 import { mountItemThumbnailHttpRoutes } from './item-thumbnail-routes.ts';
 import { mountItemModel3dHttpRoutes } from './item-model3d-routes.ts';
@@ -76,6 +82,11 @@ export type HostApiDeps = {
   readonly aibertoAsk?: AibertoAskUseCases;
   /** AIB-06 Read/Nav tools (optional until wired). */
   readonly aibertoTools?: import('../application/aiberto-tools/index.ts').AibertoToolsUseCases;
+  /** Local-First MCP connection store + activity hub (optional until SQLite wired). */
+  readonly aibertoMcpStore?: AibertoMcpStore;
+  readonly aibertoMcpActivityHub?: AibertoMcpActivityHub;
+  /** Local Whisper / OpenWhisper-compatible STT. */
+  readonly aibertoTranscribe?: import('../application/aiberto-transcribe/index.ts').AibertoTranscribeUseCases;
   /** CUT-15 look reference analysis (optional until wired). */
   readonly lookReferenceAnalysis?: import('../application/look-reference-analysis/index.ts').LookReferenceAnalysisUseCases;
   /** CUT-18 character avatar Meshy (optional until wired). */
@@ -140,7 +151,10 @@ async function readJsonSafe(c: {
 export function createHostApi(deps: HostApiDeps): Hono {
   const app = new Hono();
 
-  app.onError((_err, c) => c.json({ error: 'internal-error' }, 500));
+  app.onError((err, c) => {
+    console.error(err);
+    return c.json({ error: 'internal-error' }, 500);
+  });
 
   app.get('/health', (c) => {
     const actor = deps.identity.resolveSoloActor();
@@ -461,6 +475,22 @@ export function createHostApi(deps: HostApiDeps): Hono {
       characterAvatarMeshy: deps.characterAvatarMeshy,
       aibertoAsk: deps.aibertoAsk,
       aibertoTools: deps.aibertoTools,
+      aibertoTranscribe: deps.aibertoTranscribe,
+    });
+  }
+
+  if (deps.aibertoTools && deps.aibertoMcpStore && deps.aibertoMcpActivityHub) {
+    mountAibertoMcpHttpRoutes(app, {
+      identity: deps.identity,
+      hostMode: deps.hostMode,
+      aibertoTools: deps.aibertoTools,
+      mcpStore: deps.aibertoMcpStore,
+      mcpActivityHub: deps.aibertoMcpActivityHub,
+      localMcpHttpEnabled: true,
+      remoteAccess: resolveAibertoMcpRemoteAccess({
+        get: (key) => (typeof process !== 'undefined' ? process.env[key] : undefined),
+      }),
+      bundledMcpLauncherPath: process.env.SAGATREE_MCP_LAUNCHER_PATH ?? null,
     });
   }
 

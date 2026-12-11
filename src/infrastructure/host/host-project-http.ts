@@ -246,6 +246,56 @@ export async function listHostSagaMemberPermissionState(publicId: string): Promi
   );
 }
 
+export async function removeHostSagaBinding(
+  projectId: string,
+  bindingId: string,
+): Promise<unknown> {
+  return hostMutateJson(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/bindings/${encodeURIComponent(bindingId)}`,
+    'DELETE',
+    undefined,
+    'Eintrag konnte nicht aus der Saga entfernt werden',
+  );
+}
+
+export async function bindHostSagaItem(
+  projectId: string,
+  definitionId: string,
+  name: string,
+): Promise<unknown> {
+  return hostMutateJson(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/items`,
+    'POST',
+    { definitionId, name },
+    'Gegenstand konnte nicht hinzugefügt werden',
+  );
+}
+
+export async function bindHostSagaNpc(
+  projectId: string,
+  definitionId: string,
+  name: string,
+): Promise<unknown> {
+  return hostMutateJson(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/npc-creatures`,
+    'POST',
+    { definitionId, name },
+    'NPC konnte nicht hinzugefügt werden',
+  );
+}
+
+export async function bindHostSagaCharacter(
+  projectId: string,
+  characterId: string,
+): Promise<unknown> {
+  return hostMutateJson(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/characters`,
+    'POST',
+    { characterId },
+    'Charakter konnte nicht hinzugefügt werden',
+  );
+}
+
 export async function setHostSagaBindingReveal(
   projectId: string,
   bindingId: string,

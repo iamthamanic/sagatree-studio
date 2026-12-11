@@ -32,7 +32,7 @@ export type EntityBrowserCornerMenuAnchor = {
   triggerEl: HTMLElement;
 };
 
-const MENU_WIDTH = 224;
+const MENU_WIDTH = 320;
 
 function clampMenuLeft(preferredLeft: number): number {
   if (typeof window === 'undefined') return preferredLeft;
@@ -220,7 +220,7 @@ export function EntityBrowserCornerMenuPortal({
       ref={menuRef}
       role="menu"
       {...{ [`data-${contentDataAttr}`]: anchor.menuKey }}
-      className="fixed z-[200] min-w-[14rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+      className="fixed z-[200] min-w-[20rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
       style={{ top: coords.top, left: coords.left }}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}

@@ -1,0 +1,1 @@
+aiberto-chat-fast-path.self-test: PASS

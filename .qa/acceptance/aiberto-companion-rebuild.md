@@ -23,7 +23,7 @@ Split **Regeln** (SagaTree-Core-Handbuch / Volltext) from **Chat** (Aiberto comp
 - [ ] Regeln tab remains offline handbook search/TOC (no LLM required)
 - [ ] Rulebook-evidence ask still available (`mode: rulebook` / default API)
 - [ ] Tools Read/Nav available when flags on; navigate allowlisted; owned character reads only
-- [ ] Voice: transcript enters composer (browser STT and/or host Whisper when configured)
+- [ ] Voice: transcript enters composer (host local Whisper / OpenWhisper-compatible when `AIBERTO_WHISPER_BASE_URL` set; else Web Speech fallback)
 - [ ] Image: chat can include image parts for openai-compatible vision; fail closed with DE copy otherwise
 - [ ] UI: Chat/Regeln tabs and composer controls ≥44px, theme tokens
 
@@ -57,5 +57,6 @@ Split **Regeln** (SagaTree-Core-Handbuch / Volltext) from **Chat** (Aiberto comp
 - Text-inference supports multimodal content parts (openai-compatible) + Ollama `images`
 - Tools Read/Nav + Chat flags default **on** (explicit `0` disables)
 - Regeln tab: handbook framing + search UX polish; tabs Cyan active styling
-- Voice: Web Speech API transcripts into composer while recording (browser-local STT)
-- Self-test: `scripts/aiberto-companion-chat-mode.self-test.mjs`
+- Voice: Host `POST /api/v1/ai/aiberto-transcribe` → loopback OpenAI-compatible Whisper (whisper.cpp / OpenWhisper speech server); Web Speech fallback when not configured
+- Self-test: `scripts/aiberto-companion-chat-mode.self-test.mjs`, `scripts/aiberto-transcribe-local.self-test.mjs`
+- Ops: `docs/ops/aiberto-local-whisper.md`

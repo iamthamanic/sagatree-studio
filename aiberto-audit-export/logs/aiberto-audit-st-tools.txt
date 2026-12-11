@@ -1,0 +1,20 @@
+AIB-06: static surfaces + flags…
+AIB-06: ensure rulebook host-runtime…
+
+  node_modules/.cache/build-rulebook-index/parse-source.mjs  5.1kb
+
+⚡ Done in 26ms
+
+  src/domains/rulebook/generated/host-runtime.mjs  176.7kb
+
+⚡ Done in 10ms
+Wrote /Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-lorekeeper/src/domains/rulebook/generated/sagatree-core.json (204 sections, revision 4d5fdf653de2…)
+Wrote /Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-lorekeeper/src/domains/rulebook/generated/host-runtime.mjs
+Wrote /Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-lorekeeper/server/src/modules/ai/internal/generated/host-runtime.mjs
+AIB-06: bundle aiberto-tools…
+
+  node_modules/.cache/aiberto-aib-06-tools-read/aiberto-tools.mjs  61.0kb
+
+⚡ Done in 7ms
+AIB-06: TOOL_UNKNOWN / INVALID_ARGS / cross-owner…
+AIB-06 tools-read self-test passed.

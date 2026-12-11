@@ -4,10 +4,15 @@
  *
  * Registers with the singleton rAF engine; SVG geometry is built imperatively.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { readAibertoPrefs, subscribeAibertoPrefs } from '../aiberto-prefs';
 import { resolveAibertoPalette } from './aiberto-palette';
 import { registerAibertoMascot } from './aiberto-mascot-engine';
+import {
+  getAibertoMcpShieldVisible,
+  getAibertoMotionMode,
+  subscribeAibertoRuntime,
+} from './aiberto-runtime';
 import './aiberto-mascot.css';
 
 export type AibertoMascotProps = {
@@ -59,6 +64,21 @@ export function AibertoMascot({
     return registerAibertoMascot(svg, uid);
   }, [uid]);
 
+  const motionMode = useSyncExternalStore(
+    subscribeAibertoRuntime,
+    getAibertoMotionMode,
+    getAibertoMotionMode,
+  );
+  const mcpShield = useSyncExternalStore(
+    subscribeAibertoRuntime,
+    getAibertoMcpShieldVisible,
+    getAibertoMcpShieldVisible,
+  );
+  const showMcpShield = mcpShield && motionMode === 'mcp-active';
+  const reduceMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
   return (
     <span
       className={`aiberto-mascot ${className}`.trim()}
@@ -67,10 +87,19 @@ export function AibertoMascot({
       data-size={size}
       data-chrome={chrome}
       data-tile-boost={tileBoost ? 'true' : 'false'}
+      data-mcp-shield={showMcpShield ? 'true' : 'false'}
       title={title}
       aria-hidden
     >
       <svg ref={svgRef} className="mascot" data-mascot viewBox="0 0 128 128" aria-hidden="true" />
+      {showMcpShield ? (
+        <span
+          className={`aiberto-mcp-shield${reduceMotion ? ' is-static' : ''}`}
+          data-aiberto-mcp-shield
+        >
+          MCP
+        </span>
+      ) : null}
     </span>
   );
 }

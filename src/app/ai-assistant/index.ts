@@ -14,6 +14,8 @@ export {
 } from './mascot/aiberto-tutorial';
 export { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
 export { AibertoChatPanel } from './AibertoChatPanel';
+export { AibertoSettingsWorkspace } from './AibertoSettingsWorkspace';
+export { AibertoCapabilitiesSettings } from './AibertoCapabilitiesSettings';
 export { RulebookBrowser } from './RulebookBrowser';
 export {
   AibertoToolActivityCard,

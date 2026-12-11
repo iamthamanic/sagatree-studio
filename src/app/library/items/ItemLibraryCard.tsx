@@ -17,6 +17,7 @@ import {
 } from '../../../domains/items';
 import { InventoryItemThumb } from '../../character';
 import { Badge } from '../../../shared/ui/badge';
+import { Button } from '../../../shared/ui/button';
 import { cn } from '../../../shared/ui/utils';
 import { useItemThumbnailSrc } from '../../items';
 import {
@@ -47,6 +48,12 @@ export interface ItemLibraryCardProps {
   /** Soft-delete — Personal/World only. */
   onArchive?: () => void;
   busy?: boolean;
+  /** Saga picker: bind this item without opening the item screen. */
+  pickerAction?: {
+    readonly added: boolean;
+    readonly pending: boolean;
+    readonly onAdd: () => void;
+  };
 }
 
 function thumbSlot(definition: ItemDefinition): 'mainHand' | 'body' | 'special' {
@@ -87,6 +94,7 @@ export function ItemLibraryCard({
   onDuplicate,
   onArchive,
   busy = false,
+  pickerAction,
 }: ItemLibraryCardProps) {
   const normalized = normalizeItemDefinition(definition);
   const source = librarySourceFromOrigin(normalized.origin);
@@ -139,12 +147,13 @@ export function ItemLibraryCard({
 
       <button
         type="button"
-        onClick={onOpen}
+        onClick={pickerAction ? undefined : onOpen}
         className={cn(
           'flex min-w-0 flex-1 gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary',
           isGrid && 'flex-col gap-2',
+          pickerAction && 'cursor-default',
         )}
-        aria-label={`${normalized.name}, ${sourceLabel}`}
+        aria-label={pickerAction ? `${normalized.name}, ${sourceLabel}` : `${normalized.name}, ${sourceLabel}`}
       >
         <div
           className={cn(
@@ -186,6 +195,22 @@ export function ItemLibraryCard({
           ) : null}
         </div>
       </button>
+      {pickerAction ? (
+        <Button
+          type="button"
+          size="sm"
+          variant={pickerAction.added ? 'outline' : 'default'}
+          className="min-h-11 w-full"
+          disabled={pickerAction.added || pickerAction.pending || busy}
+          onClick={pickerAction.onAdd}
+        >
+          {pickerAction.pending
+            ? 'Wird hinzugefügt…'
+            : pickerAction.added
+              ? 'In der Saga'
+              : 'Hinzufügen'}
+        </Button>
+      ) : null}
 
       {menuAnchor ? (
         <EntityBrowserCornerMenuPortal

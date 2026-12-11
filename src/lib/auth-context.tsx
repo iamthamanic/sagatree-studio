@@ -27,7 +27,6 @@ import {
   LOCAL_PLAYER_EMAIL,
   LOCAL_PLAYER_PASSWORD,
 } from './localPlayer';
-import { projectService } from '../infrastructure/project/project-service';
 import {
   isHostAuthBridgeEnabled,
   probeHostActor,
@@ -66,12 +65,6 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
-}
-
-function provisionDornhainDefaultForSession(): void {
-  void projectService.ensureNativeStarterProject().catch((error: unknown) => {
-    console.warn('[auth] dornhain default provision:', error);
-  });
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -175,7 +168,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!isLiveGeneration(generation)) return;
       applyUser(createHostSessionUser(actor), generation);
       setHasJwtSession(true);
-      provisionDornhainDefaultForSession();
     } catch (err) {
       const isDemo =
         isLocalAdminShortcut(email, password) || isLocalPlayerShortcut(email, password);
@@ -189,7 +181,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!isLiveGeneration(generation)) return;
       applyUser(createHostSessionUser(actor), generation);
       setHasJwtSession(true);
-      provisionDornhainDefaultForSession();
     }
   };
 
@@ -221,7 +212,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const generation = bumpAuthGeneration();
       applyUser(createHostSessionUser(actor), generation);
       setHasJwtSession(true);
-      provisionDornhainDefaultForSession();
     }
   };
 

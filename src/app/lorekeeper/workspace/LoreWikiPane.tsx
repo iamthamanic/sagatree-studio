@@ -1,25 +1,35 @@
 /**
- * LoreWikiPane — Scriptony-style vault browser for lore articles.
+ * LoreWikiPane — saga wiki articles.
  * Location: src/app/lorekeeper/workspace/LoreWikiPane.tsx
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
+  CalendarBlank,
   Cards,
   DownloadSimple,
   FileText,
   Folder,
+  Image as ImageIcon,
   ListBullets,
   MagnifyingGlass,
   Plus,
   Table as TableIcon,
-  TreeStructure,
+  Tag,
+  Tray,
   UploadSimple,
+  type IconProps,
 } from '@phosphor-icons/react';
+import type { ComponentType, DragEvent } from 'react';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
-import { Textarea } from '../../../shared/ui/textarea';
-import { Badge } from '../../../shared/ui/badge';
-import { Tabs, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
+import { Popover, PopoverContent, PopoverTrigger } from '../../../shared/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from '../../../shared/ui/select';
 import {
   Table,
   TableBody,
@@ -30,25 +40,47 @@ import {
 } from '../../../shared/ui/table';
 import type { LoreArticle, LoreCategory, LoreEntityType } from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
+import { publishHostAsset } from '../../../infrastructure/host/host-library-http';
 import { toast } from 'sonner';
-import { VaultEmpty, StatusChip, categoryIcon, IconWell, PanelHead } from './lore-visual';
+import { categoryIcon } from './lore-visual';
+import { LoreRichTextEditor, hostAssetUrl } from './LoreRichTextEditor';
 import './lorekeeper-craft.css';
 
-type WikiView = 'categories' | 'list' | 'table' | 'cards';
+type WikiMode = 'browse' | 'write';
+type BrowseView = 'list' | 'table' | 'cards';
+type Icon = ComponentType<IconProps>;
 
-const VIEW_META: { id: WikiView; label: string; Icon: typeof ListBullets }[] = [
-  { id: 'categories', label: 'Ordner', Icon: TreeStructure },
+const BROWSE_VIEWS: { id: BrowseView; label: string; Icon: Icon }[] = [
   { id: 'list', label: 'Liste', Icon: ListBullets },
   { id: 'table', label: 'Tabelle', Icon: TableIcon },
   { id: 'cards', label: 'Karten', Icon: Cards },
 ];
+
+function formatDay(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  if (!year || !month || !day) return isoDate;
+  return `${Number(day)}.${Number(month)}.${year}`;
+}
+
+function stripHtml(value: string): string {
+  return value.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+}
+
+function wordCount(title: string, body: string): number {
+  return `${title} ${stripHtml(body)}`.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function articleText(article: LoreArticle): string {
+  return [article.title, article.summary, article.bodyMarkdown, ...article.tags]
+    .join(' ')
+    .toLowerCase();
+}
 
 export function LoreWikiPane({
   sagaPublicId,
   categories,
   entityTypes,
   isGm,
-  onCategoriesChange,
   onEntityTypesChange,
 }: {
   sagaPublicId: string;
@@ -58,30 +90,34 @@ export function LoreWikiPane({
   onCategoriesChange: (rows: LoreCategory[]) => void;
   onEntityTypesChange: (rows: LoreEntityType[]) => void;
 }) {
-  const [view, setView] = useState<WikiView>('categories');
+  const [mode, setMode] = useState<WikiMode>('browse');
+  const [returnMode, setReturnMode] = useState<WikiMode>('browse');
+  const [view, setView] = useState<BrowseView>('list');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [tagFilter, setTagFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [articles, setArticles] = useState<LoreArticle[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<LoreArticle | null>(null);
-  const [backlinks, setBacklinks] = useState<
-    { id: string; sourceArticleId: string; sourceTitle: string; label: string }[]
-  >([]);
   const [q, setQ] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
   const [draftTitle, setDraftTitle] = useState('');
   const [draftBody, setDraftBody] = useState('');
   const [draftCategoryId, setDraftCategoryId] = useState('');
-  const [newCategoryName, setNewCategoryName] = useState('');
+  const [draftTypeId, setDraftTypeId] = useState('');
+  const [draftTags, setDraftTags] = useState('');
+  const [draftCoverAssetId, setDraftCoverAssetId] = useState<string | null>(null);
   const [newTypeName, setNewTypeName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [composing, setComposing] = useState(false);
-  const [vaultAdminOpen, setVaultAdminOpen] = useState(false);
-  const showEditor = composing || !!selectedId;
+  const [backlinks, setBacklinks] = useState<
+    { id: string; sourceArticleId: string; sourceTitle: string; label: string }[]
+  >([]);
+
+  const liveCategories = categories.filter((c) => !c.archived);
+  const liveTypes = entityTypes.filter((t) => !t.archived);
 
   const reload = async () => {
-    const rows = await loreApi.listArticles(sagaPublicId, {
-      q: q || undefined,
-      categoryId: categoryFilter || undefined,
-    });
+    const rows = await loreApi.listArticles(sagaPublicId);
     setArticles(rows);
   };
 
@@ -89,90 +125,135 @@ export function LoreWikiPane({
     let cancelled = false;
     void (async () => {
       try {
-        const rows = await loreApi.listArticles(sagaPublicId, {
-          categoryId: categoryFilter || undefined,
-        });
+        const adopted = await loreApi.adoptNotesAsUnsortedArticles(sagaPublicId);
+        const rows = await loreApi.listArticles(sagaPublicId);
         if (cancelled) return;
         setArticles(rows);
+        if (adopted > 0) {
+          toast.success(
+            adopted === 1
+              ? 'Eine Notiz liegt jetzt unter Unsortiert.'
+              : `${adopted} Notizen liegen jetzt unter Unsortiert.`,
+          );
+        }
       } catch (err) {
-        if (cancelled) return;
-        toast.error(err instanceof Error ? err.message : 'Artikel konnten nicht geladen werden');
+        if (!cancelled) {
+          toast.error(err instanceof Error ? err.message : 'Artikel konnten nicht geladen werden');
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, categoryFilter]);
+  }, [sagaPublicId]);
 
   useEffect(() => {
-    if (!selectedId) {
-      setSelected(null);
+    if (!selectedId || mode !== 'write') {
       setBacklinks([]);
       return;
     }
     void loreApi
       .getArticle(sagaPublicId, selectedId)
       .then((res) => {
-        setSelected(res.item);
-        setBacklinks(res.backlinks);
         setDraftTitle(res.item.title);
         setDraftBody(res.item.bodyMarkdown);
         setDraftCategoryId(res.item.categoryId ?? '');
+        setDraftTypeId(res.item.entityTypeId ?? '');
+        setDraftTags(res.item.tags.join(', '));
+        setDraftCoverAssetId(res.item.coverAssetId);
+        setBacklinks(res.backlinks);
       })
       .catch((err) => toast.error(err instanceof Error ? err.message : 'Artikel nicht geladen'));
-  }, [sagaPublicId, selectedId]);
+  }, [sagaPublicId, selectedId, mode]);
 
-  const grouped = useMemo(() => {
-    const map = new Map<string, LoreArticle[]>();
-    for (const cat of categories.filter((c) => !c.archived)) map.set(cat.id, []);
-    map.set('__none__', []);
+  const tags = useMemo(() => {
+    const set = new Set<string>();
     for (const article of articles) {
-      const key = article.categoryId && map.has(article.categoryId) ? article.categoryId : '__none__';
-      map.get(key)!.push(article);
+      for (const tag of article.tags) set.add(tag);
     }
-    return map;
-  }, [articles, categories]);
-
-  const articleCountByCategory = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const a of articles) {
-      if (!a.categoryId) continue;
-      map.set(a.categoryId, (map.get(a.categoryId) ?? 0) + 1);
-    }
-    return map;
+    return [...set].sort((a, b) => a.localeCompare(b, 'de'));
   }, [articles]);
 
-  const createArticle = async () => {
-    setBusy(true);
-    try {
-      const item = await loreApi.createArticle(sagaPublicId, {
-        title: draftTitle.trim() || 'Neuer Lore-Artikel',
-        bodyMarkdown: draftBody,
-        categoryId: draftCategoryId || null,
-        status: 'draft',
-        visibility: 'party',
-      });
-      toast.success('Artikel erstellt');
-      setSelectedId(item.id);
-      await reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Anlegen fehlgeschlagen');
-    } finally {
-      setBusy(false);
-    }
+  const visible = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    const rows = articles.filter((article) => {
+      if (categoryFilter === 'unsorted' && article.categoryId) return false;
+      if (categoryFilter !== 'all' && categoryFilter !== 'unsorted' && article.categoryId !== categoryFilter) {
+        return false;
+      }
+      if (typeFilter !== 'all' && article.entityTypeId !== typeFilter) return false;
+      if (tagFilter !== 'all' && !article.tags.includes(tagFilter)) return false;
+      if (dateFrom || dateTo) {
+        const day = article.updatedAt.slice(0, 10);
+        if (dateFrom && day < dateFrom) return false;
+        if (dateTo && day > dateTo) return false;
+      }
+      if (query && !articleText(article).includes(query)) return false;
+      return true;
+    });
+    rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return rows;
+  }, [articles, categoryFilter, typeFilter, tagFilter, dateFrom, dateTo, q]);
+
+  const openWrite = (seed?: { title?: string; body?: string; categoryId?: string }) => {
+    setReturnMode(mode === 'write' ? returnMode : mode);
+    setSelectedId(null);
+    setDraftTitle(seed?.title ?? '');
+    setDraftBody(seed?.body ?? '');
+    setDraftCategoryId(seed?.categoryId ?? '');
+    setDraftTypeId('');
+    setDraftTags('');
+    setDraftCoverAssetId(null);
+    setBacklinks([]);
+    setMode('write');
+  };
+
+  const openArticle = (article: LoreArticle) => {
+    setReturnMode(mode === 'write' ? returnMode : mode);
+    setSelectedId(article.id);
+    setDraftTitle(article.title);
+    setDraftBody(article.bodyMarkdown);
+    setDraftCategoryId(article.categoryId ?? '');
+    setDraftTypeId(article.entityTypeId ?? '');
+    setDraftTags(article.tags.join(', '));
+    setDraftCoverAssetId(article.coverAssetId);
+    setMode('write');
+  };
+
+  const leaveWrite = () => {
+    setMode(returnMode);
+    setSelectedId(null);
   };
 
   const saveArticle = async () => {
-    if (!selectedId) return;
+    const title = draftTitle.trim() || draftBody.trim().split('\n')[0]?.slice(0, 80) || 'Unbenannter Artikel';
+    const tags = draftTags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    const payload = {
+      title,
+      bodyMarkdown: draftBody,
+      categoryId: draftCategoryId || null,
+      entityTypeId: draftTypeId || null,
+      coverAssetId: draftCoverAssetId,
+      tags,
+    };
     setBusy(true);
     try {
-      const item = await loreApi.updateArticle(sagaPublicId, selectedId, {
-        title: draftTitle.trim(),
-        bodyMarkdown: draftBody,
-        categoryId: draftCategoryId || null,
-      });
-      setSelected(item);
-      toast.success('Gespeichert');
+      if (selectedId) {
+        await loreApi.updateArticle(sagaPublicId, selectedId, payload);
+        toast.success('Gespeichert');
+      } else {
+        const item = await loreApi.createArticle(sagaPublicId, {
+          ...payload,
+          status: 'draft',
+          visibility: 'party',
+        });
+        setSelectedId(item.id);
+        toast.success('Artikel erstellt');
+      }
+      setDraftTitle(title);
       await reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Speichern fehlgeschlagen');
@@ -181,517 +262,793 @@ export function LoreWikiPane({
     }
   };
 
+  const selectedCategory = liveCategories.find((cat) => cat.id === categoryFilter);
+  const CategoryTriggerIcon =
+    categoryFilter === 'unsorted' ? Tray : selectedCategory
+      ? categoryIcon(selectedCategory.icon, selectedCategory.slug, selectedCategory.name)
+      : Folder;
+  const dateLabel =
+    dateFrom && dateTo
+      ? `${formatDay(dateFrom)} – ${formatDay(dateTo)}`
+      : dateFrom
+        ? `ab ${formatDay(dateFrom)}`
+        : dateTo
+          ? `bis ${formatDay(dateTo)}`
+          : 'Datum';
+
+  const dragArticle = (event: DragEvent, article: LoreArticle) => {
+    event.dataTransfer.setData('application/x-sagatree-entity-kind', 'lore_article');
+    event.dataTransfer.setData('application/x-sagatree-entity-id', article.id);
+    event.dataTransfer.setData('application/x-sagatree-entity-label', article.title);
+  };
+
   return (
     <div className="lore-vault" data-lorekeeper-wiki>
-      <div className="lore-workstation" data-layout={showEditor ? 'wiki-edit' : 'wiki'}>
-      <aside className="lore-rail flex min-h-0 flex-col gap-1 p-3">
-        <PanelHead
-          icon={TreeStructure}
-          title="Vault"
-          meta={`${categories.filter((c) => !c.archived).length} · ${articles.length}`}
-        />
-
-        <button
-          type="button"
-          className="lore-vault-item"
-          data-active={!categoryFilter ? 'true' : 'false'}
-          onClick={() => setCategoryFilter('')}
-          title="Alle Artikel"
-        >
-          <IconWell icon={FileText} size={16} tone={!categoryFilter ? 'primary' : 'muted'} />
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-            <span className="lore-vault-slash">/</span>Alle
-          </span>
-          <Badge
-            variant="secondary"
-            className={
-              !categoryFilter
-                ? 'shrink-0 border-0 bg-primary/15 px-1.5 py-0.5 text-[10px] text-primary'
-                : 'shrink-0 border-0 px-1.5 py-0.5 text-[10px] text-muted-foreground'
-            }
-          >
-            {articles.length}
-          </Badge>
-        </button>
-
-        {categories
-          .filter((c) => !c.archived)
-          .map((cat) => {
-            const Icon = categoryIcon(cat.icon, cat.slug, cat.name);
-            const count = articleCountByCategory.get(cat.id) ?? 0;
-            const active = categoryFilter === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                className="lore-vault-item"
-                data-active={active ? 'true' : 'false'}
-                title={cat.description || cat.name}
-                onClick={() => setCategoryFilter(cat.id)}
-              >
-                <IconWell icon={Icon} size={16} tone={active ? 'primary' : 'muted'} />
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                  <span className="lore-vault-slash">/</span>
-                  {cat.name}
-                </span>
-                <Badge
-                  variant="secondary"
-                  className={
-                    active
-                      ? 'shrink-0 border-0 bg-primary/15 px-1.5 py-0.5 text-[10px] text-primary'
-                      : 'shrink-0 border-0 px-1.5 py-0.5 text-[10px] text-muted-foreground'
-                  }
-                >
-                  {count}
-                </Badge>
-              </button>
-            );
-          })}
-
-        {isGm ? (
-          <div className="mt-auto space-y-2 border-t border-border/60 pt-3">
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-9 w-full justify-start px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-accent"
-              onClick={() => setVaultAdminOpen((v) => !v)}
-              aria-expanded={vaultAdminOpen}
-            >
-              {vaultAdminOpen ? 'Vault schließen' : 'Vault verwalten'}
-            </Button>
-            {vaultAdminOpen ? (
-              <div className="space-y-2">
-                <Input
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="Neue Kategorie"
-                  className="min-h-11"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 w-full"
-                  disabled={!newCategoryName.trim() || busy}
-                  onClick={() => {
-                    void (async () => {
-                      setBusy(true);
-                      try {
-                        const item = await loreApi.createCategory(sagaPublicId, {
-                          name: newCategoryName.trim(),
-                        });
-                        onCategoriesChange([...categories, item]);
-                        setNewCategoryName('');
-                        toast.success('Kategorie angelegt');
-                      } catch (err) {
-                        toast.error(err instanceof Error ? err.message : 'Fehler');
-                      } finally {
-                        setBusy(false);
-                      }
-                    })();
-                  }}
-                >
-                  <Plus className="mr-2 size-4" aria-hidden />
-                  Kategorie
-                </Button>
-                <Input
-                  value={newTypeName}
-                  onChange={(e) => setNewTypeName(e.target.value)}
-                  placeholder="Neuer Entitätstyp"
-                  className="min-h-11"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 w-full"
-                  disabled={!newTypeName.trim() || busy}
-                  onClick={() => {
-                    void (async () => {
-                      setBusy(true);
-                      try {
-                        const item = await loreApi.createEntityType(sagaPublicId, {
-                          name: newTypeName.trim(),
-                          categoryId: categoryFilter || null,
-                          fields: [
-                            { id: 'field-summary', label: 'Kurzbeschreibung', type: 'long_text' },
-                          ],
-                        });
-                        onEntityTypesChange([...entityTypes, item]);
-                        setNewTypeName('');
-                        toast.success('Entitätstyp angelegt');
-                      } catch (err) {
-                        toast.error(err instanceof Error ? err.message : 'Fehler');
-                      } finally {
-                        setBusy(false);
-                      }
-                    })();
-                  }}
-                >
-                  <Plus className="mr-2 size-4" aria-hidden />
-                  Entitätstyp
-                </Button>
+      <div className="lore-knowledge">
+        <div className="lore-knowledge-main">
+          {mode === 'browse' ? (
+            <div className="lore-wiki-toolbar mb-4">
+              <div className="flex gap-1" role="group" aria-label="Darstellung">
+                {BROWSE_VIEWS.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="lore-vault-item lore-view-toggle"
+                    data-active={view === id ? 'true' : 'false'}
+                    aria-pressed={view === id}
+                    aria-label={label}
+                    onClick={() => setView(id)}
+                  >
+                    <Icon size={16} aria-hidden />
+                  </button>
+                ))}
               </div>
-            ) : null}
-          </div>
-        ) : null}
-      </aside>
-
-      <section className="min-w-0 space-y-3">
-        <div className="lore-toolbar">
-          <div className="lore-toolbar-grow">
-            <MagnifyingGlass
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void reload();
-              }}
-              placeholder="Volltextsuche…"
-              className="min-h-11 pl-9"
-            />
-          </div>
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => void reload()}>
-            Suchen
-          </Button>
-          <Button
-            type="button"
-            className="min-h-11"
-            onClick={() => {
-              setSelectedId(null);
-              setSelected(null);
-              setDraftTitle('');
-              setDraftBody('');
-              setDraftCategoryId(categoryFilter);
-              setComposing(true);
-            }}
-          >
-            <Plus size={16} className="mr-1.5" aria-hidden />
-            Neu
-          </Button>
-        </div>
-        <Tabs value={view} onValueChange={(v) => setView(v as WikiView)}>
-          <TabsList aria-label="Wiki-Ansicht" className="h-11 w-full max-w-md">
-            {VIEW_META.map(({ id, label, Icon }) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                className="min-h-9 gap-1.5 px-2.5"
-                data-lorekeeper-view={id}
-              >
-                <Icon size={16} weight="regular" aria-hidden />
-                <span className="hidden sm:inline">{label}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        {articles.length === 0 ? (
-          <VaultEmpty
-            icon={FileText}
-            title="Noch keine Artikel"
-            hint="Lege den ersten Wikieintrag an — [[Wikilinks]] verbinden die Welt."
-            actionLabel="Artikel starten"
-            onAction={() => {
-              setSelectedId(null);
-              setDraftTitle('');
-              setDraftBody('');
-              setDraftCategoryId(categoryFilter);
-              setComposing(true);
-            }}
-          />
-        ) : null}
-
-        {view === 'table' && articles.length > 0 ? (
-          <div className="lore-note-card overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="min-w-[12rem]">Artikel</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Tags</TableHead>
-                  <TableHead className="text-right">Aktualisiert</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {articles.map((a) => {
-                  const cat = categories.find((c) => c.id === a.categoryId);
-                  const Icon = categoryIcon(cat?.icon, cat?.slug, cat?.name);
-                  return (
-                    <TableRow
-                      key={a.id}
-                      className="cursor-pointer"
-                      data-state={selectedId === a.id ? 'selected' : undefined}
-                      onClick={() => {
-                        setComposing(false);
-                        setSelectedId(a.id);
-                      }}
-                    >
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <IconWell icon={Icon} size={16} />
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">
-                              <span className="lore-vault-slash">/</span>
-                              {a.title}
-                            </p>
-                            {a.summary ? (
-                              <p className="truncate text-xs text-muted-foreground">{a.summary}</p>
-                            ) : null}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <StatusChip status={a.status} />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {a.tags.slice(0, 3).map((tag) => (
-                            <Badge key={tag} variant="secondary" className="font-normal">
-                              #{tag}
-                            </Badge>
-                          ))}
-                          {a.tags.length === 0 ? (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right text-muted-foreground">
-                        {new Date(a.updatedAt).toLocaleString('de-DE')}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        ) : null}
-
-        {(view === 'list' || view === 'cards') && articles.length > 0 ? (
-          <ul className={view === 'cards' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}>
-            {articles.map((a) => {
-              const cat = categories.find((c) => c.id === a.categoryId);
-              const Icon = categoryIcon(cat?.icon, cat?.slug, cat?.name);
-              return (
-                <li key={a.id}>
+              <div className="lore-toolbar-grow">
+                <MagnifyingGlass
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
+                <Input
+                  value={q}
+                  onChange={(event) => setQ(event.target.value)}
+                  placeholder="Suchen …"
+                  aria-label="Artikel durchsuchen"
+                  className="min-h-11 pl-9"
+                />
+              </div>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger
+                  className="min-w-0"
+                  aria-label="Kategorie filtern"
+                  data-active={categoryFilter !== 'all' ? 'true' : 'false'}
+                >
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+                    <CategoryTriggerIcon size={16} className="shrink-0" aria-hidden />
+                    <span className="truncate">
+                      {categoryFilter === 'all'
+                        ? 'Kategorie'
+                        : categoryFilter === 'unsorted'
+                          ? 'Unsortiert'
+                          : selectedCategory?.name ?? 'Kategorie'}
+                    </span>
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    <span className="flex items-center gap-2">
+                      <Folder size={16} aria-hidden />
+                      Alle Kategorien
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="unsorted">
+                    <span className="flex items-center gap-2">
+                      <Tray size={16} aria-hidden />
+                      Unsortiert
+                    </span>
+                  </SelectItem>
+                  {liveCategories.map((cat) => {
+                    const Icon = categoryIcon(cat.icon, cat.slug, cat.name);
+                    return (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        <span className="flex items-center gap-2">
+                          <Icon size={16} aria-hidden />
+                          {cat.name}
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+              {liveTypes.length > 0 ? (
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger
+                    className="min-w-0"
+                    aria-label="Typ filtern"
+                    data-active={typeFilter !== 'all' ? 'true' : 'false'}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-left">
+                      {typeFilter === 'all'
+                        ? 'Typ'
+                        : liveTypes.find((type) => type.id === typeFilter)?.name ?? 'Typ'}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alle Typen</SelectItem>
+                    {liveTypes.map((type) => (
+                      <SelectItem key={type.id} value={type.id}>
+                        {type.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
+              <Select value={tagFilter} onValueChange={setTagFilter}>
+                <SelectTrigger
+                  className="min-w-0"
+                  aria-label="Schlagwort filtern"
+                  data-active={tagFilter !== 'all' ? 'true' : 'false'}
+                >
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+                    <Tag size={16} className="shrink-0" aria-hidden />
+                    <span className="truncate">{tagFilter === 'all' ? 'Schlagwort' : tagFilter}</span>
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    <span className="flex items-center gap-2">
+                      <Tag size={16} aria-hidden />
+                      Alle Schlagwörter
+                    </span>
+                  </SelectItem>
+                  {tags.map((tag) => (
+                    <SelectItem key={tag} value={tag}>
+                      <span className="flex items-center gap-2">
+                        <Tag size={16} aria-hidden />
+                        {tag}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Popover>
+                <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="lore-note-card min-h-11 w-full p-3 text-left"
-                    data-active={selectedId === a.id ? 'true' : 'false'}
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData('application/x-sagatree-entity-kind', 'lore_article');
-                      event.dataTransfer.setData('application/x-sagatree-entity-id', a.id);
-                      event.dataTransfer.setData('application/x-sagatree-entity-label', a.title);
-                    }}
+                    className="lore-wiki-date"
+                    aria-label="Datum filtern"
+                    data-active={dateFrom || dateTo ? 'true' : 'false'}
+                  >
+                    <CalendarBlank size={16} className="shrink-0" aria-hidden />
+                    <span className="truncate">{dateLabel}</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-72 space-y-3">
+                  <label className="lore-field">
+                    <span>Von</span>
+                    <Input
+                      type="date"
+                      value={dateFrom}
+                      max={dateTo || undefined}
+                      onChange={(event) => setDateFrom(event.target.value)}
+                      aria-label="Bearbeitet von"
+                      className="min-h-11"
+                    />
+                  </label>
+                  <label className="lore-field">
+                    <span>Bis</span>
+                    <Input
+                      type="date"
+                      value={dateTo}
+                      min={dateFrom || undefined}
+                      onChange={(event) => setDateTo(event.target.value)}
+                      aria-label="Bearbeitet bis"
+                      className="min-h-11"
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 w-full"
                     onClick={() => {
-                      setComposing(false);
-                      setSelectedId(a.id);
+                      setDateFrom('');
+                      setDateTo('');
                     }}
                   >
-                    <div className="flex items-start gap-3">
-                      <IconWell icon={Icon} size={18} />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold">
-                            <span className="lore-vault-slash">/</span>
-                            {a.title}
+                    Zurücksetzen
+                  </Button>
+                </PopoverContent>
+              </Popover>
+              <Button type="button" className="min-h-11 whitespace-nowrap" onClick={() => openWrite()}>
+                <Plus size={16} className="mr-1.5" aria-hidden />
+                Neuer Artikel
+              </Button>
+            </div>
+          ) : null}
+
+          {mode === 'browse' ? (
+            <Browse
+              rows={visible}
+              view={view}
+              filtered={Boolean(
+                q.trim() || categoryFilter !== 'all' || typeFilter !== 'all' || tagFilter !== 'all' || dateFrom || dateTo,
+              )}
+              categories={liveCategories}
+              onClear={() => {
+                setQ('');
+                setCategoryFilter('all');
+                setTypeFilter('all');
+                setTagFilter('all');
+                setDateFrom('');
+                setDateTo('');
+              }}
+              onOpen={openArticle}
+              onCreate={() => openWrite()}
+              onDragArticle={dragArticle}
+            />
+          ) : null}
+
+          {mode === 'write' ? (
+            <Writer
+              isNew={!selectedId}
+              title={draftTitle}
+              body={draftBody}
+              categoryId={draftCategoryId}
+              typeId={draftTypeId}
+              tags={draftTags}
+              coverAssetId={draftCoverAssetId}
+              categories={liveCategories}
+              types={liveTypes}
+              busy={busy}
+              isGm={isGm}
+              backlinks={backlinks}
+              newTypeName={newTypeName}
+              onTitle={setDraftTitle}
+              onBody={setDraftBody}
+              onCategory={setDraftCategoryId}
+              onType={setDraftTypeId}
+              onTags={setDraftTags}
+              onCoverAssetId={setDraftCoverAssetId}
+              onNewTypeName={setNewTypeName}
+              onCreateType={() => {
+                const name = newTypeName.trim();
+                if (!name) return;
+                setBusy(true);
+                void loreApi
+                  .createEntityType(sagaPublicId, {
+                    name,
+                    categoryId: draftCategoryId || null,
+                    fields: [{ id: 'field-summary', label: 'Kurzbeschreibung', type: 'long_text' }],
+                  })
+                  .then((item) => {
+                    onEntityTypesChange([...entityTypes, item]);
+                    setDraftTypeId(item.id);
+                    setNewTypeName('');
+                    toast.success('Typ angelegt');
+                  })
+                  .catch((err) => toast.error(err instanceof Error ? err.message : 'Typ konnte nicht angelegt werden'))
+                  .finally(() => setBusy(false));
+              }}
+              onSave={() => void saveArticle()}
+              onClose={leaveWrite}
+              onOpenBacklink={openArticle}
+              articles={articles}
+              onExport={
+                selectedId
+                  ? () => {
+                      window.open(
+                        loreApi.articleExportUrl(sagaPublicId, selectedId),
+                        '_blank',
+                        'noopener,noreferrer',
+                      );
+                    }
+                  : undefined
+              }
+              onImport={
+                isGm
+                  ? () => {
+                      void (async () => {
+                        try {
+                          const md = `---\ntitle: "${draftTitle.trim() || 'Import'}"\n---\n\n# ${
+                            draftTitle.trim() || 'Import'
+                          }\n\n${draftBody}`;
+                          const preview = await loreApi.previewMarkdownImport(sagaPublicId, md);
+                          if (preview.preview.action === 'skip-conflict') {
+                            toast.error(`Konflikt mit vorhandenem Artikel (${preview.preview.conflictId})`);
+                            return;
+                          }
+                          await loreApi.commitMarkdownImport(sagaPublicId, md);
+                          toast.success('Import übernommen');
+                          await reload();
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Import fehlgeschlagen');
+                        }
+                      })();
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Browse({
+  rows,
+  view,
+  filtered,
+  categories,
+  onClear,
+  onOpen,
+  onCreate,
+  onDragArticle,
+}: {
+  rows: LoreArticle[];
+  view: BrowseView;
+  filtered: boolean;
+  categories: LoreCategory[];
+  onClear: () => void;
+  onOpen: (article: LoreArticle) => void;
+  onCreate: () => void;
+  onDragArticle: (event: DragEvent, article: LoreArticle) => void;
+}) {
+  return (
+    <section>
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{rows.length} Artikel</span>
+        {filtered ? (
+          <button type="button" className="hover:text-accent" onClick={onClear}>
+            Filter zurücksetzen
+          </button>
+        ) : null}
+      </div>
+      {rows.length === 0 ? (
+        <div className="mt-3 rounded-lg border border-dashed border-border px-4 py-8 text-center">
+          <p className="font-semibold">{filtered ? 'Keine passenden Artikel' : 'Noch keine Artikel'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {filtered
+              ? 'Andere Filter oder die Suche zurücksetzen.'
+              : 'Hier erscheinen Artikel, sobald du sie schreibst.'}
+          </p>
+          <Button type="button" className="mt-4 min-h-11" onClick={filtered ? onClear : onCreate}>
+            {filtered ? 'Filter zurücksetzen' : 'Artikel schreiben'}
+          </Button>
+        </div>
+      ) : (
+        <div key={view} className="lore-pane-enter">
+          {view === 'table' ? (
+            <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card">
+              <Table className="table-fixed">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-9 w-[52%] px-3 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                      Artikel
+                    </TableHead>
+                    <TableHead className="h-9 w-[24%] px-3 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                      Thema
+                    </TableHead>
+                    <TableHead className="h-9 w-[24%] px-3 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                      Schlagwörter
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="lore-index-enter">
+                  {rows.map((article) => {
+                    const category = categories.find((c) => c.id === article.categoryId);
+                    const Icon = category ? categoryIcon(category.icon, category.slug, category.name) : FileText;
+                    return (
+                      <TableRow
+                        key={article.id}
+                        tabIndex={0}
+                        className="lore-wiki-table-row hover:bg-transparent"
+                        onClick={() => onOpen(article)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            onOpen(article);
+                          }
+                        }}
+                      >
+                        <TableCell className="overflow-hidden">
+                          <span className="flex min-w-0 items-center gap-3">
+                            <span className="lore-icon-well shrink-0" data-tone="muted">
+                              <Icon size={16} aria-hidden />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold">{article.title || 'Unbenannter Artikel'}</span>
+                              <span className="block truncate text-xs text-muted-foreground">{articleExcerpt(article)}</span>
+                            </span>
                           </span>
-                          <StatusChip status={a.status} />
-                        </span>
-                        <span className="mt-1 block text-xs text-muted-foreground line-clamp-2">
-                          {a.summary || a.bodyMarkdown || 'Leerer Artikel'}
-                        </span>
-                      </span>
-                    </div>
-                  </button>
+                        </TableCell>
+                        <TableCell>
+                          <span className="lore-article-pill">{category?.name ?? 'Unsortiert'}</span>
+                        </TableCell>
+                        <TableCell>
+                          {article.tags.length > 0 ? (
+                            <span className="flex flex-wrap gap-1">
+                              {article.tags.map((tag) => (
+                                <span key={tag} className="lore-article-pill">
+                                  {tag}
+                                </span>
+                              ))}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <ul
+              className={
+                view === 'cards'
+                  ? 'lore-topic-grid lore-index-enter mt-3'
+                  : 'lore-index-enter mt-3 overflow-hidden rounded-lg border border-border bg-card'
+              }
+            >
+              {rows.map((article) => (
+                <li
+                  key={article.id}
+                  className={view === 'cards' ? 'rounded-lg border border-border bg-card' : 'border-b border-border last:border-b-0'}
+                >
+                  <ArticleRow
+                    article={article}
+                    categories={categories}
+                    layout={view === 'cards' ? 'card' : 'list'}
+                    onOpen={onOpen}
+                    onDrag={onDragArticle}
+                  />
                 </li>
-              );
-            })}
-          </ul>
-        ) : null}
-
-        {view === 'categories' && articles.length > 0 ? (
-          <div className="space-y-4">
-            {[...grouped.entries()].map(([catId, rows]) => {
-              if (rows.length === 0) return null;
-              const cat = categories.find((c) => c.id === catId);
-              const Icon = categoryIcon(cat?.icon, cat?.slug, cat?.name);
-              return (
-                <div key={catId} className="lore-note-card space-y-2 p-3">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <IconWell icon={cat ? Icon : Folder} size={16} tone="muted" />
-                    <span>
-                      <span className="lore-vault-slash">/</span>
-                      {cat?.name ?? 'Ohne Kategorie'}
-                    </span>
-                    <Badge variant="secondary" className="ml-auto text-[10px] text-muted-foreground">
-                      {rows.length}
-                    </Badge>
-                  </h3>
-                  <ul className="space-y-1.5">
-                    {rows.map((a) => (
-                      <li key={a.id}>
-                        <button
-                          type="button"
-                          className="lore-vault-item"
-                          data-active={selectedId === a.id ? 'true' : 'false'}
-                          onClick={() => {
-                            setComposing(false);
-                            setSelectedId(a.id);
-                          }}
-                        >
-                          <IconWell icon={FileText} tone="muted" size={14} />
-                          <span className="truncate text-sm font-medium">
-                            <span className="lore-vault-slash">/</span>
-                            {a.title}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        ) : null}
-      </section>
-
-      {showEditor ? (
-      <aside className="lore-rail space-y-3 p-3">
-        <PanelHead
-          icon={FileText}
-          title={selected ? 'Artikel bearbeiten' : 'Neuer Artikel'}
-          meta={
-            selected
-              ? `Aktualisiert ${new Date(selected.updatedAt).toLocaleString('de-DE')}`
-              : 'Markdown + [[Wikilinks]]'
-          }
-        />
-        <label className="lore-field">
-          <span>Titel</span>
-          <Input
-            value={draftTitle}
-            onChange={(e) => setDraftTitle(e.target.value)}
-            placeholder="Titel"
-            className="min-h-11 text-base font-semibold"
-          />
-        </label>
-        <label className="lore-field">
-          <span>Kategorie</span>
-          <select value={draftCategoryId} onChange={(e) => setDraftCategoryId(e.target.value)}>
-            <option value="">—</option>
-            {categories
-              .filter((c) => !c.archived)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  /{c.name}
-                </option>
               ))}
-          </select>
-        </label>
-        <label className="lore-field">
-          <span>Inhalt</span>
-          <Textarea
-            value={draftBody}
-            onChange={(e) => setDraftBody(e.target.value)}
-            placeholder="Inhalt (Markdown, [[Wikilinks]])"
-            className="min-h-48 font-mono text-sm"
-          />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {selected ? (
-            <Button type="button" className="min-h-11" disabled={busy} onClick={() => void saveArticle()}>
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function articleExcerpt(article: LoreArticle): string {
+  const raw = stripHtml(article.summary || article.bodyMarkdown || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return raw || 'Noch keine Beschreibung';
+}
+
+function ArticleRow({
+  article,
+  categories,
+  layout,
+  onOpen,
+  onDrag,
+}: {
+  article: LoreArticle;
+  categories: LoreCategory[];
+  layout: 'list' | 'card';
+  onOpen: (article: LoreArticle) => void;
+  onDrag: (event: DragEvent, article: LoreArticle) => void;
+}) {
+  const category = categories.find((c) => c.id === article.categoryId);
+  const Icon = category ? categoryIcon(category.icon, category.slug, category.name) : FileText;
+  const coverUrl = article.coverAssetId ? hostAssetUrl(article.coverAssetId) : null;
+  return (
+    <button
+      type="button"
+      draggable
+      onDragStart={(event) => onDrag(event, article)}
+      onClick={() => onOpen(article)}
+      className="lore-article-row"
+      data-layout={layout}
+    >
+      {coverUrl ? (
+        <img src={coverUrl} alt="" className="lore-article-thumb" />
+      ) : (
+        <span className="lore-icon-well" data-tone="muted">
+          <Icon size={18} aria-hidden />
+        </span>
+      )}
+      <span className="lore-article-copy">
+        <span className="lore-article-title">{article.title || 'Unbenannter Artikel'}</span>
+        <span className="lore-article-kicker">
+          <span>{category?.name ?? 'Unsortiert'}</span>
+          {article.tags[0] ? (
+            <>
+              <span aria-hidden>·</span>
+              <span>{article.tags[0]}</span>
+            </>
+          ) : null}
+        </span>
+        <span className="lore-article-excerpt">{articleExcerpt(article)}</span>
+      </span>
+    </button>
+  );
+}
+
+function Writer({
+  isNew,
+  title,
+  body,
+  categoryId,
+  typeId,
+  tags,
+  coverAssetId,
+  categories,
+  types,
+  busy,
+  isGm,
+  backlinks,
+  articles,
+  newTypeName,
+  onTitle,
+  onBody,
+  onCategory,
+  onType,
+  onTags,
+  onCoverAssetId,
+  onNewTypeName,
+  onCreateType,
+  onSave,
+  onClose,
+  onOpenBacklink,
+  onExport,
+  onImport,
+}: {
+  isNew: boolean;
+  title: string;
+  body: string;
+  categoryId: string;
+  typeId: string;
+  tags: string;
+  coverAssetId: string | null;
+  categories: LoreCategory[];
+  types: LoreEntityType[];
+  busy: boolean;
+  isGm: boolean;
+  backlinks: { id: string; sourceArticleId: string; sourceTitle: string }[];
+  articles: LoreArticle[];
+  newTypeName: string;
+  onTitle: (value: string) => void;
+  onBody: (value: string) => void;
+  onCategory: (value: string) => void;
+  onType: (value: string) => void;
+  onTags: (value: string) => void;
+  onCoverAssetId: (value: string | null) => void;
+  onNewTypeName: (value: string) => void;
+  onCreateType: () => void;
+  onSave: () => void;
+  onClose: () => void;
+  onOpenBacklink: (article: LoreArticle) => void;
+  onExport?: () => void;
+  onImport?: () => void;
+}) {
+  const topic = categories.find((c) => c.id === categoryId);
+  const TopicIcon = topic ? categoryIcon(topic.icon, topic.slug, topic.name) : Folder;
+  const coverUrl = coverAssetId ? hostAssetUrl(coverAssetId) : null;
+  return (
+    <section className="lore-pane-enter lore-doc mx-auto grid w-full max-w-5xl gap-4">
+      <article className="lore-doc-sheet">
+        <header className="lore-doc-bar">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+              {isNew ? 'Neuer Artikel' : 'Artikel'}
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+              <TopicIcon size={16} className="shrink-0 text-primary" aria-hidden />
+              <span className="truncate">{topic?.name ?? 'Unsortiert'}</span>
+              <span aria-hidden>·</span>
+              <span>{wordCount(title, body)} Wörter</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
+              Zurück
+            </Button>
+            <Button type="button" className="min-h-11" disabled={busy} onClick={onSave}>
               Speichern
             </Button>
-          ) : (
-            <Button type="button" className="min-h-11" disabled={busy} onClick={() => void createArticle()}>
-              Anlegen
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => {
-              setSelectedId(null);
-              setSelected(null);
-              setComposing(false);
-              setDraftTitle('');
-              setDraftBody('');
-            }}
-          >
-            Schließen
-          </Button>
-          {selectedId ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                window.open(
-                  loreApi.articleExportUrl(sagaPublicId, selectedId),
-                  '_blank',
-                  'noopener,noreferrer',
-                );
-              }}
-            >
-              <DownloadSimple size={16} className="mr-1.5" aria-hidden />
-              Export
-            </Button>
-          ) : null}
-          {isGm ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => {
-                void (async () => {
-                  try {
-                    const md = `---\ntitle: "${draftTitle.trim() || 'Import'}"\n---\n\n# ${
-                      draftTitle.trim() || 'Import'
-                    }\n\n${draftBody}`;
-                    const preview = await loreApi.previewMarkdownImport(sagaPublicId, md);
-                    if (preview.preview.action === 'skip-conflict') {
-                      toast.error(`Konflikt mit vorhandenem Artikel (${preview.preview.conflictId})`);
-                      return;
+          </div>
+        </header>
+
+        <div className="lore-doc-block">
+          <label className="sr-only" htmlFor="wiki-title">
+            Titel
+          </label>
+          <Input
+            id="wiki-title"
+            value={title}
+            onChange={(event) => onTitle(event.target.value)}
+            placeholder="Name des Artikels"
+            className="lore-doc-title focus-visible:ring-0"
+          />
+        </div>
+
+        <div className="lore-doc-block lore-doc-block--body">
+          <div className="flex items-end justify-between gap-3">
+            <label className="lore-doc-label">Text</label>
+            <p className="pb-0.5 text-xs text-muted-foreground">[[Name]] verlinkt einen Artikel</p>
+          </div>
+          <LoreRichTextEditor
+            value={body}
+            onChange={onBody}
+            placeholder="Was weißt du darüber?"
+            ariaLabel="Artikeltext"
+          />
+        </div>
+
+        {(onExport || onImport) && (
+          <footer className="lore-doc-foot">
+            {onExport ? (
+              <button type="button" className="inline-flex items-center hover:text-accent" onClick={onExport}>
+                <DownloadSimple size={14} className="mr-1" aria-hidden />
+                Export
+              </button>
+            ) : null}
+            {onImport ? (
+              <button type="button" className="inline-flex items-center hover:text-accent" onClick={onImport}>
+                <UploadSimple size={14} className="mr-1" aria-hidden />
+                Import
+              </button>
+            ) : null}
+          </footer>
+        )}
+      </article>
+
+      <aside className="space-y-3">
+        <div className="lore-doc-side">
+          <p className="text-sm font-semibold">Vorschaubild</p>
+          <p className="mt-1 text-xs text-muted-foreground">Thumbnail für Listen und Karten.</p>
+          <div className="mt-3">
+            {coverUrl ? (
+              <img src={coverUrl} alt="" className="lore-cover-preview" />
+            ) : (
+              <div className="lore-cover-empty">
+                <ImageIcon size={22} aria-hidden />
+                <span>Kein Bild</span>
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => document.getElementById('wiki-cover-file')?.click()}
+              >
+                Bild wählen
+              </Button>
+              <input
+                id="wiki-cover-file"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (!file) return;
+                  void (async () => {
+                    try {
+                      const published = await publishHostAsset(file);
+                      onCoverAssetId(published.assetId);
+                      toast.success('Vorschaubild gesetzt');
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'Upload fehlgeschlagen');
                     }
-                    await loreApi.commitMarkdownImport(sagaPublicId, md);
-                    toast.success('Import übernommen');
-                    await reload();
-                  } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Import fehlgeschlagen');
-                  }
-                })();
-              }}
-            >
-              <UploadSimple size={16} className="mr-1.5" aria-hidden />
-              Import
-            </Button>
-          ) : null}
+                  })();
+                }}
+              />
+              {coverAssetId ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11"
+                  onClick={() => onCoverAssetId(null)}
+                >
+                  Entfernen
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+        <div className="lore-doc-side">
+          <p className="text-sm font-semibold">Einordnung</p>
+          <p className="mt-1 text-xs text-muted-foreground">Optional. Später zuordnen geht jederzeit.</p>
+          <div className="mt-4 space-y-3">
+            <div className="lore-field">
+              <span>Thema</span>
+              <Select value={categoryId || 'none'} onValueChange={(value) => onCategory(value === 'none' ? '' : value)}>
+                <SelectTrigger aria-label="Thema" className="!bg-background shadow-none dark:!bg-background">
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+                    <TopicIcon size={16} className="shrink-0" aria-hidden />
+                    <span className="truncate">{topic?.name ?? 'Nicht zugeordnet'}</span>
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Nicht zugeordnet</SelectItem>
+                  {categories.map((cat) => {
+                    const Icon = categoryIcon(cat.icon, cat.slug, cat.name);
+                    return (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        <span className="flex items-center gap-2">
+                          <Icon size={16} aria-hidden />
+                          {cat.name}
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+            {types.length > 0 ? (
+              <div className="lore-field">
+                <span>Typ</span>
+                <Select value={typeId || 'none'} onValueChange={(value) => onType(value === 'none' ? '' : value)}>
+                  <SelectTrigger aria-label="Typ" className="!bg-background shadow-none dark:!bg-background">
+                    <span className="truncate">
+                      {typeId ? types.find((type) => type.id === typeId)?.name ?? 'Typ' : 'Freier Artikel'}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Freier Artikel</SelectItem>
+                    {types.map((type) => (
+                      <SelectItem key={type.id} value={type.id}>
+                        {type.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+            <label className="lore-field" htmlFor="wiki-tags">
+              <span>Schlagwörter</span>
+              <Input
+                id="wiki-tags"
+                value={tags}
+                onChange={(event) => onTags(event.target.value)}
+                placeholder="Handel, Küste"
+                className="min-h-11 !bg-background shadow-none dark:!bg-background"
+              />
+            </label>
+            {isGm ? (
+              <form
+                className="space-y-2 border-t border-border pt-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  onCreateType();
+                }}
+              >
+                <Input
+                  value={newTypeName}
+                  onChange={(event) => onNewTypeName(event.target.value)}
+                  placeholder="Neuer Typ"
+                  aria-label="Neuer Typ"
+                  className="min-h-11 !bg-background shadow-none dark:!bg-background"
+                />
+                <Button type="submit" variant="outline" className="min-h-11 w-full" disabled={!newTypeName.trim() || busy}>
+                  Typ anlegen
+                </Button>
+              </form>
+            ) : null}
+          </div>
         </div>
         {backlinks.length > 0 ? (
-          <div className="space-y-2 border-t border-border/70 pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Backlinks
-            </p>
-            <ul className="space-y-1">
-              {backlinks.map((b) => (
-                <li key={b.id}>
+          <div className="lore-doc-side">
+            <p className="text-sm font-semibold">Verlinkt von</p>
+            <ul className="mt-3 space-y-1">
+              {backlinks.map((link) => (
+                <li key={link.id}>
                   <button
                     type="button"
-                    className="lore-vault-item"
+                    className="w-full truncate rounded-md px-2 py-2 text-left text-sm hover:bg-accent/10 hover:text-accent"
                     onClick={() => {
-                      setComposing(false);
-                      setSelectedId(b.sourceArticleId);
+                      const article = articles.find((row) => row.id === link.sourceArticleId);
+                      if (article) onOpenBacklink(article);
                     }}
                   >
-                    <IconWell icon={FileText} tone="muted" size={14} />
-                    <span className="truncate text-sm text-primary">
-                      <span className="lore-vault-slash">/</span>
-                      {b.sourceTitle}
-                    </span>
+                    {link.sourceTitle}
                   </button>
                 </li>
               ))}
@@ -699,8 +1056,6 @@ export function LoreWikiPane({
           </div>
         ) : null}
       </aside>
-      ) : null}
-      </div>
-    </div>
+    </section>
   );
 }

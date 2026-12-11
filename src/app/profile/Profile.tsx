@@ -25,7 +25,7 @@ import {
   Warning,
   Check,
   Copy,
-  Folders,
+  MagicWand,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
 import { useTheme } from '../../lib/theme-provider';
@@ -37,12 +37,14 @@ import {
   type SettingsTabId,
 } from '../shell';
 import { AiProviderCredentialsPanel } from './AiProviderCredentialsPanel';
-import { OllamaOrganizePanel } from './OllamaOrganizePanel';
 import { AccountAvatarSection } from './AccountAvatarSection';
 import { DEFERRED_SETTING_HINT_DE } from '../../domains/session/contracts/production-ux-integrity';
-import { AibertoAppearanceSettings, isAibertoCompanionEnabled } from '../ai-assistant';
+import {
+  AibertoSettingsWorkspace,
+  isAibertoCompanionEnabled,
+} from '../ai-assistant';
 
-type AiSubTab = 'organize' | 'bild' | '3d' | 'video' | 'audio';
+type AiSubTab = 'aiberto' | 'bild' | '3d' | 'video' | 'audio';
 
 function readSettingsTabFromLocation(): SettingsTabId {
   if (typeof window === 'undefined') return 'profile';
@@ -54,12 +56,23 @@ export function Profile() {
   const { theme, setTheme } = useTheme();
   const { pathname, navigateToPath } = useAppLocation();
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>(readSettingsTabFromLocation);
-  const [aiSubTab, setAiSubTab] = useState<AiSubTab>('organize');
+  const [aiSubTab, setAiSubTab] = useState<AiSubTab>(() =>
+    typeof window !== 'undefined' &&
+    parseSettingsTabFromPathname(window.location.pathname) === 'aiberto'
+      ? 'aiberto'
+      : 'bild',
+  );
   const [userIdCopied, setUserIdCopied] = useState(false);
 
   // Keep tab + URL in sync (`/settings/ai`, legacy `/profile`, bare `/settings`).
+  // `/settings/aiberto` stays deep-linkable but renders as AI → Aiberto sub-tab.
   useEffect(() => {
     const tab = parseSettingsTabFromPathname(pathname) ?? 'profile';
+    if (tab === 'aiberto') {
+      setSettingsTab('ai');
+      setAiSubTab('aiberto');
+      return;
+    }
     setSettingsTab(tab);
     const canonical = pathForSettingsTab(tab);
     if (pathname !== canonical) {
@@ -107,7 +120,11 @@ export function Profile() {
 
   return (
     <div className="h-full w-full overflow-y-auto">
-      <div className="mx-auto max-w-2xl space-y-4 p-4 md:space-y-6 md:p-8">
+      <div
+        className={`mx-auto space-y-4 p-4 md:space-y-6 md:p-8 ${
+          settingsTab === 'ai' && aiSubTab === 'aiberto' ? 'max-w-3xl' : 'max-w-2xl'
+        }`}
+      >
         <div>
           <h1 className="text-xl md:text-2xl">Profil & Einstellungen</h1>
           <p className="text-sm text-muted-foreground md:text-base">
@@ -268,24 +285,21 @@ export function Profile() {
                     data-settings-deferred="compact"
                   />
                 </div>
+                {isAibertoCompanionEnabled() ? (
+                  <p className="text-xs text-muted-foreground">
+                    Aiberto-Optik und Fähigkeiten findest du unter{' '}
+                    <button
+                      type="button"
+                      className="font-medium text-primary underline-offset-2 hover:underline"
+                      onClick={() => navigateToPath(pathForSettingsTab('aiberto'))}
+                    >
+                      Einstellungen → AI → Aiberto
+                    </button>
+                    .
+                  </p>
+                ) : null}
               </CardContent>
             </Card>
-            {isAibertoCompanionEnabled() ? (
-              <Card className="mt-4">
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2 text-base md:text-lg">
-                    <Sparkle className="size-5" />
-                    Aiberto
-                  </CardTitle>
-                  <CardDescription className="text-xs md:text-sm">
-                    Farbe und Bewegungsverhalten des Companions
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <AibertoAppearanceSettings />
-                </CardContent>
-              </Card>
-            ) : null}
           </TabsContent>
 
           <TabsContent value="notifications">
@@ -410,28 +424,48 @@ export function Profile() {
           </TabsContent>
 
           <TabsContent value="ai">
-            <Card>
+            <Card className={aiSubTab === 'aiberto' ? 'overflow-hidden border-primary/20' : undefined}>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base md:text-lg">
-                  <Sparkle className="size-5" />
-                  AI
+                  {aiSubTab === 'aiberto' ? (
+                    <MagicWand className="size-5 text-primary" />
+                  ) : (
+                    <Sparkle className="size-5" />
+                  )}
+                  {aiSubTab === 'aiberto' ? 'Aiberto' : 'AI'}
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Aiberto in der App (API-Key / Ollama) oder Extern per MCP. Medien unter Bild, 3D, Video, Audio.
+                  {aiSubTab === 'aiberto'
+                    ? 'Companion-Optik, AI & MCP (Text-KI), Tool-Registry und Gedächtnis.'
+                    : 'Aiberto-Companion sowie Medien-Provider (Bild, 3D, Video, Audio).'}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <Tabs
                   value={aiSubTab}
-                  onValueChange={(value) => setAiSubTab(value as AiSubTab)}
+                  onValueChange={(value) => {
+                    const next = value as AiSubTab;
+                    setAiSubTab(next);
+                    if (next === 'aiberto') {
+                      navigateToPath(pathForSettingsTab('aiberto'), { replace: true });
+                    } else if (pathname.includes('/settings/aiberto')) {
+                      navigateToPath(pathForSettingsTab('ai'), { replace: true });
+                    }
+                  }}
                   className="gap-4"
                   data-settings-ai-tabs
                 >
                   <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
-                    <TabsTrigger value="organize" className="gap-1.5" data-settings-ai-tab="organize">
-                      <Folders className="size-3.5" aria-hidden="true" />
-                      Organize
-                    </TabsTrigger>
+                    {isAibertoCompanionEnabled() ? (
+                      <TabsTrigger
+                        value="aiberto"
+                        className="gap-1.5"
+                        data-settings-ai-tab="aiberto"
+                      >
+                        <MagicWand className="size-3.5" aria-hidden="true" />
+                        Aiberto
+                      </TabsTrigger>
+                    ) : null}
                     <TabsTrigger value="bild" className="gap-1.5" data-settings-ai-tab="bild">
                       <Image className="size-3.5" aria-hidden="true" />
                       Bild
@@ -450,8 +484,8 @@ export function Profile() {
                     </TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="organize" className="space-y-4">
-                    <OllamaOrganizePanel />
+                  <TabsContent value="aiberto" className="space-y-4">
+                    <AibertoSettingsWorkspace variant="page" defaultTab="ai-mcp" />
                   </TabsContent>
 
                   <TabsContent value="bild" className="space-y-4">

@@ -4,5 +4,6 @@
  */
 
 export { ItemLibraryBrowser } from './ItemLibraryBrowser';
+export { ItemLibraryCard } from './ItemLibraryCard';
 export { useItemLibrary } from './useItemLibrary';
 export type { UseItemLibraryOptions, UseItemLibraryResult } from './useItemLibrary';

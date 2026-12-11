@@ -71,6 +71,7 @@ async function configFromCloudRow(
     baseUrl: safe.url.replace(/\/+$/, ''),
     model,
     apiKey,
+    catalogProviderId: row.providerId,
   };
 }
 
@@ -96,12 +97,14 @@ async function configFromOllamaRow(
       baseUrl: safe.url.replace(/\/+$/, ''),
       model,
       apiKey,
+      catalogProviderId: OLLAMA_PROVIDER_ID,
     };
   }
   return {
     provider: 'ollama',
     baseUrl: safe.url.replace(/\/v1\/?$/i, '').replace(/\/+$/, ''),
     model,
+    catalogProviderId: OLLAMA_PROVIDER_ID,
     ...(apiKey ? { apiKey } : {}),
   };
 }

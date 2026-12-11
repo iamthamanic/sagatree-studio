@@ -101,7 +101,7 @@ export type ResolvedRoute =
       kind: 'saga-section';
       sagaPublicId: string;
       section: SagaSectionId;
-      lorePane?: 'wiki' | 'relationships' | 'chronicle' | 'canvas' | 'notes';
+      lorePane?: 'wiki' | 'relationships' | 'chronicle' | 'canvas';
     }
   | { kind: 'saga-definition-create' }
   | { kind: 'saga-definition-edit'; sagaDefinitionId: string }
@@ -340,6 +340,7 @@ export type SettingsTabId =
   | 'audio-video'
   | 'language'
   | 'ai'
+  | 'aiberto'
   | 'danger';
 
 /** Canonical slash segments under `/settings/…`. */
@@ -350,6 +351,7 @@ export const SETTINGS_TAB_PATH_SEGMENTS: Record<SettingsTabId, string> = {
   'audio-video': 'audio-video',
   language: 'language',
   ai: 'ai',
+  aiberto: 'aiberto',
   danger: 'danger',
 };
 
@@ -365,6 +367,8 @@ const SETTINGS_TAB_ALIASES: Record<string, SettingsTabId> = {
   language: 'language',
   sprache: 'language',
   ai: 'ai',
+  aiberto: 'aiberto',
+  alberto: 'aiberto',
   danger: 'danger',
   gefahrenbereich: 'danger',
   'danger-zone': 'danger',
@@ -517,12 +521,10 @@ function resolveSagaRoutes(path: string): ResolvedRoute | null {
       kind: 'saga-section',
       sagaPublicId,
       section: 'lore',
-      lorePane: lorePaneMatch[2] as
-        | 'wiki'
-        | 'relationships'
-        | 'chronicle'
-        | 'canvas'
-        | 'notes',
+      lorePane:
+        lorePaneMatch[2] === 'notes'
+          ? 'wiki'
+          : (lorePaneMatch[2] as 'wiki' | 'relationships' | 'chronicle' | 'canvas'),
     };
   }
 

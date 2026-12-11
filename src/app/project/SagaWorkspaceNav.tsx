@@ -5,9 +5,9 @@
  * Library-style TabsList grid; deep-link sections map via resolveSagaWorkspaceTop.
  */
 import {
-  BookOpen,
-  Layout,
-  Gear
+  Gear,
+  Globe,
+  Layout
 } from '@phosphor-icons/react';
 import {
   pathSectionForTop,
@@ -24,7 +24,7 @@ const TOP_TABS: readonly {
   icon: typeof Layout;
 }[] = [
   { id: 'overview', label: 'Übersicht', icon: Layout },
-  { id: 'world', label: 'Welt', icon: BookOpen },
+  { id: 'world', label: 'Welt', icon: Globe },
   { id: 'settings', label: 'Einstellungen', icon: Gear },
 ];
 

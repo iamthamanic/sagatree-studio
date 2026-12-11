@@ -51,12 +51,15 @@ if (!denoAvailable) {
   // CUT-21: Deno is not a product runtime; archived Edge proofs are evidence-only.
   console.log('SKIP: Deno binary absent — archive media-server-optimize proof not executed (CUT-21)');
 } else {
+  // Workspace package.json may include freshly published deps (e.g. OpenUI).
+  // Deno's default 24h min-dep-age then fails archived proof installs unrelated to this check.
   deno = spawnSync(
     'deno',
     [
       'test',
       '--no-lock',
       '--node-modules-dir=auto',
+      '--minimum-dependency-age=0',
       '--allow-read',
       '--allow-write',
       '--allow-net',

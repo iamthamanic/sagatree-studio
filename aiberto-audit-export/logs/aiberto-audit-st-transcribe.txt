@@ -1,0 +1,1 @@
+aiberto-transcribe-local.self-test: PASS

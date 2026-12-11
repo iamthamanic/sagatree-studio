@@ -27,7 +27,7 @@ export function useLibraryCornerMenu() {
         return {
           menuKey,
           top: rect.bottom + 4,
-          left: rect.right - 224,
+          left: rect.right - 320,
           triggerEl,
         };
       });

@@ -28690,7 +28690,9 @@
       "files": [
         "src/infrastructure/ai/ai-provider-credentials-service.ts",
         "src/infrastructure/ai/aiberto-ask-service.ts",
+        "src/infrastructure/ai/aiberto-mcp-service.ts",
         "src/infrastructure/ai/aiberto-tools-service.ts",
+        "src/infrastructure/ai/aiberto-transcribe-service.ts",
         "src/infrastructure/ai/host-ai-invoke.ts",
         "src/infrastructure/ai/ollama-settings-service.ts"
       ],
@@ -28720,11 +28722,19 @@
           },
           {
             "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-            "sha256": "c70d02b82d012089fa26299ace355ca5edbb73f967c8c462fb4864e46f5f0441"
+            "sha256": "6f492f17486625494d9f833b8aafa625ab6d1392bb0f4fba4f1583ed368c9921"
+          },
+          {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "sha256": "7337f9d11c6b47a18b6a9c98e74770a7233c12a443f5ffd0a5dee7c44220e22c"
           },
           {
             "path": "src/infrastructure/ai/aiberto-tools-service.ts",
             "sha256": "e466ae827b15233b575789e500cb9a0cc29121d242cf96924bec6d6d3d8ca640"
+          },
+          {
+            "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+            "sha256": "7566c94d3ed093b24bd4c18749917417acbae8dcc3ae2e9d864caa3e1122c4e3"
           },
           {
             "path": "src/infrastructure/ai/host-ai-invoke.ts",
@@ -28748,19 +28758,381 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "7e199f6a3fd5cb9f2f52be9f0177e19e15bd450f4c5ffe5bb9c0a38253355b7d",
+      "sourceContractSha256": "7d8f44bda2adefb2e42ed3973d3a838e9352814a5fcffaf932acb64fef7e4111",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
       "edgeInvokes": [],
       "realtime": [],
       "authCalls": [],
-      "externalFetches": [],
+      "externalFetches": [
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 64,
+          "endLine": 64,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { credentials: 'include', signal })",
+          "chain": "fetch(url, { credentials: 'include', signal })",
+          "arguments": [
+            "url",
+            "{ credentials: 'include', signal }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 54,
+            "endLine": 78,
+            "text": "export async function fetchAibertoMcpStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; localHttpEnabled: boolean; activeExternalOps: number; connectionCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/status');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok') {\n      return { status: 'error', message: 'MCP-Status nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      localHttpEnabled: json.localHttpEnabled === true,\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n      connectionCount: typeof json.connectionCount === 'number' ? json.connectionCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'MCP-Status konnte nicht geladen werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 90,
+          "endLine": 90,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { credentials: 'include', signal })",
+          "chain": "fetch(url, { credentials: 'include', signal })",
+          "arguments": [
+            "url",
+            "{ credentials: 'include', signal }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 80,
+            "endLine": 99,
+            "text": "export async function fetchAibertoMcpConnections(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; connections: AibertoMcpConnectionDto[] }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.connections)) {\n      return { status: 'error', message: 'Verbindungen nicht verfügbar.' };\n    }\n    return { status: 'ok', connections: json.connections as AibertoMcpConnectionDto[] };\n  } catch {\n    return { status: 'error', message: 'Verbindungen konnten nicht geladen werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 121,
+          "endLine": 126,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    })",
+          "chain": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 101,
+            "endLine": 140,
+            "text": "export async function createAibertoMcpConnection(\n  input: {\n    displayName?: string;\n    claimedClientType?: string;\n    transport?: string;\n    mode?: string;\n  },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | {\n      status: 'ok';\n      connection: AibertoMcpConnectionDto;\n      token: string;\n      manualConfig: unknown;\n    }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || typeof json.token !== 'string') {\n      return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n    }\n    return {\n      status: 'ok',\n      connection: json.connection as AibertoMcpConnectionDto,\n      token: json.token,\n      manualConfig: json.manualConfig,\n    };\n  } catch {\n    return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 150,
+          "endLine": 155,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    })",
+          "chain": "fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 142,
+            "endLine": 161,
+            "text": "export async function patchAibertoMcpConnection(\n  id: string,\n  patch: { enabled?: boolean; mode?: string },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    });\n    if (!res.ok) return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 170,
+          "endLine": 170,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { method: 'DELETE', credentials: 'include' })",
+          "chain": "fetch(url, { method: 'DELETE', credentials: 'include' })",
+          "arguments": [
+            "url",
+            "{ method: 'DELETE', credentials: 'include' }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 163,
+            "endLine": 176,
+            "text": "export async function revokeAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'DELETE', credentials: 'include' });\n    if (!res.ok) return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 188,
+          "endLine": 188,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { method: 'POST', credentials: 'include' })",
+          "chain": "fetch(url, { method: 'POST', credentials: 'include' })",
+          "arguments": [
+            "url",
+            "{ method: 'POST', credentials: 'include' }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 178,
+            "endLine": 200,
+            "text": "export async function testAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | { status: 'ok'; verified: boolean; message: string; toolCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}/test`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'POST', credentials: 'include' });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json)) return { status: 'error', message: 'Test fehlgeschlagen.' };\n    return {\n      status: json.status === 'ok' ? 'ok' : 'error',\n      verified: json.verified === true,\n      message: typeof json.message === 'string' ? json.message : 'Test abgeschlossen.',\n      toolCount: typeof json.toolCount === 'number' ? json.toolCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Test fehlgeschlagen.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 212,
+          "endLine": 212,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { credentials: 'include', signal })",
+          "chain": "fetch(url, { credentials: 'include', signal })",
+          "arguments": [
+            "url",
+            "{ credentials: 'include', signal }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 202,
+            "endLine": 225,
+            "text": "export async function fetchAibertoMcpActivity(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; events: AibertoMcpActivityDto[]; activeExternalOps: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/activity');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.events)) {\n      return { status: 'error', message: 'Aktivität nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      events: json.events as AibertoMcpActivityDto[],\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Aktivität konnte nicht geladen werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 68,
+          "endLine": 72,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    })",
+          "chain": "fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+            "line": 54,
+            "endLine": 105,
+            "text": "export async function fetchAibertoTranscribeStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<AibertoTranscribeStatus> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe/status');\n  if (!url) {\n    return {\n      status: 'ok',\n      configured: false,\n      backend: null,\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n  try {\n    const res = await fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json)) {\n      return {\n        status: 'error',\n        message: 'Whisper-Status konnte nicht geladen werden.',\n        code: 'HTTP',\n      };\n    }\n    if (json.status === 'ok' && json.configured === true) {\n      const backend = json.backend === 'cli' ? 'cli' : 'http';\n      return { status: 'ok', configured: true, backend };\n    }\n    if (json.status === 'ok') {\n      return {\n        status: 'ok',\n        configured: false,\n        backend: null,\n        message: typeof json.message === 'string' ? json.message : undefined,\n      };\n    }\n    return {\n      status: 'error',\n      message: typeof json.message === 'string' ? json.message : 'Whisper-Status Fehler.',\n      code: typeof json.code === 'string' ? json.code : undefined,\n    };\n  } catch {\n    return {\n      status: 'error',\n      message: 'Whisper-Status nicht erreichbar.',\n      code: 'NETWORK',\n    };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 132,
+          "endLine": 137,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    })",
+          "chain": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+            "line": 107,
+            "endLine": 181,
+            "text": "export async function transcribeAibertoAudio(\n  blob: Blob,\n  options?: {\n    readonly filename?: string;\n    readonly language?: string;\n    readonly signal?: AbortSignal;\n    readonly env?: EnvLike;\n  },\n): Promise<AibertoTranscribeResult> {\n  const env = options?.env ?? (import.meta.env as EnvLike);\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe');\n  if (!url) {\n    return {\n      status: 'not-configured',\n      code: 'NOT_CONFIGURED',\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n\n  const form = new FormData();\n  const filename = options?.filename || `sprachnachricht-${Date.now()}.webm`;\n  form.append('file', blob, filename);\n  if (options?.language) form.append('language', options.language);\n\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json) || typeof json.status !== 'string') {\n      return {\n        status: 'error',\n        message: 'Ungültige Transkriptions-Antwort.',\n        httpStatus: res.status,\n      };\n    }\n    if (json.status === 'ok' && typeof json.text === 'string') {\n      return {\n        status: 'ok',\n        text: json.text,\n        language: typeof json.language === 'string' ? json.language : null,\n        backend: json.backend === 'cli' ? 'cli' : json.backend === 'http' ? 'http' : undefined,\n      };\n    }\n    if (json.status === 'not-configured' || json.status === 'disabled') {\n      return {\n        status: json.status,\n        code: typeof json.code === 'string' ? json.code : json.status.toUpperCase(),\n        message:\n          typeof json.message === 'string'\n            ? json.message\n            : 'Lokales Whisper ist nicht konfiguriert.',\n      };\n    }\n    return {\n      status: 'error',\n      code: typeof json.code === 'string' ? json.code : undefined,\n      message:\n        typeof json.message === 'string' ? json.message : 'Transkription fehlgeschlagen.',\n      httpStatus: res.status,\n    };\n  } catch (err) {\n    if (err instanceof Error && err.name === 'AbortError') {\n      return { status: 'error', code: 'ABORTED', message: 'Transkription abgebrochen.' };\n    }\n    return {\n      status: 'error',\n      code: 'NETWORK',\n      message: 'Transkription nicht erreichbar.',\n    };\n  }\n}"
+          }
+        }
+      ],
       "importedInfrastructure": [
         "host"
       ],
       "providerSdkCalls": [],
-      "backendCalls": [],
+      "backendCalls": [
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 64,
+          "endLine": 64,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { credentials: 'include', signal })",
+          "chain": "fetch(url, { credentials: 'include', signal })",
+          "arguments": [
+            "url",
+            "{ credentials: 'include', signal }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 54,
+            "endLine": 78,
+            "text": "export async function fetchAibertoMcpStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; localHttpEnabled: boolean; activeExternalOps: number; connectionCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/status');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok') {\n      return { status: 'error', message: 'MCP-Status nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      localHttpEnabled: json.localHttpEnabled === true,\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n      connectionCount: typeof json.connectionCount === 'number' ? json.connectionCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'MCP-Status konnte nicht geladen werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 90,
+          "endLine": 90,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { credentials: 'include', signal })",
+          "chain": "fetch(url, { credentials: 'include', signal })",
+          "arguments": [
+            "url",
+            "{ credentials: 'include', signal }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 80,
+            "endLine": 99,
+            "text": "export async function fetchAibertoMcpConnections(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; connections: AibertoMcpConnectionDto[] }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.connections)) {\n      return { status: 'error', message: 'Verbindungen nicht verfügbar.' };\n    }\n    return { status: 'ok', connections: json.connections as AibertoMcpConnectionDto[] };\n  } catch {\n    return { status: 'error', message: 'Verbindungen konnten nicht geladen werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 121,
+          "endLine": 126,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    })",
+          "chain": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 101,
+            "endLine": 140,
+            "text": "export async function createAibertoMcpConnection(\n  input: {\n    displayName?: string;\n    claimedClientType?: string;\n    transport?: string;\n    mode?: string;\n  },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | {\n      status: 'ok';\n      connection: AibertoMcpConnectionDto;\n      token: string;\n      manualConfig: unknown;\n    }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || typeof json.token !== 'string') {\n      return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n    }\n    return {\n      status: 'ok',\n      connection: json.connection as AibertoMcpConnectionDto,\n      token: json.token,\n      manualConfig: json.manualConfig,\n    };\n  } catch {\n    return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 150,
+          "endLine": 155,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    })",
+          "chain": "fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 142,
+            "endLine": 161,
+            "text": "export async function patchAibertoMcpConnection(\n  id: string,\n  patch: { enabled?: boolean; mode?: string },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    });\n    if (!res.ok) return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 170,
+          "endLine": 170,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { method: 'DELETE', credentials: 'include' })",
+          "chain": "fetch(url, { method: 'DELETE', credentials: 'include' })",
+          "arguments": [
+            "url",
+            "{ method: 'DELETE', credentials: 'include' }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 163,
+            "endLine": 176,
+            "text": "export async function revokeAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'DELETE', credentials: 'include' });\n    if (!res.ok) return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 188,
+          "endLine": 188,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { method: 'POST', credentials: 'include' })",
+          "chain": "fetch(url, { method: 'POST', credentials: 'include' })",
+          "arguments": [
+            "url",
+            "{ method: 'POST', credentials: 'include' }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 178,
+            "endLine": 200,
+            "text": "export async function testAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | { status: 'ok'; verified: boolean; message: string; toolCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}/test`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'POST', credentials: 'include' });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json)) return { status: 'error', message: 'Test fehlgeschlagen.' };\n    return {\n      status: json.status === 'ok' ? 'ok' : 'error',\n      verified: json.verified === true,\n      message: typeof json.message === 'string' ? json.message : 'Test abgeschlossen.',\n      toolCount: typeof json.toolCount === 'number' ? json.toolCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Test fehlgeschlagen.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 212,
+          "endLine": 212,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, { credentials: 'include', signal })",
+          "chain": "fetch(url, { credentials: 'include', signal })",
+          "arguments": [
+            "url",
+            "{ credentials: 'include', signal }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+            "line": 202,
+            "endLine": 225,
+            "text": "export async function fetchAibertoMcpActivity(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; events: AibertoMcpActivityDto[]; activeExternalOps: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/activity');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.events)) {\n      return { status: 'error', message: 'Aktivität nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      events: json.events as AibertoMcpActivityDto[],\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Aktivität konnte nicht geladen werden.' };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 68,
+          "endLine": 72,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    })",
+          "chain": "fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+            "line": 54,
+            "endLine": 105,
+            "text": "export async function fetchAibertoTranscribeStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<AibertoTranscribeStatus> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe/status');\n  if (!url) {\n    return {\n      status: 'ok',\n      configured: false,\n      backend: null,\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n  try {\n    const res = await fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json)) {\n      return {\n        status: 'error',\n        message: 'Whisper-Status konnte nicht geladen werden.',\n        code: 'HTTP',\n      };\n    }\n    if (json.status === 'ok' && json.configured === true) {\n      const backend = json.backend === 'cli' ? 'cli' : 'http';\n      return { status: 'ok', configured: true, backend };\n    }\n    if (json.status === 'ok') {\n      return {\n        status: 'ok',\n        configured: false,\n        backend: null,\n        message: typeof json.message === 'string' ? json.message : undefined,\n      };\n    }\n    return {\n      status: 'error',\n      message: typeof json.message === 'string' ? json.message : 'Whisper-Status Fehler.',\n      code: typeof json.code === 'string' ? json.code : undefined,\n    };\n  } catch {\n    return {\n      status: 'error',\n      message: 'Whisper-Status nicht erreichbar.',\n      code: 'NETWORK',\n    };\n  }\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 132,
+          "endLine": 137,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    })",
+          "chain": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    })",
+          "arguments": [
+            "url",
+            "{\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+            "line": 107,
+            "endLine": 181,
+            "text": "export async function transcribeAibertoAudio(\n  blob: Blob,\n  options?: {\n    readonly filename?: string;\n    readonly language?: string;\n    readonly signal?: AbortSignal;\n    readonly env?: EnvLike;\n  },\n): Promise<AibertoTranscribeResult> {\n  const env = options?.env ?? (import.meta.env as EnvLike);\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe');\n  if (!url) {\n    return {\n      status: 'not-configured',\n      code: 'NOT_CONFIGURED',\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n\n  const form = new FormData();\n  const filename = options?.filename || `sprachnachricht-${Date.now()}.webm`;\n  form.append('file', blob, filename);\n  if (options?.language) form.append('language', options.language);\n\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json) || typeof json.status !== 'string') {\n      return {\n        status: 'error',\n        message: 'Ungültige Transkriptions-Antwort.',\n        httpStatus: res.status,\n      };\n    }\n    if (json.status === 'ok' && typeof json.text === 'string') {\n      return {\n        status: 'ok',\n        text: json.text,\n        language: typeof json.language === 'string' ? json.language : null,\n        backend: json.backend === 'cli' ? 'cli' : json.backend === 'http' ? 'http' : undefined,\n      };\n    }\n    if (json.status === 'not-configured' || json.status === 'disabled') {\n      return {\n        status: json.status,\n        code: typeof json.code === 'string' ? json.code : json.status.toUpperCase(),\n        message:\n          typeof json.message === 'string'\n            ? json.message\n            : 'Lokales Whisper ist nicht konfiguriert.',\n      };\n    }\n    return {\n      status: 'error',\n      code: typeof json.code === 'string' ? json.code : undefined,\n      message:\n        typeof json.message === 'string' ? json.message : 'Transkription fehlgeschlagen.',\n      httpStatus: res.status,\n    };\n  } catch (err) {\n    if (err instanceof Error && err.name === 'AbortError') {\n      return { status: 'error', code: 'ABORTED', message: 'Transkription abgebrochen.' };\n    }\n    return {\n      status: 'error',\n      code: 'NETWORK',\n      message: 'Transkription nicht erreichbar.',\n    };\n  }\n}"
+          }
+        }
+      ],
       "dependencies": [],
       "behavior": "Public facade manages current account BYOK catalog (ai-provider-credentials) and Organize Ollama prefs (ollama-settings get/upsert/test/listModels); providers validated through parse layer, no project membership precondition.",
       "authz": "User access token only to ai-provider-credentials and ollama-settings; no API key persisted in browser facade or returned as credential/settings metadata.",
@@ -28834,33 +29206,99 @@
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-          "line": 58,
-          "endLine": 60,
+          "line": 70,
+          "endLine": 72,
           "name": "isRecord"
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-          "line": 62,
-          "endLine": 67,
+          "line": 74,
+          "endLine": 79,
           "name": "askUrl"
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-          "line": 69,
-          "endLine": 120,
+          "line": 81,
+          "endLine": 107,
+          "name": "parseToolEvent"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-ask-service.ts",
+          "line": 109,
+          "endLine": 160,
           "name": "parseFinal"
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-          "line": 122,
-          "endLine": 136,
+          "line": 162,
+          "endLine": 176,
           "name": "parseSseBlocks"
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-          "line": 138,
-          "endLine": 253,
+          "line": 196,
+          "endLine": 333,
           "name": "streamAibertoAsk"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 12,
+          "endLine": 14,
+          "name": "isRecord"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 16,
+          "endLine": 20,
+          "name": "apiUrl"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 54,
+          "endLine": 78,
+          "name": "fetchAibertoMcpStatus"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 80,
+          "endLine": 99,
+          "name": "fetchAibertoMcpConnections"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 101,
+          "endLine": 140,
+          "name": "createAibertoMcpConnection"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 142,
+          "endLine": 161,
+          "name": "patchAibertoMcpConnection"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 163,
+          "endLine": 176,
+          "name": "revokeAibertoMcpConnection"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 178,
+          "endLine": 200,
+          "name": "testAibertoMcpConnection"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 202,
+          "endLine": 225,
+          "name": "fetchAibertoMcpActivity"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+          "line": 227,
+          "endLine": 246,
+          "name": "openAibertoMcpActivityStream"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
@@ -28903,6 +29341,30 @@
           "line": 188,
           "endLine": 222,
           "name": "invokeAibertoTool"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 44,
+          "endLine": 46,
+          "name": "isRecord"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 48,
+          "endLine": 52,
+          "name": "apiUrl"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 54,
+          "endLine": 105,
+          "name": "fetchAibertoTranscribeStatus"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+          "line": 107,
+          "endLine": 181,
+          "name": "transcribeAibertoAudio"
         },
         {
           "path": "src/infrastructure/ai/host-ai-invoke.ts",

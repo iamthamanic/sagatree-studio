@@ -31,14 +31,19 @@ import {
 import { sagatreeNativePregenIdByName } from '../../domains/character/use-cases/sagatree-native-pregen-portraits';
 import { resolveAccountDisplayName } from '../../domains/user-profile';
 import { Button } from '../../shared/ui/button';
+import { SagaAddCharacterDialog } from './SagaAddCharacterDialog';
+import { SagaAddItemDialog } from './SagaAddItemDialog';
+import { SagaBoundEntryDialog } from './SagaBoundEntryDialog';
+import { SagaAddNpcDialog } from './SagaAddNpcDialog';
 import { setCharacterEditorBootstrap } from '../character';
 import {
   EntityBrowser,
   EntityBrowserCard,
+  NpcCreatureCardMenus,
   type EntityBrowserChip,
   type EntityBrowserRenderContext,
 } from '../library';
-import { pathForLibraryTab, pathForNpcCreatureCreate, type SagaSectionId } from '../shell';
+import { pathForNpcCreatureCreate, type SagaSectionId } from '../shell';
 import { sagaOverviewService } from '../../infrastructure/project/saga-overview-service';
 import { userProfileService } from '../../infrastructure/user-profile/user-profile-service';
 import { SagaBindingRevealControl } from './SagaBindingRevealControl';
@@ -97,6 +102,11 @@ export function SagaWorkspaceCatalogSection({
   const [bindings, setBindings] = useState<SagaAssetBindingVm[]>([]);
   const [bindingsLoading, setBindingsLoading] = useState(false);
   const [bindingsError, setBindingsError] = useState<string | null>(null);
+  const [characterPickerOpen, setCharacterPickerOpen] = useState(false);
+  const [npcPickerOpen, setNpcPickerOpen] = useState(false);
+  const [itemPickerOpen, setItemPickerOpen] = useState(false);
+  const [openBinding, setOpenBinding] = useState<SagaAssetBindingVm | null>(null);
+  const [bindingRevision, setBindingRevision] = useState(0);
   const [playerByCharacterId, setPlayerByCharacterId] = useState<ReadonlyMap<string, string>>(
     () => new Map(),
   );
@@ -195,7 +205,7 @@ export function SagaWorkspaceCatalogSection({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, section]);
+  }, [sagaPublicId, section, bindingRevision]);
 
   const canReveal =
     Boolean(perms?.isGm)
@@ -240,9 +250,9 @@ export function SagaWorkspaceCatalogSection({
           size="sm"
           variant="outline"
           className="min-h-11"
-          onClick={() => onNavigate(pathForLibraryTab('characters'))}
+          onClick={() => setCharacterPickerOpen(true)}
         >
-          In Bibliothek anzeigen
+          Aus Bibliothek hinzufügen
         </Button>
       </div>
     );
@@ -281,45 +291,112 @@ export function SagaWorkspaceCatalogSection({
             playerLabelByAssetId={playerByCharacterId}
           />
         )}
+        <SagaAddCharacterDialog
+          open={characterPickerOpen}
+          projectId={projectId}
+          boundCharacterIds={new Set(bindings.map((binding) => binding.assetId))}
+          onOpenChange={setCharacterPickerOpen}
+          onAdded={() => setBindingRevision((value) => value + 1)}
+        />
       </div>
     );
   }
 
   if (section === 'npc-creatures') {
     return (
-      <CatalogWithBindings
-        testId="npc-creatures"
-        icon={<Users className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
-        title="NSCs & Kreaturen"
-        body="An diese Saga gebundene NSCs. Sichtbarkeit steuert Reveal (Party / nur Gamemaster)."
-        bindings={bindings}
-        bindingsLoading={bindingsLoading}
-        bindingsError={bindingsError}
-        projectId={projectId}
-        canReveal={canReveal}
-        primaryLabel={canCreate ? 'NSC erstellen' : undefined}
-        onPrimary={canCreate ? () => onNavigate(pathForNpcCreatureCreate()) : undefined}
-        secondaryLabel="Bibliothek · NSCs"
-        onSecondary={() => onNavigate(pathForLibraryTab('npcs'))}
-      />
+      <NpcCreatureCardMenus
+        onNavigateToCharacterEditor={() => onNavigate('character-editor')}
+        onRemoveFromSaga={
+          projectId
+            ? async (definitionId) => {
+                const binding = bindings.find(
+                  (row) => row.assetKind === 'npc' && row.assetId === definitionId,
+                );
+                if (!binding) return;
+                await sagaPermissionService.removeBinding({
+                  projectId,
+                  bindingId: binding.id,
+                });
+                setBindingRevision((value) => value + 1);
+              }
+            : undefined
+        }
+      >
+        {(triggerFor) => (
+      <>
+        <CatalogWithBindings
+          testId="npc-creatures"
+          icon={<Users className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
+          title="NPCs & Kreaturen"
+          body="An diese Saga gebundene NPCs. Sichtbarkeit steuert Reveal (Party / nur Gamemaster)."
+          bindings={bindings}
+          bindingsLoading={bindingsLoading}
+          bindingsError={bindingsError}
+          projectId={projectId}
+          canReveal={canReveal}
+          primaryLabel={canCreate ? 'NPC erstellen' : undefined}
+          onPrimary={canCreate ? () => onNavigate(pathForNpcCreatureCreate()) : undefined}
+          secondaryLabel="Aus Bibliothek hinzufügen"
+          onSecondary={() => setNpcPickerOpen(true)}
+          onOpen={(binding) => setOpenBinding(binding)}
+          openLabel="Öffnen"
+          cornerFor={(binding) =>
+            binding.assetKind === 'npc' ? triggerFor(binding.assetId) : null
+          }
+        />
+        <SagaAddNpcDialog
+          open={npcPickerOpen}
+          projectId={projectId}
+          boundIds={new Set(bindings.map((binding) => binding.assetId))}
+          onOpenChange={setNpcPickerOpen}
+          onAdded={() => setBindingRevision((value) => value + 1)}
+        />
+        <SagaBoundEntryDialog
+          binding={openBinding?.assetKind === 'npc' ? openBinding : null}
+          onOpenChange={(next) => {
+            if (!next) setOpenBinding(null);
+          }}
+        />
+      </>
+        )}
+      </NpcCreatureCardMenus>
     );
   }
 
   if (section === 'items') {
     return (
-      <CatalogWithBindings
-        testId="items"
-        icon={<Package className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
-        title="Gegenstände"
-        body="Saga-gebundene Items. Ohne Binding bleibt die Bibliothek der Anlege-Ort."
-        bindings={bindings}
-        bindingsLoading={bindingsLoading}
-        bindingsError={bindingsError}
-        projectId={projectId}
-        canReveal={canReveal}
-        primaryLabel="Bibliothek · Items"
-        onPrimary={() => onNavigate(pathForLibraryTab('items'))}
-      />
+      <>
+        <CatalogWithBindings
+          testId="items"
+          icon={<Package className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
+          title="Gegenstände"
+          body="An diese Saga gebundene Gegenstände. Sichtbarkeit steuert Reveal (Party / nur Gamemaster)."
+          bindings={bindings}
+          bindingsLoading={bindingsLoading}
+          bindingsError={bindingsError}
+          projectId={projectId}
+          canReveal={canReveal}
+          primaryLabel={canCreate ? 'Neues Item erstellen' : undefined}
+          onPrimary={canCreate ? () => onNavigate('item-create') : undefined}
+          secondaryLabel="Aus Bibliothek hinzufügen"
+          onSecondary={() => setItemPickerOpen(true)}
+          onOpen={(binding) => setOpenBinding(binding)}
+          openLabel="Öffnen"
+        />
+        <SagaAddItemDialog
+          open={itemPickerOpen}
+          projectId={projectId}
+          boundIds={new Set(bindings.map((binding) => binding.assetId))}
+          onOpenChange={setItemPickerOpen}
+          onAdded={() => setBindingRevision((value) => value + 1)}
+        />
+        <SagaBoundEntryDialog
+          binding={openBinding?.assetKind === 'item' ? openBinding : null}
+          onOpenChange={(next) => {
+            if (!next) setOpenBinding(null);
+          }}
+        />
+      </>
     );
   }
 
@@ -343,7 +420,7 @@ function assetKindLabelDe(kind: SagaAssetKind | string): string {
     case 'character':
       return 'Charakter';
     case 'npc':
-      return 'NSC';
+      return 'NPC';
     case 'item':
       return 'Gegenstand';
     case 'quest':
@@ -369,6 +446,7 @@ function BindingList(props: {
   toolbarRight?: ReactNode;
   onOpen?: (binding: SagaAssetBindingVm) => void;
   openLabel?: string;
+  cornerFor?: (binding: SagaAssetBindingVm) => ReactNode;
   /** Keys: binding assetId (pregen.*), lowercase character name, or characters.id → player label */
   playerLabelByAssetId?: ReadonlyMap<string, string>;
 }) {
@@ -423,10 +501,11 @@ function BindingList(props: {
             ? () => props.onOpen?.(binding)
             : undefined
         }
+        cornerAction={props.cornerFor?.(binding)}
         actions={
           hasReveal || hasOpen ? (
             <div
-              className="flex w-full flex-col gap-2"
+              className="flex w-full flex-row flex-wrap items-center justify-end gap-2"
               onClick={(event) => event.stopPropagation()}
               onPointerDown={(event) => event.stopPropagation()}
             >
@@ -434,7 +513,7 @@ function BindingList(props: {
                 <Button
                   type="button"
                   size="sm"
-                  className="min-h-11 w-full"
+                  className="min-h-11 shrink-0"
                   onClick={() => props.onOpen?.(binding)}
                   data-saga-binding-open={binding.id}
                 >
@@ -487,6 +566,9 @@ function CatalogWithBindings(props: {
   onPrimary?: () => void;
   secondaryLabel?: string;
   onSecondary?: () => void;
+  onOpen?: (binding: SagaAssetBindingVm) => void;
+  openLabel?: string;
+  cornerFor?: (binding: SagaAssetBindingVm) => ReactNode;
 }) {
   const actionButtons = (
     <>
@@ -537,6 +619,9 @@ function CatalogWithBindings(props: {
           canReveal={props.canReveal}
           storageKey={`sagatree_saga_hub_${props.testId}_view_mode`}
           toolbarRight={<div className="flex flex-wrap items-center gap-2">{actionButtons}</div>}
+          onOpen={props.onOpen}
+          openLabel={props.openLabel}
+          cornerFor={props.cornerFor}
         />
       )}
     </div>

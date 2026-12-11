@@ -8,10 +8,10 @@ import {
   type SagaRevealStatus,
 } from '../../domains/saga/permissions';
 import { sagaPermissionService } from '../../infrastructure/project/saga-permission-service';
+import { ExplainedSelectItem } from '../../shared/ui/explained-select-item';
 import {
   Select,
   SelectContent,
-  SelectItem,
   SelectTrigger,
   SelectValue,
 } from '../../shared/ui/select';
@@ -66,9 +66,21 @@ export function SagaBindingRevealControl({
           <SelectValue>{revealLabelDe(value)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="gm_only">{revealLabelDe('gm_only')}</SelectItem>
-          <SelectItem value="party">{revealLabelDe('party')}</SelectItem>
-          <SelectItem value="unlisted">{revealLabelDe('unlisted')}</SelectItem>
+          <ExplainedSelectItem
+            value="gm_only"
+            label={revealLabelDe('gm_only')}
+            hint="Nur die Spielleitung sieht diesen Eintrag."
+          />
+          <ExplainedSelectItem
+            value="party"
+            label={revealLabelDe('party')}
+            hint="Alle in der Saga sehen diesen Eintrag."
+          />
+          <ExplainedSelectItem
+            value="unlisted"
+            label={revealLabelDe('unlisted')}
+            hint="Bleibt gespeichert, erscheint aber in keiner Liste."
+          />
         </SelectContent>
       </Select>
       {error ? (

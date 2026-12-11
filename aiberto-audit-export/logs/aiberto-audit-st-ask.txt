@@ -1,0 +1,21 @@
+AIB-04: ensure host-runtime.mjs…
+
+  node_modules/.cache/build-rulebook-index/parse-source.mjs  5.1kb
+
+⚡ Done in 3ms
+
+  src/domains/rulebook/generated/host-runtime.mjs  176.7kb
+
+⚡ Done in 6ms
+Wrote /Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-lorekeeper/src/domains/rulebook/generated/sagatree-core.json (204 sections, revision 4d5fdf653de2…)
+Wrote /Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-lorekeeper/src/domains/rulebook/generated/host-runtime.mjs
+Wrote /Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-lorekeeper/server/src/modules/ai/internal/generated/host-runtime.mjs
+AIB-04: T-003 evidence/citation gold…
+AIB-04: bundle aiberto-ask + text-inference for Node…
+
+  node_modules/.cache/aiberto-aib-04-ask-host/aiberto-ask.mjs  91.8kb
+
+⚡ Done in 6ms
+AIB-04: T-004 auth / unanswered / flag…
+AIB-04: T-012 quota/logs scrub secrets…
+AIB-04 aiberto-ask host self-test passed.

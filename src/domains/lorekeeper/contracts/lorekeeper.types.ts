@@ -160,6 +160,61 @@ export type LoreAge = {
   readonly updatedAt: string;
 };
 
+/** One ~15-minute Actual-Play chunk inside a Storygraph session. */
+export type LoreStoryChunk = {
+  readonly startMinute: number;
+  readonly endMinute: number;
+  readonly title: string;
+  readonly summary: string;
+};
+
+/** Table roster: GM / players (with real character names) / featured NPCs. */
+export type LoreStoryRosterEntry = {
+  readonly role: 'gm' | 'player' | 'npc';
+  /** Human player name (or "GM"). */
+  readonly playerName: string;
+  /** In-world character / NPC name. */
+  readonly characterName: string;
+  readonly characterId?: string | null;
+  /** Optional player / GM face URL. */
+  readonly playerAvatarUrl?: string | null;
+  /** Optional character / NPC portrait URL. */
+  readonly characterPortraitUrl?: string | null;
+};
+
+/** Dice / check payload inside a Live-Log line. */
+export type LoreLiveLogDice = {
+  readonly label: string;
+  readonly target?: number | null;
+  readonly roll?: number | null;
+  readonly modifier?: number | null;
+  readonly total?: number | null;
+  readonly result?: 'success' | 'fail' | 'crit' | 'fumble' | 'mixed' | null;
+};
+
+/**
+ * One Live-Log line (Actual-Play session log).
+ * Stored as JSON array in `transcriptMarkdown` with prefix `lore-live-log-v1`.
+ */
+export type LoreLiveLogEntry = {
+  /** Clock time inside the session, e.g. "12:04". */
+  readonly t: string;
+  /**
+   * table = OOC banter · narration = GM world · speech = player IC/OOC mix ·
+   * npc = GM voicing an NPC · dice = roll callout · action = declared table action
+   */
+  readonly kind: 'table' | 'narration' | 'speech' | 'npc' | 'dice' | 'action';
+  readonly playerName?: string;
+  readonly characterName?: string;
+  /** Who is physically speaking at the table (NPCs are always GM). */
+  readonly spokenBy?: 'gm' | 'player';
+  readonly text: string;
+  readonly dice?: LoreLiveLogDice | null;
+  readonly action?: string | null;
+};
+
+export const LORE_LIVE_LOG_PREFIX = 'lore-live-log-v1';
+
 export type LoreEvent = {
   readonly id: string;
   readonly worldId: string | null;
@@ -170,6 +225,12 @@ export type LoreEvent = {
   readonly ageId: string | null;
   readonly title: string;
   readonly description: string;
+  /** Full play transcript (Storygraph); empty for pure history events. */
+  readonly transcriptMarkdown: string;
+  /** 15-minute chunk summaries for Storygraph sessions. */
+  readonly storyChunks: readonly LoreStoryChunk[];
+  /** Who sat at the table for this session. */
+  readonly storyRoster: readonly LoreStoryRosterEntry[];
   readonly eventType: string;
   readonly startSortKey: string;
   readonly endSortKey: string | null;
@@ -201,6 +262,13 @@ export type LoreNote = {
   readonly updatedAt: string;
 };
 
+export type LoreCanvasViewport = {
+  readonly x: number;
+  readonly y: number;
+  readonly zoom: number;
+  readonly background?: string;
+};
+
 export type LoreCanvasBoard = {
   readonly id: string;
   readonly worldId: string | null;
@@ -209,7 +277,7 @@ export type LoreCanvasBoard = {
   readonly ownerUserId: string;
   readonly title: string;
   readonly visibility: Exclude<LoreVisibility, 'public_candidate'>;
-  readonly viewport: { x: number; y: number; zoom: number };
+  readonly viewport: LoreCanvasViewport;
   readonly archived: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -276,19 +344,13 @@ export type LoreQuest = {
   readonly updatedAt: string;
 };
 
-export type LorekeeperPaneId =
-  | 'wiki'
-  | 'relationships'
-  | 'chronicle'
-  | 'canvas'
-  | 'notes';
+export type LorekeeperPaneId = 'wiki' | 'relationships' | 'chronicle' | 'canvas';
 
 export const LOREKEEPER_PANES: readonly LorekeeperPaneId[] = [
   'wiki',
   'relationships',
   'chronicle',
   'canvas',
-  'notes',
 ] as const;
 
 export const DEFAULT_LORE_CATEGORIES: readonly {

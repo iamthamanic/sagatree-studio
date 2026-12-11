@@ -1,0 +1,1 @@
+aiberto-companion-chat-mode.self-test: PASS

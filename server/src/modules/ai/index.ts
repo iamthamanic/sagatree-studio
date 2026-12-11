@@ -734,7 +734,16 @@ export type {
   TextInferenceRequest,
   TextInferenceResult,
   TextInferenceStreamChunk,
+  TextInferenceToolCall,
+  TextInferenceToolFunction,
 } from './internal/text-inference.ts';
+export {
+  detectAibertoProviderCapabilities,
+} from './internal/provider-capabilities.ts';
+export type {
+  AibertoProviderCapabilities,
+  AibertoToolCallingMode,
+} from './internal/provider-capabilities.ts';
 
 export {
   AIBERTO_ASK_DEFAULT_RATE_LIMIT,

@@ -4,6 +4,11 @@
  */
 export * from './contracts/lorekeeper.types';
 export {
+  isLoreLiveLogPayload,
+  parseLoreLiveLog,
+  serializeLoreLiveLog,
+} from './live-log';
+export {
   canViewLoreVisibility,
   parseWikilinkTitles,
   sortKeyFromParts,

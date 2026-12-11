@@ -2,8 +2,8 @@
  * SagaWorldSubNav — Welt content subtabs (Karte / NPCs / items / quests / lore).
  * Location: src/app/project/SagaWorldSubNav.tsx
  */
+import type { ComponentType } from 'react';
 import {
-  BookOpen,
   MapTrifold,
   Package,
   Scroll,
@@ -17,17 +17,18 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import type { SagaSectionId } from '../shell';
 import { pathForSagaSection } from '../shell';
+import { QuillIcon } from './QuillIcon';
 
 const WORLD_TABS: readonly {
   id: SagaWorldSubId;
   label: string;
-  icon: typeof MapTrifold;
+  icon: ComponentType<{ className?: string }>;
 }[] = [
   { id: 'map', label: 'Karte', icon: MapTrifold },
-  { id: 'npc-creatures', label: 'NSCs / Kreaturen', icon: Users },
+  { id: 'npc-creatures', label: 'NPCs / Kreaturen', icon: Users },
   { id: 'items', label: 'Gegenstände', icon: Package },
   { id: 'quests', label: 'Quests', icon: Scroll },
-  { id: 'lore', label: 'Lorekeeper', icon: BookOpen },
+  { id: 'lore', label: 'Lorekeeper', icon: QuillIcon },
 ];
 
 export type SagaWorldSubNavProps = {

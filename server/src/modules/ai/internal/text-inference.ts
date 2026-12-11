@@ -14,6 +14,8 @@ export type TextInferenceProviderConfig = {
   readonly baseUrl: string;
   readonly model: string;
   readonly apiKey?: string;
+  /** Organize catalog id (openai / anthropic / …) for UI labels; optional. */
+  readonly catalogProviderId?: string;
 };
 
 export type TextInferenceContentPart =
@@ -26,10 +28,28 @@ export type TextInferenceMessage = {
   readonly content: string | readonly TextInferenceContentPart[];
 };
 
+export type TextInferenceToolFunction = {
+  readonly type: 'function';
+  readonly function: {
+    readonly name: string;
+    readonly description?: string;
+    readonly parameters?: Record<string, unknown>;
+  };
+};
+
+export type TextInferenceToolCall = {
+  readonly id: string;
+  readonly name: string;
+  readonly argumentsJson: string;
+};
+
 export type TextInferenceRequest = {
   readonly messages: readonly TextInferenceMessage[];
   readonly temperature?: number;
   readonly signal?: AbortSignal;
+  /** OpenAI-compatible native tools (ignored by text-channel / Anthropic path). */
+  readonly tools?: readonly TextInferenceToolFunction[];
+  readonly toolChoice?: 'auto' | 'none';
 };
 
 export type TextInferenceOk = {
@@ -37,6 +57,7 @@ export type TextInferenceOk = {
   readonly text: string;
   readonly provider: TextInferenceProviderName;
   readonly model: string;
+  readonly toolCalls?: readonly TextInferenceToolCall[];
 };
 
 export type TextInferenceErr = {
@@ -135,10 +156,30 @@ export function textInferenceCloudOpenAiBase(): string {
 function extractOpenAiContent(value: unknown): string | null {
   if (!isRecord(value) || !Array.isArray(value.choices) || value.choices.length === 0) return null;
   const choice = value.choices[0];
-  if (!isRecord(choice) || !isRecord(choice.message) || typeof choice.message.content !== 'string') {
-    return null;
+  if (!isRecord(choice) || !isRecord(choice.message)) return null;
+  const content = choice.message.content;
+  if (content === null || content === undefined) return '';
+  if (typeof content !== 'string') return null;
+  return content.trim();
+}
+
+function extractOpenAiToolCalls(value: unknown): TextInferenceToolCall[] {
+  if (!isRecord(value) || !Array.isArray(value.choices) || value.choices.length === 0) return [];
+  const choice = value.choices[0];
+  if (!isRecord(choice) || !isRecord(choice.message) || !Array.isArray(choice.message.tool_calls)) {
+    return [];
   }
-  return choice.message.content.trim() || null;
+  const out: TextInferenceToolCall[] = [];
+  for (const raw of choice.message.tool_calls) {
+    if (!isRecord(raw) || !isRecord(raw.function)) continue;
+    const name = typeof raw.function.name === 'string' ? raw.function.name.trim() : '';
+    if (!name) continue;
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `call_${out.length}`;
+    const argumentsJson =
+      typeof raw.function.arguments === 'string' ? raw.function.arguments : '{}';
+    out.push({ id, name, argumentsJson });
+  }
+  return out;
 }
 
 function extractOllamaContent(value: unknown): string | null {
@@ -146,6 +187,55 @@ function extractOllamaContent(value: unknown): string | null {
     return null;
   }
   return value.message.content.trim() || null;
+}
+
+function sanitizeUpstreamDetail(raw: string): string {
+  let text = raw.replace(/\s+/g, ' ').trim();
+  text = text.replace(/sk-[a-zA-Z0-9_-]{8,}/g, '[redacted]');
+  text = text.replace(/Bearer\s+[^\s"']+/gi, 'Bearer [redacted]');
+  text = text.replace(/"api[_-]?key"\s*:\s*"[^"]*"/gi, '"api_key":"[redacted]"');
+  text = text.replace(/x-api-key["\s:=]+[^\s"',}]+/gi, 'x-api-key=[redacted]');
+  if (text.length > 220) text = `${text.slice(0, 219)}…`;
+  return text;
+}
+
+function extractUpstreamErrorHint(bodyText: string): string {
+  const trimmed = bodyText.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      const record = parsed as Record<string, unknown>;
+      const err = record.error;
+      if (typeof err === 'string' && err.trim()) return sanitizeUpstreamDetail(err);
+      if (typeof err === 'object' && err !== null && !Array.isArray(err)) {
+        const msg = (err as Record<string, unknown>).message;
+        if (typeof msg === 'string' && msg.trim()) return sanitizeUpstreamDetail(msg);
+      }
+      if (typeof record.message === 'string' && record.message.trim()) {
+        return sanitizeUpstreamDetail(record.message);
+      }
+    }
+  } catch {
+    /* plain text */
+  }
+  return sanitizeUpstreamDetail(trimmed);
+}
+
+async function httpProviderError(
+  response: Response,
+  fallback: string,
+): Promise<TextInferenceErr> {
+  const bodyText = await response.text().catch(() => '');
+  const hint = extractUpstreamErrorHint(bodyText);
+  const detail = hint
+    ? `HTTP ${response.status}: ${hint}`
+    : `HTTP ${response.status}`;
+  return {
+    ok: false,
+    code: 'PROVIDER_UNAVAILABLE',
+    message: `${fallback} (${detail})`,
+  };
 }
 
 function mapFetchError(err: unknown): TextInferenceErr {
@@ -162,10 +252,13 @@ function mapFetchError(err: unknown): TextInferenceErr {
       message: 'Text-Inference Timeout. Bitte versuche es erneut.',
     };
   }
+  const detail = message ? sanitizeUpstreamDetail(message) : '';
   return {
     ok: false,
     code: 'PROVIDER_UNAVAILABLE',
-    message: 'Text-Provider ist nicht erreichbar.',
+    message: detail
+      ? `Text-Provider ist nicht erreichbar (${detail}).`
+      : 'Text-Provider ist nicht erreichbar.',
   };
 }
 
@@ -242,11 +335,10 @@ async function inferAnthropicMessages(
       signal: request.signal ?? AbortSignal.timeout(60_000),
     });
     if (!response.ok) {
-      return {
-        ok: false,
-        code: 'PROVIDER_UNAVAILABLE',
-        message: 'Text-Provider antwortet nicht. Bitte später erneut versuchen.',
-      };
+      return await httpProviderError(
+        response,
+        'Text-Provider (Anthropic) hat abgelehnt',
+      );
     }
     const body: unknown = await response.json();
     const text = extractAnthropicContent(body);
@@ -271,6 +363,7 @@ async function inferOpenAiCompatible(
     return inferAnthropicMessages(config, request);
   }
   try {
+    const useTools = Array.isArray(request.tools) && request.tools.length > 0;
     const response = await fetch(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -285,26 +378,46 @@ async function inferOpenAiCompatible(
           role: m.role,
           content: m.content,
         })),
+        ...(useTools
+          ? {
+              tools: request.tools,
+              tool_choice: request.toolChoice ?? 'auto',
+            }
+          : {}),
       }),
-      signal: request.signal ?? AbortSignal.timeout(60_000),
+      // Cloud + long lore pastes: 60s was cutting harness mid-reply.
+      signal: request.signal ?? AbortSignal.timeout(180_000),
     });
     if (!response.ok) {
-      return {
-        ok: false,
-        code: 'PROVIDER_UNAVAILABLE',
-        message: 'Text-Provider antwortet nicht. Bitte später erneut versuchen.',
-      };
+      return await httpProviderError(
+        response,
+        'Text-Provider hat abgelehnt',
+      );
     }
     const body: unknown = await response.json();
+    const toolCalls = useTools ? extractOpenAiToolCalls(body) : [];
     const text = extractOpenAiContent(body);
-    if (!text) {
+    if (text === null) {
       return {
         ok: false,
         code: 'INVALID_RESPONSE',
         message: 'Text-Provider lieferte eine ungültige Antwort.',
       };
     }
-    return { ok: true, text, provider: config.provider, model: config.model };
+    if (!text && toolCalls.length === 0) {
+      return {
+        ok: false,
+        code: 'INVALID_RESPONSE',
+        message: 'Text-Provider lieferte eine ungültige Antwort.',
+      };
+    }
+    return {
+      ok: true,
+      text: text || '',
+      provider: config.provider,
+      model: config.model,
+      ...(toolCalls.length > 0 ? { toolCalls } : {}),
+    };
   } catch (err) {
     return mapFetchError(err);
   }
@@ -331,14 +444,11 @@ async function inferOllama(
         }),
         options: { temperature: request.temperature ?? 0.2 },
       }),
-      signal: request.signal ?? AbortSignal.timeout(60_000),
+      // Long lore pastes (Serienbibeln) need more than 60s on cloud/small GPUs.
+      signal: request.signal ?? AbortSignal.timeout(180_000),
     });
     if (!response.ok) {
-      return {
-        ok: false,
-        code: 'PROVIDER_UNAVAILABLE',
-        message: 'Text-Provider antwortet nicht. Bitte später erneut versuchen.',
-      };
+      return await httpProviderError(response, 'Ollama hat abgelehnt');
     }
     const body: unknown = await response.json();
     const text = extractOllamaContent(body);
@@ -434,11 +544,8 @@ async function* streamOpenAiCompatible(
     return;
   }
   if (!response.ok || !response.body) {
-    yield {
-      type: 'error',
-      code: 'PROVIDER_UNAVAILABLE',
-      message: 'Text-Provider antwortet nicht. Bitte später erneut versuchen.',
-    };
+    const mapped = await httpProviderError(response, 'Text-Provider hat abgelehnt');
+    yield { type: 'error', code: mapped.code, message: mapped.message };
     return;
   }
 
@@ -511,11 +618,8 @@ async function* streamOllama(
     return;
   }
   if (!response.ok || !response.body) {
-    yield {
-      type: 'error',
-      code: 'PROVIDER_UNAVAILABLE',
-      message: 'Text-Provider antwortet nicht. Bitte später erneut versuchen.',
-    };
+    const mapped = await httpProviderError(response, 'Ollama hat abgelehnt');
+    yield { type: 'error', code: mapped.code, message: mapped.message };
     return;
   }
 
@@ -572,6 +676,14 @@ export function stripTextInferenceSecrets(
 }
 
 export function textInferenceErrorContainsSecrets(message: string): boolean {
+  if (/\[redacted\]/i.test(message)) {
+    // Already scrubbed upstream detail — safe to show.
+    const withoutRedacted = message.replace(/\[redacted\]/gi, '');
+    return (
+      /sk-[a-z0-9]{10,}/i.test(withoutRedacted) ||
+      /Bearer\s+(?!\[redacted\])[^\s"']+/i.test(message)
+    );
+  }
   const lower = message.toLowerCase();
   return (
     /sk-[a-z0-9]{10,}/i.test(message) ||

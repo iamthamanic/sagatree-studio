@@ -42,9 +42,10 @@ check(card.includes('data-aiberto-tool-activity'), 'tool activity marker');
 check(!card.includes('dangerouslySetInnerHTML'), 'no HTML injection in activity card');
 
 const chat = readFileSync(join(root, 'src/app/ai-assistant/AibertoChatPanel.tsx'), 'utf8');
-check(chat.includes('isAibertoToolsReadEnabled'), 'chat gates tools surface');
-check(chat.includes('AibertoToolActivityList'), 'activity list composed');
-check(chat.includes('invokeAibertoTool'), 'uses tools service');
+// Harness loop: tools surface via SSE onTool + inline activity cards (no manual invoke buttons).
+check(chat.includes('AibertoToolActivityCard'), 'tool activity card in chat timeline');
+check(chat.includes('onTool'), 'SSE tool events wired');
+check(chat.includes('streamAibertoAsk'), 'ask stream drives harness');
 
 const infra = readFileSync(join(root, 'src/infrastructure/ai/aiberto-tools-service.ts'), 'utf8');
 check(infra.includes('/api/v1/ai/aiberto-tools/capabilities'), 'capabilities path');
@@ -129,12 +130,68 @@ check(
 
 const navOk = resolveNavigateAllowlist('library');
 check(navOk.ok === true && navOk.action.path.includes('/library'), 'navigate library allow');
+const navMarketplace = resolveNavigateAllowlist('marketplace');
+check(
+  navMarketplace.ok === true && navMarketplace.action.path === '/marketplace',
+  'navigate marketplace allow',
+);
+const navAibertoSettings = resolveNavigateAllowlist('/settings/aiberto');
+check(
+  navAibertoSettings.ok === true && navAibertoSettings.action.path === '/settings/aiberto',
+  'navigate settings/aiberto allow',
+);
+const navNewSaga = resolveNavigateAllowlist('neue-saga');
+check(navNewSaga.ok === true && navNewSaga.action.path === '/sagas/new', 'navigate neue-saga alias');
+check(
+  caps.some((t) => t.id === 'character.create' && t.kind === 'write'),
+  'character.create write capability',
+);
+check(
+  caps.some((t) => t.id === 'session.create' && t.kind === 'write'),
+  'session.create write capability',
+);
 const navDeny = resolveNavigateAllowlist('https://evil.example/');
 check(navDeny.ok === false, 'navigate absolute URL deny');
 const navGm = resolveNavigateAllowlist('/gamemaster');
 check(navGm.ok === false, 'navigate gamemaster not allowlisted');
-const navLive = resolveNavigateAllowlist('/sagas/SA-ABCDE/sessions/SE-1/live');
-check(navLive.ok === false, 'navigate live path deny');
+const navLiveBare = resolveNavigateAllowlist('/sagas/SA-ABCDE/sessions/SE-1/live');
+check(navLiveBare.ok === false, 'navigate bare live path deny');
+const navLiveView = resolveNavigateAllowlist(
+  '/sagas/SA-ABCDE/sessions/SE-ABCDE/live/player',
+);
+check(navLiveView.ok === true, 'navigate live view allow');
+const navLore = resolveNavigateAllowlist('/sagas/SA-ABCDE/lore/wiki');
+check(navLore.ok === true, 'navigate lore wiki allow');
+const navSagaCanon = resolveNavigateAllowlist('/sagas/SA-KD3K3/overview');
+check(
+  navSagaCanon.ok === true && navSagaCanon.action.path === '/sagas/SA-KD3K3/overview',
+  'navigate canonical saga overview',
+);
+const navSagaBareId = resolveNavigateAllowlist('SA-KD3K3');
+check(
+  navSagaBareId.ok === true && navSagaBareId.action.path === '/sagas/SA-KD3K3/overview',
+  'navigate bare SA id → overview',
+);
+const navSagaShorthand = resolveNavigateAllowlist('saga/SA-KD3K3/overview');
+check(
+  navSagaShorthand.ok === true && navSagaShorthand.action.path === '/sagas/SA-KD3K3/overview',
+  'navigate saga/SA…/overview shorthand',
+);
+const navSectionWithId = resolveNavigateAllowlist('overview', {
+  sagaPublicId: 'SA-KD3K3',
+});
+check(
+  navSectionWithId.ok === true && navSectionWithId.action.path === '/sagas/SA-KD3K3/overview',
+  'navigate overview + sagaPublicId',
+);
+const navSectionMissingId = resolveNavigateAllowlist('overview');
+check(navSectionMissingId.ok === false, 'navigate bare overview without id deny');
+const navSagaSectionsAlias = resolveNavigateAllowlist('saga-sections/SA-KD3K3/overview');
+check(
+  navSagaSectionsAlias.ok === true &&
+    navSagaSectionsAlias.action.path === '/sagas/SA-KD3K3/overview',
+  'navigate saga-sections/SA…/overview',
+);
 
 const actor = { kind: 'solo-local', actorId: '11111111-1111-4111-8111-111111111111' };
 const strangerOwner = '22222222-2222-4222-8222-222222222222';
@@ -202,7 +259,10 @@ function makeUc(overrides = {}) {
         getWorldByPublicId: () => ({ ok: false, error: 'not-found' }),
       },
     },
+    project: null,
     session: null,
+    npcCreature: null,
+    look: null,
     // Bundled self-test cannot resolve packaged host-runtime via import.meta — inject.
     loadRulebook: async () => rulebookRuntime,
     ...overrides,
@@ -284,6 +344,46 @@ const nav = await uc.invoke(actor, { toolId: 'app.navigate', args: { route: 'das
 check(
   nav.status === 'ok' && nav.clientAction?.path === '/',
   'app.navigate ClientAction allowlist',
+);
+
+const projectUc = makeUc({
+  project: {
+    moduleId: 'project',
+    listOwnedProjects: (ownerId) =>
+      ownerId === actor.actorId
+        ? {
+            ok: true,
+            value: [
+              {
+                id: 'proj-terra',
+                publicId: 'SA-KD3K3',
+                title: 'Terra Cona — Testabenteuer',
+                status: 'active',
+                worldId: 'world-1',
+                updatedAt: '2026-01-01T00:00:00.000Z',
+              },
+            ],
+          }
+        : { ok: true, value: [] },
+  },
+});
+const navActive = await projectUc.invoke(actor, {
+  toolId: 'app.navigate',
+  args: { route: '/sagas/SA-KD3K3/overview' },
+});
+check(
+  navActive.status === 'ok' &&
+    navActive.clientAction?.path === '/sagas/SA-KD3K3/overview' &&
+    navActive.data?.project?.title?.includes('Terra Cona'),
+  'app.navigate active saga ok',
+);
+const navArchived = await projectUc.invoke(actor, {
+  toolId: 'app.navigate',
+  args: { route: '/sagas/SA-EE22L/overview' },
+});
+check(
+  navArchived.status === 'error' && navArchived.code === 'FORBIDDEN',
+  'app.navigate archived saga denied',
 );
 
 const search = await uc.invoke(actor, {

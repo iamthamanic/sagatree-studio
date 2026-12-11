@@ -29,15 +29,25 @@ import { useItemLibrary } from './useItemLibrary';
 export interface ItemLibraryBrowserProps {
   enabled?: boolean;
   /** Navigate to `/items/create` via shell routing. */
-  onCreateItem: () => void;
+  onCreateItem?: () => void;
   /** Navigate to `/items/:id` via shell routing. */
-  onOpenItem: (itemId: string) => void;
+  onOpenItem?: (itemId: string) => void;
+  /**
+   * Saga picker: same catalog chrome, but Hinzufügen binds into the open saga
+   * instead of leaving the screen.
+   */
+  sagaPicker?: {
+    readonly boundIds: ReadonlySet<string>;
+    readonly pendingId: string | null;
+    readonly onAdd: (item: ItemDefinition) => void;
+  };
 }
 
 export function ItemLibraryBrowser({
   enabled = true,
   onCreateItem,
   onOpenItem,
+  sagaPicker,
 }: ItemLibraryBrowserProps) {
   const library = useItemLibrary({ enabled });
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
@@ -99,7 +109,7 @@ export function ItemLibraryBrowser({
         showReset={library.hasActiveFilters}
       />
 
-      {!showResults ? (
+      {!showResults && !sagaPicker && onCreateItem ? (
         <div className="flex justify-end">
           <Button
             type="button"
@@ -172,13 +182,16 @@ export function ItemLibraryBrowser({
             storageKey={ITEM_LIBRARY_VIEW_MODE_STORAGE_KEY}
             items={library.filteredItems}
             getId={(item) => item.id}
-            onOpenItem={(item) => onOpenItem(item.id)}
+            onOpenItem={
+              sagaPicker || !onOpenItem ? undefined : (item) => onOpenItem(item.id)
+            }
             toolbarLeft={
               library.hasActiveFilters
                 ? `${library.filteredItems.length} von ${library.items.length} Gegenständen`
                 : `${library.filteredItems.length} Gegenstand${library.filteredItems.length === 1 ? '' : 'e'}`
             }
             toolbarRight={
+              sagaPicker || !onCreateItem ? null : (
               <Button
                 type="button"
                 size="sm"
@@ -191,12 +204,22 @@ export function ItemLibraryBrowser({
                 <span className="hidden sm:inline">Neues Item erstellen</span>
                 <span className="sm:hidden">Neu</span>
               </Button>
+              )
             }
             renderItem={(item, context) => (
               <ItemLibraryCard
                 definition={item}
                 viewMode={context.variant === 'list' ? 'list' : 'grid'}
-                onOpen={() => onOpenItem(item.id)}
+                onOpen={() => onOpenItem?.(item.id)}
+                pickerAction={
+                  sagaPicker
+                    ? {
+                        added: sagaPicker.boundIds.has(item.id),
+                        pending: sagaPicker.pendingId === item.id,
+                        onAdd: () => sagaPicker.onAdd(item),
+                      }
+                    : undefined
+                }
                 busy={busyItemId === item.id}
                 onDuplicate={() => void handleDuplicateItem(item)}
                 onArchive={

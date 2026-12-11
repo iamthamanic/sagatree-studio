@@ -7,6 +7,12 @@ import {
   normalizeAibertoHex,
   type AibertoColorVariant,
 } from './mascot/aiberto-palette';
+import {
+  allAibertoCatalogToolIds,
+  allAibertoNavRouteGroupIds,
+  type AibertoCatalogToolId,
+  type AibertoNavRouteGroupId,
+} from './aiberto-tool-catalog';
 
 export const AIBERTO_PREFS_KEY = 'sagatree-aiberto-prefs';
 
@@ -32,6 +38,10 @@ export type AibertoPrefs = {
   playfulGestures: boolean;
   mouseFollow: boolean;
   reduceMotion: boolean;
+  /** Empty = all tools enabled (default). */
+  disabledToolIds: AibertoCatalogToolId[];
+  /** Empty = all navigate route groups enabled (default). */
+  disabledNavRouteGroups: AibertoNavRouteGroupId[];
 };
 
 type PrefsListener = () => void;
@@ -67,7 +77,47 @@ export function defaultAibertoPrefs(): AibertoPrefs {
     playfulGestures: true,
     mouseFollow: true,
     reduceMotion: false,
+    disabledToolIds: [],
+    disabledNavRouteGroups: [],
   };
+}
+
+function parseDisabledToolIds(value: unknown): AibertoCatalogToolId[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set(allAibertoCatalogToolIds());
+  const out: AibertoCatalogToolId[] = [];
+  for (const item of value) {
+    if (typeof item === 'string' && known.has(item as AibertoCatalogToolId)) {
+      out.push(item as AibertoCatalogToolId);
+    }
+  }
+  return out;
+}
+
+function parseDisabledNavGroups(value: unknown): AibertoNavRouteGroupId[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set(allAibertoNavRouteGroupIds());
+  const out: AibertoNavRouteGroupId[] = [];
+  for (const item of value) {
+    if (typeof item === 'string' && known.has(item as AibertoNavRouteGroupId)) {
+      out.push(item as AibertoNavRouteGroupId);
+    }
+  }
+  return out;
+}
+
+export function isAibertoToolEnabled(
+  toolId: AibertoCatalogToolId,
+  prefs: AibertoPrefs = readAibertoPrefs(),
+): boolean {
+  return !prefs.disabledToolIds.includes(toolId);
+}
+
+export function isAibertoNavRouteGroupEnabled(
+  groupId: AibertoNavRouteGroupId,
+  prefs: AibertoPrefs = readAibertoPrefs(),
+): boolean {
+  return !prefs.disabledNavRouteGroups.includes(groupId);
 }
 
 function parseVariant(value: unknown): AibertoColorVariant {
@@ -110,6 +160,8 @@ export function readAibertoPrefs(): AibertoPrefs {
         typeof parsed.mouseFollow === 'boolean' ? parsed.mouseFollow : defaults.mouseFollow,
       reduceMotion:
         typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : defaults.reduceMotion,
+      disabledToolIds: parseDisabledToolIds(parsed.disabledToolIds),
+      disabledNavRouteGroups: parseDisabledNavGroups(parsed.disabledNavRouteGroups),
     };
   } catch {
     return defaults;
@@ -134,6 +186,8 @@ export function writeAibertoPrefs(prefs: AibertoPrefs): void {
         playfulGestures: Boolean(prefs.playfulGestures),
         mouseFollow: Boolean(prefs.mouseFollow),
         reduceMotion: Boolean(prefs.reduceMotion),
+        disabledToolIds: parseDisabledToolIds(prefs.disabledToolIds),
+        disabledNavRouteGroups: parseDisabledNavGroups(prefs.disabledNavRouteGroups),
       }),
     );
     emitPrefs();

@@ -224,15 +224,19 @@ export function VaultEmpty({
   onAction?: () => void;
 }) {
   return (
-    <div className="lore-empty" data-lore-empty>
-      <IconWell icon={IconComp} size={22} />
-      <p className="text-base font-semibold tracking-tight text-foreground">{title}</p>
-      <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{hint}</p>
-      {actionLabel && onAction ? (
-        <Button type="button" className="mt-2 min-h-11" onClick={onAction}>
-          {actionLabel}
-        </Button>
-      ) : null}
+    <div className="lore-empty-sheet" data-lore-empty>
+      <div className="lore-empty-sheet__inner">
+        <IconWell icon={IconComp} size={22} />
+        <div className="min-w-0">
+          <p className="text-base font-semibold tracking-tight text-foreground">{title}</p>
+          <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted-foreground">{hint}</p>
+        </div>
+        {actionLabel && onAction ? (
+          <Button type="button" className="min-h-11 shrink-0" onClick={onAction}>
+            {actionLabel}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

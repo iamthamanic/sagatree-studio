@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-10T08:21:34.810Z",
+  "clients": {
+    "claudeCode": {
+      "status": "verified-config",
+      "protocolVerified": true,
+      "clientConfigured": true,
+      "clientToolRoundtrip": false,
+      "note": "Claude Code HTTP MCP registration + get/list. Tool roundtrip requires interactive session — not automated here.",
+      "addExit": 0,
+      "getExit": 0,
+      "removeExit": 0,
+      "stdout": "Added HTTP MCP server sagatree-qa-33295 with URL: http://127.0.0.1:33295/mcp to local config\nHeaders: {\n  \"Authorization\": \"[REDACTED]\"\n}\nFile modified: /Users/halteverbotsocialmacpro/.claude.json [project: /Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-lorekeeper]\n",
+      "stderr": "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors\n"
+    },
+    "geminiCli": {
+      "status": "verified-config",
+      "protocolVerified": true,
+      "clientConfigured": true,
+      "clientToolRoundtrip": false,
+      "note": "Gemini CLI HTTP MCP add/list/remove. Interactive tool call not automated.",
+      "addExit": 0,
+      "listExit": 0,
+      "removeExit": 0,
+      "stdout": "\n\n[ExtensionManager] Error loading agent from huggingface-skills: Failed to load agent from /Users/halteverbotsocialmacpro/.gemini/extensions/huggingface-skills/agents/AGENTS.md: Invalid agent definition: Missing mandatory YAML frontmatter. Agent Markdown files MUST start with YAML frontmatter enclosed in triple-dashes \"---\" (e.g., ---\nname: my-agent\n---).\nError authenticating: FatalAuthentication",
+      "stderr": "[ExtensionManager] Error loading agent from huggingface-skills: Failed to load agent from /Users/halteverbotsocialmacpro/.gemini/extensions/huggingface-skills/agents/AGENTS.md: Invalid agent definition: Missing mandatory YAML frontmatter. Agent Markdown files MUST start with YAML frontmatter enclosed in triple-dashes \"---\" (e.g., ---\nname: my-agent\n---).\nError authenticating: FatalAuthenticationError: Interactive consent could not be obtained.\nPlease run Gemini CLI in an interactive terminal to "
+    },
+    "codexCli": {
+      "status": "not-tested",
+      "reason": "codex binary missing"
+    },
+    "cursor": {
+      "status": "protocol-compatible",
+      "protocolVerified": true,
+      "clientConfigured": false,
+      "clientToolRoundtrip": false,
+      "note": "Cursor uses mcp.json stdio/HTTP. Global ~/.cursor/mcp.json was not mutated. Streamable HTTP + Bearer matches Cursor remote MCP shape; stdio launcher matches Cursor command/env servers."
+    }
+  },
+  "protocolVerified": {
+    "ok": true,
+    "toolCount": 24,
+    "readOk": true
+  }
+}

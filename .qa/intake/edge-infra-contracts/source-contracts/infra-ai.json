@@ -9,11 +9,19 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "sha256": "c70d02b82d012089fa26299ace355ca5edbb73f967c8c462fb4864e46f5f0441"
+      "sha256": "6f492f17486625494d9f833b8aafa625ab6d1392bb0f4fba4f1583ed368c9921"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "sha256": "7337f9d11c6b47a18b6a9c98e74770a7233c12a443f5ffd0a5dee7c44220e22c"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
       "sha256": "e466ae827b15233b575789e500cb9a0cc29121d242cf96924bec6d6d3d8ca640"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "sha256": "7566c94d3ed093b24bd4c18749917417acbae8dcc3ae2e9d864caa3e1122c4e3"
     },
     {
       "path": "src/infrastructure/ai/host-ai-invoke.ts",
@@ -212,7 +220,188 @@
       "text": "type EnvLike = { readonly VITE_SAGATREE_HOST_AUTH_URL?: string };"
     }
   ],
-  "calls": [],
+  "calls": [
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 64,
+      "endLine": 64,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, { credentials: 'include', signal })",
+      "chain": "fetch(url, { credentials: 'include', signal })",
+      "arguments": [
+        "url",
+        "{ credentials: 'include', signal }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+        "line": 54,
+        "endLine": 78,
+        "text": "export async function fetchAibertoMcpStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; localHttpEnabled: boolean; activeExternalOps: number; connectionCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/status');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok') {\n      return { status: 'error', message: 'MCP-Status nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      localHttpEnabled: json.localHttpEnabled === true,\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n      connectionCount: typeof json.connectionCount === 'number' ? json.connectionCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'MCP-Status konnte nicht geladen werden.' };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 90,
+      "endLine": 90,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, { credentials: 'include', signal })",
+      "chain": "fetch(url, { credentials: 'include', signal })",
+      "arguments": [
+        "url",
+        "{ credentials: 'include', signal }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+        "line": 80,
+        "endLine": 99,
+        "text": "export async function fetchAibertoMcpConnections(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; connections: AibertoMcpConnectionDto[] }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.connections)) {\n      return { status: 'error', message: 'Verbindungen nicht verfügbar.' };\n    }\n    return { status: 'ok', connections: json.connections as AibertoMcpConnectionDto[] };\n  } catch {\n    return { status: 'error', message: 'Verbindungen konnten nicht geladen werden.' };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 121,
+      "endLine": 126,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    })",
+      "chain": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    })",
+      "arguments": [
+        "url",
+        "{\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+        "line": 101,
+        "endLine": 140,
+        "text": "export async function createAibertoMcpConnection(\n  input: {\n    displayName?: string;\n    claimedClientType?: string;\n    transport?: string;\n    mode?: string;\n  },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | {\n      status: 'ok';\n      connection: AibertoMcpConnectionDto;\n      token: string;\n      manualConfig: unknown;\n    }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || typeof json.token !== 'string') {\n      return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n    }\n    return {\n      status: 'ok',\n      connection: json.connection as AibertoMcpConnectionDto,\n      token: json.token,\n      manualConfig: json.manualConfig,\n    };\n  } catch {\n    return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 150,
+      "endLine": 155,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    })",
+      "chain": "fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    })",
+      "arguments": [
+        "url",
+        "{\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+        "line": 142,
+        "endLine": 161,
+        "text": "export async function patchAibertoMcpConnection(\n  id: string,\n  patch: { enabled?: boolean; mode?: string },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    });\n    if (!res.ok) return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 170,
+      "endLine": 170,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, { method: 'DELETE', credentials: 'include' })",
+      "chain": "fetch(url, { method: 'DELETE', credentials: 'include' })",
+      "arguments": [
+        "url",
+        "{ method: 'DELETE', credentials: 'include' }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+        "line": 163,
+        "endLine": 176,
+        "text": "export async function revokeAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'DELETE', credentials: 'include' });\n    if (!res.ok) return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 188,
+      "endLine": 188,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, { method: 'POST', credentials: 'include' })",
+      "chain": "fetch(url, { method: 'POST', credentials: 'include' })",
+      "arguments": [
+        "url",
+        "{ method: 'POST', credentials: 'include' }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+        "line": 178,
+        "endLine": 200,
+        "text": "export async function testAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | { status: 'ok'; verified: boolean; message: string; toolCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}/test`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'POST', credentials: 'include' });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json)) return { status: 'error', message: 'Test fehlgeschlagen.' };\n    return {\n      status: json.status === 'ok' ? 'ok' : 'error',\n      verified: json.verified === true,\n      message: typeof json.message === 'string' ? json.message : 'Test abgeschlossen.',\n      toolCount: typeof json.toolCount === 'number' ? json.toolCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Test fehlgeschlagen.' };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 212,
+      "endLine": 212,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, { credentials: 'include', signal })",
+      "chain": "fetch(url, { credentials: 'include', signal })",
+      "arguments": [
+        "url",
+        "{ credentials: 'include', signal }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+        "line": 202,
+        "endLine": 225,
+        "text": "export async function fetchAibertoMcpActivity(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; events: AibertoMcpActivityDto[]; activeExternalOps: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/activity');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.events)) {\n      return { status: 'error', message: 'Aktivität nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      events: json.events as AibertoMcpActivityDto[],\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Aktivität konnte nicht geladen werden.' };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 68,
+      "endLine": 72,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    })",
+      "chain": "fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    })",
+      "arguments": [
+        "url",
+        "{\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+        "line": 54,
+        "endLine": 105,
+        "text": "export async function fetchAibertoTranscribeStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<AibertoTranscribeStatus> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe/status');\n  if (!url) {\n    return {\n      status: 'ok',\n      configured: false,\n      backend: null,\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n  try {\n    const res = await fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json)) {\n      return {\n        status: 'error',\n        message: 'Whisper-Status konnte nicht geladen werden.',\n        code: 'HTTP',\n      };\n    }\n    if (json.status === 'ok' && json.configured === true) {\n      const backend = json.backend === 'cli' ? 'cli' : 'http';\n      return { status: 'ok', configured: true, backend };\n    }\n    if (json.status === 'ok') {\n      return {\n        status: 'ok',\n        configured: false,\n        backend: null,\n        message: typeof json.message === 'string' ? json.message : undefined,\n      };\n    }\n    return {\n      status: 'error',\n      message: typeof json.message === 'string' ? json.message : 'Whisper-Status Fehler.',\n      code: typeof json.code === 'string' ? json.code : undefined,\n    };\n  } catch {\n    return {\n      status: 'error',\n      message: 'Whisper-Status nicht erreichbar.',\n      code: 'NETWORK',\n    };\n  }\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 132,
+      "endLine": 137,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    })",
+      "chain": "fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    })",
+      "arguments": [
+        "url",
+        "{\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+        "line": 107,
+        "endLine": 181,
+        "text": "export async function transcribeAibertoAudio(\n  blob: Blob,\n  options?: {\n    readonly filename?: string;\n    readonly language?: string;\n    readonly signal?: AbortSignal;\n    readonly env?: EnvLike;\n  },\n): Promise<AibertoTranscribeResult> {\n  const env = options?.env ?? (import.meta.env as EnvLike);\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe');\n  if (!url) {\n    return {\n      status: 'not-configured',\n      code: 'NOT_CONFIGURED',\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n\n  const form = new FormData();\n  const filename = options?.filename || `sprachnachricht-${Date.now()}.webm`;\n  form.append('file', blob, filename);\n  if (options?.language) form.append('language', options.language);\n\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json) || typeof json.status !== 'string') {\n      return {\n        status: 'error',\n        message: 'Ungültige Transkriptions-Antwort.',\n        httpStatus: res.status,\n      };\n    }\n    if (json.status === 'ok' && typeof json.text === 'string') {\n      return {\n        status: 'ok',\n        text: json.text,\n        language: typeof json.language === 'string' ? json.language : null,\n        backend: json.backend === 'cli' ? 'cli' : json.backend === 'http' ? 'http' : undefined,\n      };\n    }\n    if (json.status === 'not-configured' || json.status === 'disabled') {\n      return {\n        status: json.status,\n        code: typeof json.code === 'string' ? json.code : json.status.toUpperCase(),\n        message:\n          typeof json.message === 'string'\n            ? json.message\n            : 'Lokales Whisper ist nicht konfiguriert.',\n      };\n    }\n    return {\n      status: 'error',\n      code: typeof json.code === 'string' ? json.code : undefined,\n      message:\n        typeof json.message === 'string' ? json.message : 'Transkription fehlgeschlagen.',\n      httpStatus: res.status,\n    };\n  } catch (err) {\n    if (err instanceof Error && err.name === 'AbortError') {\n      return { status: 'error', code: 'ABORTED', message: 'Transkription abgebrochen.' };\n    }\n    return {\n      status: 'error',\n      code: 'NETWORK',\n      message: 'Transkription nicht erreichbar.',\n    };\n  }\n}"
+      }
+    }
+  ],
   "imports": [
     {
       "path": "src/infrastructure/ai/ai-provider-credentials-service.ts",
@@ -247,6 +436,22 @@
       "expression": "import { isHostLibraryEnabled } from '../host/host-library-http';"
     },
     {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 5,
+      "endLine": 5,
+      "module": "../../lib/hostAuthBridge",
+      "resolvedPath": "src/lib/hostAuthBridge.ts",
+      "expression": "import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 6,
+      "endLine": 6,
+      "module": "../host/host-library-http",
+      "resolvedPath": "src/infrastructure/host/host-library-http.ts",
+      "expression": "import { isHostLibraryEnabled } from '../host/host-library-http';"
+    },
+    {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
       "line": 7,
       "endLine": 7,
@@ -258,6 +463,22 @@
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
       "line": 8,
       "endLine": 8,
+      "module": "../host/host-library-http",
+      "resolvedPath": "src/infrastructure/host/host-library-http.ts",
+      "expression": "import { isHostLibraryEnabled } from '../host/host-library-http';"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 8,
+      "endLine": 8,
+      "module": "../../lib/hostAuthBridge",
+      "resolvedPath": "src/lib/hostAuthBridge.ts",
+      "expression": "import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 9,
+      "endLine": 9,
       "module": "../host/host-library-http",
       "resolvedPath": "src/infrastructure/host/host-library-http.ts",
       "expression": "import { isHostLibraryEnabled } from '../host/host-library-http';"
@@ -331,14 +552,86 @@
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
       "line": 47,
-      "endLine": 52,
-      "text": "export type AibertoAskStreamHandlers = {\n  readonly onMeta?: (data: Record<string, unknown>) => void;\n  readonly onToken?: (text: string) => void;\n  readonly onFinal?: (data: AibertoAskFinal) => void;\n  readonly onError?: (data: AibertoAskFinal) => void;\n};"
+      "endLine": 56,
+      "text": "export type AibertoAskToolEvent = {\n  readonly id: string;\n  readonly phase: 'start' | 'result';\n  readonly toolId: string;\n  readonly labelDe: string;\n  readonly argsPreview?: string;\n  readonly status?: 'ok' | 'denied' | 'error';\n  readonly resultPreview?: string;\n  readonly clientAction?: { readonly type: 'navigate'; readonly path: string };\n};"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 138,
-      "endLine": 253,
-      "text": "export async function streamAibertoAsk(\n  question: string,\n  handlers: AibertoAskStreamHandlers,\n  options?: {\n    readonly signal?: AbortSignal;\n    readonly fetchImpl?: typeof fetch;\n    readonly env?: EnvLike;\n  },\n): Promise<void> {\n  const fetchImpl = options?.fetchImpl ?? fetch;\n  const env = options?.env ?? ((import.meta as ImportMeta & { env?: EnvLike }).env ?? {});\n  const url = askUrl(env, true);\n  if (!url) {\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  let response: Response;\n  try {\n    response = await fetchImpl(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { Accept: 'text/event-stream', 'content-type': 'application/json' },\n      body: JSON.stringify({ question }),\n      signal: options?.signal,\n    });\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  const contentType = response.headers.get('content-type') ?? '';\n  if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {\n    let fallback: AibertoAskFinal | null = null;\n    try {\n      const json: unknown = await response.json();\n      fallback = parseFinal(json);\n    } catch {\n      fallback = null;\n    }\n    handlers.onError?.(\n      fallback ?? {\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',\n      },\n    );\n    return;\n  }\n\n  const reader = response.body.getReader();\n  const decoder = new TextDecoder();\n  let pending = '';\n  let sawTerminal = false;\n  try {\n    for (;;) {\n      const { done, value } = await reader.read();\n      if (done) break;\n      pending += decoder.decode(value, { stream: true });\n      const { events, rest } = parseSseBlocks(pending);\n      pending = rest;\n      for (const evt of events) {\n        let parsed: unknown;\n        try {\n          parsed = JSON.parse(evt.data);\n        } catch {\n          continue;\n        }\n        if (evt.event === 'meta' && isRecord(parsed)) {\n          handlers.onMeta?.(parsed);\n        } else if (evt.event === 'token' && isRecord(parsed) && typeof parsed.text === 'string') {\n          handlers.onToken?.(parsed.text);\n        } else if (evt.event === 'final') {\n          const final = parseFinal(parsed);\n          if (final) {\n            sawTerminal = true;\n            handlers.onFinal?.(final);\n          }\n        } else if (evt.event === 'error') {\n          sawTerminal = true;\n          const errFinal = parseFinal(parsed);\n          handlers.onError?.(\n            errFinal ?? {\n              status: 'error',\n              code: 'INTERNAL',\n              message: 'Aiberto-Stream fehlgeschlagen.',\n            },\n          );\n        }\n      }\n    }\n    if (!sawTerminal && !options?.signal?.aborted) {\n      handlers.onError?.({\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Stream endete ohne Antwort. Bitte erneut versuchen.',\n      });\n    }\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'PROVIDER_UNAVAILABLE',\n      message: 'Aiberto-Stream abgebrochen. Bitte erneut versuchen.',\n    });\n  }\n}"
+      "line": 58,
+      "endLine": 64,
+      "text": "export type AibertoAskStreamHandlers = {\n  readonly onMeta?: (data: Record<string, unknown>) => void;\n  readonly onToken?: (text: string) => void;\n  readonly onTool?: (data: AibertoAskToolEvent) => void;\n  readonly onFinal?: (data: AibertoAskFinal) => void;\n  readonly onError?: (data: AibertoAskFinal) => void;\n};"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-ask-service.ts",
+      "line": 178,
+      "endLine": 194,
+      "text": "export type AibertoAskStreamOptions = {\n  readonly signal?: AbortSignal;\n  readonly fetchImpl?: typeof fetch;\n  readonly env?: EnvLike;\n  /** Companion freeform (default) vs evidence-gated rulebook ask. */\n  readonly mode?: 'chat' | 'rulebook';\n  /** data:image/…;base64 URLs only — host rejects remote URLs. */\n  readonly images?: readonly string[];\n  /** Prior user/assistant turns (compact) for continuity. */\n  readonly history?: readonly { readonly role: 'user' | 'assistant'; readonly content: string }[];\n  /** Compact memory facts for RAG injection. */\n  readonly memory?: readonly { readonly text: string }[] | readonly string[];\n  /** Local prefs: tools the user disabled in Aiberto settings. */\n  readonly disabledToolIds?: readonly string[];\n  /** Local prefs: navigate route groups the user disabled. */\n  readonly disabledNavRouteGroups?: readonly string[];\n};"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-ask-service.ts",
+      "line": 196,
+      "endLine": 333,
+      "text": "export async function streamAibertoAsk(\n  question: string,\n  handlers: AibertoAskStreamHandlers,\n  options?: AibertoAskStreamOptions,\n): Promise<void> {\n  const fetchImpl = options?.fetchImpl ?? fetch;\n  const env = options?.env ?? ((import.meta as ImportMeta & { env?: EnvLike }).env ?? {});\n  const url = askUrl(env, true);\n  if (!url) {\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  const mode = options?.mode ?? 'chat';\n  const images = options?.images?.filter((v) => typeof v === 'string' && v.startsWith('data:image/')) ?? [];\n  const body: Record<string, unknown> = { question, mode };\n  if (mode === 'chat' && images.length > 0) body.images = images;\n  if (mode === 'chat' && options?.history && options.history.length > 0) {\n    body.history = options.history.slice(-12);\n  }\n  if (mode === 'chat' && options?.memory && options.memory.length > 0) {\n    body.memory = options.memory.slice(0, 24).map((m) =>\n      typeof m === 'string' ? { text: m } : { text: m.text },\n    );\n  }\n  if (mode === 'chat' && options?.disabledToolIds && options.disabledToolIds.length > 0) {\n    body.disabledToolIds = options.disabledToolIds.slice(0, 64);\n  }\n  if (\n    mode === 'chat' &&\n    options?.disabledNavRouteGroups &&\n    options.disabledNavRouteGroups.length > 0\n  ) {\n    body.disabledNavRouteGroups = options.disabledNavRouteGroups.slice(0, 32);\n  }\n\n  let response: Response;\n  try {\n    response = await fetchImpl(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { Accept: 'text/event-stream', 'content-type': 'application/json' },\n      body: JSON.stringify(body),\n      signal: options?.signal,\n    });\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  const contentType = response.headers.get('content-type') ?? '';\n  if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {\n    let fallback: AibertoAskFinal | null = null;\n    try {\n      const json: unknown = await response.json();\n      fallback = parseFinal(json);\n    } catch {\n      fallback = null;\n    }\n    handlers.onError?.(\n      fallback ?? {\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',\n      },\n    );\n    return;\n  }\n\n  const reader = response.body.getReader();\n  const decoder = new TextDecoder();\n  let pending = '';\n  let sawTerminal = false;\n  try {\n    for (;;) {\n      const { done, value } = await reader.read();\n      if (done) break;\n      pending += decoder.decode(value, { stream: true });\n      const { events, rest } = parseSseBlocks(pending);\n      pending = rest;\n      for (const evt of events) {\n        let parsed: unknown;\n        try {\n          parsed = JSON.parse(evt.data);\n        } catch {\n          continue;\n        }\n        if (evt.event === 'meta' && isRecord(parsed)) {\n          handlers.onMeta?.(parsed);\n        } else if (evt.event === 'token' && isRecord(parsed) && typeof parsed.text === 'string') {\n          handlers.onToken?.(parsed.text);\n        } else if (evt.event === 'tool' && isRecord(parsed)) {\n          const tool = parseToolEvent(parsed);\n          if (tool) handlers.onTool?.(tool);\n        } else if (evt.event === 'final') {\n          const final = parseFinal(parsed);\n          if (final) {\n            sawTerminal = true;\n            handlers.onFinal?.(final);\n          }\n        } else if (evt.event === 'error') {\n          sawTerminal = true;\n          const errFinal = parseFinal(parsed);\n          handlers.onError?.(\n            errFinal ?? {\n              status: 'error',\n              code: 'INTERNAL',\n              message: 'Aiberto-Stream fehlgeschlagen.',\n            },\n          );\n        }\n      }\n    }\n    if (!sawTerminal && !options?.signal?.aborted) {\n      handlers.onError?.({\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Stream endete ohne Antwort. Bitte erneut versuchen.',\n      });\n    }\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'PROVIDER_UNAVAILABLE',\n      message: 'Aiberto-Stream abgebrochen. Bitte erneut versuchen.',\n    });\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 22,
+      "endLine": 36,
+      "text": "export type AibertoMcpConnectionDto = {\n  readonly id: string;\n  readonly displayName: string;\n  readonly claimedClientType: string;\n  readonly verifiedIdentity: string | null;\n  readonly transport: string;\n  readonly permissions: { readonly mode: string; readonly projectIds: readonly string[] };\n  readonly enabled: boolean;\n  readonly revoked: boolean;\n  readonly createdAt: string;\n  readonly lastSeenAt: string | null;\n  readonly lastVerifiedAt: string | null;\n  readonly configPresent: boolean;\n  readonly connectionLive: boolean;\n};"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 38,
+      "endLine": 52,
+      "text": "export type AibertoMcpActivityDto = {\n  readonly eventId: string;\n  readonly runId: string;\n  readonly connectionId: string;\n  readonly claimedClientType: string;\n  readonly displayName: string;\n  readonly transport: string;\n  readonly toolId: string;\n  readonly status: string;\n  readonly summary: string | null;\n  readonly errorCode: string | null;\n  readonly startedAt: string;\n  readonly endedAt: string | null;\n  readonly durationMs: number | null;\n};"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 54,
+      "endLine": 78,
+      "text": "export async function fetchAibertoMcpStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; localHttpEnabled: boolean; activeExternalOps: number; connectionCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/status');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok') {\n      return { status: 'error', message: 'MCP-Status nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      localHttpEnabled: json.localHttpEnabled === true,\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n      connectionCount: typeof json.connectionCount === 'number' ? json.connectionCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'MCP-Status konnte nicht geladen werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 80,
+      "endLine": 99,
+      "text": "export async function fetchAibertoMcpConnections(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; connections: AibertoMcpConnectionDto[] }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.connections)) {\n      return { status: 'error', message: 'Verbindungen nicht verfügbar.' };\n    }\n    return { status: 'ok', connections: json.connections as AibertoMcpConnectionDto[] };\n  } catch {\n    return { status: 'error', message: 'Verbindungen konnten nicht geladen werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 101,
+      "endLine": 140,
+      "text": "export async function createAibertoMcpConnection(\n  input: {\n    displayName?: string;\n    claimedClientType?: string;\n    transport?: string;\n    mode?: string;\n  },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | {\n      status: 'ok';\n      connection: AibertoMcpConnectionDto;\n      token: string;\n      manualConfig: unknown;\n    }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || typeof json.token !== 'string') {\n      return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n    }\n    return {\n      status: 'ok',\n      connection: json.connection as AibertoMcpConnectionDto,\n      token: json.token,\n      manualConfig: json.manualConfig,\n    };\n  } catch {\n    return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 142,
+      "endLine": 161,
+      "text": "export async function patchAibertoMcpConnection(\n  id: string,\n  patch: { enabled?: boolean; mode?: string },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    });\n    if (!res.ok) return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 163,
+      "endLine": 176,
+      "text": "export async function revokeAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'DELETE', credentials: 'include' });\n    if (!res.ok) return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 178,
+      "endLine": 200,
+      "text": "export async function testAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | { status: 'ok'; verified: boolean; message: string; toolCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}/test`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'POST', credentials: 'include' });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json)) return { status: 'error', message: 'Test fehlgeschlagen.' };\n    return {\n      status: json.status === 'ok' ? 'ok' : 'error',\n      verified: json.verified === true,\n      message: typeof json.message === 'string' ? json.message : 'Test abgeschlossen.',\n      toolCount: typeof json.toolCount === 'number' ? json.toolCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Test fehlgeschlagen.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 202,
+      "endLine": 225,
+      "text": "export async function fetchAibertoMcpActivity(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; events: AibertoMcpActivityDto[]; activeExternalOps: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/activity');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.events)) {\n      return { status: 'error', message: 'Aktivität nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      events: json.events as AibertoMcpActivityDto[],\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Aktivität konnte nicht geladen werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 227,
+      "endLine": 246,
+      "text": "export function openAibertoMcpActivityStream(\n  onEvent: (payload: unknown) => void,\n  env: EnvLike = import.meta.env as EnvLike,\n): () => void {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/activity/stream');\n  if (!url) return () => undefined;\n  const abs =\n    url.startsWith('http') || typeof window === 'undefined'\n      ? url\n      : `${window.location.origin}${url}`;\n  const es = new EventSource(abs, { withCredentials: true } as EventSourceInit);\n  es.onmessage = (ev) => {\n    try {\n      onEvent(JSON.parse(ev.data) as unknown);\n    } catch {\n      // ignore malformed frames\n    }\n  };\n  return () => es.close();\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
@@ -375,6 +668,30 @@
       "line": 188,
       "endLine": 222,
       "text": "export async function invokeAibertoTool(\n  toolId: string,\n  args: Record<string, unknown> = {},\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolInvokeResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return {\n      status: 'error',\n      code: 'NOT_CONFIGURED',\n      message: 'Host nicht erreichbar.',\n    };\n  }\n  try {\n    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/invoke`, {\n      method: 'POST',\n      credentials: 'include',\n      headers: {\n        Accept: 'application/json',\n        'Content-Type': 'application/json',\n      },\n      body: JSON.stringify({ toolId, args }),\n    });\n    const json: unknown = await response.json().catch(() => null);\n    return parseInvoke(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Tool-Aufruf fehlgeschlagen.',\n      toolId,\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 15,
+      "endLine": 23,
+      "text": "export type AibertoTranscribeStatus =\n  | { readonly status: 'ok'; readonly configured: true; readonly backend: 'http' | 'cli' }\n  | {\n      readonly status: 'ok';\n      readonly configured: false;\n      readonly backend: null;\n      readonly message?: string;\n    }\n  | { readonly status: 'error'; readonly message: string; readonly code?: string };"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 25,
+      "endLine": 42,
+      "text": "export type AibertoTranscribeResult =\n  | {\n      readonly status: 'ok';\n      readonly text: string;\n      readonly language?: string | null;\n      readonly backend?: 'http' | 'cli';\n    }\n  | {\n      readonly status: 'not-configured' | 'disabled';\n      readonly code: string;\n      readonly message: string;\n    }\n  | {\n      readonly status: 'error';\n      readonly code?: string;\n      readonly message: string;\n      readonly httpStatus?: number;\n    };"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 54,
+      "endLine": 105,
+      "text": "export async function fetchAibertoTranscribeStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<AibertoTranscribeStatus> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe/status');\n  if (!url) {\n    return {\n      status: 'ok',\n      configured: false,\n      backend: null,\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n  try {\n    const res = await fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json)) {\n      return {\n        status: 'error',\n        message: 'Whisper-Status konnte nicht geladen werden.',\n        code: 'HTTP',\n      };\n    }\n    if (json.status === 'ok' && json.configured === true) {\n      const backend = json.backend === 'cli' ? 'cli' : 'http';\n      return { status: 'ok', configured: true, backend };\n    }\n    if (json.status === 'ok') {\n      return {\n        status: 'ok',\n        configured: false,\n        backend: null,\n        message: typeof json.message === 'string' ? json.message : undefined,\n      };\n    }\n    return {\n      status: 'error',\n      message: typeof json.message === 'string' ? json.message : 'Whisper-Status Fehler.',\n      code: typeof json.code === 'string' ? json.code : undefined,\n    };\n  } catch {\n    return {\n      status: 'error',\n      message: 'Whisper-Status nicht erreichbar.',\n      code: 'NETWORK',\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 107,
+      "endLine": 181,
+      "text": "export async function transcribeAibertoAudio(\n  blob: Blob,\n  options?: {\n    readonly filename?: string;\n    readonly language?: string;\n    readonly signal?: AbortSignal;\n    readonly env?: EnvLike;\n  },\n): Promise<AibertoTranscribeResult> {\n  const env = options?.env ?? (import.meta.env as EnvLike);\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe');\n  if (!url) {\n    return {\n      status: 'not-configured',\n      code: 'NOT_CONFIGURED',\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n\n  const form = new FormData();\n  const filename = options?.filename || `sprachnachricht-${Date.now()}.webm`;\n  form.append('file', blob, filename);\n  if (options?.language) form.append('language', options.language);\n\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json) || typeof json.status !== 'string') {\n      return {\n        status: 'error',\n        message: 'Ungültige Transkriptions-Antwort.',\n        httpStatus: res.status,\n      };\n    }\n    if (json.status === 'ok' && typeof json.text === 'string') {\n      return {\n        status: 'ok',\n        text: json.text,\n        language: typeof json.language === 'string' ? json.language : null,\n        backend: json.backend === 'cli' ? 'cli' : json.backend === 'http' ? 'http' : undefined,\n      };\n    }\n    if (json.status === 'not-configured' || json.status === 'disabled') {\n      return {\n        status: json.status,\n        code: typeof json.code === 'string' ? json.code : json.status.toUpperCase(),\n        message:\n          typeof json.message === 'string'\n            ? json.message\n            : 'Lokales Whisper ist nicht konfiguriert.',\n      };\n    }\n    return {\n      status: 'error',\n      code: typeof json.code === 'string' ? json.code : undefined,\n      message:\n        typeof json.message === 'string' ? json.message : 'Transkription fehlgeschlagen.',\n      httpStatus: res.status,\n    };\n  } catch (err) {\n    if (err instanceof Error && err.name === 'AbortError') {\n      return { status: 'error', code: 'ABORTED', message: 'Transkription abgebrochen.' };\n    }\n    return {\n      status: 'error',\n      code: 'NETWORK',\n      message: 'Transkription nicht erreichbar.',\n    };\n  }\n}"
     },
     {
       "path": "src/infrastructure/ai/host-ai-invoke.ts",
@@ -515,59 +832,206 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 58,
-      "endLine": 60,
+      "line": 70,
+      "endLine": 72,
       "name": "isRecord",
       "text": "function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value);\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 62,
-      "endLine": 67,
+      "line": 74,
+      "endLine": 79,
       "name": "askUrl",
       "text": "function askUrl(env: EnvLike, stream: boolean): string | null {\n  const base = getHostAuthBaseUrl(env);\n  if (base === null || !isHostLibraryEnabled(env)) return null;\n  const path = stream ? '/api/v1/ai/aiberto-ask/stream' : '/api/v1/ai/aiberto-ask';\n  return base === '' ? path : `${base}${path}`;\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 69,
-      "endLine": 120,
+      "line": 81,
+      "endLine": 107,
+      "name": "parseToolEvent",
+      "text": "function parseToolEvent(value: Record<string, unknown>): AibertoAskToolEvent | null {\n  if (typeof value.id !== 'string' || !value.id.trim()) return null;\n  if (value.phase !== 'start' && value.phase !== 'result') return null;\n  if (typeof value.toolId !== 'string' || !value.toolId.trim()) return null;\n  if (typeof value.labelDe !== 'string' || !value.labelDe.trim()) return null;\n  let clientAction: AibertoAskToolEvent['clientAction'];\n  if (isRecord(value.clientAction) && value.clientAction.type === 'navigate') {\n    const path = value.clientAction.path;\n    if (typeof path === 'string' && path.startsWith('/')) {\n      clientAction = { type: 'navigate', path };\n    }\n  }\n  const status =\n    value.status === 'ok' || value.status === 'denied' || value.status === 'error'\n      ? value.status\n      : undefined;\n  return {\n    id: value.id.trim(),\n    phase: value.phase,\n    toolId: value.toolId.trim(),\n    labelDe: value.labelDe.trim(),\n    argsPreview: typeof value.argsPreview === 'string' ? value.argsPreview : undefined,\n    status,\n    resultPreview: typeof value.resultPreview === 'string' ? value.resultPreview : undefined,\n    clientAction,\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-ask-service.ts",
+      "line": 109,
+      "endLine": 160,
       "name": "parseFinal",
       "text": "function parseFinal(value: unknown): AibertoAskFinal | null {\n  if (!isRecord(value) || typeof value.status !== 'string') return null;\n  if (value.status === 'ok' && typeof value.answer === 'string') {\n    const citations = Array.isArray(value.citations)\n      ? value.citations.filter(\n          (c): c is AibertoAskCitation =>\n            isRecord(c) && typeof c.sectionId === 'string' && c.sectionId.length > 0,\n        )\n      : [];\n    return {\n      status: 'ok',\n      answer: value.answer,\n      citations,\n      indexRevision: typeof value.indexRevision === 'string' ? value.indexRevision : '',\n      retrievedSectionIds: Array.isArray(value.retrievedSectionIds)\n        ? value.retrievedSectionIds.filter((id): id is string => typeof id === 'string')\n        : [],\n      provider: typeof value.provider === 'string' ? value.provider : undefined,\n      model: typeof value.model === 'string' ? value.model : undefined,\n    };\n  }\n  if (value.status === 'unanswered' && typeof value.message === 'string') {\n    return {\n      status: 'unanswered',\n      reason: typeof value.reason === 'string' ? value.reason : 'no-evidence',\n      message: value.message,\n      indexRevision: typeof value.indexRevision === 'string' ? value.indexRevision : '',\n      retrievedSectionIds: Array.isArray(value.retrievedSectionIds)\n        ? value.retrievedSectionIds.filter((id): id is string => typeof id === 'string')\n        : [],\n    };\n  }\n  if (\n    (value.status === 'disabled' || value.status === 'not-configured') &&\n    typeof value.message === 'string'\n  ) {\n    return {\n      status: value.status,\n      code: typeof value.code === 'string' ? value.code : value.status,\n      message: value.message,\n    };\n  }\n  if (value.status === 'error' && typeof value.message === 'string') {\n    return {\n      status: 'error',\n      code: typeof value.code === 'string' ? value.code : 'INTERNAL',\n      message: value.message,\n      httpStatus: typeof value.httpStatus === 'number' ? value.httpStatus : undefined,\n    };\n  }\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 74,
-      "endLine": 75,
+      "line": 114,
+      "endLine": 115,
       "name": "callback",
       "text": "(c): c is AibertoAskCitation =>\n            isRecord(c) && typeof c.sectionId === 'string' && c.sectionId.length > 0"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 84,
-      "endLine": 84,
+      "line": 124,
+      "endLine": 124,
       "name": "callback",
       "text": "(id): id is string => typeof id === 'string'"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 97,
-      "endLine": 97,
+      "line": 137,
+      "endLine": 137,
       "name": "callback",
       "text": "(id): id is string => typeof id === 'string'"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 122,
-      "endLine": 136,
+      "line": 162,
+      "endLine": 176,
       "name": "parseSseBlocks",
       "text": "function parseSseBlocks(buffer: string): { events: { event: string; data: string }[]; rest: string } {\n  const parts = buffer.split('\\n\\n');\n  const rest = parts.pop() ?? '';\n  const events: { event: string; data: string }[] = [];\n  for (const block of parts) {\n    let event = 'message';\n    const dataLines: string[] = [];\n    for (const line of block.split('\\n')) {\n      if (line.startsWith('event:')) event = line.slice(6).trim();\n      else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());\n    }\n    if (dataLines.length > 0) events.push({ event, data: dataLines.join('\\n') });\n  }\n  return { events, rest };\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-      "line": 138,
-      "endLine": 253,
+      "line": 196,
+      "endLine": 333,
       "name": "streamAibertoAsk",
-      "text": "export async function streamAibertoAsk(\n  question: string,\n  handlers: AibertoAskStreamHandlers,\n  options?: {\n    readonly signal?: AbortSignal;\n    readonly fetchImpl?: typeof fetch;\n    readonly env?: EnvLike;\n  },\n): Promise<void> {\n  const fetchImpl = options?.fetchImpl ?? fetch;\n  const env = options?.env ?? ((import.meta as ImportMeta & { env?: EnvLike }).env ?? {});\n  const url = askUrl(env, true);\n  if (!url) {\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  let response: Response;\n  try {\n    response = await fetchImpl(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { Accept: 'text/event-stream', 'content-type': 'application/json' },\n      body: JSON.stringify({ question }),\n      signal: options?.signal,\n    });\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  const contentType = response.headers.get('content-type') ?? '';\n  if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {\n    let fallback: AibertoAskFinal | null = null;\n    try {\n      const json: unknown = await response.json();\n      fallback = parseFinal(json);\n    } catch {\n      fallback = null;\n    }\n    handlers.onError?.(\n      fallback ?? {\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',\n      },\n    );\n    return;\n  }\n\n  const reader = response.body.getReader();\n  const decoder = new TextDecoder();\n  let pending = '';\n  let sawTerminal = false;\n  try {\n    for (;;) {\n      const { done, value } = await reader.read();\n      if (done) break;\n      pending += decoder.decode(value, { stream: true });\n      const { events, rest } = parseSseBlocks(pending);\n      pending = rest;\n      for (const evt of events) {\n        let parsed: unknown;\n        try {\n          parsed = JSON.parse(evt.data);\n        } catch {\n          continue;\n        }\n        if (evt.event === 'meta' && isRecord(parsed)) {\n          handlers.onMeta?.(parsed);\n        } else if (evt.event === 'token' && isRecord(parsed) && typeof parsed.text === 'string') {\n          handlers.onToken?.(parsed.text);\n        } else if (evt.event === 'final') {\n          const final = parseFinal(parsed);\n          if (final) {\n            sawTerminal = true;\n            handlers.onFinal?.(final);\n          }\n        } else if (evt.event === 'error') {\n          sawTerminal = true;\n          const errFinal = parseFinal(parsed);\n          handlers.onError?.(\n            errFinal ?? {\n              status: 'error',\n              code: 'INTERNAL',\n              message: 'Aiberto-Stream fehlgeschlagen.',\n            },\n          );\n        }\n      }\n    }\n    if (!sawTerminal && !options?.signal?.aborted) {\n      handlers.onError?.({\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Stream endete ohne Antwort. Bitte erneut versuchen.',\n      });\n    }\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'PROVIDER_UNAVAILABLE',\n      message: 'Aiberto-Stream abgebrochen. Bitte erneut versuchen.',\n    });\n  }\n}"
+      "text": "export async function streamAibertoAsk(\n  question: string,\n  handlers: AibertoAskStreamHandlers,\n  options?: AibertoAskStreamOptions,\n): Promise<void> {\n  const fetchImpl = options?.fetchImpl ?? fetch;\n  const env = options?.env ?? ((import.meta as ImportMeta & { env?: EnvLike }).env ?? {});\n  const url = askUrl(env, true);\n  if (!url) {\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  const mode = options?.mode ?? 'chat';\n  const images = options?.images?.filter((v) => typeof v === 'string' && v.startsWith('data:image/')) ?? [];\n  const body: Record<string, unknown> = { question, mode };\n  if (mode === 'chat' && images.length > 0) body.images = images;\n  if (mode === 'chat' && options?.history && options.history.length > 0) {\n    body.history = options.history.slice(-12);\n  }\n  if (mode === 'chat' && options?.memory && options.memory.length > 0) {\n    body.memory = options.memory.slice(0, 24).map((m) =>\n      typeof m === 'string' ? { text: m } : { text: m.text },\n    );\n  }\n  if (mode === 'chat' && options?.disabledToolIds && options.disabledToolIds.length > 0) {\n    body.disabledToolIds = options.disabledToolIds.slice(0, 64);\n  }\n  if (\n    mode === 'chat' &&\n    options?.disabledNavRouteGroups &&\n    options.disabledNavRouteGroups.length > 0\n  ) {\n    body.disabledNavRouteGroups = options.disabledNavRouteGroups.slice(0, 32);\n  }\n\n  let response: Response;\n  try {\n    response = await fetchImpl(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { Accept: 'text/event-stream', 'content-type': 'application/json' },\n      body: JSON.stringify(body),\n      signal: options?.signal,\n    });\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'HOST_UNAVAILABLE',\n      message: 'Aiberto-Host ist nicht erreichbar. Prüfe die Verbindung.',\n    });\n    return;\n  }\n\n  const contentType = response.headers.get('content-type') ?? '';\n  if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {\n    let fallback: AibertoAskFinal | null = null;\n    try {\n      const json: unknown = await response.json();\n      fallback = parseFinal(json);\n    } catch {\n      fallback = null;\n    }\n    handlers.onError?.(\n      fallback ?? {\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',\n      },\n    );\n    return;\n  }\n\n  const reader = response.body.getReader();\n  const decoder = new TextDecoder();\n  let pending = '';\n  let sawTerminal = false;\n  try {\n    for (;;) {\n      const { done, value } = await reader.read();\n      if (done) break;\n      pending += decoder.decode(value, { stream: true });\n      const { events, rest } = parseSseBlocks(pending);\n      pending = rest;\n      for (const evt of events) {\n        let parsed: unknown;\n        try {\n          parsed = JSON.parse(evt.data);\n        } catch {\n          continue;\n        }\n        if (evt.event === 'meta' && isRecord(parsed)) {\n          handlers.onMeta?.(parsed);\n        } else if (evt.event === 'token' && isRecord(parsed) && typeof parsed.text === 'string') {\n          handlers.onToken?.(parsed.text);\n        } else if (evt.event === 'tool' && isRecord(parsed)) {\n          const tool = parseToolEvent(parsed);\n          if (tool) handlers.onTool?.(tool);\n        } else if (evt.event === 'final') {\n          const final = parseFinal(parsed);\n          if (final) {\n            sawTerminal = true;\n            handlers.onFinal?.(final);\n          }\n        } else if (evt.event === 'error') {\n          sawTerminal = true;\n          const errFinal = parseFinal(parsed);\n          handlers.onError?.(\n            errFinal ?? {\n              status: 'error',\n              code: 'INTERNAL',\n              message: 'Aiberto-Stream fehlgeschlagen.',\n            },\n          );\n        }\n      }\n    }\n    if (!sawTerminal && !options?.signal?.aborted) {\n      handlers.onError?.({\n        status: 'error',\n        code: 'PROVIDER_UNAVAILABLE',\n        message: 'Aiberto-Stream endete ohne Antwort. Bitte erneut versuchen.',\n      });\n    }\n  } catch (err) {\n    if (options?.signal?.aborted) return;\n    handlers.onError?.({\n      status: 'error',\n      code: 'PROVIDER_UNAVAILABLE',\n      message: 'Aiberto-Stream abgebrochen. Bitte erneut versuchen.',\n    });\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-ask-service.ts",
+      "line": 214,
+      "endLine": 214,
+      "name": "callback",
+      "text": "(v) => typeof v === 'string' && v.startsWith('data:image/')"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-ask-service.ts",
+      "line": 221,
+      "endLine": 222,
+      "name": "callback",
+      "text": "(m) =>\n      typeof m === 'string' ? { text: m } : { text: m.text }"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 12,
+      "endLine": 14,
+      "name": "isRecord",
+      "text": "function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value);\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 16,
+      "endLine": 20,
+      "name": "apiUrl",
+      "text": "function apiUrl(env: EnvLike, path: string): string | null {\n  const base = getHostAuthBaseUrl(env);\n  if (base === null || !isHostLibraryEnabled(env)) return null;\n  return base === '' ? path : `${base}${path}`;\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 54,
+      "endLine": 78,
+      "name": "fetchAibertoMcpStatus",
+      "text": "export async function fetchAibertoMcpStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; localHttpEnabled: boolean; activeExternalOps: number; connectionCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/status');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok') {\n      return { status: 'error', message: 'MCP-Status nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      localHttpEnabled: json.localHttpEnabled === true,\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n      connectionCount: typeof json.connectionCount === 'number' ? json.connectionCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'MCP-Status konnte nicht geladen werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 65,
+      "endLine": 65,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 80,
+      "endLine": 99,
+      "name": "fetchAibertoMcpConnections",
+      "text": "export async function fetchAibertoMcpConnections(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; connections: AibertoMcpConnectionDto[] }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.connections)) {\n      return { status: 'error', message: 'Verbindungen nicht verfügbar.' };\n    }\n    return { status: 'ok', connections: json.connections as AibertoMcpConnectionDto[] };\n  } catch {\n    return { status: 'error', message: 'Verbindungen konnten nicht geladen werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 91,
+      "endLine": 91,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 101,
+      "endLine": 140,
+      "name": "createAibertoMcpConnection",
+      "text": "export async function createAibertoMcpConnection(\n  input: {\n    displayName?: string;\n    claimedClientType?: string;\n    transport?: string;\n    mode?: string;\n  },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | {\n      status: 'ok';\n      connection: AibertoMcpConnectionDto;\n      token: string;\n      manualConfig: unknown;\n    }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/connections');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || typeof json.token !== 'string') {\n      return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n    }\n    return {\n      status: 'ok',\n      connection: json.connection as AibertoMcpConnectionDto,\n      token: json.token,\n      manualConfig: json.manualConfig,\n    };\n  } catch {\n    return { status: 'error', message: 'Verbindung konnte nicht angelegt werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 127,
+      "endLine": 127,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 142,
+      "endLine": 161,
+      "name": "patchAibertoMcpConnection",
+      "text": "export async function patchAibertoMcpConnection(\n  id: string,\n  patch: { enabled?: boolean; mode?: string },\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, {\n      method: 'PATCH',\n      credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(patch),\n    });\n    if (!res.ok) return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Aktualisierung fehlgeschlagen.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 163,
+      "endLine": 176,
+      "name": "revokeAibertoMcpConnection",
+      "text": "export async function revokeAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<{ status: 'ok' } | { status: 'error'; message: string }> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'DELETE', credentials: 'include' });\n    if (!res.ok) return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n    return { status: 'ok' };\n  } catch {\n    return { status: 'error', message: 'Widerruf fehlgeschlagen.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 178,
+      "endLine": 200,
+      "name": "testAibertoMcpConnection",
+      "text": "export async function testAibertoMcpConnection(\n  id: string,\n  env: EnvLike = import.meta.env as EnvLike,\n): Promise<\n  | { status: 'ok'; verified: boolean; message: string; toolCount: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, `/api/v1/ai/aiberto-mcp/connections/${encodeURIComponent(id)}/test`);\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { method: 'POST', credentials: 'include' });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json)) return { status: 'error', message: 'Test fehlgeschlagen.' };\n    return {\n      status: json.status === 'ok' ? 'ok' : 'error',\n      verified: json.verified === true,\n      message: typeof json.message === 'string' ? json.message : 'Test abgeschlossen.',\n      toolCount: typeof json.toolCount === 'number' ? json.toolCount : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Test fehlgeschlagen.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 189,
+      "endLine": 189,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 202,
+      "endLine": 225,
+      "name": "fetchAibertoMcpActivity",
+      "text": "export async function fetchAibertoMcpActivity(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<\n  | { status: 'ok'; events: AibertoMcpActivityDto[]; activeExternalOps: number }\n  | { status: 'error'; message: string }\n> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/activity');\n  if (!url) return { status: 'error', message: 'Host ist nicht verbunden.' };\n  try {\n    const res = await fetch(url, { credentials: 'include', signal });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json) || json.status !== 'ok' || !Array.isArray(json.events)) {\n      return { status: 'error', message: 'Aktivität nicht verfügbar.' };\n    }\n    return {\n      status: 'ok',\n      events: json.events as AibertoMcpActivityDto[],\n      activeExternalOps: typeof json.activeExternalOps === 'number' ? json.activeExternalOps : 0,\n    };\n  } catch {\n    return { status: 'error', message: 'Aktivität konnte nicht geladen werden.' };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 213,
+      "endLine": 213,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 227,
+      "endLine": 246,
+      "name": "openAibertoMcpActivityStream",
+      "text": "export function openAibertoMcpActivityStream(\n  onEvent: (payload: unknown) => void,\n  env: EnvLike = import.meta.env as EnvLike,\n): () => void {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-mcp/activity/stream');\n  if (!url) return () => undefined;\n  const abs =\n    url.startsWith('http') || typeof window === 'undefined'\n      ? url\n      : `${window.location.origin}${url}`;\n  const es = new EventSource(abs, { withCredentials: true } as EventSourceInit);\n  es.onmessage = (ev) => {\n    try {\n      onEvent(JSON.parse(ev.data) as unknown);\n    } catch {\n      // ignore malformed frames\n    }\n  };\n  return () => es.close();\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 232,
+      "endLine": 232,
+      "name": "callback",
+      "text": "() => undefined"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 238,
+      "endLine": 244,
+      "name": "callback",
+      "text": "(ev) => {\n    try {\n      onEvent(JSON.parse(ev.data) as unknown);\n    } catch {\n      // ignore malformed frames\n    }\n  }"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-mcp-service.ts",
+      "line": 245,
+      "endLine": 245,
+      "name": "callback",
+      "text": "() => es.close()"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
@@ -636,6 +1100,48 @@
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
       "line": 212,
       "endLine": 212,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 44,
+      "endLine": 46,
+      "name": "isRecord",
+      "text": "function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value);\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 48,
+      "endLine": 52,
+      "name": "apiUrl",
+      "text": "function apiUrl(env: EnvLike, path: string): string | null {\n  const base = getHostAuthBaseUrl(env);\n  if (base === null || !isHostLibraryEnabled(env)) return null;\n  return base === '' ? path : `${base}${path}`;\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 54,
+      "endLine": 105,
+      "name": "fetchAibertoTranscribeStatus",
+      "text": "export async function fetchAibertoTranscribeStatus(\n  env: EnvLike = import.meta.env as EnvLike,\n  signal?: AbortSignal,\n): Promise<AibertoTranscribeStatus> {\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe/status');\n  if (!url) {\n    return {\n      status: 'ok',\n      configured: false,\n      backend: null,\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n  try {\n    const res = await fetch(url, {\n      method: 'GET',\n      credentials: 'include',\n      signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!res.ok || !isRecord(json)) {\n      return {\n        status: 'error',\n        message: 'Whisper-Status konnte nicht geladen werden.',\n        code: 'HTTP',\n      };\n    }\n    if (json.status === 'ok' && json.configured === true) {\n      const backend = json.backend === 'cli' ? 'cli' : 'http';\n      return { status: 'ok', configured: true, backend };\n    }\n    if (json.status === 'ok') {\n      return {\n        status: 'ok',\n        configured: false,\n        backend: null,\n        message: typeof json.message === 'string' ? json.message : undefined,\n      };\n    }\n    return {\n      status: 'error',\n      message: typeof json.message === 'string' ? json.message : 'Whisper-Status Fehler.',\n      code: typeof json.code === 'string' ? json.code : undefined,\n    };\n  } catch {\n    return {\n      status: 'error',\n      message: 'Whisper-Status nicht erreichbar.',\n      code: 'NETWORK',\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 73,
+      "endLine": 73,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 107,
+      "endLine": 181,
+      "name": "transcribeAibertoAudio",
+      "text": "export async function transcribeAibertoAudio(\n  blob: Blob,\n  options?: {\n    readonly filename?: string;\n    readonly language?: string;\n    readonly signal?: AbortSignal;\n    readonly env?: EnvLike;\n  },\n): Promise<AibertoTranscribeResult> {\n  const env = options?.env ?? (import.meta.env as EnvLike);\n  const url = apiUrl(env, '/api/v1/ai/aiberto-transcribe');\n  if (!url) {\n    return {\n      status: 'not-configured',\n      code: 'NOT_CONFIGURED',\n      message: 'Host ist nicht verbunden.',\n    };\n  }\n\n  const form = new FormData();\n  const filename = options?.filename || `sprachnachricht-${Date.now()}.webm`;\n  form.append('file', blob, filename);\n  if (options?.language) form.append('language', options.language);\n\n  try {\n    const res = await fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      body: form,\n      signal: options?.signal,\n    });\n    const json: unknown = await res.json().catch(() => null);\n    if (!isRecord(json) || typeof json.status !== 'string') {\n      return {\n        status: 'error',\n        message: 'Ungültige Transkriptions-Antwort.',\n        httpStatus: res.status,\n      };\n    }\n    if (json.status === 'ok' && typeof json.text === 'string') {\n      return {\n        status: 'ok',\n        text: json.text,\n        language: typeof json.language === 'string' ? json.language : null,\n        backend: json.backend === 'cli' ? 'cli' : json.backend === 'http' ? 'http' : undefined,\n      };\n    }\n    if (json.status === 'not-configured' || json.status === 'disabled') {\n      return {\n        status: json.status,\n        code: typeof json.code === 'string' ? json.code : json.status.toUpperCase(),\n        message:\n          typeof json.message === 'string'\n            ? json.message\n            : 'Lokales Whisper ist nicht konfiguriert.',\n      };\n    }\n    return {\n      status: 'error',\n      code: typeof json.code === 'string' ? json.code : undefined,\n      message:\n        typeof json.message === 'string' ? json.message : 'Transkription fehlgeschlagen.',\n      httpStatus: res.status,\n    };\n  } catch (err) {\n    if (err instanceof Error && err.name === 'AbortError') {\n      return { status: 'error', code: 'ABORTED', message: 'Transkription abgebrochen.' };\n    }\n    return {\n      status: 'error',\n      code: 'NETWORK',\n      message: 'Transkription nicht erreichbar.',\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-transcribe-service.ts",
+      "line": 138,
+      "endLine": 138,
       "name": "callback",
       "text": "() => null"
     },

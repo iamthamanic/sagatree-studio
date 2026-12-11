@@ -224,7 +224,8 @@ CREATE TABLE IF NOT EXISTS lore_canvas_nodes (
   kind TEXT NOT NULL
     CHECK (kind IN (
       'text', 'note', 'lore_article', 'character', 'npc', 'quest',
-      'event', 'image', 'link', 'group'
+      'event', 'image', 'link', 'group',
+      'stroke', 'rect', 'ellipse', 'polygon', 'arrow'
     )),
   ref_id TEXT,
   title TEXT NOT NULL DEFAULT '',

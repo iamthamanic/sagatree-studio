@@ -75,6 +75,15 @@ export interface NpcCreatureLibraryBrowserProps {
   onNavigateToCharacterEditor?: () => void;
   /** Active campaigns where the current user is GM (#200). */
   gmProjects?: readonly ProjectSummaryVm[];
+  /**
+   * Saga picker: same catalog chrome, but the card action binds into the open saga
+   * instead of leaving the screen.
+   */
+  sagaPicker?: {
+    readonly boundIds: ReadonlySet<string>;
+    readonly pendingId: string | null;
+    readonly onAdd: (record: NpcCreatureCatalogRecord) => void;
+  };
 }
 
 function toBrowserItems(
@@ -114,6 +123,7 @@ export function NpcCreatureLibraryBrowser({
   onEditNpc,
   onNavigateToCharacterEditor,
   gmProjects = [],
+  sagaPicker,
 }: NpcCreatureLibraryBrowserProps) {
   const library = useNpcCreatureLibrary({ enabled });
   const [viewDefinition, setViewDefinition] = useState<NpcCreatureDefinition | null>(
@@ -257,7 +267,7 @@ export function NpcCreatureLibraryBrowser({
 
   const handleSpawnInstance = (definition: NpcCreatureDefinition) => {
     if (gmProjects.length === 0) {
-      toast.error('Zum Abenteuer hinzufügen braucht eine aktive Kampagne als Gamemaster.');
+      toast.error('Zu einer weiteren Saga hinzufügen braucht eine aktive Kampagne als Gamemaster.');
       return;
     }
     setSpawnDefinition(definition);
@@ -347,6 +357,37 @@ export function NpcCreatureLibraryBrowser({
           />
         }
         actions={
+          sagaPicker ? (
+            <div className="flex w-full gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                className="h-11 min-h-11 flex-1 bg-cyan-600 text-white hover:bg-cyan-500"
+                disabled={
+                  sagaPicker.boundIds.has(definition.id) || sagaPicker.pendingId === definition.id
+                }
+                onClick={() => sagaPicker.onAdd(record)}
+                aria-label={`${definition.name} zur Saga hinzufügen`}
+              >
+                <span className="text-xs">
+                  {sagaPicker.pendingId === definition.id
+                    ? 'Wird hinzugefügt…'
+                    : sagaPicker.boundIds.has(definition.id)
+                      ? 'In der Saga'
+                      : 'Hinzufügen'}
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 min-h-11 flex-1"
+                onClick={() => openStatblock(definition)}
+                aria-label={`${definition.name} ansehen`}
+              >
+                <span className="text-xs">Ansehen</span>
+              </Button>
+            </div>
+          ) : (
           <div className="flex w-full gap-2">
             <Button
               variant="default"
@@ -371,6 +412,7 @@ export function NpcCreatureLibraryBrowser({
               </Button>
             ) : null}
           </div>
+          )
         }
       />
     );
@@ -442,6 +484,7 @@ export function NpcCreatureLibraryBrowser({
             </span>
           }
           toolbarRight={
+            sagaPicker ? null : (
             <Button
               size="sm"
               className="h-11 min-h-11"
@@ -451,6 +494,7 @@ export function NpcCreatureLibraryBrowser({
               <Plus className="mr-2 size-4" aria-hidden="true" />
               Neu
             </Button>
+            )
           }
         />
       )}
@@ -513,10 +557,13 @@ export function NpcCreatureLibraryBrowser({
             if (gmProjects.length > 0) {
               items.push({
                 id: 'spawn',
-                label: 'Zum Abenteuer hinzufügen',
+                label: 'Zu einer weiteren Saga hinzufügen',
                 icon: <Sword className="size-4 shrink-0" aria-hidden="true" />,
                 onSelect: () => handleSpawnInstance(definition),
               });
+            }
+            if (sagaPicker) {
+              return items;
             }
             if (promotion === 'template-to-character') {
               items.push({
