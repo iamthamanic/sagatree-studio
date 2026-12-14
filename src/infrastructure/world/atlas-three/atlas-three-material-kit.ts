@@ -860,6 +860,7 @@ export class AtlasThreeMaterialKit {
           this.materialClones.delete(entry.material);
         }
         entry.material.dispose();
+        this.evictions += 1;
       }
     }
   }

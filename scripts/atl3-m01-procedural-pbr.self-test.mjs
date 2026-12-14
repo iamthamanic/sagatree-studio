@@ -816,6 +816,10 @@ test('7) AtlasThreeMaterialKit lifecycle, preset budgets, AuthZ purge, context r
     newlyReturned,
     'newly inserted #193 survives cap eviction and remains cached on immediate follow-up lookup',
   );
+  assert.ok(
+    allClonedCapKit.getStats().evictions >= 1,
+    'hard-cap material eviction increments eviction stats counter',
+  );
   for (const c of ownedClones) {
     assert.ok(c.map !== null, 'fallback eviction never clears still-mounted clone maps');
     allClonedCapKit.unregisterMaterialClone(c);
