@@ -19,11 +19,13 @@ import {
   createRegionHeightfieldSource,
   planMultiRegionTerrainChunks,
   planWorldTerrainChunks,
+  resolveAtlasMaterialQualityTier,
   sampleCatalogWorldHeight,
   sampleWorldBiomeBlend,
   sampleWorldChunkHeightGrid,
   sampleWorldHeight,
   stitchChunkGridBoundaryHeights,
+  type AtlasGraphicsPresetId,
   type AtlasMultiRegionTerrainChunkPlan,
   type AtlasStreamingPresetBudget,
   type AtlasTerrainChunkDescriptor,
@@ -147,7 +149,7 @@ export function buildTerrainChunkGeometry(
         : blendTerrainVertexColor(baseCol, sampleWorldBiomeBlend(source, wx, wz));
       positions.push(wx, elev + lodLift, wz);
       normals.push(nx / nLen, ny / nLen, nz / nLen);
-      uvs.push(wx / 72, wz / 72);
+      uvs.push(wx / 74, wz / 74);
       colors.push(col.r, col.g, col.b);
     }
   }
@@ -304,31 +306,37 @@ function sampleFallbackHeight(
 export function enhanceWorldTerrainMaterial(
   base: THREE.MeshStandardMaterial,
   fallbackMask?: TerrainFallbackMask,
+  presetId: AtlasGraphicsPresetId = 'balanced',
 ): THREE.MeshStandardMaterial {
   const mat = base.clone();
   mat.vertexColors = true;
+  const enableDetailShader = resolveAtlasMaterialQualityTier(presetId).enableTerrainDetailShader;
   mat.roughness = 0.92;
   mat.metalness = 0.0;
+  if (!enableDetailShader && !fallbackMask) {
+    return mat;
+  }
   mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
+    if (enableDetailShader) {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;`,
-      )
-      .replace(
-        '#include <worldpos_vertex>',
-        `#include <worldpos_vertex>
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>
 vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
 vAtlasWorldPos = atlasWp.xyz;
 vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
-      );
+        );
 
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 float atlasHash2(vec2 p) {
@@ -344,10 +352,10 @@ float atlasVNoise(vec2 p) {
     u.y
   );
 }`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
 {
   vec2 wp = vAtlasWorldPos.xz;
   float wy = vAtlasWorldPos.y;
@@ -381,16 +389,36 @@ float atlasVNoise(vec2 p) {
   float grain = (macro - 0.5) * 0.14 + (mid - 0.5) * 0.14 + (micro - 0.5) * 0.16;
   diffuseColor.rgb *= clamp(1.0 + grain, 0.74, 1.24);
 }`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
 {
   float wyR = vAtlasWorldPos.y;
   float wetShore = 1.0 - smoothstep(-0.2, 0.85, wyR);
   roughnessFactor = mix(roughnessFactor, 0.42, wetShore * 0.55);
 }`,
+        );
+    } else if (fallbackMask) {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vAtlasWorldPos;`,
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>
+vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
+vAtlasWorldPos = atlasWp.xyz;`,
+        );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vAtlasWorldPos;`,
       );
+    }
     if (fallbackMask) {
       shader.uniforms.atlasFallbackCount = fallbackMask.count;
       shader.uniforms.atlasFallbackUnionBounds = fallbackMask.unionBounds;
@@ -431,7 +459,11 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    fallbackMask ? 'atlas-world-terrain-triscale-masked-v1' : 'atlas-world-terrain-triscale-v1';
+    enableDetailShader
+      ? fallbackMask
+        ? 'atlas-world-terrain-triscale-masked-v1'
+        : 'atlas-world-terrain-triscale-v1'
+      : 'atlas-world-terrain-lite-masked-v1';
   mat.needsUpdate = true;
   return mat;
 }
@@ -459,15 +491,33 @@ export class AtlasThreeWorldTerrain {
   private heightTexBounds: AtlasWorldTerrainBounds | null = null;
   private readonly tileCache = new AtlasThreeTerrainTileCache();
   private streamingBudget: AtlasStreamingPresetBudget | null = null;
+  private presetId: AtlasGraphicsPresetId = 'balanced';
 
   constructor(private readonly getTerrainMaterial: () => THREE.Material) {
     this.rootGroup.name = 'atlas3:shared-world-terrain';
   }
 
-  /** Switch AuthZ tile cache scope; purges & disposes foreign-scope entries AND live chunks immediately. */
-  setAuthScope(authScopeKey: string): number {
+  /** Apply quality preset shader mode + dispose stale cloned textures cleanly across ALL preset changes. */
+  setPresetId(nextPresetId: AtlasGraphicsPresetId): void {
+    if (nextPresetId === this.presetId) return;
+    this.presetId = nextPresetId;
+    if (this.enhancedMaterial) {
+      this.enhancedMaterial.dispose();
+      this.enhancedMaterial = null;
+    }
+    for (const node of this.chunks.values()) {
+      this.disposeChunkNode(node);
+    }
+    this.chunks.clear();
+    this.stitchSignatures.clear();
+    this.lastPlan = null;
+    this.forceFullRemesh = true;
+  }
+
+  /** Switch AuthZ tile cache scope; purges & disposes foreign-scope entries AND live chunks + enhancedMaterial immediately. */
+  setAuthScope(authScopeKey: string, force = false): number {
     const prevScope = this.tileCache.getStats().authScopeKey;
-    if (prevScope === authScopeKey) {
+    if (!force && prevScope === authScopeKey) {
       return 0;
     }
     const purged = this.tileCache.setAuthScope(authScopeKey);
@@ -477,6 +527,10 @@ export class AtlasThreeWorldTerrain {
     this.chunks.clear();
     this.stitchSignatures.clear();
     this.dirtyChunkInvalidations.clear();
+    if (this.enhancedMaterial) {
+      this.enhancedMaterial.dispose();
+      this.enhancedMaterial = null;
+    }
     this.lastPlan = null;
     this.heightTexRevision = '';
     this.preserveNonDirtyOnRevisionChange = false;
@@ -485,11 +539,18 @@ export class AtlasThreeWorldTerrain {
     return purged;
   }
 
+  handleContextRestored(): void {
+    if (this.heightTex) {
+      this.heightTex.needsUpdate = true;
+    }
+  }
+
   /** Apply preset-scoped chunk & LRU cache limits (no-op if unchanged). */
   applyStreamingBudget(budget: AtlasStreamingPresetBudget): void {
     const prev = this.streamingBudget;
     if (
       prev &&
+      prev.presetId === budget.presetId &&
       prev.maxCachedTerrainTiles === budget.maxCachedTerrainTiles &&
       prev.maxCacheBytes === budget.maxCacheBytes &&
       prev.maxTerrainChunks === budget.maxTerrainChunks &&
@@ -500,6 +561,7 @@ export class AtlasThreeWorldTerrain {
       return;
     }
     this.streamingBudget = budget;
+    this.setPresetId(budget.presetId);
     this.tileCache.applyLimits(budget.maxCachedTerrainTiles, budget.maxCacheBytes);
   }
 
@@ -704,7 +766,7 @@ export class AtlasThreeWorldTerrain {
     if (this.enhancedMaterial) return this.enhancedMaterial;
     const base = this.getTerrainMaterial();
     if (base instanceof THREE.MeshStandardMaterial) {
-      this.enhancedMaterial = enhanceWorldTerrainMaterial(base);
+      this.enhancedMaterial = enhanceWorldTerrainMaterial(base, undefined, this.presetId);
       return this.enhancedMaterial;
     }
     return base;
@@ -918,7 +980,12 @@ export class AtlasThreeWorldTerrain {
       }
       let fallbackMask: TerrainFallbackMask | null = null;
       let chunkMaterial = material;
-      if (desc.isCoarseBase && desc.lodLevel === 0 && material instanceof THREE.MeshStandardMaterial) {
+      const baseTerrainMaterial = this.getTerrainMaterial();
+      if (
+        desc.isCoarseBase &&
+        desc.lodLevel === 0 &&
+        baseTerrainMaterial instanceof THREE.MeshStandardMaterial
+      ) {
         fallbackMask = {
           count: { value: 0 },
           unionBounds: { value: new THREE.Vector4(1, 1, -1, -1) },
@@ -926,7 +993,11 @@ export class AtlasThreeWorldTerrain {
           heightTexture: this.fallbackHeightTexture,
           heightBounds: this.fallbackHeightBounds,
         };
-        chunkMaterial = enhanceWorldTerrainMaterial(material, fallbackMask);
+        chunkMaterial = enhanceWorldTerrainMaterial(
+          baseTerrainMaterial,
+          fallbackMask,
+          this.presetId,
+        );
       }
       const mesh = new THREE.Mesh(geometry, chunkMaterial);
       mesh.castShadow = desc.lodLevel >= 1;

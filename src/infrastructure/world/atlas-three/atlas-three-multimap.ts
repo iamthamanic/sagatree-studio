@@ -482,9 +482,9 @@ export class AtlasThreeMultiMapGraph {
     this.rootGroup.add(this.worldTerrain.rootGroup);
   }
 
-  /** Enforce AuthZ isolation across role/view/saga switches: dispose ALL mounted groups & tiles immediately. */
-  setAuthScope(nextAuthScopeKey: string): void {
-    if (nextAuthScopeKey === this.authScopeKey) return;
+  /** Enforce AuthZ isolation across role/view/saga/owner switches: dispose ALL mounted groups & tiles immediately. */
+  setAuthScope(nextAuthScopeKey: string, forcePurge = false): void {
+    if (!forcePurge && nextAuthScopeKey === this.authScopeKey) return;
     for (const node of this.groups.values()) {
       this.disposeGroupNode(node);
     }
@@ -497,7 +497,7 @@ export class AtlasThreeMultiMapGraph {
     this.lastOverlayMetaByMapId.clear();
     this.scopePurgeCount += 1;
     this.authScopeKey = nextAuthScopeKey;
-    this.worldTerrain.setAuthScope(nextAuthScopeKey);
+    this.worldTerrain.setAuthScope(nextAuthScopeKey, forcePurge);
   }
 
   /**
