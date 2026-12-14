@@ -305,6 +305,7 @@ export class AtlasThreeMaterialKit {
       return null;
     }
 
+    const createdTextures: THREE.DataTexture[] = [];
     try {
       const tier = resolveAtlasMaterialQualityTier(this.currentPresetId);
       const allocNormal = tier.enableNormalMap;
@@ -342,6 +343,7 @@ export class AtlasThreeMaterialKit {
         tex.anisotropy = anisotropy;
         tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         tex.needsUpdate = true;
+        createdTextures.push(tex);
         return tex;
       };
 
@@ -369,6 +371,9 @@ export class AtlasThreeMaterialKit {
       this.evictTexturesToBudget(tier, protectedKeys);
       return set;
     } catch (err) {
+      for (const tex of createdTextures) {
+        tex.dispose();
+      }
       console.warn('[atlas-three-material-kit] Procedural texture synthesis fallback:', err);
       this.fallbackActive = true;
       return null;
@@ -562,11 +567,17 @@ export class AtlasThreeMaterialKit {
       return;
     }
 
+    const hadLiveTexture = new Set<MaterialCacheEntry>();
+    for (const entry of this.materialCache.values()) {
+      if (entry.texCacheKey !== null && this.textureCache.has(entry.texCacheKey)) {
+        hadLiveTexture.add(entry);
+      }
+    }
+
     this.currentPresetId = presetId;
     this.disposeTextureCache();
     this.mutationVersion += 1;
 
-    const batchProtectedKeys = new Set<string>();
     const migrated = new Map<string, MaterialCacheEntry>();
     for (const entry of this.materialCache.values()) {
       const nextKey = this.buildMaterialCacheKey(
@@ -578,12 +589,12 @@ export class AtlasThreeMaterialKit {
         entry.roughnessBias ?? 0,
       );
 
-      if (entry.spec.pbr !== null) {
-        this.bindTexturesForEntry(entry, batchProtectedKeys);
+      if (entry.spec.pbr !== null && hadLiveTexture.has(entry)) {
+        this.bindTexturesForEntry(entry);
       } else {
         clearMaterialMaps(entry.material);
         entry.texCacheKey = null;
-        entry.needsTextureBind = false;
+        entry.needsTextureBind = entry.spec.pbr !== null;
       }
 
       const duplicate = migrated.get(nextKey);
@@ -598,6 +609,7 @@ export class AtlasThreeMaterialKit {
     for (const [k, entry] of migrated) {
       this.materialCache.set(k, entry);
     }
+    this.evictTexturesToBudget(resolveAtlasMaterialQualityTier(presetId));
   }
 
   /** Marks every live GPU texture for re-upload after a WebGL context restore. */
@@ -621,6 +633,10 @@ export class AtlasThreeMaterialKit {
     for (const entry of this.materialCache.values()) {
       visitor(entry.surfaceKey, entry.material);
     }
+  }
+
+  getLiveMaterialCount(): number {
+    return this.materialCache.size;
   }
 
   getStats(): AtlasThreeMaterialKitStats {

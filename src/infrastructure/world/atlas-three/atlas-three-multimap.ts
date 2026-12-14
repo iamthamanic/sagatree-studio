@@ -1284,6 +1284,11 @@ export class AtlasThreeMultiMapGraph {
     }
   }
 
+  /** Number of active mounted per-map groups without allocating summary arrays. */
+  getGroupCount(): number {
+    return this.groups.size;
+  }
+
   /** Propagate lighting/style roughness & normalScale updates to cloned per-group materials. */
   applyStyleMode(styleMode: 'pbr' | 'illustrated' | 'cel'): void {
     for (const node of this.groups.values()) {

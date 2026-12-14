@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
 import * as THREE from 'three';
@@ -24,10 +25,8 @@ const mats = jiti(join(root, 'src/domains/world/atlas/atlas-procedural-materials
 const kitRelPath = 'src/infrastructure/world/atlas-three/atlas-three-material-kit.ts';
 const kitAbsPath = join(root, kitRelPath);
 
-let passed = 0;
-
 // 1) Determinism
-{
+test('1) procedural PBR synthesis determinism across string and numeric seeds', () => {
   const a1 = mats.synthesizeProceduralPbrBuffers({ kind: 'grass', seed: 'sagatree-42', size: 64 });
   const a2 = mats.synthesizeProceduralPbrBuffers({ kind: 'grass', seed: 'sagatree-42', size: 64 });
   const b = mats.synthesizeProceduralPbrBuffers({ kind: 'grass', seed: 'sagatree-99', size: 64 });
@@ -51,11 +50,10 @@ let passed = 0;
   const n3 = mats.synthesizeProceduralPbrBuffers({ kind: 'cobble', seed: 5678, size: 32 });
   assert.equal(n1.digest, n2.digest);
   assert.notEqual(n1.digest, n3.digest);
-  passed += 1;
-}
+});
 
 // 2) 4 Categories x >= 2 Seeded Variants
-{
+test('2) all 4 categories provide >= 2 seeded variants and distinct recipes', () => {
   assert.deepEqual([...mats.ATLAS_MATERIAL_CATEGORIES], ['terrain', 'tree', 'building', 'dungeon']);
   const probeSeeds = Array.from({ length: 32 }, (_, idx) => `variant-probe-${idx}`);
 
@@ -90,11 +88,10 @@ let passed = 0;
     const hinted = mats.resolveAtlasMaterialVariant(category, 'any-seed', forced);
     assert.equal(hinted, forced, `${category} respects explicit variant hint`);
   }
-  passed += 1;
-}
+});
 
 // 3) Channel & Seamless Tile Invariants (all 15 surface kinds at 64px)
-{
+test('3) all 15 surface kinds synthesize valid channels and bounded periodic seams', () => {
   assert.equal(mats.ATLAS_PBR_SURFACE_KINDS.length, 15, '15 PBR surface kinds');
   const smoothPeriodicKinds = new Set(['snow', 'plaster', 'moss', 'dirt', 'fabric']);
   const size = 64;
@@ -173,11 +170,10 @@ let passed = 0;
       `${kind} albedo has non-constant variance`,
     );
   }
-  passed += 1;
-}
+});
 
 // 4) UV / Texel-Density & Quality Tiers
-{
+test('4) quality tiers (high/balanced/lite) and texel-density math', () => {
   const high = mats.resolveAtlasMaterialQualityTier('high');
   assert.equal(high.presetId, 'high');
   assert.equal(high.resolution, 512);
@@ -229,11 +225,10 @@ let passed = 0;
   assert.equal(uvClamped.resolutionPx, 16);
   assert.equal(uvClamped.worldUnitsPerTile, 1);
   assert.equal(uvClamped.texelsPerWorldUnit, 16);
-  passed += 1;
-}
+});
 
 // 5) Biome / Slope / Altitude / Wetness Blending
-{
+test('5) biome, slope, altitude, and wetness terrain blending', () => {
   const waterbed = mats.evaluateAtlasTerrainMaterialBlend({
     elevation: -3,
     waterLevel: 0,
@@ -325,11 +320,10 @@ let passed = 0;
     `higher wetness reduces roughness (${wetSoil.roughness} < ${drySoil.roughness})`,
   );
   assert.ok(wetSoil.wetnessFactor > drySoil.wetnessFactor);
-  passed += 1;
-}
+});
 
 // 6) AuthZ Cache Scope & GM-Secret Redaction
-{
+test('6) injective AuthZ cache scopes and GM-secret player seed redaction', () => {
   const scopeA = mats.buildAtlasMaterialCacheScopeKey({
     worldId: 'a|b',
     ownerId: 'c',
@@ -373,11 +367,10 @@ let passed = 0;
   const bufOrig = mats.synthesizeProceduralPbrBuffers({ kind: 'grass', seed: 'digest-probe', size: 16 });
   const bufAlt = mats.synthesizeProceduralPbrBuffers({ kind: 'grass', seed: 'digest-probe-2', size: 16 });
   assert.notEqual(bufOrig.digest, bufAlt.digest, 'digest reflects buffer RGBA differences');
-  passed += 1;
-}
+});
 
 // 7) Three.js AtlasThreeMaterialKit Adapter
-{
+test('7) AtlasThreeMaterialKit lifecycle, preset budgets, AuthZ purge, context restore & geometry parity', () => {
   assert.equal(existsSync(kitAbsPath), true, `${kitRelPath} exists on disk`);
   const kitMod = jiti(kitAbsPath);
   const AtlasThreeMaterialKit = kitMod.AtlasThreeMaterialKit;
@@ -573,11 +566,120 @@ let passed = 0;
   wt.setAuthScope('1:w|4:anon|2:gm|4:root', true);
   wt.dispose();
 
-  passed += 1;
-}
+  // 7h) Preset migration strictly enforces destination byte/entry caps and skips evicted entries
+  const budgetSwitchCap = 8 * 1024 * 1024;
+  const migrationKit = new AtlasThreeMaterialKit({
+    presetId: 'lite',
+    maxCacheBytesOverride: budgetSwitchCap,
+    authScope: { worldId: 'w-migrate', ownerId: 'u-migrate', visibility: 'gm' },
+  });
+  for (let i = 0; i < 12; i += 1) {
+    migrationKit.getSurfaceMaterial(
+      'meadow',
+      { pbr: 'grass', color: '#ffffff', roughness: 0.9, normalScale: 0.7 },
+      { seed: `migrate-seed-${i}` },
+    );
+  }
+  migrationKit.applyPreset('high');
+  const migratedStats = migrationKit.getStats();
+  assert.ok(
+    migratedStats.estimatedBytes <= budgetSwitchCap,
+    `lite -> high migration enforces cap (${migratedStats.estimatedBytes} <= ${budgetSwitchCap})`,
+  );
+  assert.ok(migratedStats.evictions > 0, `lite -> high migration evicts overflow (${migratedStats.evictions} > 0)`);
+  assert.equal(migrationKit.getLiveMaterialCount(), migratedStats.liveMaterials);
+  migrationKit.dispose();
+
+  const entryCapKit = new AtlasThreeMaterialKit({
+    presetId: 'lite',
+    maxEntriesOverride: 2,
+    authScope: { worldId: 'w-entry-cap', ownerId: 'u-entry-cap', visibility: 'gm' },
+  });
+  for (let i = 0; i < 4; i += 1) {
+    entryCapKit.getSurfaceMaterial(
+      'road',
+      { pbr: 'cobble', color: '#ffffff', roughness: 0.85, normalScale: 0.72 },
+      { seed: `evict-hist-${i}` },
+    );
+  }
+  assert.equal(entryCapKit.getStats().liveTextures, 2, 'only 2 newest entries live before migration');
+  entryCapKit.applyPreset('balanced');
+  const entryCapStats = entryCapKit.getStats();
+  assert.equal(
+    entryCapStats.liveTextures,
+    2 * 3,
+    'migration skips previously evicted historical entries and keeps only 2 active sets (6 textures)',
+  );
+  entryCapKit.dispose();
+
+  // 7i) Canonical scene geometry parity (GM vs Player) & zero-alloc counters
+  const sceneMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-scene.ts'));
+  const multiMapMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-multimap.ts'));
+  const mmGraph = new multiMapMod.AtlasThreeMultiMapGraph(
+    () => new THREE.MeshStandardMaterial(),
+    new THREE.MeshStandardMaterial(),
+    new THREE.MeshBasicMaterial(),
+  );
+  assert.equal(mmGraph.getGroupCount(), 0, 'fresh multiMap reports zero groups');
+  mmGraph.dispose();
+
+  const dornhainDoc = atlas.buildGoldenDornhainCanvas();
+  const planA = sceneMod.buildAtlasThreeScenePlan(dornhainDoc, {
+    mapScale: 'settlement',
+    look: 'outdoor',
+    span: 220,
+    presetId: 'balanced',
+    seed: 'dornhain.map.place.dornhain',
+  });
+  const planB = sceneMod.buildAtlasThreeScenePlan(dornhainDoc, {
+    mapScale: 'settlement',
+    look: 'outdoor',
+    span: 220,
+    presetId: 'balanced',
+    seed: 'dornhain.map.place.dornhain',
+  });
+  const countTriangles = (plan) =>
+    [...plan.builders.values()].reduce((sum, b) => sum + b.triangleCount, 0);
+  const countScatter = (plan) =>
+    plan.scatterBatches.reduce((sum, batch) => sum + batch.matrices.length, 0);
+  assert.equal(countTriangles(planA), countTriangles(planB), 'canonical geometry deterministic across runs');
+  assert.equal(
+    planA.terrain?.attributes.position.count ?? 0,
+    planB.terrain?.attributes.position.count ?? 0,
+    'terrain vertex count identical',
+  );
+  assert.equal(countScatter(planA), countScatter(planB), 'scatter instance count identical');
+  planA.terrain?.dispose();
+  planB.terrain?.dispose();
+
+  const gmMatKit = new AtlasThreeMaterialKit({
+    presetId: 'balanced',
+    authScope: { worldId: 'w-parity', ownerId: 'gm-1', visibility: 'gm' },
+  });
+  const playerMatKit = new AtlasThreeMaterialKit({
+    presetId: 'balanced',
+    authScope: { worldId: 'w-parity', ownerId: 'player-9', visibility: 'player' },
+  });
+  gmMatKit.getSurfaceMaterial(
+    'meadow',
+    { pbr: 'grass', color: '#ffffff', roughness: 0.9, normalScale: 0.7 },
+    { seed: 'gm_secret_dornhain' },
+  );
+  playerMatKit.getSurfaceMaterial(
+    'meadow',
+    { pbr: 'grass', color: '#ffffff', roughness: 0.9, normalScale: 0.7 },
+    { seed: 'gm_secret_dornhain' },
+  );
+  assert.notEqual(gmMatKit.getStats().authScopeKey, playerMatKit.getStats().authScopeKey);
+  for (const key of playerMatKit.getStats().activeVariantKeys) {
+    assert.equal(key.includes('gm_secret'), false, `player key redacts secret: ${key}`);
+  }
+  gmMatKit.dispose();
+  playerMatKit.dispose();
+});
 
 // 8) Zero Type Escape Hatches & Immutability Guards
-{
+test('8) zero type escape hatches, layer boundaries & V01 immutability guards', () => {
   const domainRelPath = 'src/domains/world/atlas/atlas-procedural-materials.ts';
   assert.equal(existsSync(join(root, domainRelPath)), true, `${domainRelPath} exists`);
   assert.equal(existsSync(kitAbsPath), true, `${kitRelPath} exists`);
@@ -648,10 +750,4 @@ let passed = 0;
     }).trim();
     assert.equal(dirtyGolden, '', `${goldenRel} must remain untouched`);
   }
-
-  passed += 1;
-}
-
-console.log(
-  `✓ atl3-m01-procedural-pbr.self-test: ${passed}/8 (determinism, 4x>=2 variants, 15 seamless kinds, quality/UV, terrain blend, AuthZ redaction, AtlasThreeMaterialKit, immutability)`,
-);
+});

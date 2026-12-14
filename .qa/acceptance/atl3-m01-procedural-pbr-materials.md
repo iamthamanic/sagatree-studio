@@ -66,7 +66,7 @@ Provide deterministic, zero-external-asset, AuthZ-scoped procedural PBR material
 
 ## Verification & Acceptance Gate Commands
 
-- **Targeted Unit / Self-Test:** `node scripts/atl3-m01-procedural-pbr.self-test.mjs` (verifies 4×>=2 variants, 15 surface kinds, 4 channels, `high`/`balanced`/`lite` tiers, `measurePbrTileSeamDelta`, injective `buildAtlasMaterialCacheScopeKey`, `sanitizeMaterialSeedForVisibility`, `AtlasThreeMaterialKit` disposal & fault fallback, `AtlasPbrTextureLibrary`, `AtlasThreeWorldTerrain`)
+- **Targeted Unit / Self-Test:** `node --test scripts/atl3-m01-procedural-pbr.self-test.mjs` (verifies 4×>=2 variants, 15 surface kinds, 4 channels, `high`/`balanced`/`lite` tiers, `measurePbrTileSeamDelta`, injective `buildAtlasMaterialCacheScopeKey`, `sanitizeMaterialSeedForVisibility`, `AtlasThreeMaterialKit` disposal & fault fallback, `AtlasPbrTextureLibrary`, `AtlasThreeWorldTerrain`, canonical geometry parity)
 - **Architecture & Quality Gates:**
   - `npm run test-gate` (includes `architecture-boundary-check`, `atl3-m01-procedural-pbr.self-test.mjs`, `atl3-v01-visual-contract.self-test.mjs`, and `atl3-q01-three-quality-gate.self-test.mjs` including the forbidden productive-renderer wording check)
   - `npm run typecheck` and `npm run lint`

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2be92329d10b9bd403ea3be3152f6512e94b4ae15b9de45fada10e180fcbd79a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3adce8ac7f5ffb42c14a25e5103e5c21fa77ba21f0f65d22bd6d2a3e8b9e3d65`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1693,6 +1693,7 @@ export class AtlasThreeMaterialKit {
       return null;
     }
 
+    const createdTextures: THREE.DataTexture[] = [];
     try {
       const tier = resolveAtlasMaterialQualityTier(this.currentPresetId);
       const allocNormal = tier.enableNormalMap;
@@ -1730,6 +1731,7 @@ export class AtlasThreeMaterialKit {
         tex.anisotropy = anisotropy;
         tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         tex.needsUpdate = true;
+        createdTextures.push(tex);
         return tex;
       };
 
@@ -1757,6 +1759,9 @@ export class AtlasThreeMaterialKit {
       this.evictTexturesToBudget(tier, protectedKeys);
       return set;
     } catch (err) {
+      for (const tex of createdTextures) {
+        tex.dispose();
+      }
       console.warn('[atlas-three-material-kit] Procedural texture synthesis fallback:', err);
       this.fallbackActive = true;
       return null;
@@ -1950,11 +1955,17 @@ export class AtlasThreeMaterialKit {
       return;
     }
 
+    const hadLiveTexture = new Set<MaterialCacheEntry>();
+    for (const entry of this.materialCache.values()) {
+      if (entry.texCacheKey !== null && this.textureCache.has(entry.texCacheKey)) {
+        hadLiveTexture.add(entry);
+      }
+    }
+
     this.currentPresetId = presetId;
     this.disposeTextureCache();
     this.mutationVersion += 1;
 
-    const batchProtectedKeys = new Set<string>();
     const migrated = new Map<string, MaterialCacheEntry>();
     for (const entry of this.materialCache.values()) {
       const nextKey = this.buildMaterialCacheKey(
@@ -1966,12 +1977,12 @@ export class AtlasThreeMaterialKit {
         entry.roughnessBias ?? 0,
       );
 
-      if (entry.spec.pbr !== null) {
-        this.bindTexturesForEntry(entry, batchProtectedKeys);
+      if (entry.spec.pbr !== null && hadLiveTexture.has(entry)) {
+        this.bindTexturesForEntry(entry);
       } else {
         clearMaterialMaps(entry.material);
         entry.texCacheKey = null;
-        entry.needsTextureBind = false;
+        entry.needsTextureBind = entry.spec.pbr !== null;
       }
 
       const duplicate = migrated.get(nextKey);
@@ -1986,6 +1997,7 @@ export class AtlasThreeMaterialKit {
     for (const [k, entry] of migrated) {
       this.materialCache.set(k, entry);
     }
+    this.evictTexturesToBudget(resolveAtlasMaterialQualityTier(presetId));
   }
 
   /** Marks every live GPU texture for re-upload after a WebGL context restore. */
@@ -2009,6 +2021,10 @@ export class AtlasThreeMaterialKit {
     for (const entry of this.materialCache.values()) {
       visitor(entry.surfaceKey, entry.material);
     }
+  }
+
+  getLiveMaterialCount(): number {
+    return this.materialCache.size;
   }
 
   getStats(): AtlasThreeMaterialKitStats {
@@ -3299,6 +3315,11 @@ export class AtlasThreeMultiMapGraph {
     }
   }
 
+  /** Number of active mounted per-map groups without allocating summary arrays. */
+  getGroupCount(): number {
+    return this.groups.size;
+  }
+
   /** Propagate lighting/style roughness & normalScale updates to cloned per-group materials. */
   applyStyleMode(styleMode: 'pbr' | 'illustrated' | 'cel'): void {
     for (const node of this.groups.values()) {
@@ -4494,19 +4515,19 @@ export function emitAtlasPrefabGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:81
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:80
 
 ```ts
 export type AtlasThreeLightingMode = 'day' | 'evening' | 'night';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:82
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:81
 
 ```ts
 export type AtlasThreeStyleMode = 'pbr' | 'illustrated' | 'cel';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:84
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:83
 
 ```ts
 export type AtlasThreeProjectedPin = {
@@ -4521,7 +4542,7 @@ export type AtlasThreeProjectedPin = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:95
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:94
 
 ```ts
 export type AtlasThreeRuntimeConfig = {
@@ -4535,7 +4556,7 @@ export type AtlasThreeRuntimeConfig = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:478
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:477
 
 ```ts
 export class AtlasThreeRuntime {
@@ -4628,7 +4649,11 @@ export class AtlasThreeRuntime {
     isPlayerView: false,
     sagaPublicId: null,
   });
-  private appliedMaterialsStyleKey = '';
+  private lastAppliedStyleMode: AtlasThreeStyleMode | null = null;
+  private lastAppliedStyleLook: AtlasThreeLook | null = null;
+  private lastAppliedMaterialCount = -1;
+  private lastAppliedMaterialMutationVersion = -1;
+  private lastAppliedMultiMapGroupCount = -1;
   private fogOverlayHandle: AtlasThreeFogOverlayHandle | null = null;
   private plan: AtlasThreeScenePlan | null = null;
   private sceneKey = '';
@@ -4977,7 +5002,7 @@ export class AtlasThreeRuntime {
     this.sun.castShadow = true;
     this.materialKit?.applyPreset(presetId);
     this.multiMap?.worldTerrain.setPresetId(presetId);
-    this.appliedMaterialsStyleKey = '';
+    this.lastAppliedStyleMode = null;
     if (this.materialKit) {
       this.applyStyleToMaterials(true);
     }
@@ -5096,26 +5121,39 @@ export class AtlasThreeRuntime {
     this.renderDirty = true;
   }
 
-  private applyStyleToMaterials(skipIfUnchanged = false): void {
-    const kitStats = this.materialKit.getStats();
-    const mmStats = this.multiMap.getStats();
-    const nextKey = `${this.styleMode}|${kitStats.presetId}|${kitStats.liveMaterials}|${this.materialKit.getMutationVersion()}|${mmStats.groupCount}`;
-    if (!skipIfUnchanged || nextKey !== this.appliedMaterialsStyleKey) {
-      this.appliedMaterialsStyleKey = nextKey;
-      this.materialKit.forEachCachedSurfaceMaterial((surfaceKey, mat) => {
-        const spec = SURFACE_SPEC_BY_KEY.get(surfaceKey);
-        if (!spec) return;
-        if (this.styleMode === 'cel') {
-          mat.roughness = Math.min(1, spec.roughness + 0.08);
-          mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
-        } else if (this.styleMode === 'illustrated') {
-          mat.roughness = Math.min(1, spec.roughness + 0.03);
-          mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
-        } else {
-          mat.roughness = spec.roughness;
-          mat.normalScale.set(spec.normalScale, spec.normalScale);
-        }
-      });
+  private applyStyleToMaterials(applyToMultiMap = false): void {
+    const matCount = this.materialKit.getLiveMaterialCount();
+    const mutationVersion = this.materialKit.getMutationVersion();
+    const multiMapGroups = applyToMultiMap ? this.multiMap.getGroupCount() : 0;
+    if (
+      this.lastAppliedStyleMode === this.styleMode &&
+      this.lastAppliedStyleLook === this.look &&
+      this.lastAppliedMaterialCount === matCount &&
+      this.lastAppliedMaterialMutationVersion === mutationVersion &&
+      this.lastAppliedMultiMapGroupCount === multiMapGroups
+    ) {
+      return;
+    }
+    this.lastAppliedStyleMode = this.styleMode;
+    this.lastAppliedStyleLook = this.look;
+    this.lastAppliedMaterialCount = matCount;
+    this.lastAppliedMaterialMutationVersion = mutationVersion;
+    this.lastAppliedMultiMapGroupCount = multiMapGroups;
+    this.materialKit.forEachCachedSurfaceMaterial((surfaceKey, mat) => {
+      const spec = SURFACE_SPEC_BY_KEY.get(surfaceKey);
+      if (!spec) return;
+      if (this.styleMode === 'cel') {
+        mat.roughness = Math.min(1, spec.roughness + 0.08);
+        mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
+      } else if (this.styleMode === 'illustrated') {
+        mat.roughness = Math.min(1, spec.roughness + 0.03);
+        mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
+      } else {
+        mat.roughness = spec.roughness;
+        mat.normalScale.set(spec.normalScale, spec.normalScale);
+      }
+    });
+    if (applyToMultiMap) {
       this.multiMap.applyStyleMode(this.styleMode);
     }
   }
@@ -5897,7 +5935,7 @@ export class AtlasThreeRuntime {
     if (nextKey === this.streamingAuthScopeKey && !materialPurged) return;
     this.streamingAuthScopeKey = nextKey;
     this.multiMap.setAuthScope(nextKey, materialPurged);
-    this.appliedMaterialsStyleKey = '';
+    this.lastAppliedStyleMode = null;
     this.sceneKey = '';
     this.clearRoot();
     this.renderDirty = true;
@@ -6169,19 +6207,12 @@ export class AtlasThreeRuntime {
 
     this.clearRoot();
     const warmWindows = true;
-    const effectiveSceneSeed = this.isPlayerView
-      ? sanitizeMaterialSeedForVisibility(
-          this.seed,
-          'player',
-          this.materialKit.getStats().authScopeKey,
-        )
-      : this.seed;
     const plan = buildAtlasThreeScenePlan(this.doc, {
       mapScale: this.mapScale,
       look: this.look,
       span: this.view.span,
       presetId: this.presetId,
-      seed: effectiveSceneSeed,
+      seed: this.seed,
       hideRoofs: effectiveHideRoofs,
       hideRoads: this.hideRoads,
       warmWindows,
@@ -10414,11 +10445,11 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `87b3ed147595e36a6e0fdb6dab00ba8bf85cd5188c9884a7e2e353656ee46375` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `24fd82269808bc2e9b9aa0c962f0a9d80f4a047f6fbe71f93396f0891fc885d8` |
+| `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `065c7d657262d764dc83a8c7b68efa0296a5a25c1716e49f7192519a5e27c7bb` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `09bdf8af0fbbc7dc5ce00fe5038de32f81de6433f67c028901103e37df34ff8a` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `28cd0fe81d7ef84be8e463414e14223c03d8cdccaa46b006280730f656bd9665` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `576da308555f124e0d4ed4a2aca1202d4040b574342a9ef28399abe0f9a720f1` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `4e21155705ebac374f5b657b354b4f7aac43266d7d394f93edbfeb13d345180c` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `e1564910ba6121905631f4425af8cd032da4f6df4023794d5a9a659150df9034` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `aca1e26bcc562e14748a1c0d44c08cae6995e5310ca60d3c2cb6faced8d25a17` |

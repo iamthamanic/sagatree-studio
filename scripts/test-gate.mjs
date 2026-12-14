@@ -4603,10 +4603,13 @@ function checkSwsSharedWorldSpace() {
     'scripts/atlas-tile-streaming.self-test.mjs',
     'scripts/atl4-q01-worldbuilding-gate.self-test.mjs',
     'scripts/atl3-q01-three-quality-gate.self-test.mjs',
-    'scripts/atl3-m01-procedural-pbr.self-test.mjs',
   ]) {
     execFileSync(process.execPath, [script], { cwd: root, stdio: 'inherit' });
   }
+  execFileSync(process.execPath, ['--test', 'scripts/atl3-m01-procedural-pbr.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   if (process.env.SAGATREE_SWS_G6_E2E === '1') {
     console.log('SWS G6 (opt-in SAGATREE_SWS_G6_E2E=1): running host browser vertical-slice E2E...');
     execFileSync(

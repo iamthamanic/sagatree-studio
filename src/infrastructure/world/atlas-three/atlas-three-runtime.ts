@@ -24,7 +24,6 @@ import {
   resolveAtlasGeometryLodTier,
   resolveAtlasGridOverlayStep,
   resolveAtlasStreamingBudget,
-  sanitizeMaterialSeedForVisibility,
   wallPointAt,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
@@ -565,7 +564,11 @@ export class AtlasThreeRuntime {
     isPlayerView: false,
     sagaPublicId: null,
   });
-  private appliedMaterialsStyleKey = '';
+  private lastAppliedStyleMode: AtlasThreeStyleMode | null = null;
+  private lastAppliedStyleLook: AtlasThreeLook | null = null;
+  private lastAppliedMaterialCount = -1;
+  private lastAppliedMaterialMutationVersion = -1;
+  private lastAppliedMultiMapGroupCount = -1;
   private fogOverlayHandle: AtlasThreeFogOverlayHandle | null = null;
   private plan: AtlasThreeScenePlan | null = null;
   private sceneKey = '';
@@ -914,7 +917,7 @@ export class AtlasThreeRuntime {
     this.sun.castShadow = true;
     this.materialKit?.applyPreset(presetId);
     this.multiMap?.worldTerrain.setPresetId(presetId);
-    this.appliedMaterialsStyleKey = '';
+    this.lastAppliedStyleMode = null;
     if (this.materialKit) {
       this.applyStyleToMaterials(true);
     }
@@ -1033,26 +1036,39 @@ export class AtlasThreeRuntime {
     this.renderDirty = true;
   }
 
-  private applyStyleToMaterials(skipIfUnchanged = false): void {
-    const kitStats = this.materialKit.getStats();
-    const mmStats = this.multiMap.getStats();
-    const nextKey = `${this.styleMode}|${kitStats.presetId}|${kitStats.liveMaterials}|${this.materialKit.getMutationVersion()}|${mmStats.groupCount}`;
-    if (!skipIfUnchanged || nextKey !== this.appliedMaterialsStyleKey) {
-      this.appliedMaterialsStyleKey = nextKey;
-      this.materialKit.forEachCachedSurfaceMaterial((surfaceKey, mat) => {
-        const spec = SURFACE_SPEC_BY_KEY.get(surfaceKey);
-        if (!spec) return;
-        if (this.styleMode === 'cel') {
-          mat.roughness = Math.min(1, spec.roughness + 0.08);
-          mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
-        } else if (this.styleMode === 'illustrated') {
-          mat.roughness = Math.min(1, spec.roughness + 0.03);
-          mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
-        } else {
-          mat.roughness = spec.roughness;
-          mat.normalScale.set(spec.normalScale, spec.normalScale);
-        }
-      });
+  private applyStyleToMaterials(applyToMultiMap = false): void {
+    const matCount = this.materialKit.getLiveMaterialCount();
+    const mutationVersion = this.materialKit.getMutationVersion();
+    const multiMapGroups = applyToMultiMap ? this.multiMap.getGroupCount() : 0;
+    if (
+      this.lastAppliedStyleMode === this.styleMode &&
+      this.lastAppliedStyleLook === this.look &&
+      this.lastAppliedMaterialCount === matCount &&
+      this.lastAppliedMaterialMutationVersion === mutationVersion &&
+      this.lastAppliedMultiMapGroupCount === multiMapGroups
+    ) {
+      return;
+    }
+    this.lastAppliedStyleMode = this.styleMode;
+    this.lastAppliedStyleLook = this.look;
+    this.lastAppliedMaterialCount = matCount;
+    this.lastAppliedMaterialMutationVersion = mutationVersion;
+    this.lastAppliedMultiMapGroupCount = multiMapGroups;
+    this.materialKit.forEachCachedSurfaceMaterial((surfaceKey, mat) => {
+      const spec = SURFACE_SPEC_BY_KEY.get(surfaceKey);
+      if (!spec) return;
+      if (this.styleMode === 'cel') {
+        mat.roughness = Math.min(1, spec.roughness + 0.08);
+        mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
+      } else if (this.styleMode === 'illustrated') {
+        mat.roughness = Math.min(1, spec.roughness + 0.03);
+        mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
+      } else {
+        mat.roughness = spec.roughness;
+        mat.normalScale.set(spec.normalScale, spec.normalScale);
+      }
+    });
+    if (applyToMultiMap) {
       this.multiMap.applyStyleMode(this.styleMode);
     }
   }
@@ -1834,7 +1850,7 @@ export class AtlasThreeRuntime {
     if (nextKey === this.streamingAuthScopeKey && !materialPurged) return;
     this.streamingAuthScopeKey = nextKey;
     this.multiMap.setAuthScope(nextKey, materialPurged);
-    this.appliedMaterialsStyleKey = '';
+    this.lastAppliedStyleMode = null;
     this.sceneKey = '';
     this.clearRoot();
     this.renderDirty = true;
@@ -2106,19 +2122,12 @@ export class AtlasThreeRuntime {
 
     this.clearRoot();
     const warmWindows = true;
-    const effectiveSceneSeed = this.isPlayerView
-      ? sanitizeMaterialSeedForVisibility(
-          this.seed,
-          'player',
-          this.materialKit.getStats().authScopeKey,
-        )
-      : this.seed;
     const plan = buildAtlasThreeScenePlan(this.doc, {
       mapScale: this.mapScale,
       look: this.look,
       span: this.view.span,
       presetId: this.presetId,
-      seed: effectiveSceneSeed,
+      seed: this.seed,
       hideRoofs: effectiveHideRoofs,
       hideRoads: this.hideRoads,
       warmWindows,
