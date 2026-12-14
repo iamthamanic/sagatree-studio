@@ -891,6 +891,10 @@ export class AtlasThreeRuntime {
       (key) => this.getMaterial(key),
       this.waterMat,
       this.aoMat,
+      {
+        register: (base, clone) => this.materialKit.registerMaterialClone(base, clone),
+        unregister: (clone) => this.materialKit.unregisterMaterialClone(clone),
+      },
     );
     this.multiMap.worldTerrain.setPresetId(this.presetId);
     this.scene.add(this.multiMap.rootGroup);

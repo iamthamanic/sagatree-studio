@@ -105,6 +105,7 @@ export {
   AtlasThreeMaterialKit,
   type AtlasProceduralThreeTextureSet,
   type AtlasThreeCategoryVariantInput,
+  type AtlasThreeMaterialCloneRegistry,
   type AtlasThreeMaterialKitOptions,
   type AtlasThreeMaterialKitStats,
   type AtlasThreeSurfaceDescriptor,

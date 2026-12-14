@@ -38,6 +38,7 @@ import {
   type AtlasWorldTerrainChunkPlanConfig,
 } from '../../../domains/world/atlas';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
+import { type AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
 import {
   AtlasThreeTerrainTileCache,
   type AtlasThreeTileCacheStats,
@@ -493,18 +494,25 @@ export class AtlasThreeWorldTerrain {
   private streamingBudget: AtlasStreamingPresetBudget | null = null;
   private presetId: AtlasGraphicsPresetId = 'balanced';
 
-  constructor(private readonly getTerrainMaterial: () => THREE.Material) {
+  constructor(
+    private readonly getTerrainMaterial: () => THREE.Material,
+    private readonly cloneRegistry?: AtlasThreeMaterialCloneRegistry,
+  ) {
     this.rootGroup.name = 'atlas3:shared-world-terrain';
+  }
+
+  private disposeEnhancedMaterial(): void {
+    if (!this.enhancedMaterial) return;
+    this.cloneRegistry?.unregister(this.enhancedMaterial);
+    this.enhancedMaterial.dispose();
+    this.enhancedMaterial = null;
   }
 
   /** Apply quality preset shader mode + dispose stale cloned textures cleanly across ALL preset changes. */
   setPresetId(nextPresetId: AtlasGraphicsPresetId): void {
     if (nextPresetId === this.presetId) return;
     this.presetId = nextPresetId;
-    if (this.enhancedMaterial) {
-      this.enhancedMaterial.dispose();
-      this.enhancedMaterial = null;
-    }
+    this.disposeEnhancedMaterial();
     for (const node of this.chunks.values()) {
       this.disposeChunkNode(node);
     }
@@ -520,17 +528,14 @@ export class AtlasThreeWorldTerrain {
     if (!force && prevScope === authScopeKey) {
       return 0;
     }
-    const purged = this.tileCache.setAuthScope(authScopeKey);
+    const purged = this.tileCache.setAuthScope(authScopeKey, force);
     for (const node of this.chunks.values()) {
       this.disposeChunkNode(node);
     }
     this.chunks.clear();
     this.stitchSignatures.clear();
     this.dirtyChunkInvalidations.clear();
-    if (this.enhancedMaterial) {
-      this.enhancedMaterial.dispose();
-      this.enhancedMaterial = null;
-    }
+    this.disposeEnhancedMaterial();
     this.lastPlan = null;
     this.heightTexRevision = '';
     this.preserveNonDirtyOnRevisionChange = false;
@@ -767,6 +772,9 @@ export class AtlasThreeWorldTerrain {
     const base = this.getTerrainMaterial();
     if (base instanceof THREE.MeshStandardMaterial) {
       this.enhancedMaterial = enhanceWorldTerrainMaterial(base, undefined, this.presetId);
+      if (this.enhancedMaterial !== base) {
+        this.cloneRegistry?.register(base, this.enhancedMaterial);
+      }
       return this.enhancedMaterial;
     }
     return base;
@@ -1066,10 +1074,7 @@ export class AtlasThreeWorldTerrain {
       this.heightTexBounds = null;
     }
     this.fallbackHeightTexture.value = null;
-    if (this.enhancedMaterial) {
-      this.enhancedMaterial.dispose();
-      this.enhancedMaterial = null;
-    }
+    this.disposeEnhancedMaterial();
     this.lastPlan = null;
     this.lastActiveRegionIds = [];
     this.regionSources.clear();

@@ -676,6 +676,84 @@ test('7) AtlasThreeMaterialKit lifecycle, preset budgets, AuthZ purge, context r
   }
   gmMatKit.dispose();
   playerMatKit.dispose();
+
+  // 7j) Forced owner purge clears parked AtlasThreeTerrainTileCache entries even on identical key
+  const tileCacheMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts'));
+  const tileCache = new tileCacheMod.AtlasThreeTerrainTileCache({ authScopeKey: 's1' });
+  const dummyGeo = new THREE.BufferGeometry();
+  assert.equal(
+    tileCache.put({
+      key: 'chunk-0-0',
+      authScopeKey: 's1',
+      terrainSourceKey: 'src-1',
+      chunkId: '0:0:0',
+      chunkResolution: 17,
+      geometry: dummyGeo,
+    }),
+    true,
+  );
+  assert.equal(tileCache.getStats().cachedCount, 1);
+  assert.equal(tileCache.setAuthScope('s1', false), 0, 'non-forced identical scope keeps tile cache');
+  assert.equal(tileCache.setAuthScope('s1', true), 1, 'forced owner purge clears parked tiles on same key');
+  assert.equal(tileCache.getStats().cachedCount, 0);
+  assert.equal(tileCache.getStats().scopePurges, 1);
+  tileCache.dispose();
+
+  // 7k) Mounted clone registry syncs texture eviction and preserves active clones on preset switch
+  const evictCloneKit = new AtlasThreeMaterialKit({
+    presetId: 'lite',
+    maxEntriesOverride: 1,
+    authScope: { worldId: 'w-clone-evict', ownerId: 'u1', visibility: 'gm' },
+  });
+  const baseEvict = evictCloneKit.getSurfaceMaterial(
+    'road',
+    { pbr: 'cobble', color: '#ffffff', roughness: 0.85, normalScale: 0.72 },
+    { seed: 'evict-clone-a' },
+  );
+  const cloneEvict = baseEvict.clone();
+  evictCloneKit.registerMaterialClone(baseEvict, cloneEvict);
+  assert.ok(cloneEvict.map, 'clone inherits albedo map initially');
+  evictCloneKit.getSurfaceMaterial(
+    'meadow',
+    { pbr: 'grass', color: '#ffffff', roughness: 0.9, normalScale: 0.7 },
+    { seed: 'evict-clone-b' },
+  );
+  assert.equal(baseEvict.map, null, 'evicted base clears map');
+  assert.equal(cloneEvict.map, null, 'registered clone detaches evicted map cleanly');
+  evictCloneKit.unregisterMaterialClone(cloneEvict);
+  cloneEvict.dispose();
+  evictCloneKit.dispose();
+
+  const activeCloneCap = 8 * 1024 * 1024;
+  const activeCloneKit = new AtlasThreeMaterialKit({
+    presetId: 'lite',
+    maxCacheBytesOverride: activeCloneCap,
+    authScope: { worldId: 'w-clone-active', ownerId: 'u1', visibility: 'gm' },
+  });
+  const activeBase = activeCloneKit.getSurfaceMaterial(
+    'road',
+    { pbr: 'cobble', color: '#ffffff', roughness: 0.85, normalScale: 0.72 },
+    { seed: 'mounted-active-oldest' },
+  );
+  const activeClone = activeBase.clone();
+  activeCloneKit.registerMaterialClone(activeBase, activeClone);
+  for (let i = 0; i < 10; i += 1) {
+    activeCloneKit.getSurfaceMaterial(
+      'meadow',
+      { pbr: 'grass', color: '#ffffff', roughness: 0.9, normalScale: 0.7 },
+      { seed: `uncloned-hist-${i}` },
+    );
+  }
+  activeCloneKit.applyPreset('high');
+  assert.ok(activeBase.map, 'mounted cloned base retains live texture across lite -> high');
+  assert.equal(activeClone.map, activeBase.map, 'mounted clone receives updated high-tier map');
+  assert.ok(
+    activeCloneKit.getStats().estimatedBytes <= activeCloneCap,
+    `lite -> high respects cap (${activeCloneKit.getStats().estimatedBytes} <= ${activeCloneCap})`,
+  );
+  activeCloneKit.unregisterMaterialClone(activeClone);
+  activeClone.dispose();
+  activeCloneKit.dispose();
 });
 
 // 8) Zero Type Escape Hatches & Immutability Guards
@@ -717,9 +795,11 @@ test('8) zero type escape hatches, layer boundaries & V01 immutability guards', 
     kitRelPath,
     'src/infrastructure/world/atlas-three/pbr-textures.ts',
     'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts',
+    'src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts',
     'src/infrastructure/world/atlas-three/atlas-three-scene.ts',
     'src/infrastructure/world/atlas-three/atlas-three-multimap.ts',
     'src/infrastructure/world/atlas-three/atlas-three-runtime.ts',
+    'src/infrastructure/world/atlas-three/index.ts',
     'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx',
     'e2e/atl3-m01-procedural-pbr.spec.ts',
     'scripts/atl3-m01-procedural-pbr.self-test.mjs',

@@ -33,6 +33,14 @@ export type AtlasProceduralThreeTextureSet = {
   readonly digest: string;
 };
 
+export type AtlasThreeMaterialCloneRegistry = {
+  readonly register: (
+    base: THREE.MeshStandardMaterial,
+    clone: THREE.MeshStandardMaterial,
+  ) => void;
+  readonly unregister: (clone: THREE.MeshStandardMaterial) => void;
+};
+
 export type AtlasThreeMaterialKitStats = {
   readonly hits: number;
   readonly misses: number;
@@ -181,6 +189,8 @@ export class AtlasThreeMaterialKit {
 
   private readonly textureCache = new Map<string, TextureCacheEntry>();
   private readonly materialCache = new Map<string, MaterialCacheEntry>();
+  private readonly materialClones = new Map<THREE.MeshStandardMaterial, Set<THREE.MeshStandardMaterial>>();
+  private readonly cloneToBase = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
 
   private hits = 0;
   private misses = 0;
@@ -560,7 +570,7 @@ export class AtlasThreeMaterialKit {
 
   /**
    * Switches quality tier (`lite` / `balanced` / `high`), disposes texture sets
-   * from the prior resolution, and rebinds all live cached materials in-place.
+   * from the prior resolution, and rebinds active cached materials + mounted clones.
    */
   applyPreset(presetId: AtlasGraphicsPresetId): void {
     if (presetId === this.currentPresetId) {
@@ -578,8 +588,20 @@ export class AtlasThreeMaterialKit {
     this.disposeTextureCache();
     this.mutationVersion += 1;
 
-    const migrated = new Map<string, MaterialCacheEntry>();
+    // Preserve active mounted working set as newest in LRU over uncloned off-screen history.
+    const unclonedEntries: MaterialCacheEntry[] = [];
+    const clonedEntries: MaterialCacheEntry[] = [];
     for (const entry of this.materialCache.values()) {
+      if ((this.materialClones.get(entry.material)?.size ?? 0) > 0) {
+        clonedEntries.push(entry);
+      } else {
+        unclonedEntries.push(entry);
+      }
+    }
+    const orderedEntries = [...unclonedEntries, ...clonedEntries];
+
+    const migrated = new Map<string, MaterialCacheEntry>();
+    for (const entry of orderedEntries) {
       const nextKey = this.buildMaterialCacheKey(
         entry.surfaceKey,
         presetId,
@@ -588,17 +610,25 @@ export class AtlasThreeMaterialKit {
         entry.tintHex ?? '',
         entry.roughnessBias ?? 0,
       );
+      const hasActiveClones = (this.materialClones.get(entry.material)?.size ?? 0) > 0;
 
-      if (entry.spec.pbr !== null && hadLiveTexture.has(entry)) {
+      if (entry.spec.pbr !== null && (hadLiveTexture.has(entry) || hasActiveClones)) {
         this.bindTexturesForEntry(entry);
       } else {
         clearMaterialMaps(entry.material);
+        this.syncClonesFromBase(entry.material);
         entry.texCacheKey = null;
         entry.needsTextureBind = entry.spec.pbr !== null;
       }
 
       const duplicate = migrated.get(nextKey);
       if (duplicate && duplicate.material !== entry.material) {
+        const dupClones = this.materialClones.get(duplicate.material);
+        if (dupClones) {
+          for (const clone of [...dupClones]) {
+            this.registerMaterialClone(entry.material, clone);
+          }
+        }
         duplicate.material.dispose();
       }
       entry.key = nextKey;
@@ -610,6 +640,32 @@ export class AtlasThreeMaterialKit {
       this.materialCache.set(k, entry);
     }
     this.evictTexturesToBudget(resolveAtlasMaterialQualityTier(presetId));
+  }
+
+  registerMaterialClone(
+    base: THREE.MeshStandardMaterial,
+    clone: THREE.MeshStandardMaterial,
+  ): void {
+    this.unregisterMaterialClone(clone);
+    let clones = this.materialClones.get(base);
+    if (!clones) {
+      clones = new Set<THREE.MeshStandardMaterial>();
+      this.materialClones.set(base, clones);
+    }
+    clones.add(clone);
+    this.cloneToBase.set(clone, base);
+  }
+
+  unregisterMaterialClone(clone: THREE.MeshStandardMaterial): void {
+    const base = this.cloneToBase.get(clone);
+    if (!base) return;
+    this.cloneToBase.delete(clone);
+    const clones = this.materialClones.get(base);
+    if (!clones) return;
+    clones.delete(clone);
+    if (clones.size === 0) {
+      this.materialClones.delete(base);
+    }
   }
 
   /** Marks every live GPU texture for re-upload after a WebGL context restore. */
@@ -713,10 +769,25 @@ export class AtlasThreeMaterialKit {
     this.textureCache.set(cacheKey, entry);
   }
 
+  private syncClonesFromBase(base: THREE.MeshStandardMaterial): void {
+    const clones = this.materialClones.get(base);
+    if (!clones || clones.size === 0) return;
+    for (const clone of clones) {
+      clone.map = base.map;
+      clone.normalMap = base.normalMap;
+      clone.roughnessMap = base.roughnessMap;
+      clone.bumpMap = base.bumpMap;
+      clone.bumpScale = base.bumpScale;
+      clone.normalScale.copy(base.normalScale);
+      clone.needsUpdate = true;
+    }
+  }
+
   private bindTexturesForEntry(entry: MaterialCacheEntry, batchProtectedKeys?: Set<string>): void {
     const pbrKind = entry.spec.pbr;
     if (pbrKind === null) {
       clearMaterialMaps(entry.material);
+      this.syncClonesFromBase(entry.material);
       entry.texCacheKey = null;
       entry.needsTextureBind = false;
       this.mutationVersion += 1;
@@ -733,6 +804,7 @@ export class AtlasThreeMaterialKit {
 
     if (!tex) {
       clearMaterialMaps(entry.material);
+      this.syncClonesFromBase(entry.material);
       entry.texCacheKey = null;
       entry.needsTextureBind = true;
       this.mutationVersion += 1;
@@ -741,6 +813,7 @@ export class AtlasThreeMaterialKit {
 
     const tier = resolveAtlasMaterialQualityTier(this.currentPresetId);
     applyTextureSetToMaterial(entry.material, tex, entry.spec, tier);
+    this.syncClonesFromBase(entry.material);
     entry.texCacheKey = this.buildTextureCacheKey(
       pbrKind,
       entry.effectiveSeed,
@@ -758,7 +831,17 @@ export class AtlasThreeMaterialKit {
       if (oldestKey === undefined) break;
       const entry = this.materialCache.get(oldestKey);
       this.materialCache.delete(oldestKey);
-      if (entry) entry.material.dispose();
+      if (entry) {
+        const clones = this.materialClones.get(entry.material);
+        if (clones) {
+          for (const clone of clones) {
+            clearMaterialMaps(clone);
+            this.cloneToBase.delete(clone);
+          }
+          this.materialClones.delete(entry.material);
+        }
+        entry.material.dispose();
+      }
     }
   }
 
@@ -808,6 +891,7 @@ export class AtlasThreeMaterialKit {
     for (const entry of this.materialCache.values()) {
       if (entry.texCacheKey === evictedTexKey) {
         clearMaterialMaps(entry.material);
+        this.syncClonesFromBase(entry.material);
         entry.texCacheKey = null;
         entry.needsTextureBind = entry.spec.pbr !== null;
       }
@@ -825,6 +909,11 @@ export class AtlasThreeMaterialKit {
 
   private disposeCachedResources(): void {
     this.disposeTextureCache();
+    for (const clone of this.cloneToBase.keys()) {
+      clearMaterialMaps(clone);
+    }
+    this.materialClones.clear();
+    this.cloneToBase.clear();
     for (const entry of this.materialCache.values()) {
       entry.material.dispose();
     }
