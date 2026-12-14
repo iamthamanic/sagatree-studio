@@ -27,7 +27,7 @@ const WORLD_TABS: readonly {
   { id: 'npc-creatures', label: 'NSCs / Kreaturen', icon: Users },
   { id: 'items', label: 'Gegenstände', icon: Package },
   { id: 'quests', label: 'Quests', icon: Scroll },
-  { id: 'lore', label: 'Lore / Verlauf', icon: BookOpen },
+  { id: 'lore', label: 'Lorekeeper', icon: BookOpen },
 ];
 
 export type SagaWorldSubNavProps = {

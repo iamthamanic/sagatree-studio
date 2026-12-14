@@ -40,6 +40,7 @@ import { AiProviderCredentialsPanel } from './AiProviderCredentialsPanel';
 import { OllamaOrganizePanel } from './OllamaOrganizePanel';
 import { AccountAvatarSection } from './AccountAvatarSection';
 import { DEFERRED_SETTING_HINT_DE } from '../../domains/session/contracts/production-ux-integrity';
+import { AibertoAppearanceSettings, isAibertoCompanionEnabled } from '../ai-assistant';
 
 type AiSubTab = 'organize' | 'bild' | '3d' | 'video' | 'audio';
 
@@ -269,6 +270,22 @@ export function Profile() {
                 </div>
               </CardContent>
             </Card>
+            {isAibertoCompanionEnabled() ? (
+              <Card className="mt-4">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                    <Sparkle className="size-5" />
+                    Aiberto
+                  </CardTitle>
+                  <CardDescription className="text-xs md:text-sm">
+                    Farbe und Bewegungsverhalten des Companions
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <AibertoAppearanceSettings />
+                </CardContent>
+              </Card>
+            ) : null}
           </TabsContent>
 
           <TabsContent value="notifications">
@@ -400,7 +417,7 @@ export function Profile() {
                   AI
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  LLM (Organize) und generative Medien (Bild, 3D, Video, Audio)
+                  Aiberto in der App (API-Key / Ollama) oder Extern per MCP. Medien unter Bild, 3D, Video, Audio.
                 </CardDescription>
               </CardHeader>
               <CardContent>

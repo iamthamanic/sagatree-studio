@@ -1,0 +1,451 @@
+/**
+ * Lorekeeper craft — SagaTree styleguide surfaces (Cyan select, Gold hover only).
+ * Location: src/app/lorekeeper/workspace/lorekeeper-craft.css
+ */
+
+.lore-vault {
+  min-height: 0;
+  width: 100%;
+  container-type: inline-size;
+  container-name: lore-vault;
+}
+
+.lore-workstation {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+@container lore-vault (min-width: 40rem) {
+  .lore-workstation[data-layout='notes'] {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  }
+
+  .lore-workstation[data-layout='wiki'],
+  .lore-workstation[data-layout='wiki-edit'] {
+    grid-template-columns: minmax(12.5rem, 14.5rem) minmax(0, 1fr);
+  }
+}
+
+@container lore-vault (min-width: 56rem) {
+  .lore-workstation[data-layout='wiki-edit'] {
+    grid-template-columns: minmax(12.5rem, 14.5rem) minmax(0, 1fr) minmax(17rem, 21rem);
+  }
+}
+
+/* Quiet card surface — matches shared Card / bg-card */
+.lore-rail,
+.lore-composer,
+.lore-note-card,
+.lore-empty {
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.lore-rail,
+.lore-composer {
+  padding: 0.875rem;
+}
+
+.lore-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.lore-icon-well {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.lore-icon-well[data-tone='muted'] {
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+  color: var(--muted-foreground);
+}
+
+/* Gold only as hover accent — never resting selection */
+.lore-icon-well[data-tone='gold'] {
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.lore-pane-enter {
+  animation: lore-pane-in 220ms ease-out;
+}
+
+@keyframes lore-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lore-vault-item {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.lore-vault-item:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent-foreground);
+}
+
+.lore-vault-item[data-active='true'] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.lore-vault-item[data-active='true']:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.lore-vault-slash {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.lore-vault-item[data-active='true'] .lore-vault-slash,
+.lore-note-card[data-active='true'] .lore-vault-slash,
+.lore-sticky[data-active='true'] .lore-vault-slash {
+  color: var(--primary);
+}
+
+.lore-note-card {
+  padding: 0.875rem;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.lore-note-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.lore-note-card[data-active='true'] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+/* Notes list items — styleguide select = Cyan, not Gold sticky */
+.lore-sticky {
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 0.75rem;
+  background: var(--card);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.lore-sticky:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.lore-sticky[data-active='true'] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.lore-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.lore-field > span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.lore-field select,
+.lore-composer select {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  padding: 0 0.75rem;
+  color: var(--foreground);
+}
+
+.lore-graph-stage,
+.lore-canva-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 18rem;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  background: color-mix(in srgb, var(--card) 70%, #020617);
+}
+
+.lore-graph-stage::before,
+.lore-canva-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 22%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.lore-graph-toolbar {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.lore-graph-toolbar > * {
+  pointer-events: auto;
+}
+
+.lore-canva {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  min-height: min(64vh, 520px);
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  overflow: hidden;
+  background: var(--card);
+}
+
+.lore-canva-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.4rem;
+  border-right: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  background: color-mix(in srgb, var(--muted) 35%, var(--card));
+}
+
+.lore-canva-rail button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.lore-canva-rail button:hover {
+  color: var(--accent-foreground);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.lore-canva-rail button[data-active='true'] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
+.lore-canva-rail button[data-active='true']:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.lore-canva-stage {
+  min-height: min(64vh, 520px);
+  border: 0;
+  border-radius: 0;
+}
+
+.lore-canva-stage[data-tool='pan'] {
+  cursor: grab;
+}
+
+.lore-canva-stage[data-tool='pan'][data-panning='true'] {
+  cursor: grabbing;
+}
+
+.lore-canva-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.lore-timeline-rail {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.lore-timeline-rail::before {
+  content: '';
+  position: absolute;
+  left: 0.55rem;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.lore-story-flow {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.1rem 0.75rem;
+  scroll-snap-type: x proximity;
+}
+
+.lore-story-node {
+  scroll-snap-align: start;
+  min-width: min(16rem, 78vw);
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  background: var(--card);
+  padding: 0.875rem;
+  position: relative;
+}
+
+.lore-story-node + .lore-story-node::before {
+  content: '';
+  position: absolute;
+  left: -0.65rem;
+  top: 50%;
+  width: 0.55rem;
+  height: 2px;
+  background: color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+.lore-empty {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 14rem;
+  padding: 2.25rem 1.5rem;
+  text-align: center;
+  animation: lore-pane-in 240ms ease-out;
+}
+
+.lore-empty::after {
+  content: '';
+  position: absolute;
+  inset: 18% 22%;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 14%, transparent) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lore-empty > * {
+  position: relative;
+  z-index: 1;
+}
+
+.lore-entity-picker {
+  position: relative;
+}
+
+.lore-entity-picker-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  max-height: 14rem;
+  overflow: auto;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 12px 28px color-mix(in srgb, #020617 40%, transparent);
+}
+
+.lore-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lore-toolbar-grow {
+  position: relative;
+  min-width: 10rem;
+  flex: 1 1 12rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lore-vault-item,
+  .lore-note-card,
+  .lore-sticky,
+  .lore-canva-rail button,
+  .lore-icon-well {
+    transition: none;
+  }
+
+  .lore-pane-enter,
+  .lore-empty {
+    animation: none;
+  }
+}

@@ -1,0 +1,329 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aiberto | Sidebar-Vergleich</title><style>
+:root{color-scheme:dark;--bg:#0f172a;--surface:#1e293b;--nav:#192436;--border:#334155;--muted:#9cacc1;--text:#f1f5f9;--cyan:#06b6d4;--gold:#f59e0b;--tile:#354b61;--ghost:#06b6d4;--ghost-shadow:#0891b2;--hat:#082f82;--face:#080d18;--magic:#67e8f9;--magic-light:#a5f3fc;--magic-dark:#075985;--band:#31d1f2;--buckle:#52def7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}button,input,textarea{font:inherit}button{color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:7px;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}button:hover{border-color:var(--cyan)}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true],button.selected{background:var(--cyan);border-color:var(--cyan);color:var(--bg);font-weight:650}h1,h2,p{margin:0}small,.muted{color:var(--muted)}h1{font-size:23px;line-height:1.15;letter-spacing:-.5px}h2{font-size:14px}.main{max-width:1280px;padding:14px 20px 12px;margin:auto;display:flex;flex-direction:column;gap:10px}.intro{display:flex;align-items:center;justify-content:space-between;gap:12px}.intro p{font-size:11px;color:var(--muted);margin-top:4px}.eyebrow{font-size:10px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px}.state-mark{white-space:nowrap;display:flex;gap:7px;align-items:center;font-size:12px;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px}.state-mark:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--cyan)}.preview-section{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:2px}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.variant{min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}.variant-head{padding:7px 10px;display:flex;align-items:center;justify-content:space-between;background:#192436;font-size:11px;gap:5px}.variant-head strong{display:flex;align-items:center;gap:7px;font-size:12px}.swatch{width:9px;height:9px;border-radius:50%;background:var(--cyan);flex:none}.gold .swatch{background:var(--gold)}.variant-head small{font-size:10px;white-space:nowrap}.app-preview{height:252px;display:grid;grid-template-columns:70px minmax(0,1fr);background:var(--bg)}.rail{background:var(--nav);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 5px}.brand{width:30px;height:30px;display:grid;place-items:center;margin-bottom:2px}.brand svg{width:27px;height:27px}.rail button{width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent}.rail button.selected{background:var(--cyan);color:var(--bg)}.rail button:hover:not(.selected):not(.aiberto-toggle){background:#2b3a4d}.icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.rail .aiberto-toggle{width:56px;height:56px;display:block;padding:0;overflow:hidden;border:1px solid #536a80;background:var(--tile);border-radius:10px;margin-top:3px;flex-shrink:0}.rail .aiberto-toggle[aria-expanded=true]{border-color:#67e8f9}.rail .aiberto-toggle:hover{background:#405870}.rail .aiberto-toggle svg{width:100%;height:100%;display:block;overflow:hidden}.gold svg[data-mascot]{--ghost:#f59e0b;--ghost-shadow:#d97706;--magic:#fcd34d;--magic-light:#fef3c7;--magic-dark:#725015;--band:#fbbf24;--buckle:#fcd34d}.app-content{min-width:0;padding:14px 12px;display:flex;flex-direction:column;gap:10px;justify-content:center}.app-content h2{color:#e2e8f0;font-weight:600;font-size:13px}.mock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.mock-card{min-height:62px;border:1px solid #3c4a60;border-radius:7px;display:flex;align-items:center;justify-content:center;text-align:center;padding:5px 3px;color:#cbd5e1;font-size:11px;line-height:1.2;flex-direction:column;gap:5px}.mock-card svg{width:19px;height:19px;fill:none;stroke:#e2e8f0;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.mock-links{display:flex;justify-content:center;gap:12px;font-size:10px;color:var(--muted)}.variant-footer{padding:6px 10px;background:#192436;color:var(--muted);font-size:10px}.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.toolbar button{min-height:29px;font-size:11px;padding:5px 9px}.toolbar label{font-size:11px;display:flex;align-items:center;gap:4px;color:var(--muted);white-space:nowrap}.toolbar input{accent-color:var(--cyan);margin:0}.controls{display:flex;flex-direction:column;gap:6px}.control-group{display:flex;flex-direction:column;gap:3px}.controls-heading{font-size:10px;letter-spacing:.25px;color:var(--muted);font-weight:600}.group-buttons{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:5px}.controls button{min-height:30px;padding:5px 4px;line-height:1.1;white-space:normal;text-align:center;font-size:11px}.controls button span{display:block}.controls button small{display:none}.footnote{font-size:10px;color:var(--muted)}.dock{position:fixed;right:12px;top:12px;bottom:12px;z-index:8;width:min(320px,calc(100vw - 24px));background:var(--nav);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;box-shadow:0 12px 40px #0006}.dock[hidden]{display:none}.dock-header{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--border)}.dock-header .title{flex:1}.close{font-size:20px;line-height:1;background:transparent;border:0;padding:4px 8px}.tabs{display:flex;gap:6px;padding:10px}.tabs button{flex:1;padding:7px}.dock-content{padding:10px;display:flex;flex-direction:column;gap:10px;flex:1;overflow:auto}.message{border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:10px}.message small{display:block;margin-bottom:3px}.user{background:#153547;align-self:flex-end}.compose{margin-top:auto;display:flex;flex-direction:column;gap:8px}.compose textarea{width:100%;min-height:64px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px}.compose button{background:var(--cyan);color:var(--bg);padding:8px}.demo-warning{font-size:11px;color:var(--muted)}.rules{display:grid;gap:6px}.rules button{text-align:left;padding:8px}.dock-footer{display:none}
+@media(max-width:900px){.main{padding:10px 12px;gap:8px}.app-preview{height:234px}.rail{gap:2px}.rail button{width:36px;height:36px}.rail .aiberto-toggle{width:56px;height:56px}.group-buttons{grid-template-columns:repeat(min(5,var(--count)),minmax(0,1fr))}.controls button{min-height:28px}.variant-footer{display:none}.app-content{padding:9px 8px}}
+@media(max-width:540px){.main{padding:8px;gap:7px}.intro{gap:5px}.intro h1{font-size:19px}.intro p{max-width:215px;font-size:10px}.state-mark{font-size:10px;padding:5px}.compare{gap:6px}.variant-head{padding:6px;font-size:10px}.variant-head strong{font-size:11px}.variant-head small{font-size:9px}.app-preview{grid-template-columns:62px minmax(0,1fr);height:212px}.rail{padding:4px 2px;gap:0}.brand{height:25px;width:25px;margin-bottom:0}.brand svg{width:23px;height:23px}.rail button{height:37px;width:37px}.rail .aiberto-toggle{margin-top:3px}.app-content{padding:6px 5px;gap:6px}.app-content h2{font-size:10px}.mock-grid{grid-template-columns:1fr;gap:5px}.mock-card{min-height:35px;font-size:9px;gap:2px;flex-direction:row}.mock-card svg{width:13px;height:13px;flex:none}.mock-links{font-size:9px;flex-direction:column;gap:2px}.group-buttons{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.controls button{font-size:10px;padding:5px 1px;min-height:31px;overflow-wrap:anywhere}.controls{gap:5px}.control-group{gap:2px}.toolbar{gap:5px}.toolbar button,.toolbar label{font-size:10px}.toolbar button{min-height:27px;padding:4px 6px}.footnote{font-size:9px}}
+@media(max-height:650px) and (min-width:901px){.main{padding-top:8px;gap:7px}.app-preview{height:230px}.rail{gap:2px}.rail button{width:36px;height:36px}.rail .aiberto-toggle{width:56px;height:56px}.variant-footer{display:none}.controls{gap:5px}.controls button{min-height:27px}.toolbar button{min-height:26px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media(min-width:700px) and (max-width:900px){.group-buttons{grid-template-columns:repeat(var(--count),minmax(0,1fr))}.controls button{font-size:10px;padding:4px 2px;min-height:29px;overflow-wrap:anywhere}}
+@media(max-height:700px) and (max-width:540px){.intro p{margin-top:2px}.main{gap:5px}.controls{gap:3px}.control-group{gap:2px}.controls button{min-height:29px;padding:4px 1px}.group-buttons{gap:3px}.toolbar{gap:4px}.footnote{font-size:9px}}
+</style></head><body><main class="main" id="shell"><header class="intro"><div><div class="eyebrow" id="locationLabel">SagaTree Studio / Motion prototype</div><h1>Aiberto · Sidebar-Vergleich</h1><p>Zwei Farben. Dieselbe Animation. Originalgröße.</p></div><div class="state-mark" id="stateLabel" aria-live="polite">Leerlauf</div></header><section class="preview-section" aria-label="Originalgröße in der Sidebar"><div class="compare"><article class="variant"><header class="variant-head"><strong><i class="swatch"></i>Cyan</strong><small>56 × 56 px</small></header><div class="app-preview"><nav class="rail" aria-label="SagaTree Navigation Cyan"><div class="brand" title="SagaTree"><svg viewBox="0 0 42 42" fill="none"><path d="M4 8Q13 4 21 9Q29 4 38 8V32Q29 29 21 35Q13 29 4 32Z" stroke="#06b6d4" stroke-width="2"/><path d="M21 10V35M9 10Q16 8 21 12Q26 8 33 10" stroke="#f59e0b" stroke-width="1.6"/></svg></div><button class="selected" aria-label="Dashboard" data-nav="Dashboard"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="15" rx="1"/><path d="M7 19V9h10v10M2 21h20"/></svg></button><button aria-label="Bibliothek" data-nav="Bibliothek"><svg class="icon" viewBox="0 0 24 24"><path d="M3 4h6v16H3zM11 4h4v16h-4zM16 5l4-1 3 15-4 1zM4 8h4M4 16h4"/></svg></button><button aria-label="Marktplatz" data-nav="Marktplatz"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5v2a3 3 0 0 1-4 2.8 3 3 0 0 1-5 0 3 3 0 0 1-5 0A3 3 0 0 1 3 11zM5 14v6h14v-6M9 20v-5h6v5"/></svg></button><button class="aiberto-toggle" id="toggleDock" aria-label="Aiberto öffnen oder schließen" aria-expanded="false"><svg class="mascot" data-mascot viewBox="0 0 128 128" aria-hidden="true"></svg></button></nav><div class="app-content"><h2 data-screen>Dashboard</h2><div class="mock-grid"><div class="mock-card"><svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="3"/><path d="M4 20v-3a6 6 0 0 1 12 0v3M19 6v8M15 10h8"/></svg>Charakter erstellen</div><div class="mock-card"><svg viewBox="0 0 24 24"><path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/></svg>Session beitreten</div><div class="mock-card"><svg viewBox="0 0 24 24"><path d="M5 3h12v17H5zM8 3v8l3-2 3 2V3M21 7v6M18 10h6"/></svg>Saga erstellen</div><div class="mock-card"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M3 3a13 13 0 0 0 0 18M21 3a13 13 0 0 1 0 18"/></svg>Session hosten</div></div><div class="mock-links"><span>Letzte Saga öffnen</span><span>Alle Sagas</span></div></div></div><footer class="variant-footer">Körper #06B6D4 · dunkelblauer Sternenhut</footer></article><article class="variant gold"><header class="variant-head"><strong><i class="swatch"></i>Gold</strong><small>56 × 56 px</small></header><div class="app-preview"><nav class="rail" aria-label="SagaTree Navigation Gold"><div class="brand" title="SagaTree"><svg viewBox="0 0 42 42" fill="none"><path d="M4 8Q13 4 21 9Q29 4 38 8V32Q29 29 21 35Q13 29 4 32Z" stroke="#06b6d4" stroke-width="2"/><path d="M21 10V35M9 10Q16 8 21 12Q26 8 33 10" stroke="#f59e0b" stroke-width="1.6"/></svg></div><button class="selected" aria-label="Dashboard" data-nav="Dashboard"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="15" rx="1"/><path d="M7 19V9h10v10M2 21h20"/></svg></button><button aria-label="Bibliothek" data-nav="Bibliothek"><svg class="icon" viewBox="0 0 24 24"><path d="M3 4h6v16H3zM11 4h4v16h-4zM16 5l4-1 3 15-4 1zM4 8h4M4 16h4"/></svg></button><button aria-label="Marktplatz" data-nav="Marktplatz"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5v2a3 3 0 0 1-4 2.8 3 3 0 0 1-5 0 3 3 0 0 1-5 0A3 3 0 0 1 3 11zM5 14v6h14v-6M9 20v-5h6v5"/></svg></button><button class="aiberto-toggle" id="toggleGold" aria-label="Aiberto Gold öffnen oder schließen" aria-expanded="false"><svg class="mascot" data-mascot data-color="gold" viewBox="0 0 128 128" aria-hidden="true"></svg></button></nav><div class="app-content"><h2 data-screen>Dashboard</h2><div class="mock-grid"><div class="mock-card"><svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="3"/><path d="M4 20v-3a6 6 0 0 1 12 0v3M19 6v8M15 10h8"/></svg>Charakter erstellen</div><div class="mock-card"><svg viewBox="0 0 24 24"><path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/></svg>Session beitreten</div><div class="mock-card"><svg viewBox="0 0 24 24"><path d="M5 3h12v17H5zM8 3v8l3-2 3 2V3M21 7v6M18 10h6"/></svg>Saga erstellen</div><div class="mock-card"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M3 3a13 13 0 0 0 0 18M21 3a13 13 0 0 1 0 18"/></svg>Session hosten</div></div><div class="mock-links"><span>Letzte Saga öffnen</span><span>Alle Sagas</span></div></div></div><footer class="variant-footer">Körper #F59E0B · dunkelblauer Sternenhut</footer></article></div></section><div class="controls" id="states" aria-label="Animationszustände"></div><div class="toolbar"><button id="auto" aria-pressed="false">Auto-Demo starten</button><button id="pause" aria-pressed="false">Animation pausieren</button><label><input id="look" type="checkbox" checked> Blick folgt Maus</label><label><input id="playful" type="checkbox" checked> Gelegentliche Gesten</label></div><p class="footnote">Beide Dots laufen synchron. Klick auf eine Figur öffnet die Chat-Simulation. Denkblase statt Buch im Denkzustand; Lesepause bleibt eine eigene Geste.</p></main><aside class="dock" id="dock" hidden aria-label="Aiberto Companion"><header class="dock-header"><div class="title"><h2>Aiberto</h2><small id="dockStatus">Bereit</small></div><button class="close" id="closeDock" aria-label="Aiberto schließen">&times;</button></header><div class="tabs"><button class="selected" id="chatTab">Chat</button><button id="rulesTab">Regeln</button></div><div class="dock-content" id="chat"><div class="message"><small>Aiberto</small>Ich bin bereit. Woran arbeiten wir?</div><div class="compose"><textarea id="question" placeholder="Nachricht schreiben..." aria-label="Nachricht"></textarea><button id="send">Senden</button><p class="demo-warning">Lokale Animationsdemo. Antworten werden simuliert; keine Verbindung zu einem KI-Modell.</p></div></div><div class="dock-content" id="rules" hidden style="display:none"><div class="rules"><h2>Core-Regeln</h2><button data-rule="Grundausrichtung">§ 1 Grundausrichtung</button><button data-rule="Regelkomplexität">§ 1.1 Regelkomplexität</button><button data-rule="Spielstil">§ 1.2 Spielstil</button><p id="ruleText" class="muted">Regelbuch-Ansicht als UI-Referenz.</p></div></div></aside><script>
+'use strict';
+const NS='http://www.w3.org/2000/svg';
+const states=[['idle','Leerlauf','Fast unbewegt'],['curious','Neugierig','Brille und Fragezeichen'],['thinking','Denken','Denkblase'],['working','Arbeiten','Kleiner Zauberhammer'],['speaking','Antworten','Sprechblase und Impulse'],['success','Erfolg','Aufspringende Sternaugen'],['error','Fehler','Niedergeschlagene Augen'],['waiting','Warten','Ruhiger Blick nach unten'],['blocked','Rückfrage','Großes Fragezeichen'],['sleep','Schlafen','Geschlossene Augen und Z-Zeichen']];
+const gestures=[
+['doubleblink','Doppelblinzeln','Zwei kurze Lidschläge',.85,'micro'],
+['glance','Umsehen','Links, rechts, zurück',1.65,'micro'],
+['peek','Spähen','Seitlicher neugieriger Blick',1.45,'micro'],
+['nod','Nicken','Eine kleine bestätigende Geste',.95,'micro'],
+['wink','Zwinkern','Ein Auge kurz schließen',.9,'micro'],
+['doze','Schläfrig','Kurzes Wegdösen und Aufwachen',2.45,'micro'],
+['stretch','Strecken','Sanft dehnen und entspannen',1.8,'play'],
+['hatplay','Hutspiel','Krempe wippen lassen',1.9,'play'],
+['stargaze','Sternenzauber','Sterne leuchten nacheinander',2.3,'play'],
+['reading','Lesepause','Buch aufschlagen und blättern',3.3,'play'],
+['magic','Stern fangen','Ein kleiner fliegender Stern',2.6,'play'],
+['startled','Überraschung','Große Augen und Ausrufezeichen',1.45,'play'],
+['bow','Verbeugen','Kleiner höflicher Gruß',1.65,'play'],
+['hop','Freudensprung','Ein kleiner federnder Hüpfer',1.3,'play'],
+['flip','Salto','Ein seltener Überschlag',1.15,'rare']
+];
+const controls=document.getElementById('states');
+for(const group of [['Arbeitszustände',states],['Kleine Gesten',gestures.filter(x=>x[4]==='micro')],['Spielerische & magische Gesten',gestures.filter(x=>x[4]!=='micro')]]){const section=document.createElement('section');section.className='control-group';const h=document.createElement('div');h.className='controls-heading';h.textContent=group[0];section.append(h);const buttons=document.createElement('div');buttons.className='group-buttons';buttons.style.setProperty('--count',group[1].length);for(const [id,title,desc] of group[1]){const b=document.createElement('button');b.dataset.state=id;b.setAttribute('aria-pressed',String(id==='idle'));b.title=desc;const span=document.createElement('span');span.textContent=title;b.append(span);buttons.append(b);}section.append(buttons);controls.append(section);}
+function el(tag,attrs={},parent){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(parent)parent.append(n);return n;}
+// A single animated silhouette. The head and eyes are clipped under the brim;
+// the opaque hat is always painted last, in exactly the same coordinate system.
+const figures=[...document.querySelectorAll('[data-mascot]')].map((svg,index)=>{
+  const defs=el('defs',{},svg);
+  const clipId=`aiberto-brim-clip-${index}`;
+  const clip=el('clipPath',{id:clipId,clipPathUnits:'userSpaceOnUse'},defs);
+  const clipRect=el('rect',{x:-512,y:3,width:1024,height:1024},clip);
+  const g=el('g',{},svg);
+  const head=el('g',{'clip-path':`url(#${clipId})`},g);
+  const body=el('path',{fill:'var(--ghost-shadow)',stroke:'#071633','stroke-width':1.4,'stroke-linejoin':'round','data-ghost-body':''},head);
+  const bodyClipId=`aiberto-body-clip-${index}`;
+  const bodyClip=el('clipPath',{id:bodyClipId,clipPathUnits:'userSpaceOnUse'},defs);
+  const bodyClipShape=el('path',{},bodyClip);
+  const shade=el('g',{'clip-path':`url(#${bodyClipId})`},head);
+  const bodyLight=el('path',{fill:'var(--ghost)',transform:'translate(-1.6 -3.2)'},shade);
+  const eyes=el('g',{},head);
+  const eye1=el('rect',{x:-18,y:-8,width:10,height:16,rx:5,fill:'#080d18'},eyes);
+  const eye2=el('rect',{x:8,y:-8,width:10,height:16,rx:5,fill:'#080d18'},eyes);
+  const starEyes=el('g',{'display':'none'},eyes);
+  function starPath(x,y,r,inner=.42,points=5){let d='';for(let i=0;i<points*2;i++){const a=-Math.PI/2+i*Math.PI/points,rr=i%2?r*inner:r;d+=(i?'L':'M')+(x+Math.cos(a)*rr).toFixed(2)+' '+(y+Math.sin(a)*rr).toFixed(2)+' ';}return d+'Z';}
+  const starLeft=el('path',{d:starPath(0,0,11,.48),fill:'#080d18'},starEyes);
+  const starRight=el('path',{d:starPath(0,0,11,.48),fill:'#080d18'},starEyes);
+  const brows=el('g',{display:'none',fill:'none',stroke:'#0f172a','stroke-width':2.8,'stroke-linecap':'round'},eyes);
+  el('path',{d:'M -17 -11 Q -11 -12 -5 -16 M 5 -16 Q 11 -12 17 -11'},brows);
+  const glasses=el('g',{display:'none',fill:'none',stroke:'#071633','stroke-width':3.3,'stroke-linecap':'round','stroke-linejoin':'round'},eyes);
+  el('rect',{x:-21,y:-17,width:20,height:34,rx:8},glasses);
+  el('rect',{x:1,y:-17,width:20,height:34,rx:8},glasses);
+  el('path',{d:'M -1 -4 Q 0 -7 1 -4 M -25 -6 L -21 -6 M 21 -6 L 25 -6'},glasses);
+  // Two very small cyan cheeks retain the reference's friendly expression.
+  const cheeks=el('g',{display:'none'},eyes);
+  el('ellipse',{cx:-19,cy:10,rx:3.3,ry:1.55,fill:'#78e5f4'},cheeks);
+  el('ellipse',{cx:19,cy:10,rx:3.3,ry:1.55,fill:'#78e5f4'},cheeks);
+  const hat=el('g',{'data-hat':''},g);
+  // Wide brim, right-curving crown, bold blue band and readable stars.
+  // Brim has an opaque overlap across the clipped head at local y=3.
+  const crown='M -29 1 C -26 -8 -20 -20 -9 -32 C 0 -43 13 -46 23 -43 C 31 -41 37 -34 37 -29 Q 37 -23 32 -27 Q 27 -32 23 -31 C 21 -23 24 -8 29 1 Z';
+  el('path',{d:crown,fill:'#082f82',stroke:'#061a47','stroke-width':1.4,'stroke-linejoin':'round'},hat);
+  const starClipId=`aiberto-star-clip-${index}`;
+  const starClip=el('clipPath',{id:starClipId,clipPathUnits:'userSpaceOnUse'},defs);
+  el('path',{d:crown},starClip);
+  const starGroup=el('g',{'clip-path':`url(#${starClipId})`},hat);
+  const stars=[[12,-31,7.2,'var(--magic)'],[23,-37,2.7,'var(--magic)'],[-13,-19,3.8,'var(--magic-light)'],[1,-34,1.8,'var(--magic)'],[18,-19,2.3,'var(--magic)']].map(([x,y,r,fill])=>el('path',{d:starPath(x,y,r,.48,5),fill,'stroke-linejoin':'round',stroke:fill,'stroke-width':'.55'},starGroup));
+  el('path',{d:'M -25 -13 Q 0 -17 25 -13 L 29 0 Q 0 -4 -29 0 Z',fill:'var(--band)',stroke:'#061a47','stroke-width':1.1,'stroke-linejoin':'round'},hat);
+  el('path',{d:'M -32 -3 Q 0 -8 32 -3 Q 42 -1 42 3 Q 42 8 32 8 Q 0 4 -32 8 Q -42 8 -42 3 Q -42 -1 -32 -3 Z',fill:'#073487',stroke:'#061a47','stroke-width':1.1},hat);
+  el('path',{d:'M -35 5 Q 0 -.5 35 5 Q 0 3 -35 5 Z',fill:'#061a47'},hat);
+  // Buckle is painted over the band/brim joint so its silhouette is complete.
+  const buckle=el('g',{transform:'rotate(-3 0 -11)'},hat);
+  el('rect',{x:-8,y:-18,width:16,height:15,rx:4,fill:'var(--buckle)',stroke:'#061a47','stroke-width':1.5},buckle);
+  el('rect',{x:-4.6,y:-14.5,width:9.2,height:8,rx:2,fill:'#082f82'},buckle);
+  el('path',{d:'M -3 -10.5 H 1',stroke:'var(--buckle)','stroke-width':1.7,'stroke-linecap':'round'},buckle);
+  // Props are separate flat SVG groups. No body part may paint over the hat.
+  // The scene fits the sidebar icon; details are also readable on the large stage.
+  const props=el('g',{'pointer-events':'none'},g);
+  const prop=(name,attrs={})=>el('g',{display:'none','data-prop':name,...attrs},props);
+  const question=prop('question');
+  el('path',{d:'M 98 18 C 98 10 112 8 116 15 C 120 22 107 25 107 31',fill:'none',stroke:'var(--magic)','stroke-width':5.4,'stroke-linecap':'round'},question);
+  el('circle',{cx:107,cy:38,r:3.1,fill:'var(--magic)'},question);
+  const surprise=prop('surprise');
+  el('path',{d:'M 108 12 L 108 26 M 98 15 L 95 11 M 118 16 L 121 12',fill:'none',stroke:'var(--magic-light)','stroke-width':3.3,'stroke-linecap':'round'},surprise);
+  el('circle',{cx:108,cy:32,r:2.4,fill:'var(--magic-light)'},surprise);
+  const thought=prop('thought');
+  el('path',{d:'M 91 23 C 86 20 88 12 95 11 C 96 3 107 2 111 8 C 120 4 127 12 123 18 C 130 25 122 32 114 30 C 106 36 96 32 91 23 Z',fill:'var(--magic-light)',stroke:'#071633','stroke-width':2.8},thought);
+  el('circle',{cx:92,cy:33,r:3.1,fill:'var(--magic)'},thought);el('circle',{cx:86,cy:39,r:1.75,fill:'var(--magic)'},thought);
+  const thoughtDots=[98,107,116].map(x=>el('circle',{cx:x,cy:20,r:2.5,fill:'#071633'},thought));
+  const book=prop('book');
+  el('path',{d:'M 40 90 Q 52 87 64 95 Q 76 87 88 90 L 88 111 Q 76 108 64 116 Q 52 108 40 111 Z',fill:'#06476b'},book);
+  el('path',{d:'M 42 88 Q 53 86 64 94 Q 75 86 86 88 L 86 107 Q 76 105 64 112 Q 52 105 42 107 Z',fill:'var(--magic-light)',stroke:'var(--magic-dark)','stroke-width':1.5,'stroke-linejoin':'round'},book);
+  el('path',{d:'M 64 94 L 64 112 M 47 94 Q 54 94 59 98 M 47 99 Q 54 99 59 103 M 69 98 Q 74 94 81 94 M 69 103 Q 74 99 81 99',fill:'none',stroke:'#0e7490','stroke-width':1.4,'stroke-linecap':'round'},book);
+  const page=el('path',{d:'M 64 94 Q 75 83 85 87 L 85 107 Q 74 103 64 112 Z',fill:'var(--magic-light)',stroke:'#0e7490','stroke-width':1,opacity:0},book);
+  el('rect',{x:36,y:96,width:9,height:12,rx:4.5,fill:'var(--ghost)',stroke:'var(--magic-dark)','stroke-width':1.5},book);el('rect',{x:83,y:96,width:9,height:12,rx:4.5,fill:'var(--ghost)',stroke:'var(--magic-dark)','stroke-width':1.5},book);
+  const work=prop('hammer');
+  const anvil=el('g',{},work);
+  el('path',{d:'M 90 103 H 123 L 117 109 H 111 V 115 H 118 V 119 H 95 V 115 H 101 V 109 H 95 Z',fill:'var(--magic-dark)',stroke:'var(--magic)','stroke-width':1.5,'stroke-linejoin':'round'},anvil);
+  const hammer=el('g',{},work);
+  el('rect',{x:101,y:77,width:5,height:26,rx:2,fill:'var(--magic-light)',stroke:'var(--magic-dark)','stroke-width':1},hammer);
+  el('rect',{x:91,y:70,width:25,height:12,rx:3,fill:'var(--magic-dark)',stroke:'var(--magic)','stroke-width':1.7},hammer);
+  
+  el('ellipse',{cx:103,cy:96,rx:3.8,ry:4.1,fill:'var(--ghost)',stroke:'#071633','stroke-width':'.7'},hammer);
+  const strike=el('g',{opacity:0,stroke:'var(--magic-light)','stroke-width':2.2,'stroke-linecap':'round'},work);
+  el('path',{d:'M 115 97 L 119 90 M 119 100 L 125 97 M 110 96 L 109 90',fill:'none'},strike);
+  const speech=prop('speech');
+  el('path',{d:'M 99 46 H 117 Q 124 46 124 53 V 65 Q 124 71 117 71 H 108 L 99 77 L 101 70 Q 94 68 94 61 V 53 Q 94 46 99 46 Z',fill:'var(--magic-dark)',stroke:'var(--magic)','stroke-width':1.6,'stroke-linejoin':'round'},speech);
+  const speechBars=[102,109,116].map((x,i)=>el('rect',{x:x-2.2,y:55,width:4.4,height:8,rx:2.2,fill:'var(--magic-light)'},speech));
+  const success=prop('success');
+  const cheers=[[-17,0],[0,-13],[17,0]].map(([x,y],i)=>el('path',{d:starPath(i===0?18:i===1?101:114,i===0?63:i===1?9:88,i===1?5:6,.32,4),fill:i===1?'var(--magic-light)':'var(--magic)'},success));
+  const sad=prop('sad');
+  el('path',{d:'M 110 40 C 109 47 103 50 103 55 C 103 60 113 61 114 55 C 115 50 111 46 110 40 Z',fill:'var(--magic)'},sad);
+  el('path',{d:'M 15 42 V 57 M 21 45 V 61',stroke:'var(--magic)','stroke-width':3.4,'stroke-linecap':'round'},sad);
+  const sleep=prop('sleep');
+  el('path',{d:'M 103 20 H 113 L 103 31 H 113 M 116 8 H 123 L 116 16 H 123',fill:'none',stroke:'var(--magic)','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'},sleep);
+  const magic=prop('magic');const magicStar=el('path',{d:starPath(0,0,7,.28,4),fill:'var(--magic-light)'},magic);
+  return {svg,g,body,bodyLight,bodyClipShape,hat,clipRect,eyes,eye1,eye2,stars,starEyes,starLeft,starRight,brows,glasses,question,surprise,thought,thoughtDots,book,page,work,hammer,strike,speech,speechBars,success,cheers,sad,sleep,magic,magicStar};
+});
+// The reference ghost: broad rounded shoulders, short soft arms, and a
+// gently scalloped hem. Arms deform as part of the body (no detached hands).
+function outline(cx,cy,rx,ry,power,wave,skew,phase,armL=0,armR=0,compact=0,reach=0){
+  const sx=rx/36,sy=ry/34;
+  const map=([x,y])=>[+(cx+x*sx+skew*y/34).toFixed(2),+(cy+y*sy).toFixed(2)];
+  let p=[0,-34];const segments=[];let d='M'+map(p).join(' ');
+  function C(a,b,c){const seg=[p,a,b,c].map(map);segments.push(seg);d+=' C'+seg.slice(1).map(q=>q.join(' ')).join(' ');p=c;}
+  const hem=43-4*compact;
+  const tip=42-10*reach, outer=47-12*reach, bend=40-8*reach;
+  C([15,-34],[25,-28],[27,-16]);
+  C([29,-7],[27,0],[29,5]);
+  C([32,10-armR*.55],[bend,9-armR],[tip,15-armR]);
+  C([outer,24-armR],[34,26-armR*.45],[29,21]);
+  C([30,31],[33,hem-5],[25,hem-3]);
+  C([19,hem+1],[14,hem-2],[12,hem-5]);
+  C([8,hem+2],[-1,hem+5],[-8,hem]);
+  C([-10,hem-2],[-12,hem-4],[-14,hem-5]);
+  C([-22,hem+1],[-32,hem-3],[-30,hem-13]);
+  C([-29,32],[-30,25],[-29,21]);
+  C([-34,26-armL*.45],[-outer,24-armL],[-tip,15-armL]);
+  C([-bend,9-armL],[-32,10-armL*.55],[-29,5]);
+  C([-27,0],[-29,-7],[-27,-16]);
+  C([-25,-28],[-15,-34],[0,-34]);
+  return {d:d+' Z',segments,grip:map([tip-2,18-armR])};
+}
+// A cubic Bezier is always contained in the convex hull of its control points.
+// Intersect those hulls with the brim plane to conservatively bound the full
+// width of the head, not merely a sampled point on the top of the blob.
+function fitHat(path,angle,rx){
+  const rad=angle*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad),sy=.94;
+  const local=path.segments.map(seg=>seg.map(([x,y])=>[cos*x+sin*y,-sin*x+cos*y]));
+  const upper=Math.min(...local.flat().map(p=>p[1]));
+  const cut=upper+10;
+  let left=Infinity,right=-Infinity;
+  for(const seg of local){
+    const ys=seg.map(p=>p[1]);
+    if(cut<Math.min(...ys)||cut>Math.max(...ys))continue;
+    for(let i=0;i<seg.length;i++)for(let j=i+1;j<seg.length;j++){
+      const a=seg[i],b=seg[j];
+      if(Math.abs(a[1]-cut)<1e-8){left=Math.min(left,a[0]);right=Math.max(right,a[0]);}
+      if(Math.abs(b[1]-cut)<1e-8){left=Math.min(left,b[0]);right=Math.max(right,b[0]);}
+      if((a[1]<cut&&b[1]>cut)||(a[1]>cut&&b[1]<cut)){
+        const x=a[0]+(b[0]-a[0])*(cut-a[1])/(b[1]-a[1]);left=Math.min(left,x);right=Math.max(right,x);
+      }
+    }
+  }
+  if(!Number.isFinite(left)||!Number.isFinite(right)){left=cos*64+sin*75-rx;right=left+2*rx;}
+  const x=(left+right)/2,y=cut-3*sy;
+  // Keep a small opaque overlap beyond both edges of the clipped head.
+  const sx=Math.max(rx/36*.92,(right-left+6)/62);
+  return {transform:`translate(${cos*x-sin*y} ${sin*x+cos*y}) rotate(${angle}) scale(${sx} ${sy})`,cut,left,right,x,sx,sy,angle};
+}
+// The mascot spends almost all of its time still. Expressive movement is a
+// short, non-looping gesture, not a continuous idle morph.
+let mode='idle',modeStart=0,elapsed=0,last=0,paused=false,auto=false,follow=true,playful=true,mouse=null,autoElapsed=0,autoIndex=0,job=0;
+let celebrateSpin=false;let activeGesture=null,gestureStart=0,lastInteraction=0,nextIdleAt=10,nextPlayAt=36,lastBigAt=-140,recentGestures=[],nextBlink=4.2,blinkStart=-10,lastDraw=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');const label=document.getElementById('stateLabel');const status=document.getElementById('dockStatus');
+const base={rx:36,ry:32,p:2.4,w:.008,sk:0,rot:0,lift:0,ex:0,ey:0,eyeH:1,eyeW:1,hatAngle:0,sceneScale:1,sceneX:0};let current={...base};
+const lerp=(a,b,t)=>a+(b-a)*t;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+const rand=(a,b)=>a+(b-a)*Math.random();
+// Distinct cadences: brief low-amplitude eye gestures, occasional character
+// actions, and a rare full-body trick. Never schedule two at once.
+function scheduleIdle(){nextIdleAt=elapsed+rand(8,15);}
+function schedulePlay(){nextPlayAt=elapsed+rand(34,58);}
+function resetIdleSchedule(){scheduleIdle();nextPlayAt=elapsed+rand(28,48);}
+const gestureInfo=id=>gestures.find(x=>x[0]===id);
+function finishGesture(){const group=gestureInfo(activeGesture)?.[4];activeGesture=null;scheduleIdle();if(group==='play'||group==='rare')schedulePlay();refreshLabel();}
+
+function refreshLabel(){const entry=(activeGesture?gestures:states).find(x=>x[0]===(activeGesture||mode));label.textContent=entry[1];status.textContent=({idle:'Bereit',curious:'Aufmerksam',thinking:'Denkt nach',working:'Verarbeitet',speaking:'Antwortet',success:'Fertig',error:'Etwas ist schiefgelaufen',waiting:'Wartet',blocked:'Benötigt eine Rückfrage',sleep:'Ruht'})[mode];for(const b of controls.querySelectorAll('button[data-state]'))b.setAttribute('aria-pressed',String(b.dataset.state===(activeGesture||mode)));}
+function stopAuto(){auto=false;document.getElementById('auto').setAttribute('aria-pressed','false');document.getElementById('auto').textContent='Auto-Demo starten';}
+function startGesture(id){if(reduced.matches||!gestureInfo(id))return;activeGesture=id;gestureStart=elapsed;recentGestures=[...recentGestures,id].slice(-2);if(id==='flip')lastBigAt=elapsed;refreshLabel();}
+function setMode(m,manual=true){if(manual){stopAuto();job++;lastInteraction=elapsed;}activeGesture=null;const gesture=gestureInfo(m);mode=gesture?'idle':m;modeStart=elapsed;if(mode==='success'){celebrateSpin=false;}if(mode==='idle')resetIdleSchedule();if(gesture)startGesture(m);refreshLabel();}
+function maybeIdleGesture(){
+ if(!playful||auto||mode!=='idle'||activeGesture||document.hidden||reduced.matches)return;
+ const quietFor=elapsed-lastInteraction;
+ const editing=['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)||document.activeElement?.isContentEditable;
+ if(editing||quietFor<3)return;
+ let choices=[];
+ if(elapsed>=nextPlayAt&&quietFor>=10){
+   choices=['stretch','hatplay','stargaze','reading','magic','bow','hop','startled'];
+   if(elapsed-lastBigAt>=140&&elapsed>=120)choices.push('flip');
+ }else if(elapsed>=nextIdleAt){
+   choices=['doubleblink','glance','peek','nod','wink'];
+   if(quietFor>=60)choices.push('doze');
+ }else return;
+ const fresh=choices.filter(x=>!recentGestures.includes(x));if(fresh.length)choices=fresh;
+ startGesture(choices[Math.floor(Math.random()*choices.length)]);
+}
+function target(t,u){const v={...base};// No continuous morph in idle. Tiny vertical breathing only, less than one pixel at app icon size.
+v.lift=.18*Math.sin(t*.65);
+// A short, irregular blink instead of animated eyes all the time.
+if(t>=nextBlink){blinkStart=t;nextBlink=t+rand(4.5,9.5);}
+const blink=t-blinkStart;v.eyeH=blink>=0&&blink<.22?1-.91*Math.sin(Math.PI*blink/.22)**2:1;
+const onset=smooth(u/.32), settle=1-smooth((u-.35)/.8);
+if(mode==='working'){v.sceneScale=.88;v.sceneX=-3;}else if(['thinking','curious','speaking','blocked'].includes(mode)){v.sceneScale=.92;v.sceneX=-2;}
+if(mode==='curious'){v.rot=(8*settle+3)*onset;v.sk=2.2*settle;v.eyeH*=1+.18*onset;v.eyeW=1+.1*onset;v.ex=2.8*onset;v.ey=-1.8*onset;v.ry+=2*settle;}
+if(mode==='thinking'){v.ex=3.5*onset;v.ey=-4.5*onset;v.rx-=.6;v.ry+=1;v.rot=-3;v.eyeH*=.9;}
+if(mode==='working'){const phase=(u%0.78)/0.78;const impact=Math.exp(-(((phase-.40)/.062)**2));v.lift=.15+1.8*impact;v.eyeH*=.88-.28*impact;v.ey=1;v.rot=-2-3.1*impact;v.rx+=1.2*impact;v.ry-=1.3*impact;}
+if(mode==='speaking'){const a=Math.max(0,Math.sin(u*6.7))**3;v.lift=1.6*a;v.eyeH*=.96+.07*a;v.ry+=.7*a;v.rot=1.7*a;}
+if(mode==='success'){const anticipation=Math.sin(Math.PI*clamp(u/.16,0,1));v.eyeH=1-.6*anticipation;v.eyeW=1+.1*anticipation;v.ey=-1;}
+if(mode==='error'){v.rot=-7*onset;v.lift=-2.2*onset;v.rx+=3.8*onset;v.ry-=4.2*onset;v.eyeH*=.48;v.eyeW=1.15;v.ey=5;v.hatAngle=-3*onset;}
+if(mode==='waiting'){v.eyeH*=.78;v.ey=2;v.rot=1.2;}
+if(mode==='blocked'){v.eyeH*=1.14;v.eyeW=1.07;v.rot=-7;v.ex=3;v.ey=-2;}
+if(mode==='sleep'){v.rx+=2.6;v.ry-=4.2;v.eyeH=.12;v.eyeW=1.15;v.lift=-.8+.22*Math.sin(t*.7);v.rot=1.5;}
+return v;}
+// Gestures have a neutral start/end and share the same fitted hat geometry.
+// A complete rotation is applied to the entire figure about the visual center.
+function gesturePose(id,progress){const p=clamp(progress,0,1),b=Math.sin(Math.PI*p),v={spin:0,scale:1,dy:0,rot:0,hatAngle:0,rx:0,ry:0,ex:0,ey:0,eyeH:1,eyeL:1,eyeR:1,star:0,starPhase:0};
+// All gestures are one-shots with neutral endpoints. No moving crown without
+// the shared head clip. Large motions are confined to the original viewbox.
+const pulse=(center,width)=>{const a=clamp(1-Math.abs(p-center)/width,0,1);return smooth(a);};
+if(id==='flip'){const spin=smooth(clamp((p-.14)/.72,0,1));v.spin=360*spin;v.scale=1-.28*b*b;v.dy=-4*b*b;v.rx=1.2*Math.sin(2*Math.PI*p)*b;v.ry=-v.rx;v.eyeH=1-.72*Math.sin(Math.PI*spin)**2;}
+if(id==='hatplay'){const wave=Math.sin(2*Math.PI*p)*b;v.hatAngle=9*wave;v.rot=-2.3*wave;v.ey=-3.2*b;v.rx=.9*b;v.ry=-.5*b;v.eyeH=1-.38*Math.sin(2*Math.PI*p)**4;}
+if(id==='glance'){v.ex=5.1*Math.sin(2*Math.PI*p)*b;v.ey=-1.4*b;v.rot=1.7*Math.sin(2*Math.PI*p)*b;}
+if(id==='bow'){v.rot=8*b*b;v.hatAngle=-2.5*b*b;v.rx=1.8*b*b;v.ry=-1.6*b*b;v.dy=1.8*b*b;v.eyeH=1-.85*b*b;}
+if(id==='doubleblink'){v.eyeH=1-.94*Math.max(pulse(.28,.15),pulse(.68,.15));}
+if(id==='peek'){v.ex=5.4*b*b;v.ey=-1.7*b;v.rot=4.2*b*b;v.eyeL=1+.09*b;v.eyeR=1-.19*b;}
+if(id==='nod'){const n=pulse(.52,.39);v.dy=2.2*n;v.ry=-1.5*n;v.rx=.9*n;v.eyeH=1-.45*n;v.hatAngle=2*n;}
+if(id==='wink'){v.eyeL=1-.95*pulse(.5,.32);v.eyeR=1+.07*b;v.rot=-1.4*b;}
+if(id==='doze'){const d=pulse(.43,.45);v.eyeH=1-.94*d;v.rot=2.8*d;v.dy=1.2*d;v.rx=.7*d;v.ry=-1.3*d;}
+if(id==='stretch'){const a=pulse(.38,.36),z=pulse(.76,.22);v.rx=-2.8*a+1.6*z;v.ry=3.1*a-1.7*z;v.dy=-1.8*a+.7*z;v.eyeH=1-.48*a;}
+if(id==='stargaze'){v.star=b*b;v.starPhase=p;v.ey=-3*b;v.rot=-1.2*b;v.eyeH=1-.13*b;}
+if(id==='reading'){v.ey=3*b;v.eyeH=1-.3*b;v.rot=-1.5*b;}
+if(id==='magic'){v.ex=5*Math.sin(Math.PI*p)*b;v.ey=-4*b;v.rot=4*b;v.eyeH=1+.15*b;v.star=b;v.starPhase=p;}
+if(id==='startled'){v.ry=3.6*pulse(.22,.28);v.rx=-2.1*pulse(.22,.28);v.dy=-2.3*b;v.eyeH=1+.26*b;v.rot=-2*b;}
+if(id==='hop'){const prep=pulse(.14,.14),up=pulse(.48,.32),land=pulse(.82,.16);v.dy=-6.1*up+1.5*prep+1.1*land;v.rx=2.2*(prep+land)-1.4*up;v.ry=-2.4*(prep+land)+1.2*up;v.eyeH=1-.56*(prep+land);v.scale=1-.035*up;}
+return v;}
+const sequence=[...states.map(x=>x[0]),...gestures.map(x=>x[0])];
+const stateDuration={idle:3,curious:3.2,thinking:2.8,working:2.1,speaking:2.6,success:1.9,error:3.6,waiting:3,blocked:3.4,sleep:3.5};
+const show=(n,visible,opacity=1)=>{n.setAttribute('display',visible?'inline':'none');n.setAttribute('opacity',String(clamp(opacity,0,1)));};
+function propsPose(f,t,u,motion){
+ const entry=motion?smooth(u/.25):1, phase=motion?u:0;
+ const active=activeGesture?clamp((elapsed-gestureStart)/gestureInfo(activeGesture)[3],0,1):0;
+ const gest=activeGesture, env=motion?Math.sin(Math.PI*active):0;
+ const curious=mode==='curious', thinking=mode==='thinking', working=mode==='working', speaking=mode==='speaking', success=mode==='success', error=mode==='error';
+ // The ordinary solid-black eyes themselves turn into five-point stars.
+ // Anticipation -> fast overshoot -> damped settle; no star/pupil overlays.
+ const starFace=success&&(!motion||u>=.16);
+ const q=Math.max(0,u-.16),pop=motion?Math.max(.05,1-Math.exp(-q*13)*(Math.cos(q*23)-.65*Math.sin(q*23))):1;
+ const separation=motion?14+2.5*Math.exp(-q*6)*Math.sin(q*18):14;
+ show(f.eye1,!starFace);show(f.eye2,!starFace);show(f.starEyes,starFace,1);
+ f.starLeft.setAttribute('transform',`translate(${-separation} 0) scale(${pop.toFixed(3)})`);
+ f.starRight.setAttribute('transform',`translate(${separation} 0) scale(${pop.toFixed(3)})`);
+ show(f.brows,error,entry);show(f.glasses,curious,entry);
+ // Requisites appear with short easing, then rest. The animation loop never
+ // moves a prop without a semantic state, and reduced motion keeps still icons.
+ show(f.question,curious||mode==='blocked',entry);
+ f.question.setAttribute('transform',`translate(0 ${motion?(-1.6*Math.sin(phase*2)*Math.exp(-phase*.7)).toFixed(2):0})`);
+ show(f.surprise,gest==='startled',env);
+ show(f.thought,thinking,entry);
+ const dots=f.thoughtDots;dots.forEach((dot,i)=>dot.setAttribute('opacity',motion?(.4+.6*Math.max(0,Math.sin(phase*2.7-i*.8))).toFixed(2):'1'));
+ const reading=gest==='reading';show(f.book,reading,env);
+ const bookOpen=motion?smooth(active/.17):1;
+ const bookLift=10*(1-bookOpen);
+ f.book.setAttribute('transform',`translate(0 ${bookLift.toFixed(2)}) translate(64 103) rotate(${(-8*(1-bookOpen)).toFixed(2)}) scale(${(.12+.88*bookOpen).toFixed(3)} ${(.7+.3*bookOpen).toFixed(3)}) translate(-64 -103)`);
+ const turn=motion?(reading?Math.max(0,1-Math.abs(active-.55)/.18):Math.max(0,1-Math.abs((phase%4.8)-1.65)/.38)):0;
+ f.page.setAttribute('opacity',(turn*.95).toFixed(2));f.page.setAttribute('transform',`translate(64 0) scale(${(1-2*turn).toFixed(2)} 1) translate(-64 0)`);
+ show(f.work,working,entry);
+ const hp=(phase%0.78)/0.78;
+ // Quick anticipation, decisive contact, recoil and a relaxed recovery.
+ const swing=motion?(hp<.22?-12-20*smooth(hp/.22):hp<.40?-32+139*smooth((hp-.22)/.18):hp<.49?107-22*smooth((hp-.40)/.09):85-97*smooth((hp-.49)/.51)):-12;
+ f.hammer.setAttribute('transform',`translate(${((f.grip?.[0]??103)-103).toFixed(2)} ${((f.grip?.[1]??96)-96).toFixed(2)}) rotate(${swing.toFixed(2)} 103 96)`);
+ f.strike.setAttribute('opacity',motion?Math.exp(-(((hp-.40)/.056)**2)).toFixed(3):'0');
+ show(f.speech,speaking,entry);
+ f.speechBars.forEach((bar,i)=>{const h=motion?3.5+10.5*Math.max(0,Math.sin(phase*8-i*.8))**2:7+i*2;bar.setAttribute('y',(59-h/2).toFixed(2));bar.setAttribute('height',h.toFixed(2));});
+ show(f.success,starFace,motion?smooth((u-.16)/.16)*(1-smooth((u-1.10)/.6)):1);
+ f.cheers.forEach((star,i)=>star.setAttribute('opacity',motion?(.65+.35*Math.sin(phase*5+i*.9)**2).toFixed(2):'1'));
+ show(f.sad,error,entry);
+ show(f.sleep,mode==='sleep',entry);
+ show(f.magic,gest==='magic',env);f.magicStar.setAttribute('transform',`translate(${(20+90*active).toFixed(2)} ${(42-28*Math.sin(Math.PI*active)).toFixed(2)}) rotate(${(90*active).toFixed(2)})`);
+}
+
+function paint(now){requestAnimationFrame(paint);if(now-lastDraw<1000/60-1)return;lastDraw=now;const dt=last?Math.min((now-last)/1000,.08):0;last=now;const motion=!paused&&!reduced.matches&&!document.hidden;
+if(paused||document.hidden)return;
+if(motion){elapsed+=dt;if(auto){autoElapsed+=dt;const duration=gestures.find(x=>x[0]===sequence[autoIndex])?.[3]||stateDuration[sequence[autoIndex]]||3;if(autoElapsed>duration+.65){autoElapsed=0;autoIndex=(autoIndex+1)%sequence.length;setMode(sequence[autoIndex],false);}}if(activeGesture){const duration=gestures.find(x=>x[0]===activeGesture)[3];if(elapsed-gestureStart>=duration){finishGesture();}}if(!auto&&!activeGesture&&((mode==='success'&&elapsed-modeStart>1.85)||(mode==='error'&&elapsed-modeStart>3.5)))setMode('idle',false);maybeIdleGesture();}
+const t=elapsed,u=elapsed-modeStart;const v=target(t,u);const g=motion&&activeGesture?gesturePose(activeGesture,(elapsed-gestureStart)/gestures.find(x=>x[0]===activeGesture)[3]):motion&&mode==='success'&&u>=.21&&u<=1.26?gesturePose('hop',(u-.21)/1.05):gesturePose('',0);
+// Keep the same head/hat geometry, with extra room for a book or hammer.
+
+if(reduced.matches){activeGesture=null;v.lift=0;v.rot=0;v.sk=0;v.hatAngle=0;v.eyeH=mode==='sleep'?.12:1;v.rx=base.rx;v.ry=base.ry;v.w=base.w;}
+const blend=reduced.matches?1:1-Math.exp(-dt*19);for(const k in current)current[k]=lerp(current[k],v[k],blend);const c=current;g.scale*=c.sceneScale;g.dx=c.sceneX;
+const centerX=64,centerY=75;
+const gp=activeGesture?clamp((elapsed-gestureStart)/gestureInfo(activeGesture)[3],0,1):0;
+const armPulse=activeGesture?Math.sin(Math.PI*gp):0;
+const rise=mode==='success'?smooth(u/.16)*(1-smooth((u-.85)/.55)):0;
+const reach=activeGesture==='reading'?smooth(gp/.15)*(1-smooth((gp-.85)/.15)):0;
+const armL=(mode==='curious'?3*smooth(u/.3):0)+(mode==='success'?8*rise:0)+(activeGesture==='hatplay'?10*armPulse:0)+(activeGesture==='magic'?8*armPulse:0)+(activeGesture==='hop'?6*armPulse:0)+(activeGesture==='bow'?2*armPulse:0)-9*reach;
+const armR=(mode==='working'?8-11*Math.exp(-((((u%0.78)/0.78-.40)/.16)**2)):0)+(mode==='success'?8*rise:0)+(activeGesture==='hatplay'?6*armPulse:0)-9*reach;
+const compact=activeGesture==='flip'?smooth(gp/.15)*(1-smooth((gp-.85)/.15)):0;
+const path=outline(centerX,centerY,c.rx+g.rx,c.ry+g.ry,c.p,c.w,c.sk,0,armL,armR,compact,reach);const fitted=fitHat(path,c.hatAngle+g.hatAngle+10,c.rx+g.rx);
+for(const f of figures){f.grip=path.grip;f.body.setAttribute('d',path.d);f.bodyLight.setAttribute('d',path.d);f.bodyClipShape.setAttribute('d',path.d);f.g.setAttribute('transform',`translate(${g.dx||0} ${(g.dy-c.lift).toFixed(2)}) translate(64 64) rotate(${g.spin.toFixed(2)}) scale(${g.scale.toFixed(4)}) translate(-64 -64) rotate(${(c.rot+g.rot).toFixed(2)} 64 75)`);f.hat.setAttribute('transform',fitted.transform);f.clipRect.setAttribute('transform',fitted.transform);
+let x=c.ex+g.ex,y=c.ey+g.ey;let lx=0,ly=0;if(mouse&&follow&&!activeGesture&&(mode==='idle'||mode==='curious')&&!reduced.matches){const b=f.svg.getBoundingClientRect();const dx=mouse.x-(b.left+b.width*.5),dy=mouse.y-(b.top+b.height*.59);const radius=Math.max(140,b.width*1.7);const distance=Math.hypot(dx,dy);const influence=1-smooth(clamp((distance-radius*.38)/(radius*.62),0,1));lx=clamp(dx/Math.max(65,b.width*.75)*4,-3.4,3.4)*influence;ly=clamp(dy/Math.max(65,b.width*.75)*3,-2.5,2.5)*influence;}
+f.lookX=lerp(f.lookX||0,lx,blend);f.lookY=lerp(f.lookY||0,ly,blend);x+=f.lookX;y+=f.lookY;f.eyes.setAttribute('transform',`translate(${(centerX+x+c.sk*.12).toFixed(2)} ${(centerY+y-5).toFixed(2)})`);const ew=10.4*c.eyeW;for(const [i,e] of [f.eye1,f.eye2].entries()){const eh=Math.max(2.5,14*c.eyeH*g.eyeH*(i===0?g.eyeL:g.eyeR));e.setAttribute('x',((i===0?-13:13)-ew/2).toFixed(2));e.setAttribute('y',(-eh/2).toFixed(2));e.setAttribute('width',ew.toFixed(2));e.setAttribute('height',eh.toFixed(2));e.setAttribute('rx',Math.min(ew/2,eh/2).toFixed(2));e.setAttribute('transform',mode==='error'?`rotate(${i===0?-27:27} ${i===0?-13:13} 0)`:'');}
+propsPose(f,t,u,motion);for(const [i,star] of f.stars.entries()){const glow=g.star*Math.pow(Math.max(0,Math.sin(Math.PI*clamp((g.starPhase-i*.105)/.43,0,1))),2);star.setAttribute('opacity',(1-.12*g.star+.12*glow).toFixed(3));star.setAttribute('fill',glow>.28?'var(--magic-light)':i===2||i===3?'var(--magic-light)':'var(--magic)');}}
+}
+controls.addEventListener('click',e=>{const b=e.target.closest('button[data-state]');if(b)setMode(b.dataset.state);});window.addEventListener('pointermove',e=>{mouse={x:e.clientX,y:e.clientY};},{passive:true});document.addEventListener('pointerleave',()=>mouse=null);document.addEventListener('pointerdown',()=>lastInteraction=elapsed,{passive:true});document.addEventListener('keydown',()=>lastInteraction=elapsed);document.getElementById('look').addEventListener('change',e=>follow=e.target.checked);document.getElementById('playful').addEventListener('change',e=>{playful=e.target.checked;if(!playful&&!auto&&activeGesture){activeGesture=null;refreshLabel();}resetIdleSchedule();});document.getElementById('auto').addEventListener('click',e=>{if(reduced.matches)return;auto=!auto;job++;e.currentTarget.setAttribute('aria-pressed',String(auto));e.currentTarget.textContent=auto?'Auto-Demo stoppen':'Auto-Demo starten';if(auto){autoElapsed=0;autoIndex=0;setMode('idle',false);}else setMode('idle',false);});document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Animation fortsetzen':'Animation pausieren';});
+function motionPreference(){document.getElementById('auto').disabled=reduced.matches;document.getElementById('playful').disabled=reduced.matches;for(const [id] of gestures)controls.querySelector(`[data-state="${id}"]`).disabled=reduced.matches;if(reduced.matches){stopAuto();activeGesture=null;refreshLabel();}}
+reduced.addEventListener('change',motionPreference);motionPreference();
+function dock(open){document.getElementById('dock').hidden=!open;for(const id of ['toggleDock','toggleGold'])document.getElementById(id).setAttribute('aria-expanded',String(open));}for(const id of ['toggleDock','toggleGold'])document.getElementById(id).onclick=()=>dock(document.getElementById('dock').hidden);document.getElementById('closeDock').onclick=()=>dock(false);for(const b of document.querySelectorAll('[data-nav]'))b.onclick=()=>{const nav=b.closest('nav');for(const n of nav.querySelectorAll('[data-nav]'))n.classList.toggle('selected',n===b);b.closest('.variant').querySelector('[data-screen]').textContent=b.dataset.nav;};
+function tab(chat){document.getElementById('chat').style.display=chat?'flex':'none';document.getElementById('rules').style.display=chat?'none':'flex';document.getElementById('rules').hidden=chat;document.getElementById('chatTab').classList.toggle('selected',chat);document.getElementById('rulesTab').classList.toggle('selected',!chat);}document.getElementById('chatTab').onclick=()=>tab(true);document.getElementById('rulesTab').onclick=()=>tab(false);for(const b of document.querySelectorAll('[data-rule]'))b.onclick=()=>document.getElementById('ruleText').textContent=b.dataset.rule+' – Platzhalter für die bestehende Regelbuchansicht.';
+function message(who,text,css=''){const m=document.createElement('div');m.className='message '+css;const s=document.createElement('small');s.textContent=who;const t=document.createElement('div');t.textContent=text;m.append(s,t);document.getElementById('chat').insertBefore(m,document.querySelector('.compose'));}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));document.getElementById('send').onclick=async()=>{const q=document.getElementById('question');const value=q.value.trim();if(!value)return;message('Du',value,'user');q.value='';setMode('thinking');const id=job;await wait(1600);if(id!==job)return;setMode('working',false);await wait(2200);if(id!==job)return;setMode('speaking',false);message('Aiberto','Das ist eine simulierte Antwort. Die Figur reagiert auf die einzelnen Chat-Zustände.');await wait(1800);if(id!==job)return;setMode('success',false);await wait(1900);if(id===job)setMode('idle',false);};
+setMode('idle',false);requestAnimationFrame(paint);
+</script></body></html>

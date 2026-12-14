@@ -97,7 +97,12 @@ export type ResolvedRoute =
   | { kind: 'world-atlas'; worldPublicId: string }
   | { kind: 'saga-list' }
   | { kind: 'saga-new' }
-  | { kind: 'saga-section'; sagaPublicId: string; section: SagaSectionId }
+  | {
+      kind: 'saga-section';
+      sagaPublicId: string;
+      section: SagaSectionId;
+      lorePane?: 'wiki' | 'relationships' | 'chronicle' | 'canvas' | 'notes';
+    }
   | { kind: 'saga-definition-create' }
   | { kind: 'saga-definition-edit'; sagaDefinitionId: string }
   | {
@@ -502,6 +507,25 @@ function resolveSagaRoutes(path: string): ResolvedRoute | null {
     return { kind: 'saga-section', sagaPublicId, section: 'map' };
   }
 
+  const lorePaneMatch = path.match(
+    /^\/sagas\/([^/]+)\/lore\/(wiki|relationships|chronicle|canvas|notes)$/,
+  );
+  if (lorePaneMatch) {
+    const sagaPublicId = requireSagaPublicId(lorePaneMatch[1] ?? '');
+    if (!sagaPublicId) return { kind: 'not-found', attemptedPath: path };
+    return {
+      kind: 'saga-section',
+      sagaPublicId,
+      section: 'lore',
+      lorePane: lorePaneMatch[2] as
+        | 'wiki'
+        | 'relationships'
+        | 'chronicle'
+        | 'canvas'
+        | 'notes',
+    };
+  }
+
   const sagaSection = path.match(/^\/sagas\/([^/]+)\/([^/]+)$/);
   if (sagaSection) {
     const sagaPublicId = requireSagaPublicId(sagaSection[1] ?? '');
@@ -518,6 +542,7 @@ function resolveSagaRoutes(path: string): ResolvedRoute | null {
         kind: 'saga-section',
         sagaPublicId,
         section: sectionRaw as SagaSectionId,
+        lorePane: sectionRaw === 'lore' ? 'wiki' : undefined,
       };
     }
     return { kind: 'not-found', attemptedPath: path };

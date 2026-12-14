@@ -139,6 +139,7 @@ export type RouteRegistryDeps = {
   readonly marketplace?: MarketplacePorts | null;
   readonly rulesets?: RulesetPorts | null;
   readonly userProfile?: UserProfilePorts | null;
+  readonly lorekeeper?: import('../modules/lorekeeper/index.ts').LorekeeperPorts | null;
 };
 
 export function sendJson(
@@ -211,6 +212,7 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
     marketplace: deps.marketplace,
     rulesets: deps.rulesets,
     userProfile: deps.userProfile,
+    lorekeeper: deps.lorekeeper,
   });
   const honoListener = getRequestListener(app.fetch, { overrideGlobalObjects: false });
 

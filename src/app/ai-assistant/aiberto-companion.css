@@ -1,0 +1,77 @@
+/**
+ * Aiberto companion panel — open/close motion (emerges toward the right from the mascot).
+ * Location: src/app/ai-assistant/aiberto-companion.css
+ */
+
+@keyframes aiberto-panel-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(-42px, 10px, 0) scale(0.78);
+    filter: blur(8px);
+    box-shadow: 0 0 0 0 rgb(6 182 212 / 0);
+  }
+  42% {
+    opacity: 1;
+    filter: blur(1px);
+    box-shadow: 0 0 28px 2px rgb(6 182 212 / 0.18);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+  }
+}
+
+@keyframes aiberto-panel-exit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-48px, 14px, 0) scale(0.72);
+    filter: blur(10px);
+    box-shadow: 0 0 0 0 rgb(6 182 212 / 0);
+  }
+}
+
+/* Marker is `dock` (AIB-02) — keep selectors in sync with AibertoCompanion.tsx */
+aside[data-aiberto-companion='dock'] {
+  transform-origin: left center;
+  will-change: transform, opacity, filter;
+}
+
+aside[data-aiberto-companion='dock'][data-aiberto-motion='enter'] {
+  animation: aiberto-panel-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+aside[data-aiberto-companion='dock'][data-aiberto-motion='exit'] {
+  animation: aiberto-panel-exit 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
+}
+
+/* Closed but still mounted — chat/tools keep running; mascot shows work modes. */
+aside[data-aiberto-companion='dock'][data-aiberto-motion='hidden'] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='enter'],
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='exit'] {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='exit'],
+  aside[data-aiberto-companion='dock'][data-aiberto-motion='hidden'] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

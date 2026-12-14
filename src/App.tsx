@@ -386,6 +386,7 @@ function AppShell() {
             mode="section"
             sagaPublicId={route.kind === 'saga-section' ? route.sagaPublicId : null}
             section={route.kind === 'saga-section' ? route.section : 'overview'}
+            lorePane={route.kind === 'saga-section' ? route.lorePane ?? 'wiki' : 'wiki'}
             onNavigateHome={() => handleNavigate('dashboard')}
             onNavigate={handleNavigate}
           />

@@ -295,6 +295,7 @@ Desktop-Installer: Pipeline skizziert in [`docs/ops/desktop-release.md`](docs/op
 
 ## Recent changes
 
+- **2026-12-09** — Lorekeeper (Wiki/Beziehungen/Chronik/Canvas/Notizen) + Aiberto Hatch/BYOK-LLM Connect (`feat/lorekeeper-worldbuilding-aiberto`)
 - **2026-11-26** — Atlas-Zwischenstand: gemeinsamer Weltraum, Ebenenfokus und getrennte Einzelkartenbearbeitung (`feat/atlas-spatial-containment`)
 - **CUT-21 / #1156 · CUT-22 / #1157 · CUT-23 / #1158** — Produkt-Runtime host-only (Node/Hono · Better Auth · SQLite); Supabase/Edge archiviert
 - **2026-10-22** — UI-Icons: Lucide → Phosphor (`@phosphor-icons/react`); Sidebar Cyan/Gold-Zustände

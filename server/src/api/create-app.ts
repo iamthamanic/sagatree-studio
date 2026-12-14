@@ -38,9 +38,11 @@ import { mountSessionHttpRoutes } from './session-routes.ts';
 import { mountWorldAtlasHttpRoutes } from './world-atlas-routes.ts';
 import { mountProjectHttpRoutes } from './project-routes.ts';
 import { mountSagaDefinitionHttpRoutes } from './saga-definition-routes.ts';
+import { mountLorekeeperHttpRoutes } from './lorekeeper-routes.ts';
 import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { RulesetPorts } from '../modules/rulesets/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
+import type { LorekeeperPorts } from '../modules/lorekeeper/index.ts';
 
 export type HostApiDeps = {
   readonly health: ReturnType<typeof createHealthUseCase>;
@@ -117,6 +119,7 @@ export type HostApiDeps = {
   readonly marketplace?: MarketplacePorts | null;
   readonly rulesets?: RulesetPorts | null;
   readonly userProfile?: UserProfilePorts | null;
+  readonly lorekeeper?: LorekeeperPorts | null;
 };
 
 async function readJsonSafe(c: {
@@ -571,6 +574,12 @@ export function createHostApi(deps: HostApiDeps): Hono {
     identity: deps.identity,
     hostMode: deps.hostMode,
     sagaInfra: deps.sagaInfra,
+  });
+
+  mountLorekeeperHttpRoutes(app, {
+    identity: deps.identity,
+    hostMode: deps.hostMode,
+    lorekeeper: deps.lorekeeper,
   });
 
   app.notFound((c) => c.json({ error: 'not-found' }, 404));

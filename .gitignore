@@ -115,3 +115,5 @@ deno.lock
 
 # Local host SQLite data dir (never commit runtime/owner data)
 .sagatree-data/
+# Solo BYOK encryption key (also lives under dataDir; belt-and-suspenders)
+**/credentials-encryption.key

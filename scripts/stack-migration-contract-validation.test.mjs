@@ -47,7 +47,10 @@ const clone = () => structuredClone(original);
 const issue = (input, id) => input.intake.issues.find((entry) => entry.localId === id);
 const plan = (input, id) => input.dependencyPlan.plan.find((entry) => entry.localId === id);
 const errors = (input, customIo = io) => validateMigrationPlan(input, customIo).errors;
-const rejects = (input, pattern, customIo) => assert.ok(errors(input, customIo).some((entry) => pattern.test(entry)), `Expected ${pattern}; got ${errors(input, customIo).join('\n')}`);
+const rejects = (input, pattern, customIo) => {
+  const found = errors(input, customIo);
+  assert.ok(found.some((entry) => pattern.test(entry)), `Expected ${pattern}; got ${found.join('\n')}`);
+};
 
 function setStatus(input, id, status) {
   const current = issue(input, id);

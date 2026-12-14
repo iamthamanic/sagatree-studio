@@ -29,6 +29,8 @@ import { SagaPermissionSettings } from './SagaPermissionSettings';
 import { WorldLookPreviewPanel } from './WorldLookPreviewPanel';
 import { SagaWorldMapPanel } from './SagaWorldMapPanel';
 import { SagaWorkspaceCatalogSection } from './SagaWorkspaceCatalogSection';
+import { LorekeeperWorkspace, QuestWorkspace } from '../lorekeeper';
+import type { LorekeeperPaneId } from '../../domains/lorekeeper';
 import { toast } from 'sonner';
 import { sessionService } from '../../infrastructure/session/session-service';
 import { useSagaOverview } from './hooks/useSagaOverview';
@@ -41,6 +43,7 @@ type SagaResourceScreenProps = {
   mode: 'list' | 'new' | 'section';
   sagaPublicId?: string | null;
   section?: SagaSectionId;
+  lorePane?: LorekeeperPaneId;
   onNavigateHome: () => void;
   onNavigate?: (view: string) => void;
 };
@@ -53,7 +56,7 @@ const SECTION_LABELS: Record<SagaSectionId, string> = {
   map: 'Karte',
   items: 'Gegenstände',
   quests: 'Quests',
-  lore: 'Lore / Verlauf',
+  lore: 'Lorekeeper',
   sessions: 'Sessions',
   settings: 'Einstellungen',
 };
@@ -73,6 +76,7 @@ export function SagaResourceScreen({
   mode,
   sagaPublicId,
   section = 'overview',
+  lorePane = 'wiki',
   onNavigateHome,
   onNavigate,
 }: SagaResourceScreenProps) {
@@ -151,6 +155,7 @@ export function SagaResourceScreen({
       <SagaWorldShell
         sagaPublicId={id}
         section={section}
+        lorePane={lorePane}
         onNavigate={navigate}
         onNavigateHome={onNavigateHome}
       />
@@ -191,11 +196,13 @@ function SagaWorldShell({
   section,
   onNavigate,
   onNavigateHome,
+  lorePane = 'wiki',
 }: {
   sagaPublicId: string;
   section: SagaSectionId;
   onNavigate: (view: string) => void;
   onNavigateHome: () => void;
+  lorePane?: LorekeeperPaneId;
 }) {
   const sub = resolveSagaWorldSub(section) ?? 'map';
   const isMap = sub === 'map' || sub === 'places';
@@ -240,7 +247,17 @@ function SagaWorldShell({
             <SagaWorldMapPanel sagaPublicId={sagaPublicId} onNavigate={onNavigate} />
           </div>
         ) : null}
-        {!isMap ? (
+        {!isMap && sub === 'lore' ? (
+          <LorekeeperWorkspace
+            sagaPublicId={sagaPublicId}
+            pane={lorePane}
+            onPaneChange={(next) => {
+              onNavigate(`/sagas/${encodeURIComponent(sagaPublicId)}/lore/${next}`);
+            }}
+          />
+        ) : null}
+        {!isMap && sub === 'quests' ? <QuestWorkspace sagaPublicId={sagaPublicId} /> : null}
+        {!isMap && sub !== 'lore' && sub !== 'quests' ? (
           <SagaWorkspaceCatalogSection
             sagaPublicId={sagaPublicId}
             section={sub}

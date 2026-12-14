@@ -3,6 +3,7 @@
  * Location: src/domains/project/contracts/saga-workspace-nav.ts
  *
  * Pure mapping: URL section ids stay stable; chrome collapses to Hub / Welt / Settings.
+ * `lore` section id remains stable for deep links; UI label is Lorekeeper.
  */
 
 export type SagaWorkspaceTopId = 'overview' | 'world' | 'settings';

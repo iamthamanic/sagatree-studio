@@ -18,7 +18,8 @@ export type HostModuleId =
   | 'marketplace'
   | 'rulesets'
   | 'ai'
-  | 'user-profile';
+  | 'user-profile'
+  | 'lorekeeper';
 
 /** Every persisted table in the approved bootstrap catalog maps to exactly one module. */
 export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.freeze({
@@ -68,6 +69,21 @@ export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.fr
   look_profiles: 'look',
   look_profile_versions: 'look',
   user_profiles: 'user-profile',
+  lore_categories: 'lorekeeper',
+  lore_entity_types: 'lorekeeper',
+  lore_articles: 'lorekeeper',
+  lore_links: 'lorekeeper',
+  lore_relationships: 'lorekeeper',
+  lore_calendars: 'lorekeeper',
+  lore_ages: 'lorekeeper',
+  lore_events: 'lorekeeper',
+  lore_notes: 'lorekeeper',
+  lore_canvas_boards: 'lorekeeper',
+  lore_canvas_nodes: 'lorekeeper',
+  lore_canvas_edges: 'lorekeeper',
+  lore_quests: 'lorekeeper',
+  lore_saved_views: 'lorekeeper',
+  lore_ai_proposals: 'lorekeeper',
 });
 
 export function owningModuleForTable(table: string): HostModuleId | null {

@@ -239,7 +239,8 @@ const names = readdirSync(join(root, 'archive/supabase-legacy/supabase/functions
   .map((e) => e.name).sort();
 // Successor host HTTP adapters are not legacy Supabase infra MIG areas.
 // desktop-release is a public GitHub Releases client, not a legacy Supabase MIG area.
-const LEGACY_INFRA_AREA_EXCLUDE = new Set(['host', 'desktop-release']);
+// lorekeeper = host-native successor (not MIG-301..313 Supabase infra port).
+const LEGACY_INFRA_AREA_EXCLUDE = new Set(['host', 'desktop-release', 'lorekeeper']);
 const areas = readdirSync(join(root, 'src/infrastructure'), { withFileTypes: true })
   .filter((e) => e.isDirectory() && !LEGACY_INFRA_AREA_EXCLUDE.has(e.name))
   .map((e) => e.name).sort();
