@@ -9,7 +9,7 @@ Product UI says **NPC** / **Kreaturen**, never **NSC**, matching `npc-creature` 
 - [x] Atlas pin/role selects: `NPC` / `NPC / Verbündeter (Gold)` (not NSC)
 - [x] Saga workspace catalog: create/label uses NPC
 - [x] Prepared-adventure fixture panel copy uses NPC
-- [x] No user-facing `\bNSC\b` under `src/**/*.{ts,tsx}`
+- [x] No user-facing `NSC` (singular or plural `NSCs`) under `src/**/*.{ts,tsx}`
 
 ## Non-goals
 

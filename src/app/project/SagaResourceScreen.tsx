@@ -52,7 +52,7 @@ const SECTION_LABELS: Record<SagaSectionId, string> = {
   overview: 'Übersicht',
   characters: 'Spieler-Charaktere',
   world: 'Welt',
-  'npc-creatures': 'NSCs / Kreaturen',
+  'npc-creatures': 'NPCs / Kreaturen',
   map: 'Karte',
   items: 'Gegenstände',
   quests: 'Quests',
