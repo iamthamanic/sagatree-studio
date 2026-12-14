@@ -18,6 +18,7 @@ const jiti = createJiti(import.meta.url, { esmResolve: true });
 
 const atlas = jiti(join(root, 'src/domains/world/atlas/index.ts'));
 const mm = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-multimap.ts'));
+const terrainMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'));
 
 const bundle = atlas.buildCalibratedDefaultWorld();
 let passed = 0;
@@ -326,6 +327,48 @@ let passed = 0;
   const isleStats = graph.worldTerrain.getStats();
   assert.ok(isleStats.chunkCount >= 1, 'isle chunks mounted');
   assert.ok(isleStats.activeRegionIds.includes('synthetic.isle-nordlicht'));
+  const terrain = graph.worldTerrain;
+  const refined = terrain.sync({
+    camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: isleCenter.x, y: isleCenter.y, z: 0 }, span: 8 }),
+    viewportPx: { width: 1280, height: 800 },
+    config: { maxActiveRegions: 1, maxChunks: 8 },
+  });
+  const coarse = refined.chunks.find((chunk) => chunk.isCoarseBase && chunk.lodLevel === 0);
+  const fine = refined.chunks.find((chunk) => chunk.lodLevel > 0);
+  assert.ok(coarse && fine, 'LOD 0 remains mounted alongside its refinement');
+  const coarseMesh = terrain.getChunkMeshes().find((mesh) => mesh.userData.chunkId === coarse.chunkId);
+  const fineMesh = terrain.getChunkMeshes().find((mesh) => mesh.userData.chunkId === fine.chunkId);
+  assert.ok(coarseMesh && fineMesh);
+  const fineBounds = fine.boundsWorld;
+  const coveredX = (fineBounds.minX + fineBounds.maxX) / 2;
+  const coveredZ = (fineBounds.minZ + fineBounds.maxZ) / 2;
+  const coveredY = terrain.sampleElevation(coveredX, coveredZ);
+  const aboveRefinement = { x: coveredX, y: coveredY + 2, z: coveredZ };
+  const belowRefinement = { x: coveredX, y: coveredY - 2, z: coveredZ };
+  assert.equal(terrain.isTerrainHitVisible(coarseMesh, aboveRefinement), false);
+  assert.equal(terrain.isTerrainHitVisible(coarseMesh, belowRefinement), true);
+  assert.equal(terrain.isTerrainHitVisible(fineMesh, aboveRefinement), true);
+  const shader = {
+    uniforms: {},
+    vertexShader: '#include <common>\n#include <worldpos_vertex>',
+    fragmentShader: '#include <common>\n#include <clipping_planes_fragment>',
+  };
+  coarseMesh.material.onBeforeCompile(shader);
+  assert.ok(shader.fragmentShader.includes('discard'));
+  assert.ok(shader.uniforms.atlasFallbackCount.value > 0);
+  const filled = shader.uniforms.atlasFallbackBounds.value.slice(0, shader.uniforms.atlasFallbackCount.value);
+  assert.ok(filled.some((bounds) => bounds.x === fineBounds.minX && bounds.y === fineBounds.minZ &&
+    bounds.z === fineBounds.maxX && bounds.w === fineBounds.maxZ));
+  const coarseBounds = coarse.boundsWorld;
+  const uncovered = Array.from({ length: 16 }, (_, index) => ({
+    x: coarseBounds.minX + (coarseBounds.maxX - coarseBounds.minX) * ((index % 4) + 0.5) / 4,
+    z: coarseBounds.minZ + (coarseBounds.maxZ - coarseBounds.minZ) * (Math.floor(index / 4) + 0.5) / 4,
+  })).find(({ x, z }) => !filled.some((bounds) => x >= bounds.x && x <= bounds.z && z >= bounds.y && z <= bounds.w));
+  assert.ok(uncovered, 'some unrefined fallback remains');
+  assert.ok(shader.uniforms.atlasFallbackHeight.value.isDataTexture);
+  assert.equal(terrain.isTerrainHitVisible(coarseMesh, { ...uncovered, y: 120 }), true);
+  let coarseDisposed = false;
+  coarseMesh.material.addEventListener('dispose', () => { coarseDisposed = true; });
   // Far west of Terra Cona with tight span — isle AABB must leave the padded frustum.
   graph.worldTerrain.sync({
     camera: atlas.createAtlasWorldCameraState({ focusWorld: { x: 120, y: 120, z: 0 }, span: 90 }),
@@ -341,6 +384,7 @@ let passed = 0;
     !after.chunks.some((c) => String(c.chunkId).includes('synthetic.isle-nordlicht')),
     'isle chunks disposed after focus leaves region',
   );
+  assert.equal(coarseDisposed, true, 'evicted fallback material disposed');
   graph.dispose();
   assert.equal(graph.worldTerrain.getStats().liveGeometryCount, 0, 'full dispose clears terrain GPU nodes');
   baseMat.dispose();
@@ -485,6 +529,100 @@ let passed = 0;
   assert.ok(
     overlapElev > 5,
     `overlapping sibling elevation (${overlapElev}) must win over lower root seabed`,
+  );
+
+  // Aggregate fallback unionBounds uniform + CPU early-out verification (PR #1347 Kody P2 fix)
+  const fallbackSrc = readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'),
+    'utf8',
+  );
+  assert.ok(
+    fallbackSrc.includes('atlasFallbackUnionBounds') && fallbackSrc.includes('unionBounds'),
+    'terrain fallback shader includes aggregate unionBounds early-out',
+  );
+  const earlyOutTerrain = new terrainMod.AtlasThreeWorldTerrain(() => new THREE.MeshStandardMaterial());
+  const zoomedInCam = atlas.createAtlasWorldCameraState({ focusWorld: { x: 500, y: 500, z: 0 }, span: 85 });
+  earlyOutTerrain.setSource(rimSource);
+  earlyOutTerrain.sync({
+    camera: zoomedInCam,
+    viewportPx: { width: 1280, height: 800 },
+    config: { maxChunks: 16, maxLodLevel: 4 },
+  });
+  const earlyOutMeshes = earlyOutTerrain.getChunkMeshes();
+  const earlyOutCoarseMesh = earlyOutMeshes.find((m) => Number(m.userData.lodLevel ?? 0) === 0);
+  const earlyOutRefinedMesh = earlyOutMeshes.find((m) => Number(m.userData.lodLevel ?? 0) > 0);
+  assert.ok(earlyOutCoarseMesh, 'coarse LOD-0 mesh mounted for early-out test');
+  assert.ok(earlyOutRefinedMesh, 'refined LOD>0 chunk mounted for early-out test');
+
+  const mockShader = {
+    uniforms: {},
+    vertexShader: THREE.ShaderLib.standard.vertexShader,
+    fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+  };
+  earlyOutCoarseMesh.material.onBeforeCompile(mockShader, {});
+  assert.ok(
+    mockShader.uniforms.atlasFallbackCount.value > 0,
+    'L0 fallback mask shader binds positive refinement count',
+  );
+  const ub = mockShader.uniforms.atlasFallbackUnionBounds.value;
+  assert.ok(
+    Number.isFinite(ub.x) && Number.isFinite(ub.y) && ub.x <= ub.z && ub.y <= ub.w,
+    'L0 fallback mask binds valid aggregate unionBounds',
+  );
+  const shaderWithoutUniformDeclarations = mockShader.fragmentShader.replace(/\buniform\b[^;]*;/g, '');
+  assert.match(
+    shaderWithoutUniformDeclarations,
+    /atlasFallbackUnionBounds[\s\S]{0,600}?for\s*\(/,
+    'L0 fallback mask shader guards the per-bound loop with aggregate unionBounds',
+  );
+  const fallbackCount = mockShader.uniforms.atlasFallbackCount.value;
+  const fallbackBounds = mockShader.uniforms.atlasFallbackBounds.value;
+  const firstFallbackBound = fallbackBounds[0];
+  assert.ok(firstFallbackBound, 'L0 fallback mask binds individual bounds');
+  assert.equal(
+    earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, {
+      x: (firstFallbackBound.x + firstFallbackBound.z) / 2,
+      y: 500,
+      z: (firstFallbackBound.y + firstFallbackBound.w) / 2,
+    }),
+    false,
+    'elevated hit inside individual fallback bound is hidden, catching inverted unionBounds early-out',
+  );
+  // Find a point inside aggregate unionBounds (center/corners) that falls outside all individual refinement bounds if one exists.
+  const activeFallbackBounds = fallbackBounds.slice(0, fallbackCount);
+  const probeInUnionOutsideIndividual = [
+    { x: (ub.x + ub.z) / 2, z: (ub.y + ub.w) / 2 },
+    { x: ub.x + 1, z: ub.y + 1 },
+    { x: ub.z - 1, z: ub.y + 1 },
+    { x: ub.x + 1, z: ub.w - 1 },
+    { x: ub.z - 1, z: ub.w - 1 },
+  ].find((pt) => !activeFallbackBounds.some((b) => pt.x >= b.x && pt.x <= b.z && pt.z >= b.y && pt.z <= b.w));
+  if (probeInUnionOutsideIndividual) {
+    assert.equal(
+      earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, {
+        x: probeInUnionOutsideIndividual.x,
+        y: 500,
+        z: probeInUnionOutsideIndividual.z,
+      }),
+      true,
+      'point inside aggregate unionBounds but outside individual bounds stays visible',
+    );
+  }
+  assert.match(
+    earlyOutTerrain.isTerrainHitVisible.toString(),
+    /unionBounds[\s\S]{0,300}?return\s+true/,
+    'isTerrainHitVisible enforces the aggregate unionBounds early-out before iterating bounds',
+  );
+  assert.equal(
+    earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, { x: 99999, y: 500, z: 99999 }),
+    true,
+    'point outside aggregate unionBounds stays visible via early-out',
+  );
+  earlyOutTerrain.dispose();
+  assert.equal(
+    earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, { x: 500, y: 500, z: 500 }),
+    false,
+    'stale disposed terrain chunk mesh is treated as not visible',
   );
 
   passed += 1;

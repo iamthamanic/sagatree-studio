@@ -11,7 +11,9 @@
  */
 import * as THREE from 'three';
 import {
+  ATLAS_STREAMING_PRESET_BUDGETS,
   ATLAS_TERRAIN_CHUNK_MAX_LOD,
+  buildAtlasTerrainTileCacheKey,
   computeChunkEdgeStitchFlags,
   computeDirtyTerrainChunkIds,
   createRegionHeightfieldSource,
@@ -23,6 +25,7 @@ import {
   sampleWorldHeight,
   stitchChunkGridBoundaryHeights,
   type AtlasMultiRegionTerrainChunkPlan,
+  type AtlasStreamingPresetBudget,
   type AtlasTerrainChunkDescriptor,
   type AtlasTerrainChunkEdgeStitch,
   type AtlasTerrainRegionCatalog,
@@ -37,10 +40,18 @@ import {
   AtlasThreeTerrainTileCache,
   type AtlasThreeTileCacheStats,
 } from './atlas-three-tile-cache';
-import {
-  buildAtlasTerrainTileCacheKey,
-  type AtlasStreamingPresetBudget,
-} from '../../../domains/world/atlas';
+
+const MAX_FALLBACK_REFINEMENTS = Math.max(
+  ...Object.values(ATLAS_STREAMING_PRESET_BUDGETS).map((budget) => budget.maxTerrainChunks),
+);
+
+type TerrainFallbackMask = {
+  readonly count: { value: number };
+  readonly unionBounds: { value: THREE.Vector4 };
+  readonly bounds: { value: THREE.Vector4[] };
+  readonly heightTexture: { value: THREE.DataTexture | null };
+  readonly heightBounds: { value: THREE.Vector4 };
+};
 
 type TerrainChunkNode = {
   readonly chunkId: string;
@@ -48,9 +59,10 @@ type TerrainChunkNode = {
   cacheKey: string;
   readonly regionId: string | null;
   readonly descriptor: AtlasTerrainChunkDescriptor;
-  readonly mesh: THREE.Mesh;
+  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   readonly geometry: THREE.BufferGeometry;
   readonly triangleCount: number;
+  readonly fallbackMask: TerrainFallbackMask | null;
 };
 
 export type AtlasThreeWorldTerrainStats = {
@@ -258,6 +270,30 @@ export function buildTerrainChunkGeometry(
 const HEIGHT_TEX_RES = 128;
 const HEIGHT_TEX_MIN = -12;
 const HEIGHT_TEX_MAX = 36;
+const FALLBACK_HEIGHT_TOLERANCE = (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN) / 255 * 1.5;
+
+function sampleFallbackHeight(
+  mask: TerrainFallbackMask,
+  worldX: number,
+  worldZ: number,
+): number | null {
+  const data = mask.heightTexture.value?.image.data;
+  if (!(data instanceof Uint8Array)) return null;
+  const bounds = mask.heightBounds.value;
+  const texelX = (worldX - bounds.x) / bounds.z * HEIGHT_TEX_RES - 0.5;
+  const texelZ = (worldZ - bounds.y) / bounds.w * HEIGHT_TEX_RES - 0.5;
+  const col = Math.floor(texelX);
+  const row = Math.floor(texelZ);
+  const read = (sampleCol: number, sampleRow: number): number => {
+    const clampedCol = THREE.MathUtils.clamp(sampleCol, 0, HEIGHT_TEX_RES - 1);
+    const clampedRow = THREE.MathUtils.clamp(sampleRow, 0, HEIGHT_TEX_RES - 1);
+    return data[(clampedRow * HEIGHT_TEX_RES + clampedCol) * 4]! / 255;
+  };
+  const north = THREE.MathUtils.lerp(read(col, row), read(col + 1, row), texelX - col);
+  const south = THREE.MathUtils.lerp(read(col, row + 1), read(col + 1, row + 1), texelX - col);
+  const height = THREE.MathUtils.lerp(north, south, texelZ - row);
+  return height > 0 && height < 1 ? THREE.MathUtils.lerp(HEIGHT_TEX_MIN, HEIGHT_TEX_MAX, height) : null;
+}
 
 /**
  * Enhance a `MeshStandardMaterial` with world-space tri-scale procedural PBR detail
@@ -265,7 +301,10 @@ const HEIGHT_TEX_MAX = 36;
  * and coastal damp-sand band) while preserving 100% of Three.js PCF shadows, IBL, and ACES.
  * Zero extra textures or draw calls; completely deterministic in world space (ATL3-M01).
  */
-export function enhanceWorldTerrainMaterial(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+export function enhanceWorldTerrainMaterial(
+  base: THREE.MeshStandardMaterial,
+  fallbackMask?: TerrainFallbackMask,
+): THREE.MeshStandardMaterial {
   const mat = base.clone();
   mat.vertexColors = true;
   mat.roughness = 0.92;
@@ -352,8 +391,47 @@ float atlasVNoise(vec2 p) {
   roughnessFactor = mix(roughnessFactor, 0.42, wetShore * 0.55);
 }`,
       );
+    if (fallbackMask) {
+      shader.uniforms.atlasFallbackCount = fallbackMask.count;
+      shader.uniforms.atlasFallbackUnionBounds = fallbackMask.unionBounds;
+      shader.uniforms.atlasFallbackBounds = fallbackMask.bounds;
+      shader.uniforms.atlasFallbackHeight = fallbackMask.heightTexture;
+      shader.uniforms.atlasFallbackHeightBounds = fallbackMask.heightBounds;
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform int atlasFallbackCount;
+uniform vec4 atlasFallbackUnionBounds;
+uniform vec4 atlasFallbackBounds[${MAX_FALLBACK_REFINEMENTS}];
+uniform sampler2D atlasFallbackHeight;
+uniform vec4 atlasFallbackHeightBounds;`,
+        )
+        .replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+if (atlasFallbackCount > 0 &&
+    all(greaterThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.xy)) &&
+    all(lessThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.zw))) {
+  for (int index = 0; index < ${MAX_FALLBACK_REFINEMENTS}; index++) {
+    if (index >= atlasFallbackCount) break;
+    vec4 bounds = atlasFallbackBounds[index];
+    if (all(greaterThanEqual(vAtlasWorldPos.xz, bounds.xy)) &&
+        all(lessThanEqual(vAtlasWorldPos.xz, bounds.zw))) {
+      vec2 uv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
+      float normalizedY = texture2D(atlasFallbackHeight, uv).r;
+      float heightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, normalizedY);
+      if (normalizedY > 0.0 && normalizedY < 1.0 &&
+          vAtlasWorldPos.y > heightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
+      break;
+    }
+  }
+}`,
+        );
+    }
   };
-  mat.customProgramCacheKey = () => 'atlas-world-terrain-triscale-v1';
+  mat.customProgramCacheKey = () =>
+    fallbackMask ? 'atlas-world-terrain-triscale-masked-v1' : 'atlas-world-terrain-triscale-v1';
   mat.needsUpdate = true;
   return mat;
 }
@@ -374,6 +452,8 @@ export class AtlasThreeWorldTerrain {
   private preserveCacheOnNextSync = false;
   private forceFullRemesh = false;
   private enhancedMaterial: THREE.MeshStandardMaterial | null = null;
+  private readonly fallbackHeightTexture = { value: null as THREE.DataTexture | null };
+  private readonly fallbackHeightBounds = { value: new THREE.Vector4() };
   private heightTex: THREE.DataTexture | null = null;
   private heightTexRevision = '';
   private heightTexBounds: AtlasWorldTerrainBounds | null = null;
@@ -607,6 +687,8 @@ export class AtlasThreeWorldTerrain {
     tex.flipY = false;
     tex.needsUpdate = true;
     this.heightTex = tex;
+    this.fallbackHeightTexture.value = tex;
+    this.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
     this.heightTexRevision = revisionKey;
     this.heightTexBounds = bounds;
   }
@@ -635,6 +717,26 @@ export class AtlasThreeWorldTerrain {
       out.push(node.mesh);
     }
     return out;
+  }
+
+  isTerrainHitVisible(object: THREE.Object3D, point: { readonly x: number; readonly y: number; readonly z: number }): boolean {
+    const node = this.chunks.get(object.userData.chunkId);
+    if (node?.mesh !== object) return !object.name.startsWith('atlas3:terrain-chunk:');
+    if (!this.rootGroup.visible || !object.visible) return false;
+    const mask = node.fallbackMask;
+    if (!mask || mask.count.value === 0) return true;
+    const ub = mask.unionBounds.value;
+    if (point.x < ub.x || point.x > ub.z || point.z < ub.y || point.z > ub.w) {
+      return true;
+    }
+    for (let index = 0; index < mask.count.value; index += 1) {
+      const bounds = mask.bounds.value[index]!;
+      if (point.x >= bounds.x && point.x <= bounds.z && point.z >= bounds.y && point.z <= bounds.w) {
+        const height = sampleFallbackHeight(mask, point.x, point.z);
+        return height === null || point.y <= height + FALLBACK_HEIGHT_TOLERANCE;
+      }
+    }
+    return true;
   }
 
   sampleElevation(worldX: number, worldZ: number): number {
@@ -721,6 +823,7 @@ export class AtlasThreeWorldTerrain {
         this.stitchSignatures.delete(id);
       } else if (evicted) {
         this.rootGroup.remove(node.mesh);
+        this.disposeChunkMaterial(node);
         this.tileCache.put({
           key: node.cacheKey,
           authScopeKey: currentAuthScopeKey,
@@ -780,6 +883,7 @@ export class AtlasThreeWorldTerrain {
       if (existing) {
         if (!isDirty && (existing.revisionKey === planRevision || preserveCache)) {
           this.rootGroup.remove(existing.mesh);
+          this.disposeChunkMaterial(existing);
           this.tileCache.put({
             key: existing.cacheKey,
             authScopeKey: currentAuthScopeKey,
@@ -812,7 +916,19 @@ export class AtlasThreeWorldTerrain {
       if (isDirty) {
         this.dirtyRemeshCount += 1;
       }
-      const mesh = new THREE.Mesh(geometry, material);
+      let fallbackMask: TerrainFallbackMask | null = null;
+      let chunkMaterial = material;
+      if (desc.isCoarseBase && desc.lodLevel === 0 && material instanceof THREE.MeshStandardMaterial) {
+        fallbackMask = {
+          count: { value: 0 },
+          unionBounds: { value: new THREE.Vector4(1, 1, -1, -1) },
+          bounds: { value: Array.from({ length: MAX_FALLBACK_REFINEMENTS }, () => new THREE.Vector4()) },
+          heightTexture: this.fallbackHeightTexture,
+          heightBounds: this.fallbackHeightBounds,
+        };
+        chunkMaterial = enhanceWorldTerrainMaterial(material, fallbackMask);
+      }
+      const mesh = new THREE.Mesh(geometry, chunkMaterial);
       mesh.castShadow = desc.lodLevel >= 1;
       mesh.receiveShadow = true;
       mesh.name = `atlas3:terrain-chunk:${desc.chunkId}`;
@@ -831,8 +947,10 @@ export class AtlasThreeWorldTerrain {
         mesh,
         geometry,
         triangleCount,
+        fallbackMask,
       });
     }
+    this.syncFallbackMasks();
     this.dirtyChunkInvalidations.clear();
 
     return plan;
@@ -867,6 +985,7 @@ export class AtlasThreeWorldTerrain {
     this.chunks.clear();
     this.stitchSignatures.clear();
     this.dirtyChunkInvalidations.clear();
+    this.preserveCacheOnNextSync = false;
     this.preserveNonDirtyOnRevisionChange = false;
     this.forceFullRemesh = false;
     if (this.heightTex) {
@@ -875,6 +994,7 @@ export class AtlasThreeWorldTerrain {
       this.heightTexRevision = '';
       this.heightTexBounds = null;
     }
+    this.fallbackHeightTexture.value = null;
     if (this.enhancedMaterial) {
       this.enhancedMaterial.dispose();
       this.enhancedMaterial = null;
@@ -889,5 +1009,43 @@ export class AtlasThreeWorldTerrain {
   private disposeChunkNode(node: TerrainChunkNode): void {
     this.rootGroup.remove(node.mesh);
     node.geometry.dispose();
+    this.disposeChunkMaterial(node);
+  }
+
+  private disposeChunkMaterial(node: TerrainChunkNode): void {
+    if (node.fallbackMask) node.mesh.material.dispose();
+  }
+
+  private syncFallbackMasks(): void {
+    for (const fallback of this.chunks.values()) {
+      const mask = fallback.fallbackMask;
+      if (!mask) continue;
+      const refinements: TerrainChunkNode[] = [];
+      for (const candidate of this.chunks.values()) {
+        if (candidate.descriptor.lodLevel === 0 || candidate.regionId !== fallback.regionId) continue;
+        refinements.push(candidate);
+      }
+      // Prioritize finest-detail refinements if caller exceeds MAX_FALLBACK_REFINEMENTS.
+      refinements.sort((left, right) => right.descriptor.lodLevel - left.descriptor.lodLevel);
+      const count = Math.min(refinements.length, MAX_FALLBACK_REFINEMENTS);
+      let minX = Infinity;
+      let minZ = Infinity;
+      let maxX = -Infinity;
+      let maxZ = -Infinity;
+      for (let index = 0; index < count; index += 1) {
+        const bounds = refinements[index]!.descriptor.boundsWorld;
+        mask.bounds.value[index]!.set(bounds.minX, bounds.minZ, bounds.maxX, bounds.maxZ);
+        if (bounds.minX < minX) minX = bounds.minX;
+        if (bounds.minZ < minZ) minZ = bounds.minZ;
+        if (bounds.maxX > maxX) maxX = bounds.maxX;
+        if (bounds.maxZ > maxZ) maxZ = bounds.maxZ;
+      }
+      mask.count.value = count;
+      if (count > 0) {
+        mask.unionBounds.value.set(minX, minZ, maxX, maxZ);
+      } else {
+        mask.unionBounds.value.set(1, 1, -1, -1);
+      }
+    }
   }
 }

@@ -1255,7 +1255,11 @@ export class AtlasThreeRuntime {
           // Ignore ocean backing planes when solid terrain/building is hit
           const name = hit.object.name || '';
           if (name.includes('ocean') || name.includes('water')) continue;
-          const hitKind = name.startsWith('atlas3:terrain-chunk:') ? 'terrain' : 'surface';
+          const terrainHit = name.startsWith('atlas3:terrain-chunk:');
+          if (terrainHit && !this.multiMap.worldTerrain.isTerrainHitVisible(hit.object, hit.point)) {
+            continue;
+          }
+          const hitKind = terrainHit ? 'terrain' : 'surface';
           return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind };
         }
       }

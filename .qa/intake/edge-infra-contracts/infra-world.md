@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `05da4aa1506058c7413b1478a5436afe4b20603d261ba5f394f3dd137b7871d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `c7ddf0ec80869fe7c7b03048a7859e469cad5df8cc7434f07f5db4e1770ffee7`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4586,7 +4586,11 @@ export class AtlasThreeRuntime {
           // Ignore ocean backing planes when solid terrain/building is hit
           const name = hit.object.name || '';
           if (name.includes('ocean') || name.includes('water')) continue;
-          const hitKind = name.startsWith('atlas3:terrain-chunk:') ? 'terrain' : 'surface';
+          const terrainHit = name.startsWith('atlas3:terrain-chunk:');
+          if (terrainHit && !this.multiMap.worldTerrain.isTerrainHitVisible(hit.object, hit.point)) {
+            continue;
+          }
+          const hitKind = terrainHit ? 'terrain' : 'surface';
           return { x: hit.point.x, y: hit.point.y, z: hit.point.z, hitKind };
         }
       }
@@ -7625,7 +7629,7 @@ export class AtlasThreeTerrainTileCache {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:56
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:68
 
 ```ts
 export type AtlasThreeWorldTerrainStats = {
@@ -7644,7 +7648,7 @@ export type AtlasThreeWorldTerrainStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:80
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:92
 
 ```ts
 export function buildTerrainChunkGeometry(
@@ -7826,10 +7830,13 @@ export function buildTerrainChunkGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:268
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:304
 
 ```ts
-export function enhanceWorldTerrainMaterial(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+export function enhanceWorldTerrainMaterial(
+  base: THREE.MeshStandardMaterial,
+  fallbackMask?: TerrainFallbackMask,
+): THREE.MeshStandardMaterial {
   const mat = base.clone();
   mat.vertexColors = true;
   mat.roughness = 0.92;
@@ -7916,14 +7923,53 @@ float atlasVNoise(vec2 p) {
   roughnessFactor = mix(roughnessFactor, 0.42, wetShore * 0.55);
 }`,
       );
+    if (fallbackMask) {
+      shader.uniforms.atlasFallbackCount = fallbackMask.count;
+      shader.uniforms.atlasFallbackUnionBounds = fallbackMask.unionBounds;
+      shader.uniforms.atlasFallbackBounds = fallbackMask.bounds;
+      shader.uniforms.atlasFallbackHeight = fallbackMask.heightTexture;
+      shader.uniforms.atlasFallbackHeightBounds = fallbackMask.heightBounds;
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform int atlasFallbackCount;
+uniform vec4 atlasFallbackUnionBounds;
+uniform vec4 atlasFallbackBounds[${MAX_FALLBACK_REFINEMENTS}];
+uniform sampler2D atlasFallbackHeight;
+uniform vec4 atlasFallbackHeightBounds;`,
+        )
+        .replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+if (atlasFallbackCount > 0 &&
+    all(greaterThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.xy)) &&
+    all(lessThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.zw))) {
+  for (int index = 0; index < ${MAX_FALLBACK_REFINEMENTS}; index++) {
+    if (index >= atlasFallbackCount) break;
+    vec4 bounds = atlasFallbackBounds[index];
+    if (all(greaterThanEqual(vAtlasWorldPos.xz, bounds.xy)) &&
+        all(lessThanEqual(vAtlasWorldPos.xz, bounds.zw))) {
+      vec2 uv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
+      float normalizedY = texture2D(atlasFallbackHeight, uv).r;
+      float heightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, normalizedY);
+      if (normalizedY > 0.0 && normalizedY < 1.0 &&
+          vAtlasWorldPos.y > heightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
+      break;
+    }
+  }
+}`,
+        );
+    }
   };
-  mat.customProgramCacheKey = () => 'atlas-world-terrain-triscale-v1';
+  mat.customProgramCacheKey = () =>
+    fallbackMask ? 'atlas-world-terrain-triscale-masked-v1' : 'atlas-world-terrain-triscale-v1';
   mat.needsUpdate = true;
   return mat;
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:361
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:439
 
 ```ts
 export class AtlasThreeWorldTerrain {
@@ -7942,6 +7988,8 @@ export class AtlasThreeWorldTerrain {
   private preserveCacheOnNextSync = false;
   private forceFullRemesh = false;
   private enhancedMaterial: THREE.MeshStandardMaterial | null = null;
+  private readonly fallbackHeightTexture = { value: null as THREE.DataTexture | null };
+  private readonly fallbackHeightBounds = { value: new THREE.Vector4() };
   private heightTex: THREE.DataTexture | null = null;
   private heightTexRevision = '';
   private heightTexBounds: AtlasWorldTerrainBounds | null = null;
@@ -8175,6 +8223,8 @@ export class AtlasThreeWorldTerrain {
     tex.flipY = false;
     tex.needsUpdate = true;
     this.heightTex = tex;
+    this.fallbackHeightTexture.value = tex;
+    this.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
     this.heightTexRevision = revisionKey;
     this.heightTexBounds = bounds;
   }
@@ -8203,6 +8253,26 @@ export class AtlasThreeWorldTerrain {
       out.push(node.mesh);
     }
     return out;
+  }
+
+  isTerrainHitVisible(object: THREE.Object3D, point: { readonly x: number; readonly y: number; readonly z: number }): boolean {
+    const node = this.chunks.get(object.userData.chunkId);
+    if (node?.mesh !== object) return !object.name.startsWith('atlas3:terrain-chunk:');
+    if (!this.rootGroup.visible || !object.visible) return false;
+    const mask = node.fallbackMask;
+    if (!mask || mask.count.value === 0) return true;
+    const ub = mask.unionBounds.value;
+    if (point.x < ub.x || point.x > ub.z || point.z < ub.y || point.z > ub.w) {
+      return true;
+    }
+    for (let index = 0; index < mask.count.value; index += 1) {
+      const bounds = mask.bounds.value[index]!;
+      if (point.x >= bounds.x && point.x <= bounds.z && point.z >= bounds.y && point.z <= bounds.w) {
+        const height = sampleFallbackHeight(mask, point.x, point.z);
+        return height === null || point.y <= height + FALLBACK_HEIGHT_TOLERANCE;
+      }
+    }
+    return true;
   }
 
   sampleElevation(worldX: number, worldZ: number): number {
@@ -8289,6 +8359,7 @@ export class AtlasThreeWorldTerrain {
         this.stitchSignatures.delete(id);
       } else if (evicted) {
         this.rootGroup.remove(node.mesh);
+        this.disposeChunkMaterial(node);
         this.tileCache.put({
           key: node.cacheKey,
           authScopeKey: currentAuthScopeKey,
@@ -8348,6 +8419,7 @@ export class AtlasThreeWorldTerrain {
       if (existing) {
         if (!isDirty && (existing.revisionKey === planRevision || preserveCache)) {
           this.rootGroup.remove(existing.mesh);
+          this.disposeChunkMaterial(existing);
           this.tileCache.put({
             key: existing.cacheKey,
             authScopeKey: currentAuthScopeKey,
@@ -8380,7 +8452,19 @@ export class AtlasThreeWorldTerrain {
       if (isDirty) {
         this.dirtyRemeshCount += 1;
       }
-      const mesh = new THREE.Mesh(geometry, material);
+      let fallbackMask: TerrainFallbackMask | null = null;
+      let chunkMaterial = material;
+      if (desc.isCoarseBase && desc.lodLevel === 0 && material instanceof THREE.MeshStandardMaterial) {
+        fallbackMask = {
+          count: { value: 0 },
+          unionBounds: { value: new THREE.Vector4(1, 1, -1, -1) },
+          bounds: { value: Array.from({ length: MAX_FALLBACK_REFINEMENTS }, () => new THREE.Vector4()) },
+          heightTexture: this.fallbackHeightTexture,
+          heightBounds: this.fallbackHeightBounds,
+        };
+        chunkMaterial = enhanceWorldTerrainMaterial(material, fallbackMask);
+      }
+      const mesh = new THREE.Mesh(geometry, chunkMaterial);
       mesh.castShadow = desc.lodLevel >= 1;
       mesh.receiveShadow = true;
       mesh.name = `atlas3:terrain-chunk:${desc.chunkId}`;
@@ -8399,8 +8483,10 @@ export class AtlasThreeWorldTerrain {
         mesh,
         geometry,
         triangleCount,
+        fallbackMask,
       });
     }
+    this.syncFallbackMasks();
     this.dirtyChunkInvalidations.clear();
 
     return plan;
@@ -8435,6 +8521,7 @@ export class AtlasThreeWorldTerrain {
     this.chunks.clear();
     this.stitchSignatures.clear();
     this.dirtyChunkInvalidations.clear();
+    this.preserveCacheOnNextSync = false;
     this.preserveNonDirtyOnRevisionChange = false;
     this.forceFullRemesh = false;
     if (this.heightTex) {
@@ -8443,6 +8530,7 @@ export class AtlasThreeWorldTerrain {
       this.heightTexRevision = '';
       this.heightTexBounds = null;
     }
+    this.fallbackHeightTexture.value = null;
     if (this.enhancedMaterial) {
       this.enhancedMaterial.dispose();
       this.enhancedMaterial = null;
@@ -8457,6 +8545,44 @@ export class AtlasThreeWorldTerrain {
   private disposeChunkNode(node: TerrainChunkNode): void {
     this.rootGroup.remove(node.mesh);
     node.geometry.dispose();
+    this.disposeChunkMaterial(node);
+  }
+
+  private disposeChunkMaterial(node: TerrainChunkNode): void {
+    if (node.fallbackMask) node.mesh.material.dispose();
+  }
+
+  private syncFallbackMasks(): void {
+    for (const fallback of this.chunks.values()) {
+      const mask = fallback.fallbackMask;
+      if (!mask) continue;
+      const refinements: TerrainChunkNode[] = [];
+      for (const candidate of this.chunks.values()) {
+        if (candidate.descriptor.lodLevel === 0 || candidate.regionId !== fallback.regionId) continue;
+        refinements.push(candidate);
+      }
+      // Prioritize finest-detail refinements if caller exceeds MAX_FALLBACK_REFINEMENTS.
+      refinements.sort((left, right) => right.descriptor.lodLevel - left.descriptor.lodLevel);
+      const count = Math.min(refinements.length, MAX_FALLBACK_REFINEMENTS);
+      let minX = Infinity;
+      let minZ = Infinity;
+      let maxX = -Infinity;
+      let maxZ = -Infinity;
+      for (let index = 0; index < count; index += 1) {
+        const bounds = refinements[index]!.descriptor.boundsWorld;
+        mask.bounds.value[index]!.set(bounds.minX, bounds.minZ, bounds.maxX, bounds.maxZ);
+        if (bounds.minX < minX) minX = bounds.minX;
+        if (bounds.minZ < minZ) minZ = bounds.minZ;
+        if (bounds.maxX > maxX) maxX = bounds.maxX;
+        if (bounds.maxZ > maxZ) maxZ = bounds.maxZ;
+      }
+      mask.count.value = count;
+      if (count > 0) {
+        mask.unionBounds.value.set(minX, minZ, maxX, maxZ);
+      } else {
+        mask.unionBounds.value.set(1, 1, -1, -1);
+      }
+    }
   }
 }
 ```
@@ -9465,10 +9591,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `41410118a78ba04170cc33b01210a6b9d33360a34957b2bb0a62e550aec6d12b` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `f971ba48d5f0ec241478fb8a04793a992649d2cb45843a3340795793633f2cbb` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `78463331bbe25ccf484449460a0d148658695b68f4d5bc945070f97c9f95c7bc` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `45f65a14aa3c163a6755a9554404d621e2d13ef9c8adfe3ffc088db7b7a1f1ca` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `e1564910ba6121905631f4425af8cd032da4f6df4023794d5a9a659150df9034` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `a78c053ccb8a8b72b05a8842b0e06154a36343a1a346e9c045c25c76a16dd6b2` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `e74bf81d23b137be57dfb60f4dfacad0e7b90fb81586439b6e0838d30f526129` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `e73d5ef72fc919bced5b78f3d08801c436fa9db89291798fa1b1ae293a63dc86` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `e5eb4eb6a63888eb95f95368e9e19400c8331b2d880f3b566708aeed2fc060b8` |
