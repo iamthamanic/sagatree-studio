@@ -290,16 +290,16 @@ export function SagaWorkspaceCatalogSection({
       <CatalogWithBindings
         testId="npc-creatures"
         icon={<Users className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
-        title="NSCs & Kreaturen"
-        body="An diese Saga gebundene NSCs. Sichtbarkeit steuert Reveal (Party / nur Gamemaster)."
+        title="NPCs & Kreaturen"
+        body="An diese Saga gebundene NPCs. Sichtbarkeit steuert Reveal (Party / nur Gamemaster)."
         bindings={bindings}
         bindingsLoading={bindingsLoading}
         bindingsError={bindingsError}
         projectId={projectId}
         canReveal={canReveal}
-        primaryLabel={canCreate ? 'NSC erstellen' : undefined}
+        primaryLabel={canCreate ? 'NPC erstellen' : undefined}
         onPrimary={canCreate ? () => onNavigate(pathForNpcCreatureCreate()) : undefined}
-        secondaryLabel="Bibliothek · NSCs"
+        secondaryLabel="Bibliothek · NPCs"
         onSecondary={() => onNavigate(pathForLibraryTab('npcs'))}
       />
     );
@@ -343,7 +343,7 @@ function assetKindLabelDe(kind: SagaAssetKind | string): string {
     case 'character':
       return 'Charakter';
     case 'npc':
-      return 'NSC';
+      return 'NPC';
     case 'item':
       return 'Gegenstand';
     case 'quest':

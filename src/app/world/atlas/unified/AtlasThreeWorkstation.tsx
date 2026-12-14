@@ -4333,7 +4333,7 @@ export function AtlasThreeWorkstation({
                       onChange={(e) => setTokenKind(e.target.value as AtlasTokenKind)}
                     >
                       <option value="pc">Spielercharakter (Cyan)</option>
-                      <option value="npc">NSC / Verbündeter (Gold)</option>
+                      <option value="npc">NPC / Verbündeter (Gold)</option>
                       <option value="creature">Kreatur / Gegner (Rot)</option>
                       <option value="marker">Hinweis / Marker (Silber)</option>
                     </select>
@@ -4543,7 +4543,7 @@ export function AtlasThreeWorkstation({
                           }
                         >
                           <option value="pc">Spielercharakter</option>
-                          <option value="npc">NSC</option>
+                          <option value="npc">NPC</option>
                           <option value="creature">Kreatur</option>
                           <option value="marker">Marker</option>
                         </select>
