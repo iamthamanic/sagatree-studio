@@ -18,6 +18,7 @@ const jiti = createJiti(import.meta.url, { esmResolve: true });
 
 const atlas = jiti(join(root, 'src/domains/world/atlas/index.ts'));
 const mm = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-multimap.ts'));
+const terrainMod = jiti(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'));
 
 const bundle = atlas.buildCalibratedDefaultWorld();
 let passed = 0;
@@ -528,6 +529,61 @@ let passed = 0;
   assert.ok(
     overlapElev > 5,
     `overlapping sibling elevation (${overlapElev}) must win over lower root seabed`,
+  );
+
+  // Aggregate fallback unionBounds uniform + CPU early-out verification (PR #1347 Kody P2 fix)
+  const fallbackSrc = readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'),
+    'utf8',
+  );
+  assert.ok(
+    fallbackSrc.includes('atlasFallbackUnionBounds') && fallbackSrc.includes('unionBounds'),
+    'terrain fallback shader includes aggregate unionBounds early-out',
+  );
+  const earlyOutTerrain = new terrainMod.AtlasThreeWorldTerrain(() => new THREE.MeshStandardMaterial());
+  const zoomedInCam = atlas.createAtlasWorldCameraState({ focusWorld: { x: 500, y: 500, z: 0 }, span: 85 });
+  earlyOutTerrain.setSource(rimSource);
+  earlyOutTerrain.sync({
+    camera: zoomedInCam,
+    viewportPx: { width: 1280, height: 800 },
+    config: { maxChunks: 16, maxLodLevel: 4 },
+  });
+  const earlyOutMeshes = earlyOutTerrain.getChunkMeshes();
+  const earlyOutCoarseMesh = earlyOutMeshes.find((m) => Number(m.userData.lodLevel ?? 0) === 0);
+  const earlyOutRefinedMesh = earlyOutMeshes.find((m) => Number(m.userData.lodLevel ?? 0) > 0);
+  assert.ok(earlyOutCoarseMesh, 'coarse LOD-0 mesh mounted for early-out test');
+  assert.ok(earlyOutRefinedMesh, 'refined LOD>0 chunk mounted for early-out test');
+
+  const mockShader = {
+    uniforms: {},
+    vertexShader: THREE.ShaderLib.standard.vertexShader,
+    fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+  };
+  earlyOutCoarseMesh.material.onBeforeCompile(mockShader, {});
+  assert.ok(
+    mockShader.uniforms.atlasFallbackCount.value > 0,
+    'L0 fallback mask shader binds positive refinement count',
+  );
+  const ub = mockShader.uniforms.atlasFallbackUnionBounds.value;
+  assert.ok(
+    Number.isFinite(ub.x) && Number.isFinite(ub.y) && ub.x <= ub.z && ub.y <= ub.w,
+    'L0 fallback mask binds valid aggregate unionBounds',
+  );
+  assert.match(
+    mockShader.fragmentShader,
+    /atlasFallbackUnionBounds/,
+    'L0 fallback mask shader injects aggregate unionBounds early-out',
+  );
+  assert.equal(
+    earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, { x: 99999, y: 500, z: 99999 }),
+    true,
+    'point outside aggregate unionBounds stays visible via early-out',
+  );
+  earlyOutTerrain.dispose();
+  assert.equal(
+    earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, { x: 500, y: 500, z: 500 }),
+    false,
+    'stale disposed terrain chunk mesh is treated as not visible',
   );
 
   passed += 1;
