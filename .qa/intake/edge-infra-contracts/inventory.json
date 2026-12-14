@@ -38098,7 +38098,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-material-kit.ts",
-            "sha256": "c762c4dcf039217df097e31a6398152369b9e6eb0e5e84b4883689cfb706bb89"
+            "sha256": "b12349a5ea59a4fb33721201e15cbf78e9b488a9b26d72639c3f7318546980f8"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
@@ -38178,7 +38178,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "6f5a828f7242f155fde2e772d60e63cc50380eb0c112f66c6b83c7ddd8a070e8",
+      "sourceContractSha256": "a216cb1bc5838ff01592a538e4178662e1733d900db4046f9d4601c7cc520438",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

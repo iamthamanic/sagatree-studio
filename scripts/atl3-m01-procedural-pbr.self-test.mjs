@@ -754,6 +754,35 @@ test('7) AtlasThreeMaterialKit lifecycle, preset budgets, AuthZ purge, context r
   activeCloneKit.unregisterMaterialClone(activeClone);
   activeClone.dispose();
   activeCloneKit.dispose();
+
+  // 7l) evictExcessMaterials spares active cloned base materials over uncloned history
+  const capCloneKit = new AtlasThreeMaterialKit({
+    presetId: 'lite',
+    maxEntriesOverride: 250,
+    maxCacheBytesOverride: 16 * 1024 * 1024,
+    authScope: { worldId: 'w-mat-cap', ownerId: 'u1', visibility: 'gm' },
+  });
+  const capBase = capCloneKit.getSurfaceMaterial(
+    'road',
+    { pbr: 'cobble', color: '#ffffff', roughness: 0.85, normalScale: 0.72 },
+    { seed: 'cap-cloned-first' },
+  );
+  const capClone = capBase.clone();
+  capCloneKit.registerMaterialClone(capBase, capClone);
+  for (let i = 0; i < 196; i += 1) {
+    capCloneKit.getSurfaceMaterial(
+      'meadow',
+      { pbr: 'grass', color: '#ffffff', roughness: 0.9, normalScale: 0.7 },
+      { seed: `cap-uncloned-${i}` },
+    );
+  }
+  assert.ok(capCloneKit.getLiveMaterialCount() <= 192, 'materialCache respects 192 cap');
+  assert.ok(capClone.map !== null, 'active mounted clone retains live albedo map across cap eviction');
+  capCloneKit.applyPreset('balanced');
+  assert.equal(capClone.map, capBase.map, 'mounted cloned base stayed registered and synced on preset switch');
+  capCloneKit.unregisterMaterialClone(capClone);
+  capClone.dispose();
+  capCloneKit.dispose();
 });
 
 // 8) Zero Type Escape Hatches & Immutability Guards

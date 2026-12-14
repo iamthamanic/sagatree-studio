@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6f5a828f7242f155fde2e772d60e63cc50380eb0c112f66c6b83c7ddd8a070e8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a216cb1bc5838ff01592a538e4178662e1733d900db4046f9d4601c7cc520438`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2219,15 +2219,25 @@ export class AtlasThreeMaterialKit {
 
   private evictExcessMaterials(): void {
     while (this.materialCache.size > MAX_MATERIAL_CACHE_ENTRIES) {
-      const oldestKey = this.materialCache.keys().next().value;
-      if (oldestKey === undefined) break;
-      const entry = this.materialCache.get(oldestKey);
-      this.materialCache.delete(oldestKey);
+      let evictKey: string | undefined;
+      for (const [candidateKey, candidateEntry] of this.materialCache) {
+        if ((this.materialClones.get(candidateEntry.material)?.size ?? 0) === 0) {
+          evictKey = candidateKey;
+          break;
+        }
+      }
+      if (evictKey === undefined) {
+        // Hard-cap fallback when > MAX_MATERIAL_CACHE_ENTRIES entries all carry clones:
+        // remove registry links without clearing still-mounted clone maps.
+        evictKey = this.materialCache.keys().next().value;
+      }
+      if (evictKey === undefined) break;
+      const entry = this.materialCache.get(evictKey);
+      this.materialCache.delete(evictKey);
       if (entry) {
         const clones = this.materialClones.get(entry.material);
         if (clones) {
           for (const clone of clones) {
-            clearMaterialMaps(clone);
             this.cloneToBase.delete(clone);
           }
           this.materialClones.delete(entry.material);
@@ -10560,7 +10570,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
-| `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `c762c4dcf039217df097e31a6398152369b9e6eb0e5e84b4883689cfb706bb89` |
+| `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `b12349a5ea59a4fb33721201e15cbf78e9b488a9b26d72639c3f7318546980f8` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `8f19cd311e6b9ec2dcf3c783eed2c911520a91edeab5d1c52bcb1eee0a10e2f7` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |

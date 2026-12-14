@@ -827,15 +827,25 @@ export class AtlasThreeMaterialKit {
 
   private evictExcessMaterials(): void {
     while (this.materialCache.size > MAX_MATERIAL_CACHE_ENTRIES) {
-      const oldestKey = this.materialCache.keys().next().value;
-      if (oldestKey === undefined) break;
-      const entry = this.materialCache.get(oldestKey);
-      this.materialCache.delete(oldestKey);
+      let evictKey: string | undefined;
+      for (const [candidateKey, candidateEntry] of this.materialCache) {
+        if ((this.materialClones.get(candidateEntry.material)?.size ?? 0) === 0) {
+          evictKey = candidateKey;
+          break;
+        }
+      }
+      if (evictKey === undefined) {
+        // Hard-cap fallback when > MAX_MATERIAL_CACHE_ENTRIES entries all carry clones:
+        // remove registry links without clearing still-mounted clone maps.
+        evictKey = this.materialCache.keys().next().value;
+      }
+      if (evictKey === undefined) break;
+      const entry = this.materialCache.get(evictKey);
+      this.materialCache.delete(evictKey);
       if (entry) {
         const clones = this.materialClones.get(entry.material);
         if (clones) {
           for (const clone of clones) {
-            clearMaterialMaps(clone);
             this.cloneToBase.delete(clone);
           }
           this.materialClones.delete(entry.material);
