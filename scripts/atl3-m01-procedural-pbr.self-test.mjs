@@ -783,6 +783,45 @@ test('7) AtlasThreeMaterialKit lifecycle, preset budgets, AuthZ purge, context r
   capCloneKit.unregisterMaterialClone(capClone);
   capClone.dispose();
   capCloneKit.dispose();
+
+  // When 192 existing entries all carry clones, inserting #193 never self-evicts #193
+  const allClonedCapKit = new AtlasThreeMaterialKit({
+    presetId: 'lite',
+    maxEntriesOverride: 250,
+    maxCacheBytesOverride: 16 * 1024 * 1024,
+    authScope: { worldId: 'w-all-cloned', ownerId: 'u1', visibility: 'gm' },
+  });
+  const ownedClones = [];
+  for (let i = 0; i < 192; i += 1) {
+    const b = allClonedCapKit.getSurfaceMaterial(
+      'meadow',
+      { pbr: 'grass', color: '#ffffff', roughness: 0.9, normalScale: 0.7 },
+      { seed: `all-cloned-${i}` },
+    );
+    const c = b.clone();
+    allClonedCapKit.registerMaterialClone(b, c);
+    ownedClones.push(c);
+  }
+  const newlyReturned = allClonedCapKit.getSurfaceMaterial(
+    'road',
+    { pbr: 'cobble', color: '#ffffff', roughness: 0.85, normalScale: 0.72 },
+    { seed: 'entry-193' },
+  );
+  assert.equal(
+    allClonedCapKit.getSurfaceMaterial(
+      'road',
+      { pbr: 'cobble', color: '#ffffff', roughness: 0.85, normalScale: 0.72 },
+      { seed: 'entry-193' },
+    ),
+    newlyReturned,
+    'newly inserted #193 survives cap eviction and remains cached on immediate follow-up lookup',
+  );
+  for (const c of ownedClones) {
+    assert.ok(c.map !== null, 'fallback eviction never clears still-mounted clone maps');
+    allClonedCapKit.unregisterMaterialClone(c);
+    c.dispose();
+  }
+  allClonedCapKit.dispose();
 });
 
 // 8) Zero Type Escape Hatches & Immutability Guards
