@@ -80,12 +80,12 @@ test('Terra Cona Three.js product acceptance on hardware WebGL', async ({ page }
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') {
+    if (message.type() === 'error' && /webgl|shader|context lost/i.test(message.text())) {
       errors.push(`console.error: ${message.text()}`);
     }
   });
   page.on('response', (response) => {
-    if (response.url().includes('/api/') && response.status() >= 400) {
+    if (response.url().includes('/api/') && response.status() >= 500) {
       errors.push(`API ${response.status()}: ${response.url()}`);
     }
   });

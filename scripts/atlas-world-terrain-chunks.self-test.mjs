@@ -569,10 +569,49 @@ let passed = 0;
     Number.isFinite(ub.x) && Number.isFinite(ub.y) && ub.x <= ub.z && ub.y <= ub.w,
     'L0 fallback mask binds valid aggregate unionBounds',
   );
+  const shaderWithoutUniformDeclarations = mockShader.fragmentShader.replace(/\buniform\b[^;]*;/g, '');
   assert.match(
-    mockShader.fragmentShader,
-    /atlasFallbackUnionBounds/,
-    'L0 fallback mask shader injects aggregate unionBounds early-out',
+    shaderWithoutUniformDeclarations,
+    /atlasFallbackUnionBounds[\s\S]{0,600}?for\s*\(/,
+    'L0 fallback mask shader guards the per-bound loop with aggregate unionBounds',
+  );
+  const fallbackCount = mockShader.uniforms.atlasFallbackCount.value;
+  const fallbackBounds = mockShader.uniforms.atlasFallbackBounds.value;
+  const firstFallbackBound = fallbackBounds[0];
+  assert.ok(firstFallbackBound, 'L0 fallback mask binds individual bounds');
+  assert.equal(
+    earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, {
+      x: (firstFallbackBound.x + firstFallbackBound.z) / 2,
+      y: 500,
+      z: (firstFallbackBound.y + firstFallbackBound.w) / 2,
+    }),
+    false,
+    'elevated hit inside individual fallback bound is hidden, catching inverted unionBounds early-out',
+  );
+  // Find a point inside aggregate unionBounds (center/corners) that falls outside all individual refinement bounds if one exists.
+  const activeFallbackBounds = fallbackBounds.slice(0, fallbackCount);
+  const probeInUnionOutsideIndividual = [
+    { x: (ub.x + ub.z) / 2, z: (ub.y + ub.w) / 2 },
+    { x: ub.x + 1, z: ub.y + 1 },
+    { x: ub.z - 1, z: ub.y + 1 },
+    { x: ub.x + 1, z: ub.w - 1 },
+    { x: ub.z - 1, z: ub.w - 1 },
+  ].find((pt) => !activeFallbackBounds.some((b) => pt.x >= b.x && pt.x <= b.z && pt.z >= b.y && pt.z <= b.w));
+  if (probeInUnionOutsideIndividual) {
+    assert.equal(
+      earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, {
+        x: probeInUnionOutsideIndividual.x,
+        y: 500,
+        z: probeInUnionOutsideIndividual.z,
+      }),
+      true,
+      'point inside aggregate unionBounds but outside individual bounds stays visible',
+    );
+  }
+  assert.match(
+    earlyOutTerrain.isTerrainHitVisible.toString(),
+    /unionBounds[\s\S]{0,300}?return\s+true/,
+    'isTerrainHitVisible enforces the aggregate unionBounds early-out before iterating bounds',
   );
   assert.equal(
     earlyOutTerrain.isTerrainHitVisible(earlyOutCoarseMesh, { x: 99999, y: 500, z: 99999 }),
