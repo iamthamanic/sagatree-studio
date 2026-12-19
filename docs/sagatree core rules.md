@@ -2145,6 +2145,8 @@ Jedes Regelmodul deklariert:
 - analoge Durchführung,
 - optionale digitale Unterstützung.
 
+**Nicht-normativer Ausblick (geplant, nicht aktiv):** [SagaTree Live – Audience-Interaktion und Showmodus](concepts/sagatree-live-audience-module.md) beschreibt ein optionales Modul für Bühnenshows, Streaming und hybride Sessions. Dieser Konzeptentwurf verändert keine freigegebenen Core-Regeln und erfordert vor einer Umsetzung eigene Freigaben.
+
 ### 16.2 Regelpriorität
 
 Bei Konflikten gilt:
