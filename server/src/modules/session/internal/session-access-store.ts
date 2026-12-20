@@ -231,13 +231,14 @@ export class SessionAccessStore {
     kind: string,
     payload: unknown,
     revision: number,
-  ): void {
+  ): { eventSequence: number; idempotencyKey: string } {
     const seqRow = this.#db
       .prepare(
         `SELECT COALESCE(MAX(event_sequence), 0) AS m FROM session_events WHERE session_id = ?`,
       )
       .get(sessionId) as { m: number };
     const nextSeq = Number(seqRow.m) + 1;
+    const idempotencyKey = `${kind}:${actorId}:${revision}:${nextSeq}`;
     this.#db
       .prepare(
         `INSERT INTO session_events (
@@ -249,9 +250,10 @@ export class SessionAccessStore {
         nextSeq,
         revision,
         actorId,
-        `${kind}:${actorId}:${revision}:${nextSeq}`,
+        idempotencyKey,
         JSON.stringify({ kind, payload }),
       );
+    return { eventSequence: nextSeq, idempotencyKey };
   }
 
   #ensureActiveProjectPlayer(
@@ -384,7 +386,13 @@ export class SessionAccessStore {
         const revision = this.#runtimeRevision(current.sessionId) + 1;
         const snapshot = this.#bumpRevision(current.sessionId, revision, now, current.status);
         const payload = { characterId: boundCharacter };
-        this.#appendEvent(current.sessionId, actorIds[0], 'join', payload, revision);
+        const { eventSequence, idempotencyKey } = this.#appendEvent(
+          current.sessionId,
+          actorIds[0],
+          'join',
+          payload,
+          revision,
+        );
 
         const row = this.#readSession(current.sessionId);
         if (!row) return { ok: false, error: 'P0001' };
@@ -395,6 +403,8 @@ export class SessionAccessStore {
           actorUserId: actorIds[0],
           payload,
           snapshot,
+          eventSequence,
+          idempotencyKey,
         };
         return { ok: true, value: row };
       });
@@ -455,7 +465,13 @@ export class SessionAccessStore {
         const revision = this.#runtimeRevision(sessionId) + 1;
         const snapshot = this.#bumpRevision(sessionId, revision, now, current.status);
         const payload = {};
-        this.#appendEvent(sessionId, actorIds[0], 'leave', payload, revision);
+        const { eventSequence, idempotencyKey } = this.#appendEvent(
+          sessionId,
+          actorIds[0],
+          'leave',
+          payload,
+          revision,
+        );
         pendingCommit = {
           sessionId,
           revision,
@@ -463,6 +479,8 @@ export class SessionAccessStore {
           actorUserId: actorIds[0],
           payload,
           snapshot,
+          eventSequence,
+          idempotencyKey,
         };
         return { ok: true, value: { left: true, runtimeRevision: revision } };
       });

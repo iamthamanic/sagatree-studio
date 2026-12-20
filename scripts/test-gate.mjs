@@ -1354,6 +1354,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-a02-runtime-sse-stream.self-test');
+  console.log('MP-R01 (#1354): shared RulesetPackage kernel + registry self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-r01-ruleset-kernel.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-r01-ruleset-kernel.self-test');
 }
 
 function checkFeHost03WorldHttp() {
