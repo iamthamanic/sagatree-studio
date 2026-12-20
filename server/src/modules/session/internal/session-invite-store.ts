@@ -8,6 +8,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import { isSqliteBusyError } from '../../../persistence/open-database.ts';
+import {
+  DEFAULT_SESSION_RULESET_KEY,
+  resolveCharacterRulesetKey,
+  resolveRulesetDisplayName,
+} from './session-ruleset.ts';
 
 export type InviteErrorCode =
   | 'UNAUTHENTICATED'
@@ -21,6 +26,7 @@ export type InviteErrorCode =
   | 'PROJECT_MISSING'
   | 'CODE_REQUIRED'
   | 'REDEEM_LIMIT'
+  | 'RULESET_MISMATCH'
   | 'DATABASE_BUSY'
   | 'INVALID_COMMAND';
 
@@ -34,6 +40,8 @@ export type PlaySessionRow = {
   readonly publicId: string;
   readonly joinCode: string | null;
   readonly status: string;
+  readonly rulesetKey: string;
+  readonly rulesetDisplayName: string;
 };
 
 export type ProjectMemberRow = {
@@ -72,6 +80,8 @@ export type SessionInviteStore = {
     readonly projectId: string;
     readonly publicId: string;
     readonly sessionStatus: string;
+    readonly rulesetKey: string;
+    readonly rulesetDisplayName: string;
     readonly alreadyMember: boolean;
     readonly isProjectGm: boolean;
   }>;
@@ -346,10 +356,21 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
         }
         const session = db
           .prepare(
-            'SELECT session_id, project_id, public_id, status FROM play_sessions WHERE session_id = ?',
+            `SELECT ps.session_id, ps.project_id, ps.public_id, ps.status,
+                    ps.ruleset_key, rs.name AS ruleset_name
+               FROM play_sessions ps
+               LEFT JOIN rulesets rs ON rs.id = ps.ruleset_key
+              WHERE ps.session_id = ?`,
           )
           .get(invite.session_id) as
-          | { session_id: string; project_id: string; public_id: string; status: string }
+          | {
+              session_id: string;
+              project_id: string;
+              public_id: string;
+              status: string;
+              ruleset_key: string;
+              ruleset_name: string | null;
+            }
           | undefined;
         if (!session) {
           db.exec('ROLLBACK');
@@ -382,6 +403,11 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
           projectId: session.project_id,
           publicId: session.public_id,
           sessionStatus: session.status,
+          rulesetKey: session.ruleset_key || DEFAULT_SESSION_RULESET_KEY,
+          rulesetDisplayName: resolveRulesetDisplayName(
+            session.ruleset_key || DEFAULT_SESSION_RULESET_KEY,
+            session.ruleset_name,
+          ),
           alreadyMember,
           isProjectGm: gm,
         };
@@ -466,10 +492,16 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
 
         const session = db
           .prepare(
-            'SELECT session_id, project_id, public_id, status FROM play_sessions WHERE session_id = ?',
+            'SELECT session_id, project_id, public_id, status, ruleset_key FROM play_sessions WHERE session_id = ?',
           )
           .get(sessionId) as
-          | { session_id: string; project_id: string; public_id: string; status: string }
+          | {
+              session_id: string;
+              project_id: string;
+              public_id: string;
+              status: string;
+              ruleset_key: string;
+            }
           | undefined;
         if (!session) {
           db.exec('ROLLBACK');
@@ -480,6 +512,21 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
           db.exec('ROLLBACK');
           inTx = false;
           return fail('SESSION_COMPLETED');
+        }
+
+        if (input.characterId) {
+          const ch = db
+            .prepare('SELECT sheet_json FROM characters WHERE id = ? AND deleted_at IS NULL')
+            .get(input.characterId) as { sheet_json?: string | null } | undefined;
+          if (ch) {
+            const sessionRulesetKey = session.ruleset_key || DEFAULT_SESSION_RULESET_KEY;
+            const characterRulesetKey = resolveCharacterRulesetKey(ch.sheet_json);
+            if (characterRulesetKey !== sessionRulesetKey) {
+              db.exec('ROLLBACK');
+              inTx = false;
+              return fail('RULESET_MISMATCH');
+            }
+          }
         }
 
         if (inviteId) {
@@ -563,7 +610,11 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
     getPlaySession(sessionId) {
       const row = db
         .prepare(
-          'SELECT session_id, project_id, public_id, join_code, status FROM play_sessions WHERE session_id = ?',
+          `SELECT ps.session_id, ps.project_id, ps.public_id, ps.join_code, ps.status,
+                  ps.ruleset_key, rs.name AS ruleset_name
+             FROM play_sessions ps
+             LEFT JOIN rulesets rs ON rs.id = ps.ruleset_key
+            WHERE ps.session_id = ?`,
         )
         .get(sessionId) as
         | {
@@ -572,15 +623,20 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
             public_id: string;
             join_code: string | null;
             status: string;
+            ruleset_key: string;
+            ruleset_name: string | null;
           }
         | undefined;
       if (!row) return null;
+      const rulesetKey = row.ruleset_key || DEFAULT_SESSION_RULESET_KEY;
       return {
         sessionId: row.session_id,
         projectId: row.project_id,
         publicId: row.public_id,
         joinCode: row.join_code,
         status: row.status,
+        rulesetKey,
+        rulesetDisplayName: resolveRulesetDisplayName(rulesetKey, row.ruleset_name),
       };
     },
   };

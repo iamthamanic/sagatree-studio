@@ -10,6 +10,14 @@ export const KNOWN_RULESET_KEYS = Object.freeze(['sagatree-core', 'dnd-5.5e'] as
 
 export type BuiltInRulesetKey = (typeof KNOWN_RULESET_KEYS)[number];
 
+export const DEFAULT_RULESET_KEY: BuiltInRulesetKey = 'sagatree-core';
+
+export const OFFICIAL_RULESET_DISPLAY_NAMES: Readonly<Record<BuiltInRulesetKey, string>> =
+  Object.freeze({
+    'sagatree-core': 'SagaTree Core',
+    'dnd-5.5e': 'D&D 5e (SRD 5.2)',
+  });
+
 /**
  * Ruleset identifier key. Supports known keys ('sagatree-core', 'dnd-5.5e')
  * as well as future custom/community ruleset keys.

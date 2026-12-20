@@ -12,6 +12,10 @@ import {
   projectRuntimeSnapshotForRole,
   type SessionInfraPorts,
 } from '../modules/session/index.ts';
+import {
+  DEFAULT_RULESET_KEY,
+  OFFICIAL_RULESET_DISPLAY_NAMES,
+} from '../modules/rulesets/kernel.ts';
 import type { ProjectionRole } from '../projections/index.ts';
 import type { SessionRecapGenerateUseCases } from '../application/session-recap/index.ts';
 import type { SessionMediaTokenUseCases } from '../application/session-media-token/index.ts';
@@ -139,6 +143,12 @@ function infraStatus(error: string): number {
     error === 'INVALID_PAYLOAD' ||
     error === 'INVALID_OPERATION' ||
     error === 'INVALID_IDEMPOTENCY_KEY' ||
+    error === 'RULESET_MISMATCH' ||
+    error.startsWith('RULESET_MISMATCH:') ||
+    error === 'INVALID_RULESET_KEY' ||
+    error.startsWith('INVALID_RULESET_KEY:') ||
+    error === 'UNKNOWN_RULESET' ||
+    error.startsWith('UNKNOWN_RULESET:') ||
     error === '22023' ||
     error.startsWith('22023:')
   ) {
@@ -156,16 +166,39 @@ function asRecord(body: unknown): Record<string, unknown> {
 }
 
 /** Strip GM-only fields from list/detail unless includeJoinCode (create/join). */
+function formatStructuredError(error: string): { readonly error: string; readonly message?: string } {
+  for (const code of ['RULESET_MISMATCH', 'INVALID_RULESET_KEY', 'UNKNOWN_RULESET'] as const) {
+    if (error === code) return { error: code };
+    if (error.startsWith(`${code}:`)) {
+      return { error: code, message: error.slice(code.length + 1) };
+    }
+  }
+  return { error };
+}
+
 function publicSessionDto(
   raw: Record<string, unknown>,
   opts: { readonly includeJoinCode?: boolean } = {},
 ): Record<string, unknown> {
+  const rulesetKey =
+    typeof raw.rulesetKey === 'string' && raw.rulesetKey.trim() !== ''
+      ? raw.rulesetKey.trim()
+      : DEFAULT_RULESET_KEY;
+  const fallbackDisplayName =
+    (OFFICIAL_RULESET_DISPLAY_NAMES as Record<string, string | undefined>)[rulesetKey] ??
+    rulesetKey;
+  const rulesetDisplayName =
+    typeof raw.rulesetDisplayName === 'string' && raw.rulesetDisplayName.trim() !== ''
+      ? raw.rulesetDisplayName.trim()
+      : fallbackDisplayName;
   return {
     sessionId: raw.sessionId,
     projectId: raw.projectId,
     publicId: raw.publicId,
     joinCode: opts.includeJoinCode === true ? (raw.joinCode ?? raw.code ?? null) : null,
     status: raw.status,
+    rulesetKey,
+    rulesetDisplayName,
     sessionNumber: raw.sessionNumber,
     name: raw.name,
     createdAt: raw.createdAt,
@@ -211,10 +244,25 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     }
     const projectId = typeof body.projectId === 'string' ? body.projectId : '';
     const name = typeof body.name === 'string' ? body.name : null;
+    const rawRulesetKey =
+      body.rulesetKey !== undefined ? body.rulesetKey : body.ruleset_key;
+    if (
+      rawRulesetKey !== undefined &&
+      rawRulesetKey !== null &&
+      typeof rawRulesetKey !== 'string'
+    ) {
+      return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    }
+    const rulesetKey = typeof rawRulesetKey === 'string' ? rawRulesetKey : null;
     if (!projectId) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
-    const created = infra.createPlaySession(actorResult.actor.actorId, projectId, name);
+    const created = infra.createPlaySession(
+      actorResult.actor.actorId,
+      projectId,
+      name,
+      rulesetKey,
+    );
     if (!created.ok) {
-      return c.json({ error: created.error }, infraStatus(created.error));
+      return c.json(formatStructuredError(created.error), infraStatus(created.error));
     }
     return c.json(
       {
@@ -260,7 +308,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!code.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     const joined = infra.joinSessionByCode(actorResult.actor.actorId, code, characterId);
     if (!joined.ok) {
-      return c.json({ error: joined.error }, infraStatus(joined.error));
+      return c.json(formatStructuredError(joined.error), infraStatus(joined.error));
     }
     return c.json(
       {

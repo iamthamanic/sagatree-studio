@@ -1354,6 +1354,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-r01-ruleset-kernel.self-test');
+  console.log('MP-R05 (#1357): session ruleset binding migration + lobby + 422 join self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-r05-session-ruleset-binding.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-r05-session-ruleset-binding.self-test');
 }
 
 function checkFeHost03WorldHttp() {

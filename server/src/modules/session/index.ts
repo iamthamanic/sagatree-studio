@@ -109,12 +109,14 @@ export type SessionLifecyclePort = {
     actor: Actor,
     projectId: string,
     name?: string | null,
+    rulesetKey?: string | null,
   ) => LifecycleResult;
   readonly createProjectSession: (
     actor: Actor,
     projectId: string,
     name?: string | null,
     notes?: string | null,
+    rulesetKey?: string | null,
   ) => LifecycleResult;
   readonly setSessionStatus: (
     actor: Actor,
@@ -263,12 +265,12 @@ export function createSessionPorts(deps: {
 
   const lifecycle: SessionLifecyclePort = lifecycleStore
     ? {
-        createPlaySession(actor, projectId, name = null) {
+        createPlaySession(actor, projectId, name = null, rulesetKey = null) {
           const ids = actorIds(actor);
           if (!ids[0]) return { ok: false, error: '42501' };
-          return lifecycleStore.createPlaySession(ids, projectId, name ?? null);
+          return lifecycleStore.createPlaySession(ids, projectId, name ?? null, rulesetKey);
         },
-        createProjectSession(actor, projectId, name = null, notes = null) {
+        createProjectSession(actor, projectId, name = null, notes = null, rulesetKey = null) {
           const ids = actorIds(actor);
           if (!ids[0]) return { ok: false, error: '42501' };
           return lifecycleStore.createProjectSession(
@@ -276,6 +278,7 @@ export function createSessionPorts(deps: {
             projectId,
             name ?? null,
             notes ?? null,
+            rulesetKey,
           );
         },
         setSessionStatus(actor, sessionId, status) {

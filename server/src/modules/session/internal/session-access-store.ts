@@ -9,6 +9,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import type { ProjectPorts } from '../../project/index.ts';
 import type { PlaySessionRow } from './session-lifecycle-store.ts';
+import {
+  DEFAULT_SESSION_RULESET_KEY,
+  resolveCharacterRulesetKey,
+  resolveRulesetDisplayName,
+} from './session-ruleset.ts';
 
 export type AccessError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
@@ -27,6 +32,8 @@ export type InviteResolveOk = {
   readonly project_id: string;
   readonly session_id: string;
   readonly session_status: string;
+  readonly ruleset_key: string;
+  readonly ruleset_display_name: string;
   readonly already_member: boolean;
   readonly is_project_gm: boolean;
   readonly character_public_id: string | null;
@@ -79,16 +86,26 @@ export class SessionAccessStore {
       .prepare(
         `SELECT ps.session_id AS sessionId, ps.project_id AS projectId, ps.public_id AS publicId,
                 ps.join_code AS joinCode, ps.status AS status,
+                ps.ruleset_key AS rulesetKey,
+                rs.name AS rulesetCatalogName,
                 ps.session_number AS sessionNumber, ps.name AS name, ps.notes AS notes,
                 ps.runtime_revision AS runtimeRevision, ps.world_state AS worldState,
                 ps.created_at AS createdAt, ps.started_at AS startedAt, ps.ended_at AS endedAt,
                 p.gm_user_id AS gmUserId
          FROM play_sessions ps
          LEFT JOIN projects p ON p.id = ps.project_id
+         LEFT JOIN rulesets rs ON rs.id = ps.ruleset_key
          WHERE ps.session_id = ?`,
       )
-      .get(sessionId) as PlaySessionRow | undefined;
-    return row ?? null;
+      .get(sessionId) as (Omit<PlaySessionRow, 'rulesetDisplayName'> & { rulesetCatalogName?: string | null }) | undefined;
+    if (!row) return null;
+    const rulesetKey = row.rulesetKey || DEFAULT_SESSION_RULESET_KEY;
+    const { rulesetCatalogName, ...rest } = row;
+    return {
+      ...rest,
+      rulesetKey,
+      rulesetDisplayName: resolveRulesetDisplayName(rulesetKey, rulesetCatalogName),
+    };
   }
 
   #isGm(projectId: string, actorIds: readonly string[]): boolean {
@@ -286,7 +303,7 @@ export class SessionAccessStore {
           const ch = this.#db
             .prepare(
               `SELECT id, owner_user_id AS ownerUserId, character_type AS characterType,
-                      sheet_status AS sheetStatus
+                      sheet_status AS sheetStatus, sheet_json AS sheetJson
                FROM characters WHERE id = ? AND deleted_at IS NULL`,
             )
             .get(characterId) as
@@ -295,6 +312,7 @@ export class SessionAccessStore {
                 ownerUserId: string;
                 characterType: string;
                 sheetStatus: string;
+                sheetJson?: string | null;
               }
             | undefined;
           if (
@@ -308,6 +326,14 @@ export class SessionAccessStore {
             return {
               ok: false,
               error: '22023:Unvollständige Charakterbögen können keiner Session beitreten',
+            };
+          }
+          const sessionRulesetKey = current.rulesetKey || DEFAULT_SESSION_RULESET_KEY;
+          const characterRulesetKey = resolveCharacterRulesetKey(ch.sheetJson);
+          if (characterRulesetKey !== sessionRulesetKey) {
+            return {
+              ok: false,
+              error: `RULESET_MISMATCH:Charakter-Regelwerk (${characterRulesetKey}) passt nicht zum Sitzungs-Regelwerk (${sessionRulesetKey})`,
             };
           }
           boundCharacter = ch.id;
@@ -568,6 +594,8 @@ export class SessionAccessStore {
           project_id: session.projectId,
           session_id: session.sessionId,
           session_status: session.status,
+          ruleset_key: session.rulesetKey,
+          ruleset_display_name: session.rulesetDisplayName,
           already_member: alreadyMember,
           is_project_gm: isGm,
           character_public_id: characterPublicId,

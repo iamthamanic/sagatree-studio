@@ -139,6 +139,7 @@ export type SessionPortsForInfra = {
       actor: Actor,
       projectId: string,
       name?: string | null,
+      rulesetKey?: string | null,
     ) => NestedOk<Record<string, unknown>>;
     readonly setSessionStatus: (
       actor: Actor,
@@ -271,8 +272,14 @@ export function createSessionInfraPorts(
       actorId: string,
       projectId: string,
       name?: string | null,
+      rulesetKey?: string | null,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.lifecycle.createPlaySession(asActor(actorId), projectId, name ?? null);
+      const r = session.lifecycle.createPlaySession(
+        asActor(actorId),
+        projectId,
+        name ?? null,
+        rulesetKey,
+      );
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     createSessionInvite(
