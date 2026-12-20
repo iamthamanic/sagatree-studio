@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `ed6136b6128429a12b726e70b440a2d8123f10aa794bc7efe66d3e40ada72fdf`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `ad84bf387c0b3caf6eb2fa8d39b4a8c3349cee072fd6c6d27860d45d33e0ca9e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -24,7 +24,7 @@ Storage buckets (0): none.
 
 Edge invokes (0): none.
 
-Realtime call sites: 0. Direct fetch sites: 1. Explicit auth/helper sites: 1.
+Realtime call sites: 0. Direct fetch sites: 2. Explicit auth/helper sites: 1.
 
 ## Complete implementation dependencies
 
@@ -165,6 +165,21 @@ fetch(streamUrl, {
 ```
 
 Enclosing operation: `src/infrastructure/session/session-lobby-channel.ts:60`; complete request/default/result/error logic is in the declarations below and the snapshot.
+### fetch: streamUrl
+
+`src/infrastructure/session/session-runtime-channel.ts:97` — dynamic-expression.
+
+Exact call/query chain:
+```ts
+fetch(streamUrl, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+    signal,
+  })
+```
+
+Enclosing operation: `src/infrastructure/session/session-runtime-channel.ts:88`; complete request/default/result/error logic is in the declarations below and the snapshot.
 
 ## Complete public declarations and facade operation contracts
 
@@ -1219,13 +1234,13 @@ export type SessionRecapDto = {
 export const sessionRecapService = new SessionRecapService();
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:9
+### src/infrastructure/session/session-runtime-channel.ts:10
 
 ```ts
 export type SessionRuntimeListener = (state: SessionRuntimeState) => void;
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:11
+### src/infrastructure/session/session-runtime-channel.ts:12
 
 ```ts
 export interface SessionRuntimeSubscription {
@@ -1235,7 +1250,7 @@ export interface SessionRuntimeSubscription {
 }
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:28
+### src/infrastructure/session/session-runtime-channel.ts:127
 
 ```ts
 export async function subscribeSessionRuntime(
@@ -1247,31 +1262,126 @@ export async function subscribeSessionRuntime(
   onChange(current);
 
   let disposed = false;
-  const pollTimer = setInterval(() => {
-    void sessionRuntimeService
-      .getSnapshot(sessionId)
-      .then((next) => {
-        current = next;
-        if (!disposed) onChange(next);
-      })
-      .catch(() => {
-        /* keep last good snapshot */
-      });
-  }, HOST_RUNTIME_POLL_MS);
+  let lastEventId: string | null = String(current.revision);
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  const abort = new AbortController();
+
+  const applyState = (next: SessionRuntimeState) => {
+    if (disposed) return;
+    if (current && next.revision < current.revision) return;
+    current = next;
+    lastEventId = String(next.revision);
+    onChange(next);
+  };
+
+  const stopPollingFallback = () => {
+    if (pollTimer !== null) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  };
+
+  const startPollingFallback = () => {
+    if (disposed || pollTimer !== null) return;
+    pollTimer = setInterval(() => {
+      void sessionRuntimeService
+        .getSnapshot(sessionId)
+        .then((next) => {
+          applyState(next);
+        })
+        .catch(() => {
+          /* keep last good snapshot */
+        });
+    }, HOST_RUNTIME_POLL_MS);
+  };
 
   const refresh = async (): Promise<SessionRuntimeState> => {
     const next = await sessionRuntimeService.getSnapshot(sessionId);
-    current = next;
-    if (!disposed) onChange(next);
+    applyState(next);
     return next;
   };
+
+  const base = getHostAuthBaseUrl();
+  if (base === null || typeof fetch !== 'function' || typeof ReadableStream === 'undefined') {
+    startPollingFallback();
+  } else {
+    const streamUrl = `${base}/api/v1/sessions/${encodeURIComponent(sessionId)}/runtime/stream`;
+
+    const pump = async () => {
+      let delayMs = SSE_RECONNECT_INITIAL_MS;
+      while (!disposed && !abort.signal.aborted) {
+        try {
+          const response = await openRuntimeStream(streamUrl, lastEventId, abort.signal);
+          stopPollingFallback();
+          reader = response.body!.getReader();
+          const decoder = new TextDecoder();
+          let pending = '';
+          delayMs = SSE_RECONNECT_INITIAL_MS;
+
+          while (!disposed) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            pending += decoder.decode(value, { stream: true });
+            pending = parseSseRuntimeChunk(pending, (frame) => {
+              if (disposed) return;
+              if (frame.id !== null) {
+                lastEventId = frame.id;
+              }
+              if (frame.snapshot) {
+                applyState(frame.snapshot);
+              }
+            });
+          }
+        } catch (err) {
+          if (disposed || abort.signal.aborted) return;
+          if (err instanceof RuntimeStreamAuthError) {
+            // Membership revoked (401/403): terminate stream and do not poll.
+            stopPollingFallback();
+            return;
+          }
+          startPollingFallback();
+        } finally {
+          try {
+            await reader?.cancel();
+          } catch {
+            /* ignore */
+          }
+          reader = null;
+        }
+
+        if (disposed || abort.signal.aborted) return;
+        startPollingFallback();
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, delayMs);
+          abort.signal.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(timer);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+        delayMs = Math.min(delayMs * 2, SSE_RECONNECT_MAX_MS);
+      }
+    };
+
+    void pump();
+  }
 
   return {
     getState: () => current,
     resync: refresh,
     unsubscribe: async () => {
       disposed = true;
-      clearInterval(pollTimer);
+      stopPollingFallback();
+      abort.abort();
+      try {
+        await reader?.cancel();
+      } catch {
+        /* ignore */
+      }
     },
   };
 }
@@ -1346,6 +1456,45 @@ async function openLobbyReadyStream(
 }
 ```
 
+### src/infrastructure/session/session-runtime-channel.ts:88
+
+```ts
+async function openRuntimeStream(
+  streamUrl: string,
+  lastEventId: string | null,
+  signal: AbortSignal,
+): Promise<Response> {
+  const headers: Record<string, string> = { Accept: 'text/event-stream' };
+  if (lastEventId !== null) {
+    headers['Last-Event-ID'] = lastEventId;
+  }
+  const response = await fetch(streamUrl, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+    signal,
+  });
+  if (!response.ok || !response.body) {
+    let detail = '';
+    try {
+      const body: unknown = await response.json();
+      if (body && typeof body === 'object' && 'error' in body) {
+        detail = String((body as { error: unknown }).error);
+      }
+    } catch {
+      /* ignore */
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new RuntimeStreamAuthError(response.status, detail);
+    }
+    throw new Error(
+      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,
+    );
+  }
+  return response;
+}
+```
+
 
 ## Verification source manifest
 
@@ -1374,7 +1523,7 @@ async function openLobbyReadyStream(
 | `src/infrastructure/session/session-lobby-channel.ts` | `1dec5e7d1f3eb0a53a91b28c458db30bf2f3e4200c27aeafa811139fbf1890ed` |
 | `src/infrastructure/session/session-recap-ai-service.ts` | `b0161e496d5de5ecc1a850a5eb908611396b03b69860fd6e9d93be2f92822960` |
 | `src/infrastructure/session/session-recap-service.ts` | `0fb9b8f81980a70e42c578ed1274ad43b6098f2cac6c6cf89cbba5bd0ab934fc` |
-| `src/infrastructure/session/session-runtime-channel.ts` | `07b49ed37f61a3e737f58e42b5fea1dd8151c66430014ce1f8fb04e1a85fa69a` |
+| `src/infrastructure/session/session-runtime-channel.ts` | `eca747002ff8c1723469c902fa24f3159eac6671e161940ec175e005d6eb4f7f` |
 | `src/infrastructure/session/session-runtime-service.ts` | `49c9781729542abf9ca36d23d26ddf7206bd1247b6f5fe6b7e964f5942cf2961` |
 | `src/infrastructure/session/session-service.ts` | `674d30a083283997b85b3f5397276675403bceb5de34832009ee1d1355ffa40a` |
 | `src/lib/authenticatedUser.ts` | `5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403` |

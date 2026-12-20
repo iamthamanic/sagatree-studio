@@ -57,7 +57,7 @@
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "sha256": "07b49ed37f61a3e737f58e42b5fea1dd8151c66430014ce1f8fb04e1a85fa69a"
+      "sha256": "eca747002ff8c1723469c902fa24f3159eac6671e161940ec175e005d6eb4f7f"
     },
     {
       "path": "src/infrastructure/session/session-runtime-service.ts",
@@ -810,6 +810,26 @@
         "endLine": 85,
         "text": "async function openLobbyReadyStream(\n  streamUrl: string,\n  signal: AbortSignal,\n): Promise<Response> {\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers: { Accept: 'text/event-stream' },\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    throw new Error(\n      detail ? `Lobby-Kanal: ${detail}` : `Lobby-Kanal: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
       }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 97,
+      "endLine": 102,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
+      "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
+      "arguments": [
+        "streamUrl",
+        "{\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/session/session-runtime-channel.ts",
+        "line": 88,
+        "endLine": 121,
+        "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
+      }
     }
   ],
   "imports": [
@@ -1025,17 +1045,25 @@
       "path": "src/infrastructure/session/session-runtime-channel.ts",
       "line": 6,
       "endLine": 6,
+      "module": "../../lib/hostAuthBridge",
+      "resolvedPath": "src/lib/hostAuthBridge.ts",
+      "expression": "import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 7,
+      "endLine": 7,
       "module": "../host/host-session-http",
       "resolvedPath": "src/infrastructure/host/host-session-http.ts",
       "expression": "import { isHostLibraryEnabled } from '../host/host-session-http';"
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 7,
-      "endLine": 7,
+      "line": 8,
+      "endLine": 8,
       "module": "./session-runtime-service",
       "resolvedPath": "src/infrastructure/session/session-runtime-service.ts",
-      "expression": "import { sessionRuntimeService } from './session-runtime-service';"
+      "expression": "import { mapSnapshotJson, sessionRuntimeService } from './session-runtime-service';"
     },
     {
       "path": "src/infrastructure/session/session-runtime-service.ts",
@@ -1337,21 +1365,21 @@
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 9,
-      "endLine": 9,
+      "line": 10,
+      "endLine": 10,
       "text": "export type SessionRuntimeListener = (state: SessionRuntimeState) => void;"
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 11,
-      "endLine": 15,
+      "line": 12,
+      "endLine": 16,
       "text": "export interface SessionRuntimeSubscription {\n  getState: () => SessionRuntimeState | null;\n  resync: () => Promise<SessionRuntimeState>;\n  unsubscribe: () => Promise<void>;\n}"
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 28,
-      "endLine": 64,
-      "text": "export async function subscribeSessionRuntime(\n  sessionId: string,\n  onChange: SessionRuntimeListener,\n): Promise<SessionRuntimeSubscription> {\n  assertHost();\n  let current: SessionRuntimeState | null = await sessionRuntimeService.getSnapshot(sessionId);\n  onChange(current);\n\n  let disposed = false;\n  const pollTimer = setInterval(() => {\n    void sessionRuntimeService\n      .getSnapshot(sessionId)\n      .then((next) => {\n        current = next;\n        if (!disposed) onChange(next);\n      })\n      .catch(() => {\n        /* keep last good snapshot */\n      });\n  }, HOST_RUNTIME_POLL_MS);\n\n  const refresh = async (): Promise<SessionRuntimeState> => {\n    const next = await sessionRuntimeService.getSnapshot(sessionId);\n    current = next;\n    if (!disposed) onChange(next);\n    return next;\n  };\n\n  return {\n    getState: () => current,\n    resync: refresh,\n    unsubscribe: async () => {\n      disposed = true;\n      clearInterval(pollTimer);\n    },\n  };\n}"
+      "line": 127,
+      "endLine": 258,
+      "text": "export async function subscribeSessionRuntime(\n  sessionId: string,\n  onChange: SessionRuntimeListener,\n): Promise<SessionRuntimeSubscription> {\n  assertHost();\n  let current: SessionRuntimeState | null = await sessionRuntimeService.getSnapshot(sessionId);\n  onChange(current);\n\n  let disposed = false;\n  let lastEventId: string | null = String(current.revision);\n  let pollTimer: ReturnType<typeof setInterval> | null = null;\n  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;\n  const abort = new AbortController();\n\n  const applyState = (next: SessionRuntimeState) => {\n    if (disposed) return;\n    if (current && next.revision < current.revision) return;\n    current = next;\n    lastEventId = String(next.revision);\n    onChange(next);\n  };\n\n  const stopPollingFallback = () => {\n    if (pollTimer !== null) {\n      clearInterval(pollTimer);\n      pollTimer = null;\n    }\n  };\n\n  const startPollingFallback = () => {\n    if (disposed || pollTimer !== null) return;\n    pollTimer = setInterval(() => {\n      void sessionRuntimeService\n        .getSnapshot(sessionId)\n        .then((next) => {\n          applyState(next);\n        })\n        .catch(() => {\n          /* keep last good snapshot */\n        });\n    }, HOST_RUNTIME_POLL_MS);\n  };\n\n  const refresh = async (): Promise<SessionRuntimeState> => {\n    const next = await sessionRuntimeService.getSnapshot(sessionId);\n    applyState(next);\n    return next;\n  };\n\n  const base = getHostAuthBaseUrl();\n  if (base === null || typeof fetch !== 'function' || typeof ReadableStream === 'undefined') {\n    startPollingFallback();\n  } else {\n    const streamUrl = `${base}/api/v1/sessions/${encodeURIComponent(sessionId)}/runtime/stream`;\n\n    const pump = async () => {\n      let delayMs = SSE_RECONNECT_INITIAL_MS;\n      while (!disposed && !abort.signal.aborted) {\n        try {\n          const response = await openRuntimeStream(streamUrl, lastEventId, abort.signal);\n          stopPollingFallback();\n          reader = response.body!.getReader();\n          const decoder = new TextDecoder();\n          let pending = '';\n          delayMs = SSE_RECONNECT_INITIAL_MS;\n\n          while (!disposed) {\n            const { done, value } = await reader.read();\n            if (done) break;\n            pending += decoder.decode(value, { stream: true });\n            pending = parseSseRuntimeChunk(pending, (frame) => {\n              if (disposed) return;\n              if (frame.id !== null) {\n                lastEventId = frame.id;\n              }\n              if (frame.snapshot) {\n                applyState(frame.snapshot);\n              }\n            });\n          }\n        } catch (err) {\n          if (disposed || abort.signal.aborted) return;\n          if (err instanceof RuntimeStreamAuthError) {\n            // Membership revoked (401/403): terminate stream and do not poll.\n            stopPollingFallback();\n            return;\n          }\n          startPollingFallback();\n        } finally {\n          try {\n            await reader?.cancel();\n          } catch {\n            /* ignore */\n          }\n          reader = null;\n        }\n\n        if (disposed || abort.signal.aborted) return;\n        startPollingFallback();\n        await new Promise<void>((resolve) => {\n          const timer = setTimeout(resolve, delayMs);\n          abort.signal.addEventListener(\n            'abort',\n            () => {\n              clearTimeout(timer);\n              resolve();\n            },\n            { once: true },\n          );\n        });\n        delayMs = Math.min(delayMs * 2, SSE_RECONNECT_MAX_MS);\n      }\n    };\n\n    void pump();\n  }\n\n  return {\n    getState: () => current,\n    resync: refresh,\n    unsubscribe: async () => {\n      disposed = true;\n      stopPollingFallback();\n      abort.abort();\n      try {\n        await reader?.cancel();\n      } catch {\n        /* ignore */\n      }\n    },\n  };\n}"
     },
     {
       "path": "src/infrastructure/session/session-runtime-service.ts",
@@ -1879,59 +1907,122 @@
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 19,
-      "endLine": 23,
+      "line": 22,
+      "endLine": 26,
       "name": "assertHost",
       "text": "function assertHost(): void {\n  if (!isHostLibraryEnabled()) {\n    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');\n  }\n}"
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 28,
-      "endLine": 64,
-      "name": "subscribeSessionRuntime",
-      "text": "export async function subscribeSessionRuntime(\n  sessionId: string,\n  onChange: SessionRuntimeListener,\n): Promise<SessionRuntimeSubscription> {\n  assertHost();\n  let current: SessionRuntimeState | null = await sessionRuntimeService.getSnapshot(sessionId);\n  onChange(current);\n\n  let disposed = false;\n  const pollTimer = setInterval(() => {\n    void sessionRuntimeService\n      .getSnapshot(sessionId)\n      .then((next) => {\n        current = next;\n        if (!disposed) onChange(next);\n      })\n      .catch(() => {\n        /* keep last good snapshot */\n      });\n  }, HOST_RUNTIME_POLL_MS);\n\n  const refresh = async (): Promise<SessionRuntimeState> => {\n    const next = await sessionRuntimeService.getSnapshot(sessionId);\n    current = next;\n    if (!disposed) onChange(next);\n    return next;\n  };\n\n  return {\n    getState: () => current,\n    resync: refresh,\n    unsubscribe: async () => {\n      disposed = true;\n      clearInterval(pollTimer);\n    },\n  };\n}"
-    },
-    {
-      "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 37,
-      "endLine": 47,
-      "name": "callback",
-      "text": "() => {\n    void sessionRuntimeService\n      .getSnapshot(sessionId)\n      .then((next) => {\n        current = next;\n        if (!disposed) onChange(next);\n      })\n      .catch(() => {\n        /* keep last good snapshot */\n      });\n  }"
-    },
-    {
-      "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 40,
-      "endLine": 43,
-      "name": "callback",
-      "text": "(next) => {\n        current = next;\n        if (!disposed) onChange(next);\n      }"
-    },
-    {
-      "path": "src/infrastructure/session/session-runtime-channel.ts",
       "line": 44,
-      "endLine": 46,
+      "endLine": 86,
+      "name": "parseSseRuntimeChunk",
+      "text": "function parseSseRuntimeChunk(\n  buffer: string,\n  onFrame: (frame: ParsedSseFrame) => void,\n): string {\n  const normalized = buffer.replace(/\\r\\n/g, '\\n');\n  const parts = normalized.split('\\n\\n');\n  const rest = parts.pop() ?? '';\n  for (const block of parts) {\n    let id: string | null = null;\n    const dataLines: string[] = [];\n    for (const line of block.split('\\n')) {\n      if (line.startsWith('id:')) {\n        const candidate = line.slice(3).trim();\n        if (candidate) id = candidate;\n      } else if (line.startsWith('data:')) {\n        dataLines.push(line.slice(5).trim());\n      }\n    }\n    if (dataLines.length === 0) continue;\n    try {\n      const parsed: unknown = JSON.parse(dataLines.join('\\n'));\n      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue;\n      const record = parsed as Record<string, unknown>;\n      const revision =\n        typeof record.revision === 'number' && Number.isFinite(record.revision)\n          ? record.revision\n          : null;\n      const rawSnapshot =\n        record.snapshot && typeof record.snapshot === 'object' && !Array.isArray(record.snapshot)\n          ? (record.snapshot as Record<string, unknown>)\n          : null;\n      const snapshot = rawSnapshot ? mapSnapshotJson(rawSnapshot) : null;\n      onFrame({\n        id: id ?? (revision !== null ? String(revision) : null),\n        snapshot,\n        revision,\n      });\n    } catch {\n      /* ignore malformed SSE frames */\n    }\n  }\n  return rest;\n}"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 88,
+      "endLine": 121,
+      "name": "openRuntimeStream",
+      "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 127,
+      "endLine": 258,
+      "name": "subscribeSessionRuntime",
+      "text": "export async function subscribeSessionRuntime(\n  sessionId: string,\n  onChange: SessionRuntimeListener,\n): Promise<SessionRuntimeSubscription> {\n  assertHost();\n  let current: SessionRuntimeState | null = await sessionRuntimeService.getSnapshot(sessionId);\n  onChange(current);\n\n  let disposed = false;\n  let lastEventId: string | null = String(current.revision);\n  let pollTimer: ReturnType<typeof setInterval> | null = null;\n  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;\n  const abort = new AbortController();\n\n  const applyState = (next: SessionRuntimeState) => {\n    if (disposed) return;\n    if (current && next.revision < current.revision) return;\n    current = next;\n    lastEventId = String(next.revision);\n    onChange(next);\n  };\n\n  const stopPollingFallback = () => {\n    if (pollTimer !== null) {\n      clearInterval(pollTimer);\n      pollTimer = null;\n    }\n  };\n\n  const startPollingFallback = () => {\n    if (disposed || pollTimer !== null) return;\n    pollTimer = setInterval(() => {\n      void sessionRuntimeService\n        .getSnapshot(sessionId)\n        .then((next) => {\n          applyState(next);\n        })\n        .catch(() => {\n          /* keep last good snapshot */\n        });\n    }, HOST_RUNTIME_POLL_MS);\n  };\n\n  const refresh = async (): Promise<SessionRuntimeState> => {\n    const next = await sessionRuntimeService.getSnapshot(sessionId);\n    applyState(next);\n    return next;\n  };\n\n  const base = getHostAuthBaseUrl();\n  if (base === null || typeof fetch !== 'function' || typeof ReadableStream === 'undefined') {\n    startPollingFallback();\n  } else {\n    const streamUrl = `${base}/api/v1/sessions/${encodeURIComponent(sessionId)}/runtime/stream`;\n\n    const pump = async () => {\n      let delayMs = SSE_RECONNECT_INITIAL_MS;\n      while (!disposed && !abort.signal.aborted) {\n        try {\n          const response = await openRuntimeStream(streamUrl, lastEventId, abort.signal);\n          stopPollingFallback();\n          reader = response.body!.getReader();\n          const decoder = new TextDecoder();\n          let pending = '';\n          delayMs = SSE_RECONNECT_INITIAL_MS;\n\n          while (!disposed) {\n            const { done, value } = await reader.read();\n            if (done) break;\n            pending += decoder.decode(value, { stream: true });\n            pending = parseSseRuntimeChunk(pending, (frame) => {\n              if (disposed) return;\n              if (frame.id !== null) {\n                lastEventId = frame.id;\n              }\n              if (frame.snapshot) {\n                applyState(frame.snapshot);\n              }\n            });\n          }\n        } catch (err) {\n          if (disposed || abort.signal.aborted) return;\n          if (err instanceof RuntimeStreamAuthError) {\n            // Membership revoked (401/403): terminate stream and do not poll.\n            stopPollingFallback();\n            return;\n          }\n          startPollingFallback();\n        } finally {\n          try {\n            await reader?.cancel();\n          } catch {\n            /* ignore */\n          }\n          reader = null;\n        }\n\n        if (disposed || abort.signal.aborted) return;\n        startPollingFallback();\n        await new Promise<void>((resolve) => {\n          const timer = setTimeout(resolve, delayMs);\n          abort.signal.addEventListener(\n            'abort',\n            () => {\n              clearTimeout(timer);\n              resolve();\n            },\n            { once: true },\n          );\n        });\n        delayMs = Math.min(delayMs * 2, SSE_RECONNECT_MAX_MS);\n      }\n    };\n\n    void pump();\n  }\n\n  return {\n    getState: () => current,\n    resync: refresh,\n    unsubscribe: async () => {\n      disposed = true;\n      stopPollingFallback();\n      abort.abort();\n      try {\n        await reader?.cancel();\n      } catch {\n        /* ignore */\n      }\n    },\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 141,
+      "endLine": 147,
+      "name": "applyState",
+      "text": "(next: SessionRuntimeState) => {\n    if (disposed) return;\n    if (current && next.revision < current.revision) return;\n    current = next;\n    lastEventId = String(next.revision);\n    onChange(next);\n  }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 149,
+      "endLine": 154,
+      "name": "stopPollingFallback",
+      "text": "() => {\n    if (pollTimer !== null) {\n      clearInterval(pollTimer);\n      pollTimer = null;\n    }\n  }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 156,
+      "endLine": 168,
+      "name": "startPollingFallback",
+      "text": "() => {\n    if (disposed || pollTimer !== null) return;\n    pollTimer = setInterval(() => {\n      void sessionRuntimeService\n        .getSnapshot(sessionId)\n        .then((next) => {\n          applyState(next);\n        })\n        .catch(() => {\n          /* keep last good snapshot */\n        });\n    }, HOST_RUNTIME_POLL_MS);\n  }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 158,
+      "endLine": 167,
       "name": "callback",
-      "text": "() => {\n        /* keep last good snapshot */\n      }"
+      "text": "() => {\n      void sessionRuntimeService\n        .getSnapshot(sessionId)\n        .then((next) => {\n          applyState(next);\n        })\n        .catch(() => {\n          /* keep last good snapshot */\n        });\n    }"
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 49,
-      "endLine": 54,
+      "line": 161,
+      "endLine": 163,
+      "name": "callback",
+      "text": "(next) => {\n          applyState(next);\n        }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 164,
+      "endLine": 166,
+      "name": "callback",
+      "text": "() => {\n          /* keep last good snapshot */\n        }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 170,
+      "endLine": 174,
       "name": "refresh",
-      "text": "async (): Promise<SessionRuntimeState> => {\n    const next = await sessionRuntimeService.getSnapshot(sessionId);\n    current = next;\n    if (!disposed) onChange(next);\n    return next;\n  }"
+      "text": "async (): Promise<SessionRuntimeState> => {\n    const next = await sessionRuntimeService.getSnapshot(sessionId);\n    applyState(next);\n    return next;\n  }"
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 57,
-      "endLine": 57,
+      "line": 182,
+      "endLine": 239,
+      "name": "pump",
+      "text": "async () => {\n      let delayMs = SSE_RECONNECT_INITIAL_MS;\n      while (!disposed && !abort.signal.aborted) {\n        try {\n          const response = await openRuntimeStream(streamUrl, lastEventId, abort.signal);\n          stopPollingFallback();\n          reader = response.body!.getReader();\n          const decoder = new TextDecoder();\n          let pending = '';\n          delayMs = SSE_RECONNECT_INITIAL_MS;\n\n          while (!disposed) {\n            const { done, value } = await reader.read();\n            if (done) break;\n            pending += decoder.decode(value, { stream: true });\n            pending = parseSseRuntimeChunk(pending, (frame) => {\n              if (disposed) return;\n              if (frame.id !== null) {\n                lastEventId = frame.id;\n              }\n              if (frame.snapshot) {\n                applyState(frame.snapshot);\n              }\n            });\n          }\n        } catch (err) {\n          if (disposed || abort.signal.aborted) return;\n          if (err instanceof RuntimeStreamAuthError) {\n            // Membership revoked (401/403): terminate stream and do not poll.\n            stopPollingFallback();\n            return;\n          }\n          startPollingFallback();\n        } finally {\n          try {\n            await reader?.cancel();\n          } catch {\n            /* ignore */\n          }\n          reader = null;\n        }\n\n        if (disposed || abort.signal.aborted) return;\n        startPollingFallback();\n        await new Promise<void>((resolve) => {\n          const timer = setTimeout(resolve, delayMs);\n          abort.signal.addEventListener(\n            'abort',\n            () => {\n              clearTimeout(timer);\n              resolve();\n            },\n            { once: true },\n          );\n        });\n        delayMs = Math.min(delayMs * 2, SSE_RECONNECT_MAX_MS);\n      }\n    }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 197,
+      "endLine": 205,
+      "name": "callback",
+      "text": "(frame) => {\n              if (disposed) return;\n              if (frame.id !== null) {\n                lastEventId = frame.id;\n              }\n              if (frame.snapshot) {\n                applyState(frame.snapshot);\n              }\n            }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 226,
+      "endLine": 236,
+      "name": "callback",
+      "text": "(resolve) => {\n          const timer = setTimeout(resolve, delayMs);\n          abort.signal.addEventListener(\n            'abort',\n            () => {\n              clearTimeout(timer);\n              resolve();\n            },\n            { once: true },\n          );\n        }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 230,
+      "endLine": 233,
+      "name": "callback",
+      "text": "() => {\n              clearTimeout(timer);\n              resolve();\n            }"
+    },
+    {
+      "path": "src/infrastructure/session/session-runtime-channel.ts",
+      "line": 245,
+      "endLine": 245,
       "name": "callback",
       "text": "() => current"
     },
     {
       "path": "src/infrastructure/session/session-runtime-channel.ts",
-      "line": 59,
-      "endLine": 62,
+      "line": 247,
+      "endLine": 256,
       "name": "callback",
-      "text": "async () => {\n      disposed = true;\n      clearInterval(pollTimer);\n    }"
+      "text": "async () => {\n      disposed = true;\n      stopPollingFallback();\n      abort.abort();\n      try {\n        await reader?.cancel();\n      } catch {\n        /* ignore */\n      }\n    }"
     },
     {
       "path": "src/infrastructure/session/session-runtime-service.ts",
