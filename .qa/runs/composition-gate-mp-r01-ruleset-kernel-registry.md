@@ -1,6 +1,6 @@
 # Composition Gate — mp-r01-ruleset-kernel-registry (#1354)
 
-- HEAD_SHA: e38dcf079220d8ba6df60dfd42f581a715c7f023
+- HEAD_SHA: 3ed15af238a21eeb0763f2227cdbaabd2627cca6
 - BASE_SHA: aad8aa87a0db28529fcde06977100973529ce145
 - Date: 2026-12-20
 - Verdict: CLEAR
