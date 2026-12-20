@@ -1,0 +1,290 @@
+/**
+ * PlaytablePlayerDock — Player right-hand character summary + Skills / 6x4 Inventory / Dice & Feed dock (MP-U01 / #1360).
+ * Location: src/app/session/playtable/PlaytablePlayerDock.tsx
+ */
+import * as React from 'react';
+import {
+  Backpack,
+  Coins,
+  DiceSix,
+  IdentificationCard,
+  Shield,
+  Sparkle,
+  Sword,
+  UserCircle,
+} from '@phosphor-icons/react';
+import type { PlayerPanelModel } from '../../../domains/session/contracts/player-panel';
+import {
+  buildInventoryGridSlots,
+  INVENTORY_GRID_COLS,
+  INVENTORY_GRID_ROWS,
+} from '../../../domains/session/contracts/playtable-shell';
+import { Avatar, AvatarFallback, AvatarImage } from '../../../shared/ui/avatar';
+import { Badge } from '../../../shared/ui/badge';
+import { Button } from '../../../shared/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
+
+export type PlaytablePlayerDockTab = 'play' | 'skills' | 'inventory' | 'knowledge' | 'roster';
+
+type PlaytablePlayerDockProps = {
+  readonly model: PlayerPanelModel;
+  readonly activeTab: PlaytablePlayerDockTab;
+  readonly onTabChange: (tab: PlaytablePlayerDockTab) => void;
+  readonly playPanelSlot: React.ReactNode;
+  readonly knowledgeSlot: React.ReactNode;
+  readonly rosterSlot: React.ReactNode;
+  readonly readOnly?: boolean;
+};
+
+const FALLBACK_SKILLS = [
+  { key: 'perception', label: 'Wahrnehmung', rank: 2 },
+  { key: 'athletics', label: 'Athletik', rank: 1 },
+  { key: 'stealth', label: 'Heimlichkeit', rank: 1 },
+  { key: 'persuasion', label: 'Überreden', rank: 2 },
+] as const;
+
+export function PlaytablePlayerDock({
+  model,
+  activeTab,
+  onTabChange,
+  playPanelSlot,
+  knowledgeSlot,
+  rosterSlot,
+  readOnly = false,
+}: PlaytablePlayerDockProps) {
+  const [sheetModalOpen, setSheetModalOpen] = React.useState(false);
+
+  const skills = model.skills.length > 0 ? model.skills : FALLBACK_SKILLS;
+  const inventorySlots = buildInventoryGridSlots(model.inventory);
+  const compactStats = [
+    { key: 'hp', label: 'TP', value: `${model.hpCurrent}/${model.hpMax}` },
+    { key: 'defense', label: 'Abwehr', value: String(model.defense) },
+    { key: 'drive', label: 'Antrieb', value: String(model.drive) },
+  ] as const;
+  const goldDisplay = '0';
+
+  const characterName = model.characterName || 'Charakter';
+  const initials = characterName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('') || 'PC';
+
+  return (
+    <div
+      className="flex h-full min-h-0 min-w-0 flex-col bg-card text-card-foreground"
+      data-playtable-player-dock="v1"
+    >
+      {/* Compact Character Profile Card */}
+      <div className="border-b border-border p-3" data-player-character-summary="v1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Avatar className="h-10 w-10 shrink-0 border border-primary/40">
+              <AvatarImage src={model.portraitUrl ?? undefined} alt={characterName} />
+              <AvatarFallback className="bg-primary/15 text-sm font-semibold text-primary">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">{characterName}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {model.classLabel || model.raceLabel || 'Abenteurer'}
+                {model.level ? ` · St. ${model.level}` : ''}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 shrink-0 gap-1.5 text-xs"
+            data-full-character-sheet-trigger="mp-u04"
+            onClick={() => setSheetModalOpen((prev) => !prev)}
+          >
+            <IdentificationCard className="h-4 w-4 text-primary" weight="duotone" aria-hidden="true" />
+            <span className="hidden sm:inline">Voll-Bogen</span>
+          </Button>
+        </div>
+
+        {/* Compact stat pills */}
+        {compactStats.length > 0 ? (
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+            {compactStats.map((stat) => (
+              <div
+                key={stat.key}
+                className="rounded-lg border border-border bg-muted/40 px-2 py-1 text-center"
+              >
+                <p className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">
+                  {stat.label}
+                </p>
+                <p className="text-xs font-semibold text-foreground">{stat.value}</p>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {sheetModalOpen ? (
+          <div
+            className="mt-2.5 rounded-lg border border-primary/35 bg-primary/10 p-2.5 text-xs"
+            data-full-character-sheet-slot="mp-u04"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-foreground">Voll-Charakterbogen (MP-U04 Slot)</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => setSheetModalOpen(false)}
+              >
+                Schließen
+              </Button>
+            </div>
+            <p className="mt-1 text-muted-foreground">
+              Einstiegspunkt für den vollständigen Charakterbogen im Spieltisch-Overlay.
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Dock Tabs: Würfel & Feed (play) / Skills / Inventar / Wissen / Roster */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => onTabChange(value as PlaytablePlayerDockTab)}
+        className="flex min-h-0 flex-1 flex-col"
+        data-player-live-private-tabs="v1"
+      >
+        <TabsList className="mx-2 mt-2 grid h-auto w-auto grid-cols-5 gap-1 p-1">
+          <TabsTrigger
+            value="play"
+            className="min-h-11 gap-1 px-1.5 text-xs"
+            data-player-live-tab="play"
+            data-player-dock-tab="dice-feed"
+          >
+            <DiceSix className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
+            <span className="hidden xl:inline">Würfel</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="skills"
+            className="min-h-11 gap-1 px-1.5 text-xs"
+            data-player-dock-tab="skills"
+          >
+            <Sparkle className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
+            <span className="hidden xl:inline">Skills</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="inventory"
+            className="min-h-11 gap-1 px-1.5 text-xs"
+            data-player-dock-tab="inventory"
+          >
+            <Backpack className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
+            <span className="hidden xl:inline">Inventar</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="knowledge"
+            className="min-h-11 gap-1 px-1.5 text-xs"
+            data-player-live-tab="knowledge"
+          >
+            <Shield className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
+            <span className="hidden xl:inline">Wissen</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="roster"
+            className="min-h-11 gap-1 px-1.5 text-xs"
+            data-player-live-tab="roster"
+          >
+            <UserCircle className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
+            <span className="hidden xl:inline">Tisch</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="play" className="mt-0 min-h-0 flex-1 overflow-hidden">
+          {readOnly ? (
+            <div className="p-3 text-xs text-muted-foreground">
+              Würfelkonsole & Feed im Lesemodus gesperrt.
+            </div>
+          ) : (
+            playPanelSlot
+          )}
+        </TabsContent>
+
+        <TabsContent value="skills" className="mt-0 min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-foreground">Skills & Fertigkeiten</h2>
+            <Badge variant="outline" className="text-[10px]">
+              {skills.length} aktiv
+            </Badge>
+          </div>
+          <div className="grid grid-cols-2 gap-2" data-player-skills-grid="v1">
+            {skills.map((skill) => (
+              <div
+                key={skill.key}
+                className="flex flex-col justify-between gap-1.5 rounded-lg border border-border bg-background p-2.5 shadow-xs transition-colors hover:border-primary/50"
+              >
+                <div className="flex items-start justify-between gap-1">
+                  <Sword className="h-4 w-4 shrink-0 text-primary" weight="duotone" aria-hidden="true" />
+                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold">
+                    Rang {skill.rank}
+                  </Badge>
+                </div>
+                <p className="truncate text-xs font-semibold text-foreground">{skill.label}</p>
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="inventory" className="mt-0 min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Inventar</h2>
+              <p className="text-[11px] text-muted-foreground">
+                {INVENTORY_GRID_COLS}×{INVENTORY_GRID_ROWS} RPG-Raster ({model.inventory.length}/{inventorySlots.length} belegt)
+              </p>
+            </div>
+            <div
+              className="flex items-center gap-1.5 rounded-lg border border-accent/45 bg-accent/15 px-2.5 py-1 text-xs font-semibold text-foreground"
+              data-gold-counter="true"
+            >
+              <Coins className="h-4 w-4 text-accent" weight="fill" aria-hidden="true" />
+              <span>{goldDisplay} Gold</span>
+            </div>
+          </div>
+
+          <div
+            className="grid grid-cols-6 gap-1.5"
+            data-inventory-grid="6x4"
+            aria-label="6 mal 4 Inventar-Raster"
+          >
+            {inventorySlots.map((slot) => (
+              <div
+                key={slot.index}
+                data-inventory-slot={String(slot.index)}
+                title={slot.label ? `${slot.slotKind}: ${slot.label}` : 'Leerer Slot'}
+                className={
+                  slot.isEmpty
+                    ? 'flex aspect-square items-center justify-center rounded-md border border-dashed border-border bg-muted/30 text-[10px] text-muted-foreground'
+                    : 'flex aspect-square flex-col items-center justify-center rounded-md border border-primary/40 bg-primary/10 p-1 text-center text-[10px] font-medium text-foreground'
+                }
+              >
+                {slot.isEmpty ? (
+                  <span aria-hidden="true">·</span>
+                ) : (
+                  <span className="line-clamp-2 leading-tight">{slot.label}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="knowledge" className="mt-0 min-h-0 flex-1 overflow-y-auto p-3">
+          {knowledgeSlot}
+        </TabsContent>
+
+        <TabsContent value="roster" className="mt-0 min-h-0 flex-1 overflow-y-auto p-3">
+          {rosterSlot}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

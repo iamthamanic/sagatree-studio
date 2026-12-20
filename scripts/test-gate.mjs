@@ -4645,6 +4645,19 @@ function checkSwsSharedWorldSpace() {
   }
 }
 
+function checkMpU01PlaytableShell() {
+  console.log('MP-U01 (#1360): playtable shell role gating, stage slot, 2x2 OBS, GM desk, zero hex/atlas...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-u01-playtable-shell.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+checkMpU01PlaytableShell();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();
