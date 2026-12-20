@@ -91,7 +91,7 @@ const { createPermissionsPorts } = await import(permissionsModUrl);
 const MARKER = secretMarker();
 const SECRET_KEYS = ['gmOnly', 'gm_only', 'gmNotes', 'hiddenFromPlayers', 'secret'];
 
-function assertNoSecrets(label, payload) {
+function assertNoSecrets(label, payload, role = 'player') {
   const blob = JSON.stringify(payload);
   assert(!blob.includes(MARKER), `${label}: secretMarker leaked in payload`);
   const shared = payload?.gameplay?.shared ?? {};
@@ -102,13 +102,28 @@ function assertNoSecrets(label, payload) {
   assert(!('secretContainer' in (shared.nested ?? {})), `${label}: nested.secretContainer leaked`);
   assert(shared.publicLabel === 'visible-to-all', `${label}: publicLabel missing`);
   assert(shared.nested?.visible === true, `${label}: nested.visible missing`);
+  // Neutral structural record (no visibility field) survives for both player & spectator without gmNotes
   assert(
     Array.isArray(shared.participants) &&
       shared.participants.length === 1 &&
       shared.participants[0]?.id === 'pc-1' &&
       !('gmNotes' in shared.participants[0]),
-    `${label}: non-secret participant with id must survive without gmNotes`,
+    `${label}: neutral structural participant with id must survive without gmNotes`,
   );
+  // Visibility matrix on records with explicit visibility field:
+  const records = Array.isArray(shared.visibilityRecords) ? shared.visibilityRecords : [];
+  const recordIds = records.map((r) => r?.id);
+  assert(recordIds.includes('rec-public'), `${label}: public record must be visible`);
+  assert(!recordIds.includes('rec-gm-only'), `${label}: gm_only record leaked`);
+  assert(!recordIds.includes('rec-party'), `${label}: unrevealed party record leaked`);
+  if (role === 'spectator') {
+    assert(!recordIds.includes('rec-shared'), `${label}: shared record must NOT leak to spectator`);
+  } else {
+    assert(recordIds.includes('rec-shared'), `${label}: shared record must be visible to player`);
+  }
+  for (const rec of records) {
+    assert(!('gmNotes' in rec), `${label}: gmNotes leaked inside visibilityRecord ${rec?.id}`);
+  }
 }
 
 function assertGmSecretsIntact(label, payload) {
@@ -128,7 +143,11 @@ function assertGmSecretsIntact(label, payload) {
   assert(shared.publicLabel === 'visible-to-all', `${label}: GM publicLabel missing`);
   assert(
     Array.isArray(shared.participants) && shared.participants.length === 2,
-    `${label}: GM must see both public and gm_only participants`,
+    `${label}: GM must see both neutral and gm_only participants`,
+  );
+  assert(
+    Array.isArray(shared.visibilityRecords) && shared.visibilityRecords.length === 4,
+    `${label}: GM must see all 4 visibilityRecords (public, shared, party, gm_only)`,
   );
 }
 
@@ -241,8 +260,14 @@ try {
             secretContainer: { gmOnly: true, payload: MARKER },
           },
           participants: [
-            { id: 'pc-1', name: 'Hero', visibility: 'shared', gmNotes: 'secret-pc-note' },
-            { id: 'npc-hidden', name: 'Assassin', visibility: 'gm_only', secret: MARKER },
+            { id: 'pc-1', name: 'Hero', gmNotes: 'secret-pc-note' },
+            { id: 'npc-hidden', name: 'Assassin', gmOnly: true, secret: MARKER },
+          ],
+          visibilityRecords: [
+            { id: 'rec-public', label: 'Public', visibility: 'public', gmNotes: 'pub-gm-note' },
+            { id: 'rec-shared', label: 'Shared Clock', visibility: 'shared', gmNotes: 'shared-gm-note' },
+            { id: 'rec-party', label: 'Party Secret', visibility: 'party', gmNotes: 'party-gm-note' },
+            { id: 'rec-gm-only', label: 'GM Plot', visibility: 'gm_only', secret: MARKER },
           ],
         },
       },
@@ -265,14 +290,14 @@ try {
     headers: { Origin: baseURL, 'X-Role': 'gm' },
   });
   assert(playerGet.res.status === 200, `player get ${playerGet.res.status} ${playerGet.text}`);
-  assertNoSecrets('GET /runtime (Player)', playerGet.json);
+  assertNoSecrets('GET /runtime (Player)', playerGet.json, 'player');
 
   const spectatorGet = await httpJson(baseURL, `/api/v1/sessions/${sessionId}/runtime?role=gm`, {
     cookie: spectatorCookie,
     headers: { Origin: baseURL, 'X-Role': 'gm' },
   });
   assert(spectatorGet.res.status === 200, `spectator get ${spectatorGet.res.status} ${spectatorGet.text}`);
-  assertNoSecrets('GET /runtime (Spectator)', spectatorGet.json);
+  assertNoSecrets('GET /runtime (Spectator)', spectatorGet.json, 'spectator');
 
   // 2. POST /api/v1/sessions/:sessionId/runtime/commands — Player & Spectator presence commands (with role spoof)
   const playerCmd = await httpJson(baseURL, `/api/v1/sessions/${sessionId}/runtime/commands`, {
@@ -288,7 +313,7 @@ try {
     },
   });
   assert(playerCmd.res.status === 200, `player cmd ${playerCmd.res.status} ${playerCmd.text}`);
-  assertNoSecrets('POST /runtime/commands (Player)', playerCmd.json);
+  assertNoSecrets('POST /runtime/commands (Player)', playerCmd.json, 'player');
   rev = playerCmd.json.revision;
 
   const spectatorCmd = await httpJson(baseURL, `/api/v1/sessions/${sessionId}/runtime/commands`, {
@@ -304,7 +329,7 @@ try {
     },
   });
   assert(spectatorCmd.res.status === 200, `spectator cmd ${spectatorCmd.res.status} ${spectatorCmd.text}`);
-  assertNoSecrets('POST /runtime/commands (Spectator)', spectatorCmd.json);
+  assertNoSecrets('POST /runtime/commands (Spectator)', spectatorCmd.json, 'spectator');
   rev = spectatorCmd.json.revision;
 
   // Also verify POST /api/v1/sessions/:sessionId/runtime/presence does not leak
@@ -322,7 +347,7 @@ try {
     playerPresenceRoute.res.status === 200,
     `player presence route ${playerPresenceRoute.res.status} ${playerPresenceRoute.text}`,
   );
-  assertNoSecrets('POST /runtime/presence (Player)', playerPresenceRoute.json);
+  assertNoSecrets('POST /runtime/presence (Player)', playerPresenceRoute.json, 'player');
   rev = playerPresenceRoute.json.revision;
 
   await host.stop();
@@ -353,7 +378,7 @@ try {
 
     const safeGet = filteredInfra.getSessionRuntimeSnapshot(playerActorId, sessionId);
     assert(safeGet.ok, 'filtered get ok');
-    assertNoSecrets('filtered infra GET (Player)', safeGet.value);
+    assertNoSecrets('filtered infra GET (Player)', safeGet.value, 'player');
 
     const leakCmd = unfilteredInfra.applySessionRuntimeCommand(playerActorId, {
       sessionId,
@@ -375,7 +400,7 @@ try {
       op: { kind: 'presence', payload: { userId: playerActorId, isOnline: true } },
     });
     assert(safeCmd.ok, `filtered cmd ok: ${safeCmd.ok ? '' : safeCmd.error}`);
-    assertNoSecrets('filtered infra CMD (Player)', safeCmd.value.snapshot);
+    assertNoSecrets('filtered infra CMD (Player)', safeCmd.value.snapshot, 'player');
 
     const safeGm = filteredInfra.getSessionRuntimeSnapshot(gmActorId, sessionId);
     assert(safeGm.ok, 'filtered gm get ok');

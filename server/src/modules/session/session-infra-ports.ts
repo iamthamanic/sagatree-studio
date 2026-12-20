@@ -64,9 +64,18 @@ export function projectRuntimeSnapshotForRole(
   const wrapIds = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(wrapIds);
     if (value === null || typeof value !== 'object') return value;
+    const record = value as Record<string, unknown>;
+    const hasVisibility =
+      'visibility' in record && record.visibility !== undefined && record.visibility !== null;
+    // Only mask string `id` on neutral structural records (no `visibility`) or
+    // `visibility: 'shared'` for players. Records with `visibility` (`public`,
+    // `party`, `gm_only`, and `shared` for spectators) keep their `id` so
+    // `objectVisible()` in `projectSessionSnapshot` enforces visibility strictly.
+    const shouldMaskId =
+      !hasVisibility || (actor.role === 'player' && record.visibility === 'shared');
     const wrapped: Record<string, unknown> = {};
-    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      if (key === 'id' && typeof child === 'string') {
+    for (const [key, child] of Object.entries(record)) {
+      if (shouldMaskId && key === 'id' && typeof child === 'string') {
         wrapped[idMarker] = child;
       } else {
         wrapped[key] = wrapIds(child);
@@ -215,10 +224,6 @@ export function createSessionInfraPorts(
       if (memberRole === 'gm') return 'gm';
       if (memberRole === 'player') return 'player';
       return 'spectator';
-    }
-    const membership = session.store?.resolveMembership?.(actor.actorId, sessionId);
-    if (membership?.ok) {
-      return membership.canWrite ? 'gm' : 'player';
     }
     return 'spectator';
   }

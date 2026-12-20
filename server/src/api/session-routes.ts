@@ -542,19 +542,20 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     snapshot: Record<string, unknown>,
     projectIdHint?: string,
   ): Record<string, unknown> {
-    if (!deps.permissions) return snapshot;
     const projectId =
       projectIdHint ??
       (typeof snapshot.projectId === 'string' && snapshot.projectId.trim()
         ? snapshot.projectId.trim()
         : undefined);
-    if (!projectId) return snapshot;
-    const role: ProjectionRole = deps.permissions.authorize('session.gm', actor, {
-      projectId,
-      sessionId,
-    }).allow
-      ? 'gm'
-      : (deps.permissions.resolveProjectRole?.(actor, { projectId, sessionId }) ?? 'spectator');
+    const role: ProjectionRole =
+      deps.permissions && projectId
+        ? deps.permissions.authorize('session.gm', actor, {
+            projectId,
+            sessionId,
+          }).allow
+          ? 'gm'
+          : (deps.permissions.resolveProjectRole?.(actor, { projectId, sessionId }) ?? 'spectator')
+        : 'spectator';
     return projectRuntimeSnapshotForRole(snapshot, {
       actorId: actor.actorId,
       role,
