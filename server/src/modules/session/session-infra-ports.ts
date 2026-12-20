@@ -122,6 +122,22 @@ export type SessionPortsForInfra = {
     ) =>
       | { readonly ok: true; readonly canWrite: boolean }
       | { readonly ok: false; readonly error: string };
+    readonly listEventsSince?: (
+      actorUserId: string,
+      sessionId: string,
+      afterRevision: number,
+    ) =>
+      | {
+          readonly ok: true;
+          readonly events: readonly {
+            readonly revision: number;
+            readonly eventSequence: number;
+            readonly actorUserId: string;
+            readonly kind: string;
+            readonly payload: Record<string, unknown>;
+          }[];
+        }
+      | { readonly ok: false; readonly error: string };
   };
   readonly commands: {
     readonly apply: (actor: Actor, command: ApplyCommandInput) => ApplyCommandResult;
@@ -313,6 +329,55 @@ export function createSessionInfraPorts(
         projectId: r.projectId,
       });
       return { ok: true, value: projected };
+    },
+    checkSessionMembership(
+      actorOrId: Actor | string,
+      sessionId: string,
+    ): SessionInfraResult<{ readonly canWrite: boolean }> {
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      if (!session.store?.resolveMembership) {
+        const snap = session.queries.getSnapshot(actor, sessionId);
+        return snap.ok ? { ok: true, value: { canWrite: false } } : { ok: false, error: snap.error };
+      }
+      const res = session.store.resolveMembership(actor.actorId, sessionId);
+      return res.ok ? { ok: true, value: { canWrite: res.canWrite } } : { ok: false, error: res.error };
+    },
+    listSessionRuntimeEventsSince(
+      actorOrId: Actor | string,
+      sessionId: string,
+      afterRevision: number,
+    ): SessionInfraResult<{
+      readonly projectId?: string;
+      readonly events: readonly {
+        readonly revision: number;
+        readonly eventSequence: number;
+        readonly actorUserId: string;
+        readonly kind: string;
+        readonly payload: Record<string, unknown>;
+      }[];
+    }> {
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      if (!session.store?.listEventsSince) {
+        return { ok: false, error: 'store-unavailable' };
+      }
+      const res = session.store.listEventsSince(actor.actorId, sessionId, afterRevision);
+      if (!res.ok) return { ok: false, error: res.error };
+      const snap = session.queries.getSnapshot(actor, sessionId);
+      const projectId = snap.ok ? snap.projectId : undefined;
+      const projectedEvents = res.events.map((ev) => ({
+        revision: ev.revision,
+        eventSequence: ev.eventSequence,
+        actorUserId: ev.actorUserId,
+        kind: ev.kind,
+        payload: projectSnapshot(actor, projectId, sessionId, ev.payload),
+      }));
+      return {
+        ok: true,
+        value: {
+          ...(projectId ? { projectId } : {}),
+          events: projectedEvents,
+        },
+      };
     },
     joinSessionByCode(
       actorId: string,

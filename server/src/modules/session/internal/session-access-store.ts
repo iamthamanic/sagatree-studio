@@ -14,6 +14,16 @@ import {
   resolveCharacterRulesetKey,
   resolveRulesetDisplayName,
 } from './session-ruleset.ts';
+import type {
+  SessionCommittedPublication,
+  SessionCommittedPublisher,
+  SessionRuntimeState,
+} from './session-runtime-store.ts';
+import type {
+  PlaySessionStatus,
+  SessionGameplayState,
+  SessionPresenceEntry,
+} from './session-runtime-domain.ts';
 
 export type AccessError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
@@ -59,10 +69,16 @@ function generateToken(): string {
 export class SessionAccessStore {
   readonly #db: HostDatabase;
   readonly #project: ProjectPorts;
+  readonly #onCommitted?: SessionCommittedPublisher;
 
-  constructor(db: HostDatabase, project: ProjectPorts) {
+  constructor(
+    db: HostDatabase,
+    project: ProjectPorts,
+    options: { readonly onCommitted?: SessionCommittedPublisher } = {},
+  ) {
     this.#db = db;
     this.#project = project;
+    this.#onCommitted = options.onCommitted;
   }
 
   #withTx<T>(fn: () => T): T {
@@ -167,7 +183,12 @@ export class SessionAccessStore {
   }
 
   /** Keep play_sessions + session_runtime revision/roster in lockstep. */
-  #bumpRevision(sessionId: string, revision: number, now: string, status: string): void {
+  #bumpRevision(
+    sessionId: string,
+    revision: number,
+    now: string,
+    status: string,
+  ): SessionRuntimeState {
     this.#db
       .prepare(`UPDATE play_sessions SET runtime_revision = ? WHERE session_id = ?`)
       .run(revision, sessionId);
@@ -193,12 +214,24 @@ export class SessionAccessStore {
     const priorRoster = Array.isArray(state.roster)
       ? (state.roster as Array<{ userId: string; joinedAt?: string }>)
       : null;
-    state.roster = this.#rosterFromPlayers(sessionId, priorRoster);
+    const roster = this.#rosterFromPlayers(sessionId, priorRoster);
+    state.roster = roster;
     this.#db
       .prepare(
         `UPDATE session_runtime SET revision = ?, state_json = ?, updated_at = ? WHERE session_id = ?`,
       )
       .run(revision, JSON.stringify(state), now, sessionId);
+    return {
+      sessionId,
+      revision,
+      status: status as PlaySessionStatus,
+      roster: roster as SessionPresenceEntry[],
+      gameplay:
+        state.gameplay && typeof state.gameplay === 'object'
+          ? (state.gameplay as SessionGameplayState)
+          : { sceneId: null, combatActive: false, shared: {} },
+      updatedAt: now,
+    };
   }
 
   #runtimeRevision(sessionId: string): number {
@@ -215,13 +248,14 @@ export class SessionAccessStore {
     kind: string,
     payload: unknown,
     revision: number,
-  ): void {
+  ): { eventSequence: number; idempotencyKey: string } {
     const seqRow = this.#db
       .prepare(
         `SELECT COALESCE(MAX(event_sequence), 0) AS m FROM session_events WHERE session_id = ?`,
       )
       .get(sessionId) as { m: number };
     const nextSeq = Number(seqRow.m) + 1;
+    const idempotencyKey = `${kind}:${actorId}:${revision}:${nextSeq}`;
     this.#db
       .prepare(
         `INSERT INTO session_events (
@@ -233,9 +267,10 @@ export class SessionAccessStore {
         nextSeq,
         revision,
         actorId,
-        `${kind}:${actorId}:${revision}:${nextSeq}`,
+        idempotencyKey,
         JSON.stringify({ kind, payload }),
       );
+    return { eventSequence: nextSeq, idempotencyKey };
   }
 
   #ensureActiveProjectPlayer(
@@ -283,8 +318,9 @@ export class SessionAccessStore {
     if (!actorIds[0]) return { ok: false, error: '42501' };
     const code = normalizeCode(codeRaw ?? '');
     if (!code) return { ok: false, error: '22023:Session code is required' };
+    let pendingCommit: SessionCommittedPublication | null = null;
     try {
-      return this.#withTx(() => {
+      const result = this.#withTx<Ok<PlaySessionRow> | AccessError>(() => {
         const session = this.#db
           .prepare(
             `SELECT session_id AS sessionId FROM play_sessions
@@ -378,13 +414,38 @@ export class SessionAccessStore {
           .run(current.sessionId, actorIds[0]);
 
         const revision = this.#runtimeRevision(current.sessionId) + 1;
-        this.#bumpRevision(current.sessionId, revision, now, current.status);
-        this.#appendEvent(current.sessionId, actorIds[0], 'join', { characterId: boundCharacter }, revision);
+        const snapshot = this.#bumpRevision(current.sessionId, revision, now, current.status);
+        const payload = { characterId: boundCharacter };
+        const { eventSequence, idempotencyKey } = this.#appendEvent(
+          current.sessionId,
+          actorIds[0],
+          'join',
+          payload,
+          revision,
+        );
 
         const row = this.#readSession(current.sessionId);
         if (!row) return { ok: false, error: 'P0001' };
+        pendingCommit = {
+          sessionId: current.sessionId,
+          revision,
+          kind: 'join',
+          actorUserId: actorIds[0],
+          payload,
+          snapshot,
+          eventSequence,
+          idempotencyKey,
+        };
         return { ok: true, value: row };
       });
+      if (result.ok && pendingCommit) {
+        try {
+          this.#onCommitted?.(pendingCommit);
+        } catch {
+          /* commit already durable */
+        }
+      }
+      return result;
     } catch {
       return { ok: false, error: 'P0001' };
     }
@@ -400,8 +461,11 @@ export class SessionAccessStore {
   ): Ok<{ readonly left: boolean; readonly runtimeRevision: number }> | AccessError {
     if (!actorIds[0]) return { ok: false, error: '42501' };
     if (!sessionId) return { ok: false, error: '22023' };
+    let pendingCommit: SessionCommittedPublication | null = null;
     try {
-      return this.#withTx(() => {
+      const result = this.#withTx<
+        Ok<{ readonly left: boolean; readonly runtimeRevision: number }> | AccessError
+      >(() => {
         const current = this.#readSession(sessionId);
         if (!current) {
           this.#db
@@ -429,10 +493,35 @@ export class SessionAccessStore {
         const now = nowIso();
         this.#ensureRuntime(sessionId, current.projectId, now);
         const revision = this.#runtimeRevision(sessionId) + 1;
-        this.#bumpRevision(sessionId, revision, now, current.status);
-        this.#appendEvent(sessionId, actorIds[0], 'leave', {}, revision);
+        const snapshot = this.#bumpRevision(sessionId, revision, now, current.status);
+        const payload = {};
+        const { eventSequence, idempotencyKey } = this.#appendEvent(
+          sessionId,
+          actorIds[0],
+          'leave',
+          payload,
+          revision,
+        );
+        pendingCommit = {
+          sessionId,
+          revision,
+          kind: 'leave',
+          actorUserId: actorIds[0],
+          payload,
+          snapshot,
+          eventSequence,
+          idempotencyKey,
+        };
         return { ok: true, value: { left: true, runtimeRevision: revision } };
       });
+      if (result.ok && result.value.left && pendingCommit) {
+        try {
+          this.#onCommitted?.(pendingCommit);
+        } catch {
+          /* commit already durable */
+        }
+      }
+      return result;
     } catch {
       return { ok: false, error: 'P0001' };
     }
