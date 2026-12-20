@@ -26,6 +26,8 @@ const projectionsUrl = pathToFileURL(join(root, 'server/src/projections/index.ts
 const openDbUrl = pathToFileURL(join(root, 'server/src/persistence/open-database.ts')).href;
 const sessionModUrl = pathToFileURL(join(root, 'server/src/modules/session/index.ts')).href;
 const permissionsModUrl = pathToFileURL(join(root, 'server/src/modules/permissions/index.ts')).href;
+const sessionRoutesUrl = pathToFileURL(join(root, 'server/src/api/session-routes.ts')).href;
+const { Hono } = await import('hono');
 
 function assert(cond, msg) {
   if (!cond) {
@@ -408,6 +410,76 @@ try {
   } finally {
     db.close();
   }
+
+  // 4. Route-level fail-closed fallback (session-routes.ts projectRouteRuntimeSnapshot):
+  //    Without permissions OR without projectId on an unfiltered infra snapshot,
+  //    GET /api/v1/sessions/:sessionId/runtime MUST fail-closed to 'spectator'.
+  const { mountSessionHttpRoutes } = await import(sessionRoutesUrl);
+  const rawRouteSnapshot = {
+    sessionId,
+    revision: 99,
+    projectId: 'proj-route-fallback',
+    gameplay: {
+      shared: {
+        publicLabel: 'visible-to-all',
+        gmOnly: { plotTwist: MARKER },
+        gm_only: 'gm-snake-secret',
+        gmNotes: `gm-private-${MARKER}`,
+        hiddenFromPlayers: 'trap-dc-18',
+        secret: 'villain-is-mayor',
+        nested: {
+          visible: true,
+          gmNotes: 'nested-gm-secret',
+          secretContainer: { gmOnly: true, payload: MARKER },
+        },
+        participants: [
+          { id: 'pc-1', name: 'Hero', gmNotes: 'secret-pc-note' },
+          { id: 'npc-hidden', name: 'Assassin', gmOnly: true, secret: MARKER },
+        ],
+        visibilityRecords: [
+          { id: 'rec-public', label: 'Public', visibility: 'public', gmNotes: 'pub-gm-note' },
+          { id: 'rec-shared', label: 'Shared Clock', visibility: 'shared', gmNotes: 'shared-gm-note' },
+          { id: 'rec-party', label: 'Party Secret', visibility: 'party', gmNotes: 'party-gm-note' },
+          { id: 'rec-gm-only', label: 'GM Plot', visibility: 'gm_only', secret: MARKER },
+        ],
+      },
+    },
+  };
+  const stubIdentity = {
+    resolveRemoteSession: async () => ({
+      ok: true,
+      actor: { actorId: gmActorId, kind: 'user', roles: ['user'] },
+    }),
+  };
+  const makeUnfilteredStubInfra = (snap) => ({
+    getSessionRuntimeSnapshot: () => ({ ok: true, value: structuredClone(snap) }),
+  });
+
+  // 4a. Missing deps.permissions -> fail-closed to 'spectator'
+  const appNoPerms = new Hono();
+  mountSessionHttpRoutes(appNoPerms, {
+    identity: stubIdentity,
+    sessionInfra: makeUnfilteredStubInfra(rawRouteSnapshot),
+    permissions: null,
+  });
+  const resNoPerms = await appNoPerms.request(`http://localhost/api/v1/sessions/${sessionId}/runtime`);
+  assert(resNoPerms.status === 200, `route no-perms status ${resNoPerms.status}`);
+  assertNoSecrets('GET /runtime (route fallback: no permissions)', await resNoPerms.json(), 'spectator');
+
+  // 4b. Snapshot without projectId (even when permissions would grant GM) -> fail-closed to 'spectator'
+  const { projectId: _omittedProjectId, ...snapshotWithoutProjectId } = rawRouteSnapshot;
+  const appNoProjectId = new Hono();
+  mountSessionHttpRoutes(appNoProjectId, {
+    identity: stubIdentity,
+    sessionInfra: makeUnfilteredStubInfra(snapshotWithoutProjectId),
+    permissions: {
+      authorize: () => ({ allow: true }),
+      resolveProjectRole: () => 'gm',
+    },
+  });
+  const resNoProjectId = await appNoProjectId.request(`http://localhost/api/v1/sessions/${sessionId}/runtime`);
+  assert(resNoProjectId.status === 200, `route no-projectId status ${resNoProjectId.status}`);
+  assertNoSecrets('GET /runtime (route fallback: missing projectId)', await resNoProjectId.json(), 'spectator');
 
   console.log('PASS: mp-a01-runtime-snapshot-role-filter.self-test');
 } finally {
