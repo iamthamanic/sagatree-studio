@@ -1,7 +1,7 @@
 # Composition Gate — mp-a02-filtered-runtime-sse-stream (#1355)
 
-- HEAD_SHA: c8db2a5efbe941cc30fe167bfb7e1dcfea8ac688
-- BASE_SHA: aad8aa87a0db28529fcde06977100973529ce145
+- HEAD_SHA: 42c7464576dc8c6a3d47f7af1d439133952b68e3
+- BASE_SHA: 0d7c51b9f8a12761c4600ec9594a06073258db2d
 - HOP_DIGEST: 01c8eafa6fb79bf1fad9ef90dcc2ba81256f4e01b8af9e1a0f7d265b817e1e08
 - Date: 2026-12-20
 - Verdict: CLEAR
