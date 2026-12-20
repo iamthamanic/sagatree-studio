@@ -108,7 +108,18 @@ function infraStatus(error: string): number {
   ) {
     return 404;
   }
-  if (error === '22023' || error === 'INVALID_PAYLOAD' || error === 'INVALID_CODE') {
+  if (
+    error === '22023' ||
+    error.startsWith('22023:') ||
+    error === 'INVALID_PAYLOAD' ||
+    error === 'INVALID_CODE' ||
+    error === 'RULESET_MISMATCH' ||
+    error.startsWith('RULESET_MISMATCH:') ||
+    error === 'INVALID_RULESET_KEY' ||
+    error.startsWith('INVALID_RULESET_KEY:') ||
+    error === 'UNKNOWN_RULESET' ||
+    error.startsWith('UNKNOWN_RULESET:')
+  ) {
     return 422;
   }
   if (
@@ -131,6 +142,16 @@ function asRecord(body: unknown): Record<string, unknown> {
 function optionalString(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   return typeof value === 'string' ? value : null;
+}
+
+function formatStructuredError(error: string): { readonly error: string; readonly message?: string } {
+  for (const code of ['RULESET_MISMATCH', 'INVALID_RULESET_KEY', 'UNKNOWN_RULESET'] as const) {
+    if (error === code) return { error: code };
+    if (error.startsWith(`${code}:`)) {
+      return { error: code, message: error.slice(code.length + 1) };
+    }
+  }
+  return { error };
 }
 
 function projectHttpDto(row: ProvisionedProject) {
@@ -464,13 +485,26 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
+    const rawRulesetKey =
+      body.rulesetKey !== undefined ? body.rulesetKey : body.ruleset_key;
+    if (
+      rawRulesetKey !== undefined &&
+      rawRulesetKey !== null &&
+      typeof rawRulesetKey !== 'string'
+    ) {
+      return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    }
+    const rulesetKey = typeof rawRulesetKey === 'string' ? rawRulesetKey : null;
     const result = infra.createProjectSession(
       actorResult.actor,
       c.req.param('projectId'),
       optionalString(body.name),
       optionalString(body.notes),
+      rulesetKey,
     );
-    if (!result.ok) return c.json({ error: result.error }, infraStatus(result.error));
+    if (!result.ok) {
+      return c.json(formatStructuredError(result.error), infraStatus(result.error));
+    }
     return c.json({ session: result.value }, 201);
   });
 

@@ -291,7 +291,7 @@ export class SessionLifecycleStore {
     if (!actorIds[0]) return { ok: false, error: '42501' };
     if (!projectId) return { ok: false, error: '22023' };
     if (!this.#isGm(projectId, actorIds)) return { ok: false, error: '42501' };
-    const validatedRuleset = validateSessionRulesetKey(this.#db, rulesetKey);
+    const validatedRuleset = validateSessionRulesetKey(this.#db, actorIds, rulesetKey);
     if (!validatedRuleset.ok) return validatedRuleset;
     try {
       return this.#withImmediateTx(() => {
@@ -346,7 +346,7 @@ export class SessionLifecycleStore {
     if (!this.#isActiveGmOrPlayer(projectId, actorIds)) {
       return { ok: false, error: '42501' };
     }
-    const validatedRuleset = validateSessionRulesetKey(this.#db, rulesetKey);
+    const validatedRuleset = validateSessionRulesetKey(this.#db, actorIds, rulesetKey);
     if (!validatedRuleset.ok) return validatedRuleset;
     try {
       return this.#withImmediateTx(() => {

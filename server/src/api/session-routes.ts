@@ -304,7 +304,10 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
     const code = typeof body.code === 'string' ? body.code : '';
-    const characterId = typeof body.characterId === 'string' ? body.characterId : null;
+    const characterId =
+      typeof body.characterId === 'string' && body.characterId.trim() !== ''
+        ? body.characterId.trim()
+        : null;
     if (!code.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     const joined = infra.joinSessionByCode(actorResult.actor.actorId, code, characterId);
     if (!joined.ok) {

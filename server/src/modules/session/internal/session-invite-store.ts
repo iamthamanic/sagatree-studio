@@ -514,18 +514,33 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
           return fail('SESSION_COMPLETED');
         }
 
-        if (input.characterId) {
+        const rawCharacterId =
+          typeof input.characterId === 'string' ? input.characterId.trim() : '';
+        const characterId = rawCharacterId !== '' ? rawCharacterId : null;
+        if (characterId) {
           const ch = db
-            .prepare('SELECT sheet_json FROM characters WHERE id = ? AND deleted_at IS NULL')
-            .get(input.characterId) as { sheet_json?: string | null } | undefined;
-          if (ch) {
-            const sessionRulesetKey = session.ruleset_key || DEFAULT_SESSION_RULESET_KEY;
-            const characterRulesetKey = resolveCharacterRulesetKey(ch.sheet_json);
-            if (characterRulesetKey !== sessionRulesetKey) {
-              db.exec('ROLLBACK');
-              inTx = false;
-              return fail('RULESET_MISMATCH');
-            }
+            .prepare(
+              'SELECT id, owner_user_id, character_type, sheet_json FROM characters WHERE id = ? AND deleted_at IS NULL',
+            )
+            .get(characterId) as
+            | {
+                id: string;
+                owner_user_id: string;
+                character_type: string;
+                sheet_json?: string | null;
+              }
+            | undefined;
+          if (!ch || ch.owner_user_id !== actorUserId || ch.character_type !== 'pc') {
+            db.exec('ROLLBACK');
+            inTx = false;
+            return fail('FORBIDDEN');
+          }
+          const sessionRulesetKey = session.ruleset_key || DEFAULT_SESSION_RULESET_KEY;
+          const characterRulesetKey = resolveCharacterRulesetKey(ch.sheet_json);
+          if (characterRulesetKey !== sessionRulesetKey) {
+            db.exec('ROLLBACK');
+            inTx = false;
+            return fail('RULESET_MISMATCH');
           }
         }
 
@@ -560,10 +575,6 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
           return fail('FORBIDDEN');
         }
 
-        const characterId =
-          typeof input.characterId === 'string' && input.characterId.trim()
-            ? input.characterId.trim()
-            : null;
         const createdPlayer = ensureSessionPlayer(db, session.session_id, actorUserId, characterId);
         ensureSessionMemberReader(db, session.session_id, actorUserId);
 

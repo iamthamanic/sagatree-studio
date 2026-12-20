@@ -29,11 +29,15 @@ const persistenceUrl = pathToFileURL(join(root, 'server/src/persistence/index.ts
 const createHostUrl = pathToFileURL(join(root, 'server/src/bootstrap/create-host.ts')).href;
 const authIndexUrl = pathToFileURL(join(root, 'server/src/auth/index.ts')).href;
 const kernelUrl = pathToFileURL(join(root, 'src/domains/rules/kernel/index.ts')).href;
+const sessionRulesetUrl = pathToFileURL(join(root, 'server/src/modules/session/internal/session-ruleset.ts')).href;
+const inviteStoreUrl = pathToFileURL(join(root, 'server/src/modules/session/internal/session-invite-store.ts')).href;
 
 const { bootstrapHostPersistence } = await import(persistenceUrl);
 const { createHost } = await import(createHostUrl);
 const { generateAuthSecret } = await import(authIndexUrl);
 const { DEFAULT_RULESET_KEY, OFFICIAL_RULESET_DISPLAY_NAMES } = await import(kernelUrl);
+const { resolveCharacterRulesetKey } = await import(sessionRulesetUrl);
+const { createSessionInviteStore } = await import(inviteStoreUrl);
 
 function cookieHeaderFromResponse(res) {
   const raw = res.headers.getSetCookie?.() ?? [];
@@ -378,6 +382,185 @@ try {
     assert.equal(goodJoin2.res.status, 200, `matching dnd join failed: ${goodJoin2.text}`);
     assert.equal(goodJoin2.json.session.rulesetKey, 'dnd-5.5e');
     assert.equal(goodJoin2.json.session.rulesetDisplayName, 'D&D 5e (SRD 5.2)');
+
+    // 2g. Regression (Codex P1 + Kody Security): private ruleset isolation (fail-closed, no oracle)
+    const userBPassword = `Pw-${randomBytes(12).toString('base64url')}`;
+    const userBCookie = await signIn(baseURL, 'userb-r05@example.test', userBPassword);
+    const userBWho = await httpJson(baseURL, '/api/whoami', {
+      headers: { Origin: baseURL, 'Sec-Fetch-Site': 'same-origin' },
+      cookie: userBCookie,
+    });
+    assert.equal(userBWho.res.status, 200);
+    const userBActorId = userBWho.json.actorId;
+    assert.ok(userBActorId, 'user-b actor resolved');
+
+    const secDb = new DatabaseSync(hostDbPath);
+    const userBProjectId = 'proj-r05-userb';
+    secDb
+      .prepare('INSERT INTO worlds (id, owner_user_id, title, created_at) VALUES (?, ?, ?, ?)')
+      .run('world-r05-userb', userBActorId, 'UserB World', now);
+    secDb
+      .prepare(
+        'INSERT INTO projects (id, world_id, gm_user_id, title, status, public_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(userBProjectId, 'world-r05-userb', userBActorId, 'UserB Campaign', 'active', 'SAGA-R05-B', now);
+    const privateRulesetId = 'priv-rs-userb';
+    const privateRulesetSecretName = 'TopSecretUserBRulesetName';
+    const publicRulesetId = 'pub-rs-userb';
+    secDb
+      .prepare(
+        `INSERT INTO rulesets (
+           id, creator_user_id, name, description, version,
+           attributes_config_json, skills_config_json, classes_config_json, races_config_json,
+           combat_rules_json, dice_rules_json, level_progression_json,
+           is_official, is_public, is_marketplace_item, downloads_count, rating, created_at, updated_at
+         ) VALUES (?, ?, ?, NULL, '1.0.0', '{}', '[]', '[]', '[]', '{}', '{}', '{}', 0, ?, 0, 0, NULL, ?, ?)`,
+      )
+      .run(privateRulesetId, userBActorId, privateRulesetSecretName, 0, now, now);
+    secDb
+      .prepare(
+        `INSERT INTO rulesets (
+           id, creator_user_id, name, description, version,
+           attributes_config_json, skills_config_json, classes_config_json, races_config_json,
+           combat_rules_json, dice_rules_json, level_progression_json,
+           is_official, is_public, is_marketplace_item, downloads_count, rating, created_at, updated_at
+         ) VALUES (?, ?, ?, NULL, '1.0.0', '{}', '[]', '[]', '[]', '{}', '{}', '{}', 0, ?, 0, 0, NULL, ?, ?)`,
+      )
+      .run(publicRulesetId, userBActorId, 'Public Homebrew Ruleset', 1, now, now);
+    secDb.close();
+
+    // user-a (gm) tries to bind user-b's private ruleset -> 422 UNKNOWN_RULESET (no name leak, identical to nonexistent)
+    const leakAttempt = await httpJson(baseURL, '/api/v1/sessions', {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+      body: { projectId, name: 'Leak Attempt', rulesetKey: privateRulesetId },
+    });
+    assert.equal(leakAttempt.res.status, 422, `private ruleset by non-owner must be 422: ${leakAttempt.text}`);
+    assert.equal(leakAttempt.json.error, 'UNKNOWN_RULESET');
+    assert.ok(
+      !leakAttempt.text.includes(privateRulesetSecretName),
+      'private ruleset name must never leak in error response',
+    );
+    assert.equal(
+      leakAttempt.json.message,
+      `Unbekanntes Regelwerk: ${privateRulesetId}`,
+      'error message must match nonexistent ruleset format (no existence oracle)',
+    );
+
+    // user-b (owner) CAN bind their own private ruleset
+    const ownerPrivateCreate = await httpJson(baseURL, '/api/v1/sessions', {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: userBCookie,
+      body: { projectId: userBProjectId, name: 'Owner Private Session', rulesetKey: privateRulesetId },
+    });
+    assert.equal(ownerPrivateCreate.res.status, 201, `owner private ruleset must succeed: ${ownerPrivateCreate.text}`);
+    assert.equal(ownerPrivateCreate.json.session.rulesetKey, privateRulesetId);
+    assert.equal(ownerPrivateCreate.json.session.rulesetDisplayName, privateRulesetSecretName);
+
+    // user-a (gm) CAN bind user-b's public ruleset (is_public=1)
+    const publicCreate = await httpJson(baseURL, '/api/v1/sessions', {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+      body: { projectId, name: 'Public Homebrew Session', rulesetKey: publicRulesetId },
+    });
+    assert.equal(publicCreate.res.status, 201, `public ruleset must succeed for other users: ${publicCreate.text}`);
+    assert.equal(publicCreate.json.session.rulesetKey, publicRulesetId);
+    assert.equal(publicCreate.json.session.rulesetDisplayName, 'Public Homebrew Ruleset');
+
+    // 2h. Regression (Kody High): POST /api/v1/projects/:projectId/sessions forwards rulesetKey + enforces visibility
+    const projectDndSession = await httpJson(baseURL, `/api/v1/projects/${projectId}/sessions`, {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+      body: { name: 'Projekt D&D Session', rulesetKey: 'dnd-5.5e' },
+    });
+    assert.equal(
+      projectDndSession.res.status,
+      201,
+      `project session with dnd-5.5e must be 201: ${projectDndSession.text}`,
+    );
+    assert.equal(projectDndSession.json.session.rulesetKey, 'dnd-5.5e');
+    assert.equal(projectDndSession.json.session.rulesetDisplayName, 'D&D 5e (SRD 5.2)');
+
+    const projectPrivateLeak = await httpJson(baseURL, `/api/v1/projects/${projectId}/sessions`, {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+      body: { name: 'Projekt Leak', ruleset_key: privateRulesetId },
+    });
+    assert.equal(projectPrivateLeak.res.status, 422, `project session private ruleset must be 422: ${projectPrivateLeak.text}`);
+    assert.equal(projectPrivateLeak.json.error, 'UNKNOWN_RULESET');
+
+    // 2i. Regression (Codex P2 + Kody Medium): whitespace-padded characterId & nonexistent characterId
+    // Join by code via HTTP with whitespace-padded D&D char into sagatree-core session -> 422 RULESET_MISMATCH
+    const paddedCodeJoin = await httpJson(baseURL, '/api/v1/sessions/join', {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: playerCookie,
+      body: { code: sagaSession.joinCode, characterId: `  ${dndCharId}  ` },
+    });
+    assert.equal(
+      paddedCodeJoin.res.status,
+      422,
+      `whitespace-padded mismatched char via code must be 422: ${paddedCodeJoin.text}`,
+    );
+    assert.equal(paddedCodeJoin.json.error, 'RULESET_MISMATCH');
+
+    // Join by invite token AND join code via session-invite-store with whitespace-padded & nonexistent characterId
+    const sagaInvCreate = await httpJson(baseURL, `/api/v1/sessions/${sagaSession.sessionId}/invites`, {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+    });
+    assert.equal(sagaInvCreate.res.status, 201);
+    const sagaInviteToken = sagaInvCreate.json.invite.token;
+
+    const invDb = new DatabaseSync(hostDbPath);
+    const inviteStore = createSessionInviteStore(invDb);
+    const paddedInviteJoin = inviteStore.joinByInviteOrCode(playerActorId, {
+      token: sagaInviteToken,
+      characterId: `  ${dndCharId}  `,
+    });
+    assert.equal(paddedInviteJoin.ok, false);
+    assert.equal(
+      paddedInviteJoin.error,
+      'RULESET_MISMATCH',
+      'whitespace-padded mismatched characterId on invite join must fail with RULESET_MISMATCH',
+    );
+
+    const paddedStoreCodeJoin = inviteStore.joinByInviteOrCode(playerActorId, {
+      joinCode: sagaSession.joinCode,
+      characterId: `  ${dndCharId}  `,
+    });
+    assert.equal(paddedStoreCodeJoin.ok, false);
+    assert.equal(
+      paddedStoreCodeJoin.error,
+      'RULESET_MISMATCH',
+      'whitespace-padded mismatched characterId on invite-store code join must fail with RULESET_MISMATCH',
+    );
+
+    const missingCharInviteJoin = inviteStore.joinByInviteOrCode(playerActorId, {
+      token: sagaInviteToken,
+      characterId: 'nonexistent-character-id',
+    });
+    assert.equal(missingCharInviteJoin.ok, false);
+    assert.equal(
+      missingCharInviteJoin.error,
+      'FORBIDDEN',
+      'nonexistent characterId on invite join must fail with FORBIDDEN instead of skipping ruleset check',
+    );
+    invDb.close();
+
+    // 2j. Regression (Kody Rule 11): Zod-validated sheet_json parsing with malformed/typed inputs
+    assert.equal(resolveCharacterRulesetKey(null), 'sagatree-core');
+    assert.equal(resolveCharacterRulesetKey('{bad json'), 'sagatree-core');
+    assert.equal(resolveCharacterRulesetKey(JSON.stringify({ ruleset_key: 12345 })), 'sagatree-core');
+    assert.equal(resolveCharacterRulesetKey(JSON.stringify({ ruleset_key: null, rulesetKey: 'dnd-5.5e' })), 'dnd-5.5e');
+    assert.equal(resolveCharacterRulesetKey(JSON.stringify({ ruleset: ' dnd-5.5e ' })), 'dnd-5.5e');
+
   } finally {
     await host.stop();
   }

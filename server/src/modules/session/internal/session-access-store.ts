@@ -298,15 +298,19 @@ export class SessionAccessStore {
           return { ok: false, error: '22023:Session is completed' };
         }
 
+        const normalizedCharacterId =
+          typeof characterId === 'string' && characterId.trim() !== ''
+            ? characterId.trim()
+            : null;
         let boundCharacter: string | null = null;
-        if (characterId) {
+        if (normalizedCharacterId) {
           const ch = this.#db
             .prepare(
               `SELECT id, owner_user_id AS ownerUserId, character_type AS characterType,
                       sheet_status AS sheetStatus, sheet_json AS sheetJson
                FROM characters WHERE id = ? AND deleted_at IS NULL`,
             )
-            .get(characterId) as
+            .get(normalizedCharacterId) as
             | {
                 id: string;
                 ownerUserId: string;
