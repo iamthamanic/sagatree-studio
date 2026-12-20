@@ -400,6 +400,11 @@ for (const order of [[1, 20], [20, 1]]) {
   assert.equal(core.combat.initiativeBonus(untrainedInitSheet), 2);
   assert.equal(core.character.derive(untrainedInitSheet).initiativeBonus, 2);
 
+  // Explicit sheet.maxHp override is respected; omitting maxHp derives canonical health (20)
+  const { maxHp: _omittedMaxHp, ...sheetWithoutMaxHp } = validSheet;
+  assert.equal(core.character.derive(sheetWithoutMaxHp).maxHp, 20);
+  assert.equal(core.character.derive({ ...validSheet, maxHp: 35 }).maxHp, 35);
+
   // Overloaded reduces movement from 9m to 6m
   assert.equal(core.character.derive({ ...validSheet, overloaded: true }).extra?.movement, 6);
 

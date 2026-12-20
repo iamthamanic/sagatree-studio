@@ -288,13 +288,18 @@ function deriveSagaTreeCharacter(sheet: CharacterSheetData): CharacterDerivedVal
     overloaded,
   });
 
+  const maxHp =
+    typeof sheet.maxHp === 'number' && Number.isFinite(sheet.maxHp) && sheet.maxHp >= 1
+      ? Math.trunc(sheet.maxHp)
+      : canonical.health;
+
   const initiativeBonus =
     typeof sheet.initiativeBonus === 'number' && Number.isFinite(sheet.initiativeBonus)
       ? Math.trunc(sheet.initiativeBonus)
       : canonical.initiativeBonus;
 
   return {
-    maxHp: canonical.health,
+    maxHp,
     initiativeBonus,
     defense: canonical.defense,
     carryCapacity: canonical.carryCapacity,
