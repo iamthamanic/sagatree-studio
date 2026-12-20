@@ -7,7 +7,12 @@
  */
 import type { Hono } from 'hono';
 import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
-import type { SessionInfraPorts } from '../modules/session/index.ts';
+import type { PermissionsPorts } from '../modules/permissions/index.ts';
+import {
+  projectRuntimeSnapshotForRole,
+  type SessionInfraPorts,
+} from '../modules/session/index.ts';
+import type { ProjectionRole } from '../projections/index.ts';
 import type { SessionRecapGenerateUseCases } from '../application/session-recap/index.ts';
 import type { SessionMediaTokenUseCases } from '../application/session-media-token/index.ts';
 import type { LobbyReadyHub } from '../realtime/lobby-ready.ts';
@@ -21,6 +26,8 @@ export type SessionHttpDeps = {
   readonly identity: IdentityPorts;
   readonly hostMode?: 'solo' | 'remote';
   readonly sessionInfra?: SessionInfraPorts | null;
+  /** Policy Service for defense-in-depth role projection on runtime routes (MP-A01 / #1352). */
+  readonly permissions?: PermissionsPorts | null;
   /** Optional Look ownership checks for session Look PATCH (FE-HOST-12). */
   readonly look?: import('../modules/look/index.ts').LookProfilePorts | null;
   /** CUT-03 — clear temporary NPC controllers on session end. */
@@ -529,17 +536,45 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     return c.json({ ok: true, userId: event.userId, ready: event.ready }, 200);
   });
 
+  function projectRouteRuntimeSnapshot(
+    actor: Actor,
+    sessionId: string,
+    snapshot: Record<string, unknown>,
+    projectIdHint?: string,
+  ): Record<string, unknown> {
+    if (!deps.permissions) return snapshot;
+    const projectId =
+      projectIdHint ??
+      (typeof snapshot.projectId === 'string' && snapshot.projectId.trim()
+        ? snapshot.projectId.trim()
+        : undefined);
+    if (!projectId) return snapshot;
+    const role: ProjectionRole = deps.permissions.authorize('session.gm', actor, {
+      projectId,
+      sessionId,
+    }).allow
+      ? 'gm'
+      : (deps.permissions.resolveProjectRole?.(actor, { projectId, sessionId }) ?? 'spectator');
+    return projectRuntimeSnapshotForRole(snapshot, {
+      actorId: actor.actorId,
+      role,
+    });
+  }
+
   app.get('/api/v1/sessions/:sessionId/runtime', async (c) => {
     const sessionId = c.req.param('sessionId');
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, true);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const snap = infra.getSessionRuntimeSnapshot(actorResult.actor.actorId, sessionId);
+    const snap = infra.getSessionRuntimeSnapshot(actorResult.actor, sessionId);
     if (!snap.ok) {
       return c.json({ error: snap.error }, infraStatus(snap.error));
     }
-    return c.json(snap.value, 200);
+    return c.json(
+      projectRouteRuntimeSnapshot(actorResult.actor, sessionId, snap.value),
+      200,
+    );
   });
 
   app.post('/api/v1/sessions/:sessionId/runtime/commands', async (c) => {
@@ -566,7 +601,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     }
     try {
-      const applied = infra.applySessionRuntimeCommand(actorResult.actor.actorId, {
+      const applied = infra.applySessionRuntimeCommand(actorResult.actor, {
         sessionId,
         expectedRevision,
         idempotencyKey,
@@ -575,8 +610,19 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       if (!applied.ok) {
         return c.json({ error: applied.error }, infraStatus(applied.error));
       }
-      const snapshot = applied.value.snapshot;
-      return c.json(snapshot ?? applied.value, 200);
+      const rawSnapshot = applied.value.snapshot;
+      const projectIdHint =
+        typeof applied.value.projectId === 'string' ? applied.value.projectId : undefined;
+      const out =
+        rawSnapshot && typeof rawSnapshot === 'object' && !Array.isArray(rawSnapshot)
+          ? projectRouteRuntimeSnapshot(
+              actorResult.actor,
+              sessionId,
+              rawSnapshot as Record<string, unknown>,
+              projectIdHint,
+            )
+          : applied.value;
+      return c.json(out, 200);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'INVALID_OPERATION';
       return c.json({ error: message }, infraStatus(message));
@@ -600,7 +646,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
         : `presence-${Date.now()}`;
     const isOnline = body.isOnline === true;
     const applied = infra.setSessionPlayerPresence(
-      actorResult.actor.actorId,
+      actorResult.actor,
       sessionId,
       expectedRevision,
       idempotencyKey,
@@ -609,8 +655,19 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!applied.ok) {
       return c.json({ error: applied.error }, infraStatus(applied.error));
     }
-    const snapshot = applied.value.snapshot;
-    return c.json(snapshot ?? applied.value, 200);
+    const rawSnapshot = applied.value.snapshot;
+    const projectIdHint =
+      typeof applied.value.projectId === 'string' ? applied.value.projectId : undefined;
+    const out =
+      rawSnapshot && typeof rawSnapshot === 'object' && !Array.isArray(rawSnapshot)
+        ? projectRouteRuntimeSnapshot(
+            actorResult.actor,
+            sessionId,
+            rawSnapshot as Record<string, unknown>,
+            projectIdHint,
+          )
+        : applied.value;
+    return c.json(out, 200);
   });
 
   app.post('/api/v1/sessions/:sessionId/invites', async (c) => {

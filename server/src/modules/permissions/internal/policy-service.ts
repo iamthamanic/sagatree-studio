@@ -281,4 +281,38 @@ export class PolicyService {
     if (!member || member.active !== 1) return deny('inactive-or-missing-membership');
     return allow('active-member-read');
   }
+
+  /**
+   * Resolve authoritative projection role from project membership (MP-A01 / #1352).
+   * Never trusts client-claimed roles; returns null when actor has no active membership.
+   */
+  resolveProjectRole(
+    actor: PolicyActor | null | undefined,
+    resource: PolicyResource = {},
+  ): 'gm' | 'player' | 'spectator' | null {
+    if (!actor || typeof actor.actorId !== 'string' || actor.actorId.length === 0) {
+      return null;
+    }
+    if (!this.#db) return null;
+    const projectId = resource.projectId?.trim();
+    if (!projectId) return null;
+
+    const project = this.#db
+      .prepare(`SELECT id, world_id, gm_user_id FROM projects WHERE id = ?`)
+      .get(projectId) as ProjectRow | undefined;
+    if (!project) return null;
+
+    const member = this.#db
+      .prepare(
+        `SELECT project_id, user_id, role, active FROM project_members WHERE project_id = ? AND user_id = ?`,
+      )
+      .get(projectId, actor.actorId) as MemberRow | undefined;
+
+    if (!member || member.active !== 1) return null;
+    if (project.gm_user_id === actor.actorId && member.role === 'gm') return 'gm';
+    if (member.role === 'spectator' || member.role === 'observer' || member.role === 'viewer') {
+      return 'spectator';
+    }
+    return 'player';
+  }
 }

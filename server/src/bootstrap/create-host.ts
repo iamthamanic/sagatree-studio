@@ -778,7 +778,9 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       : undefined;
     /** CUT-04b — ephemeral lobby ready (host realtime fan-out; not durable). */
     const lobbyReadyHub = createLobbyReadyHub();
-    const sessionInfraPorts = sessionPorts ? createSessionInfraPorts(sessionPorts) : null;
+    const sessionInfraPorts = sessionPorts
+      ? createSessionInfraPorts(sessionPorts, { permissions })
+      : null;
 
     // AIB-06 — after character/inventory/world/session ports exist (Owned + policy).
     const aibertoTools: AibertoToolsUseCases = createAibertoToolsUseCases({

@@ -10,7 +10,9 @@ export const SESSION_INFRA_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 export {
   SESSION_INFRA_PORTS_PUBLIC_ACTIVATION_AUTHORIZED,
   createSessionInfraPorts,
+  projectRuntimeSnapshotForRole,
   type SessionInfraPorts,
+  type SessionInfraPortsOptions,
   type SessionInfraResult,
   type SessionPortsForInfra,
 } from './session-infra-ports.ts';
