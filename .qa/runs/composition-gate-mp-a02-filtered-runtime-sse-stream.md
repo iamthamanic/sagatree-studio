@@ -1,8 +1,8 @@
 # Composition Gate — mp-a02-filtered-runtime-sse-stream (#1355)
 
-- HEAD_SHA: 2a8df870d097ac1db1665b6c9b214469c01daf00
+- HEAD_SHA: c8db2a5efbe941cc30fe167bfb7e1dcfea8ac688
 - BASE_SHA: aad8aa87a0db28529fcde06977100973529ce145
-- HOP_DIGEST: f141f88a195fac51bbd4c1c74d7c2f5f2dc99febab0ddad83fc8d91e1d0f6190
+- HOP_DIGEST: 01c8eafa6fb79bf1fad9ef90dcc2ba81256f4e01b8af9e1a0f7d265b817e1e08
 - Date: 2026-12-20
 - Verdict: CLEAR
 - Acceptance tier: feature-integration
@@ -47,3 +47,4 @@ n/a
 
 - Verified by `scripts/mp-a02-runtime-sse-stream.self-test.mjs` (wired into `server/package.json` `self-test` and `scripts/test-gate.mjs`).
 - Local verification: `mp-a02` PASS (~9 ms latency), `mp-a01` PASS, `npm --prefix server run self-test` PASS, `npm run typecheck` PASS, `npm run build` PASS, `CI=true npm run test-gate` PASS.
+- QA follow-up fixes verified: ahead-cursor (`Last-Event-ID > tipRevision`) recovery snapshot + live events, CORS preflight `last-event-id`, `joinSessionByCode`/`leavePlaySession` post-commit SSE fan-out, safe heartbeat `try/catch` + `unref()` + `closeAll()` on `host.stop()`.
