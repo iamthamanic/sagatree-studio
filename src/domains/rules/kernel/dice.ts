@@ -39,6 +39,7 @@ export type DiceFormulaErrorCode =
   | 'invalid_dice_sides'
   | 'invalid_keep_selector'
   | 'invalid_modifier'
+  | 'invalid_mode'
   | 'invalid_rng_output';
 
 export class DiceFormulaError extends Error {
@@ -247,13 +248,19 @@ export function rollDiceFormula(
   let keptRolls: readonly number[];
   let droppedRolls: readonly number[];
 
-  if (
-    parsed.sides === 20 &&
-    (mode === 'adv' || mode === 'dis') &&
-    parsed.count === 1 &&
-    parsed.keepHighest === undefined &&
-    parsed.keepLowest === undefined
-  ) {
+  if (mode === 'adv' || mode === 'dis') {
+    if (
+      parsed.sides !== 20 ||
+      parsed.count !== 1 ||
+      parsed.keepHighest !== undefined ||
+      parsed.keepLowest !== undefined
+    ) {
+      throw new DiceFormulaError(
+        'invalid_mode',
+        formula,
+        `Mode "${mode}" is only valid for a single d20 roll without explicit kh/kl selectors (got "${formula}").`,
+      );
+    }
     rawRolls = [
       rollSingleDie(parsed.sides, rng, parsed.formula),
       rollSingleDie(parsed.sides, rng, parsed.formula),

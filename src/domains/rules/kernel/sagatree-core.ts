@@ -244,6 +244,15 @@ function validateSagaTreeCharacter(sheet: CharacterSheetData): CharacterValidati
     });
   }
 
+  if (sheet.armor !== undefined && (typeof sheet.armor !== 'number' || !Number.isFinite(sheet.armor) || sheet.armor < 0)) {
+    issues.push({
+      path: 'armor',
+      code: 'invalid_armor',
+      message: 'Armor must be a non-negative finite number.',
+      severity: 'error',
+    });
+  }
+
   return {
     valid: issues.every((issue) => issue.severity !== 'error'),
     issues,
@@ -313,7 +322,7 @@ function applySagaTreeDamage(input: DamageApplicationInput): DamageApplicationRe
   const existing = Array.isArray(input.existingConditions) ? [...input.existingConditions] : [];
   const addedConditions: string[] = [];
 
-  if (unconscious && previousHp > 0 && !existing.includes('unconscious')) {
+  if (unconscious && !existing.includes('unconscious')) {
     existing.push('unconscious');
     addedConditions.push('unconscious');
   }
@@ -368,8 +377,8 @@ export const SAGATREE_CORE_RULESET: RulesetPackage = Object.freeze({
         margin,
         succeeded,
         grade,
-        isCriticalSuccess: roll.isCriticalSuccess,
-        isCriticalFailure: roll.isCriticalFailure,
+        isCriticalSuccess: grade !== null ? grade === 'crit-success' : roll.isCriticalSuccess,
+        isCriticalFailure: grade !== null ? grade === 'crit-failure' : roll.isCriticalFailure,
       };
     },
   }),

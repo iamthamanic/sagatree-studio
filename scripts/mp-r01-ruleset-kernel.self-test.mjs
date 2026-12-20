@@ -462,6 +462,47 @@ for (const order of [[1, 20], [20, 1]]) {
   assert.equal(isolated.get('dnd-5.5e').version, '0.0.2-test');
 }
 
+
+// Kody review hardening checks:
+// 1) adv/dis rejected on multi-die, non-d20, or explicit kh/kl formulas
+for (const invalidModeFormula of ['2d20', '2d20kh1', '1d6']) {
+  assert.throws(
+    () => rollDiceFormula(invalidModeFormula, { mode: 'adv', rng: createSeededRng(1) }),
+    (err) => err instanceof DiceFormulaError && err.code === 'invalid_mode',
+    `adv mode on "${invalidModeFormula}" must throw invalid_mode`,
+  );
+}
+// 2) CheckResult crit flags match computed grade on target checks
+{
+  // Natural 20 on an impossible DC 50 shifts crit-failure -> failure, so isCriticalSuccess must be false
+  const hardCheck = SAGATREE_CORE_RULESET.dice.resolveCheck(
+    { label: 'Impossible', modifier: 0, target: 50 },
+    makeFixedRollRng([20], 20),
+  );
+  assert.equal(hardCheck.grade, 'failure');
+  assert.equal(hardCheck.isCriticalSuccess, false);
+  assert.equal(hardCheck.isCriticalFailure, false);
+}
+// 3) Negative armor rejected by validate; applyDamage ensures unconscious when HP is already 0
+{
+  const negArmor = SAGATREE_CORE_RULESET.character.validate({
+    name: 'Armored',
+    attributes: { strength: 1 },
+    armor: -5,
+  });
+  assert.equal(negArmor.valid, false);
+  assert.ok(negArmor.issues.some((i) => i.path === 'armor' && i.code === 'invalid_armor'));
+
+  const alreadyZero = SAGATREE_CORE_RULESET.combat.applyDamage({
+    currentHp: 0,
+    maxHp: 20,
+    amount: 3,
+    existingConditions: [],
+  });
+  assert.equal(alreadyZero.unconscious, true);
+  assert.deepEqual(alreadyZero.conditions, ['unconscious']);
+}
+
 // Quarantine safety invariants remain strictly false
 assert.equal(
   dmQuarantine.DM_TOOLS_PUBLIC_ACTIVATION_AUTHORIZED,
