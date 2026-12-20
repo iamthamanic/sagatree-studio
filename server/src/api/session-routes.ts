@@ -679,6 +679,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     let unsubscribe: (() => void) | null = null;
     let ping: ReturnType<typeof setInterval> | null = null;
     let closed = false;
+    let onAbort: (() => void) | null = null;
 
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -689,6 +690,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
         const closeStream = () => {
           if (closed) return;
           closed = true;
+          c.req.raw.signal.removeEventListener('abort', closeStream);
           if (ping) clearInterval(ping);
           ping = null;
           unsubscribe?.();
@@ -791,7 +793,8 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
                 })}\n\n`,
               );
             }
-          } else if (tipRevision > lastEventId) {
+          } else if (tipRevision !== lastEventId) {
+            // Covers both tipRevision > lastEventId (pruned/jumped) and lastEventId > tipRevision (stale cursor / reset).
             lastSentRevision = tipRevision;
             write(
               `id: ${tipRevision}\ndata: ${JSON.stringify({
@@ -802,7 +805,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
               })}\n\n`,
             );
           } else {
-            lastSentRevision = lastEventId;
+            lastSentRevision = tipRevision;
           }
         } else {
           lastSentRevision = tipRevision;
@@ -823,17 +826,28 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
         buffered.length = 0;
 
         ping = setInterval(() => {
-          if (!hasActiveStreamMembership(actor, sessionId, projectId)) {
+          try {
+            if (!hasActiveStreamMembership(actor, sessionId, projectId)) {
+              closeStream();
+              return;
+            }
+            write(': ping\n\n');
+          } catch {
             closeStream();
-            return;
           }
-          write(': ping\n\n');
         }, 15_000);
+        ping.unref?.();
 
+        onAbort = closeStream;
         c.req.raw.signal.addEventListener('abort', closeStream, { once: true });
       },
       cancel() {
+        if (closed) return;
         closed = true;
+        if (onAbort) {
+          c.req.raw.signal.removeEventListener('abort', onAbort);
+          onAbort = null;
+        }
         if (ping) clearInterval(ping);
         ping = null;
         unsubscribe?.();

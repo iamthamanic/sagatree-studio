@@ -27,6 +27,7 @@ export type RuntimeStreamHub = {
   readonly subscribe: (sessionId: string, listener: RuntimeStreamListener) => () => void;
   readonly publish: (delivery: RuntimeStreamDelivery) => void;
   readonly revokeActor: (sessionId: string, actorId: string) => void;
+  readonly closeAll: () => void;
   readonly subscriberCount: (sessionId: string) => number;
   readonly actorSubscriberCount: (sessionId: string, actorId: string) => number;
 };
@@ -87,6 +88,23 @@ export function createRuntimeStreamHub(): RuntimeStreamHub {
       }
       if (listeners.size === 0) {
         rooms.delete(sessionId);
+      }
+    },
+
+    closeAll() {
+      const allListeners: RuntimeStreamListener[] = [];
+      for (const listeners of rooms.values()) {
+        for (const listener of listeners) {
+          allListeners.push(listener);
+        }
+      }
+      rooms.clear();
+      for (const listener of allListeners) {
+        try {
+          listener.onRevoked();
+        } catch {
+          /* ignore close error */
+        }
       }
     },
 

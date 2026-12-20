@@ -343,7 +343,9 @@ try {
   });
   assert(created.res.status === 201, `create session: ${created.res.status} ${created.text}`);
   const sessionId = created.json?.session?.sessionId;
+  const joinCode = created.json?.session?.joinCode;
   assert(typeof sessionId === 'string', 'sessionId');
+  assert(typeof joinCode === 'string' && joinCode.length > 0, 'joinCode');
 
   const db2 = new DatabaseSync(hostDbPath);
   db2.exec(`
@@ -361,6 +363,22 @@ try {
   assert(unauthStream.status === 401, `unauthenticated stream must be 401, got ${unauthStream.status}`);
   const strangerStream = await openSseClient(baseURL, streamPath, { cookie: strangerCookie });
   assert(strangerStream.status === 403, `non-member stream must be 403, got ${strangerStream.status}`);
+
+  // 0b. CORS preflight must allow Last-Event-ID header (P2 fix)
+  const preflightRes = await fetch(`${baseURL}${streamPath}`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: baseURL,
+      'Access-Control-Request-Method': 'GET',
+      'Access-Control-Request-Headers': 'last-event-id',
+    },
+  });
+  assert(preflightRes.status === 204, `CORS preflight must be 204, got ${preflightRes.status}`);
+  const allowHeaders = (preflightRes.headers.get('access-control-allow-headers') ?? '').toLowerCase();
+  assert(
+    allowHeaders.includes('last-event-id'),
+    `Access-Control-Allow-Headers must include last-event-id, got '${allowHeaders}'`,
+  );
 
   // 1. Open parallel SSE streams (GM, Player with spoofed role=gm query, Spectator)
   const gmStream = await openSseClient(baseURL, streamPath, { cookie: gmCookie });
@@ -593,11 +611,117 @@ try {
   const spectatorAfterRevoke = await openSseClient(baseURL, streamPath, { cookie: spectatorCookie });
   assert(spectatorAfterRevoke.status === 403, `Revoked Spectator reconnect must be 403, got ${spectatorAfterRevoke.status}`);
 
-  await gmStream.close();
+  // 6. P2 fix: joinSessionByCode & leavePlaySession publish role-filtered SSE events
+  // Re-seed GM secrets at rev6 so we can verify role filtering on join/leave SSE snapshots too.
+  const rev6 = rev5 + 1;
+  const cmd6Res = await httpJson(baseURL, `/api/v1/sessions/${sessionId}/runtime/commands`, {
+    method: 'POST',
+    cookie: gmCookie,
+    headers: { Origin: baseURL },
+    body: {
+      expectedRevision: rev5,
+      kind: 'gameplay',
+      idempotencyKey: 'mp-a02-cmd-6-reseed-for-join-leave',
+      payload: { shared: buildCanarySharedPayload('before-join') },
+    },
+  });
+  assert(cmd6Res.res.status === 200, `cmd6 200, got ${cmd6Res.res.status}`);
+  await gmStream.waitForFrame((f) => f.data.revision === rev6, 1_500, 'GM rev6');
+
+  // Sign in a new player (joiner) who joins via POST /api/v1/sessions/join
+  const joinerCookie = await signIn(baseURL, 'joiner@mpa02.test', pw());
+  const joinerActorId = await whoami(joinerCookie);
+
+  const joinRes = await httpJson(baseURL, '/api/v1/sessions/join', {
+    method: 'POST',
+    cookie: joinerCookie,
+    headers: { Origin: baseURL },
+    body: { code: joinCode },
+  });
+  assert(joinRes.res.status === 200, `joinSessionByCode 200, got ${joinRes.res.status} ${joinRes.text}`);
+
+  const rev7 = rev6 + 1;
+  const gmJoinEv = await gmStream.waitForFrame((f) => f.data.revision === rev7, 1_500, 'GM join SSE event');
+  assert(gmJoinEv.data.kind === 'join', `GM join event kind must be 'join', got ${gmJoinEv.data.kind}`);
+  assert(
+    Array.isArray(gmJoinEv.data.snapshot?.roster) &&
+      gmJoinEv.data.snapshot.roster.some((r) => r.userId === joinerActorId),
+    'GM join SSE snapshot roster must include joiner',
+  );
+  assertGmSecretsInShared('GM join SSE snapshot', gmJoinEv.data.snapshot.gameplay.shared);
+
+  // 7. P1 fix: Last-Event-ID > tipRevision (e.g. 999999) sends role-filtered snapshot at tipRevision
+  //    and does NOT block subsequent live events!
+  const joinerAheadStream = await openSseClient(baseURL, streamPath, {
+    cookie: joinerCookie,
+    headers: { 'Last-Event-ID': '999999' },
+  });
+  assert(joinerAheadStream.status === 200, `joiner ahead stream 200, got ${joinerAheadStream.status}`);
+  const aheadSnap = await joinerAheadStream.waitForFrame(
+    (f) => f.data.type === 'snapshot' && f.data.revision === rev7,
+    1_500,
+    'joiner Last-Event-ID=999999 recovery snapshot',
+  );
+  assert(aheadSnap.id === String(rev7), 'ahead snapshot SSE id matches tipRevision');
+  assertNoSecretsInShared('Joiner Last-Event-ID=999999 snapshot', aheadSnap.data.snapshot.gameplay.shared, 'player');
+  assert(!JSON.stringify(aheadSnap.data).includes(MARKER), 'Joiner ahead snapshot has no secretMarker');
+
+  // Verify subsequent live commit (rev8) arrives on joinerAheadStream despite earlier Last-Event-ID: 999999!
+  const rev8 = rev7 + 1;
+  const cmd8Res = await httpJson(baseURL, `/api/v1/sessions/${sessionId}/runtime/commands`, {
+    method: 'POST',
+    cookie: gmCookie,
+    headers: { Origin: baseURL },
+    body: {
+      expectedRevision: rev7,
+      kind: 'gameplay',
+      idempotencyKey: 'mp-a02-cmd-8-after-ahead-cursor',
+      payload: { shared: buildCanarySharedPayload('after-ahead-cursor') },
+    },
+  });
+  assert(cmd8Res.res.status === 200, `cmd8 200, got ${cmd8Res.res.status}`);
+  const joinerLiveAfterAhead = await joinerAheadStream.waitForFrame(
+    (f) => f.data.revision === rev8,
+    1_500,
+    'joiner live rev8 after Last-Event-ID=999999',
+  );
+  assert(joinerLiveAfterAhead.data.payload.shared.stepLabel === 'after-ahead-cursor', 'joiner live rev8 payload');
+  assertNoSecretsInShared('Joiner live rev8 after ahead cursor', joinerLiveAfterAhead.data.snapshot.gameplay.shared, 'player');
+  await gmStream.waitForFrame((f) => f.data.revision === rev8, 1_500, 'GM rev8');
+
+  // Now joiner leaves via POST /api/v1/sessions/:sessionId/leave:
+  // - joiner's own SSE stream closes without receiving rev9, reconnect -> 403
+  // - GM's SSE stream receives 'leave' event at rev9 with joiner removed from roster
+  const joinerFramesBeforeLeave = joinerAheadStream.frames.length;
+  const leaveRes = await httpJson(baseURL, `/api/v1/sessions/${sessionId}/leave`, {
+    method: 'POST',
+    cookie: joinerCookie,
+    headers: { Origin: baseURL },
+  });
+  assert(leaveRes.res.status === 200, `leavePlaySession 200, got ${leaveRes.res.status} ${leaveRes.text}`);
+
+  const rev9 = rev8 + 1;
+  const gmLeaveEv = await gmStream.waitForFrame((f) => f.data.revision === rev9, 1_500, 'GM leave SSE event');
+  assert(gmLeaveEv.data.kind === 'leave', `GM leave event kind must be 'leave', got ${gmLeaveEv.data.kind}`);
+  assert(
+    Array.isArray(gmLeaveEv.data.snapshot?.roster) &&
+      !gmLeaveEv.data.snapshot.roster.some((r) => r.userId === joinerActorId),
+    'GM leave SSE snapshot roster must no longer include joiner',
+  );
+  await joinerAheadStream.waitForClose(1_500);
+  assert(
+    joinerAheadStream.frames.length === joinerFramesBeforeLeave,
+    `Leaving joiner must receive 0 events after leave (got +${joinerAheadStream.frames.length - joinerFramesBeforeLeave})`,
+  );
+  const joinerAfterLeave = await openSseClient(baseURL, streamPath, { cookie: joinerCookie });
+  assert(joinerAfterLeave.status === 403, `Joiner reconnect after leave must be 403, got ${joinerAfterLeave.status}`);
+
+  // 8. P2 fix: host.stop() cleanly closes active SSE streams without uncaught DB-closed errors
   await host.stop();
+  await gmStream.waitForClose(1_500);
 
   console.log(
-    `PASS mp-a02-runtime-sse-stream.self-test: latency=${latencyMs.toFixed(1)}ms (<500ms), Last-Event-ID resync (rev ${rev2}..${rev3}), revoke->close+403 (session_members & project_members), 0 events on reject/replay, GM/Player/Spectator canary verified`,
+    `PASS mp-a02-runtime-sse-stream.self-test: latency=${latencyMs.toFixed(1)}ms (<500ms), Last-Event-ID resync (rev ${rev2}..${rev3}) + ahead-cursor(999999)->snapshot+live, CORS preflight(last-event-id), join/leave SSE fanout, revoke->close+403, 0 events on reject/replay, GM/Player/Spectator canary, clean host.stop() shutdown verified`,
   );
 } finally {
   rmSync(work, { recursive: true, force: true });

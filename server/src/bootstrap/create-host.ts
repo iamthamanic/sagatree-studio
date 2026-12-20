@@ -1202,6 +1202,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       async stop() {
         acceptingMutations = false;
         ready = false;
+        runtimeStreamHub.closeAll();
         const current = server;
         server = null;
         betterAuth = null;
