@@ -163,6 +163,19 @@ for (const [formula, expectedCode] of rejectedFormulas) {
   );
 }
 
+
+// Raw formula length limit checked BEFORE whitespace stripping
+assert.throws(
+  () => parseDiceFormula(' '.repeat(200) + '1d20'),
+  (err) => err instanceof DiceFormulaError && err.code === 'formula_too_long',
+  'Oversized whitespace-padded formula must be rejected with formula_too_long',
+);
+assert.throws(
+  () => rollDiceFormula('1d20' + ' '.repeat(125), createSeededRng(1)),
+  (err) => err instanceof DiceFormulaError && err.code === 'formula_too_long',
+  'Formula exceeding MAX_DICE_FORMULA_LENGTH must be rejected with formula_too_long',
+);
+
 // Boundary valid formulas
 assert.equal(parseDiceFormula('1d2').normalizedFormula, '1d2');
 assert.equal(parseDiceFormula('100d6').normalizedFormula, '100d6');
@@ -315,37 +328,87 @@ for (const order of [[1, 20], [20, 1]]) {
   assert.ok(cryptoRoll.total >= 4 && cryptoRoll.total <= 23);
 }
 
-// Character & Combat contract checks on sagatree-core
+// Character & Combat contract checks on sagatree-core (canonical derived stats + required attributes)
 {
   const core = getRuleset('sagatree-core');
   assert.equal(core.key, 'sagatree-core');
   assert.ok(core.character.sections.length >= 4);
 
+  // Required attributes validation (contract matches SAGATREE_CORE_SECTIONS required: true)
+  for (const badSheet of [
+    { name: 'MissingAttrs' },
+    { name: 'EmptyAttrs', attributes: {} },
+    { name: 'NullAttrs', attributes: null },
+    { name: 'ArrayAttrs', attributes: [] },
+  ]) {
+    const res = core.character.validate(badSheet);
+    assert.equal(res.valid, false, `Sheet ${badSheet.name} must fail validation`);
+    assert.ok(
+      res.issues.some((i) => i.path === 'attributes' && i.code === 'missing_attributes' && i.severity === 'error'),
+      `Sheet ${badSheet.name} must report missing_attributes error`,
+    );
+  }
+
+  // Canonical SagaTree character (Level 5 => EB = 2)
   const validSheet = {
     name: 'Lyra',
-    level: 3,
-    attributes: { strength: 2, agility: 3, vitality: 2 },
-    hp: 22,
-    maxHp: 22,
+    level: 5,
+    attributes: {
+      strength: 2,
+      dexterity: 3,
+      endurance: 2,
+      mind: 1,
+      perception: 2,
+      charisma: 0,
+    },
+    skills: {
+      melee: 2,
+      acrobatics: 1,
+      awareness: 1,
+      athletics: 2,
+    },
+    hp: 20,
+    maxHp: 20,
     armor: 2,
   };
   assert.equal(core.character.validate(validSheet).valid, true);
   const invalidRes = core.character.validate({ name: '   ', level: 0, hp: -5, maxHp: 0 });
   assert.equal(invalidRes.valid, false);
-  assert.ok(invalidRes.issues.length >= 4);
+  assert.ok(invalidRes.issues.length >= 5);
 
+  // Canonical formulas (compute-derived-stats.ts + items/carry-capacity.ts):
+  // carryCapacity = 5 + 2 * strength = 5 + 4 = 9
+  // health (maxHp) = 12 + 2 * endurance + 2 * EB = 12 + 4 + 4 = 20
+  // defense = 10 + dexterity + EB + max(melee, acrobatics) = 10 + 3 + 2 + 2 = 17
+  // initiativeBonus = perception + awareness + appliedEB(awareness=1, level=5 => min(2, 2)=2) = 2 + 1 + 2 = 5
   const derived = core.character.derive(validSheet);
-  assert.equal(derived.maxHp, 22);
-  assert.equal(derived.initiativeBonus, 3);
-  assert.equal(derived.defense, 15);
-  assert.equal(derived.carryCapacity, 14);
-  assert.equal(core.combat.initiativeBonus(validSheet), 3);
+  assert.equal(derived.carryCapacity, 9);
+  assert.equal(derived.maxHp, 20);
+  assert.equal(derived.defense, 17);
+  assert.equal(derived.initiativeBonus, 5);
+  assert.equal(derived.extra?.experienceBonus, 2);
+  assert.equal(derived.extra?.bodyResistance, 14);
+  assert.equal(derived.extra?.reflexResistance, 15);
+  assert.equal(derived.extra?.mindResistance, 13);
+  assert.equal(derived.extra?.maneuverResistance, 16);
+  assert.equal(derived.extra?.recovery, 4);
+  assert.equal(derived.extra?.movement, 9);
+  assert.equal(core.combat.initiativeBonus(validSheet), 5);
+
+  // Untrained awareness (rank 0) does NOT add experienceBonus to initiative
+  const untrainedInitSheet = { ...validSheet, skills: { ...validSheet.skills, awareness: 0 } };
+  assert.equal(core.combat.initiativeBonus(untrainedInitSheet), 2);
+  assert.equal(core.character.derive(untrainedInitSheet).initiativeBonus, 2);
+
+  // Overloaded reduces movement from 9m to 6m
+  assert.equal(core.character.derive({ ...validSheet, overloaded: true }).extra?.movement, 6);
+
   assert.ok(core.combat.actionSlots.length >= 3);
   assert.ok(core.combat.conditions.some((c) => c.id === 'unconscious'));
 
   const dmg = core.combat.applyDamage({
     currentHp: 6,
-    maxHp: 22,
+    maxHp: 20,
     amount: 10,
     armor: 2,
     existingConditions: ['prone'],

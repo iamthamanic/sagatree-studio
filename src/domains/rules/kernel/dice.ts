@@ -22,6 +22,7 @@ export const MAX_DICE_COUNT = 100;
 export const MIN_DICE_SIDES = 2;
 export const MAX_DICE_SIDES = 1000;
 export const MAX_MODIFIER_ABS = 10000;
+export const MAX_DICE_FORMULA_LENGTH = 128;
 
 export const DEFAULT_DICE_ROLL_LIMITS: DiceRollLimits = Object.freeze({
   maxDiceCount: MAX_DICE_COUNT,
@@ -32,6 +33,7 @@ export const DEFAULT_DICE_ROLL_LIMITS: DiceRollLimits = Object.freeze({
 
 export type DiceFormulaErrorCode =
   | 'empty_formula'
+  | 'formula_too_long'
   | 'invalid_syntax'
   | 'invalid_dice_count'
   | 'invalid_dice_sides'
@@ -76,6 +78,14 @@ export function parseDiceFormula(
 ): ParsedDiceFormula {
   if (typeof formula !== 'string') {
     throw new DiceFormulaError('empty_formula', String(formula), 'Dice formula must be a string.');
+  }
+
+  if (formula.length > MAX_DICE_FORMULA_LENGTH) {
+    throw new DiceFormulaError(
+      'formula_too_long',
+      formula.slice(0, 64),
+      `Dice formula length (${formula.length}) exceeds maximum of ${MAX_DICE_FORMULA_LENGTH} characters.`,
+    );
   }
 
   const trimmed = formula.trim();

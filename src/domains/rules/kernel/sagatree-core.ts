@@ -2,9 +2,22 @@
  * SagaTree Core RulesetPackage — Default built-in ruleset implementation (#1354).
  * Location: src/domains/rules/kernel/sagatree-core.ts
  *
- * Self-contained and pure so both Node Host (--experimental-strip-types) and
- * Frontend (Vite) load this exact module without extensionless barrel indirection.
+ * Delegates derived-stat and initiative calculations directly to the canonical
+ * SagaTree single source of truth under src/domains/rules/sagatree/ via explicit
+ * .ts imports so Node Host (--experimental-strip-types) and Vite share one exact implementation.
  */
+import {
+  createEmptySagaTreeSkillRanks,
+  type SagaTreeAttributeKey,
+  type SagaTreeSkillKey,
+} from '../sagatree/character-creation/index.ts';
+import {
+  computeSagaTreeDerivedStatNumbers,
+  computeSagaTreeExperienceBonus,
+  computeSagaTreeInitiativeBonus as computeCanonicalInitiativeBonus,
+  type CanonicalAttributeNumbers,
+  type CanonicalSkillRankNumbers,
+} from '../sagatree/derived-stats/core-formulas.ts';
 import { rollDiceFormula } from './dice.ts';
 import { createCryptoRng } from './rng.ts';
 import type {
@@ -82,6 +95,15 @@ const SAGATREE_CORE_CONDITIONS: readonly CombatConditionSpec[] = Object.freeze([
   { id: 'restrained', label: 'Fixiert', description: 'Bewegung auf 0 reduziert.' },
 ]);
 
+const ATTRIBUTE_ALIASES: Readonly<Record<SagaTreeAttributeKey, readonly string[]>> = Object.freeze({
+  strength: ['strength', 'staerke', 'kraft'],
+  dexterity: ['dexterity', 'geschicklichkeit', 'geschick', 'agility'],
+  endurance: ['endurance', 'ausdauer', 'konstitution', 'constitution', 'vitality'],
+  mind: ['mind', 'verstand', 'intelligenz'],
+  perception: ['perception', 'wahrnehmung'],
+  charisma: ['charisma', 'ausstrahlung'],
+});
+
 function mapCheckModeToDiceMode(mode: CheckRollMode): DiceRollMode {
   if (mode === 'advantage') return 'adv';
   if (mode === 'disadvantage') return 'dis';
@@ -108,19 +130,57 @@ function resolveCheckGrade(total: number, target: number, natural: number | null
   return grade;
 }
 
-function readNumericAttr(
-  attributes: Readonly<Record<string, number>> | undefined,
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readNumericFromRecord(
+  record: Readonly<Record<string, unknown>> | undefined,
   keys: readonly string[],
   fallback: number,
 ): number {
-  if (!attributes) return fallback;
+  if (!record) return fallback;
   for (const key of keys) {
-    const value = attributes[key];
+    const value = record[key];
     if (typeof value === 'number' && Number.isFinite(value)) {
       return value;
     }
   }
   return fallback;
+}
+
+function normalizeLevel(level: unknown): number {
+  if (typeof level === 'number' && Number.isFinite(level)) {
+    return Math.min(20, Math.max(1, Math.round(level)));
+  }
+  return 1;
+}
+
+function extractCanonicalAttributes(sheet: CharacterSheetData): CanonicalAttributeNumbers {
+  const raw = isPlainRecord(sheet.attributes) ? sheet.attributes : undefined;
+  return {
+    strength: readNumericFromRecord(raw, ATTRIBUTE_ALIASES.strength, 0),
+    dexterity: readNumericFromRecord(raw, ATTRIBUTE_ALIASES.dexterity, 0),
+    endurance: readNumericFromRecord(raw, ATTRIBUTE_ALIASES.endurance, 0),
+    mind: readNumericFromRecord(raw, ATTRIBUTE_ALIASES.mind, 0),
+    perception: readNumericFromRecord(raw, ATTRIBUTE_ALIASES.perception, 0),
+    charisma: readNumericFromRecord(raw, ATTRIBUTE_ALIASES.charisma, 0),
+  };
+}
+
+function extractCanonicalSkillRanks(sheet: CharacterSheetData): CanonicalSkillRankNumbers {
+  const ranks = createEmptySagaTreeSkillRanks();
+  if (!isPlainRecord(sheet.skills)) {
+    return ranks;
+  }
+  const skillKeys = Object.keys(ranks) as SagaTreeSkillKey[];
+  for (const key of skillKeys) {
+    const value = sheet.skills[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      ranks[key] = Math.max(0, Math.trunc(value));
+    }
+  }
+  return ranks;
 }
 
 function validateSagaTreeCharacter(sheet: CharacterSheetData): CharacterValidationResult {
@@ -146,7 +206,14 @@ function validateSagaTreeCharacter(sheet: CharacterSheetData): CharacterValidati
     }
   }
 
-  if (sheet.attributes !== undefined) {
+  if (!isPlainRecord(sheet.attributes) || Object.keys(sheet.attributes).length === 0) {
+    issues.push({
+      path: 'attributes',
+      code: 'missing_attributes',
+      message: 'Character attributes record is required and must contain at least one attribute.',
+      severity: 'error',
+    });
+  } else {
     for (const [attrKey, attrValue] of Object.entries(sheet.attributes)) {
       if (typeof attrValue !== 'number' || !Number.isFinite(attrValue) || attrValue < -10 || attrValue > 30) {
         issues.push({
@@ -187,35 +254,50 @@ function computeSagaTreeInitiativeBonus(sheet: CharacterSheetData): number {
   if (typeof sheet.initiativeBonus === 'number' && Number.isFinite(sheet.initiativeBonus)) {
     return Math.trunc(sheet.initiativeBonus);
   }
-  const agility = readNumericAttr(sheet.attributes, ['agility', 'geschick', 'dexterity', 'reflex'], 0);
-  return Math.trunc(agility);
+  const level = normalizeLevel(sheet.level);
+  const attributes = extractCanonicalAttributes(sheet);
+  const skills = extractCanonicalSkillRanks(sheet);
+  return computeCanonicalInitiativeBonus({
+    perception: attributes.perception,
+    awareness: skills.awareness,
+    level,
+  });
 }
 
 function deriveSagaTreeCharacter(sheet: CharacterSheetData): CharacterDerivedValues {
-  const level = typeof sheet.level === 'number' && Number.isFinite(sheet.level) && sheet.level >= 1
-    ? Math.trunc(sheet.level)
-    : 1;
-  const vitality = readNumericAttr(sheet.attributes, ['vitality', 'konstitution', 'constitution', 'koerper'], 0);
-  const strength = readNumericAttr(sheet.attributes, ['strength', 'staerke', 'kraft'], 0);
-  const agility = readNumericAttr(sheet.attributes, ['agility', 'geschick', 'dexterity', 'reflex'], 0);
-  const armor = typeof sheet.armor === 'number' && Number.isFinite(sheet.armor) && sheet.armor > 0
-    ? Math.trunc(sheet.armor)
-    : 0;
+  const level = normalizeLevel(sheet.level);
+  const experienceBonus = computeSagaTreeExperienceBonus(level);
+  const attributes = extractCanonicalAttributes(sheet);
+  const finalSkillRanks = extractCanonicalSkillRanks(sheet);
+  const overloaded = sheet.overloaded === true;
 
-  const computedMaxHp = Math.max(1, 10 + vitality * 2 + (level - 1) * 4);
-  const maxHp =
-    typeof sheet.maxHp === 'number' && Number.isFinite(sheet.maxHp) && sheet.maxHp >= 1
-      ? Math.trunc(sheet.maxHp)
-      : computedMaxHp;
-  const initiativeBonus = computeSagaTreeInitiativeBonus(sheet);
-  const defense = 10 + Math.trunc(agility) + armor;
-  const carryCapacity = Math.max(5, 10 + Math.trunc(strength) * 2);
+  const canonical = computeSagaTreeDerivedStatNumbers({
+    attributes,
+    finalSkillRanks,
+    experienceBonus,
+    level,
+    overloaded,
+  });
+
+  const initiativeBonus =
+    typeof sheet.initiativeBonus === 'number' && Number.isFinite(sheet.initiativeBonus)
+      ? Math.trunc(sheet.initiativeBonus)
+      : canonical.initiativeBonus;
 
   return {
-    maxHp,
+    maxHp: canonical.health,
     initiativeBonus,
-    defense,
-    carryCapacity,
+    defense: canonical.defense,
+    carryCapacity: canonical.carryCapacity,
+    extra: Object.freeze({
+      experienceBonus,
+      movement: canonical.movement,
+      bodyResistance: canonical.bodyResistance,
+      reflexResistance: canonical.reflexResistance,
+      mindResistance: canonical.mindResistance,
+      maneuverResistance: canonical.maneuverResistance,
+      recovery: canonical.recovery,
+    }),
   };
 }
 

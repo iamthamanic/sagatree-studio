@@ -10,6 +10,7 @@ import {
 } from '../character-creation';
 import { carryCapacity as computeCarryCapacity } from '../items';
 import { getSagaTreeAppliedExperienceBonus } from '../skill-progression';
+import { computeSagaTreeDerivedStatNumbers } from './core-formulas.ts';
 import type {
   ComputeSagaTreeDerivedStatsInput,
   DerivedStatComputation,
@@ -25,31 +26,31 @@ function skillShortLabel(key: SagaTreeSkillKey): string {
 
 export function computeSagaTreeDerivedStats(input: ComputeSagaTreeDerivedStatsInput): DerivedStatComputation[] {
   const { attributes, finalSkillRanks, experienceBonus, level, overloaded } = input;
+  const computed = computeSagaTreeDerivedStatNumbers(input);
+  const initiativeExperienceBonus = typeof level === 'number'
+    ? getSagaTreeAppliedExperienceBonus(finalSkillRanks.awareness, level)
+    : computed.initiativeExperienceBonus;
   const carryCapacity = computeCarryCapacity(attributes.strength);
-  const movement = overloaded ? 6 : 9;
+  const {
+    movement,
+    defenseSkill,
+    defenseSkillKey,
+    athleticsManeuver,
+    acrobaticsManeuver,
+    maneuverUsesAthletics,
+    awarenessRank,
+    initiativeBonus,
+    health,
+    defense,
+    bodyResistance,
+    reflexResistance,
+    mindResistance,
+    maneuverResistance,
+    recovery,
+  } = computed;
 
   const meleeDefense = finalSkillRanks.melee;
   const acrobaticsDefense = finalSkillRanks.acrobatics;
-  const defenseSkill = Math.max(meleeDefense, acrobaticsDefense);
-  const defenseSkillKey: SagaTreeSkillKey = meleeDefense >= acrobaticsDefense ? 'melee' : 'acrobatics';
-
-  const athleticsManeuver = attributes.strength + finalSkillRanks.athletics;
-  const acrobaticsManeuver = attributes.dexterity + finalSkillRanks.acrobatics;
-  const maneuverUsesAthletics = athleticsManeuver >= acrobaticsManeuver;
-
-  const awarenessRank = finalSkillRanks.awareness;
-  const initiativeExperienceBonus = typeof level === 'number'
-    ? getSagaTreeAppliedExperienceBonus(awarenessRank, level)
-    : (awarenessRank > 0 ? experienceBonus : 0);
-  const initiativeBonus = attributes.perception + awarenessRank + initiativeExperienceBonus;
-
-  const health = 12 + 2 * attributes.endurance + 2 * experienceBonus;
-  const defense = 10 + attributes.dexterity + experienceBonus + defenseSkill;
-  const bodyResistance = 10 + attributes.endurance + experienceBonus;
-  const reflexResistance = 10 + attributes.dexterity + experienceBonus;
-  const mindResistance = 10 + attributes.mind + experienceBonus;
-  const maneuverResistance = 10 + experienceBonus + Math.max(athleticsManeuver, acrobaticsManeuver);
-  const recovery = attributes.endurance + experienceBonus;
 
   return [
     {
