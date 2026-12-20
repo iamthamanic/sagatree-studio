@@ -1340,6 +1340,13 @@ function checkFeHost02SessionHttp() {
     },
   );
   console.log('OK: fe-host-02-session-http.self-test');
+  console.log('MP-A01 (#1352): runtime snapshot role filter + negative canary self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-a01-runtime-snapshot-role-filter.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-a01-runtime-snapshot-role-filter.self-test');
 }
 
 function checkFeHost03WorldHttp() {
