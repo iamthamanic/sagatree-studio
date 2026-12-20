@@ -10,6 +10,7 @@ RUN cd server && npm ci --omit=dev
 
 COPY server/migrations ./server/migrations
 COPY server/src ./server/src
+COPY src/domains/rules/kernel ./src/domains/rules/kernel
 # The opt-in Terra Cona provisioner resolves its map pack from the repository root.
 COPY .qa/fixtures/auenwelt-v1/ ./.qa/fixtures/auenwelt-v1/
 

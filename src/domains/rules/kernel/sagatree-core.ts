@@ -1,0 +1,305 @@
+/**
+ * SagaTree Core RulesetPackage — Default built-in ruleset implementation (#1354).
+ * Location: src/domains/rules/kernel/sagatree-core.ts
+ *
+ * Self-contained and pure so both Node Host (--experimental-strip-types) and
+ * Frontend (Vite) load this exact module without extensionless barrel indirection.
+ */
+import { rollDiceFormula } from './dice.ts';
+import { createCryptoRng } from './rng.ts';
+import type {
+  CharacterDerivedValues,
+  CharacterSectionSpec,
+  CharacterSheetData,
+  CharacterValidationIssue,
+  CharacterValidationResult,
+  CheckGrade,
+  CheckInput,
+  CheckResult,
+  CheckRollMode,
+  CombatActionSlot,
+  CombatConditionSpec,
+  DamageApplicationInput,
+  DamageApplicationResult,
+  DiceRollMode,
+  RngFunction,
+  RulesetPackage,
+} from './types.ts';
+
+const PROBE_CRITICAL_MARGIN = 10;
+
+const SAGATREE_CORE_SECTIONS: readonly CharacterSectionSpec[] = Object.freeze([
+  {
+    id: 'identity',
+    label: 'Identität',
+    order: 1,
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true },
+      { key: 'level', label: 'Stufe', type: 'number', min: 1, max: 20 },
+    ],
+  },
+  {
+    id: 'attributes',
+    label: 'Attribute',
+    order: 2,
+    fields: [
+      { key: 'attributes', label: 'Kernattribute', type: 'record', required: true },
+    ],
+  },
+  {
+    id: 'skills',
+    label: 'Fertigkeiten',
+    order: 3,
+    fields: [
+      { key: 'skills', label: 'Fertigkeitswerte', type: 'record' },
+    ],
+  },
+  {
+    id: 'vitals',
+    label: 'Vitalität & Schutz',
+    order: 4,
+    fields: [
+      { key: 'hp', label: 'Trefferpunkte', type: 'number', min: 0 },
+      { key: 'maxHp', label: 'Max. Trefferpunkte', type: 'number', min: 1 },
+      { key: 'armor', label: 'Rüstung', type: 'number', min: 0 },
+    ],
+  },
+]);
+
+const SAGATREE_CORE_ACTION_SLOTS: readonly CombatActionSlot[] = Object.freeze([
+  { id: 'action', label: 'Hauptaktion', perTurn: 1 },
+  { id: 'bonus', label: 'Nebenaktion', perTurn: 1 },
+  { id: 'reaction', label: 'Reaktion', perTurn: 1 },
+  { id: 'movement', label: 'Bewegung', perTurn: 1 },
+]);
+
+const SAGATREE_CORE_CONDITIONS: readonly CombatConditionSpec[] = Object.freeze([
+  { id: 'prone', label: 'Liegend', description: 'Eingeschränkte Bewegung; Nahkampfangriffe gegen das Ziel sind begünstigt.' },
+  { id: 'stunned', label: 'Betäubt', description: 'Kann keine Haupt- oder Nebenaktionen ausführen.' },
+  { id: 'unconscious', label: 'Bewusstlos', description: 'Handlungsunfähig bei 0 Trefferpunkten.' },
+  { id: 'poisoned', label: 'Vergiftet', description: 'Nachteil auf körperliche Proben.' },
+  { id: 'blinded', label: 'Geblendet', description: 'Nachteil auf sichtabhängige Proben und Angriffe.' },
+  { id: 'restrained', label: 'Fixiert', description: 'Bewegung auf 0 reduziert.' },
+]);
+
+function mapCheckModeToDiceMode(mode: CheckRollMode): DiceRollMode {
+  if (mode === 'advantage') return 'adv';
+  if (mode === 'disadvantage') return 'dis';
+  return 'normal';
+}
+
+function resolveCheckGrade(total: number, target: number, natural: number | null): CheckGrade {
+  const margin = total - target;
+  let grade: CheckGrade;
+  if (margin >= PROBE_CRITICAL_MARGIN) grade = 'crit-success';
+  else if (margin >= 0) grade = 'success';
+  else if (margin <= -PROBE_CRITICAL_MARGIN) grade = 'crit-failure';
+  else grade = 'failure';
+
+  if (natural === 20 && grade !== 'crit-success') {
+    if (grade === 'crit-failure') grade = 'failure';
+    else if (grade === 'failure') grade = 'success';
+    else grade = 'crit-success';
+  } else if (natural === 1 && grade !== 'crit-failure') {
+    if (grade === 'crit-success') grade = 'success';
+    else if (grade === 'success') grade = 'failure';
+    else grade = 'crit-failure';
+  }
+  return grade;
+}
+
+function readNumericAttr(
+  attributes: Readonly<Record<string, number>> | undefined,
+  keys: readonly string[],
+  fallback: number,
+): number {
+  if (!attributes) return fallback;
+  for (const key of keys) {
+    const value = attributes[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return value;
+    }
+  }
+  return fallback;
+}
+
+function validateSagaTreeCharacter(sheet: CharacterSheetData): CharacterValidationResult {
+  const issues: CharacterValidationIssue[] = [];
+
+  if (typeof sheet.name !== 'string' || sheet.name.trim().length === 0) {
+    issues.push({
+      path: 'name',
+      code: 'missing_name',
+      message: 'Character name is required.',
+      severity: 'error',
+    });
+  }
+
+  if (sheet.level !== undefined) {
+    if (!Number.isInteger(sheet.level) || sheet.level < 1 || sheet.level > 20) {
+      issues.push({
+        path: 'level',
+        code: 'invalid_level',
+        message: 'Character level must be an integer between 1 and 20.',
+        severity: 'error',
+      });
+    }
+  }
+
+  if (sheet.attributes !== undefined) {
+    for (const [attrKey, attrValue] of Object.entries(sheet.attributes)) {
+      if (typeof attrValue !== 'number' || !Number.isFinite(attrValue) || attrValue < -10 || attrValue > 30) {
+        issues.push({
+          path: `attributes.${attrKey}`,
+          code: 'invalid_attribute',
+          message: `Attribute "${attrKey}" must be a finite number between -10 and 30.`,
+          severity: 'error',
+        });
+      }
+    }
+  }
+
+  if (sheet.hp !== undefined && (typeof sheet.hp !== 'number' || !Number.isFinite(sheet.hp) || sheet.hp < 0)) {
+    issues.push({
+      path: 'hp',
+      code: 'invalid_hp',
+      message: 'Current HP must be a non-negative finite number.',
+      severity: 'error',
+    });
+  }
+
+  if (sheet.maxHp !== undefined && (typeof sheet.maxHp !== 'number' || !Number.isFinite(sheet.maxHp) || sheet.maxHp < 1)) {
+    issues.push({
+      path: 'maxHp',
+      code: 'invalid_max_hp',
+      message: 'Max HP must be at least 1.',
+      severity: 'error',
+    });
+  }
+
+  return {
+    valid: issues.every((issue) => issue.severity !== 'error'),
+    issues,
+  };
+}
+
+function computeSagaTreeInitiativeBonus(sheet: CharacterSheetData): number {
+  if (typeof sheet.initiativeBonus === 'number' && Number.isFinite(sheet.initiativeBonus)) {
+    return Math.trunc(sheet.initiativeBonus);
+  }
+  const agility = readNumericAttr(sheet.attributes, ['agility', 'geschick', 'dexterity', 'reflex'], 0);
+  return Math.trunc(agility);
+}
+
+function deriveSagaTreeCharacter(sheet: CharacterSheetData): CharacterDerivedValues {
+  const level = typeof sheet.level === 'number' && Number.isFinite(sheet.level) && sheet.level >= 1
+    ? Math.trunc(sheet.level)
+    : 1;
+  const vitality = readNumericAttr(sheet.attributes, ['vitality', 'konstitution', 'constitution', 'koerper'], 0);
+  const strength = readNumericAttr(sheet.attributes, ['strength', 'staerke', 'kraft'], 0);
+  const agility = readNumericAttr(sheet.attributes, ['agility', 'geschick', 'dexterity', 'reflex'], 0);
+  const armor = typeof sheet.armor === 'number' && Number.isFinite(sheet.armor) && sheet.armor > 0
+    ? Math.trunc(sheet.armor)
+    : 0;
+
+  const computedMaxHp = Math.max(1, 10 + vitality * 2 + (level - 1) * 4);
+  const maxHp =
+    typeof sheet.maxHp === 'number' && Number.isFinite(sheet.maxHp) && sheet.maxHp >= 1
+      ? Math.trunc(sheet.maxHp)
+      : computedMaxHp;
+  const initiativeBonus = computeSagaTreeInitiativeBonus(sheet);
+  const defense = 10 + Math.trunc(agility) + armor;
+  const carryCapacity = Math.max(5, 10 + Math.trunc(strength) * 2);
+
+  return {
+    maxHp,
+    initiativeBonus,
+    defense,
+    carryCapacity,
+  };
+}
+
+function applySagaTreeDamage(input: DamageApplicationInput): DamageApplicationResult {
+  const previousHp = Math.max(0, Math.trunc(input.currentHp));
+  const rawDamage = Math.max(0, Math.trunc(input.amount));
+  const armor = input.ignoreArmor ? 0 : Math.max(0, Math.trunc(input.armor ?? 0));
+  const mitigatedDamage = Math.min(rawDamage, armor);
+  const appliedDamage = Math.max(0, rawDamage - mitigatedDamage);
+  const remainingHp = Math.max(0, previousHp - appliedDamage);
+  const unconscious = remainingHp === 0;
+
+  const existing = Array.isArray(input.existingConditions) ? [...input.existingConditions] : [];
+  const addedConditions: string[] = [];
+
+  if (unconscious && previousHp > 0 && !existing.includes('unconscious')) {
+    existing.push('unconscious');
+    addedConditions.push('unconscious');
+  }
+
+  return {
+    previousHp,
+    remainingHp,
+    rawDamage,
+    mitigatedDamage,
+    appliedDamage,
+    unconscious,
+    conditions: existing,
+    addedConditions,
+  };
+}
+
+export const SAGATREE_CORE_RULESET: RulesetPackage = Object.freeze({
+  key: 'sagatree-core',
+  label: 'SagaTree Core',
+  version: '1.0.0',
+  license: 'AGPL-3.0-only',
+  description: 'SagaTree native tabletop ruleset kernel package.',
+  dice: Object.freeze({
+    rollFormula(formula: string, rng?: RngFunction) {
+      return rollDiceFormula(formula, { rng: rng ?? createCryptoRng() });
+    },
+    resolveCheck(input: CheckInput, rng?: RngFunction): CheckResult {
+      const mode: CheckRollMode = input.mode ?? 'normal';
+      const modifier = (input.modifier ?? 0) + (input.bonus ?? 0);
+      const formula = input.formula ?? '1d20';
+      const roll = rollDiceFormula(formula, {
+        rng: rng ?? createCryptoRng(),
+        modifier,
+        mode: mapCheckModeToDiceMode(mode),
+      });
+
+      const hasTarget = typeof input.target === 'number' && Number.isFinite(input.target);
+      const target = hasTarget ? (input.target as number) : null;
+      const margin = target !== null ? roll.total - target : null;
+      const grade = target !== null ? resolveCheckGrade(roll.total, target, roll.natural) : null;
+      const succeeded =
+        grade !== null ? grade === 'success' || grade === 'crit-success' : null;
+
+      return {
+        label: input.label,
+        roll,
+        mode,
+        modifier: roll.modifier,
+        total: roll.total,
+        natural: roll.natural,
+        target,
+        margin,
+        succeeded,
+        grade,
+        isCriticalSuccess: roll.isCriticalSuccess,
+        isCriticalFailure: roll.isCriticalFailure,
+      };
+    },
+  }),
+  character: Object.freeze({
+    sections: SAGATREE_CORE_SECTIONS,
+    validate: validateSagaTreeCharacter,
+    derive: deriveSagaTreeCharacter,
+  }),
+  combat: Object.freeze({
+    initiativeBonus: computeSagaTreeInitiativeBonus,
+    actionSlots: SAGATREE_CORE_ACTION_SLOTS,
+    conditions: SAGATREE_CORE_CONDITIONS,
+    applyDamage: applySagaTreeDamage,
+  }),
+});
