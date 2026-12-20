@@ -46,7 +46,7 @@ import type { AssetPorts } from '../assets/index.ts';
 import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { RulesetPorts } from '../modules/rulesets/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
-import type { LobbyReadyHub, RealtimeSessionRooms } from '../realtime/index.ts';
+import type { LobbyReadyHub, RealtimeSessionRooms, RuntimeStreamHub } from '../realtime/index.ts';
 import type { NodeAuthHandler } from '../auth/wrap-auth-handler.ts';
 import { createHostApi } from '../api/index.ts';
 import {
@@ -63,6 +63,7 @@ export type RouteRegistryDeps = {
   readonly transport: TransportUseCase;
   readonly realtime?: RealtimeSessionRooms;
   /** CUT-04b ephemeral lobby ready fan-out. */
+  readonly runtimeStream?: RuntimeStreamHub | null;
   readonly lobbyReady?: LobbyReadyHub | null;
   /** Solo vs remote — solo-only mutation shortcuts are refused in remote mode. */
   readonly hostMode?: 'solo' | 'remote';
@@ -180,6 +181,7 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
     identity: deps.identity,
     transport: deps.transport,
     realtime: deps.realtime,
+    runtimeStream: deps.runtimeStream,
     lobbyReady: deps.lobbyReady,
     hostMode,
     recordPing: deps.recordPing,

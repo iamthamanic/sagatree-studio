@@ -188,6 +188,7 @@ import {
 import {
   createLobbyReadyHub,
   createRealtimeSessionRooms,
+  createRuntimeStreamHub,
   type RealtimeFanoutMessage,
 } from '../realtime/index.ts';
 import { createRouteHandler, sendJson } from '../http/route-registry.ts';
@@ -746,6 +747,8 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     });
 
     const fanoutLogPath = join(config.dataDir, 'realtime-fanout.jsonl');
+    /** MP-A02 (#1355) — role-filtered runtime SSE fan-out hub. */
+    const runtimeStreamHub = createRuntimeStreamHub();
     const onFanout = (message: RealtimeFanoutMessage) => {
       writeFileSync(
         fanoutLogPath,
@@ -759,6 +762,17 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
         })}\n`,
         { flag: 'a', encoding: 'utf8' },
       );
+      if (message.snapshot) {
+        runtimeStreamHub.publish({
+          sessionId: message.sessionId,
+          actorId: message.actorId,
+          revision: message.revision,
+          kind: message.kind,
+          actorUserId: message.actorUserId ?? '',
+          payload: message.payload ?? {},
+          snapshot: message.snapshot as unknown as Record<string, unknown>,
+        });
+      }
     };
 
     // Session runtime + realtime rooms share one onCommitted publisher (ADR-ST-08).
@@ -774,7 +788,13 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
         })
       : null;
     realtimeRooms = sessionPorts
-      ? createRealtimeSessionRooms({ session: sessionPorts, onFanout })
+      ? createRealtimeSessionRooms({
+          session: sessionPorts,
+          onFanout,
+          onRevoked: (sessionId, actorId) => {
+            runtimeStreamHub.revokeActor(sessionId, actorId);
+          },
+        })
       : undefined;
     /** CUT-04b — ephemeral lobby ready (host realtime fan-out; not durable). */
     const lobbyReadyHub = createLobbyReadyHub();
@@ -1060,6 +1080,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       identity,
       transport,
       realtime: realtimeRooms,
+      runtimeStream: runtimeStreamHub,
       lobbyReady: lobbyReadyHub,
       hostMode: config.mode,
       trustedOrigins: config.auth?.trustedOrigins ?? [],
@@ -1181,6 +1202,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       async stop() {
         acceptingMutations = false;
         ready = false;
+        runtimeStreamHub.closeAll();
         const current = server;
         server = null;
         betterAuth = null;
