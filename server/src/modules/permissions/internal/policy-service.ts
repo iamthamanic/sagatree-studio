@@ -309,10 +309,9 @@ export class PolicyService {
       .get(projectId, actor.actorId) as MemberRow | undefined;
 
     if (!member || member.active !== 1) return null;
+    // Parity with #authorizeSessionGm (MIG-015): solo→remote links do not mint GM seats.
     if (project.gm_user_id === actor.actorId && member.role === 'gm') return 'gm';
-    if (member.role === 'spectator' || member.role === 'observer' || member.role === 'viewer') {
-      return 'spectator';
-    }
-    return 'player';
+    if (member.role === 'player') return 'player';
+    return 'spectator';
   }
 }

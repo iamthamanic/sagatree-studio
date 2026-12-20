@@ -52,17 +52,57 @@ export function projectRuntimeSnapshotForRole(
   options?: { readonly filterEnabled?: boolean },
 ): Record<string, unknown> {
   const revision = typeof snapshot.revision === 'number' ? snapshot.revision : 0;
+  const filterEnabled = options?.filterEnabled !== false;
+  const shouldProtectIds = actor.role !== 'gm' && filterEnabled;
+  const idMarker = `__runtimeSnapshotId_${Math.random().toString(36).slice(2)}`;
+
+  // projectSessionSnapshot applies object-reveal visibility checks to any nested
+  // object carrying a string `id`. For flat runtime snapshots (e.g. encounter
+  // participants, shared clocks/consequences), mask string `id` keys during
+  // projection so only GM-only containers and secret keys are stripped, then
+  // restore surviving ids.
+  const wrapIds = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(wrapIds);
+    if (value === null || typeof value !== 'object') return value;
+    const wrapped: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (key === 'id' && typeof child === 'string') {
+        wrapped[idMarker] = child;
+      } else {
+        wrapped[key] = wrapIds(child);
+      }
+    }
+    return wrapped;
+  };
+
+  const unwrapIds = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(unwrapIds);
+    if (value === null || typeof value !== 'object') return value;
+    const unwrapped: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (key === idMarker && typeof child === 'string') {
+        unwrapped.id = child;
+      } else {
+        unwrapped[key] = unwrapIds(child);
+      }
+    }
+    return unwrapped;
+  };
+
   const projected = projectSessionSnapshot(
     {
       revision,
       objects: [],
-      shared: snapshot,
+      shared: shouldProtectIds ? (wrapIds(snapshot) as Record<string, unknown>) : snapshot,
       events: [],
     },
     actor,
     options,
   );
-  return projected.shared;
+  return (shouldProtectIds ? unwrapIds(projected.shared) : projected.shared) as Record<
+    string,
+    unknown
+  >;
 }
 
 export type SessionPortsForInfra = {

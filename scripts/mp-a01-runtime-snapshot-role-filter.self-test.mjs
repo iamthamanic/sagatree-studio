@@ -102,6 +102,13 @@ function assertNoSecrets(label, payload) {
   assert(!('secretContainer' in (shared.nested ?? {})), `${label}: nested.secretContainer leaked`);
   assert(shared.publicLabel === 'visible-to-all', `${label}: publicLabel missing`);
   assert(shared.nested?.visible === true, `${label}: nested.visible missing`);
+  assert(
+    Array.isArray(shared.participants) &&
+      shared.participants.length === 1 &&
+      shared.participants[0]?.id === 'pc-1' &&
+      !('gmNotes' in shared.participants[0]),
+    `${label}: non-secret participant with id must survive without gmNotes`,
+  );
 }
 
 function assertGmSecretsIntact(label, payload) {
@@ -119,6 +126,10 @@ function assertGmSecretsIntact(label, payload) {
   assert(shared.nested?.gmNotes === 'nested-gm-secret', `${label}: GM nested.gmNotes mismatch`);
   assert(shared.nested?.secretContainer?.gmOnly === true, `${label}: GM nested.secretContainer mismatch`);
   assert(shared.publicLabel === 'visible-to-all', `${label}: GM publicLabel missing`);
+  assert(
+    Array.isArray(shared.participants) && shared.participants.length === 2,
+    `${label}: GM must see both public and gm_only participants`,
+  );
 }
 
 const work = mkdtempSync(join(tmpdir(), 'mp-a01-'));
@@ -229,6 +240,10 @@ try {
             gmNotes: 'nested-gm-secret',
             secretContainer: { gmOnly: true, payload: MARKER },
           },
+          participants: [
+            { id: 'pc-1', name: 'Hero', visibility: 'shared', gmNotes: 'secret-pc-note' },
+            { id: 'npc-hidden', name: 'Assassin', visibility: 'gm_only', secret: MARKER },
+          ],
         },
       },
     },
