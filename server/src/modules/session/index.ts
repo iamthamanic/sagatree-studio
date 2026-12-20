@@ -255,7 +255,7 @@ export function createSessionPorts(deps: {
     ? new SessionLifecycleStore(deps.db, deps.project)
     : null;
   const accessStore = deps.project
-    ? new SessionAccessStore(deps.db, deps.project)
+    ? new SessionAccessStore(deps.db, deps.project, { onCommitted: deps.onCommitted })
     : null;
   const recapStore = deps.project
     ? new SessionRecapStore(deps.db, deps.project)

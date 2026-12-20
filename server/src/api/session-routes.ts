@@ -16,6 +16,7 @@ import type { ProjectionRole } from '../projections/index.ts';
 import type { SessionRecapGenerateUseCases } from '../application/session-recap/index.ts';
 import type { SessionMediaTokenUseCases } from '../application/session-media-token/index.ts';
 import type { LobbyReadyHub } from '../realtime/lobby-ready.ts';
+import type { RealtimeSessionRooms, RuntimeStreamHub } from '../realtime/index.ts';
 import {
   SESSION_RECAP_MAX_REQUEST_BYTES,
   checkSessionRecapBodySize,
@@ -40,6 +41,10 @@ export type SessionHttpDeps = {
   readonly sessionMediaToken?: SessionMediaTokenUseCases | null;
   /** CUT-04b — ephemeral lobby ready fan-out (host realtime). */
   readonly lobbyReady?: LobbyReadyHub | null;
+  /** MIG-021 / MP-A02 — authorized realtime session rooms for post-commit fan-out. */
+  readonly realtime?: RealtimeSessionRooms | null;
+  /** MP-A02 (#1355) — role-filtered runtime SSE stream hub. */
+  readonly runtimeStream?: RuntimeStreamHub | null;
 };
 
 function contentTypeIsJson(c: {
@@ -421,6 +426,8 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!left.ok) {
       return c.json({ error: left.error }, infraStatus(left.error));
     }
+    deps.runtimeStream?.revokeActor(sessionId, actorResult.actor.actorId);
+    deps.realtime?.leave(actorResult.actor, sessionId);
     return c.json(left.value, 200);
   });
 
@@ -536,6 +543,27 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     return c.json({ ok: true, userId: event.userId, ready: event.ready }, 200);
   });
 
+  function resolveRouteProjectionRole(
+    actor: Actor,
+    sessionId: string,
+    projectId?: string,
+  ): ProjectionRole {
+    if (deps.permissions && projectId) {
+      if (
+        deps.permissions.authorize('session.gm', actor, {
+          projectId,
+          sessionId,
+        }).allow
+      ) {
+        return 'gm';
+      }
+      return (
+        deps.permissions.resolveProjectRole?.(actor, { projectId, sessionId }) ?? 'spectator'
+      );
+    }
+    return 'spectator';
+  }
+
   function projectRouteRuntimeSnapshot(
     actor: Actor,
     sessionId: string,
@@ -547,20 +575,299 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       (typeof snapshot.projectId === 'string' && snapshot.projectId.trim()
         ? snapshot.projectId.trim()
         : undefined);
-    const role: ProjectionRole =
-      deps.permissions && projectId
-        ? deps.permissions.authorize('session.gm', actor, {
-            projectId,
-            sessionId,
-          }).allow
-          ? 'gm'
-          : (deps.permissions.resolveProjectRole?.(actor, { projectId, sessionId }) ?? 'spectator')
-        : 'spectator';
+    const role = resolveRouteProjectionRole(actor, sessionId, projectId);
     return projectRuntimeSnapshotForRole(snapshot, {
       actorId: actor.actorId,
       role,
     });
   }
+
+  function hasActiveStreamMembership(
+    actor: Actor,
+    sessionId: string,
+    projectId?: string,
+  ): boolean {
+    const member = infra.checkSessionMembership(actor, sessionId);
+    if (!member.ok) return false;
+    if (deps.permissions && projectId) {
+      const canRead = deps.permissions.authorize('player.project.read', actor, {
+        projectId,
+        sessionId,
+      }).allow;
+      if (!canRead) return false;
+    }
+    return true;
+  }
+
+  function parseLastEventIdRevision(raw: string | undefined): number | null {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!/^\d+$/.test(trimmed)) return null;
+    const parsed = Number.parseInt(trimmed, 10);
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+  }
+
+  /**
+   * MP-A02 (#1355) — Role-filtered SSE stream for SessionRuntimeState.
+   * Better-Auth cookie auth, fail-closed membership & PolicyService role projection,
+   * Last-Event-ID revision resync via listEventsSince, immediate disconnect on revoke.
+   */
+  app.get('/api/v1/sessions/:sessionId/runtime/stream', async (c) => {
+    if (!deps.runtimeStream || !deps.realtime) {
+      return c.json({ error: 'runtime-stream-unavailable' }, 503);
+    }
+    const sessionId = c.req.param('sessionId');
+    const actorResult = await resolveSessionActor(deps, c.req.raw.headers, true);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const actor = actorResult.actor;
+
+    const snap = infra.getSessionRuntimeSnapshot(actor, sessionId);
+    if (!snap.ok) {
+      return c.json({ error: snap.error }, infraStatus(snap.error));
+    }
+    const projectId =
+      typeof snap.value.projectId === 'string' && snap.value.projectId.trim()
+        ? snap.value.projectId.trim()
+        : undefined;
+    if (
+      deps.permissions &&
+      projectId &&
+      !deps.permissions.authorize('player.project.read', actor, { projectId, sessionId }).allow
+    ) {
+      return c.json({ error: 'FORBIDDEN' }, 403);
+    }
+
+    const lastEventId = parseLastEventIdRevision(
+      c.req.header('last-event-id') ?? c.req.query('lastEventId'),
+    );
+    let missedEvents: readonly {
+      readonly revision: number;
+      readonly eventSequence: number;
+      readonly actorUserId: string;
+      readonly kind: string;
+      readonly payload: Record<string, unknown>;
+    }[] = [];
+    if (lastEventId !== null) {
+      const since = infra.listSessionRuntimeEventsSince(actor, sessionId, lastEventId);
+      if (!since.ok) {
+        return c.json({ error: since.error }, infraStatus(since.error));
+      }
+      missedEvents = since.value.events;
+    }
+
+    const joined = deps.realtime.join(actor, { sessionId });
+    if (!joined.ok) {
+      return c.json({ error: joined.error }, infraStatus(joined.error));
+    }
+
+    const projectedInitialSnapshot = projectRouteRuntimeSnapshot(
+      actor,
+      sessionId,
+      snap.value,
+      projectId,
+    );
+    const tipRevision =
+      typeof projectedInitialSnapshot.revision === 'number'
+        ? projectedInitialSnapshot.revision
+        : 0;
+
+    const runtimeStream = deps.runtimeStream;
+    const realtime = deps.realtime;
+    const encoder = new TextEncoder();
+    let unsubscribe: (() => void) | null = null;
+    let ping: ReturnType<typeof setInterval> | null = null;
+    let closed = false;
+    let onAbort: (() => void) | null = null;
+
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        let initialized = false;
+        let lastSentRevision = -1;
+        const buffered: Array<import('../realtime/index.ts').RuntimeStreamDelivery> = [];
+
+        const closeStream = () => {
+          if (closed) return;
+          closed = true;
+          c.req.raw.signal.removeEventListener('abort', closeStream);
+          if (ping) clearInterval(ping);
+          ping = null;
+          unsubscribe?.();
+          unsubscribe = null;
+          if (runtimeStream.actorSubscriberCount(sessionId, actor.actorId) === 0) {
+            realtime.leave(actor, sessionId);
+          }
+          try {
+            controller.close();
+          } catch {
+            /* already closed */
+          }
+        };
+
+        const write = (chunk: string) => {
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(chunk));
+          } catch {
+            closeStream();
+          }
+        };
+
+        const emitDelivery = (
+          delivery: import('../realtime/index.ts').RuntimeStreamDelivery,
+        ) => {
+          if (closed) return;
+          if (delivery.revision <= lastSentRevision) return;
+          if (!hasActiveStreamMembership(actor, sessionId, projectId)) {
+            closeStream();
+            return;
+          }
+          const role = resolveRouteProjectionRole(actor, sessionId, projectId);
+          const projectedPayload = projectRuntimeSnapshotForRole(delivery.payload, {
+            actorId: actor.actorId,
+            role,
+          });
+          const projectedSnapshot = projectRuntimeSnapshotForRole(
+            {
+              ...delivery.snapshot,
+              ...(projectId ? { projectId } : {}),
+            },
+            {
+              actorId: actor.actorId,
+              role,
+            },
+          );
+          lastSentRevision = delivery.revision;
+          write(
+            `id: ${delivery.revision}\ndata: ${JSON.stringify({
+              type: 'event',
+              sessionId,
+              revision: delivery.revision,
+              kind: delivery.kind,
+              actorUserId: delivery.actorUserId,
+              payload: projectedPayload,
+              snapshot: projectedSnapshot,
+            })}\n\n`,
+          );
+        };
+
+        // Subscribe before initial replay so no commit between snapshot & subscribe is missed.
+        unsubscribe = runtimeStream.subscribe(sessionId, {
+          actorId: actor.actorId,
+          onDelivery(delivery) {
+            if (!initialized) {
+              buffered.push(delivery);
+              return;
+            }
+            emitDelivery(delivery);
+          },
+          onRevoked() {
+            closeStream();
+          },
+        });
+
+        write(': connected\n\n');
+
+        if (lastEventId !== null) {
+          if (missedEvents.length > 0) {
+            for (let i = 0; i < missedEvents.length; i += 1) {
+              const ev = missedEvents[i];
+              const isLast = i === missedEvents.length - 1;
+              const projectedPayload = projectRouteRuntimeSnapshot(
+                actor,
+                sessionId,
+                ev.payload,
+                projectId,
+              );
+              lastSentRevision = Math.max(lastSentRevision, ev.revision);
+              write(
+                `id: ${ev.revision}\ndata: ${JSON.stringify({
+                  type: 'event',
+                  sessionId,
+                  revision: ev.revision,
+                  kind: ev.kind,
+                  actorUserId: ev.actorUserId,
+                  payload: projectedPayload,
+                  ...(isLast ? { snapshot: projectedInitialSnapshot } : {}),
+                })}\n\n`,
+              );
+            }
+          } else if (tipRevision !== lastEventId) {
+            // Covers both tipRevision > lastEventId (pruned/jumped) and lastEventId > tipRevision (stale cursor / reset).
+            lastSentRevision = tipRevision;
+            write(
+              `id: ${tipRevision}\ndata: ${JSON.stringify({
+                type: 'snapshot',
+                sessionId,
+                revision: tipRevision,
+                snapshot: projectedInitialSnapshot,
+              })}\n\n`,
+            );
+          } else {
+            lastSentRevision = tipRevision;
+          }
+        } else {
+          lastSentRevision = tipRevision;
+          write(
+            `id: ${tipRevision}\ndata: ${JSON.stringify({
+              type: 'snapshot',
+              sessionId,
+              revision: tipRevision,
+              snapshot: projectedInitialSnapshot,
+            })}\n\n`,
+          );
+        }
+
+        initialized = true;
+        for (const delivery of buffered) {
+          emitDelivery(delivery);
+        }
+        buffered.length = 0;
+
+        ping = setInterval(() => {
+          try {
+            if (!hasActiveStreamMembership(actor, sessionId, projectId)) {
+              closeStream();
+              return;
+            }
+            write(': ping\n\n');
+          } catch {
+            closeStream();
+          }
+        }, 15_000);
+        ping.unref?.();
+
+        onAbort = closeStream;
+        c.req.raw.signal.addEventListener('abort', closeStream, { once: true });
+      },
+      cancel() {
+        if (closed) return;
+        closed = true;
+        if (onAbort) {
+          c.req.raw.signal.removeEventListener('abort', onAbort);
+          onAbort = null;
+        }
+        if (ping) clearInterval(ping);
+        ping = null;
+        unsubscribe?.();
+        unsubscribe = null;
+        if (runtimeStream.actorSubscriberCount(sessionId, actor.actorId) === 0) {
+          realtime.leave(actor, sessionId);
+        }
+      },
+    });
+
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      },
+    });
+  });
 
   app.get('/api/v1/sessions/:sessionId/runtime', async (c) => {
     const sessionId = c.req.param('sessionId');
