@@ -63,7 +63,7 @@ export function handleCorsPreflight(
     // PUT/PATCH/DELETE required for credentialed cross-origin product writes
     // (e.g. FE-HOST-13 saga-definition draft PUT).
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'content-type',
+    'Access-Control-Allow-Headers': 'content-type, last-event-id',
     'Access-Control-Max-Age': '600',
   });
   res.end();

@@ -26,6 +26,12 @@ export {
   type LobbyReadyHub,
   type LobbyReadyListener,
 } from './lobby-ready.ts';
+export {
+  createRuntimeStreamHub,
+  type RuntimeStreamDelivery,
+  type RuntimeStreamHub,
+  type RuntimeStreamListener,
+} from './runtime-stream.ts';
 
 export type RealtimeJoinInput = {
   readonly sessionId: string;
@@ -58,6 +64,10 @@ export type RealtimeFanoutMessage = {
   readonly revision: number;
   readonly kind: string;
   readonly projection: SessionProjection;
+  /** Commit author & raw payload/snapshot for role-projected SSE delivery (MP-A02 / #1355). */
+  readonly actorUserId?: string;
+  readonly payload?: Record<string, unknown>;
+  readonly snapshot?: SessionRuntimeState;
 };
 
 export type RealtimeResult =
@@ -118,8 +128,10 @@ function projectRuntimeSnapshot(
  */
 export function createRealtimeSessionRooms(deps: {
   readonly session: SessionPorts;
-  /** Optional transport sink for projected commit fan-out (WS/Colyseus). */
+  /** Optional transport sink for projected commit fan-out (SSE/WS/Colyseus). */
   readonly onFanout?: (message: RealtimeFanoutMessage) => void;
+  /** Optional hook fired when an occupant's membership is found revoked during fan-out. */
+  readonly onRevoked?: (sessionId: string, actorId: string) => void;
 }): RealtimeSessionRooms {
   const rooms = new Map<string, { roomId: string; occupants: Map<string, Occupant> }>();
 
@@ -248,6 +260,7 @@ export function createRealtimeSessionRooms(deps: {
         );
         if (!role) {
           room.occupants.delete(occupant.actorId);
+          deps.onRevoked?.(event.sessionId, occupant.actorId);
           continue;
         }
         if (occupant.role !== role) {
@@ -274,6 +287,9 @@ export function createRealtimeSessionRooms(deps: {
           revision: event.revision,
           kind: event.kind,
           projection: projected,
+          actorUserId: event.actorUserId,
+          payload: event.payload,
+          snapshot: event.snapshot,
         });
       }
       if (room.occupants.size === 0) rooms.delete(event.sessionId);

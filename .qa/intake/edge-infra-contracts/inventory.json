@@ -36325,7 +36325,7 @@
           },
           {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "sha256": "07b49ed37f61a3e737f58e42b5fea1dd8151c66430014ce1f8fb04e1a85fa69a"
+            "sha256": "eca747002ff8c1723469c902fa24f3159eac6671e161940ec175e005d6eb4f7f"
           },
           {
             "path": "src/infrastructure/session/session-runtime-service.ts",
@@ -36357,7 +36357,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-session.json",
-      "sourceContractSha256": "ed6136b6128429a12b726e70b440a2d8123f10aa794bc7efe66d3e40ada72fdf",
+      "sourceContractSha256": "ad84bf387c0b3caf6eb2fa8d39b4a8c3349cee072fd6c6d27860d45d33e0ca9e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -36401,6 +36401,26 @@
             "line": 60,
             "endLine": 85,
             "text": "async function openLobbyReadyStream(\n  streamUrl: string,\n  signal: AbortSignal,\n): Promise<Response> {\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers: { Accept: 'text/event-stream' },\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    throw new Error(\n      detail ? `Lobby-Kanal: ${detail}` : `Lobby-Kanal: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
+          }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 97,
+          "endLine": 102,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
+          "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
+          "arguments": [
+            "streamUrl",
+            "{\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/session/session-runtime-channel.ts",
+            "line": 88,
+            "endLine": 121,
+            "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
         }
       ],
@@ -36792,6 +36812,26 @@
             "endLine": 85,
             "text": "async function openLobbyReadyStream(\n  streamUrl: string,\n  signal: AbortSignal,\n): Promise<Response> {\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers: { Accept: 'text/event-stream' },\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    throw new Error(\n      detail ? `Lobby-Kanal: ${detail}` : `Lobby-Kanal: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
+        },
+        {
+          "kind": "fetch",
+          "name": null,
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 97,
+          "endLine": 102,
+          "resolution": "dynamic-expression",
+          "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
+          "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
+          "arguments": [
+            "streamUrl",
+            "{\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  }"
+          ],
+          "enclosingOperation": {
+            "path": "src/infrastructure/session/session-runtime-channel.ts",
+            "line": 88,
+            "endLine": 121,
+            "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
+          }
         }
       ],
       "dependencies": [
@@ -37069,21 +37109,57 @@
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 19,
-          "endLine": 23,
+          "line": 22,
+          "endLine": 26,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 28,
-          "endLine": 64,
+          "line": 44,
+          "endLine": 86,
+          "name": "parseSseRuntimeChunk"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 88,
+          "endLine": 121,
+          "name": "openRuntimeStream"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 127,
+          "endLine": 258,
           "name": "subscribeSessionRuntime"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 49,
-          "endLine": 54,
+          "line": 141,
+          "endLine": 147,
+          "name": "applyState"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 149,
+          "endLine": 154,
+          "name": "stopPollingFallback"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 156,
+          "endLine": 168,
+          "name": "startPollingFallback"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 170,
+          "endLine": 174,
           "name": "refresh"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 182,
+          "endLine": 239,
+          "name": "pump"
         },
         {
           "path": "src/infrastructure/session/session-runtime-service.ts",
