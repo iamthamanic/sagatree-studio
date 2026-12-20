@@ -1,8 +1,8 @@
 # Composition Gate — mp-a01-runtime-snapshot-role-filter (#1352)
 
-- HEAD_SHA: 747dcc2d43a5fb11af3b82b7193b3feef7988d49
+- HEAD_SHA: 8f45444a68f34686505d3640f7ef6b20bd5a736e
 - BASE_SHA: 11eaecd91e514288ed53777c1097b1c6b4d8e356
-- HOP_DIGEST: f0f0b6db494a4bb7f89c5bfda1ae8ab1b96ec8af392806dbb81cbf4a8358cc5a
+- HOP_DIGEST: 5df9a5b7f762f56f8576a7b468be934cef2434894eaedba981a6e57d36ce9b89
 - Date: 2026-12-20
 - Verdict: CLEAR
 - Acceptance tier: feature-integration
