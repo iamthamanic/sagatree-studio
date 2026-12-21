@@ -2510,13 +2510,16 @@ export class AtlasThreeRuntime {
     if (!indoor && (isTopDownMode || this.showGrid)) {
       if (this.worldMaps.length > 0) {
         const revKey = this.multiMap.worldTerrain.getRevisionKey() ?? '';
-        const elevCacheKey = `${revKey}|${isTopDownMode ? 1 : 0}|${Math.round(this.view.x / 8)}|${Math.round(this.view.z / 8)}|${Math.round(this.view.span / 8)}|${Math.round(aspect * 20)}`;
+        const halfSample = isTopDownMode
+          ? Math.max(10, this.view.span * Math.max(1, aspect) * 0.5)
+          : 0;
+        const posBucket = Math.max(0.5, this.view.span * 0.02);
+        const elevCacheKey = `${revKey}|${isTopDownMode ? 1 : 0}|${Math.round(this.view.x / posBucket)}|${Math.round(this.view.z / posBucket)}|${Math.round(halfSample * 2)}`;
         if (elevCacheKey !== this.cachedWorldElevKey) {
           const rawFocus = this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z);
           const safeFocus = Number.isFinite(rawFocus) ? rawFocus : 0;
           let sampledMax = Math.max(0, safeFocus);
           if (isTopDownMode) {
-            const halfSample = Math.max(10, this.view.span * Math.max(1, aspect) * 0.5);
             const sx = this.view.x;
             const sz = this.view.z;
             const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);

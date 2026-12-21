@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `88d5846f68a447ef3c9675f4020e513e1fd12a48483f6933901f1978fa158cef`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `06bea24cd6bef2d29b1fd1e1db800908e3cdbb425c11ed468eff50182118d2cf`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6727,13 +6727,16 @@ export class AtlasThreeRuntime {
     if (!indoor && (isTopDownMode || this.showGrid)) {
       if (this.worldMaps.length > 0) {
         const revKey = this.multiMap.worldTerrain.getRevisionKey() ?? '';
-        const elevCacheKey = `${revKey}|${isTopDownMode ? 1 : 0}|${Math.round(this.view.x / 8)}|${Math.round(this.view.z / 8)}|${Math.round(this.view.span / 8)}|${Math.round(aspect * 20)}`;
+        const halfSample = isTopDownMode
+          ? Math.max(10, this.view.span * Math.max(1, aspect) * 0.5)
+          : 0;
+        const posBucket = Math.max(0.5, this.view.span * 0.02);
+        const elevCacheKey = `${revKey}|${isTopDownMode ? 1 : 0}|${Math.round(this.view.x / posBucket)}|${Math.round(this.view.z / posBucket)}|${Math.round(halfSample * 2)}`;
         if (elevCacheKey !== this.cachedWorldElevKey) {
           const rawFocus = this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z);
           const safeFocus = Number.isFinite(rawFocus) ? rawFocus : 0;
           let sampledMax = Math.max(0, safeFocus);
           if (isTopDownMode) {
-            const halfSample = Math.max(10, this.view.span * Math.max(1, aspect) * 0.5);
             const sx = this.view.x;
             const sz = this.view.z;
             const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
@@ -10706,7 +10709,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `66e6ee98389f34445748ae19b11797311ea3c41c70445cafe732bddc1e6afba2` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d44ea74894ac4fa0aa400d20695cf612ca0010b5e4c023fe4a958998d75606ef` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d1e5105577ea8db76be84bfcfe12782f6d0315d1905aebb509c8b88db889b181` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `4e21155705ebac374f5b657b354b4f7aac43266d7d394f93edbfeb13d345180c` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `248818410c9e1101b260c095a936c0417482b0f4c2d4f627367fa598b06be18a` |

@@ -38194,7 +38194,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "d44ea74894ac4fa0aa400d20695cf612ca0010b5e4c023fe4a958998d75606ef"
+            "sha256": "d1e5105577ea8db76be84bfcfe12782f6d0315d1905aebb509c8b88db889b181"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
@@ -38258,7 +38258,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "88d5846f68a447ef3c9675f4020e513e1fd12a48483f6933901f1978fa158cef",
+      "sourceContractSha256": "06bea24cd6bef2d29b1fd1e1db800908e3cdbb425c11ed468eff50182118d2cf",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39443,14 +39443,14 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 2739,
-          "endLine": 2842,
+          "line": 2742,
+          "endLine": 2845,
           "name": "tick"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 2846,
-          "endLine": 2885,
+          "line": 2849,
+          "endLine": 2888,
           "name": "dispose"
         },
         {
