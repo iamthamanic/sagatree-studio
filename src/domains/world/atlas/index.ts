@@ -1171,5 +1171,21 @@ export {
   type AtlasStreamingPresetBudget,
 } from './atlas-tile-streaming';
 
+export {
+  ATLAS_SATELLITE_CALIBRATED_PRESETS,
+  evaluateAtlasSatelliteModeParity,
+  resolveAtlasSatelliteRenderProfile,
+  resolveAtlasSatelliteSpanForMeters,
+  type AtlasSatelliteCalibratedPreset,
+  type AtlasSatelliteCameraMode,
+  type AtlasSatelliteFeatureEntry,
+  type AtlasSatelliteModeParityInput,
+  type AtlasSatelliteModeParityReport,
+  type AtlasSatelliteModeSnapshot,
+  type AtlasSatelliteRenderProfile,
+  type AtlasSatelliteRenderProfileInput,
+  type AtlasSatelliteSpanResolution,
+} from './atlas-satellite-view';
+
 
 

@@ -700,6 +700,11 @@ export class AtlasThreeWorldTerrain {
     return this.source;
   }
 
+  /** O(1) active terrain revision key for render-path caches without allocating getStats(). */
+  getRevisionKey(): string | null {
+    return this.catalog?.revisionKey ?? this.source?.revisionKey ?? null;
+  }
+
   getCatalog(): AtlasTerrainRegionCatalog | null {
     return this.catalog;
   }
