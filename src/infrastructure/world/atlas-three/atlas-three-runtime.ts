@@ -23,7 +23,9 @@ import {
   floorElevationY,
   resolveAtlasGeometryLodTier,
   resolveAtlasGridOverlayStep,
+  resolveAtlasSatelliteRenderProfile,
   resolveAtlasStreamingBudget,
+  sampleHeightfield,
   wallPointAt,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
@@ -44,8 +46,8 @@ import {
 import {
   autoAtlasThreePitchForSpan,
   buildAtlasThreeCameraRig,
-  buildAtlasThreeFogBand,
   clampAtlasThreePitch,
+  computeVisibleGroundSpanWu,
   dampAtlasThreeView,
   defaultAtlasThreePitch,
   interpolateAtlasThreeView,
@@ -247,6 +249,7 @@ uniform vec3 uFogColor;
 uniform vec2 uFocus;
 uniform float uSpan;
 uniform float uOpacity;
+uniform float uTopDown;
 uniform sampler2D uWorldHeightTex;
 uniform float uHasWorldHeight;
 uniform vec2 uWorldMin;
@@ -281,7 +284,7 @@ void main() {
   // never a pale rectangular shelf matching any HF UV domain (bounds via uniforms).
   float coastal = 0.0;
   float foam = 0.0;
-  float overview = step(700.0, uSpan);
+  float overview = step(700.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
   if (uHasWorldHeight > 0.5) {
     vec2 extent = max(uWorldExtent, vec2(1e-3));
     vec2 huv = (vWorld.xz - uWorldMin) / extent;
@@ -322,12 +325,13 @@ void main() {
   col = mix(col, uSky, clamp(fres * mix(0.34, 0.22, overview), 0.0, 0.5));
   col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foam, 0.0, 0.48));
   col += vec3(1.0, 0.96, 0.86) * pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 76.0) * mix(0.44, 0.12, overview);
-  // Horizon melt — overview ocean must dissolve into fog before any square edge reads.
+  // Horizon melt — overview ocean dissolves into fog, while ortho-topdown satellite keeps corners crisp.
   float horizDist = length(vWorld.xz - uFocus);
   float fogStart = mix(uSpan * 2.0, uSpan * 0.85, overview);
   float fogEnd = mix(uSpan * 6.4, uSpan * 2.8, overview);
   float fogF = smoothstep(fogStart, fogEnd, horizDist);
-  col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview), 0.0, 1.0));
+  float topDownFogScale = mix(1.0, 0.12, clamp(uTopDown, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview) * topDownFogScale, 0.0, 1.0));
   gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -348,6 +352,7 @@ uniform vec3 uFogColor;
 uniform vec2 uFocus;
 uniform float uSpan;
 uniform float uIndoor;
+uniform float uTopDown;
 varying vec3 vWorld;
 
 float hash2(vec2 p) {
@@ -378,10 +383,11 @@ void main() {
     float sunPatch = smoothstep(0.56, 0.84, vnoise(w * 0.012 + vec2(11.3, -4.7)));
     col = mix(col, col * vec3(1.12, 1.08, 0.88), sunPatch * 0.45);
   }
-  // Fragment-accurate distant horizon melt (keeps village/dungeon meadow 100% lush & crisp!)
+  // Fragment-accurate distant horizon melt (attenuated in ortho-topdown satellite view)
   float horizDist = length(vWorld.xz - uFocus);
   float fogF = smoothstep(uSpan * 2.2, uSpan * 6.4, horizDist);
-  col = mix(col, uFogColor, clamp(fogF * 0.88, 0.0, 1.0));
+  float topDownFogScale = mix(1.0, 0.15, clamp(uTopDown, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * 0.88 * topDownFogScale, 0.0, 1.0));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -489,6 +495,10 @@ export class AtlasThreeRuntime {
   private clearRootCount = 0;
   private lodTier: AtlasGeometryLodTier = 'mid';
   private scatterInstanceCount = 0;
+  private singleDocMaxElevation = 0;
+  private lastFogExpDensity = 0;
+  private lastShadowHalf = 0;
+  private lastVisibleGroundSpanWu = 0;
   private readonly scatterTierMeshes: Array<{
     readonly mesh: THREE.InstancedMesh;
     readonly minLodTier: AtlasGeometryLodTier;
@@ -685,6 +695,7 @@ export class AtlasThreeRuntime {
         uFocus: { value: new THREE.Vector2(500, 500) },
         uSpan: { value: 430 },
         uOpacity: { value: 1.0 },
+        uTopDown: { value: 0.0 },
         uWorldHeightTex: { value: null },
         uHasWorldHeight: { value: 0.0 },
         uHeightMin: { value: -12.0 },
@@ -712,6 +723,7 @@ export class AtlasThreeRuntime {
         uFocus: { value: new THREE.Vector2(500, 500) },
         uSpan: { value: 220 },
         uIndoor: { value: 0 },
+        uTopDown: { value: 0.0 },
       },
     });
     const meadowGeo = new THREE.PlaneGeometry(28000, 28000, 1, 1);
@@ -990,7 +1002,18 @@ export class AtlasThreeRuntime {
     const nextPlayerView =
       input.isPlayerView !== undefined ? Boolean(input.isPlayerView) : this.isPlayerView;
     const playerViewChanged = this.isPlayerView !== nextPlayerView;
+    const prevHf = this.doc?.heightfield;
     this.doc = input.doc;
+    const hf = input.doc?.heightfield;
+    if (hf !== prevHf) {
+      let maxElev = 0;
+      if (hf && !hf.biomeOnly) {
+        for (const hv of hf.heights) {
+          if (Number.isFinite(hv) && hv > maxElev) maxElev = hv;
+        }
+      }
+      this.singleDocMaxElevation = maxElev;
+    }
     this.mapScale = input.mapScale;
     this.look = input.look;
     this.seed = input.seed;
@@ -1243,6 +1266,10 @@ export class AtlasThreeRuntime {
       mode: targetMode,
       x: next.x !== undefined && Number.isFinite(next.x) ? next.x : this.targetView.x,
       z: next.z !== undefined && Number.isFinite(next.z) ? next.z : this.targetView.z,
+      y:
+        next.y !== undefined && Number.isFinite(next.y)
+          ? next.y
+          : this.targetView.y,
       span: nextSpan,
       yawRad:
         next.yawRad !== undefined && Number.isFinite(next.yawRad)
@@ -1894,6 +1921,12 @@ export class AtlasThreeRuntime {
     readonly activeMapCount: number;
     readonly lodTier: AtlasGeometryLodTier;
     readonly scatterInstances: number;
+    readonly cameraMode: AtlasThreeCameraMode;
+    readonly pitchRad: number;
+    readonly yawRad: number;
+    readonly fogExpDensity: number;
+    readonly shadowHalf: number;
+    readonly visibleGroundSpanWu: number;
   } {
     return {
       calls: this.contextLost ? 0 : this.renderer.info.render.calls,
@@ -1907,6 +1940,12 @@ export class AtlasThreeRuntime {
       lodTier: this.lodTier,
       scatterInstances:
         this.worldMaps.length > 0 ? this.multiMap.getScatterCount() : this.scatterInstanceCount,
+      cameraMode: this.view.mode,
+      pitchRad: this.view.pitchRad,
+      yawRad: this.view.yawRad,
+      fogExpDensity: this.lastFogExpDensity,
+      shadowHalf: this.lastShadowHalf,
+      visibleGroundSpanWu: this.lastVisibleGroundSpanWu,
     };
   }
 
@@ -2459,11 +2498,52 @@ export class AtlasThreeRuntime {
     const at = new THREE.Vector3(rig.at[0], rig.at[1], rig.at[2]);
     const sunDir = new THREE.Vector3(spec.sunDir[0], spec.sunDir[1], spec.sunDir[2]).normalize();
     const fillDir = new THREE.Vector3(7, 6, -7).normalize();
-    const band = buildAtlasThreeFogBand(rig, effectiveLook);
+    const aspect = h > 0 ? w / h : 16 / 10;
+    const hfTex =
+      this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getHeightFieldTexture() : null;
+    const rawFocusElevation = indoor
+      ? 0
+      : this.worldMaps.length > 0
+        ? this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z)
+        : this.doc?.heightfield && !this.doc.heightfield.biomeOnly
+          ? (sampleHeightfield(this.doc.heightfield, this.view.x, this.view.z) ?? 0)
+          : 0;
+    const focusElevation = Number.isFinite(rawFocusElevation) ? rawFocusElevation : 0;
+    let maxTerrainElevation = Math.max(0, focusElevation);
+    if (!indoor) {
+      if (this.worldMaps.length > 0) {
+        const halfSample = Math.max(10, Math.min(400, this.view.span * 0.45));
+        const sx = this.view.x;
+        const sz = this.view.z;
+        const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
+        const c2 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz - halfSample);
+        const c3 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz + halfSample);
+        const c4 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz + halfSample);
+        if (Number.isFinite(c1) && c1 > maxTerrainElevation) maxTerrainElevation = c1;
+        if (Number.isFinite(c2) && c2 > maxTerrainElevation) maxTerrainElevation = c2;
+        if (Number.isFinite(c3) && c3 > maxTerrainElevation) maxTerrainElevation = c3;
+        if (Number.isFinite(c4) && c4 > maxTerrainElevation) maxTerrainElevation = c4;
+      } else {
+        maxTerrainElevation = Math.max(0, this.singleDocMaxElevation, focusElevation);
+      }
+    }
+    const satelliteProfile = resolveAtlasSatelliteRenderProfile({
+      mode: this.view.mode,
+      span: this.view.span,
+      aspect,
+      distance: rig.distance,
+      indoor,
+      maxTerrainElevation,
+      focusElevation,
+      mapScale: this.mapScale,
+    });
+    this.lastFogExpDensity = satelliteProfile.fogExpDensity;
+    this.lastShadowHalf = satelliteProfile.shadowHalf;
+    this.lastVisibleGroundSpanWu = computeVisibleGroundSpanWu(this.view, aspect);
 
     // Seamless Exponential Fog + Sky Dome matched 1:1
     this.scene.background = new THREE.Color(spec.skyHorizon);
-    this.scene.fog = new THREE.FogExp2(spec.skyHorizon, band.expDensity);
+    this.scene.fog = new THREE.FogExp2(spec.skyHorizon, satelliteProfile.fogExpDensity);
     this.skyDome.position.set(rig.eye[0], 0, rig.eye[2]);
     this.skyMat.uniforms.uZenith!.value.set(spec.skyZenith);
     this.skyMat.uniforms.uHorizon!.value.set(spec.skyHorizon);
@@ -2485,9 +2565,10 @@ export class AtlasThreeRuntime {
     this.meadowMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.meadowMat.uniforms.uSpan!.value = this.view.span;
     this.meadowMat.uniforms.uIndoor!.value = indoor ? 1 : 0;
+    this.meadowMat.uniforms.uTopDown!.value = satelliteProfile.meadowTopDownFactor;
 
-    // Tactical grid follows camera target (sits crisply above cobblestone/wood/meadow)
-    this.gridMesh.position.set(this.view.x, this.mapScale === 'world' ? 2.2 : 0.72, this.view.z);
+    // Tactical grid follows camera target and clears Dornhain/world terrain peaks in ortho-topdown
+    this.gridMesh.position.set(this.view.x, satelliteProfile.gridElevationY, this.view.z);
     this.gridMat.uniforms.uStep!.value = resolveAtlasGridOverlayStep(this.view.span);
     this.gridMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.gridMat.uniforms.uSpan!.value = this.view.span;
@@ -2503,21 +2584,18 @@ export class AtlasThreeRuntime {
     this.hemi.intensity = spec.hemiIntensity;
     this.sun.color.set(spec.sunColor);
     this.sun.intensity = spec.sunIntensity * (this.styleMode === 'cel' ? 1.15 : 1.0);
-    // Dynamic scale-tight shadow frustum. Cap hard indoors so a full-floor 0..1000 plan
-    // (fitSpan~150) never drives a planet-sized PCF cascade (major Gastraum FPS win).
-    const shadowCap = indoor ? 78 : 680;
-    const shadowHalf = Math.max(1.4, Math.min(shadowCap, this.view.span * 1.55));
-    const sunDist = Math.max(12, shadowHalf * 2.1);
+    // Dynamic aspect-aware shadow frustum (covers full 16:10 / 16:9 viewport in ortho-topdown).
+    const { shadowHalf, sunDist, shadowNear, shadowFar, shadowNormalBias } = satelliteProfile;
     this.sun.position.copy(at).addScaledVector(sunDir, sunDist);
     this.sun.target.position.copy(at);
     this.sun.shadow.camera.left = -shadowHalf;
     this.sun.shadow.camera.right = shadowHalf;
     this.sun.shadow.camera.top = shadowHalf;
     this.sun.shadow.camera.bottom = -shadowHalf;
-    this.sun.shadow.camera.near = Math.max(0.5, sunDist * 0.08);
-    this.sun.shadow.camera.far = Math.max(40, sunDist * 3.0);
+    this.sun.shadow.camera.near = shadowNear;
+    this.sun.shadow.camera.far = shadowFar;
     this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = Math.min(0.028, Math.max(0.002, shadowHalf * 0.0007));
+    this.sun.shadow.normalBias = shadowNormalBias;
     this.sun.shadow.camera.updateProjectionMatrix();
 
     this.fill.color.set(spec.fillColor);
@@ -2527,8 +2605,9 @@ export class AtlasThreeRuntime {
 
     this.renderer.toneMappingExposure = spec.exposure * styleExp;
     this.waterMat.uniforms.uTime!.value = elapsedSec;
-    // OUT overview: pull deep/shallow toward horizon so ocean never reads as a pale HF plate.
-    if (this.view.span > 700 && !indoor) {
+    this.waterMat.uniforms.uTopDown!.value = satelliteProfile.waterTopDownFactor;
+    // OUT overview (oblique/perspective): pull deep/shallow toward horizon; ortho-topdown keeps bathymetry crisp.
+    if (this.view.span > 700 && !indoor && !satelliteProfile.isTopDown) {
       const deep = new THREE.Color(spec.waterDeep).lerp(new THREE.Color(spec.skyHorizon), 0.28);
       const shallow = deep.clone().lerp(new THREE.Color(spec.waterShallow), 0.22);
       this.waterMat.uniforms.uDeep!.value.copy(deep);
@@ -2542,8 +2621,7 @@ export class AtlasThreeRuntime {
     this.waterMat.uniforms.uFogColor!.value.set(spec.skyHorizon);
     this.waterMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.waterMat.uniforms.uSpan!.value = this.view.span;
-    if (this.worldMaps.length > 0) {
-      const hfTex = this.multiMap.worldTerrain.getHeightFieldTexture();
+    if (hfTex) {
       this.waterMat.uniforms.uWorldHeightTex!.value = hfTex.texture;
       this.waterMat.uniforms.uHasWorldHeight!.value = hfTex.texture ? 1.0 : 0.0;
       this.waterMat.uniforms.uHeightMin!.value = hfTex.minH;
@@ -2551,9 +2629,11 @@ export class AtlasThreeRuntime {
       this.waterMat.uniforms.uWaterLevel!.value = hfTex.waterLevel;
       this.waterMat.uniforms.uWorldMin!.value.set(hfTex.worldMinX, hfTex.worldMinZ);
       this.waterMat.uniforms.uWorldExtent!.value.set(hfTex.worldExtentX, hfTex.worldExtentZ);
-      this.multiMap.syncWaterUniforms(this.waterMat);
     } else {
       this.waterMat.uniforms.uHasWorldHeight!.value = 0.0;
+    }
+    if (this.worldMaps.length > 0) {
+      this.multiMap.syncWaterUniforms(this.waterMat);
     }
 
     // Gentle rising chimney smoke animation

@@ -1135,6 +1135,12 @@ export function AtlasThreeWorkstation({
             activeMapCount: number;
             lodTier: AtlasGeometryLodTier;
             scatterInstances: number;
+            cameraMode: AtlasThreeCameraMode;
+            pitchRad: number;
+            yawRad: number;
+            fogExpDensity: number;
+            shadowHalf: number;
+            visibleGroundSpanWu: number;
             snapEnabled: boolean;
             multiMap: AtlasThreeMultiMapStats;
             terrain: AtlasThreeWorldTerrainStats;
@@ -1360,6 +1366,12 @@ export function AtlasThreeWorkstation({
             activeMapCount: 0,
             lodTier: 'mid' as AtlasGeometryLodTier,
             scatterInstances: 0,
+            cameraMode: 'diorama-oblique' as AtlasThreeCameraMode,
+            pitchRad: defaultAtlasThreePitch('diorama-oblique'),
+            yawRad: 0.42,
+            fogExpDensity: 0,
+            shadowHalf: 0,
+            visibleGroundSpanWu: 0,
           };
           const emptyTerrain: AtlasThreeWorldTerrainStats = {
             enabled: false,
@@ -1435,6 +1447,12 @@ export function AtlasThreeWorkstation({
             activeMapCount: stats.activeMapCount,
             lodTier: stats.lodTier,
             scatterInstances: stats.scatterInstances,
+            cameraMode: stats.cameraMode,
+            pitchRad: stats.pitchRad,
+            yawRad: stats.yawRad,
+            fogExpDensity: stats.fogExpDensity,
+            shadowHalf: stats.shadowHalf,
+            visibleGroundSpanWu: stats.visibleGroundSpanWu,
             snapEnabled: snapEnabledRef.current,
             multiMap,
             terrain: multiMap.terrain,
@@ -1870,16 +1888,29 @@ export function AtlasThreeWorkstation({
 
     // Always frame child single-document edit views cleanly onto their own local contentBounds
     // (never inherit a tiny world-space span like 3.5 onto a 0..1000 local settlement doc!).
+    const isDefaultUnseenNavView =
+      navRestoreView !== null &&
+      navRestoreView.centerX === 500 &&
+      navRestoreView.centerY === 500 &&
+      navRestoreView.span === 530 &&
+      navRestoreView.mode === 'ortho-topdown';
     if (
       !isChildDocumentEditModeRef.current &&
       navRestoreView &&
+      !isDefaultUnseenNavView &&
+      Number.isFinite(navRestoreView.centerX) &&
+      Number.isFinite(navRestoreView.centerY) &&
       navRestoreView.span >= 40 &&
       navRestoreView.span < 900 &&
       !arrivalDir &&
       mapScale !== 'interior'
     ) {
       const targetMode: AtlasThreeCameraMode =
-        navRestoreView.mode === 'perspective' ? 'perspective' : 'diorama-oblique';
+        navRestoreView.mode === 'perspective'
+          ? 'perspective'
+          : navRestoreView.mode === 'ortho-topdown'
+            ? 'ortho-topdown'
+            : 'diorama-oblique';
       setCameraMode(targetMode);
       const clampedSpan = Math.min(navRestoreView.span, defaultSpanForScale(mapScale) * 1.35);
       rt.setView(
@@ -3843,8 +3874,8 @@ export function AtlasThreeWorkstation({
                     type="button"
                     data-atlas-camera-mode={m.id}
                     aria-pressed={cameraMode === m.id}
-                    className={`min-h-11 whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors ${cameraMode === m.id
-                      ? 'bg-primary text-primary-foreground'
+                    className={`min-h-11 min-w-11 whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${cameraMode === m.id
+                      ? 'bg-primary text-primary-foreground hover:bg-accent'
                       : 'text-muted-foreground hover:text-accent'
                       }`}
                     onClick={() => switchCameraMode(m.id)}
