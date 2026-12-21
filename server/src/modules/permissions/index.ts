@@ -16,8 +16,14 @@ import { SagaGovernanceStore } from './internal/saga-governance-store.ts';
 
 export type { PolicyDecision, PolicyOp, PolicyResource, SagaAccessLookup };
 
+export type ProjectProjectionRole = 'gm' | 'player' | 'spectator';
+
 export type PermissionsPorts = {
   readonly authorize: (op: PolicyOp, actor: Actor, resource?: PolicyResource) => PolicyDecision;
+  readonly resolveProjectRole?: (
+    actor: Actor,
+    resource?: PolicyResource,
+  ) => ProjectProjectionRole | null;
   readonly sagaGovernance: SagaGovernanceStore | null;
 };
 
@@ -32,6 +38,17 @@ export function createPermissionsPorts(
     authorize: (op, actor, resource = {}) =>
       policy.authorize(
         op,
+        actor
+          ? {
+              actorId: actor.actorId,
+              linkedSoloActorIds:
+                actor.kind === 'remote-account' ? actor.linkedSoloActorIds : undefined,
+            }
+          : null,
+        resource,
+      ),
+    resolveProjectRole: (actor, resource = {}) =>
+      policy.resolveProjectRole(
         actor
           ? {
               actorId: actor.actorId,

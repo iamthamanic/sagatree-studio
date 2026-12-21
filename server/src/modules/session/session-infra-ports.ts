@@ -6,6 +6,12 @@
  * importing the Vite package. No HTTP activation.
  */
 import type { Actor } from '../identity/index.ts';
+import type { PermissionsPorts } from '../permissions/index.ts';
+import {
+  projectSessionSnapshot,
+  type ProjectionActor,
+  type ProjectionRole,
+} from '../../projections/index.ts';
 import type {
   InviteResolveFail,
   InviteResolveOk,
@@ -26,7 +32,113 @@ type InviteResolveResult =
   | { readonly ok: false; readonly error: string };
 
 /** Minimal nested surface required by the flat bridge. */
+export type SessionInfraPortsOptions = {
+  /** Authoritative Policy Service for role-based snapshot projection (MP-A01 / #1352). */
+  readonly permissions?: PermissionsPorts | null;
+  /**
+   * Negative-canary hook ONLY (tests that without the filter, secret markers leak).
+   * Always `true` in production; never controllable from HTTP requests.
+   */
+  readonly filterEnabled?: boolean;
+};
+
+/**
+ * Filter a flat runtime snapshot through MIG-024 role projections (`projectSessionSnapshot`).
+ * GM sees all fields unchanged; player and spectator lose gmOnly / gm_only / secret / gmNotes / hiddenFromPlayers.
+ */
+export function projectRuntimeSnapshotForRole(
+  snapshot: Record<string, unknown>,
+  actor: ProjectionActor,
+  options?: { readonly filterEnabled?: boolean },
+): Record<string, unknown> {
+  const revision = typeof snapshot.revision === 'number' ? snapshot.revision : 0;
+  const filterEnabled = options?.filterEnabled !== false;
+  const shouldProtectIds = actor.role !== 'gm' && filterEnabled;
+  const idMarker = `__runtimeSnapshotId_${Math.random().toString(36).slice(2)}`;
+
+  // projectSessionSnapshot applies object-reveal visibility checks to any nested
+  // object carrying a string `id`. For flat runtime snapshots (e.g. encounter
+  // participants, shared clocks/consequences), mask string `id` keys during
+  // projection so only GM-only containers and secret keys are stripped, then
+  // restore surviving ids.
+  const wrapIds = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(wrapIds);
+    if (value === null || typeof value !== 'object') return value;
+    const record = value as Record<string, unknown>;
+    const hasVisibility =
+      'visibility' in record && record.visibility !== undefined && record.visibility !== null;
+    // Only mask string `id` on neutral structural records (no `visibility`) or
+    // `visibility: 'shared'` for players. Records with `visibility` (`public`,
+    // `party`, `gm_only`, and `shared` for spectators) keep their `id` so
+    // `objectVisible()` in `projectSessionSnapshot` enforces visibility strictly.
+    const shouldMaskId =
+      !hasVisibility || (actor.role === 'player' && record.visibility === 'shared');
+    const wrapped: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(record)) {
+      if (shouldMaskId && key === 'id' && typeof child === 'string') {
+        wrapped[idMarker] = child;
+      } else {
+        wrapped[key] = wrapIds(child);
+      }
+    }
+    return wrapped;
+  };
+
+  const unwrapIds = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(unwrapIds);
+    if (value === null || typeof value !== 'object') return value;
+    const unwrapped: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (key === idMarker && typeof child === 'string') {
+        unwrapped.id = child;
+      } else {
+        unwrapped[key] = unwrapIds(child);
+      }
+    }
+    return unwrapped;
+  };
+
+  const projected = projectSessionSnapshot(
+    {
+      revision,
+      objects: [],
+      shared: shouldProtectIds ? (wrapIds(snapshot) as Record<string, unknown>) : snapshot,
+      events: [],
+    },
+    actor,
+    options,
+  );
+  return (shouldProtectIds ? unwrapIds(projected.shared) : projected.shared) as Record<
+    string,
+    unknown
+  >;
+}
+
 export type SessionPortsForInfra = {
+  readonly store?: {
+    readonly resolveMembership?: (
+      actorUserId: string,
+      sessionId: string,
+    ) =>
+      | { readonly ok: true; readonly canWrite: boolean }
+      | { readonly ok: false; readonly error: string };
+    readonly listEventsSince?: (
+      actorUserId: string,
+      sessionId: string,
+      afterRevision: number,
+    ) =>
+      | {
+          readonly ok: true;
+          readonly events: readonly {
+            readonly revision: number;
+            readonly eventSequence: number;
+            readonly actorUserId: string;
+            readonly kind: string;
+            readonly payload: Record<string, unknown>;
+          }[];
+        }
+      | { readonly ok: false; readonly error: string };
+  };
   readonly commands: {
     readonly apply: (actor: Actor, command: ApplyCommandInput) => ApplyCommandResult;
   };
@@ -102,17 +214,74 @@ function asActor(actorId: string): Actor {
  * Wrap nested session module ports into the flat dual-path surface used by
  * `createHostSessionAdapter` / HostSessionPorts.
  */
-export function createSessionInfraPorts(session: SessionPortsForInfra) {
+export function createSessionInfraPorts(
+  session: SessionPortsForInfra,
+  options: SessionInfraPortsOptions = {},
+) {
+  const filterEnabled = options.filterEnabled !== false;
+
+  /**
+   * Resolve projection role strictly from Policy Service / authoritative membership.
+   * Never trusts client-claimed roles; fails closed to 'spectator' if unknown.
+   */
+  function resolveProjectionRole(
+    actor: Actor,
+    projectId: string | undefined,
+    sessionId: string,
+  ): ProjectionRole {
+    if (options.permissions && projectId) {
+      if (options.permissions.authorize('session.gm', actor, { projectId, sessionId }).allow) {
+        return 'gm';
+      }
+      const memberRole = options.permissions.resolveProjectRole?.(actor, {
+        projectId,
+        sessionId,
+      });
+      if (memberRole === 'gm') return 'gm';
+      if (memberRole === 'player') return 'player';
+      return 'spectator';
+    }
+    return 'spectator';
+  }
+
+  function projectSnapshot(
+    actor: Actor,
+    projectId: string | undefined,
+    sessionId: string,
+    snapshot: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const role = resolveProjectionRole(actor, projectId, sessionId);
+    return projectRuntimeSnapshotForRole(
+      snapshot,
+      { actorId: actor.actorId, role },
+      { filterEnabled },
+    );
+  }
+
   return {
     moduleId: 'session-infra' as const,
     applySessionRuntimeCommand(
-      actorId: string,
+      actorOrId: Actor | string,
       command: ApplyCommandInput,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.commands.apply(asActor(actorId), command);
-      return r.ok
-        ? { ok: true, value: { committed: r.committed, snapshot: r.snapshot } }
-        : { ok: false, error: r.error };
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const r = session.commands.apply(actor, command);
+      if (!r.ok) return { ok: false, error: r.error };
+      const projectId =
+        r.projectId ??
+        (() => {
+          const q = session.queries.getSnapshot(actor, command.sessionId);
+          return q.ok ? q.projectId : undefined;
+        })();
+      const rawSnap =
+        r.snapshot && typeof r.snapshot === 'object'
+          ? (r.snapshot as Record<string, unknown>)
+          : {};
+      const snapshot = projectSnapshot(actor, projectId, command.sessionId, rawSnap);
+      return {
+        ok: true,
+        value: { committed: r.committed, snapshot, ...(projectId ? { projectId } : {}) },
+      };
     },
     createPlaySession(
       actorId: string,
@@ -137,17 +306,71 @@ export function createSessionInfraPorts(session: SessionPortsForInfra) {
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     getSessionRuntimeSnapshot(
-      actorId: string,
+      actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.queries.getSnapshot(asActor(actorId), sessionId);
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const r = session.queries.getSnapshot(actor, sessionId);
       if (!r.ok) return { ok: false, error: r.error };
       // Flat RPC-shaped payload (revision/status/roster on value.*), plus projectId.
       const snap =
         r.snapshot && typeof r.snapshot === 'object'
           ? (r.snapshot as Record<string, unknown>)
           : {};
-      return { ok: true, value: { ...snap, projectId: r.projectId } };
+      const projected = projectSnapshot(actor, r.projectId, sessionId, {
+        ...snap,
+        projectId: r.projectId,
+      });
+      return { ok: true, value: projected };
+    },
+    checkSessionMembership(
+      actorOrId: Actor | string,
+      sessionId: string,
+    ): SessionInfraResult<{ readonly canWrite: boolean }> {
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      if (!session.store?.resolveMembership) {
+        const snap = session.queries.getSnapshot(actor, sessionId);
+        return snap.ok ? { ok: true, value: { canWrite: false } } : { ok: false, error: snap.error };
+      }
+      const res = session.store.resolveMembership(actor.actorId, sessionId);
+      return res.ok ? { ok: true, value: { canWrite: res.canWrite } } : { ok: false, error: res.error };
+    },
+    listSessionRuntimeEventsSince(
+      actorOrId: Actor | string,
+      sessionId: string,
+      afterRevision: number,
+    ): SessionInfraResult<{
+      readonly projectId?: string;
+      readonly events: readonly {
+        readonly revision: number;
+        readonly eventSequence: number;
+        readonly actorUserId: string;
+        readonly kind: string;
+        readonly payload: Record<string, unknown>;
+      }[];
+    }> {
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      if (!session.store?.listEventsSince) {
+        return { ok: false, error: 'store-unavailable' };
+      }
+      const res = session.store.listEventsSince(actor.actorId, sessionId, afterRevision);
+      if (!res.ok) return { ok: false, error: res.error };
+      const snap = session.queries.getSnapshot(actor, sessionId);
+      const projectId = snap.ok ? snap.projectId : undefined;
+      const projectedEvents = res.events.map((ev) => ({
+        revision: ev.revision,
+        eventSequence: ev.eventSequence,
+        actorUserId: ev.actorUserId,
+        kind: ev.kind,
+        payload: projectSnapshot(actor, projectId, sessionId, ev.payload),
+      }));
+      return {
+        ok: true,
+        value: {
+          ...(projectId ? { projectId } : {}),
+          events: projectedEvents,
+        },
+      };
     },
     joinSessionByCode(
       actorId: string,
@@ -215,28 +438,42 @@ export function createSessionInfraPorts(session: SessionPortsForInfra) {
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     setSessionPlayerPresence(
-      actorId: string,
+      actorOrId: Actor | string,
       sessionId: string,
       expectedRevision: number,
       idempotencyKey: string,
       presence: Readonly<Record<string, unknown>>,
     ): SessionInfraResult<Record<string, unknown>> {
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
       const payload = {
         ...presence,
         userId:
           typeof presence.userId === 'string' && presence.userId.trim()
             ? presence.userId
-            : actorId,
+            : actor.actorId,
       };
-      const r = session.commands.apply(asActor(actorId), {
+      const r = session.commands.apply(actor, {
         sessionId,
         expectedRevision,
         idempotencyKey,
         op: { kind: 'presence', payload },
       });
-      return r.ok
-        ? { ok: true, value: { committed: r.committed, snapshot: r.snapshot } }
-        : { ok: false, error: r.error };
+      if (!r.ok) return { ok: false, error: r.error };
+      const projectId =
+        r.projectId ??
+        (() => {
+          const q = session.queries.getSnapshot(actor, sessionId);
+          return q.ok ? q.projectId : undefined;
+        })();
+      const rawSnap =
+        r.snapshot && typeof r.snapshot === 'object'
+          ? (r.snapshot as Record<string, unknown>)
+          : {};
+      const snapshot = projectSnapshot(actor, projectId, sessionId, rawSnap);
+      return {
+        ok: true,
+        value: { committed: r.committed, snapshot, ...(projectId ? { projectId } : {}) },
+      };
     },
     setSessionStatus(
       actorId: string,

@@ -10,6 +10,10 @@ RUN cd server && npm ci --omit=dev
 
 COPY server/migrations ./server/migrations
 COPY server/src ./server/src
+COPY src/domains/rules/kernel ./src/domains/rules/kernel
+COPY src/domains/rules/sagatree/character-creation ./src/domains/rules/sagatree/character-creation
+COPY src/domains/rules/sagatree/items ./src/domains/rules/sagatree/items
+COPY src/domains/rules/sagatree/derived-stats ./src/domains/rules/sagatree/derived-stats
 # The opt-in Terra Cona provisioner resolves its map pack from the repository root.
 COPY .qa/fixtures/auenwelt-v1/ ./.qa/fixtures/auenwelt-v1/
 

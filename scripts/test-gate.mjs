@@ -1340,6 +1340,27 @@ function checkFeHost02SessionHttp() {
     },
   );
   console.log('OK: fe-host-02-session-http.self-test');
+  console.log('MP-A01 (#1352): runtime snapshot role filter + negative canary self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-a01-runtime-snapshot-role-filter.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-a01-runtime-snapshot-role-filter.self-test');
+  console.log('MP-A02 (#1355): role-filtered runtime SSE stream self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-a02-runtime-sse-stream.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-a02-runtime-sse-stream.self-test');
+  console.log('MP-R01 (#1354): shared RulesetPackage kernel + registry self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-r01-ruleset-kernel.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-r01-ruleset-kernel.self-test');
 }
 
 function checkFeHost03WorldHttp() {

@@ -25,7 +25,7 @@ import type { SessionInfraPorts } from '../modules/session/index.ts';
 import type { ProjectInfraPorts } from '../application/project-infra/index.ts';
 import type { SagaInfraPorts } from '../application/saga-infra/index.ts';
 import type { AssetPorts } from '../assets/index.ts';
-import type { LobbyReadyHub, RealtimeSessionRooms } from '../realtime/index.ts';
+import type { LobbyReadyHub, RealtimeSessionRooms, RuntimeStreamHub } from '../realtime/index.ts';
 import { actorToWhoamiDto } from '../auth/session.ts';
 import { authDenyStatus, transportStatus } from './errors.ts';
 import { mountAiHttpRoutes } from './ai-routes.ts';
@@ -52,6 +52,8 @@ export type HostApiDeps = {
   readonly transport: TransportUseCase;
   /** MIG-021 authorized session rooms (join/resync). */
   readonly realtime?: RealtimeSessionRooms;
+  /** MP-A02 (#1355) role-filtered runtime SSE stream fan-out. */
+  readonly runtimeStream?: RuntimeStreamHub | null;
   /** CUT-04b ephemeral lobby ready fan-out. */
   readonly lobbyReady?: LobbyReadyHub | null;
   /** Solo vs remote — solo-only mutation shortcuts are refused in remote mode. */
@@ -513,12 +515,15 @@ export function createHostApi(deps: HostApiDeps): Hono {
     identity: deps.identity,
     hostMode: deps.hostMode,
     sessionInfra: deps.sessionInfra,
+    permissions: deps.permissions,
     look: deps.look,
     npcCreature: deps.npcCreature,
     sagaInfra: deps.sagaInfra,
     sessionRecapGenerate: deps.sessionRecapGenerate,
     sessionMediaToken: deps.sessionMediaToken,
     lobbyReady: deps.lobbyReady,
+    realtime: deps.realtime ?? null,
+    runtimeStream: deps.runtimeStream ?? null,
   });
 
   mountWorldAtlasHttpRoutes(app, {

@@ -39,6 +39,7 @@ export type ApplyCommandSuccess = {
   readonly ok: true;
   readonly committed: boolean;
   readonly snapshot: SessionRuntimeState;
+  readonly projectId?: string;
 };
 
 export type ApplyCommandFailure = {
@@ -323,15 +324,18 @@ export function createSessionRuntimeStore(
             return failure('IDEMPOTENCY_MISMATCH');
           }
           const prior = JSON.parse(existing.result_json) as SessionRuntimeState;
-          return { ok: true, committed: false, snapshot: prior };
+          const projRow = db
+            .prepare('SELECT project_id FROM session_runtime WHERE session_id = ?')
+            .get(sessionId) as { project_id: string } | undefined;
+          return { ok: true, committed: false, snapshot: prior, projectId: projRow?.project_id };
         }
 
         const current = db
           .prepare(
-            'SELECT revision, state_json, updated_at FROM session_runtime WHERE session_id = ?',
+            'SELECT project_id, revision, state_json, updated_at FROM session_runtime WHERE session_id = ?',
           )
           .get(sessionId) as
-          | { revision: number; state_json: string; updated_at: string }
+          | { project_id: string; revision: number; state_json: string; updated_at: string }
           | undefined;
         if (!current) {
           db.exec('ROLLBACK');
@@ -455,7 +459,7 @@ export function createSessionRuntimeStore(
         } catch {
           /* commit already durable */
         }
-        return { ok: true, committed: true, snapshot: next };
+        return { ok: true, committed: true, snapshot: next, projectId: current.project_id };
       } catch (err) {
         if (inTransaction) {
           try {
