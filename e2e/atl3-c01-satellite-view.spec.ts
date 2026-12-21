@@ -259,31 +259,26 @@ async function setBridgeView(
 async function waitRaf(page: Page, frames = 10): Promise<void> {
   await page.evaluate(
     (count) =>
-      new Promise<void>((resolve) => {
+      new Promise<void>((resolve, reject) => {
         let i = 0;
-        let sawRaf = false;
         let done = false;
-        const finish = (): void => {
+        const timer = setTimeout(() => {
           if (done) return;
           done = true;
-          resolve();
-        };
+          reject(new Error(`waitRaf: animation loop did not advance ${count} frames in time (saw ${i})`));
+        }, Math.max(5_000, count * 600));
         const step = (): void => {
-          sawRaf = true;
-          i += 1;
-          if (i >= count) finish();
-          else requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-        const armFallback = (): void => {
           if (done) return;
-          if (!sawRaf) {
-            requestAnimationFrame(armFallback);
+          i += 1;
+          if (i >= count) {
+            done = true;
+            clearTimeout(timer);
+            resolve();
             return;
           }
-          setTimeout(finish, Math.max(1200, count * 120));
+          requestAnimationFrame(step);
         };
-        requestAnimationFrame(armFallback);
+        requestAnimationFrame(step);
       }),
     frames,
   );
@@ -503,22 +498,33 @@ async function waitCameraPitchSettled(
     )
     .toBe(1);
 
-  // Wait for smooth camera animation to stop moving between samples.
+  // Wait deterministically for smooth camera animation to settle between samples; fail if unsettled.
+  let settledState: AtlasBridgeState | null = null;
   let prev = await getBridgeState(page);
-  await waitRaf(page, 6);
-  for (let i = 0; i < 6; i += 1) {
-    const curr = await getBridgeState(page);
-    const dp = Math.abs(readPitchRad(curr) - readPitchRad(prev));
-    const dx = Math.abs(curr.camera.x - prev.camera.x);
-    const dz = Math.abs(curr.camera.z - prev.camera.z);
-    const ds = Math.abs(curr.camera.span - prev.camera.span);
-    if (dp < 1e-3 && dx < 1e-3 && dz < 1e-3 && ds < 1e-3) {
-      return curr;
-    }
-    prev = curr;
-    await waitRaf(page, 4);
+  await expect
+    .poll(
+      async () => {
+        await waitRaf(page, 4);
+        const curr = await getBridgeState(page);
+        const dp = Math.abs(readPitchRad(curr) - readPitchRad(prev));
+        const dx = Math.abs(curr.camera.x - prev.camera.x);
+        const dz = Math.abs(curr.camera.z - prev.camera.z);
+        const ds = Math.abs(curr.camera.span - prev.camera.span);
+        const dy = Math.abs(readYawRad(curr) - readYawRad(prev));
+        prev = curr;
+        if (dp < 1e-3 && dx < 1e-3 && dz < 1e-3 && ds < 1e-3 && dy < 1e-3) {
+          settledState = curr;
+          return 1;
+        }
+        return 0;
+      },
+      { timeout: 15_000, message: `camera pose did not settle in mode ${mode}` },
+    )
+    .toBe(1);
+  if (!settledState) {
+    throw new Error(`camera pose failed to settle in mode ${mode}`);
   }
-  return prev;
+  return settledState;
 }
 
 async function captureCameraMode(

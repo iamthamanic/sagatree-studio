@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `53390e5e3400a34b0adbcd605520634fe0c1d0037ffb1d6059273add8cbce60b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1769e4b384090054f28d397d1216b3c0cd529099c32d63f26c858a34288dfb44`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4713,6 +4713,9 @@ export class AtlasThreeRuntime {
   private lodTier: AtlasGeometryLodTier = 'mid';
   private scatterInstanceCount = 0;
   private singleDocMaxElevation = 0;
+  private cachedWorldElevKey = '';
+  private cachedWorldFocusElev = 0;
+  private cachedWorldMaxElev = 0;
   private lastFogExpDensity = 0;
   private lastShadowHalf = 0;
   private lastVisibleGroundSpanWu = 0;
@@ -6718,29 +6721,39 @@ export class AtlasThreeRuntime {
     const aspect = h > 0 ? w / h : 16 / 10;
     const hfTex =
       this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getHeightFieldTexture() : null;
-    const rawFocusElevation = indoor
-      ? 0
-      : this.worldMaps.length > 0
-        ? this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z)
-        : this.doc?.heightfield && !this.doc.heightfield.biomeOnly
-          ? (sampleHeightfield(this.doc.heightfield, this.view.x, this.view.z) ?? 0)
-          : 0;
-    const focusElevation = Number.isFinite(rawFocusElevation) ? rawFocusElevation : 0;
-    let maxTerrainElevation = Math.max(0, focusElevation);
+    let focusElevation = 0;
+    let maxTerrainElevation = 0;
     if (!indoor) {
       if (this.worldMaps.length > 0) {
-        const halfSample = Math.max(10, Math.min(400, this.view.span * 0.45));
-        const sx = this.view.x;
-        const sz = this.view.z;
-        const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
-        const c2 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz - halfSample);
-        const c3 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz + halfSample);
-        const c4 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz + halfSample);
-        if (Number.isFinite(c1) && c1 > maxTerrainElevation) maxTerrainElevation = c1;
-        if (Number.isFinite(c2) && c2 > maxTerrainElevation) maxTerrainElevation = c2;
-        if (Number.isFinite(c3) && c3 > maxTerrainElevation) maxTerrainElevation = c3;
-        if (Number.isFinite(c4) && c4 > maxTerrainElevation) maxTerrainElevation = c4;
+        const revKey = this.multiMap.worldTerrain.getStats().revisionKey ?? '';
+        const elevCacheKey = `${revKey}|${Math.round(this.view.x)}|${Math.round(this.view.z)}|${Math.round(this.view.span)}|${Math.round(aspect * 100)}`;
+        if (elevCacheKey !== this.cachedWorldElevKey) {
+          const rawFocus = this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z);
+          const safeFocus = Number.isFinite(rawFocus) ? rawFocus : 0;
+          let sampledMax = Math.max(0, safeFocus);
+          const halfSample = Math.max(10, this.view.span * Math.max(1, aspect) * 0.5);
+          const sx = this.view.x;
+          const sz = this.view.z;
+          const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
+          const c2 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz - halfSample);
+          const c3 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz + halfSample);
+          const c4 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz + halfSample);
+          if (Number.isFinite(c1) && c1 > sampledMax) sampledMax = c1;
+          if (Number.isFinite(c2) && c2 > sampledMax) sampledMax = c2;
+          if (Number.isFinite(c3) && c3 > sampledMax) sampledMax = c3;
+          if (Number.isFinite(c4) && c4 > sampledMax) sampledMax = c4;
+          this.cachedWorldElevKey = elevCacheKey;
+          this.cachedWorldFocusElev = safeFocus;
+          this.cachedWorldMaxElev = sampledMax;
+        }
+        focusElevation = this.cachedWorldFocusElev;
+        maxTerrainElevation = this.cachedWorldMaxElev;
       } else {
+        const rawFocus =
+          this.doc?.heightfield && !this.doc.heightfield.biomeOnly
+            ? (sampleHeightfield(this.doc.heightfield, this.view.x, this.view.z) ?? 0)
+            : 0;
+        focusElevation = Number.isFinite(rawFocus) ? rawFocus : 0;
         maxTerrainElevation = Math.max(0, this.singleDocMaxElevation, focusElevation);
       }
     }
@@ -10601,7 +10614,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
-| `src/domains/world/atlas/atlas-satellite-view.ts` | `de752b666cca860dcbb3b8cfe7f4f6e8049a5234679f8caff82ce4b880638d4e` |
+| `src/domains/world/atlas/atlas-satellite-view.ts` | `f8572f23f1eae38c11c2dd7a0102ffc29ef870fe7e0db05a355350cd3eeb3efc` |
 | `src/domains/world/atlas/atlas-scene-scatter.ts` | `f7a86b2bdeccbbf9f7ade3198c2df6050892b9a906fa905e14da5cab64783bab` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
 | `src/domains/world/atlas/atlas-spatial-containment.ts` | `e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67` |
@@ -10685,7 +10698,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `66e6ee98389f34445748ae19b11797311ea3c41c70445cafe732bddc1e6afba2` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `0c4437828287a6beabda8709bb69bc24f705af6c392c62a84302b52a77035d27` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7be058eda9abe83da3824999f9dce9f4653f9bc374d1adf20d597a63815f0e1e` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `4e21155705ebac374f5b657b354b4f7aac43266d7d394f93edbfeb13d345180c` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `de1b23e79987fcb6ec43264985bcaf074e775a6d85b2279610cbee9b0616b2ad` |

@@ -40,10 +40,10 @@ Deliver a calibrated, high-contrast synthetic satellite top-down view (`ortho-to
 - [x] **Fog attenuation:** `ortho-topdown` returns `0.015 / d` outdoor and `0.04 / d` indoor (`d = max(80, distance)`), while `diorama-oblique` and `perspective` retain baseline `0.155 / d` outdoor and `0.2 / d` indoor
 - [x] **Water / meadow factors:** `waterTopDownFactor` and `meadowTopDownFactor` are `1` in `ortho-topdown` and `0` in oblique/perspective
 - [x] **`uTopDown` shader wiring:** `waterMat` and `meadowMat` in `atlas-three-runtime.ts` apply `uTopDown` to suppress horizon tinting and outer-corner distance melt in `ortho-topdown`
-- [x] **Aspect-aware ortho shadow frustum contract:** `shadowHalf = clamp(hypot(span, span * aspect) * 1.05, 1.4, shadowCap)` with `shadowCap = 1600` outdoor / `78` indoor, elevation-safe `sunDist` / `shadowFar`, and scaled `shadowNormalBias`
+- [x] **Aspect-aware ortho shadow frustum contract:** `shadowHalf = clamp(hypot(span, span * aspect) * 1.05, 1.4, shadowCap)` with `shadowCap = 1600` outdoor / `78` indoor, elevation-safe `sunDist` / `shadowFar`, and contract `shadowNormalBias = clamp(shadowHalf * 0.0007, 0.002, 0.028)`
 - [x] **Shadow frustum runtime wiring:** `atlas-three-runtime.ts` applies the profile's `shadowHalf`, `sunDist`, `shadowNear`, `shadowFar`, and `shadowNormalBias` so 16:10 / 16:9 / portrait captures show zero unshadowed corner cutoffs
 - [x] **Terrain-aware grid elevation contract:** `gridElevationY` clears `max(baseGridY, focusElev + focusClearance, maxElev + 0.65)` clamped to `[baseGridY, 120]` in `ortho-topdown`
-- [x] **Grid elevation runtime wiring:** `atlas-three-runtime.ts` samples real focus + corner terrain elevations and positions `gridMesh.position.y` using `profile.gridElevationY`
+- [x] **Grid elevation runtime wiring:** `atlas-three-runtime.ts` caches revision/camera/aspect-keyed focus + corner terrain elevations (`span * max(1, aspect) * 0.5`) and positions `gridMesh.position.y` using `profile.gridElevationY`
 
 ### 4. Single-Scene Parity, Camera Continuity & AuthZ / Redaction
 

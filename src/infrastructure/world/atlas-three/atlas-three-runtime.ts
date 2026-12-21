@@ -496,6 +496,9 @@ export class AtlasThreeRuntime {
   private lodTier: AtlasGeometryLodTier = 'mid';
   private scatterInstanceCount = 0;
   private singleDocMaxElevation = 0;
+  private cachedWorldElevKey = '';
+  private cachedWorldFocusElev = 0;
+  private cachedWorldMaxElev = 0;
   private lastFogExpDensity = 0;
   private lastShadowHalf = 0;
   private lastVisibleGroundSpanWu = 0;
@@ -2501,29 +2504,39 @@ export class AtlasThreeRuntime {
     const aspect = h > 0 ? w / h : 16 / 10;
     const hfTex =
       this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getHeightFieldTexture() : null;
-    const rawFocusElevation = indoor
-      ? 0
-      : this.worldMaps.length > 0
-        ? this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z)
-        : this.doc?.heightfield && !this.doc.heightfield.biomeOnly
-          ? (sampleHeightfield(this.doc.heightfield, this.view.x, this.view.z) ?? 0)
-          : 0;
-    const focusElevation = Number.isFinite(rawFocusElevation) ? rawFocusElevation : 0;
-    let maxTerrainElevation = Math.max(0, focusElevation);
+    let focusElevation = 0;
+    let maxTerrainElevation = 0;
     if (!indoor) {
       if (this.worldMaps.length > 0) {
-        const halfSample = Math.max(10, Math.min(400, this.view.span * 0.45));
-        const sx = this.view.x;
-        const sz = this.view.z;
-        const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
-        const c2 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz - halfSample);
-        const c3 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz + halfSample);
-        const c4 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz + halfSample);
-        if (Number.isFinite(c1) && c1 > maxTerrainElevation) maxTerrainElevation = c1;
-        if (Number.isFinite(c2) && c2 > maxTerrainElevation) maxTerrainElevation = c2;
-        if (Number.isFinite(c3) && c3 > maxTerrainElevation) maxTerrainElevation = c3;
-        if (Number.isFinite(c4) && c4 > maxTerrainElevation) maxTerrainElevation = c4;
+        const revKey = this.multiMap.worldTerrain.getStats().revisionKey ?? '';
+        const elevCacheKey = `${revKey}|${Math.round(this.view.x)}|${Math.round(this.view.z)}|${Math.round(this.view.span)}|${Math.round(aspect * 100)}`;
+        if (elevCacheKey !== this.cachedWorldElevKey) {
+          const rawFocus = this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z);
+          const safeFocus = Number.isFinite(rawFocus) ? rawFocus : 0;
+          let sampledMax = Math.max(0, safeFocus);
+          const halfSample = Math.max(10, this.view.span * Math.max(1, aspect) * 0.5);
+          const sx = this.view.x;
+          const sz = this.view.z;
+          const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
+          const c2 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz - halfSample);
+          const c3 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz + halfSample);
+          const c4 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz + halfSample);
+          if (Number.isFinite(c1) && c1 > sampledMax) sampledMax = c1;
+          if (Number.isFinite(c2) && c2 > sampledMax) sampledMax = c2;
+          if (Number.isFinite(c3) && c3 > sampledMax) sampledMax = c3;
+          if (Number.isFinite(c4) && c4 > sampledMax) sampledMax = c4;
+          this.cachedWorldElevKey = elevCacheKey;
+          this.cachedWorldFocusElev = safeFocus;
+          this.cachedWorldMaxElev = sampledMax;
+        }
+        focusElevation = this.cachedWorldFocusElev;
+        maxTerrainElevation = this.cachedWorldMaxElev;
       } else {
+        const rawFocus =
+          this.doc?.heightfield && !this.doc.heightfield.biomeOnly
+            ? (sampleHeightfield(this.doc.heightfield, this.view.x, this.view.z) ?? 0)
+            : 0;
+        focusElevation = Number.isFinite(rawFocus) ? rawFocus : 0;
         maxTerrainElevation = Math.max(0, this.singleDocMaxElevation, focusElevation);
       }
     }

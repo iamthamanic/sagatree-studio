@@ -3875,7 +3875,7 @@ export function AtlasThreeWorkstation({
                     data-atlas-camera-mode={m.id}
                     aria-pressed={cameraMode === m.id}
                     className={`min-h-11 min-w-11 whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${cameraMode === m.id
-                      ? 'bg-primary text-primary-foreground hover:bg-accent'
+                      ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                       : 'text-muted-foreground hover:text-accent'
                       }`}
                     onClick={() => switchCameraMode(m.id)}

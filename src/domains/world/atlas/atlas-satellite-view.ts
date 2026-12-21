@@ -187,9 +187,7 @@ export function resolveAtlasSatelliteRenderProfile(
   const shadowFar = isTopDown
     ? Math.max(80, sunDist * 3.2 + maxElev * 2)
     : Math.max(40, sunDist * 3.0);
-  const shadowNormalBias = isTopDown
-    ? clampNumber(shadowHalf * 0.0012, 0.002, 0.4)
-    : clampNumber(shadowHalf * 0.0007, 0.002, 0.028);
+  const shadowNormalBias = clampNumber(shadowHalf * 0.0007, 0.002, 0.028);
 
   const baseGridY = input.mapScale === 'world' ? 2.2 : 0.72;
   const focusClearance = input.mapScale === 'world' ? 1.2 : 0.5;

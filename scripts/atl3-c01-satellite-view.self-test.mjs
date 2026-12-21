@@ -203,8 +203,8 @@ test('2) resolveAtlasSatelliteRenderProfile top-down vs legacy oblique/perspecti
       );
       assert.ok(profile.shadowFar > profile.sunDist + maxTerrainElevation);
       assert.ok(
-        profile.shadowNormalBias >= 0.002 && profile.shadowNormalBias <= 0.4,
-        `shadowNormalBias (${profile.shadowNormalBias}) in [0.002, 0.4]`,
+        profile.shadowNormalBias >= 0.002 && profile.shadowNormalBias <= 0.028,
+        `shadowNormalBias (${profile.shadowNormalBias}) in [0.002, 0.028]`,
       );
       assert.ok(
         profile.gridElevationY > maxTerrainElevation,
