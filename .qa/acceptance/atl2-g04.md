@@ -76,5 +76,5 @@ keine reine Geschmacksfreigabe und kein Auto-PASS nur über Domain-Fingerprints.
 
 - Forge-Krypta mit Korridor-Bodenflächen (`dcorr-*`) statt Mittellinien-Wandbalken und Props in Realgröße
   (Fackel 0,45 / Kiste 0,36818 bei unitScale 18); Fackel-Punktlicht mit Distanzabfall.
-- Neu gepinnt: `crypt` content `efb2286a`, geometry `b39a69fa`, look `6681c4bf`; Snapshot `g04-crypt-desktop-chromium.png`
+- Neu gepinnt (ATL3-D01 #1327, +8 nicht-überlappende Props in Dornhain & Krypta): `city` content `32448525`, geometry `4d1b2795`, look `647cf0b9`; `crypt` content `2678906e`, geometry `59800457`, look `27f75cd7` (PNG-Baselines in `.qa/evidence/` unverändert; `capture-run.json`/`raw-*.png` nicht verändert). `world`, `country`, `tavern`, `room` unverändert.
   neu aufgenommen. world/country/city/tavern/room unverändert.

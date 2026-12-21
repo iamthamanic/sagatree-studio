@@ -660,12 +660,12 @@ export const ATLAS_GOLDEN_VISUAL_BASELINES: readonly AtlasGoldenVisualBaseline[]
   },
   {
     fixtureId: 'city',
-    /* ATL3-V01 round 2 (#1295): Golden Dornhain heightfield (hills) — deliberate change. */
-    contentFingerprint: 'ba504bee',
+    /* ATL3-V01 round 2 (#1295) + ATL3-D01 (#1327): Golden Dornhain heightfield + 8 canonical props — deliberate change. */
+    contentFingerprint: '32448525',
     cameraFingerprint: '3dadb73b',
     lightFingerprint: 'f63a4b91',
-    geometryFingerprint: 'f44ea5ea',
-    lookFingerprint: '57d94718',
+    geometryFingerprint: '4d1b2795',
+    lookFingerprint: '647cf0b9',
     selectionOutline: '#06B6D4',
     selectionContrastRatio: 6.025371305386859,
     materialKeys: ['holz', 'pflaster', 'stein', 'wasser'],
@@ -702,12 +702,12 @@ export const ATLAS_GOLDEN_VISUAL_BASELINES: readonly AtlasGoldenVisualBaseline[]
   },
   {
     fixtureId: 'crypt',
-    /* ATL3-V01 round 2+3 (#1295): Dungeon-Forge Krypta (seed 1425); round 3 corridor floors + real-size props — deliberate. */
-    contentFingerprint: 'efb2286a',
+    /* ATL3-V01 round 2+3 (#1295) + ATL3-D01 (#1327): Dungeon-Forge Krypta (seed 1425) + 8 canonical props — deliberate. */
+    contentFingerprint: '2678906e',
     cameraFingerprint: 'ee21bf68',
     lightFingerprint: '522e872b',
-    geometryFingerprint: 'b39a69fa',
-    lookFingerprint: '6681c4bf',
+    geometryFingerprint: '59800457',
+    lookFingerprint: '27f75cd7',
     selectionOutline: '#06B6D4',
     selectionContrastRatio: 6.025371305386859,
     materialKeys: ['holz', 'pflaster', 'stein'],

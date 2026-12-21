@@ -1047,6 +1047,7 @@ export class AtlasThreeMultiMapGraph {
         sharedWorldTerrain,
         exclusionRects: entry.cutoutRectsLocal,
         activeFloorLevel: source.mapScale === 'interior' ? input.activeFloorLevel : null,
+        isPlayerView: Boolean(input.isPlayerView),
       });
 
       const pivot = new THREE.Group();
@@ -1169,7 +1170,10 @@ export class AtlasThreeMultiMapGraph {
                 inst.instanceMatrix.needsUpdate = true;
                 inst.computeBoundingSphere();
                 inst.castShadow =
-                  batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+                  batch.kind !== 'flower' &&
+                  batch.kind !== 'rubble' &&
+                  batch.kind !== 'scree' &&
+                  batch.kind !== 'bone_pile';
                 inst.receiveShadow = true;
                 inst.userData.mapId = entry.mapId;
                 inst.userData.minLodTier = batch.minLodTier;
@@ -1195,7 +1199,10 @@ export class AtlasThreeMultiMapGraph {
               inst.instanceMatrix.needsUpdate = true;
               inst.computeBoundingSphere();
               inst.castShadow =
-                batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+                batch.kind !== 'flower' &&
+                batch.kind !== 'rubble' &&
+                batch.kind !== 'scree' &&
+                batch.kind !== 'bone_pile';
               inst.receiveShadow = true;
               inst.userData.mapId = entry.mapId;
               inst.userData.minLodTier = batch.minLodTier;

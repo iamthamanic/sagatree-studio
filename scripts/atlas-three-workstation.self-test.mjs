@@ -106,7 +106,11 @@ const cryptScatter = scatterMod.buildAtlasSceneScatter({
   mapScale: 'interior',
   presetId: 'balanced',
 });
-assert.ok(cryptScatter.instances.every((i) => i.kind === 'rubble'), 'interior scatter only places subtle rubble');
+const ALLOWED_CRYPT_SCATTER = new Set(['rubble', 'bone_pile', 'urn', 'pillar_stump']);
+assert.ok(
+  cryptScatter.instances.every((i) => ALLOWED_CRYPT_SCATTER.has(i.kind)),
+  'interior scatter only places subtle crypt decor (rubble, bone_pile, urn, pillar_stump)',
+);
 
 // 2b) Oriented exclusion AABB pad — 0° and 45° (Codex P2 / Kody Medium PR #1331)
 const pad = 12;
