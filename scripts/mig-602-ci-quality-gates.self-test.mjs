@@ -108,3 +108,31 @@ test('Test Gate still runs Drizzle host persistence + architecture boundary proo
   assert.match(text, /gate-01-drizzle-host-persistence\.self-test\.mjs/);
   assert.match(text, /architecture-boundary-check/);
 });
+
+test('verify.yml shards Browser E2E across 4 parallel jobs with fail-closed Browser E2E aggregator', () => {
+  const text = read('.github/workflows/verify.yml');
+  const blocks = text.split(/\n(?=  [a-z0-9-]+:\n)/);
+  const shardJob = blocks.find((b) => /^  browser-e2e-shard:\n/.test(b));
+  const aggJob = blocks.find((b) => /^  browser-e2e:\n/.test(b));
+
+  assert.ok(shardJob, 'verify.yml must define browser-e2e-shard job');
+  assert.ok(aggJob, 'verify.yml must define browser-e2e aggregator job');
+
+  assert.match(shardJob, /name:\s*Browser E2E \(\$\{\{ matrix\.shard \}\}\/4\)/);
+  assert.match(shardJob, /timeout-minutes:\s*45/);
+  assert.match(shardJob, /fail-fast:\s*false/);
+  assert.match(shardJob, /shard:\s*\[1,\s*2,\s*3,\s*4\]/);
+  assert.doesNotMatch(shardJob, /^\s*needs:\s*test-gate\b/m, 'browser-e2e-shard should run in parallel with test-gate');
+  assert.match(shardJob, /node scripts\/browser-e2e-with-host\.mjs --shard=\$\{\{ matrix\.shard \}\}\/4/);
+  assert.match(
+    shardJob,
+    /name:\s*browser-e2e-evidence-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}-shard-\$\{\{ matrix\.shard \}\}/,
+  );
+
+  assert.match(aggJob, /^\s*name:\s*Browser E2E\s*$/m);
+  assert.match(aggJob, /needs:\s*\[browser-e2e-shard\]/);
+  assert.match(aggJob, /if:\s*always\(\)/);
+  assert.match(aggJob, /SHARD_RESULT:\s*\$\{\{ needs\.browser-e2e-shard\.result \}\}/);
+  assert.match(aggJob, /"\$\{SHARD_RESULT\}"\s*!=\s*"success"/);
+  assert.match(aggJob, /exit 1/);
+});
