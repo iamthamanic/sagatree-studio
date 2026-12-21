@@ -1,6 +1,6 @@
 # Composition Gate — atl3-d01-scene-content-density (#1327)
 
-- HEAD_SHA: b3c854fb1fd2e2c2d4f1c4e203de3a7596a72ab2
+- HEAD_SHA: e0ee7f7d6b313d27cc0509f0a5b431a5c315d921
 - BASE_SHA: fb2b0af1341a2b2e0e968dd357f39ce5434e1bf8
 - Date: 2026-12-21
 - Verdict: CLEAR
