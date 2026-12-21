@@ -710,14 +710,65 @@ test('5) Golden content expansion, FE/Host parity & pinned legacy upgrade signat
     false,
     'legacy Dornhain with stroke.secret === true must never be overwritten (IV-07)',
   );
+  // Shipped V01 Krypta carries 27 doors + the 2 original objects (pinned hash bc8f7f644657b47e557a3fa14753024a).
+  // Testing door.secret / wall.floorLevel / door.openingKind on this canvas proves the non-signature
+  // guard fires while goldenCanvasContentSignature stays identical (non-vacuous).
+  const shippedV01Krypta = {
+    ...cryptDoc,
+    objects: cryptDoc.objects.slice(0, 2),
+  };
+  const shippedV01CryptSig = goldenUpgrade.goldenCanvasContentSignature(shippedV01Krypta);
   assert.equal(
-    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
-      CRYPT_SEED,
-      { ...v1Crypt, doors: [{ id: 'd1', wallId: 'g.crypt.w1', t: 0.5, width: 20, secret: true }] },
-      cryptDoc,
-    ),
+    shippedV01CryptSig,
+    'bc8f7f644657b47e557a3fa14753024a',
+    'shippedV01Krypta matches pinned legacy V01 crypt signature',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(CRYPT_SEED, shippedV01Krypta, cryptDoc),
+    true,
+    'untouched shipped V01 Krypta remains eligible for upgrade',
+  );
+  const doorSecretV01Krypta = {
+    ...shippedV01Krypta,
+    doors: shippedV01Krypta.doors.map((d, i) => (i === 0 ? { ...d, secret: true } : d)),
+  };
+  assert.equal(
+    goldenUpgrade.goldenCanvasContentSignature(doorSecretV01Krypta),
+    shippedV01CryptSig,
+    'door.secret does not alter goldenCanvasContentSignature (proves guard is non-vacuous)',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(CRYPT_SEED, doorSecretV01Krypta, cryptDoc),
     false,
-    'legacy crypt with door.secret === true must never be overwritten (IV-07)',
+    'shipped V01 Krypta with door.secret === true must never be overwritten (IV-07)',
+  );
+  const wallFloorV01Krypta = {
+    ...shippedV01Krypta,
+    walls: shippedV01Krypta.walls.map((w, i) => (i === 0 ? { ...w, floorLevel: 1 } : w)),
+  };
+  assert.equal(
+    goldenUpgrade.goldenCanvasContentSignature(wallFloorV01Krypta),
+    shippedV01CryptSig,
+    'wall.floorLevel does not alter goldenCanvasContentSignature',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(CRYPT_SEED, wallFloorV01Krypta, cryptDoc),
+    false,
+    'shipped V01 Krypta with wall.floorLevel !== 0 must never be overwritten',
+  );
+  const doorOpeningV01Krypta = {
+    ...shippedV01Krypta,
+    doors: shippedV01Krypta.doors.map((d, i) => (i === 0 ? { ...d, openingKind: 'arch' } : d)),
+  };
+  assert.equal(
+    goldenUpgrade.goldenCanvasContentSignature(doorOpeningV01Krypta),
+    shippedV01CryptSig,
+    'door.openingKind does not alter goldenCanvasContentSignature',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(CRYPT_SEED, doorOpeningV01Krypta, cryptDoc),
+    false,
+    'shipped V01 Krypta with door.openingKind set must never be overwritten',
   );
 });
 

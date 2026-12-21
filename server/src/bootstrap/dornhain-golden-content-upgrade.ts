@@ -153,12 +153,41 @@ function hasUserAuthoredNonSignatureState(canvas: unknown): boolean {
   ) {
     return true;
   }
-  const hasCustomRoomGeometry = list(canvas.rooms).some(
-    (r) =>
-      (Array.isArray(r.points) && r.points.length > 0) ||
-      (typeof r.floorLevel === 'number' && Number.isFinite(r.floorLevel) && r.floorLevel !== 0),
-  );
-  if (hasCustomRoomGeometry) return true;
+  const hasCustomElementState = (
+    items: unknown,
+    opts: { readonly checkPoints: boolean; readonly checkHeight: boolean; readonly checkOpenings: boolean },
+  ): boolean =>
+    list(items).some((it) => {
+      if (opts.checkPoints && Array.isArray(it.points) && it.points.length > 0) return true;
+      if (typeof it.floorLevel === 'number' && Number.isFinite(it.floorLevel) && it.floorLevel !== 0) {
+        return true;
+      }
+      if (opts.checkHeight && typeof it.height === 'number' && Number.isFinite(it.height) && it.height !== 0) {
+        return true;
+      }
+      if (opts.checkOpenings && typeof it.openingKind === 'string' && it.openingKind.length > 0) {
+        return true;
+      }
+      if (opts.checkOpenings && typeof it.doorState === 'string' && it.doorState.length > 0) {
+        return true;
+      }
+      if (typeof it.buildingId === 'string' && it.buildingId.length > 0) return true;
+      if (typeof it.prefab === 'string' && it.prefab.length > 0) return true;
+      return false;
+    });
+  if (hasCustomElementState(canvas.rooms, { checkPoints: true, checkHeight: true, checkOpenings: false })) {
+    return true;
+  }
+  if (
+    hasCustomElementState(canvas.walls, { checkPoints: false, checkHeight: true, checkOpenings: true }) ||
+    hasCustomElementState(canvas.doors, { checkPoints: false, checkHeight: true, checkOpenings: true }) ||
+    // Note: objects.height is already included in goldenCanvasContentSignature (untouched forge
+    // Krypta objects carry normalised non-zero height values).
+    hasCustomElementState(canvas.objects, { checkPoints: false, checkHeight: false, checkOpenings: true }) ||
+    hasCustomElementState(canvas.strokes, { checkPoints: false, checkHeight: true, checkOpenings: true })
+  ) {
+    return true;
+  }
   if (isRec(canvas.heightfield)) {
     if (canvas.heightfield.biomeOnly === true) return true;
     if (Array.isArray(canvas.heightfield.biomeMask) && canvas.heightfield.biomeMask.length > 0) {
