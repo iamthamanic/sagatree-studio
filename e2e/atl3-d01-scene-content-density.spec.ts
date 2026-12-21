@@ -13,6 +13,7 @@
  */
 
 import { expect, test, type ConsoleMessage, type Page, type Response } from '@playwright/test';
+import { z } from 'zod';
 import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
 import {
   dashboardReadyLocator,
@@ -101,36 +102,6 @@ type RuntimeErrorTracker = {
   readonly detach: () => void;
 };
 
-type MapSnapshot = {
-  readonly id: string;
-  readonly worldProfileId: string;
-  readonly parentMapId: string | null;
-  readonly kind: string;
-  readonly title: string;
-  readonly generatorMeta: Record<string, unknown>;
-  readonly revision: number;
-};
-
-type WorldSummaryRow = {
-  readonly id: string;
-  readonly title: string;
-  readonly publicId: string;
-};
-
-type MapSummaryRow = {
-  readonly id: string;
-  readonly parentMapId: string | null;
-  readonly title: string;
-};
-
-type BindingSummaryRow = {
-  readonly id: string;
-  readonly assetKind: string | null;
-  readonly worldPlaceId: string | null;
-  readonly label: string | null;
-  readonly reveal: string;
-};
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -145,76 +116,138 @@ function readOptionalString(record: Record<string, unknown>, key: string): strin
   return typeof val === 'string' ? val : null;
 }
 
-function readNumberField(record: Record<string, unknown>, key: string): number | null {
-  const val = record[key];
-  return typeof val === 'number' && Number.isFinite(val) ? val : null;
-}
+const MapSnapshotSchema = z.object({
+  id: z.string().min(1),
+  worldProfileId: z.string().min(1),
+  parentMapId: z.string().nullable().optional(),
+  kind: z.string().min(1),
+  title: z.string().optional(),
+  generatorMeta: z.record(z.string(), z.unknown()).optional(),
+  revision: z.number().finite(),
+});
+
+type MapSnapshot = {
+  readonly id: string;
+  readonly worldProfileId: string;
+  readonly parentMapId: string | null;
+  readonly kind: string;
+  readonly title: string;
+  readonly generatorMeta: Record<string, unknown>;
+  readonly revision: number;
+};
+
+const WorldSummaryRowSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().optional(),
+  publicId: z.string().min(1),
+});
+const WorldSummaryResponseSchema = z.object({
+  worlds: z.array(z.unknown()).optional(),
+});
+type WorldSummaryRow = {
+  readonly id: string;
+  readonly title: string;
+  readonly publicId: string;
+};
+
+const MapSummaryRowSchema = z.object({
+  id: z.string().min(1),
+  parentMapId: z.string().nullable().optional(),
+  title: z.string().optional(),
+});
+const MapSummaryResponseSchema = z.object({
+  maps: z.array(z.unknown()).optional(),
+});
+type MapSummaryRow = {
+  readonly id: string;
+  readonly parentMapId: string | null;
+  readonly title: string;
+};
+
+const BindingSummaryRowSchema = z.object({
+  id: z.string().min(1),
+  assetKind: z.string().nullable().optional(),
+  worldPlaceId: z.string().nullable().optional(),
+  label: z.string().nullable().optional(),
+  reveal: z.string().optional(),
+});
+const BindingsResponseSchema = z.object({
+  bindings: z.array(z.unknown()).optional(),
+});
+type BindingSummaryRow = {
+  readonly id: string;
+  readonly assetKind: string | null;
+  readonly worldPlaceId: string | null;
+  readonly label: string | null;
+  readonly reveal: string;
+};
 
 function parseMapSnapshot(raw: unknown): MapSnapshot {
-  if (!isRecord(raw)) throw new Error('MapSnapshot response is not an object');
-  const id = readStringField(raw, 'id');
-  const worldProfileId = readStringField(raw, 'worldProfileId');
-  const kind = readStringField(raw, 'kind');
-  const revision = readNumberField(raw, 'revision');
-  if (!id || !worldProfileId || !kind || revision === null) {
-    throw new Error('MapSnapshot missing required fields');
+  const parsed = MapSnapshotSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error(`MapSnapshot invalid: ${parsed.error.message}`);
   }
-  const generatorMeta = isRecord(raw.generatorMeta) ? raw.generatorMeta : {};
+  const data = parsed.data;
   return {
-    id,
-    worldProfileId,
-    parentMapId: readOptionalString(raw, 'parentMapId'),
-    kind,
-    title: readOptionalString(raw, 'title') ?? '',
-    generatorMeta,
-    revision,
+    id: data.id,
+    worldProfileId: data.worldProfileId,
+    parentMapId: data.parentMapId ?? null,
+    kind: data.kind,
+    title: data.title ?? '',
+    generatorMeta: data.generatorMeta ?? {},
+    revision: data.revision,
   };
 }
 
 function parseWorldRows(raw: unknown): readonly WorldSummaryRow[] {
-  if (!isRecord(raw) || !Array.isArray(raw.worlds)) return [];
+  const outer = WorldSummaryResponseSchema.safeParse(raw);
+  if (!outer.success || !outer.data.worlds) return [];
   const out: WorldSummaryRow[] = [];
-  for (const item of raw.worlds) {
-    if (!isRecord(item)) continue;
-    const id = readStringField(item, 'id');
-    const publicId = readStringField(item, 'publicId');
-    if (id && publicId) {
-      out.push({ id, title: readOptionalString(item, 'title') ?? '', publicId });
+  for (const item of outer.data.worlds) {
+    const parsed = WorldSummaryRowSchema.safeParse(item);
+    if (parsed.success) {
+      out.push({
+        id: parsed.data.id,
+        title: parsed.data.title ?? '',
+        publicId: parsed.data.publicId,
+      });
     }
   }
   return out;
 }
 
 function parseMapSummaryRows(raw: unknown): readonly MapSummaryRow[] {
-  if (!isRecord(raw) || !Array.isArray(raw.maps)) return [];
+  const outer = MapSummaryResponseSchema.safeParse(raw);
+  if (!outer.success || !outer.data.maps) return [];
   const out: MapSummaryRow[] = [];
-  for (const item of raw.maps) {
-    if (!isRecord(item)) continue;
-    const id = readStringField(item, 'id');
-    if (!id) continue;
-    out.push({
-      id,
-      parentMapId: readOptionalString(item, 'parentMapId'),
-      title: readOptionalString(item, 'title') ?? '',
-    });
+  for (const item of outer.data.maps) {
+    const parsed = MapSummaryRowSchema.safeParse(item);
+    if (parsed.success) {
+      out.push({
+        id: parsed.data.id,
+        parentMapId: parsed.data.parentMapId ?? null,
+        title: parsed.data.title ?? '',
+      });
+    }
   }
   return out;
 }
 
 function parseBindingsRows(raw: unknown): readonly BindingSummaryRow[] {
-  if (!isRecord(raw) || !Array.isArray(raw.bindings)) return [];
+  const outer = BindingsResponseSchema.safeParse(raw);
+  if (!outer.success || !outer.data.bindings) return [];
   const out: BindingSummaryRow[] = [];
-  for (const item of raw.bindings) {
-    if (!isRecord(item)) continue;
-    const id = readStringField(item, 'id');
-    if (!id) continue;
-    out.push({
-      id,
-      assetKind: readOptionalString(item, 'assetKind'),
-      worldPlaceId: readOptionalString(item, 'worldPlaceId'),
-      label: readOptionalString(item, 'label'),
-      reveal: readOptionalString(item, 'reveal') ?? 'gm',
-    });
+  for (const item of outer.data.bindings) {
+    const parsed = BindingSummaryRowSchema.safeParse(item);
+    if (parsed.success) {
+      out.push({
+        id: parsed.data.id,
+        assetKind: parsed.data.assetKind ?? null,
+        worldPlaceId: parsed.data.worldPlaceId ?? null,
+        label: parsed.data.label ?? null,
+        reveal: parsed.data.reveal ?? 'gm',
+      });
+    }
   }
   return out;
 }

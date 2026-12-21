@@ -120,10 +120,61 @@ export function legacyGoldenCanvasSignatures(seedKey: string, _currentCanvas: un
 }
 
 /**
+ * True when `canvas` carries user-authored state that is intentionally omitted from
+ * {@link goldenCanvasContentSignature} (tokens, Fog-of-War, wall/door/stroke secrecy flags,
+ * custom room polygons, non-zero floorLevel, or biome-sculpt masks). Any such customization
+ * MUST block automatic Golden replacement (IV-07 hidden-information & user-edit safety).
+ */
+function hasUserAuthoredNonSignatureState(canvas: unknown): boolean {
+  if (!isRec(canvas)) return false;
+  if (Array.isArray(canvas.tokens) && canvas.tokens.length > 0) return true;
+  if (canvas.fogOfWar !== undefined && canvas.fogOfWar !== null) {
+    if (Array.isArray(canvas.fogOfWar)) {
+      if (canvas.fogOfWar.length > 0) return true;
+    } else if (isRec(canvas.fogOfWar)) {
+      const hasContent = Object.values(canvas.fogOfWar).some((v) => {
+        if (v === undefined || v === null || v === false) return false;
+        if (Array.isArray(v)) return v.length > 0;
+        if (isRec(v)) return Object.keys(v).length > 0;
+        return true;
+      });
+      if (hasContent) return true;
+    } else if (canvas.fogOfWar !== false) {
+      return true;
+    }
+  }
+  const hasSecret = (items: unknown): boolean => list(items).some((it) => it.secret === true);
+  if (
+    hasSecret(canvas.rooms) ||
+    hasSecret(canvas.walls) ||
+    hasSecret(canvas.doors) ||
+    hasSecret(canvas.objects) ||
+    hasSecret(canvas.strokes)
+  ) {
+    return true;
+  }
+  const hasCustomRoomGeometry = list(canvas.rooms).some(
+    (r) =>
+      (Array.isArray(r.points) && r.points.length > 0) ||
+      (typeof r.floorLevel === 'number' && Number.isFinite(r.floorLevel) && r.floorLevel !== 0),
+  );
+  if (hasCustomRoomGeometry) return true;
+  if (isRec(canvas.heightfield)) {
+    if (canvas.heightfield.biomeOnly === true) return true;
+    if (Array.isArray(canvas.heightfield.biomeMask) && canvas.heightfield.biomeMask.length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * True when the stored canvas is an untouched superseded Golden canvas for `seedKey` (safe to
- * replace). False for the current Golden canvas (idempotent) and for any user-edited canvas.
+ * replace). False for the current Golden canvas (idempotent) and for any user-edited canvas
+ * (including edits to tokens, Fog-of-War, secrecy flags, custom polygons, or biome masks).
  */
 export function isUntouchedLegacyGoldenCanvas(seedKey: string, storedCanvas: unknown, currentCanvas: unknown): boolean {
+  if (hasUserAuthoredNonSignatureState(storedCanvas)) return false;
   const stored = goldenCanvasContentSignature(storedCanvas);
   if (!stored) return false;
   if (stored === goldenCanvasContentSignature(currentCanvas)) return false;

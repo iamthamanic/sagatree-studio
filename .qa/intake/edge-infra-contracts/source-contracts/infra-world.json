@@ -363,7 +363,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-scene-scatter.ts",
-      "sha256": "d31436cadd9b17ef0355974b9b99284be71bc75a3b6221c02e8a3b3d76e1b2fe"
+      "sha256": "2537f415e0fc0dcbabe1d8584e5055d875aaa97a182ed64585d2d9ce457568f2"
     },
     {
       "path": "src/domains/world/atlas/atlas-selection.ts",

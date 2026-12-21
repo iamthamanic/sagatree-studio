@@ -602,7 +602,7 @@
       "area": "density",
       "authority": "suggestive",
       "metric": "Krypta Szenen-Dichte: kanonische Props + abgeleiteter Krypta-Scatter (balanced), Typenmix, Exklusionsverst\u00f6\u00dfe und Player-Isolation",
-      "soll": "\u2265 10 kanonische Objekte; \u2265 20 Scatter-Instanzen (balanced) mit allen 4 Typen (bone_pile, pillar_stump, rubble, urn); 0 Verst\u00f6\u00dfe gegen T\u00fcren/dcorr-*/secret in GM- und Spieleransicht",
+      "soll": "\u2265 10 kanonische Objekte; \u2265 20 Scatter-Instanzen (balanced) mit allen 4 Typen (bone_pile, pillar_stump, rubble, urn); 0 Verst\u00f6\u00dfe gegen T\u00fcren/dcorr-*/secretRooms in GM- und Spieleransicht",
       "ist": "10 kanonische Objekte; balanced 28 Instanzen (bone_pile: 8, pillar_stump: 1, rubble: 12, urn: 7), high 48, lite 12; 0 Exklusions- und 0 Secret-Verst\u00f6\u00dfe",
       "status": "MET",
       "evidence": "scripts/atl3-d01-scene-content-density.self-test.mjs + scripts/atl3-v01-visual-contract.self-test.mjs"

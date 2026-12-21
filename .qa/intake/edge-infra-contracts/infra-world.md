@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3f852d9fb470d9055a5362313995330ae76b909d8dc2ba31273a43c0ad7a1831`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `75da72d83346c192ecb9c032fb7e021cc7d11809ee9af4f7679f3719aa46547d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -10690,7 +10690,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
 | `src/domains/world/atlas/atlas-satellite-view.ts` | `f8572f23f1eae38c11c2dd7a0102ffc29ef870fe7e0db05a355350cd3eeb3efc` |
-| `src/domains/world/atlas/atlas-scene-scatter.ts` | `d31436cadd9b17ef0355974b9b99284be71bc75a3b6221c02e8a3b3d76e1b2fe` |
+| `src/domains/world/atlas/atlas-scene-scatter.ts` | `2537f415e0fc0dcbabe1d8584e5055d875aaa97a182ed64585d2d9ce457568f2` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
 | `src/domains/world/atlas/atlas-spatial-containment.ts` | `e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67` |
 | `src/domains/world/atlas/atlas-spatial-edit-prefs.ts` | `7248152b93c7b0c2748b1682bb12fd174ac64b88fda12f0d0cca588c4a21ee1c` |

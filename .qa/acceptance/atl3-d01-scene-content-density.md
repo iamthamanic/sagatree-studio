@@ -53,7 +53,7 @@ Raise Golden Dornhain and Krypta scene content density past the `atlas-v8-refere
 - [x] Every generated instance carries `authority: 'suggestive' | 'atmospheric'` and ID prefix `scat-`
 - [x] Zero `scat-*` IDs are persisted to `UnifiedCanvasDoc`, DB payloads, or Host seed mirrors; scatter meshes are not pickable as canon
 - [x] When `isPlayerView === true`, `buildAtlasSceneScatter` filters `secret === true` rooms, walls, objects, strokes, and doors **before** constructing scatter & exclusion zones (no revealing voids)
-- [x] `computeAtlasSceneDensityMetrics` filters `corridorRects` on `room.secret !== true` when `isPlayerView === true` and checks `secretRooms`/`secretObjects` only on `interior` scale so open settlement meadows do not flag no-void overlap
+- [x] `computeAtlasSceneDensityMetrics` filters `corridorRects` on `room.secret !== true` when `isPlayerView === true` and forbids scatter inside `secretRooms` on `interior` scale (while deliberately keeping `secretObjects` inside visible rooms/meadows scatter-eligible so hidden objects do not reveal blank voids)
 
 ### 5. Golden Upgrade Idempotency & Host Mirror Parity
 

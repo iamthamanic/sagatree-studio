@@ -652,6 +652,73 @@ test('5) Golden content expansion, FE/Host parity & pinned legacy upgrade signat
     false,
     'user-edited canvas must never be overwritten by golden upgrade',
   );
+
+  // Codex P1 (PR #1379): non-signature user state (tokens, fogOfWar, secret flags, custom room geometry)
+  // MUST block automatic Golden upgrade so IV-07 secrecy & gameplay state are never wiped.
+  const v1Crypt = goldenUpgrade.DORNHAIN_GOLDEN_CRYPT_V1_CANVAS;
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
+      CRYPT_SEED,
+      { ...v1Crypt, tokens: [{ id: 'tok-1', x: 300, y: 300 }] },
+      cryptDoc,
+    ),
+    false,
+    'legacy crypt with tokens must never be overwritten',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
+      CRYPT_SEED,
+      { ...v1Crypt, fogOfWar: { revealed: [{ x: 240, y: 240, r: 40 }] } },
+      cryptDoc,
+    ),
+    false,
+    'legacy crypt with fogOfWar must never be overwritten',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
+      CRYPT_SEED,
+      { ...v1Crypt, walls: [{ ...v1Crypt.walls[0], secret: true }, ...v1Crypt.walls.slice(1)] },
+      cryptDoc,
+    ),
+    false,
+    'legacy crypt with wall.secret === true must never be overwritten (IV-07)',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
+      DORNHAIN_SEED,
+      { ...shipped8ObjHfDornhain, fogOfWar: { enabled: true } },
+      dornhainDoc,
+    ),
+    false,
+    'legacy Dornhain with fogOfWar must never be overwritten',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
+      DORNHAIN_SEED,
+      { ...shipped8ObjHfDornhain, rooms: shipped8ObjHfDornhain.rooms.map((r, i) => (i === 1 ? { ...r, secret: true } : r)) },
+      dornhainDoc,
+    ),
+    false,
+    'legacy Dornhain with room.secret === true must never be overwritten (IV-07)',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
+      DORNHAIN_SEED,
+      { ...shipped8ObjHfDornhain, strokes: shipped8ObjHfDornhain.strokes.map((s) => ({ ...s, secret: true })) },
+      dornhainDoc,
+    ),
+    false,
+    'legacy Dornhain with stroke.secret === true must never be overwritten (IV-07)',
+  );
+  assert.equal(
+    goldenUpgrade.isUntouchedLegacyGoldenCanvas(
+      CRYPT_SEED,
+      { ...v1Crypt, doors: [{ id: 'd1', wallId: 'g.crypt.w1', t: 0.5, width: 20, secret: true }] },
+      cryptDoc,
+    ),
+    false,
+    'legacy crypt with door.secret === true must never be overwritten (IV-07)',
+  );
 });
 
 // 6) Source & contract invariants

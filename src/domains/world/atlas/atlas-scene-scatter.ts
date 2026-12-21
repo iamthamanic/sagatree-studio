@@ -761,8 +761,10 @@ export type AtlasSceneDensityMetrics = {
 /**
  * Pure renderer-neutral density & exclusion audit helper for ATL3-D01 (#1327).
  * Counts total/per-kind/per-authority instances, density per 1000 wu², budget
- * utilization, and any violations against exclusionRects, doorZones, `dcorr-*`
- * corridors, or `secret === true` rooms/objects when `isPlayerView === true`.
+ * utilization, and violations against exclusionRects, doorZones, `dcorr-*`
+ * corridors, and `secret === true` rooms on `interior` scale when `isPlayerView === true`.
+ * Secret objects inside visible rooms/meadows deliberately remain scatter-eligible in
+ * player view so hidden objects never leak via blank voids.
  */
 export function computeAtlasSceneDensityMetrics(input: {
   readonly doc: UnifiedCanvasDoc;
@@ -832,9 +834,6 @@ export function computeAtlasSceneDensityMetrics(input: {
     ? (doc.doors ?? []).filter((d) => d.secret !== true)
     : (doc.doors ?? []);
   const doorZones = buildDoorZones(visibleDoors, visibleWalls);
-  // Secret objects inside visible rooms/meadows MUST remain scatter-eligible in player view
-  // to avoid revealing blank voids; only secretRooms are forbidden in interior player view.
-  const secretObjects: ReadonlyArray<UnifiedCanvasDoc['objects'][number]> = [];
 
   let exclusionViolations = 0;
   for (const inst of plan.instances) {
@@ -876,18 +875,6 @@ export function computeAtlasSceneDensityMetrics(input: {
         ) {
           violated = true;
           break;
-        }
-      }
-      if (!violated) {
-        for (const so of secretObjects) {
-          const footprint =
-            so.type === 'haus' || so.type === 'turm'
-              ? Math.max(32, so.size * 55)
-              : Math.max(14, so.size * 24);
-          if (Math.hypot(inst.x - so.x, inst.y - so.y) < footprint) {
-            violated = true;
-            break;
-          }
         }
       }
     }
