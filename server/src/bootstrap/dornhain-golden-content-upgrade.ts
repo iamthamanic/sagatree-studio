@@ -99,21 +99,22 @@ export const DORNHAIN_GOLDEN_CRYPT_V1_CANVAS = {
  * normalised prop sizes) — only dev/CI worlds of that branch can carry it.
  */
 export const DORNHAIN_GOLDEN_LEGACY_SIGNATURES: Readonly<Record<string, readonly string[]>> = {
-  'dornhain.map.loc.crypt': ['bccaf84b4a1049ee145cf5230d306207'],
+  'dornhain.map.loc.crypt': [
+    'bccaf84b4a1049ee145cf5230d306207',
+    'bc8f7f644657b47e557a3fa14753024a',
+  ],
+  'dornhain.map.place.dornhain': [
+    'f5667b14668bea4e04f1c2e2e1a9c322',
+    '2b71e7db36f16f1ab8677141812c236e',
+  ],
 };
 
-/** Legacy Golden canvases for `seedKey`, derived from the current Golden canvas where possible. */
-export function legacyGoldenCanvasSignatures(seedKey: string, currentCanvas: unknown): readonly string[] {
+/** Legacy Golden canvases for `seedKey`, derived from pinned hashes and legacy V1 fixtures. */
+export function legacyGoldenCanvasSignatures(seedKey: string, _currentCanvas: unknown): readonly string[] {
   const out = [...(DORNHAIN_GOLDEN_LEGACY_SIGNATURES[seedKey] ?? [])];
   if (seedKey === 'dornhain.map.loc.crypt') {
     const v1 = goldenCanvasContentSignature(DORNHAIN_GOLDEN_CRYPT_V1_CANVAS);
     if (v1) out.push(v1);
-  }
-  if (seedKey === 'dornhain.map.place.dornhain' && isRec(currentCanvas) && isRec(currentCanvas.heightfield)) {
-    // Pre-V01 Dornhain = identical town content without the canonical heightfield.
-    const { heightfield: _hf, ...flat } = currentCanvas;
-    const sig = goldenCanvasContentSignature(flat);
-    if (sig) out.push(sig);
   }
   return out;
 }

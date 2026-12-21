@@ -2166,7 +2166,7 @@ export class AtlasThreeRuntime {
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
     const effectiveHideRoofs = this.hideRoofs || autoCutaway;
     // SWS-04 (D2): do NOT key on zoom lodBucket — zooming never triggers clearRoot()!
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|${this.streamingAuthScopeKey}`;
+    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|p${this.isPlayerView ? 1 : 0}|${this.streamingAuthScopeKey}`;
     if (key === this.sceneKey && this.plan) return;
 
     this.clearRoot();
@@ -2181,6 +2181,7 @@ export class AtlasThreeRuntime {
       hideRoads: this.hideRoads,
       warmWindows,
       activeFloorLevel: this.mapScale === 'interior' ? this.activeFloorLevel : null,
+      isPlayerView: this.isPlayerView,
     });
 
     const mountBuilderMap = (
@@ -2261,7 +2262,10 @@ export class AtlasThreeRuntime {
             inst.instanceMatrix.needsUpdate = true;
             inst.computeBoundingSphere();
             inst.castShadow =
-              batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+              batch.kind !== 'flower' &&
+              batch.kind !== 'rubble' &&
+              batch.kind !== 'scree' &&
+              batch.kind !== 'bone_pile';
             inst.receiveShadow = true;
             inst.name = `atlas3:scatter:${batch.kind}:${tier}`;
             this.root.add(inst);
@@ -2284,7 +2288,10 @@ export class AtlasThreeRuntime {
           inst.instanceMatrix.needsUpdate = true;
           inst.computeBoundingSphere();
           inst.castShadow =
-            batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+            batch.kind !== 'flower' &&
+            batch.kind !== 'rubble' &&
+            batch.kind !== 'scree' &&
+            batch.kind !== 'bone_pile';
           inst.receiveShadow = true;
           inst.name = `atlas3:scatter:${batch.kind}:${batch.minLodTier}`;
           this.root.add(inst);

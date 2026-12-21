@@ -424,6 +424,14 @@ export function buildDefaultDornhainCanvas(): UnifiedCanvasDoc {
       stamp('g.oak-b', 'baum', 500, 520, 0.5),
       stamp('g.pine-a', 'tanne', 250, 540, 0.48),
       stamp('g.outcrop', 'fels', 430, 540, 0.4),
+      stamp('g.plaza-barrel-a', 'fass', 316, 476, 0.35),
+      stamp('g.plaza-crate-a', 'kiste', 332, 444, 0.36),
+      stamp('g.plaza-lamp-a', 'lampe', 372, 526, 0.32),
+      stamp('g.plaza-lamp-b', 'lampe', 428, 474, 0.32),
+      stamp('g.market-table', 'tisch', 400, 532, 0.38),
+      stamp('g.tavern-bench', 'stuhl', 366, 546, 0.3),
+      stamp('g.block-b-barrel', 'fass', 496, 428, 0.34),
+      stamp('g.watch-crate', 'kiste', 522, 444, 0.34),
     ],
     buildDefaultDornhainHeightfield(),
   );
@@ -1051,6 +1059,20 @@ export function buildCalibratedDefaultWorld(): CalibratedDefaultWorldBundle {
   const taproomDoc = buildDefaultTaproomCanvas();
   const tavernDoc = buildDefaultTavernCanvas();
   const krypta = forgeDungeonCanvas(DEFAULT_KRYPTA_FORGE_PARAMS);
+  const kryptaDoc: UnifiedCanvasDoc = {
+    ...krypta.doc,
+    objects: [
+      ...krypta.doc.objects,
+      stamp('dlamp-1425-boss-a', 'lampe', 358, 313, 0.35),
+      stamp('dlamp-1425-boss-b', 'lampe', 480, 313, 0.35),
+      stamp('dtable-1425-hall', 'tisch', 383, 536, 0.44),
+      stamp('dbarrel-1425-entry', 'fass', 694, 583, 0.38),
+      stamp('dcrate-1425-entry', 'kiste', 694, 668, 0.36),
+      stamp('dcrate-1425-storage-b', 'kiste', 534, 668, 0.36),
+      stamp('dchest-1425-west', 'kiste', 304, 642, 0.38),
+      stamp('dlamp-1425-west', 'lampe', 310, 686, 0.35),
+    ],
+  };
   const felswachtMine = forgeDungeonCanvas(EXTRA_DUNGEON_PARAMS.felswachtMine);
   const moorbrueckVault = forgeDungeonCanvas(EXTRA_DUNGEON_PARAMS.moorbrueckVault);
   const sturmpassFort = forgeDungeonCanvas(EXTRA_DUNGEON_PARAMS.sturmpassFort);
@@ -1541,7 +1563,7 @@ export function buildCalibratedDefaultWorld(): CalibratedDefaultWorldBundle {
       kind: 'scene',
       parentMapSeedKey: 'dornhain.map.place.dornhain',
       parentAnchor: ANCHOR_CRYPT,
-      buildCanvas: () => krypta.doc,
+      buildCanvas: () => kryptaDoc,
       buildDungeonMeta: () => krypta.meta,
     },
     // Remaining places in Nordreich + procedural dungeon

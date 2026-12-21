@@ -27,14 +27,19 @@ export type AtlasScatterKind =
   | 'barrel'
   | 'crate'
   | 'rubble'
+  | 'bone_pile'
+  | 'pillar_stump'
+  | 'urn'
   | 'fence'
   | 'milestone'
   | 'scree';
 
+export type AtlasScatterAuthority = 'suggestive' | 'atmospheric';
+
 export type AtlasScatterInstance = {
   readonly id: string;
   readonly kind: AtlasScatterKind;
-  readonly authority: 'suggestive';
+  readonly authority: AtlasScatterAuthority;
   readonly minLodTier?: AtlasGeometryLodTier;
   readonly x: number;
   readonly y: number;
@@ -192,6 +197,30 @@ function isPavedOrInteriorMaterial(material: string | undefined): boolean {
   return m === 'pflaster' || m === 'paving' || m === 'holz' || m === 'wood';
 }
 
+function isCorridorRoom(room: UnifiedCanvasDoc['rooms'][number]): boolean {
+  return room.id.startsWith('dcorr-');
+}
+
+function buildDoorZones(
+  doors: NonNullable<UnifiedCanvasDoc['doors']>,
+  walls: UnifiedCanvasDoc['walls'],
+): Array<{ readonly x: number; readonly y: number; readonly radius: number }> {
+  if (doors.length === 0 || walls.length === 0) return [];
+  const wallById = new Map<string, UnifiedCanvasDoc['walls'][number]>();
+  for (const w of walls) wallById.set(w.id, w);
+  const zones: Array<{ readonly x: number; readonly y: number; readonly radius: number }> = [];
+  for (const d of doors) {
+    const w = wallById.get(d.wallId);
+    if (!w) continue;
+    zones.push({
+      x: w.x1 + (w.x2 - w.x1) * d.t,
+      y: w.y1 + (w.y2 - w.y1) * d.t,
+      radius: Math.max(12, d.width * 0.85),
+    });
+  }
+  return zones;
+}
+
 function maxScatterForPreset(presetId: AtlasGraphicsPresetId): number {
   const raw = resolveAtlasPerfBudgetMaxInstances(presetId);
   if (presetId === 'high') return Math.min(raw, 720);
@@ -200,7 +229,7 @@ function maxScatterForPreset(presetId: AtlasGraphicsPresetId): number {
 }
 
 /**
- * Deterministically scatter suggestive vegetation, mountains, boulders, and
+ * Deterministically scatter suggestive/atmospheric vegetation, mountains, boulders, and
  * micro-props around canonical features without mutating or inventing canon.
  */
 export function buildAtlasSceneScatter(input: {
@@ -212,8 +241,10 @@ export function buildAtlasSceneScatter(input: {
   readonly elevationSampler?: (x: number, y: number) => number;
   /** Optional local-space rects reserved for detailed child maps (prevents coarse trees covering settlements). */
   readonly exclusionRects?: ReadonlyArray<AtlasScatterExclusionRect>;
+  /** When true, strips `secret === true` entities before scatter & exclusions so GM secrets cannot leak via voids. */
+  readonly isPlayerView?: boolean;
 }): AtlasScatterPlan {
-  const { doc, seed, mapScale, presetId, elevationSampler, exclusionRects } = input;
+  const { doc, seed, mapScale, presetId, elevationSampler, exclusionRects, isPlayerView = false } = input;
   const maxBudget = maxScatterForPreset(presetId);
   const rng = mulberry32(fnv1a(`atl3-d01|${seed}|${mapScale}`));
   const instances: AtlasScatterInstance[] = [];
@@ -225,6 +256,14 @@ export function buildAtlasSceneScatter(input: {
     return { format: 'atl3-d01-scatter-plan-v1', seed, presetId, maxBudget, instances };
   }
 
+  const visibleRooms = isPlayerView ? doc.rooms.filter((r) => r.secret !== true) : doc.rooms;
+  const visibleWalls = isPlayerView ? doc.walls.filter((w) => w.secret !== true) : doc.walls;
+  const visibleObjects = isPlayerView ? doc.objects.filter((o) => o.secret !== true) : doc.objects;
+  const visibleStrokes = isPlayerView ? doc.strokes.filter((s) => s.secret !== true) : doc.strokes;
+  const visibleDoors = isPlayerView
+    ? (doc.doors ?? []).filter((d) => d.secret !== true)
+    : (doc.doors ?? []);
+
   const landPolys: Array<{
     readonly pts: readonly (readonly [number, number])[];
     readonly material: string;
@@ -235,18 +274,17 @@ export function buildAtlasSceneScatter(input: {
   }> = [];
   const pavedPolys: Array<readonly (readonly [number, number])[]> = [];
   const waterPolys: Array<readonly (readonly [number, number])[]> = [];
+  const corridorPolys: Array<{
+    readonly pts: readonly (readonly [number, number])[];
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+  }> = [];
 
-  for (const room of doc.rooms) {
+  for (const room of visibleRooms) {
     if (room.id === 'g.ocean' || room.id === 'w.ocean') continue;
     const pts = roomPoints(room);
-    if (isWaterMaterial(room.material)) {
-      waterPolys.push(pts);
-      continue;
-    }
-    if (isPavedOrInteriorMaterial(room.material)) {
-      pavedPolys.push(pts);
-      continue;
-    }
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -257,14 +295,27 @@ export function buildAtlasSceneScatter(input: {
       if (py < minY) minY = py;
       if (py > maxY) maxY = py;
     }
+    if (isCorridorRoom(room)) {
+      corridorPolys.push({ pts, minX, maxX, minY, maxY });
+      continue;
+    }
+    if (isWaterMaterial(room.material)) {
+      waterPolys.push(pts);
+      continue;
+    }
+    if (isPavedOrInteriorMaterial(room.material)) {
+      pavedPolys.push(pts);
+      continue;
+    }
     landPolys.push({ pts, material: room.material, minX, maxX, minY, maxY });
   }
 
+  const doorZones = buildDoorZones(visibleDoors, visibleWalls);
   const hf = doc.heightfield ?? null;
   const waterLevel = hf && !hf.biomeOnly ? hf.waterLevel : -3;
 
   const isNearStroke = (x: number, y: number, pad: number): boolean => {
-    for (const s of doc.strokes) {
+    for (const s of visibleStrokes) {
       const clearance = Math.max(6, s.width * 0.65 + pad);
       for (let i = 0; i + 1 < s.points.length; i += 1) {
         const a = s.points[i]!;
@@ -276,7 +327,7 @@ export function buildAtlasSceneScatter(input: {
   };
 
   const isNearObject = (x: number, y: number, minPad: number): boolean => {
-    for (const o of doc.objects) {
+    for (const o of visibleObjects) {
       const footprint =
         o.type === 'haus' || o.type === 'turm'
           ? Math.max(32, o.size * 55)
@@ -287,9 +338,29 @@ export function buildAtlasSceneScatter(input: {
   };
 
   const isNearWall = (x: number, y: number, pad: number): boolean => {
-    for (const w of doc.walls) {
+    for (const w of visibleWalls) {
       if (distToSegment(x, y, w.x1, w.y1, w.x2, w.y2) < Math.max(4, w.width + pad)) {
         return true;
+      }
+    }
+    return false;
+  };
+
+  const isNearDoor = (x: number, y: number, pad = 12): boolean => {
+    for (const dz of doorZones) {
+      if (Math.hypot(x - dz.x, y - dz.y) < dz.radius + pad) return true;
+    }
+    return false;
+  };
+
+  const inCorridor = (x: number, y: number, pad = 4): boolean => {
+    for (const c of corridorPolys) {
+      if (x < c.minX - pad || x > c.maxX + pad || y < c.minY - pad || y > c.maxY + pad) continue;
+      if (pointInPolygon(x, y, c.pts)) return true;
+      for (let i = 0; i < c.pts.length; i += 1) {
+        const a = c.pts[i]!;
+        const b = c.pts[(i + 1) % c.pts.length]!;
+        if (distToSegment(x, y, a[0], a[1], b[0], b[1]) <= pad) return true;
       }
     }
     return false;
@@ -305,6 +376,12 @@ export function buildAtlasSceneScatter(input: {
     return sampled !== null && Number.isFinite(sampled) ? sampled : 0;
   };
 
+  const slopeAt = (x: number, y: number): number =>
+    Math.hypot(
+      elevationAt(x + 8, y) - elevationAt(x - 8, y),
+      elevationAt(x, y + 8) - elevationAt(x, y - 8),
+    ) / 16;
+
   const minLodTierForKind = (kind: AtlasScatterKind): AtlasGeometryLodTier => {
     switch (kind) {
       case 'mountain':
@@ -316,6 +393,7 @@ export function buildAtlasSceneScatter(input: {
       case 'bush':
       case 'fence':
       case 'scree':
+      case 'pillar_stump':
         return 'mid';
       default:
         return 'near';
@@ -329,6 +407,7 @@ export function buildAtlasSceneScatter(input: {
     elevation: number,
     scale: number,
     explicitRotationRad?: number,
+    authority: AtlasScatterAuthority = 'suggestive',
   ): void => {
     if (instances.length >= maxBudget) return;
     const rot =
@@ -338,7 +417,7 @@ export function buildAtlasSceneScatter(input: {
     instances.push({
       id: `scat-${instances.length}`,
       kind,
-      authority: 'suggestive',
+      authority,
       minLodTier: minLodTierForKind(kind),
       x: Math.round(x * 100) / 100,
       y: Math.round(y * 100) / 100,
@@ -350,23 +429,38 @@ export function buildAtlasSceneScatter(input: {
   };
 
   if (mapScale === 'interior') {
-    // Subtle suggestive dungeon rubble strictly inside stone/earth/moss rooms — NEVER scatter pebbles on hardwood tavern floors!
-    const targetCount = Math.min(maxBudget, presetId === 'high' ? 42 : presetId === 'balanced' ? 24 : 10);
-    const rooms = doc.rooms.filter(
+    // Non-canonical dungeon decor strictly inside stone/earth/moss chambers (never corridors/doors/hardwood tavern floors).
+    const targetCount = Math.min(maxBudget, presetId === 'high' ? 48 : presetId === 'balanced' ? 28 : 12);
+    const rooms = visibleRooms.filter(
       (r) =>
         r.id !== 'g.ocean' &&
         r.id !== 'w.ocean' &&
+        !isCorridorRoom(r) &&
         !isWaterMaterial(r.material) &&
         !isPavedOrInteriorMaterial(r.material),
     );
     let attempts = 0;
-    while (instances.length < targetCount && attempts < targetCount * 8 && rooms.length > 0) {
+    while (instances.length < targetCount && attempts < targetCount * 10 && rooms.length > 0) {
       attempts += 1;
       const room = rooms[Math.floor(rng() * rooms.length)]!;
-      const x = room.x + 8 + rng() * Math.max(4, room.w - 16);
-      const y = room.y + 8 + rng() * Math.max(4, room.h - 16);
-      if (isNearWall(x, y, 8) || isNearObject(x, y, 10)) continue;
-      pushInst('rubble', x, y, -0.35, 0.22 + rng() * 0.3);
+      if (room.w < 18 || room.h < 18) continue;
+      const x = room.x + 8 + rng() * (room.w - 16);
+      const y = room.y + 8 + rng() * (room.h - 16);
+      if (!pointInPolygon(x, y, roomPoints(room))) continue;
+      if (inExclusionRect(x, y, 4)) continue;
+      if (isNearWall(x, y, 8) || isNearObject(x, y, 10) || isNearDoor(x, y, 10) || inCorridor(x, y, 4)) {
+        continue;
+      }
+      const r = rng();
+      if (r < 0.48) {
+        pushInst('rubble', x, y, -0.35, 0.22 + rng() * 0.3, undefined, 'atmospheric');
+      } else if (r < 0.72) {
+        pushInst('bone_pile', x, y, -0.38, 0.22 + rng() * 0.22, undefined, 'atmospheric');
+      } else if (r < 0.88) {
+        pushInst('urn', x, y, -0.38, 0.24 + rng() * 0.16, undefined, 'suggestive');
+      } else if (!isNearWall(x, y, 10)) {
+        pushInst('pillar_stump', x, y, -0.38, 0.28 + rng() * 0.2, undefined, 'suggestive');
+      }
     }
     return { format: 'atl3-d01-scatter-plan-v1', seed, presetId, maxBudget, instances };
   }
@@ -385,19 +479,23 @@ export function buildAtlasSceneScatter(input: {
         const y = hf.originZ + rng() * (hf.rows - 1) * hf.cellSize;
         const elev = elevationAt(x, y);
         if (elev < 11) continue;
+        if (inExclusionRect(x, y, 16)) continue;
         if (isNearStroke(x, y, 14) || isNearObject(x, y, 14)) continue;
         const scale = 0.55 + Math.min(1.1, (elev - 10) / 22) * (0.75 + rng() * 0.45);
         pushInst('mountain', x, y, elev - 1.5, scale);
       }
     }
 
+    const maxTotalMountains = Math.min(maxBudget, targetMountains + Math.min(24, Math.floor(maxBudget * 0.1)));
     for (const poly of landPolys) {
       if (!isStoneOrMountainMaterial(poly.material)) continue;
       const count = Math.min(18, Math.max(5, Math.floor((poly.maxX - poly.minX) * (poly.maxY - poly.minY) / 3600)));
-      for (let i = 0; i < count * 3 && instances.length < targetMountains + 24; i += 1) {
+      for (let i = 0; i < count * 3 && instances.length < maxTotalMountains; i += 1) {
         const x = poly.minX + rng() * (poly.maxX - poly.minX);
         const y = poly.minY + rng() * (poly.maxY - poly.minY);
         if (!pointInPolygon(x, y, poly.pts)) continue;
+        if (waterPolys.some((wp) => pointInPolygon(x, y, wp))) continue;
+        if (pavedPolys.some((pp) => pointInPolygon(x, y, pp))) continue;
         if (inExclusionRect(x, y, 16)) continue;
         if (isNearStroke(x, y, 10) || isNearObject(x, y, 10)) continue;
         const elev = Math.max(0, elevationAt(x, y));
@@ -423,6 +521,7 @@ export function buildAtlasSceneScatter(input: {
       if (elevationSampler && elev < 1.2) continue;
       if (hf && elev < waterLevel + 1.2) continue;
       if (elev > 16) continue;
+      if ((hf || elevationSampler) && slopeAt(x, y) > 0.35) continue;
       const r = rng();
       const kind: AtlasScatterKind =
         elev > 8 || r < 0.42 ? 'pine' : r < 0.78 ? 'oak' : r < 0.92 ? 'birch' : 'bush';
@@ -438,6 +537,8 @@ export function buildAtlasSceneScatter(input: {
       const x = poly.minX + rng() * (poly.maxX - poly.minX);
       const y = poly.minY + rng() * (poly.maxY - poly.minY);
       if (!pointInPolygon(x, y, poly.pts)) continue;
+      if (waterPolys.some((wp) => pointInPolygon(x, y, wp))) continue;
+      if (pavedPolys.some((pp) => pointInPolygon(x, y, pp))) continue;
       if (inExclusionRect(x, y, 12)) continue;
       if (isNearStroke(x, y, 8) || isNearObject(x, y, 8)) continue;
       const elev = Math.max(0, elevationAt(x, y));
@@ -480,29 +581,30 @@ export function buildAtlasSceneScatter(input: {
     if (waterPolys.some((wp) => pointInPolygon(x, y, wp))) continue;
     if (pavedPolys.some((pp) => pointInPolygon(x, y, pp))) continue;
     if (inExclusionRect(x, y, 14)) continue;
-    if (isNearStroke(x, y, 16) || isNearObject(x, y, 16) || isNearWall(x, y, 14)) continue;
-      const elev = elevationAt(x, y);
-      const onLandRoom = landPolys.some((lp) => pointInPolygon(x, y, lp.pts));
-      if (hf && !elevationSampler && elev < waterLevel + 0.8 && !onLandRoom) continue;
-      const biomeSample = hf?.biomeMask ? sampleAtlasBiomeBlend(hf, x, y) : null;
-      const r = rng();
-      let kind: AtlasScatterKind;
-      if (biomeSample && biomeSample.weight >= 0.45) {
-        if (biomeSample.dominantBiome === 'fels' || biomeSample.dominantBiome === 'schnee') {
-          kind = r < 0.72 ? 'rock' : 'pine';
-        } else if (biomeSample.dominantBiome === 'sumpf') {
-          kind = r < 0.55 ? 'bush' : 'birch';
-        } else if (biomeSample.dominantBiome === 'wald') {
-          kind = r < 0.55 ? 'pine' : r < 0.88 ? 'oak' : 'birch';
-        } else {
-          kind = elev > 10 || r < 0.36 ? 'pine' : r < 0.76 ? 'oak' : 'birch';
-        }
+    if (isNearStroke(x, y, 16) || isNearObject(x, y, 16) || isNearWall(x, y, 14) || isNearDoor(x, y, 14) || inCorridor(x, y, 6)) continue;
+    const elev = elevationAt(x, y);
+    const onLandRoom = landPolys.some((lp) => pointInPolygon(x, y, lp.pts));
+    if (hf && !hf.biomeOnly && !elevationSampler && elev < waterLevel + 0.8 && !onLandRoom) continue;
+    if ((hf || elevationSampler) && slopeAt(x, y) > 0.35) continue;
+    const biomeSample = hf?.biomeMask ? sampleAtlasBiomeBlend(hf, x, y) : null;
+    const r = rng();
+    let kind: AtlasScatterKind;
+    if (biomeSample && biomeSample.weight >= 0.45) {
+      if (biomeSample.dominantBiome === 'fels' || biomeSample.dominantBiome === 'schnee') {
+        kind = r < 0.72 ? 'rock' : 'pine';
+      } else if (biomeSample.dominantBiome === 'sumpf') {
+        kind = r < 0.55 ? 'bush' : 'birch';
+      } else if (biomeSample.dominantBiome === 'wald') {
+        kind = r < 0.55 ? 'pine' : r < 0.88 ? 'oak' : 'birch';
       } else {
         kind = elev > 10 || r < 0.36 ? 'pine' : r < 0.76 ? 'oak' : 'birch';
       }
-      const scale = kind === 'rock' || kind === 'bush' ? 0.36 + rng() * 0.34 : 0.44 + rng() * 0.44;
-      pushInst(kind, x, y, Math.max(-0.4, elev), scale);
+    } else {
+      kind = elev > 10 || r < 0.36 ? 'pine' : r < 0.76 ? 'oak' : 'birch';
     }
+    const scale = kind === 'rock' || kind === 'bush' ? 0.36 + rng() * 0.34 : 0.44 + rng() * 0.44;
+    pushInst(kind, x, y, Math.max(-0.4, elev), scale);
+  }
 
   const bushGoal = Math.min(maxBudget, instances.length + bushTarget);
   attempts = 0;
@@ -514,7 +616,7 @@ export function buildAtlasSceneScatter(input: {
     if (waterPolys.some((wp) => pointInPolygon(x, y, wp))) continue;
     if (pavedPolys.some((pp) => pointInPolygon(x, y, pp))) continue;
     if (inExclusionRect(x, y, 10)) continue;
-    if (isNearStroke(x, y, 8) || isNearObject(x, y, 8) || isNearWall(x, y, 8)) continue;
+    if (isNearStroke(x, y, 8) || isNearObject(x, y, 8) || isNearWall(x, y, 8) || isNearDoor(x, y, 10) || inCorridor(x, y, 4)) continue;
     const elev = elevationAt(x, y);
     const onLandRoom = landPolys.some((lp) => pointInPolygon(x, y, lp.pts));
     if (hf && !elevationSampler && elev < waterLevel + 0.5 && !onLandRoom) continue;
@@ -534,12 +636,18 @@ export function buildAtlasSceneScatter(input: {
             : r < 0.82
               ? 'flower'
               : 'rock';
+    if (kind === 'scree' && (hf || elevationSampler) && slopeAt(x, y) <= 0.22) {
+      continue;
+    }
+    if ((kind === 'bush' || kind === 'flower') && (hf || elevationSampler) && slopeAt(x, y) > 0.4) {
+      continue;
+    }
     const scale = kind === 'flower' ? 0.34 + rng() * 0.28 : 0.32 + rng() * 0.36;
-    pushInst(kind, x, y, Math.max(-0.4, elev), scale);
+    pushInst(kind, x, y, Math.max(-0.4, elev), scale, undefined, kind === 'flower' ? 'atmospheric' : 'suggestive');
   }
 
   // Cozy village clutter (barrels/crates) tucked close to canonical houses/towers (suggestive only).
-  const buildings = doc.objects.filter((o) => o.type === 'haus' || o.type === 'turm');
+  const buildings = visibleObjects.filter((o) => o.type === 'haus' || o.type === 'turm');
   const propGoal = Math.min(maxBudget, instances.length + propTarget);
   for (const b of buildings) {
     if (instances.length >= propGoal) break;
@@ -550,8 +658,22 @@ export function buildAtlasSceneScatter(input: {
       const dist = rad + 6 + rng() * 14;
       const x = b.x + Math.cos(angle) * dist;
       const y = b.y + Math.sin(angle) * dist;
+      if (waterPolys.some((wp) => pointInPolygon(x, y, wp))) continue;
       if (inExclusionRect(x, y, 4)) continue;
-      if (isNearStroke(x, y, 4) || isNearWall(x, y, 4)) continue;
+      if (isNearStroke(x, y, 4) || isNearWall(x, y, 4) || isNearDoor(x, y, 8) || inCorridor(x, y, 4)) continue;
+      let overlapsOther = false;
+      for (const o of visibleObjects) {
+        if (o.id === b.id) continue;
+        const fp =
+          o.type === 'haus' || o.type === 'turm'
+            ? Math.max(32, o.size * 55)
+            : Math.max(12, o.size * 22);
+        if (Math.hypot(x - o.x, y - o.y) < fp + 4) {
+          overlapsOther = true;
+          break;
+        }
+      }
+      if (overlapsOther) continue;
       const elev = Math.max(-0.4, elevationAt(x, y));
       pushInst(rng() < 0.55 ? 'barrel' : 'crate', x, y, elev, 0.24 + rng() * 0.12);
     }
@@ -560,7 +682,7 @@ export function buildAtlasSceneScatter(input: {
   // ATL3-G01 (#1298): Roadside fence posts & milestones strictly OUTSIDE road surfaces, plus slope scree.
   const roadsideReserve = presetId === 'high' ? 36 : presetId === 'balanced' ? 22 : 10;
   const roadsideGoal = Math.min(maxBudget, instances.length + roadsideReserve);
-  const roadStrokes = doc.strokes.filter(
+  const roadStrokes = visibleStrokes.filter(
     (s) =>
       s.points.length >= 2 &&
       !isWaterMaterial(s.material) &&
@@ -592,7 +714,7 @@ export function buildAtlasSceneScatter(input: {
       if (waterPolys.some((wp) => pointInPolygon(px, py, wp))) continue;
       if (pavedPolys.some((pp) => pointInPolygon(px, py, pp))) continue;
       if (inExclusionRect(px, py, 6)) continue;
-      if (isNearStroke(px, py, 1.5) || isNearObject(px, py, 8) || isNearWall(px, py, 6)) continue;
+      if (isNearStroke(px, py, 1.5) || isNearObject(px, py, 8) || isNearWall(px, py, 6) || isNearDoor(px, py, 8) || inCorridor(px, py, 4)) continue;
       const elev = elevationAt(px, py);
       if (hf && elev < waterLevel + 0.5) continue;
       const kind: AtlasScatterKind = roadIdx % 4 === 0 ? 'milestone' : 'fence';
@@ -608,19 +730,199 @@ export function buildAtlasSceneScatter(input: {
       slopeAttempts += 1;
       const x = boundsMinX + rng() * (boundsMaxX - boundsMinX);
       const y = boundsMinY + rng() * (boundsMaxY - boundsMinY);
+      if (!insideOrganicGrove(x, y)) continue;
       if (waterPolys.some((wp) => pointInPolygon(x, y, wp))) continue;
       if (pavedPolys.some((pp) => pointInPolygon(x, y, pp))) continue;
       if (inExclusionRect(x, y, 8)) continue;
-      if (isNearStroke(x, y, 6) || isNearObject(x, y, 10) || isNearWall(x, y, 8)) continue;
+      if (isNearStroke(x, y, 6) || isNearObject(x, y, 10) || isNearWall(x, y, 8) || isNearDoor(x, y, 10) || inCorridor(x, y, 4)) continue;
       const elev = elevationAt(x, y);
-      if (hf && elev < waterLevel + 0.8) continue;
-      const slope =
-        Math.hypot(elevationAt(x + 8, y) - elevationAt(x - 8, y), elevationAt(x, y + 8) - elevationAt(x, y - 8)) /
-        16;
-      if (slope <= 0.22) continue;
-      pushInst('scree', x, y, elev - 0.6, 0.36 + rng() * 0.28);
+      if (hf && !hf.biomeOnly && elev < waterLevel + 0.8) continue;
+      if (slopeAt(x, y) <= 0.22) continue;
+      pushInst('scree', x, y, Math.max(-0.4, elev - 0.6), 0.36 + rng() * 0.28);
     }
   }
 
   return { format: 'atl3-d01-scatter-plan-v1', seed, presetId, maxBudget, instances };
+}
+
+export type AtlasSceneDensityMetrics = {
+  readonly totalInstances: number;
+  readonly byKind: Readonly<Record<string, number>>;
+  readonly byAuthority: {
+    readonly suggestive: number;
+    readonly atmospheric: number;
+  };
+  readonly areaWu2: number;
+  readonly instancesPer1000Wu2: number;
+  readonly exclusionViolations: number;
+  readonly budgetUtilization: number;
+};
+
+/**
+ * Pure renderer-neutral density & exclusion audit helper for ATL3-D01 (#1327).
+ * Counts total/per-kind/per-authority instances, density per 1000 wu², budget
+ * utilization, and any violations against exclusionRects, doorZones, `dcorr-*`
+ * corridors, or `secret === true` rooms/objects when `isPlayerView === true`.
+ */
+export function computeAtlasSceneDensityMetrics(input: {
+  readonly doc: UnifiedCanvasDoc;
+  readonly plan: AtlasScatterPlan;
+  readonly exclusionRects?: ReadonlyArray<AtlasScatterExclusionRect>;
+  readonly isPlayerView?: boolean;
+  readonly mapScale?: AtlasMapScale;
+  readonly areaWu2?: number;
+}): AtlasSceneDensityMetrics {
+  const { doc, plan, exclusionRects, isPlayerView = false, mapScale } = input;
+  const isInteriorScale = mapScale === 'interior';
+  const byKind: Record<string, number> = {};
+  let suggestive = 0;
+  let atmospheric = 0;
+
+  const corridorRects: Array<{
+    readonly pts: readonly (readonly [number, number])[];
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+  }> = [];
+  const secretRooms: Array<{
+    readonly pts: readonly (readonly [number, number])[];
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+  }> = [];
+
+  let computedMinX = Infinity;
+  let computedMaxX = -Infinity;
+  let computedMinY = Infinity;
+  let computedMaxY = -Infinity;
+
+  for (const room of doc.rooms) {
+    if (room.id === 'g.ocean' || room.id === 'w.ocean') continue;
+    const pts = roomPoints(room);
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const [px, py] of pts) {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    if (isPlayerView && room.secret === true) {
+      if (isInteriorScale) {
+        secretRooms.push({ pts, minX, maxX, minY, maxY });
+      }
+      continue;
+    }
+    if (isCorridorRoom(room)) {
+      corridorRects.push({ pts, minX, maxX, minY, maxY });
+    } else {
+      if (minX < computedMinX) computedMinX = minX;
+      if (maxX > computedMaxX) computedMaxX = maxX;
+      if (minY < computedMinY) computedMinY = minY;
+      if (maxY > computedMaxY) computedMaxY = maxY;
+    }
+  }
+
+  const visibleWalls = isPlayerView ? doc.walls.filter((w) => w.secret !== true) : doc.walls;
+  const visibleDoors = isPlayerView
+    ? (doc.doors ?? []).filter((d) => d.secret !== true)
+    : (doc.doors ?? []);
+  const doorZones = buildDoorZones(visibleDoors, visibleWalls);
+  // Secret objects inside visible rooms/meadows MUST remain scatter-eligible in player view
+  // to avoid revealing blank voids; only secretRooms are forbidden in interior player view.
+  const secretObjects: ReadonlyArray<UnifiedCanvasDoc['objects'][number]> = [];
+
+  let exclusionViolations = 0;
+  for (const inst of plan.instances) {
+    byKind[inst.kind] = (byKind[inst.kind] ?? 0) + 1;
+    if (inst.authority === 'atmospheric') atmospheric += 1;
+    else suggestive += 1;
+
+    let violated = atlasScatterExclusionContains(exclusionRects, inst.x, inst.y, 0);
+    if (!violated) {
+      for (const dz of doorZones) {
+        if (Math.hypot(inst.x - dz.x, inst.y - dz.y) < dz.radius) {
+          violated = true;
+          break;
+        }
+      }
+    }
+    if (!violated) {
+      for (const c of corridorRects) {
+        if (
+          inst.x >= c.minX &&
+          inst.x <= c.maxX &&
+          inst.y >= c.minY &&
+          inst.y <= c.maxY &&
+          pointInPolygon(inst.x, inst.y, c.pts)
+        ) {
+          violated = true;
+          break;
+        }
+      }
+    }
+    if (!violated && isPlayerView) {
+      for (const sr of secretRooms) {
+        if (
+          inst.x >= sr.minX &&
+          inst.x <= sr.maxX &&
+          inst.y >= sr.minY &&
+          inst.y <= sr.maxY &&
+          pointInPolygon(inst.x, inst.y, sr.pts)
+        ) {
+          violated = true;
+          break;
+        }
+      }
+      if (!violated) {
+        for (const so of secretObjects) {
+          const footprint =
+            so.type === 'haus' || so.type === 'turm'
+              ? Math.max(32, so.size * 55)
+              : Math.max(14, so.size * 24);
+          if (Math.hypot(inst.x - so.x, inst.y - so.y) < footprint) {
+            violated = true;
+            break;
+          }
+        }
+      }
+    }
+    if (violated) exclusionViolations += 1;
+  }
+
+  let areaWu2 = 0;
+  if (typeof input.areaWu2 === 'number' && Number.isFinite(input.areaWu2) && input.areaWu2 > 0) {
+    areaWu2 = input.areaWu2;
+  } else if (
+    Number.isFinite(computedMinX) &&
+    computedMaxX > computedMinX &&
+    computedMaxY > computedMinY
+  ) {
+    areaWu2 = (computedMaxX - computedMinX) * (computedMaxY - computedMinY);
+  } else if (doc.heightfield && !doc.heightfield.biomeOnly) {
+    const w = Math.max(1, (doc.heightfield.cols - 1) * doc.heightfield.cellSize);
+    const h = Math.max(1, (doc.heightfield.rows - 1) * doc.heightfield.cellSize);
+    areaWu2 = w * h;
+  } else {
+    areaWu2 = 1_000_000;
+  }
+
+  const totalInstances = plan.instances.length;
+  const instancesPer1000Wu2 = Math.round((totalInstances / Math.max(1, areaWu2)) * 1000 * 100) / 100;
+  const budgetUtilization =
+    plan.maxBudget > 0 ? Math.round((totalInstances / plan.maxBudget) * 10000) / 10000 : 0;
+
+  return {
+    totalInstances,
+    byKind,
+    byAuthority: { suggestive, atmospheric },
+    areaWu2,
+    instancesPer1000Wu2,
+    exclusionViolations,
+    budgetUtilization,
+  };
 }

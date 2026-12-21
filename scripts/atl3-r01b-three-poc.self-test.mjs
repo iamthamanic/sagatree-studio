@@ -89,9 +89,17 @@ row('poc-isolated', `${pocFiles.length} PoC files, 0 product importers, 0 escape
 const ev = JSON.parse(read('.qa/evidence/atl3-r01b-three-poc/results.json'));
 const contract = JSON.parse(read('.qa/fixtures/atl3-v01-visual-contract/golden-scenes.json'));
 assert.equal(ev.issue, 1296);
+// Historical R01B PoC captures remain bound to pre-ATL3-D01 (#1327) V01 Golden data;
+// do not rewrite archived R01B results.json fingerprints after deliberate Golden content expansion.
+const R01B_HISTORICAL_V01_FINGERPRINTS = {
+  'dornhain-block': '3ec9b21f1c3d0ff1',
+  krypta: 'a44b49a77d61e201',
+};
 for (const s of contract.scenes) {
   const got = ev.storedData.find((x) => x.sceneId === s.id);
-  assert.equal(got?.fingerprint, s.dataFingerprint, `${s.id}: same stored data as V01`);
+  const expected = R01B_HISTORICAL_V01_FINGERPRINTS[s.id];
+  assert.ok(expected, `${s.id}: missing historical R01B V01 fingerprint`);
+  assert.equal(got?.fingerprint, expected, `${s.id}: archived R01B capture matches pre-D01 V01 data`);
 }
 assert.ok(ev.captures.length >= 20, 'captures mirror V01 views');
 for (const cam of ['ortho-topdown', 'diorama-oblique', 'perspective']) assert.ok(ev.captures.some((c) => c.camera === cam), `camera ${cam}`);
