@@ -527,6 +527,7 @@ export class AtlasThreeMultiMapGraph {
         this.lastRootId = null;
         this.lastHeightfieldsByMapId.clear();
         this.lastOverlayMetaByMapId.clear();
+        this.worldTerrain.invalidateMaterial();
         this.worldTerrain.setCatalog(null);
       }
       return;
@@ -848,6 +849,8 @@ export class AtlasThreeMultiMapGraph {
     }
 
     // 2) Mount new groups or incrementally update transform & continuous opacity
+    const worldMaterialSeed =
+      input.scenePlan.rootMapId ?? this.lastRootId ?? 'shared-world-terrain';
     for (const entry of input.scenePlan.entries) {
       const source = input.sources.get(entry.mapId);
       if (!source) continue;
@@ -1065,7 +1068,7 @@ export class AtlasThreeMultiMapGraph {
       const cloneSurfaceMat = (surfaceKey: AtlasThreeSurfaceKey): THREE.Material => {
         const cached = clonedMatCache.get(surfaceKey);
         if (cached) return cached;
-        const base = this.getMaterial(surfaceKey, entry.mapId);
+        const base = this.getMaterial(surfaceKey, worldMaterialSeed);
         const cloned = base.clone();
         if (
           base instanceof THREE.MeshStandardMaterial &&

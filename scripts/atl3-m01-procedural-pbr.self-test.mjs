@@ -900,16 +900,22 @@ test('7) AtlasThreeMaterialKit lifecycle, preset budgets, AuthZ purge, context r
     'shared world terrain uses canonical root world seed rather than editor focus seed',
   );
   assert.ok(
-    recordedSeeds.some((r) => r.seedOverride === 'dornhain.map.continent.westmark'),
-    'mounted child continent map receives its own canonical mapId seed',
+    recordedSeeds.some((r) => r.key !== 'terrain' && r.seedOverride === mmSeedBundle.rootSeedKey),
+    'mounted multimap overlays share canonical root world seed across maps without per-map thrash',
   );
   assert.ok(
-    recordedSeeds.some((r) => r.seedOverride === 'dornhain.map.country.westmark'),
-    'mounted child country map receives its own canonical mapId seed',
+    recordedSeeds.every((r) => r.seedOverride === mmSeedBundle.rootSeedKey),
+    'all mounted multimap and terrain materials use canonical root seed instead of focused editor seed',
   );
   assert.ok(
-    recordedSeeds.every((r) => r.seedOverride && r.seedOverride !== 'WRONG-EDITOR-SEED'),
-    'no mounted multimap or terrain material falls back to focused editor seed',
+    seedSpyGraph.worldTerrain.getStats().chunkCount > 0,
+    'shared world terrain mounts chunks before invalidation check',
+  );
+  seedSpyGraph.worldTerrain.invalidateMaterial();
+  assert.equal(
+    seedSpyGraph.worldTerrain.getStats().chunkCount,
+    0,
+    'invalidateMaterial clears mounted chunk meshes so no chunk holds a disposed material',
   );
   seedSpyGraph.dispose();
   seedSpyWater.dispose();

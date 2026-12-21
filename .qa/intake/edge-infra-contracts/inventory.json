@@ -38178,7 +38178,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-            "sha256": "8e2131f5bd337cefbe6221b649414f09e3b79f8269d0ef5bc0e59d94186c2c52"
+            "sha256": "3e134cefcd6111f306cc3d5accb01a8cb30cabb6c20f05e9a55d64b8d7bd732d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-play-objects.ts",
@@ -38202,7 +38202,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-            "sha256": "a629e7b6619acf0c5a5c3acf18bba52f9ddb7ca52cefbafe98a9ebf891d01783"
+            "sha256": "de1b23e79987fcb6ec43264985bcaf074e775a6d85b2279610cbee9b0616b2ad"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-unified-input.ts",
@@ -38254,7 +38254,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "bdbdba3383dc1b138b1c4d7442667f1c06a434c3dbe8a74205af908aa1903d6a",
+      "sourceContractSha256": "ec14447b255c2eb2df4f2b59cacccb20bbc50102f2980c5417b1134a00f7a5b3",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38965,122 +38965,122 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 662,
-          "endLine": 672,
+          "line": 663,
+          "endLine": 673,
           "name": "accumulateDirty"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 742,
-          "endLine": 1304,
+          "line": 743,
+          "endLine": 1307,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1065,
-          "endLine": 1079,
+          "line": 1068,
+          "endLine": 1082,
           "name": "cloneSurfaceMat"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1081,
-          "endLine": 1103,
+          "line": 1084,
+          "endLine": 1106,
           "name": "mountBuilderSet"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1307,
-          "endLine": 1309,
+          "line": 1310,
+          "endLine": 1312,
           "name": "getGroupCount"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1312,
-          "endLine": 1331,
+          "line": 1315,
+          "endLine": 1334,
           "name": "applyStyleMode"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1334,
-          "endLine": 1357,
+          "line": 1337,
+          "endLine": 1360,
           "name": "syncWaterUniforms"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1381,
-          "endLine": 1387,
+          "line": 1384,
+          "endLine": 1390,
           "name": "setLodTier"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1389,
-          "endLine": 1391,
+          "line": 1392,
+          "endLine": 1394,
           "name": "getGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1393,
-          "endLine": 1403,
+          "line": 1396,
+          "endLine": 1406,
           "name": "getAllPickables"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1405,
-          "endLine": 1415,
+          "line": 1408,
+          "endLine": 1418,
           "name": "getActiveEditorElevationY"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1417,
-          "endLine": 1427,
+          "line": 1420,
+          "endLine": 1430,
           "name": "getRenderedIds"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1429,
-          "endLine": 1438,
+          "line": 1432,
+          "endLine": 1441,
           "name": "getScatterCount"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1440,
-          "endLine": 1471,
+          "line": 1443,
+          "endLine": 1474,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1474,
-          "endLine": 1485,
+          "line": 1477,
+          "endLine": 1488,
           "name": "hasPendingOpacityTransition"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1488,
-          "endLine": 1500,
+          "line": 1491,
+          "endLine": 1503,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1529,
-          "endLine": 1548,
+          "line": 1532,
+          "endLine": 1551,
           "name": "hashHeightSamples"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1550,
-          "endLine": 1553,
+          "line": 1553,
+          "endLine": 1556,
           "name": "hfElevationKey"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1555,
-          "endLine": 1560,
+          "line": 1558,
+          "endLine": 1563,
           "name": "hfBiomeKey"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
-          "line": 1562,
-          "endLine": 1567,
+          "line": 1565,
+          "endLine": 1570,
           "name": "hfVersionKey"
         },
         {
@@ -39812,97 +39812,97 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
           "line": 512,
-          "endLine": 514,
+          "endLine": 521,
           "name": "invalidateMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 517,
-          "endLine": 528,
+          "line": 524,
+          "endLine": 535,
           "name": "setPresetId"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 531,
-          "endLine": 550,
+          "line": 538,
+          "endLine": 557,
           "name": "setAuthScope"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 552,
-          "endLine": 556,
+          "line": 559,
+          "endLine": 563,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 559,
-          "endLine": 576,
+          "line": 566,
+          "endLine": 583,
           "name": "applyStreamingBudget"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 608,
-          "endLine": 639,
+          "line": 615,
+          "endLine": 646,
           "name": "setSource"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 646,
-          "endLine": 690,
+          "line": 653,
+          "endLine": 697,
           "name": "setCatalog"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 692,
-          "endLine": 694,
+          "line": 699,
+          "endLine": 701,
           "name": "getSource"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 696,
-          "endLine": 698,
+          "line": 703,
+          "endLine": 705,
           "name": "getCatalog"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 701,
-          "endLine": 724,
+          "line": 708,
+          "endLine": 731,
           "name": "getHeightFieldTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 789,
-          "endLine": 795,
+          "line": 796,
+          "endLine": 802,
           "name": "getChunkMeshes"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 797,
-          "endLine": 815,
+          "line": 804,
+          "endLine": 822,
           "name": "isTerrainHitVisible"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 817,
-          "endLine": 826,
+          "line": 824,
+          "endLine": 833,
           "name": "sampleElevation"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 828,
-          "endLine": 1041,
+          "line": 835,
+          "endLine": 1048,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1043,
-          "endLine": 1062,
+          "line": 1050,
+          "endLine": 1069,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1064,
-          "endLine": 1088,
+          "line": 1071,
+          "endLine": 1095,
           "name": "dispose"
         },
         {

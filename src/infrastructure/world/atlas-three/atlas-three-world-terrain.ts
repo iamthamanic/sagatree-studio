@@ -508,9 +508,16 @@ export class AtlasThreeWorldTerrain {
     this.enhancedMaterial = null;
   }
 
-  /** Clears cached terrain material so the next chunk sync re-fetches from the runtime under the active world seed. */
+  /** Clears cached terrain material and mounted chunk meshes so the next chunk sync rebuilds cleanly under the active world seed. */
   invalidateMaterial(): void {
     this.disposeEnhancedMaterial();
+    for (const node of this.chunks.values()) {
+      this.disposeChunkNode(node);
+    }
+    this.chunks.clear();
+    this.stitchSignatures.clear();
+    this.lastPlan = null;
+    this.forceFullRemesh = true;
   }
 
   /** Apply quality preset shader mode + dispose stale cloned textures cleanly across ALL preset changes. */
