@@ -109,7 +109,7 @@ test('Test Gate still runs Drizzle host persistence + architecture boundary proo
   assert.match(text, /architecture-boundary-check/);
 });
 
-test('verify.yml shards Browser E2E across 4 parallel jobs with fail-closed Browser E2E aggregator', () => {
+test('verify.yml shards Browser E2E across 8 parallel jobs with Chromium cache and fail-closed aggregator', () => {
   const text = read('.github/workflows/verify.yml');
   const blocks = text.split(/\n(?=  [a-z0-9-]+:\n)/);
   const shardJob = blocks.find((b) => /^  browser-e2e-shard:\n/.test(b));
@@ -118,12 +118,17 @@ test('verify.yml shards Browser E2E across 4 parallel jobs with fail-closed Brow
   assert.ok(shardJob, 'verify.yml must define browser-e2e-shard job');
   assert.ok(aggJob, 'verify.yml must define browser-e2e aggregator job');
 
-  assert.match(shardJob, /name:\s*Browser E2E \(\$\{\{ matrix\.shard \}\}\/4\)/);
-  assert.match(shardJob, /timeout-minutes:\s*45/);
+  assert.match(shardJob, /name:\s*Browser E2E \(\$\{\{ matrix\.shard \}\}\/8\)/);
+  assert.match(shardJob, /timeout-minutes:\s*30/);
   assert.match(shardJob, /fail-fast:\s*false/);
-  assert.match(shardJob, /shard:\s*\[1,\s*2,\s*3,\s*4\]/);
+  assert.match(shardJob, /shard:\s*\[1,\s*2,\s*3,\s*4,\s*5,\s*6,\s*7,\s*8\]/);
   assert.doesNotMatch(shardJob, /^\s*needs:\s*test-gate\b/m, 'browser-e2e-shard should run in parallel with test-gate');
-  assert.match(shardJob, /node scripts\/browser-e2e-with-host\.mjs --shard=\$\{\{ matrix\.shard \}\}\/4/);
+  assert.match(shardJob, /uses:\s*actions\/cache@v4/);
+  assert.match(shardJob, /path:\s*~\/\.cache\/ms-playwright/);
+  assert.match(shardJob, /if:\s*steps\.playwright-cache\.outputs\.cache-hit\s*!=\s*'true'/);
+  assert.match(shardJob, /run:\s*npx playwright install chromium/);
+  assert.match(shardJob, /run:\s*npx playwright install-deps chromium/);
+  assert.match(shardJob, /node scripts\/browser-e2e-with-host\.mjs --shard=\$\{\{ matrix\.shard \}\}\/8/);
   assert.match(
     shardJob,
     /name:\s*browser-e2e-evidence-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}-shard-\$\{\{ matrix\.shard \}\}/,
