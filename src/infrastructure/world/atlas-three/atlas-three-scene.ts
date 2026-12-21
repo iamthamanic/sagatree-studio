@@ -1311,6 +1311,8 @@ export type BuildAtlasThreeSceneOptions = {
   readonly warmWindows?: boolean;
   /** Active cutaway story ceiling (#1315): null = show all stories; integer = cut above level. */
   readonly activeFloorLevel?: number | null;
+  /** When true, strips `secret === true` entities before derived scatter & exclusions (ATL3-D01 #1327). */
+  readonly isPlayerView?: boolean;
   /**
    * Phase 1.3: When present (Multi-Map outdoor maps), this map renders ONLY overlays
    * (borders, roads, rivers, plazas, buildings, props) sampled onto the single shared
@@ -1949,8 +1951,9 @@ export function buildAtlasThreeScenePlan(
           mapScale: opts.mapScale,
           presetId: opts.presetId,
           elevationSampler:
-            sharedTerrain || activeTerrainHf ? (x, y) => sampleGroundY(x, y, 0) : undefined,
+            sharedTerrain || activeTerrainHf ? (x, y) => sampleGroundY(x, y, 0, false) : undefined,
           exclusionRects: opts.exclusionRects,
+          isPlayerView: opts.isPlayerView,
         });
   const scatterByGroup = new Map<string, {
     readonly kind: AtlasScatterKind;
@@ -2274,6 +2277,53 @@ export function buildAtlasScatterGeometry(
       g.scale(1.3, 0.48, 1.1);
       g.translate(0, 2.5, 0);
       return { parts: [{ geo: g, surface: 'rock' }] };
+    }
+    case 'bone_pile': {
+      const femurA = new THREE.CylinderGeometry(1.1, 1.2, 11, 6);
+      femurA.rotateZ(Math.PI / 2);
+      femurA.rotateY(0.45);
+      femurA.translate(0, 1.2, 0);
+      const femurB = new THREE.CylinderGeometry(1.0, 1.1, 10, 6);
+      femurB.rotateZ(Math.PI / 2);
+      femurB.rotateY(-0.62);
+      femurB.translate(0.5, 1.1, 0.6);
+      const skull = new THREE.DodecahedronGeometry(2.6, 0);
+      skull.scale(0.95, 1.05, 1.1);
+      skull.translate(-1.2, 2.73, -1.0);
+      return {
+        parts: [
+          { geo: femurA, surface: 'wall' },
+          { geo: femurB, surface: 'wall' },
+          { geo: skull, surface: 'wall' },
+        ],
+      };
+    }
+    case 'urn': {
+      const body = new THREE.CylinderGeometry(3.4, 2.4, 9, 8);
+      body.translate(0, 4.5, 0);
+      const neck = new THREE.CylinderGeometry(2.0, 2.6, 2.8, 8);
+      neck.translate(0, 10.2, 0);
+      const rim = new THREE.CylinderGeometry(2.5, 2.0, 1.0, 8);
+      rim.translate(0, 11.9, 0);
+      return {
+        parts: [
+          { geo: body, surface: 'roof-tile' },
+          { geo: neck, surface: 'roof-tile' },
+          { geo: rim, surface: 'rock' },
+        ],
+      };
+    }
+    case 'pillar_stump': {
+      const plinth = new THREE.BoxGeometry(11, 3.2, 11);
+      plinth.translate(0, 1.6, 0);
+      const shaft = new THREE.CylinderGeometry(3.8, 4.2, 13, 8);
+      shaft.translate(0, 9.7, 0);
+      return {
+        parts: [
+          { geo: plinth, surface: 'rock' },
+          { geo: shaft, surface: 'wall-indoor' },
+        ],
+      };
     }
     case 'rock':
     default: {

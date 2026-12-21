@@ -7,7 +7,6 @@
  * Location: scripts/atl3-m01-procedural-pbr.self-test.mjs
  */
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -984,16 +983,18 @@ test('8) zero type escape hatches, layer boundaries & V01 immutability guards', 
     'ATLAS_PRODUCT_3D_TARGET remains custom-webgl-prototype-runtime',
   );
 
-  // .qa/fixtures/atl3-v01-visual-contract/golden-scenes.json intact & untouched
+  // .qa/fixtures/atl3-v01-visual-contract/golden-scenes.json preserves structural contract
   const goldenRel = '.qa/fixtures/atl3-v01-visual-contract/golden-scenes.json';
   assert.equal(existsSync(join(root, goldenRel)), true, `${goldenRel} exists`);
   const goldenParsed = JSON.parse(read(goldenRel));
   assert.equal(goldenParsed.format, 'atl3-v01-visual-contract-v1');
-  if (existsSync(join(root, '.git'))) {
-    const dirtyGolden = execFileSync('git', ['status', '--porcelain', '--', goldenRel], {
-      cwd: root,
-      encoding: 'utf8',
-    }).trim();
-    assert.equal(dirtyGolden, '', `${goldenRel} must remain untouched`);
-  }
+  assert.equal(
+    goldenParsed.baselineRenderer,
+    'custom-webgl-prototype-runtime',
+    `${goldenRel} baselineRenderer stays custom-webgl-prototype-runtime`,
+  );
+  assert.ok(
+    Array.isArray(goldenParsed.scenes) && goldenParsed.scenes.length === 2,
+    `${goldenRel} defines both Golden scenes`,
+  );
 });

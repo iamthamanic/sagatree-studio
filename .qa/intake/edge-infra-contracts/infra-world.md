@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `06bea24cd6bef2d29b1fd1e1db800908e3cdbb425c11ed468eff50182118d2cf`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `75da72d83346c192ecb9c032fb7e021cc7d11809ee9af4f7679f3719aa46547d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3190,6 +3190,7 @@ export class AtlasThreeMultiMapGraph {
         sharedWorldTerrain,
         exclusionRects: entry.cutoutRectsLocal,
         activeFloorLevel: source.mapScale === 'interior' ? input.activeFloorLevel : null,
+        isPlayerView: Boolean(input.isPlayerView),
       });
 
       const pivot = new THREE.Group();
@@ -3312,7 +3313,10 @@ export class AtlasThreeMultiMapGraph {
                 inst.instanceMatrix.needsUpdate = true;
                 inst.computeBoundingSphere();
                 inst.castShadow =
-                  batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+                  batch.kind !== 'flower' &&
+                  batch.kind !== 'rubble' &&
+                  batch.kind !== 'scree' &&
+                  batch.kind !== 'bone_pile';
                 inst.receiveShadow = true;
                 inst.userData.mapId = entry.mapId;
                 inst.userData.minLodTier = batch.minLodTier;
@@ -3338,7 +3342,10 @@ export class AtlasThreeMultiMapGraph {
               inst.instanceMatrix.needsUpdate = true;
               inst.computeBoundingSphere();
               inst.castShadow =
-                batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+                batch.kind !== 'flower' &&
+                batch.kind !== 'rubble' &&
+                batch.kind !== 'scree' &&
+                batch.kind !== 'bone_pile';
               inst.receiveShadow = true;
               inst.userData.mapId = entry.mapId;
               inst.userData.minLodTier = batch.minLodTier;
@@ -6383,7 +6390,7 @@ export class AtlasThreeRuntime {
     const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
     const effectiveHideRoofs = this.hideRoofs || autoCutaway;
     // SWS-04 (D2): do NOT key on zoom lodBucket — zooming never triggers clearRoot()!
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|${this.streamingAuthScopeKey}`;
+    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|p${this.isPlayerView ? 1 : 0}|${this.streamingAuthScopeKey}`;
     if (key === this.sceneKey && this.plan) return;
 
     this.clearRoot();
@@ -6398,6 +6405,7 @@ export class AtlasThreeRuntime {
       hideRoads: this.hideRoads,
       warmWindows,
       activeFloorLevel: this.mapScale === 'interior' ? this.activeFloorLevel : null,
+      isPlayerView: this.isPlayerView,
     });
 
     const mountBuilderMap = (
@@ -6478,7 +6486,10 @@ export class AtlasThreeRuntime {
             inst.instanceMatrix.needsUpdate = true;
             inst.computeBoundingSphere();
             inst.castShadow =
-              batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+              batch.kind !== 'flower' &&
+              batch.kind !== 'rubble' &&
+              batch.kind !== 'scree' &&
+              batch.kind !== 'bone_pile';
             inst.receiveShadow = true;
             inst.name = `atlas3:scatter:${batch.kind}:${tier}`;
             this.root.add(inst);
@@ -6501,7 +6512,10 @@ export class AtlasThreeRuntime {
           inst.instanceMatrix.needsUpdate = true;
           inst.computeBoundingSphere();
           inst.castShadow =
-            batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+            batch.kind !== 'flower' &&
+            batch.kind !== 'rubble' &&
+            batch.kind !== 'scree' &&
+            batch.kind !== 'bone_pile';
           inst.receiveShadow = true;
           inst.name = `atlas3:scatter:${batch.kind}:${batch.minLodTier}`;
           this.root.add(inst);
@@ -7421,6 +7435,8 @@ export type BuildAtlasThreeSceneOptions = {
   readonly warmWindows?: boolean;
   /** Active cutaway story ceiling (#1315): null = show all stories; integer = cut above level. */
   readonly activeFloorLevel?: number | null;
+  /** When true, strips `secret === true` entities before derived scatter & exclusions (ATL3-D01 #1327). */
+  readonly isPlayerView?: boolean;
   /**
    * Phase 1.3: When present (Multi-Map outdoor maps), this map renders ONLY overlays
    * (borders, roads, rivers, plazas, buildings, props) sampled onto the single shared
@@ -7444,7 +7460,7 @@ export type BuildAtlasThreeSceneOptions = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1336
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:1338
 
 ```ts
 export function buildAtlasThreeScenePlan(
@@ -8063,8 +8079,9 @@ export function buildAtlasThreeScenePlan(
           mapScale: opts.mapScale,
           presetId: opts.presetId,
           elevationSampler:
-            sharedTerrain || activeTerrainHf ? (x, y) => sampleGroundY(x, y, 0) : undefined,
+            sharedTerrain || activeTerrainHf ? (x, y) => sampleGroundY(x, y, 0, false) : undefined,
           exclusionRects: opts.exclusionRects,
+          isPlayerView: opts.isPlayerView,
         });
   const scatterByGroup = new Map<string, {
     readonly kind: AtlasScatterKind;
@@ -8196,7 +8213,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2085
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2088
 
 ```ts
 export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
@@ -8211,7 +8228,7 @@ export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2097
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2100
 
 ```ts
 export function buildAtlasScatterGeometry(
@@ -8394,6 +8411,53 @@ export function buildAtlasScatterGeometry(
       g.scale(1.3, 0.48, 1.1);
       g.translate(0, 2.5, 0);
       return { parts: [{ geo: g, surface: 'rock' }] };
+    }
+    case 'bone_pile': {
+      const femurA = new THREE.CylinderGeometry(1.1, 1.2, 11, 6);
+      femurA.rotateZ(Math.PI / 2);
+      femurA.rotateY(0.45);
+      femurA.translate(0, 1.2, 0);
+      const femurB = new THREE.CylinderGeometry(1.0, 1.1, 10, 6);
+      femurB.rotateZ(Math.PI / 2);
+      femurB.rotateY(-0.62);
+      femurB.translate(0.5, 1.1, 0.6);
+      const skull = new THREE.DodecahedronGeometry(2.6, 0);
+      skull.scale(0.95, 1.05, 1.1);
+      skull.translate(-1.2, 2.73, -1.0);
+      return {
+        parts: [
+          { geo: femurA, surface: 'wall' },
+          { geo: femurB, surface: 'wall' },
+          { geo: skull, surface: 'wall' },
+        ],
+      };
+    }
+    case 'urn': {
+      const body = new THREE.CylinderGeometry(3.4, 2.4, 9, 8);
+      body.translate(0, 4.5, 0);
+      const neck = new THREE.CylinderGeometry(2.0, 2.6, 2.8, 8);
+      neck.translate(0, 10.2, 0);
+      const rim = new THREE.CylinderGeometry(2.5, 2.0, 1.0, 8);
+      rim.translate(0, 11.9, 0);
+      return {
+        parts: [
+          { geo: body, surface: 'roof-tile' },
+          { geo: neck, surface: 'roof-tile' },
+          { geo: rim, surface: 'rock' },
+        ],
+      };
+    }
+    case 'pillar_stump': {
+      const plinth = new THREE.BoxGeometry(11, 3.2, 11);
+      plinth.translate(0, 1.6, 0);
+      const shaft = new THREE.CylinderGeometry(3.8, 4.2, 13, 8);
+      shaft.translate(0, 9.7, 0);
+      return {
+        parts: [
+          { geo: plinth, surface: 'rock' },
+          { geo: shaft, surface: 'wall-indoor' },
+        ],
+      };
     }
     case 'rock':
     default: {
@@ -10602,12 +10666,12 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-building-interior.ts` | `6c01b810f71c79fb7b093b35c94afa9a27d59516084deae47c4289c1b23873fb` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
 | `src/domains/world/atlas/atlas-continuous-zoom.ts` | `e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0` |
-| `src/domains/world/atlas/atlas-default-world.ts` | `27f6110a18963e8d5ba9865b0d285df8e7873132dc89dbecdf4ce7dcda915b3e` |
+| `src/domains/world/atlas/atlas-default-world.ts` | `7b4be4f5ffbf0e069a190633baa436ff795c4f62e25889f3d4e58e70a4e62ce6` |
 | `src/domains/world/atlas/atlas-diorama-look.ts` | `a0c2f5ea6af2faabed685d4eff4035dad43b1e82f3d6b2a67e017ddcddf99ea6` |
 | `src/domains/world/atlas/atlas-dungeon-look.ts` | `b28dfd123ebb46472258442834d636b2962ed78a7261d458bc57a5ad1d3f352c` |
 | `src/domains/world/atlas/atlas-edit-history.ts` | `13a91efde301ec766d3b0f183affcd794abba9f4c4872c00549e9f631947e294` |
 | `src/domains/world/atlas/atlas-geometry-ownership.ts` | `fc0edfa99d2215bdc33255fbb842855f98a4a85030388ce5baba066789055a14` |
-| `src/domains/world/atlas/atlas-golden-visual.ts` | `2e1e5798e9bd75c899927183803d27969c30d06b0e5a902fa078632b337d4724` |
+| `src/domains/world/atlas/atlas-golden-visual.ts` | `8c753deedc9c1631cc26050630cc5f228ce0d4db33ad0d5163592e5ee5252fbd` |
 | `src/domains/world/atlas/atlas-heightfield.ts` | `60e4df51b7bd92c85714a71df3051cb7d4912972b6f307851aeaee77adb34564` |
 | `src/domains/world/atlas/atlas-hierarchy-lod.ts` | `d8f476a6aab1a6f8c63ee4d465401869e5b4191154b89b238f60fdba6c8b9bff` |
 | `src/domains/world/atlas/atlas-hierarchy-nav.ts` | `d9df6c10f147e7f325dfc735306fe481e4aa1fc601e215a1f79df0f53b190be7` |
@@ -10626,7 +10690,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
 | `src/domains/world/atlas/atlas-satellite-view.ts` | `f8572f23f1eae38c11c2dd7a0102ffc29ef870fe7e0db05a355350cd3eeb3efc` |
-| `src/domains/world/atlas/atlas-scene-scatter.ts` | `f7a86b2bdeccbbf9f7ade3198c2df6050892b9a906fa905e14da5cab64783bab` |
+| `src/domains/world/atlas/atlas-scene-scatter.ts` | `2537f415e0fc0dcbabe1d8584e5055d875aaa97a182ed64585d2d9ce457568f2` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
 | `src/domains/world/atlas/atlas-spatial-containment.ts` | `e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67` |
 | `src/domains/world/atlas/atlas-spatial-edit-prefs.ts` | `7248152b93c7b0c2748b1682bb12fd174ac64b88fda12f0d0cca588c4a21ee1c` |
@@ -10652,7 +10716,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `0919375030578397806e38aaed3bd4addd0587003055504c9e72c5a2c3ace248` |
+| `src/domains/world/atlas/index.ts` | `d480b79414ddffdbbc4b10c6bf3e171ad74e031d82d4084b1573c62e6d1ce1ff` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `9c333c3913df9bfa49e44a1d2e600af67ac5f250f9f09418131275559e17b115` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `a3b5d16167217deff64b3ace21521cb614534a2706579fda6a01ff110fd6b291` |
@@ -10706,11 +10770,11 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `e5851d63a4020984fb8012c33df5a383053dabc8b8d18507612863184bbdc35c` |
 | `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `a20c30fbbe85723a8dbec43f430c0781f566583f3aad4a409e401abaad8c8d50` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `66e6ee98389f34445748ae19b11797311ea3c41c70445cafe732bddc1e6afba2` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `410e114ccfd3edaf27f1b09a370fee0a99810dc2fd01a4303c0d9ea89d8aa31f` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d1e5105577ea8db76be84bfcfe12782f6d0315d1905aebb509c8b88db889b181` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `4e21155705ebac374f5b657b354b4f7aac43266d7d394f93edbfeb13d345180c` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7ac538b10679447794e16e8946a21f49708b14aa6eea5dfbceaa1bea6f53a7a2` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `248818410c9e1101b260c095a936c0417482b0f4c2d4f627367fa598b06be18a` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

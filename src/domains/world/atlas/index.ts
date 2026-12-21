@@ -858,9 +858,13 @@ export {
 
 export {
   buildAtlasSceneScatter,
+  computeAtlasSceneDensityMetrics,
+  type AtlasScatterAuthority,
+  type AtlasScatterExclusionRect,
   type AtlasScatterInstance,
   type AtlasScatterKind,
   type AtlasScatterPlan,
+  type AtlasSceneDensityMetrics,
 } from './atlas-scene-scatter';
 
 export {
