@@ -128,7 +128,7 @@ test('verify.yml shards Browser E2E across 8 parallel jobs with Chromium cache a
   assert.match(shardJob, /if:\s*steps\.playwright-cache\.outputs\.cache-hit\s*!=\s*'true'/);
   assert.match(shardJob, /run:\s*npx playwright install chromium/);
   assert.match(shardJob, /run:\s*npx playwright install-deps chromium/);
-  assert.match(shardJob, /node scripts\/browser-e2e-with-host\.mjs --shard=\$\{\{ matrix\.shard \}\}\/8/);
+  assert.match(shardJob, /node scripts\/browser-e2e-shard\.mjs --shard=\$\{\{ matrix\.shard \}\}\/8/);
   assert.match(
     shardJob,
     /name:\s*browser-e2e-evidence-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}-shard-\$\{\{ matrix\.shard \}\}/,
@@ -140,4 +140,42 @@ test('verify.yml shards Browser E2E across 8 parallel jobs with Chromium cache a
   assert.match(aggJob, /SHARD_RESULT:\s*\$\{\{ needs\.browser-e2e-shard\.result \}\}/);
   assert.match(aggJob, /"\$\{SHARD_RESULT\}"\s*!=\s*"success"/);
   assert.match(aggJob, /exit 1/);
+});
+
+test('browser-e2e-shard partitions specs deterministically with zero drops or duplicates', async () => {
+  const { partitionSpecsIntoShards, parseShardSpec, toExactSpecFilter } = await import('./browser-e2e-shard.mjs');
+  assert.deepEqual(parseShardSpec('3/8'), { index: 3, total: 8 });
+  assert.throws(() => parseShardSpec('0/8'));
+  assert.throws(() => parseShardSpec('9/8'));
+
+  // Exact path filter must match absolute paths (no leading `^e2e/`) and not partial filenames.
+  const filterRe = new RegExp(toExactSpecFilter('host-negative-authz-parity.spec.ts'));
+  assert.ok(filterRe.test('/home/runner/work/repo/e2e/host-negative-authz-parity.spec.ts'));
+  assert.ok(filterRe.test('e2e/host-negative-authz-parity.spec.ts'));
+  assert.ok(!filterRe.test('/home/runner/work/repo/e2e/other-host-negative-authz-parity.spec.ts'));
+
+  const fileCounts = new Map([
+    ['atlas-slice7-quality-gate.spec.ts', 4],
+    ['scm-spatial-containment.spec.ts', 4],
+    ['atl3-c01-satellite-view.spec.ts', 3],
+    ['atlas-slice3-terrain-biomes.spec.ts', 2],
+    ['host-negative-authz-parity.spec.ts', 1],
+    ['brand-new-future.spec.ts', 3],
+  ]);
+  const shards = partitionSpecsIntoShards(fileCounts, 4);
+  assert.equal(shards.length, 4);
+  const all = shards.flatMap((s) => s.files);
+  assert.equal(all.length, fileCounts.size, 'every spec must appear exactly once');
+  assert.equal(new Set(all).size, fileCounts.size, 'no duplicate spec across shards');
+  // The 4 heaviest specs must land in 4 distinct shards.
+  const heavy = new Set([
+    'atlas-slice7-quality-gate.spec.ts',
+    'scm-spatial-containment.spec.ts',
+    'atl3-c01-satellite-view.spec.ts',
+    'atlas-slice3-terrain-biomes.spec.ts',
+  ]);
+  for (const s of shards) {
+    const heavyCount = s.files.filter((f) => heavy.has(f)).length;
+    assert.equal(heavyCount, 1, `shard ${s.index} must hold exactly one of the 4 heaviest specs`);
+  }
 });

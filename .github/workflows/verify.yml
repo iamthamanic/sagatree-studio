@@ -132,8 +132,9 @@ jobs:
 
       # CUT-20: product FE is host-only (Better Auth). Ephemeral host + Vite /api
       # proxy — no GoTrue dual-path. Optional VITE_SUPABASE_* remain unset.
+      # Duration-balanced LPT sharding avoids alphabetical clustering of heavy Atlas 3D specs.
       - name: Run Browser E2E (host Better Auth, shard ${{ matrix.shard }}/8)
-        run: node scripts/browser-e2e-with-host.mjs --shard=${{ matrix.shard }}/8
+        run: node scripts/browser-e2e-shard.mjs --shard=${{ matrix.shard }}/8
 
       - name: Upload browser evidence (shard ${{ matrix.shard }}/8)
         if: always()
