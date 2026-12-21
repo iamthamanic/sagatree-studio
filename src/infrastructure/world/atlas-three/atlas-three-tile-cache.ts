@@ -116,11 +116,11 @@ export class AtlasThreeTerrainTileCache {
   }
 
   /**
-   * Switches the active AuthZ cache scope. When the scope changes, all cached
-   * geometries are immediately disposed and purged to prevent cross-scope leakage.
+   * Switches the active AuthZ cache scope. When the scope changes or `force` is true
+   * (e.g. owner-only isolation purge), all cached geometries are immediately disposed.
    */
-  setAuthScope(nextAuthScopeKey: string): number {
-    if (nextAuthScopeKey === this.authScopeKey) {
+  setAuthScope(nextAuthScopeKey: string, force = false): number {
+    if (!force && nextAuthScopeKey === this.authScopeKey) {
       return 0;
     }
     const purged = this.disposeAllEntries();

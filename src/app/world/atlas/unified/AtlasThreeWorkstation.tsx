@@ -80,6 +80,7 @@ import {
   serializeAtlasPrefabInstanceRef,
   MAX_BUILDING_FLOOR_LEVEL,
   applyMapEdit,
+  buildAtlasMaterialCacheScopeKey,
   buildAtlasStreamingAuthScopeKey,
   checkContainment,
   classifyAtlasPortalKind,
@@ -145,6 +146,7 @@ import {
 } from '../../../../infrastructure/world/atlas-three';
 import { Button } from '../../../../shared/ui/button';
 import { Input } from '../../../../shared/ui/input';
+import { useAuth } from '../../../../lib/auth-context';
 import type { AtlasNativeNavSelectPayload } from './AtlasNative3dEditor';
 import {
   AtlasPortalTransitionOverlay,
@@ -280,6 +282,7 @@ export type AtlasThreeWorkstationProps = {
   readonly canEdit: boolean;
   readonly isPlayerView?: boolean;
   readonly worldId?: string;
+  readonly ownerId?: string | null;
   readonly sagaPublicId?: string | null;
   readonly mapKey: string;
   readonly mapScale: AtlasMapScale;
@@ -447,6 +450,7 @@ export function AtlasThreeWorkstation({
   canEdit,
   isPlayerView = false,
   worldId = 'default',
+  ownerId,
   sagaPublicId = null,
   mapKey,
   mapScale,
@@ -482,6 +486,8 @@ export function AtlasThreeWorkstation({
   restoreWorldFocus = null,
   onRestoreWorldFocusConsumed,
 }: AtlasThreeWorkstationProps) {
+  const { user } = useAuth();
+  const resolvedOwnerId = ownerId ?? user?.id ?? null;
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<AtlasThreeRuntime | null>(null);
@@ -492,6 +498,8 @@ export function AtlasThreeWorkstation({
   isPlayerViewRef.current = isPlayerView;
   const worldIdRef = useRef(worldId);
   worldIdRef.current = worldId;
+  const ownerIdRef = useRef<string | null>(resolvedOwnerId);
+  ownerIdRef.current = resolvedOwnerId;
   const sagaPublicIdRef = useRef(sagaPublicId);
   sagaPublicIdRef.current = sagaPublicId;
   const graphicsPresetIdRef = useRef(graphicsPresetId);
@@ -1289,6 +1297,16 @@ export function AtlasThreeWorkstation({
             readonly withinBudget: boolean;
             readonly warnings: readonly string[];
           };
+          getMaterialSummary: () => {
+            readonly presetId: AtlasGraphicsPresetId;
+            readonly authScopeKey: string;
+            readonly fallbackActive: boolean;
+            readonly liveTextures: number;
+            readonly liveMaterials: number;
+            readonly scopePurges: number;
+            readonly hits: number;
+            readonly misses: number;
+          };
           getSpatialPrefs: () => SpatialEditPreferences;
           getSpatialState: () => {
             readonly ready: boolean;
@@ -1697,6 +1715,24 @@ export function AtlasThreeWorkstation({
             warnings: [],
           };
         },
+        getMaterialSummary: () => {
+          if (rt) return rt.getMaterialKitStats();
+          return {
+            presetId: graphicsPresetIdRef.current,
+            authScopeKey: buildAtlasMaterialCacheScopeKey({
+              worldId: worldIdRef.current,
+              ownerId: ownerIdRef.current,
+              visibility: isPlayerViewRef.current ? 'player' : 'gm',
+              sagaPublicId: sagaPublicIdRef.current,
+            }),
+            fallbackActive: false,
+            liveTextures: 0,
+            liveMaterials: 0,
+            scopePurges: 0,
+            hits: 0,
+            misses: 0,
+          };
+        },
       };
       const mountedBridge = win.__sagatreeAtlas;
       unregisterBridge = () => {
@@ -1760,6 +1796,7 @@ export function AtlasThreeWorkstation({
   useEffect(() => {
     runtimeRef.current?.setStreamingAuthScope({
       worldId,
+      ownerId: resolvedOwnerId,
       sagaPublicId,
       isPlayerView,
     });
@@ -1797,6 +1834,7 @@ export function AtlasThreeWorkstation({
     selectedId,
     isPlayerView,
     worldId,
+    resolvedOwnerId,
     sagaPublicId,
     canEdit,
     activeTool,

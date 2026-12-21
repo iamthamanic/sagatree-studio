@@ -62,12 +62,20 @@ import {
   type AtlasThreeLook,
   type AtlasThreeScenePlan,
   type AtlasThreeSurfaceKey,
+  type AtlasThreeSurfaceSpec,
 } from './atlas-three-scene';
 import {
   createAtlasThreeFogOverlay,
   type AtlasThreeFogOverlayHandle,
 } from './atlas-three-play-objects';
-import { AtlasPbrTextureLibrary } from './pbr-textures';
+import {
+  AtlasThreeMaterialKit,
+  type AtlasThreeMaterialKitStats,
+} from './atlas-three-material-kit';
+
+const SURFACE_SPEC_BY_KEY: ReadonlyMap<string, AtlasThreeSurfaceSpec> = new Map(
+  Object.entries(ATLAS_THREE_SURFACES),
+);
 
 export type AtlasThreeLightingMode = 'day' | 'evening' | 'night';
 export type AtlasThreeStyleMode = 'pbr' | 'illustrated' | 'cel';
@@ -506,8 +514,7 @@ export class AtlasThreeRuntime {
   private readonly sun = new THREE.DirectionalLight();
   private readonly fill = new THREE.DirectionalLight();
   private camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = new THREE.OrthographicCamera();
-  private readonly pbr: AtlasPbrTextureLibrary;
-  private readonly materials = new Map<AtlasThreeSurfaceKey, THREE.MeshStandardMaterial>();
+  private readonly materialKit: AtlasThreeMaterialKit;
   private readonly waterMat: THREE.ShaderMaterial;
   private readonly haloMat: THREE.SpriteMaterial;
   private readonly haloTex: THREE.CanvasTexture;
@@ -550,13 +557,18 @@ export class AtlasThreeRuntime {
   private gizmoVisible = false;
   private isPlayerView = false;
   private worldId = 'default';
+  private ownerId: string | null = null;
   private sagaPublicId: string | null = null;
   private streamingAuthScopeKey = buildAtlasStreamingAuthScopeKey({
     worldId: 'default',
     isPlayerView: false,
     sagaPublicId: null,
   });
-  private appliedMaterialsStyleKey = '';
+  private lastAppliedStyleMode: AtlasThreeStyleMode | null = null;
+  private lastAppliedStyleLook: AtlasThreeLook | null = null;
+  private lastAppliedMaterialCount = -1;
+  private lastAppliedMaterialMutationVersion = -1;
+  private lastAppliedMultiMapGroupCount = -1;
   private fogOverlayHandle: AtlasThreeFogOverlayHandle | null = null;
   private plan: AtlasThreeScenePlan | null = null;
   private sceneKey = '';
@@ -624,9 +636,18 @@ export class AtlasThreeRuntime {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
-    const texSize = config.presetId === 'high' ? 512 : 256;
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    this.pbr = new AtlasPbrTextureLibrary(texSize, aniso);
+    this.materialKit = new AtlasThreeMaterialKit({
+      presetId: config.presetId,
+      maxAnisotropy: aniso,
+      seed: this.seed,
+      authScope: {
+        worldId: this.worldId,
+        ownerId: this.ownerId,
+        visibility: this.isPlayerView ? 'player' : 'gm',
+        sagaPublicId: this.sagaPublicId,
+      },
+    });
     this.envMap = createProceduralWarmEnvMap(this.renderer);
     this.scene.environment = this.envMap;
     this.scene.environmentIntensity = 0.58;
@@ -857,15 +878,25 @@ export class AtlasThreeRuntime {
       this.envMap.dispose();
       this.envMap = createProceduralWarmEnvMap(this.renderer);
       this.scene.environment = this.envMap;
+      this.haloTex.needsUpdate = true;
+      this.aoTex.needsUpdate = true;
+      this.mistTex.needsUpdate = true;
+      this.materialKit.handleContextRestored();
+      this.multiMap.worldTerrain.handleContextRestored();
       this.sceneKey = '';
       this.renderDirty = true;
       this.onContextLostChange?.(false);
     };
     this.multiMap = new AtlasThreeMultiMapGraph(
-      (key) => this.getMaterial(key),
+      (key, seedOverride) => this.getMaterial(key, seedOverride),
       this.waterMat,
       this.aoMat,
+      {
+        register: (base, clone) => this.materialKit.registerMaterialClone(base, clone),
+        unregister: (clone) => this.materialKit.unregisterMaterialClone(clone),
+      },
     );
+    this.multiMap.worldTerrain.setPresetId(this.presetId);
     this.scene.add(this.multiMap.rootGroup);
     config.canvas.addEventListener('webglcontextlost', this.onContextLostListener);
     config.canvas.addEventListener('webglcontextrestored', this.onContextRestoredListener);
@@ -874,6 +905,7 @@ export class AtlasThreeRuntime {
   }
 
   applyQualityProfile(presetId: AtlasGraphicsPresetId): void {
+    if (this.disposed) return;
     this.presetId = presetId;
     this.applyScaleQualityHints();
     const shadowSize = presetId === 'high' ? 2048 : 1024;
@@ -887,6 +919,12 @@ export class AtlasThreeRuntime {
     }
     this.sun.shadow.radius = presetId === 'high' ? 3 : 1.5;
     this.sun.castShadow = true;
+    this.materialKit?.applyPreset(presetId);
+    this.multiMap?.worldTerrain.setPresetId(presetId);
+    this.lastAppliedStyleMode = null;
+    if (this.materialKit) {
+      this.applyStyleToMaterials(true);
+    }
     this.sceneKey = '';
     this.renderDirty = true;
   }
@@ -936,6 +974,7 @@ export class AtlasThreeRuntime {
     readonly activeFloorLevel?: number | null;
     readonly isPlayerView?: boolean;
   }): void {
+    if (this.disposed) return;
     const docChanged = this.doc !== input.doc;
     const scaleChanged = this.mapScale !== input.mapScale;
     const lookChanged = this.look !== input.look;
@@ -961,6 +1000,7 @@ export class AtlasThreeRuntime {
     this.lightingMode = input.lightingMode;
     this.styleMode = nextStyle;
     this.isPlayerView = nextPlayerView;
+    this.materialKit.setSeed(input.seed);
     this.updateStreamingAuthScopeKey();
     this.showGrid = Boolean(input.showGrid);
     this.gridMesh.visible = this.showGrid;
@@ -1000,26 +1040,41 @@ export class AtlasThreeRuntime {
     this.renderDirty = true;
   }
 
-  private applyStyleToMaterials(skipIfUnchanged = false): void {
-    const nextKey = `${this.styleMode}|${this.materials.size}`;
-    if (!skipIfUnchanged || nextKey !== this.appliedMaterialsStyleKey) {
-      this.appliedMaterialsStyleKey = nextKey;
-      for (const [key, mat] of this.materials) {
-        const spec = ATLAS_THREE_SURFACES[key];
-        if (this.styleMode === 'cel') {
-          mat.roughness = Math.min(1, spec.roughness + 0.08);
-          mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
-        } else if (this.styleMode === 'illustrated') {
-          mat.roughness = Math.min(1, spec.roughness + 0.03);
-          mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
-        } else {
-          mat.roughness = spec.roughness;
-          mat.normalScale.set(spec.normalScale, spec.normalScale);
-        }
-        mat.needsUpdate = true;
-      }
+  private applyStyleToMaterials(applyToMultiMap = false): void {
+    const matCount = this.materialKit.getLiveMaterialCount();
+    const mutationVersion = this.materialKit.getMutationVersion();
+    const multiMapGroups = applyToMultiMap ? this.multiMap.getGroupCount() : 0;
+    if (
+      this.lastAppliedStyleMode === this.styleMode &&
+      this.lastAppliedStyleLook === this.look &&
+      this.lastAppliedMaterialCount === matCount &&
+      this.lastAppliedMaterialMutationVersion === mutationVersion &&
+      this.lastAppliedMultiMapGroupCount === multiMapGroups
+    ) {
+      return;
     }
-    this.multiMap.applyStyleMode(this.styleMode);
+    this.lastAppliedStyleMode = this.styleMode;
+    this.lastAppliedStyleLook = this.look;
+    this.lastAppliedMaterialCount = matCount;
+    this.lastAppliedMaterialMutationVersion = mutationVersion;
+    this.lastAppliedMultiMapGroupCount = multiMapGroups;
+    this.materialKit.forEachCachedSurfaceMaterial((surfaceKey, mat) => {
+      const spec = SURFACE_SPEC_BY_KEY.get(surfaceKey);
+      if (!spec) return;
+      if (this.styleMode === 'cel') {
+        mat.roughness = Math.min(1, spec.roughness + 0.08);
+        mat.normalScale.set(spec.normalScale * 0.35, spec.normalScale * 0.35);
+      } else if (this.styleMode === 'illustrated') {
+        mat.roughness = Math.min(1, spec.roughness + 0.03);
+        mat.normalScale.set(spec.normalScale * 0.72, spec.normalScale * 0.72);
+      } else {
+        mat.roughness = spec.roughness;
+        mat.normalScale.set(spec.normalScale, spec.normalScale);
+      }
+    });
+    if (applyToMultiMap) {
+      this.multiMap.applyStyleMode(this.styleMode);
+    }
   }
 
   setFocusTargetMapId(mapId: string | null): void {
@@ -1044,6 +1099,7 @@ export class AtlasThreeRuntime {
     readonly maps: readonly AtlasWorldSceneMapInput[];
     readonly sources: readonly AtlasThreeWorldMapSource[];
   }): void {
+    if (this.disposed) return;
     const nextTopologySig = input.maps
       .map((m) => {
         const a = m.parentAnchor;
@@ -1407,7 +1463,10 @@ export class AtlasThreeRuntime {
   /** Capture the current WebGL frame as a lightweight JPEG data URL for seamless flight transitions. */
   captureFrameDataUrl(): string | null {
     try {
-      if (this.contextLost) return null;
+      if (this.disposed || this.contextLost) return null;
+      if (this.renderDirty || !this.sceneKey) {
+        this.ensureScene();
+      }
       const w = Math.max(1, this.config.canvas.clientWidth || 1);
       const h = Math.max(1, this.config.canvas.clientHeight || 1);
       this.syncActiveCamera(w, h);
@@ -1786,9 +1845,16 @@ export class AtlasThreeRuntime {
       isPlayerView: this.isPlayerView,
       sagaPublicId: this.sagaPublicId,
     });
-    if (nextKey === this.streamingAuthScopeKey) return;
+    const materialPurged = this.materialKit.setAuthScope({
+      worldId: this.worldId,
+      ownerId: this.ownerId,
+      visibility: this.isPlayerView ? 'player' : 'gm',
+      sagaPublicId: this.sagaPublicId,
+    });
+    if (nextKey === this.streamingAuthScopeKey && !materialPurged) return;
     this.streamingAuthScopeKey = nextKey;
-    this.multiMap.setAuthScope(nextKey);
+    this.multiMap.setAuthScope(nextKey, materialPurged);
+    this.lastAppliedStyleMode = null;
     this.sceneKey = '';
     this.clearRoot();
     this.renderDirty = true;
@@ -1797,11 +1863,16 @@ export class AtlasThreeRuntime {
   /** Enforce AuthZ isolation across world/role/saga switches (#1301/#1319). */
   setStreamingAuthScope(input: {
     readonly worldId?: string;
+    readonly ownerId?: string | null;
     readonly sagaPublicId?: string | null;
     readonly isPlayerView?: boolean;
   }): void {
+    if (this.disposed) return;
     if (input.worldId !== undefined) {
       this.worldId = input.worldId.trim() || 'default';
+    }
+    if (input.ownerId !== undefined) {
+      this.ownerId = input.ownerId;
     }
     if (input.sagaPublicId !== undefined) {
       this.sagaPublicId = input.sagaPublicId;
@@ -1881,30 +1952,17 @@ export class AtlasThreeRuntime {
     };
   }
 
-  private getMaterial(key: AtlasThreeSurfaceKey): THREE.MeshStandardMaterial {
-    const hit = this.materials.get(key);
-    if (hit) return hit;
-    const spec = ATLAS_THREE_SURFACES[key];
-    const mat = new THREE.MeshStandardMaterial({
-      color: spec.color,
-      roughness: spec.roughness,
-      metalness: 'metalness' in spec ? spec.metalness : 0,
-      vertexColors: 'vertexColors' in spec ? spec.vertexColors : false,
+  getMaterialKitStats(): AtlasThreeMaterialKitStats {
+    return this.materialKit.getStats();
+  }
+
+  private getMaterial(
+    key: AtlasThreeSurfaceKey,
+    seedOverride?: string,
+  ): THREE.MeshStandardMaterial {
+    return this.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {
+      seed: seedOverride ?? this.seed,
     });
-    if (spec.pbr) {
-      const tex = this.pbr.get(spec.pbr);
-      mat.map = tex.map;
-      mat.normalMap = tex.normal;
-      mat.roughnessMap = tex.rough;
-      mat.normalScale.set(spec.normalScale, spec.normalScale);
-    }
-    if ('emissive' in spec) {
-      mat.emissive = new THREE.Color(spec.emissive);
-      mat.emissiveIntensity = 1.9;
-      mat.toneMapped = false;
-    }
-    this.materials.set(key, mat);
-    return mat;
   }
 
   private clearRoot(): void {
@@ -2696,9 +2754,7 @@ export class AtlasThreeRuntime {
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
     this.multiMap.dispose();
     this.clearRoot();
-    for (const mat of this.materials.values()) mat.dispose();
-    this.materials.clear();
-    this.pbr.dispose();
+    this.materialKit.dispose();
     this.envMap.dispose();
     this.skyDome.geometry.dispose();
     this.skyMat.dispose();
