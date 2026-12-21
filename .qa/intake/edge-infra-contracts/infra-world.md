@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `bd3b06cb9bb1d8151ff1143e395f385a9a833df9d3d4f2f9c3dc36b38a1ad797`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `bdbdba3383dc1b138b1c4d7442667f1c06a434c3dbe8a74205af908aa1903d6a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2617,14 +2617,17 @@ export class AtlasThreeMultiMapGraph {
   >();
 
   constructor(
-    private readonly getMaterial: (key: AtlasThreeSurfaceKey) => THREE.Material,
+    private readonly getMaterial: (
+      key: AtlasThreeSurfaceKey,
+      seedOverride?: string,
+    ) => THREE.Material,
     private readonly waterMaterial: THREE.Material,
     private readonly aoMaterial?: THREE.Material,
     private readonly cloneRegistry?: AtlasThreeMaterialCloneRegistry,
   ) {
     this.rootGroup.name = 'atlas3:multimap-root';
     this.worldTerrain = new AtlasThreeWorldTerrain(
-      () => this.getMaterial('terrain'),
+      () => this.getMaterial('terrain', this.lastRootId ?? 'shared-world-terrain'),
       cloneRegistry,
     );
     this.rootGroup.add(this.worldTerrain.rootGroup);
@@ -2785,13 +2788,17 @@ export class AtlasThreeMultiMapGraph {
     this.lastTerrainSourceKey = key;
 
     // Compute minimal dirty world bounds across changed heightfields so only affected chunks remesh (#1311).
+    const rootChanged = this.lastRootId !== (rootId ?? null);
     let dirtyWorldBounds: AtlasWorldTerrainBounds | null = null;
     let hasUnknownDirtyScope =
       this.lastHeightfieldsByMapId.size === 0 ||
-      this.lastRootId !== (rootId ?? null) ||
+      rootChanged ||
       this.lastSiblingSignature !== siblingSignature;
     let dataMutated = false;
     this.lastRootId = rootId ?? null;
+    if (rootChanged) {
+      this.worldTerrain.invalidateMaterial();
+    }
     this.lastSiblingSignature = siblingSignature;
     const activeIds = new Set<string>(overlays.map((o) => o.id));
     if (rootId) activeIds.add(rootId);
@@ -3201,7 +3208,7 @@ export class AtlasThreeMultiMapGraph {
       const cloneSurfaceMat = (surfaceKey: AtlasThreeSurfaceKey): THREE.Material => {
         const cached = clonedMatCache.get(surfaceKey);
         if (cached) return cached;
-        const base = this.getMaterial(surfaceKey);
+        const base = this.getMaterial(surfaceKey, entry.mapId);
         const cloned = base.clone();
         if (
           base instanceof THREE.MeshStandardMaterial &&
@@ -5100,7 +5107,7 @@ export class AtlasThreeRuntime {
       this.onContextLostChange?.(false);
     };
     this.multiMap = new AtlasThreeMultiMapGraph(
-      (key) => this.getMaterial(key),
+      (key, seedOverride) => this.getMaterial(key, seedOverride),
       this.waterMat,
       this.aoMat,
       {
@@ -6168,9 +6175,12 @@ export class AtlasThreeRuntime {
     return this.materialKit.getStats();
   }
 
-  private getMaterial(key: AtlasThreeSurfaceKey): THREE.MeshStandardMaterial {
+  private getMaterial(
+    key: AtlasThreeSurfaceKey,
+    seedOverride?: string,
+  ): THREE.MeshStandardMaterial {
     return this.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {
-      seed: this.seed,
+      seed: seedOverride ?? this.seed,
     });
   }
 
@@ -8966,6 +8976,11 @@ export class AtlasThreeWorldTerrain {
     this.enhancedMaterial = null;
   }
 
+  /** Clears cached terrain material so the next chunk sync re-fetches from the runtime under the active world seed. */
+  invalidateMaterial(): void {
+    this.disposeEnhancedMaterial();
+  }
+
   /** Apply quality preset shader mode + dispose stale cloned textures cleanly across ALL preset changes. */
   setPresetId(nextPresetId: AtlasGraphicsPresetId): void {
     if (nextPresetId === this.presetId) return;
@@ -10581,13 +10596,13 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `4e2f26559be6065c9df53fc21662a27b0a13417d1f33e0dd803a58bd547aca1e` |
 | `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `a20c30fbbe85723a8dbec43f430c0781f566583f3aad4a409e401abaad8c8d50` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `8f19cd311e6b9ec2dcf3c783eed2c911520a91edeab5d1c52bcb1eee0a10e2f7` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `8e2131f5bd337cefbe6221b649414f09e3b79f8269d0ef5bc0e59d94186c2c52` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `857ed9d1bec9b4bb44cb4f4db72aec07ce1b786a9ac8aa7728a8b4275e4d8cf8` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `b027125561f554f2e0c2a4022b0b7aaa5173263ed0ab426c9897a4f6f1d312e2` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `4e21155705ebac374f5b657b354b4f7aac43266d7d394f93edbfeb13d345180c` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `cb7f07b7c9fd20bfd4e0c912fb24c0c3c22c49464835235ff5b5958ee67996df` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `a629e7b6619acf0c5a5c3acf18bba52f9ddb7ca52cefbafe98a9ebf891d01783` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `9351f8c9902d6f38fecbf6fd3acd786e359b2719936988136ec10b927b3ca493` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |

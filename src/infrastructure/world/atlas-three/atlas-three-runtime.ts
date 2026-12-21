@@ -888,7 +888,7 @@ export class AtlasThreeRuntime {
       this.onContextLostChange?.(false);
     };
     this.multiMap = new AtlasThreeMultiMapGraph(
-      (key) => this.getMaterial(key),
+      (key, seedOverride) => this.getMaterial(key, seedOverride),
       this.waterMat,
       this.aoMat,
       {
@@ -1956,9 +1956,12 @@ export class AtlasThreeRuntime {
     return this.materialKit.getStats();
   }
 
-  private getMaterial(key: AtlasThreeSurfaceKey): THREE.MeshStandardMaterial {
+  private getMaterial(
+    key: AtlasThreeSurfaceKey,
+    seedOverride?: string,
+  ): THREE.MeshStandardMaterial {
     return this.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {
-      seed: this.seed,
+      seed: seedOverride ?? this.seed,
     });
   }
 

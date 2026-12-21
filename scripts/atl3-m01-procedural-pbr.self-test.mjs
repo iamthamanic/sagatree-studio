@@ -826,6 +826,94 @@ test('7) AtlasThreeMaterialKit lifecycle, preset budgets, AuthZ purge, context r
     c.dispose();
   }
   allClonedCapKit.dispose();
+
+  // 7m) MultiMap & shared terrain pass canonical mapId / world seedOverrides independently of focused editor seed
+  const mmSeedBundle = atlas.buildCalibratedDefaultWorld();
+  const mmSeedMaps = Object.values(mmSeedBundle.worldNodes).map((n) => ({ ...n, status: 'ready' }));
+  const mmSeedSources = new Map();
+  mmSeedSources.set(mmSeedBundle.rootSeedKey, {
+    mapId: mmSeedBundle.rootSeedKey,
+    doc: mmSeedBundle.rootDoc,
+    mapScale: 'world',
+    look: 'outdoor',
+    revisionKey: 'r1',
+  });
+  for (const m of mmSeedBundle.maps) {
+    mmSeedSources.set(m.seedKey, {
+      mapId: m.seedKey,
+      doc: m.buildCanvas(),
+      mapScale: m.kind === 'scene' ? 'interior' : m.kind === 'settlement' ? 'settlement' : 'world',
+      look: m.kind === 'scene' ? 'indoor' : 'outdoor',
+      revisionKey: 'r1',
+    });
+  }
+  const recordedSeeds = [];
+  const seedSpyKit = new AtlasThreeMaterialKit({
+    presetId: 'lite',
+    authScope: { worldId: 'w-mm-seed', ownerId: 'u1', visibility: 'gm' },
+  });
+  const seedSpyWater = new THREE.ShaderMaterial({ uniforms: { uOpacity: { value: 1.0 } } });
+  const seedSpyGraph = new multiMapMod.AtlasThreeMultiMapGraph(
+    (key, seedOverride) => {
+      recordedSeeds.push({ key, seedOverride });
+      return seedSpyKit.getSurfaceMaterial(
+        key,
+        sceneMod.ATLAS_THREE_SURFACES[key],
+        { seed: seedOverride ?? 'WRONG-EDITOR-SEED' },
+      );
+    },
+    seedSpyWater,
+    undefined,
+    {
+      register: (base, clone) => seedSpyKit.registerMaterialClone(base, clone),
+      unregister: (clone) => seedSpyKit.unregisterMaterialClone(clone),
+    },
+  );
+  const dornCenter = atlas.localToWorld(
+    mmSeedBundle.worldNodes,
+    'dornhain.map.place.dornhain',
+    { x: 500, y: 500 },
+  ).value;
+  const seedSpyCam = atlas.createAtlasWorldCameraState({
+    focusWorld: { x: dornCenter.x, y: dornCenter.y, z: 0 },
+    span: 25,
+  });
+  const seedSpyPlan = atlas.buildAtlasWorldScenePlan({
+    maps: mmSeedMaps,
+    camera: seedSpyCam,
+    viewportPx: { width: 1280, height: 800 },
+  });
+  seedSpyGraph.sync({
+    scenePlan: seedSpyPlan,
+    sources: mmSeedSources,
+    presetId: 'lite',
+    hideRoofs: false,
+    viewSpan: 25,
+    camera: seedSpyCam,
+    viewportPx: { width: 1280, height: 800 },
+    authScopeKey: 'w=w-mm-seed|r=gm|s=none',
+  });
+  assert.ok(
+    recordedSeeds.some(
+      (r) => r.key === 'terrain' && r.seedOverride === mmSeedBundle.rootSeedKey,
+    ),
+    'shared world terrain uses canonical root world seed rather than editor focus seed',
+  );
+  assert.ok(
+    recordedSeeds.some((r) => r.seedOverride === 'dornhain.map.continent.westmark'),
+    'mounted child continent map receives its own canonical mapId seed',
+  );
+  assert.ok(
+    recordedSeeds.some((r) => r.seedOverride === 'dornhain.map.country.westmark'),
+    'mounted child country map receives its own canonical mapId seed',
+  );
+  assert.ok(
+    recordedSeeds.every((r) => r.seedOverride && r.seedOverride !== 'WRONG-EDITOR-SEED'),
+    'no mounted multimap or terrain material falls back to focused editor seed',
+  );
+  seedSpyGraph.dispose();
+  seedSpyWater.dispose();
+  seedSpyKit.dispose();
 });
 
 // 8) Zero Type Escape Hatches & Immutability Guards

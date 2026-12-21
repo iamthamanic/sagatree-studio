@@ -474,14 +474,17 @@ export class AtlasThreeMultiMapGraph {
   >();
 
   constructor(
-    private readonly getMaterial: (key: AtlasThreeSurfaceKey) => THREE.Material,
+    private readonly getMaterial: (
+      key: AtlasThreeSurfaceKey,
+      seedOverride?: string,
+    ) => THREE.Material,
     private readonly waterMaterial: THREE.Material,
     private readonly aoMaterial?: THREE.Material,
     private readonly cloneRegistry?: AtlasThreeMaterialCloneRegistry,
   ) {
     this.rootGroup.name = 'atlas3:multimap-root';
     this.worldTerrain = new AtlasThreeWorldTerrain(
-      () => this.getMaterial('terrain'),
+      () => this.getMaterial('terrain', this.lastRootId ?? 'shared-world-terrain'),
       cloneRegistry,
     );
     this.rootGroup.add(this.worldTerrain.rootGroup);
@@ -642,13 +645,17 @@ export class AtlasThreeMultiMapGraph {
     this.lastTerrainSourceKey = key;
 
     // Compute minimal dirty world bounds across changed heightfields so only affected chunks remesh (#1311).
+    const rootChanged = this.lastRootId !== (rootId ?? null);
     let dirtyWorldBounds: AtlasWorldTerrainBounds | null = null;
     let hasUnknownDirtyScope =
       this.lastHeightfieldsByMapId.size === 0 ||
-      this.lastRootId !== (rootId ?? null) ||
+      rootChanged ||
       this.lastSiblingSignature !== siblingSignature;
     let dataMutated = false;
     this.lastRootId = rootId ?? null;
+    if (rootChanged) {
+      this.worldTerrain.invalidateMaterial();
+    }
     this.lastSiblingSignature = siblingSignature;
     const activeIds = new Set<string>(overlays.map((o) => o.id));
     if (rootId) activeIds.add(rootId);
@@ -1058,7 +1065,7 @@ export class AtlasThreeMultiMapGraph {
       const cloneSurfaceMat = (surfaceKey: AtlasThreeSurfaceKey): THREE.Material => {
         const cached = clonedMatCache.get(surfaceKey);
         if (cached) return cached;
-        const base = this.getMaterial(surfaceKey);
+        const base = this.getMaterial(surfaceKey, entry.mapId);
         const cloned = base.clone();
         if (
           base instanceof THREE.MeshStandardMaterial &&

@@ -508,6 +508,11 @@ export class AtlasThreeWorldTerrain {
     this.enhancedMaterial = null;
   }
 
+  /** Clears cached terrain material so the next chunk sync re-fetches from the runtime under the active world seed. */
+  invalidateMaterial(): void {
+    this.disposeEnhancedMaterial();
+  }
+
   /** Apply quality preset shader mode + dispose stale cloned textures cleanly across ALL preset changes. */
   setPresetId(nextPresetId: AtlasGraphicsPresetId): void {
     if (nextPresetId === this.presetId) return;
