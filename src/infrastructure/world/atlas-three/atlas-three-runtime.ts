@@ -2504,27 +2504,30 @@ export class AtlasThreeRuntime {
     const aspect = h > 0 ? w / h : 16 / 10;
     const hfTex =
       this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getHeightFieldTexture() : null;
+    const isTopDownMode = this.view.mode === 'ortho-topdown';
     let focusElevation = 0;
     let maxTerrainElevation = 0;
-    if (!indoor) {
+    if (!indoor && (isTopDownMode || this.showGrid)) {
       if (this.worldMaps.length > 0) {
         const revKey = this.multiMap.worldTerrain.getRevisionKey() ?? '';
-        const elevCacheKey = `${revKey}|${Math.round(this.view.x)}|${Math.round(this.view.z)}|${Math.round(this.view.span)}|${Math.round(aspect * 100)}`;
+        const elevCacheKey = `${revKey}|${isTopDownMode ? 1 : 0}|${Math.round(this.view.x / 8)}|${Math.round(this.view.z / 8)}|${Math.round(this.view.span / 8)}|${Math.round(aspect * 20)}`;
         if (elevCacheKey !== this.cachedWorldElevKey) {
           const rawFocus = this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z);
           const safeFocus = Number.isFinite(rawFocus) ? rawFocus : 0;
           let sampledMax = Math.max(0, safeFocus);
-          const halfSample = Math.max(10, this.view.span * Math.max(1, aspect) * 0.5);
-          const sx = this.view.x;
-          const sz = this.view.z;
-          const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
-          const c2 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz - halfSample);
-          const c3 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz + halfSample);
-          const c4 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz + halfSample);
-          if (Number.isFinite(c1) && c1 > sampledMax) sampledMax = c1;
-          if (Number.isFinite(c2) && c2 > sampledMax) sampledMax = c2;
-          if (Number.isFinite(c3) && c3 > sampledMax) sampledMax = c3;
-          if (Number.isFinite(c4) && c4 > sampledMax) sampledMax = c4;
+          if (isTopDownMode) {
+            const halfSample = Math.max(10, this.view.span * Math.max(1, aspect) * 0.5);
+            const sx = this.view.x;
+            const sz = this.view.z;
+            const c1 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz - halfSample);
+            const c2 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz - halfSample);
+            const c3 = this.multiMap.worldTerrain.sampleElevation(sx - halfSample, sz + halfSample);
+            const c4 = this.multiMap.worldTerrain.sampleElevation(sx + halfSample, sz + halfSample);
+            if (Number.isFinite(c1) && c1 > sampledMax) sampledMax = c1;
+            if (Number.isFinite(c2) && c2 > sampledMax) sampledMax = c2;
+            if (Number.isFinite(c3) && c3 > sampledMax) sampledMax = c3;
+            if (Number.isFinite(c4) && c4 > sampledMax) sampledMax = c4;
+          }
           this.cachedWorldElevKey = elevCacheKey;
           this.cachedWorldFocusElev = safeFocus;
           this.cachedWorldMaxElev = sampledMax;

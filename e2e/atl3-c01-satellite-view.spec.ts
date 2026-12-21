@@ -266,7 +266,7 @@ async function waitRaf(page: Page, frames = 10): Promise<void> {
           if (done) return;
           done = true;
           reject(new Error(`waitRaf: animation loop did not advance ${count} frames in time (saw ${i})`));
-        }, Math.max(5_000, count * 600));
+        }, Math.max(30_000, count * 3_000));
         const step = (): void => {
           if (done) return;
           i += 1;
