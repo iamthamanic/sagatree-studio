@@ -2508,7 +2508,7 @@ export class AtlasThreeRuntime {
     let maxTerrainElevation = 0;
     if (!indoor) {
       if (this.worldMaps.length > 0) {
-        const revKey = this.multiMap.worldTerrain.getStats().revisionKey ?? '';
+        const revKey = this.multiMap.worldTerrain.getRevisionKey() ?? '';
         const elevCacheKey = `${revKey}|${Math.round(this.view.x)}|${Math.round(this.view.z)}|${Math.round(this.view.span)}|${Math.round(aspect * 100)}`;
         if (elevCacheKey !== this.cachedWorldElevKey) {
           const rawFocus = this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z);

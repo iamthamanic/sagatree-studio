@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1769e4b384090054f28d397d1216b3c0cd529099c32d63f26c858a34288dfb44`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d43818e08c2ed9e9adcdec3c2670f8e810a144a27456a1dcc645ae1172b011a1`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6725,7 +6725,7 @@ export class AtlasThreeRuntime {
     let maxTerrainElevation = 0;
     if (!indoor) {
       if (this.worldMaps.length > 0) {
-        const revKey = this.multiMap.worldTerrain.getStats().revisionKey ?? '';
+        const revKey = this.multiMap.worldTerrain.getRevisionKey() ?? '';
         const elevCacheKey = `${revKey}|${Math.round(this.view.x)}|${Math.round(this.view.z)}|${Math.round(this.view.span)}|${Math.round(aspect * 100)}`;
         if (elevCacheKey !== this.cachedWorldElevKey) {
           const rawFocus = this.multiMap.worldTerrain.sampleElevation(this.view.x, this.view.z);
@@ -9259,6 +9259,11 @@ export class AtlasThreeWorldTerrain {
     return this.source;
   }
 
+  /** O(1) active terrain revision key for render-path caches without allocating getStats(). */
+  getRevisionKey(): string | null {
+    return this.catalog?.revisionKey ?? this.source?.revisionKey ?? null;
+  }
+
   getCatalog(): AtlasTerrainRegionCatalog | null {
     return this.catalog;
   }
@@ -10698,10 +10703,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `66e6ee98389f34445748ae19b11797311ea3c41c70445cafe732bddc1e6afba2` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7be058eda9abe83da3824999f9dce9f4653f9bc374d1adf20d597a63815f0e1e` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `24aced0c1f0bbe8b2a0a787843ac7d7e00e2c6cdeef75354f249760d79573486` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `4e21155705ebac374f5b657b354b4f7aac43266d7d394f93edbfeb13d345180c` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `de1b23e79987fcb6ec43264985bcaf074e775a6d85b2279610cbee9b0616b2ad` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `248818410c9e1101b260c095a936c0417482b0f4c2d4f627367fa598b06be18a` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `9351f8c9902d6f38fecbf6fd3acd786e359b2719936988136ec10b927b3ca493` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |
