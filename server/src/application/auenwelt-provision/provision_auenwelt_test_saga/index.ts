@@ -17,6 +17,7 @@ import {
   AUENWELT_CANVAS_REVISION,
   AUENWELT_DATA_VERSION,
   AUENWELT_JOURNEY,
+  AUENWELT_LEGACY_DATA_VERSIONS,
   AUENWELT_PACKAGE_ID,
   AUENWELT_PREVIOUS_DATA_VERSION,
   AUENWELT_PROJECT_TITLE,
@@ -414,12 +415,23 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     );
     const now = new Date().toISOString();
     let existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
-    const previousCrosswalk = loadCrosswalk(
+    let previousDataVersion: string = AUENWELT_PREVIOUS_DATA_VERSION;
+    let previousCrosswalk = loadCrosswalk(
       db,
       ownerUserId,
       AUENWELT_PACKAGE_ID,
       AUENWELT_PREVIOUS_DATA_VERSION,
     );
+    if (previousCrosswalk.size === 0) {
+      for (const legacyVersion of AUENWELT_LEGACY_DATA_VERSIONS) {
+        const legacy = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, legacyVersion);
+        if (legacy.size > 0) {
+          previousDataVersion = legacyVersion;
+          previousCrosswalk = legacy;
+          break;
+        }
+      }
+    }
     if (dryRun && existing.size === 0 && previousCrosswalk.size > 0) {
       existing = previousCrosswalk;
     }
@@ -487,7 +499,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           db,
           ownerUserId,
           AUENWELT_PACKAGE_ID,
-          AUENWELT_PREVIOUS_DATA_VERSION,
+          previousDataVersion,
           AUENWELT_DATA_VERSION,
           now,
         );
@@ -554,6 +566,11 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             packageId: AUENWELT_PACKAGE_ID,
           }),
         );
+      } else if (!dryRun) {
+        db.prepare(
+          `UPDATE characters SET description = ?, updated_at = ?
+           WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+        ).run(ch.description, now, res.id, ownerUserId);
       }
     }
 
@@ -574,7 +591,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       locations: [
         {
           id: hierarchy.demoHost?.sourceId ?? 'burg:16',
-          label: journeyLabels[1] ?? 'Vlonvhel',
+          label: journeyLabels[1] ?? 'Dornell',
         },
         { id: AUENWELT_SOURCE.building, label: journeyLabels[2] ?? 'Herberge (Demo)' },
         { id: AUENWELT_SOURCE.roomGastraum, label: journeyLabels[3] ?? 'Gastraum' },
@@ -1005,11 +1022,63 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             nativeSourceId: article.id,
             placeSourceId: article.placeSourceId,
             packageId: AUENWELT_PACKAGE_ID,
+            fixtureBodySha256: createHash('sha256').update(article.bodyMarkdown, 'utf8').digest('hex'),
           }),
           JSON.stringify([...article.tags]),
           now,
           now,
         );
+      } else if (!dryRun) {
+        const row = db
+          .prepare(
+            `SELECT title, body_markdown, properties_json FROM lore_articles
+             WHERE id = ? AND owner_user_id = ?`,
+          )
+          .get(res.id, ownerUserId) as
+          | { title: string; body_markdown: string; properties_json: string | null }
+          | undefined;
+        if (row) {
+          const currentHash = createHash('sha256').update(row.body_markdown, 'utf8').digest('hex');
+          let storedHash: string | null = null;
+          try {
+            const props = row.properties_json
+              ? (JSON.parse(row.properties_json) as { fixtureBodySha256?: unknown })
+              : null;
+            storedHash = typeof props?.fixtureBodySha256 === 'string' ? props.fixtureBodySha256 : null;
+          } catch {
+            storedHash = null;
+          }
+          const fixtureOwned =
+            storedHash !== null
+              ? storedHash === currentHash
+              : row.body_markdown.length >= 80 &&
+                /Vlonvhel|Rhauzelyrr|Glastardh|Ologdurbuz|Turiyya|Ledsland/.test(
+                  `${row.title}\n${row.body_markdown}`,
+                );
+          if (fixtureOwned) {
+            db.prepare(
+              `UPDATE lore_articles
+               SET title = ?, summary = ?, body_markdown = ?, tags_json = ?, properties_json = ?, updated_at = ?
+               WHERE id = ? AND owner_user_id = ?`,
+            ).run(
+              article.title,
+              article.summary,
+              article.bodyMarkdown,
+              JSON.stringify([...article.tags]),
+              JSON.stringify({
+                nativeSourceId: article.id,
+                placeSourceId: article.placeSourceId,
+                packageId: AUENWELT_PACKAGE_ID,
+                fixtureBodySha256: createHash('sha256')
+                  .update(article.bodyMarkdown, 'utf8')
+                  .digest('hex'),
+              }),
+              now,
+              res.id,
+              ownerUserId,
+            );
+          }
+        }
       }
     }
 
@@ -1035,7 +1104,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
     }
     const roleNotes: string[] = [];
-    const demoBurgName = hierarchy.demoHost?.name ?? journeyLabels[1] ?? 'Vlonvhel';
+    const demoBurgName = hierarchy.demoHost?.name ?? journeyLabels[1] ?? 'Dornell';
 
     for (const [index, entry] of contentPack.npcCreatures.entries()) {
       const defKind = entry.kind === 'creature' ? 'creature_definition' : 'npc_definition';
@@ -1055,6 +1124,18 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           now,
           now,
           pub,
+        );
+      } else if (!dryRun) {
+        db.prepare(
+          `UPDATE npc_creature_definitions
+           SET payload = ?, updated_at = ?
+           WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+        ).run(
+          JSON.stringify(terraConaNpcDefinitionPayload(entry)),
+          now,
+          defRes.id,
+          ownerUserId,
+          worldRes.id,
         );
       }
       const instSource = `inst:${entry.id}`;

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "rules": [
     {
       "sourceId": "tc-npc-velra-oss",
@@ -14,24 +14,24 @@
       "displayName": "Tarn Quill",
       "role": "guard",
       "targetPlaceSourceId": "burg:16",
-      "targetLabel": "Vlonvhel",
-      "note": "Hafenwache → Vlonvhel"
+      "targetLabel": "Dornell",
+      "note": "Hafenwache → Dornell"
     },
     {
       "sourceId": "tc-npc-sira-bell",
       "displayName": "Sira Bell",
       "role": "bellmaster",
       "targetPlaceSourceId": "burg:16",
-      "targetLabel": "Vlonvhel",
-      "note": "Glockenmeisterin → Vlonvhel"
+      "targetLabel": "Dornell",
+      "note": "Glockenmeisterin → Dornell"
     },
     {
       "sourceId": "tc-npc-kade-marr",
       "displayName": "Kade Marr",
       "role": "crier",
       "targetPlaceSourceId": "burg:16",
-      "targetLabel": "Vlonvhel",
-      "note": "Marktausrufer → Vlonvhel"
+      "targetLabel": "Dornell",
+      "note": "Marktausrufer → Dornell"
     },
     {
       "sourceId": "tc-npc-lira-fen",
@@ -52,8 +52,8 @@
       "displayName": "Glasflosse",
       "role": "coast_fauna",
       "targetPlaceSourceId": "burg:16",
-      "targetLabel": "Vlonvhel",
-      "note": "Glasflossen → Hafen von Vlonvhel"
+      "targetLabel": "Dornell",
+      "note": "Glasflossen → Hafen von Dornell"
     },
     {
       "sourceId": "tc-cr-lantern-moth",
@@ -79,9 +79,21 @@
     }
   ],
   "pregens": [
-    { "sourceId": "tc-ch-mira-kell", "native": true },
-    { "sourceId": "tc-ch-oren-vask", "native": true },
-    { "sourceId": "tc-ch-selin-drae", "native": true },
-    { "sourceId": "tc-ch-nima-holt", "native": true }
+    {
+      "sourceId": "tc-ch-mira-kell",
+      "native": true
+    },
+    {
+      "sourceId": "tc-ch-oren-vask",
+      "native": true
+    },
+    {
+      "sourceId": "tc-ch-selin-drae",
+      "native": true
+    },
+    {
+      "sourceId": "tc-ch-nima-holt",
+      "native": true
+    }
   ]
 }

@@ -4,7 +4,7 @@
  */
 
 export const AUENWELT_PACKAGE_ID = 'auenwelt.v1' as const;
-export const AUENWELT_DATA_VERSION = '1.1.0' as const;
+export const AUENWELT_DATA_VERSION = '1.2.0' as const;
 /** Display world title — Terra Cona map (package id remains auenwelt.v1). */
 export const AUENWELT_WORLD_TITLE = 'Terra Cona' as const;
 export const AUENWELT_SAGA_TITLE = 'Terra Cona' as const;
@@ -12,10 +12,10 @@ export const AUENWELT_SAGA_SLUG = 'auenwelt.v1' as const;
 export const AUENWELT_PROJECT_TITLE = 'Terra Cona — Testabenteuer' as const;
 export const AUENWELT_FIXTURE_ORIGIN = 'original_authored_fixture' as const;
 
-/** Product journey labels (Terra Cona + optional indoor demo under Vlonvhel). */
+/** Product journey labels (Terra Cona + optional indoor demo under Dornell). */
 export const AUENWELT_JOURNEY = [
   'Terra Cona',
-  'Vlonvhel',
+  'Dornell',
   'Herberge (Demo)',
   'Gastraum',
 ] as const;

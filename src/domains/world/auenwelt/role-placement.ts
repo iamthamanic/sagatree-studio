@@ -39,7 +39,7 @@ export function auenweltRolePlacementPlan(): readonly AuenweltRolePlacement[] {
       role: 'guard',
       placement: 'place',
       targetSourceId: AUENWELT_SOURCE_IDS.place,
-      note: 'Hafenwache → Vlonvhel.',
+      note: 'Hafenwache → Dornell.',
     },
     {
       sourceId: 'tc-npc-sira-bell',
@@ -47,7 +47,7 @@ export function auenweltRolePlacementPlan(): readonly AuenweltRolePlacement[] {
       role: 'bellmaster',
       placement: 'place',
       targetSourceId: AUENWELT_SOURCE_IDS.place,
-      note: 'Glockenmeisterin → Vlonvhel.',
+      note: 'Glockenmeisterin → Dornell.',
     },
     {
       sourceId: 'tc-npc-kade-marr',
@@ -55,7 +55,7 @@ export function auenweltRolePlacementPlan(): readonly AuenweltRolePlacement[] {
       role: 'crier',
       placement: 'place',
       targetSourceId: AUENWELT_SOURCE_IDS.place,
-      note: 'Marktausrufer → Vlonvhel.',
+      note: 'Marktausrufer → Dornell.',
     },
     {
       sourceId: 'tc-npc-lira-fen',
@@ -77,7 +77,7 @@ export function auenweltRolePlacementPlan(): readonly AuenweltRolePlacement[] {
       role: 'coast_fauna',
       placement: 'place',
       targetSourceId: AUENWELT_SOURCE_IDS.place,
-      note: 'Glasflossen → Hafen von Vlonvhel.',
+      note: 'Glasflossen → Hafen von Dornell.',
     },
     {
       sourceId: 'tc-cr-lantern-moth',

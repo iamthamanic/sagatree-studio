@@ -30,7 +30,7 @@
   "atlasLabels": [
     {
       "id": "w.tc.label.state.3",
-      "text": "Ologdurbuz Empire",
+      "text": "Osmokan",
       "x": 780.8,
       "y": 570.4,
       "kind": "state",
@@ -39,7 +39,7 @@
     },
     {
       "id": "w.tc.label.state.17",
-      "text": "Glastardh Empire",
+      "text": "Glastard",
       "x": 127.8,
       "y": 259,
       "kind": "state",
@@ -48,7 +48,7 @@
     },
     {
       "id": "w.tc.label.state.5",
-      "text": "Shadish Theocracy",
+      "text": "Shadia",
       "x": 388.8,
       "y": 472.1,
       "kind": "state",
@@ -57,7 +57,7 @@
     },
     {
       "id": "w.tc.label.state.7",
-      "text": "Kingdom of Bilad Al Dardar",
+      "text": "Damakul",
       "x": 685.2,
       "y": 471.5,
       "kind": "state",
@@ -66,7 +66,7 @@
     },
     {
       "id": "w.tc.label.state.13",
-      "text": "Kingdom of Horsland",
+      "text": "Rossa",
       "x": 561.5,
       "y": 635.6,
       "kind": "state",
@@ -75,7 +75,7 @@
     },
     {
       "id": "w.tc.label.state.14",
-      "text": "Republic of Ledsland",
+      "text": "Ledir",
       "x": 105.8,
       "y": 79.2,
       "kind": "state",
@@ -84,7 +84,7 @@
     },
     {
       "id": "w.tc.label.state.21",
-      "text": "Principality of Terra Lutei",
+      "text": "Terra Lutei",
       "x": 655,
       "y": 201.5,
       "kind": "state",
@@ -93,7 +93,7 @@
     },
     {
       "id": "w.tc.label.state.10",
-      "text": "Kingdom of Margrund",
+      "text": "Marosan",
       "x": 55.2,
       "y": 373.6,
       "kind": "state",
@@ -102,7 +102,7 @@
     },
     {
       "id": "w.tc.label.state.18",
-      "text": "Fontanan Theocracy",
+      "text": "Fontana",
       "x": 63.9,
       "y": 526.1,
       "kind": "state",
@@ -111,7 +111,7 @@
     },
     {
       "id": "w.tc.label.state.12",
-      "text": "Kingdom of Posuzg",
+      "text": "Porasiam",
       "x": 851.2,
       "y": 554.9,
       "kind": "state",
@@ -120,7 +120,7 @@
     },
     {
       "id": "w.tc.label.state.16",
-      "text": "Principality of Rhauzelyrr",
+      "text": "Valyr",
       "x": 610.5,
       "y": 398,
       "kind": "state",
@@ -129,7 +129,7 @@
     },
     {
       "id": "w.tc.label.state.4",
-      "text": "Principality of Romica",
+      "text": "Romika",
       "x": 622.1,
       "y": 307.6,
       "kind": "state",
@@ -138,7 +138,7 @@
     },
     {
       "id": "w.tc.label.state.23",
-      "text": "Servanian Theocracy",
+      "text": "Servania",
       "x": 121.4,
       "y": 459,
       "kind": "state",
@@ -147,7 +147,7 @@
     },
     {
       "id": "w.tc.label.state.19",
-      "text": "Grand Duchy of Warwold",
+      "text": "Warnock",
       "x": 201.4,
       "y": 598,
       "kind": "state",
@@ -156,7 +156,7 @@
     },
     {
       "id": "w.tc.label.state.2",
-      "text": "Raudnoran Theocracy",
+      "text": "Raudanor",
       "x": 186.1,
       "y": 457.2,
       "kind": "state",
@@ -165,7 +165,7 @@
     },
     {
       "id": "w.tc.label.state.6",
-      "text": "Grand Duchy of Leofwinia",
+      "text": "Leowin",
       "x": 366.4,
       "y": 387.3,
       "kind": "state",
@@ -174,7 +174,7 @@
     },
     {
       "id": "w.tc.label.state.15",
-      "text": "Grand Duchy of Rhimuzgar",
+      "text": "Rhim",
       "x": 806.6,
       "y": 296.2,
       "kind": "state",
@@ -183,7 +183,7 @@
     },
     {
       "id": "w.tc.label.state.1",
-      "text": "Emirate of Turiyya",
+      "text": "Turia",
       "x": 765.2,
       "y": 496.5,
       "kind": "state",
@@ -192,7 +192,7 @@
     },
     {
       "id": "w.tc.label.state.11",
-      "text": "Grand Duchy of Singnor",
+      "text": "Sinor",
       "x": 170,
       "y": 375.4,
       "kind": "state",
@@ -201,7 +201,7 @@
     },
     {
       "id": "w.tc.label.state.9",
-      "text": "Diocese of Beornland",
+      "text": "Beonis",
       "x": 201.5,
       "y": 174.9,
       "kind": "state",
@@ -210,7 +210,7 @@
     },
     {
       "id": "w.tc.label.state.8",
-      "text": "Duchy of Elfricia",
+      "text": "Elvion",
       "x": 182.6,
       "y": 731.3,
       "kind": "state",
@@ -219,7 +219,7 @@
     },
     {
       "id": "w.tc.label.state.20",
-      "text": "Duchy of Fishland",
+      "text": "Kostalan",
       "x": 47.4,
       "y": 162.4,
       "kind": "state",
@@ -228,7 +228,7 @@
     },
     {
       "id": "w.tc.label.state.22",
-      "text": "Duchy of Nimfalas",
+      "text": "Nimfalas",
       "x": 192.7,
       "y": 258.4,
       "kind": "state",
@@ -237,7 +237,7 @@
     },
     {
       "id": "w.tc.label.burg.16",
-      "text": "Vlonvhel",
+      "text": "Dornell",
       "x": 610.5,
       "y": 398,
       "kind": "capital",
@@ -257,7 +257,7 @@
     },
     {
       "id": "w.tc.label.burg.15",
-      "text": "Rukhuputh",
+      "text": "Kuputh",
       "x": 806.6,
       "y": 296.2,
       "kind": "capital",
@@ -267,7 +267,7 @@
     },
     {
       "id": "w.tc.label.burg.1",
-      "text": "Al Jawf",
+      "text": "Al-Dakar",
       "x": 765.2,
       "y": 496.5,
       "kind": "capital",
@@ -277,7 +277,7 @@
     },
     {
       "id": "w.tc.label.burg.22",
-      "text": "Lanthirost",
+      "text": "Lanthir",
       "x": 192.7,
       "y": 258.4,
       "kind": "capital",
@@ -297,7 +297,7 @@
     },
     {
       "id": "w.tc.label.burg.10",
-      "text": "Haukmo",
+      "text": "Shima Bay",
       "x": 55.2,
       "y": 373.6,
       "kind": "capital",
@@ -307,7 +307,7 @@
     },
     {
       "id": "w.tc.label.burg.12",
-      "text": "Durbagoi",
+      "text": "Durgai",
       "x": 851.2,
       "y": 554.9,
       "kind": "capital",
@@ -317,7 +317,7 @@
     },
     {
       "id": "w.tc.label.burg.18",
-      "text": "Capontano",
+      "text": "Kapontano",
       "x": 63.9,
       "y": 526.1,
       "kind": "capital",
@@ -327,7 +327,7 @@
     },
     {
       "id": "w.tc.label.burg.20",
-      "text": "Lowport",
+      "text": "Fis",
       "x": 47.4,
       "y": 162.4,
       "kind": "capital",
@@ -337,7 +337,7 @@
     },
     {
       "id": "w.tc.label.burg.13",
-      "text": "Applewater Haven",
+      "text": "Adakan",
       "x": 561.5,
       "y": 635.6,
       "kind": "capital",
@@ -347,7 +347,7 @@
     },
     {
       "id": "w.tc.label.burg.14",
-      "text": "Depbury",
+      "text": "Deburis",
       "x": 105.8,
       "y": 79.2,
       "kind": "capital",
@@ -357,7 +357,7 @@
     },
     {
       "id": "w.tc.label.burg.19",
-      "text": "Bittertor",
+      "text": "Biton Axa",
       "x": 201.4,
       "y": 598,
       "kind": "capital",
@@ -367,7 +367,7 @@
     },
     {
       "id": "w.tc.label.burg.9",
-      "text": "Porton",
+      "text": "Portabell",
       "x": 201.5,
       "y": 174.9,
       "kind": "capital",
@@ -387,7 +387,7 @@
     },
     {
       "id": "w.tc.label.burg.5",
-      "text": "Whaleholt",
+      "text": "Walhaven",
       "x": 388.8,
       "y": 472.1,
       "kind": "capital",
@@ -397,7 +397,7 @@
     },
     {
       "id": "w.tc.label.burg.4",
-      "text": "Portus",
+      "text": "Uson",
       "x": 622.1,
       "y": 307.6,
       "kind": "capital",
@@ -407,7 +407,7 @@
     },
     {
       "id": "w.tc.label.burg.7",
-      "text": "Madinat Al Qasab",
+      "text": "Qasab",
       "x": 685.2,
       "y": 471.5,
       "kind": "capital",
@@ -427,7 +427,7 @@
     },
     {
       "id": "w.tc.label.burg.6",
-      "text": "Canutebury",
+      "text": "Chesterbury",
       "x": 366.4,
       "y": 387.3,
       "kind": "capital",
@@ -437,7 +437,7 @@
     },
     {
       "id": "w.tc.label.burg.17",
-      "text": "Caras Mith",
+      "text": "Misani",
       "x": 127.8,
       "y": 259,
       "kind": "capital",
@@ -447,7 +447,7 @@
     },
     {
       "id": "w.tc.label.burg.11",
-      "text": "Draughub",
+      "text": "Trapolis",
       "x": 170,
       "y": 375.4,
       "kind": "capital",
@@ -457,7 +457,7 @@
     },
     {
       "id": "w.tc.label.burg.8",
-      "text": "Elfricton",
+      "text": "Palier",
       "x": 182.6,
       "y": 731.3,
       "kind": "capital",
@@ -6967,7 +6967,7 @@
   },
   "demoHost": {
     "burgId": 16,
-    "name": "Vlonvhel",
+    "name": "Dornell",
     "stateId": 16,
     "sourceId": "burg:16"
   }

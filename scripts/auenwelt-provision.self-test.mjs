@@ -87,9 +87,11 @@ try {
     .all(first.value.worldId);
   const activePlaces = places.filter((p) => p.status !== 'archived');
   assert(activePlaces.length >= 560, `places>=560 got ${activePlaces.length}`);
-  assert(activePlaces.some((p) => p.name === 'Glastardh Empire'), 'Glastardh Empire country');
-  assert(activePlaces.some((p) => p.name === 'Ologdurbuz Empire'), 'Ologdurbuz Empire country');
-  assert(activePlaces.some((p) => p.name === 'Vlonvhel'), 'Vlonvhel capital');
+  assert(activePlaces.some((p) => p.name === 'Glastard'), 'Glastard country');
+  assert(activePlaces.some((p) => p.name === 'Osmokan'), 'Osmokan country');
+  assert(activePlaces.some((p) => p.name === 'Dornell'), 'Dornell capital');
+  assert(!activePlaces.some((p) => p.name === 'Vlonvhel'), 'no Vlonvhel display name');
+  assert(!activePlaces.some((p) => p.name === 'Glastardh Empire'), 'no Glastardh Empire display name');
   assert(activePlaces.some((p) => p.name === 'Herberge (Demo)'), 'Herberge demo');
   assert(activePlaces.some((p) => p.name === 'Gastraum'), 'Gastraum place');
   assert(!activePlaces.some((p) => p.name === 'Westbogen'), 'no Westbogen');
@@ -123,21 +125,21 @@ try {
       `SELECT m.id, m.parent_map_id, m.generator_meta, pm.generator_meta AS parent_meta
        FROM world_atlas_maps m
        JOIN world_atlas_maps pm ON pm.id = m.parent_map_id
-       WHERE m.world_profile_id = ? AND m.title = 'Vlonvhel' LIMIT 1`,
+       WHERE m.world_profile_id = ? AND m.title = 'Dornell' LIMIT 1`,
     )
     .get(first.value.worldId);
-  assert(Boolean(vlonvhelMap), 'Vlonvhel map row exists');
+  assert(Boolean(vlonvhelMap), 'Dornell map row exists');
   const vMeta = JSON.parse(vlonvhelMap.generator_meta);
   const sMeta = JSON.parse(vlonvhelMap.parent_meta);
   const vAnchor = vMeta.mapFrame?.parentAnchor;
   const sAnchor = sMeta.mapFrame?.parentAnchor;
   assert(
     vAnchor && vAnchor.centerX === 500 && vAnchor.centerY === 500,
-    `Vlonvhel parentAnchor in state-local coords must be (500,500), got ${JSON.stringify(vAnchor)}`,
+    `Dornell parentAnchor in state-local coords must be (500,500), got ${JSON.stringify(vAnchor)}`,
   );
   assert(
     sAnchor && Math.abs(sAnchor.centerX - 610.5) < 0.2 && Math.abs(sAnchor.centerY - 398) < 0.2,
-    `Vlonvhel state anchor in world coords must be ~(610.5,398), got ${JSON.stringify(sAnchor)}`,
+    `Dornell state anchor in world coords must be ~(610.5,398), got ${JSON.stringify(sAnchor)}`,
   );
 
   // Every burg link on a state map and every capital settlement anchor must fit strictly inside 0..1000.
@@ -184,7 +186,8 @@ try {
     .all(O.actorId, first.value.projectId)
     .map((r) => r.title);
   assert(loreTitles.includes('Terra Cona'), 'wiki Terra Cona');
-  assert(loreTitles.includes('Vlonvhel'), 'wiki Vlonvhel');
+  assert(loreTitles.includes('Dornell'), 'wiki Dornell');
+  assert(!loreTitles.includes('Vlonvhel'), 'wiki has no Vlonvhel title');
   assert(loreTitles.includes('Herberge zum Glockensteg'), 'wiki Herberge');
   assert(!loreTitles.some((t) => /Dornhain|Brückefurt|Westbogen/i.test(t)), 'wiki has no Dornhain titles');
 
@@ -231,9 +234,9 @@ try {
   assert(velraRuntime.placeId === gastraum.id, 'Velra → Gastraum');
   const tarn = instances.find((i) => i.display_name === 'Tarn Quill');
   const vlonvhel = db
-    .prepare(`SELECT id FROM world_places WHERE world_profile_id = ? AND name = 'Vlonvhel' LIMIT 1`)
+    .prepare(`SELECT id FROM world_places WHERE world_profile_id = ? AND name = 'Dornell' LIMIT 1`)
     .get(first.value.worldId);
-  assert(JSON.parse(tarn.runtime).placeId === vlonvhel.id, 'Tarn Quill → Vlonvhel');
+  assert(JSON.parse(tarn.runtime).placeId === vlonvhel.id, 'Tarn Quill → Dornell');
   const lira = instances.find((i) => i.display_name === 'Lira Fen');
   assert(JSON.parse(lira.runtime).unlocated === true, 'Lira Fen unlocated');
 
@@ -246,7 +249,7 @@ try {
 
   const loreArticle = db
     .prepare(
-      `SELECT id FROM lore_articles WHERE owner_user_id = ? AND title = 'Vlonvhel' LIMIT 1`,
+      `SELECT id FROM lore_articles WHERE owner_user_id = ? AND title = 'Dornell' LIMIT 1`,
     )
     .get(O.actorId);
   db.prepare(`UPDATE lore_articles SET body_markdown = ?, updated_at = ? WHERE id = ?`).run(
@@ -297,7 +300,7 @@ try {
   // Title-only sync on an up-to-date map must update title without overwriting generator_meta
   const customVMeta = { ...vMeta, _customManualEditMarker: 'keep-me-intact' };
   db.prepare(`UPDATE world_atlas_maps SET title = ?, generator_meta = ? WHERE id = ?`).run(
-    'Altes Vlonvhel',
+    'Altes Dornell',
     JSON.stringify(customVMeta),
     vlonvhelMap.id,
   );
@@ -306,7 +309,7 @@ try {
   const vAfterTitleSync = db
     .prepare(`SELECT title, generator_meta FROM world_atlas_maps WHERE id = ?`)
     .get(vlonvhelMap.id);
-  assert(vAfterTitleSync?.title === 'Vlonvhel', `title restored to Vlonvhel, got ${vAfterTitleSync?.title}`);
+  assert(vAfterTitleSync?.title === 'Dornell', `title restored to Dornell, got ${vAfterTitleSync?.title}`);
   const vMetaAfterTitleSync = JSON.parse(vAfterTitleSync.generator_meta);
   assert(
     vMetaAfterTitleSync._customManualEditMarker === 'keep-me-intact',
@@ -362,11 +365,11 @@ try {
   db.prepare(
     `INSERT INTO auenwelt_import_crosswalk
      (owner_user_id, package_id, data_version, entity_kind, source_id, runtime_id, created_at, updated_at)
-     SELECT owner_user_id, package_id, '1.0.0', entity_kind, source_id, runtime_id, created_at, updated_at
-     FROM auenwelt_import_crosswalk WHERE owner_user_id = ? AND data_version = '1.1.0'`,
+     SELECT owner_user_id, package_id, '1.1.0', entity_kind, source_id, runtime_id, created_at, updated_at
+     FROM auenwelt_import_crosswalk WHERE owner_user_id = ? AND data_version = '1.2.0'`,
   ).run(U.actorId);
   db.prepare(
-    `DELETE FROM auenwelt_import_crosswalk WHERE owner_user_id = ? AND data_version = '1.1.0'`,
+    `DELETE FROM auenwelt_import_crosswalk WHERE owner_user_id = ? AND data_version = '1.2.0'`,
   ).run(U.actorId);
   const maraDefId = 'legacy-mara-def';
   const maraInstId = 'legacy-mara-inst';
@@ -399,12 +402,12 @@ try {
   db.prepare(
     `INSERT INTO auenwelt_import_crosswalk
      (owner_user_id, package_id, data_version, entity_kind, source_id, runtime_id, created_at, updated_at)
-     VALUES (?, 'auenwelt.v1', '1.0.0', 'npc_definition', 'npc-def:npc.innkeeper', ?, ?, ?)`,
+     VALUES (?, 'auenwelt.v1', '1.1.0', 'npc_definition', 'npc-def:npc.innkeeper', ?, ?, ?)`,
   ).run(U.actorId, maraDefId, new Date().toISOString(), new Date().toISOString());
   db.prepare(
     `INSERT INTO auenwelt_import_crosswalk
      (owner_user_id, package_id, data_version, entity_kind, source_id, runtime_id, created_at, updated_at)
-     VALUES (?, 'auenwelt.v1', '1.0.0', 'npc_instance', 'npc-inst:npc.innkeeper', ?, ?, ?)`,
+     VALUES (?, 'auenwelt.v1', '1.1.0', 'npc_instance', 'npc-inst:npc.innkeeper', ?, ?, ?)`,
   ).run(U.actorId, maraInstId, new Date().toISOString(), new Date().toISOString());
   const upgradedAgain = provision(U, { dryRun: false, fixtureDir });
   assert(upgradedAgain.ok, `upgrade rerun: ${upgradedAgain.ok ? '' : upgradedAgain.error}`);

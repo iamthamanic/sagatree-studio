@@ -3066,7 +3066,7 @@ export function UnifiedAtlasEditor({
     ) : null;
 
   const SETTLEMENT_PROFILE_LABELS: Readonly<Record<SettlementProfileId, string>> = {
-    vlonvhel: 'Vlonvhel (Hauptstadt)',
+    vlonvhel: 'Dornell (Hauptstadt)',
     hamlet: 'Weiler (Hamlet)',
     village: 'Dorf (Village)',
     town: 'Kleinstadt (Town)',
@@ -3230,7 +3230,7 @@ export function UnifiedAtlasEditor({
         </select>
         {settlementProfile === 'vlonvhel' ? (
           <p className="text-[11px] text-muted-foreground">
-            Vlonvhel nutzt das kanonische Biom „Gemäßigt“.
+            Dornell nutzt das kanonische Biom „Gemäßigt“.
           </p>
         ) : null}
         <Label htmlFor="atlas-settlement-seed">Seed</Label>
