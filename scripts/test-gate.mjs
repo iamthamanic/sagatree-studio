@@ -1361,6 +1361,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-r01-ruleset-kernel.self-test');
+  console.log('MP-R02 (#1356): SagaTree Core RulesetPackage + decoupled session contracts self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-r02-sagatree-core-ruleset.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-r02-sagatree-core-ruleset.self-test');
   console.log('MP-R05 (#1357): session ruleset binding migration + lobby + 422 join self-test...');
   execFileSync(
     process.execPath,
@@ -4634,6 +4641,22 @@ function checkSwsSharedWorldSpace() {
   ]) {
     execFileSync(process.execPath, [script], { cwd: root, stdio: 'inherit' });
   }
+  execFileSync(process.execPath, ['--test', 'scripts/atl3-m01-procedural-pbr.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  execFileSync(process.execPath, ['--test', 'scripts/atl3-c01-satellite-view.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  execFileSync(process.execPath, ['--test', 'scripts/atl3-d01-scene-content-density.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  execFileSync(process.execPath, ['--test', 'scripts/atl2-h04-release-acceptance.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   if (process.env.SAGATREE_SWS_G6_E2E === '1') {
     console.log('SWS G6 (opt-in SAGATREE_SWS_G6_E2E=1): running host browser vertical-slice E2E...');
     execFileSync(

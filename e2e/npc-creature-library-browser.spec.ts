@@ -33,9 +33,9 @@ test.beforeAll(() => {
 test('library NPCs tab order, empty state, filters, and keyboard focus', async ({ page }) => {
   test.setTimeout(90_000);
 
-  await page.route('**/rest/v1/npc_creature_definitions*', async (route) => {
+  await page.route('**/api/v1/library/npc-creatures*', async (route) => {
     if (route.request().method() === 'GET') {
-      await json(route, []);
+      await json(route, { definitions: [] });
       return;
     }
     await route.fallback();
@@ -99,10 +99,11 @@ test('library NPCs tab opens read-only statblock for a definition', async ({ pag
   const row = {
     id: 'personal:11111111-1111-4111-8111-111111111111',
     scope: 'personal',
-    owner_user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    world_profile_id: null,
+    ownerUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    worldProfileId: null,
     status: 'active',
-    payload_version: 1,
+    publicId: null,
+    payloadVersion: 1,
     payload: {
       payloadVersion: 1,
       name: 'Waldwächter',
@@ -115,13 +116,13 @@ test('library NPCs tab opens read-only statblock for a definition', async ({ pag
       combatRole: 'standard',
       tags: ['wald'],
     },
-    created_at: '2026-09-14T00:00:00Z',
-    updated_at: '2026-09-14T00:00:00Z',
+    createdAt: '2026-09-14T00:00:00Z',
+    updatedAt: '2026-09-14T00:00:00Z',
   };
 
-  await page.route('**/rest/v1/npc_creature_definitions*', async (route) => {
+  await page.route('**/api/v1/library/npc-creatures*', async (route) => {
     if (route.request().method() === 'GET') {
-      await json(route, [row]);
+      await json(route, { definitions: [row] });
       return;
     }
     await route.fallback();

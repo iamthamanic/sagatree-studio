@@ -1,5 +1,5 @@
 /**
- * provision_auenwelt_test_saga — Owner-scoped Auenwelt World+Saga+Atlas provision (Phase B).
+ * provision_auenwelt_test_saga — Owner-scoped Terra Cona World+Saga+Atlas+content provision.
  * Location: server/src/application/auenwelt-provision/provision_auenwelt_test_saga/index.ts
  *
  * Opt-in only — never called from host bootstrap / ensure-dornhain-default.
@@ -18,6 +18,7 @@ import {
   AUENWELT_DATA_VERSION,
   AUENWELT_JOURNEY,
   AUENWELT_PACKAGE_ID,
+  AUENWELT_PREVIOUS_DATA_VERSION,
   AUENWELT_PROJECT_TITLE,
   AUENWELT_SAGA_SLUG,
   AUENWELT_SAGA_TITLE,
@@ -26,6 +27,11 @@ import {
   AUENWELT_WORLD_TITLE,
 } from './constants.ts';
 import {
+  loadTerraConaContentPack,
+  terraConaNpcDefinitionPayload,
+} from './content-pack.ts';
+import {
+  copyMissingCrosswalkVersion,
   crosswalkKey,
   loadCrosswalk,
   upsertCrosswalk,
@@ -386,6 +392,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     if (!hierarchy?.places?.length || !hierarchy?.maps?.length) {
       return { ok: false, error: 'auenwelt-hierarchy-missing' };
     }
+    const contentPack = loadTerraConaContentPack(fixtureDir);
+    if (!contentPack) {
+      return { ok: false, error: 'auenwelt-content-pack-missing' };
+    }
     const PLACE_SEEDS = hierarchy.places;
     const MAP_SEEDS = hierarchy.maps;
     const journeyLabels =
@@ -403,7 +413,16 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           ],
     );
     const now = new Date().toISOString();
-    const existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
+    let existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
+    const previousCrosswalk = loadCrosswalk(
+      db,
+      ownerUserId,
+      AUENWELT_PACKAGE_ID,
+      AUENWELT_PREVIOUS_DATA_VERSION,
+    );
+    if (dryRun && existing.size === 0 && previousCrosswalk.size > 0) {
+      existing = previousCrosswalk;
+    }
     const crosswalk: CrosswalkRow[] = [];
     const byKind: Record<string, number> = {};
     let createdTotal = 0;
@@ -463,6 +482,17 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     if (!dryRun) {
       db.exec('BEGIN IMMEDIATE');
       txOpen = true;
+      if (previousCrosswalk.size > 0) {
+        copyMissingCrosswalkVersion(
+          db,
+          ownerUserId,
+          AUENWELT_PACKAGE_ID,
+          AUENWELT_PREVIOUS_DATA_VERSION,
+          AUENWELT_DATA_VERSION,
+          now,
+        );
+        existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
+      }
     }
 
     const worldRes = resolveOrCreate('world', AUENWELT_SOURCE.world, () =>
@@ -494,10 +524,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       worldPublicId = worldRes.created ? 'WO-DRY01' : 'WO-EXIST';
     }
 
-    // Resolve/copy pregen characters before saga payload so refs use runtime IDs.
+    // Seed Terra-Cona-native playable characters before saga payload so refs use runtime IDs.
     const catalog = dornhainFixtureCatalog();
     const pregenRefs: { id: string; displayName: string }[] = [];
-    for (const ch of catalog.characters) {
+    for (const ch of contentPack.characters) {
       const res = resolveOrCreate('character', ch.id, () => scopedId(ownerUserId, ch.id));
       pregenRefs.push({ id: res.id, displayName: ch.displayName });
       if (!dryRun && res.created) {
@@ -506,7 +536,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           `INSERT OR IGNORE INTO characters
            (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
             updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
-           VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, 1, ?, NULL, NULL)`,
+           VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`,
         ).run(
           res.id,
           ownerUserId,
@@ -514,11 +544,13 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           now,
           pub,
           now,
-          ch.archetype,
+          ch.description,
+          ch.level,
           JSON.stringify({
             archetype: ch.archetype,
             sagaSlug: AUENWELT_SAGA_SLUG,
-            copiedFrom: ch.id,
+            nativeSourceId: ch.id,
+            homePlaceSourceId: ch.homePlaceSourceId,
             packageId: AUENWELT_PACKAGE_ID,
           }),
         );
@@ -903,7 +935,85 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
     }
 
-    // Copy Dornhain catalog items/monsters with new IDs (characters resolved earlier for pregens)
+    // Lorekeeper wiki: categories + canon articles for the provisioned saga.
+    const loreCategoryIds = new Map<string, string>();
+    for (const category of contentPack.lore.categories) {
+      const bySlug = !dryRun
+        ? (db
+            .prepare(
+              `SELECT id FROM lore_categories WHERE project_id = ? AND slug = ? AND archived = 0 LIMIT 1`,
+            )
+            .get(projectRes.id, category.slug) as { id: string } | undefined)
+        : undefined;
+      if (bySlug) {
+        const key = crosswalkKey('lore_category', category.id);
+        const mapped = existing.get(key);
+        if (mapped !== bySlug.id) {
+          existing.set(key, bySlug.id);
+          remember('lore_category', category.id, bySlug.id, false);
+        } else {
+          resolveOrCreate('lore_category', category.id, () => bySlug.id);
+        }
+        loreCategoryIds.set(category.slug, bySlug.id);
+        continue;
+      }
+      const res = resolveOrCreate('lore_category', category.id, () =>
+        scopedId(ownerUserId, category.id),
+      );
+      if (!dryRun && res.created) {
+        db.prepare(
+          `INSERT INTO lore_categories
+           (id, world_id, project_id, scope, owner_user_id, slug, name, description, icon, sort_order, archived, created_at, updated_at)
+           VALUES (?, ?, ?, 'saga', ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        ).run(
+          res.id,
+          worldRes.id,
+          projectRes.id,
+          ownerUserId,
+          category.slug,
+          category.name,
+          category.description,
+          category.icon,
+          category.sortOrder,
+          now,
+          now,
+        );
+      }
+      loreCategoryIds.set(category.slug, res.id);
+    }
+    for (const article of contentPack.lore.articles) {
+      const res = resolveOrCreate('lore_article', article.id, () =>
+        scopedId(ownerUserId, article.id),
+      );
+      if (!dryRun && res.created) {
+        db.prepare(
+          `INSERT INTO lore_articles
+           (id, world_id, project_id, scope, owner_user_id, category_id, entity_type_id, title, summary,
+            body_markdown, cover_asset_id, properties_json, tags_json, visibility, status, publish_status,
+            created_at, updated_at)
+           VALUES (?, ?, ?, 'saga', ?, ?, NULL, ?, ?, ?, NULL, ?, ?, 'party', 'canon', 'approved', ?, ?)`,
+        ).run(
+          res.id,
+          worldRes.id,
+          projectRes.id,
+          ownerUserId,
+          loreCategoryIds.get(article.categorySlug) ?? null,
+          article.title,
+          article.summary,
+          article.bodyMarkdown,
+          JSON.stringify({
+            nativeSourceId: article.id,
+            placeSourceId: article.placeSourceId,
+            packageId: AUENWELT_PACKAGE_ID,
+          }),
+          JSON.stringify([...article.tags]),
+          now,
+          now,
+        );
+      }
+    }
+
+    // World item catalog stays a Dornhain fixture copy (out of Phase C scope).
     for (const itemId of catalog.itemDefinitionIds) {
       const res = resolveOrCreate('item_definition', itemId, () => scopedId(ownerUserId, itemId));
       if (!dryRun && res.created) {
@@ -924,109 +1034,47 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         );
       }
     }
-    for (const mon of catalog.monsters) {
-      const res = resolveOrCreate('monster_definition', mon.id, () =>
-        scopedId(ownerUserId, mon.id),
-      );
-      if (!dryRun && res.created) {
-        const pub = `MN-${publicIdBody(`${ownerUserId}:${mon.id}`)}`;
-        db.prepare(
-          `INSERT OR IGNORE INTO npc_creature_definitions
-           (id, scope, owner_user_id, world_profile_id, status, payload, created_at, updated_at, public_id)
-           VALUES (?, 'world', ?, ?, 'active', ?, ?, ?, ?)`,
-        ).run(
-          res.id,
-          ownerUserId,
-          worldRes.id,
-          JSON.stringify({
-            kind: 'monster',
-            displayName: mon.displayName,
-            copiedFrom: mon.id,
-            packageId: AUENWELT_PACKAGE_ID,
-          }),
-          now,
-          now,
-          pub,
-        );
-      }
-    }
-
     const roleNotes: string[] = [];
-    const demoBurgSource = hierarchy.demoHost?.sourceId ?? 'burg:16';
     const demoBurgName = hierarchy.demoHost?.name ?? journeyLabels[1] ?? 'Vlonvhel';
-    const rolePlan = [
-      {
-        source: 'npc.innkeeper',
-        name: 'Wirtin Mara',
-        target: AUENWELT_SOURCE.roomGastraum,
-        placement: 'room' as const,
-        note: 'Innkeeper → Gastraum (Demo under capital).',
-      },
-      {
-        source: 'npc.guard',
-        name: 'Stadtwache Torm',
-        target: demoBurgSource,
-        placement: 'place' as const,
-        note: `Guard → ${demoBurgName}.`,
-      },
-      {
-        source: 'npc.bandit-a',
-        name: 'Bandit Rusk',
-        target: null,
-        placement: 'unlocated' as const,
-        note: 'No forest/camp in Terra Cona hierarchy — unlocated.',
-      },
-      {
-        source: 'npc.bandit-b',
-        name: 'Banditin Vexa',
-        target: null,
-        placement: 'unlocated' as const,
-        note: 'No forest/camp in Terra Cona hierarchy — unlocated.',
-      },
-    ];
 
-    for (const [index, role] of rolePlan.entries()) {
-      const defSource = `npc-def:${role.source}`;
-      const defRes = resolveOrCreate('npc_definition', defSource, () =>
-        scopedId(ownerUserId, defSource),
-      );
+    for (const [index, entry] of contentPack.npcCreatures.entries()) {
+      const defKind = entry.kind === 'creature' ? 'creature_definition' : 'npc_definition';
+      const instKind = entry.kind === 'creature' ? 'creature_instance' : 'npc_instance';
+      const defRes = resolveOrCreate(defKind, entry.id, () => `world:${scopedId(ownerUserId, entry.id)}`);
       if (!dryRun && defRes.created) {
-        const pub = `NPCC-${publicIdBody(`${ownerUserId}:${role.source}`)}`;
+        const pub = `NPCC-${publicIdBody(`${ownerUserId}:${entry.id}`)}`;
         db.prepare(
           `INSERT OR IGNORE INTO npc_creature_definitions
-           (id, scope, owner_user_id, world_profile_id, status, payload, created_at, updated_at, public_id)
-           VALUES (?, 'world', ?, ?, 'active', ?, ?, ?, ?)`,
+           (id, scope, owner_user_id, world_profile_id, status, payload, created_at, updated_at, public_id, payload_version)
+           VALUES (?, 'world', ?, ?, 'active', ?, ?, ?, ?, 1)`,
         ).run(
           defRes.id,
           ownerUserId,
           worldRes.id,
-          JSON.stringify({
-            kind: 'npc',
-            displayName: role.name,
-            copiedFrom: role.source,
-            packageId: AUENWELT_PACKAGE_ID,
-          }),
+          JSON.stringify(terraConaNpcDefinitionPayload(entry)),
           now,
           now,
           pub,
         );
       }
-      const instSource = `npc-inst:${role.source}`;
-      const instRes = resolveOrCreate('npc_instance', instSource, () =>
-        scopedId(ownerUserId, instSource),
-      );
-      const placeId = role.target ? placeIds.get(role.target) ?? null : null;
+      const instSource = `inst:${entry.id}`;
+      const instRes = resolveOrCreate(instKind, instSource, () => scopedId(ownerUserId, instSource));
+      const placeId =
+        entry.placement === 'unlocated' || !entry.targetSourceId
+          ? null
+          : placeIds.get(entry.targetSourceId) ?? null;
       if (!dryRun) {
         const snapshot = {
-          displayName: role.name,
-          placement: role.placement,
+          displayName: entry.displayName,
+          placement: entry.placement,
           placeId,
+          nativeSourceId: entry.id,
           packageId: AUENWELT_PACKAGE_ID,
         };
         const runtime = {
           placeId,
-          placement: role.placement,
-          unlocated: role.placement === 'unlocated',
+          placement: entry.placement,
+          unlocated: entry.placement === 'unlocated',
         };
         if (instRes.created) {
           db.prepare(
@@ -1038,7 +1086,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             instRes.id,
             projectRes.id,
             defRes.id,
-            role.name,
+            entry.displayName,
             index + 1,
             JSON.stringify(snapshot),
             JSON.stringify(runtime),
@@ -1047,8 +1095,6 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             now,
           );
         } else {
-          // Migrate Phase-B NPC instances pointing at archived/missing legacy places (e.g. Brückefurt -> Vlonvhel)
-          // without overwriting manual moves onto active places.
           const existingInst = db
             .prepare(`SELECT runtime FROM npc_creature_instances WHERE id = ?`)
             .get(instRes.id) as { runtime: string | null } | undefined;
@@ -1070,7 +1116,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
               pointsToObsoletePlace = false;
             }
           }
-          if (pointsToObsoletePlace || (existingPlaceId === null && placeId !== null && upgradedHierarchyAnchors)) {
+          if (
+            pointsToObsoletePlace ||
+            (existingPlaceId === null && placeId !== null && upgradedHierarchyAnchors)
+          ) {
             db.prepare(
               `UPDATE npc_creature_instances
                SET snapshot = ?, runtime = ?, updated_at = ?
@@ -1079,17 +1128,107 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           }
         }
       }
-      roleNotes.push(`${role.name}: ${role.note}`);
-      const actorPlacementRes = resolveOrCreate('actor_placement', role.source, () =>
-        placeId ?? scopedId(ownerUserId, `unlocated:${role.source}`),
+      roleNotes.push(`${entry.displayName}: ${entry.placementNote}`);
+      resolveOrCreate('actor_placement', entry.id, () =>
+        scopedId(ownerUserId, `placement:${entry.id}`),
       );
-      if (!dryRun && !actorPlacementRes.created && placeId && upgradedHierarchyAnchors && actorPlacementRes.id !== placeId) {
+    }
+
+    // Hide leftover Phase-B Dornhain copies on upgraded installs without touching renamed user edits.
+    if (!dryRun) {
+      const legacyRuntimeId = (kind: AuenweltEntityKind, sourceId: string): string | undefined =>
+        existing.get(crosswalkKey(kind, sourceId)) ?? previousCrosswalk.get(crosswalkKey(kind, sourceId));
+
+      for (const ch of catalog.characters) {
+        const runtimeId = legacyRuntimeId('character', ch.id);
+        if (!runtimeId) continue;
         db.prepare(
-          `UPDATE auenwelt_import_crosswalk
-           SET runtime_id = ?, updated_at = ?
-           WHERE owner_user_id = ? AND package_id = ? AND data_version = ?
-             AND entity_kind = 'actor_placement' AND source_id = ?`,
-        ).run(placeId, now, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION, role.source);
+          `UPDATE characters SET deleted_at = ?, updated_at = ?
+           WHERE id = ? AND owner_user_id = ? AND name = ? AND deleted_at IS NULL`,
+        ).run(now, now, runtimeId, ownerUserId, ch.displayName);
+      }
+
+      const archiveLegacyDefinition = (runtimeId: string, displayName: string): boolean => {
+        const row = db
+          .prepare(
+            `SELECT payload FROM npc_creature_definitions
+             WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+          )
+          .get(runtimeId, ownerUserId, worldRes.id) as { payload: string | null } | undefined;
+        if (!row?.payload) return false;
+        let payloadName = '';
+        try {
+          const parsed = JSON.parse(row.payload) as { displayName?: unknown; name?: unknown };
+          payloadName =
+            typeof parsed.displayName === 'string'
+              ? parsed.displayName
+              : typeof parsed.name === 'string'
+                ? parsed.name
+                : '';
+        } catch {
+          return false;
+        }
+        if (payloadName !== displayName) return false;
+        db.prepare(
+          `UPDATE npc_creature_definitions SET status = 'archived', updated_at = ?
+           WHERE id = ? AND owner_user_id = ? AND world_profile_id = ?`,
+        ).run(now, runtimeId, ownerUserId, worldRes.id);
+        return true;
+      };
+
+      for (const mon of catalog.monsters) {
+        const runtimeId = legacyRuntimeId('monster_definition', mon.id);
+        if (runtimeId) archiveLegacyDefinition(runtimeId, mon.displayName);
+      }
+
+      const legacyNpcRoles = [
+        { source: 'npc.innkeeper', displayName: 'Wirtin Mara' },
+        { source: 'npc.guard', displayName: 'Stadtwache Torm' },
+        { source: 'npc.bandit-a', displayName: 'Bandit Rusk' },
+        { source: 'npc.bandit-b', displayName: 'Banditin Vexa' },
+      ] as const;
+      for (const role of legacyNpcRoles) {
+        const definitionId = legacyRuntimeId('npc_definition', `npc-def:${role.source}`);
+        if (definitionId) archiveLegacyDefinition(definitionId, role.displayName);
+        if (definitionId) {
+          const definition = db
+            .prepare(
+              `SELECT status, payload FROM npc_creature_definitions
+               WHERE id = ? AND owner_user_id = ? AND world_profile_id = ?`,
+            )
+            .get(definitionId, ownerUserId, worldRes.id) as
+            | { status: string; payload: string | null }
+            | undefined;
+          if (definition?.status === 'active' && definition.payload) {
+            let payloadName = '';
+            try {
+              const parsed = JSON.parse(definition.payload) as {
+                displayName?: unknown;
+                name?: unknown;
+              };
+              payloadName =
+                typeof parsed.displayName === 'string'
+                  ? parsed.displayName
+                  : typeof parsed.name === 'string'
+                    ? parsed.name
+                    : '';
+            } catch {
+              payloadName = '';
+            }
+            if (payloadName && payloadName !== role.displayName) continue;
+          }
+        }
+        const instanceId = legacyRuntimeId('npc_instance', `npc-inst:${role.source}`);
+        if (!instanceId) continue;
+        const inst = db
+          .prepare(`SELECT display_name FROM npc_creature_instances WHERE id = ? AND project_id = ?`)
+          .get(instanceId, projectRes.id) as { display_name: string } | undefined;
+        if (inst?.display_name === role.displayName) {
+          db.prepare(`DELETE FROM npc_creature_instances WHERE id = ? AND project_id = ?`).run(
+            instanceId,
+            projectRes.id,
+          );
+        }
       }
     }
 
@@ -1117,7 +1256,12 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       {
         dataKind: 'role_placement',
         status: 'IMPLEMENTED_AND_TESTED',
-        detail: `Mara→Gastraum, Torm→${demoBurgName}; bandits unlocated`,
+        detail: `Velra Oss→Gastraum, Tarn Quill→${demoBurgName}; Salzweg-Figuren unlocated`,
+      },
+      {
+        dataKind: 'terra_cona_lore_wiki',
+        status: 'IMPORTED_NATIVE',
+        detail: `${contentPack.lore.articles.length} Lorekeeper-Artikel, ${contentPack.characters.length} Charaktere, ${contentPack.npcCreatures.length} NPCs/Kreaturen`,
       },
     ];
 
