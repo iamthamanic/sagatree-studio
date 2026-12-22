@@ -1,5 +1,14 @@
 # Runner Adapter — Kodus In `@ecc-runner-loop` / `@pr-merge-safe` / `@babysit`
 
+> **Status (Owner decision Ben, 2026-12-22):** `requireKodusReview: false` is active in
+> [`.qa/merge-gate.yaml`](merge-gate.yaml). Kody (`kody-ai`) is **disabled / optional** and
+> runners MUST **not** wait for `Kody Code Review` while `requireKodusReview: false`.
+> Mandatory gates are local parallel pre-push adversarial reviewers + `Test Gate` +
+> `Composition Gate` + 8-shard `Browser E2E` + `ECC Merge Gate`, plus resolving/dismissing any
+> real unresolved review threads (Codex or optional Kody).
+>
+> The Kodus-wait steps below apply **only** if `requireKodusReview: true` is re-enabled.
+
 Project-local contract. Do **not** patch global skills unless this file is insufficient.
 
 ## After every PR open / push
