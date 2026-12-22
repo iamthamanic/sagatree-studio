@@ -1,8 +1,8 @@
 # Composition Gate — terra-cona-place-names
 
 - Feature slug: `terra-cona-place-names`
-- HEAD_SHA: 72fa1c59b3782a8f6085e89304d6ffe279280549
-- BASE_SHA: ebd2f1402eee994867c86fc1cb0e200bb96cecac
+- HEAD_SHA: 6564175d53338cf446ace73a6622f711b52fa5c2
+- BASE_SHA: 6398dc8e1baefc4ad4a2851976c14a9dedb5bd6e
 - HOP_DIGEST: 74ca5054045329ec6a16d7926842a71f102860b9b0082838e8d6bee1e815f30a
 - Date: 2026-12-22
 - Verdict: CLEAR
