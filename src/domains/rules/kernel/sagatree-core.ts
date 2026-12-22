@@ -1,23 +1,36 @@
 /**
- * SagaTree Core RulesetPackage — Default built-in ruleset implementation (#1354).
+ * SagaTree Core RulesetPackage — Default built-in ruleset implementation (#1354, #1356).
  * Location: src/domains/rules/kernel/sagatree-core.ts
  *
- * Delegates derived-stat and initiative calculations directly to the canonical
- * SagaTree single source of truth under src/domains/rules/sagatree/ via explicit
- * .ts imports so Node Host (--experimental-strip-types) and Vite share one exact implementation.
+ * Delegates probe resolution, skill definitions, derived-stat calculations, and initiative
+ * calculations directly to the canonical SagaTree single source of truth under
+ * src/domains/rules/sagatree/ via explicit .ts imports so Node Host
+ * (--experimental-strip-types) and Vite share one exact implementation.
  */
 import {
   createEmptySagaTreeSkillRanks,
+  isSagaTreeSkillKey,
+  sagaTreeSkillDefinitions,
   type SagaTreeAttributeKey,
   type SagaTreeSkillKey,
 } from '../sagatree/character-creation/index.ts';
 import {
+  computeSagaTreeAppliedExperienceBonus,
   computeSagaTreeDerivedStatNumbers,
   computeSagaTreeExperienceBonus,
   computeSagaTreeInitiativeBonus as computeCanonicalInitiativeBonus,
   type CanonicalAttributeNumbers,
   type CanonicalSkillRankNumbers,
 } from '../sagatree/derived-stats/core-formulas.ts';
+import {
+  applyDriveReroll as applyCanonicalDriveReroll,
+  isProbeGrade as isCanonicalProbeGrade,
+  isProbeMode as isCanonicalProbeMode,
+  pickBetterProbeOutcome as pickCanonicalBetterProbeOutcome,
+  probeFlatBonus as computeCanonicalProbeFlatBonus,
+  resolveProbeFromDice as resolveCanonicalProbeFromDice,
+  resolveProbeGrade as resolveCanonicalProbeGrade,
+} from '../sagatree/probe/index.ts';
 import { rollDiceFormula } from './dice.ts';
 import { createCryptoRng } from './rng.ts';
 import type {
@@ -26,7 +39,6 @@ import type {
   CharacterSheetData,
   CharacterValidationIssue,
   CharacterValidationResult,
-  CheckGrade,
   CheckInput,
   CheckResult,
   CheckRollMode,
@@ -35,11 +47,15 @@ import type {
   DamageApplicationInput,
   DamageApplicationResult,
   DiceRollMode,
+  PcInitiativeBonusInput,
   RngFunction,
   RulesetPackage,
+  RulesetProbeMode,
+  RulesetProbeOutcome,
+  RulesetProbeRollInput,
+  RulesetProbeRollResult,
+  RulesetSkillSpec,
 } from './types.ts';
-
-const PROBE_CRITICAL_MARGIN = 10;
 
 const SAGATREE_CORE_SECTIONS: readonly CharacterSectionSpec[] = Object.freeze([
   {
@@ -79,11 +95,28 @@ const SAGATREE_CORE_SECTIONS: readonly CharacterSectionSpec[] = Object.freeze([
   },
 ]);
 
+const SAGATREE_CORE_SKILLS: readonly RulesetSkillSpec[] = Object.freeze(
+  sagaTreeSkillDefinitions.map((skill) =>
+    Object.freeze({
+      key: skill.key,
+      label: skill.label,
+      attribute: skill.attribute,
+      summary: skill.summary,
+      ...(skill.excludes !== undefined ? { excludes: skill.excludes } : {}),
+      specializations: Object.freeze([...skill.specializations]),
+    }),
+  ),
+);
+
+const SAGATREE_CORE_SKILLS_BY_KEY: ReadonlyMap<string, RulesetSkillSpec> = new Map(
+  SAGATREE_CORE_SKILLS.map((skill) => [skill.key, skill]),
+);
+
 const SAGATREE_CORE_ACTION_SLOTS: readonly CombatActionSlot[] = Object.freeze([
-  { id: 'action', label: 'Hauptaktion', perTurn: 1 },
-  { id: 'bonus', label: 'Nebenaktion', perTurn: 1 },
+  { id: 'main', label: 'Hauptaktion', perTurn: 1 },
+  { id: 'move', label: 'Bewegung', perTurn: 1 },
+  { id: 'free', label: 'Freie Aktion', perTurn: 1 },
   { id: 'reaction', label: 'Reaktion', perTurn: 1 },
-  { id: 'movement', label: 'Bewegung', perTurn: 1 },
 ]);
 
 const SAGATREE_CORE_CONDITIONS: readonly CombatConditionSpec[] = Object.freeze([
@@ -108,26 +141,6 @@ function mapCheckModeToDiceMode(mode: CheckRollMode): DiceRollMode {
   if (mode === 'advantage') return 'adv';
   if (mode === 'disadvantage') return 'dis';
   return 'normal';
-}
-
-function resolveCheckGrade(total: number, target: number, natural: number | null): CheckGrade {
-  const margin = total - target;
-  let grade: CheckGrade;
-  if (margin >= PROBE_CRITICAL_MARGIN) grade = 'crit-success';
-  else if (margin >= 0) grade = 'success';
-  else if (margin <= -PROBE_CRITICAL_MARGIN) grade = 'crit-failure';
-  else grade = 'failure';
-
-  if (natural === 20 && grade !== 'crit-success') {
-    if (grade === 'crit-failure') grade = 'failure';
-    else if (grade === 'failure') grade = 'success';
-    else grade = 'crit-success';
-  } else if (natural === 1 && grade !== 'crit-failure') {
-    if (grade === 'crit-success') grade = 'success';
-    else if (grade === 'success') grade = 'failure';
-    else grade = 'crit-failure';
-  }
-  return grade;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -273,6 +286,25 @@ function computeSagaTreeInitiativeBonus(sheet: CharacterSheetData): number {
   });
 }
 
+function resolveSagaTreeInitiativeTotal(natural: number, bonus: number): number {
+  const safeNatural = Number.isFinite(natural) ? Math.floor(natural) : 1;
+  const safeBonus = Number.isFinite(bonus) ? Math.floor(bonus) : 0;
+  const n = Math.max(1, Math.min(20, safeNatural));
+  const b = Math.max(0, Math.min(40, safeBonus));
+  return n + b;
+}
+
+function resolveSagaTreePcInitiativeBonus(input: PcInitiativeBonusInput): number {
+  const safePerception = Number.isFinite(input.perception) ? Math.floor(input.perception) : 0;
+  const safeAwareness = Number.isFinite(input.awarenessRank) ? Math.floor(input.awarenessRank) : 0;
+  const perception = Math.max(0, Math.min(5, safePerception));
+  const awarenessRank = Math.max(0, Math.min(5, safeAwareness));
+  const eb = input.appliedExperienceBonus
+    ? input.appliedExperienceBonus(awarenessRank, input.level)
+    : computeSagaTreeAppliedExperienceBonus(awarenessRank, input.level);
+  return perception + awarenessRank + eb;
+}
+
 function deriveSagaTreeCharacter(sheet: CharacterSheetData): CharacterDerivedValues {
   const level = normalizeLevel(sheet.level);
   const experienceBonus = computeSagaTreeExperienceBonus(level);
@@ -344,6 +376,60 @@ function applySagaTreeDamage(input: DamageApplicationInput): DamageApplicationRe
   };
 }
 
+function rollSagaTreeProbe(
+  input: RulesetProbeRollInput,
+  rng?: RngFunction,
+): RulesetProbeRollResult {
+  const activeRng = rng ?? createCryptoRng();
+  const mode: RulesetProbeMode = input.mode ?? 'normal';
+
+  const rollOne = (): RulesetProbeOutcome => {
+    if (mode === 'safety') {
+      return resolveCanonicalProbeFromDice({
+        profile: input.profile,
+        target: input.target,
+        mode: 'safety',
+        naturals: [],
+        trained: input.trained,
+      });
+    }
+    const rolled = rollDiceFormula('1d20', {
+      rng: activeRng,
+      mode: mapCheckModeToDiceMode(mode),
+    });
+    return resolveCanonicalProbeFromDice({
+      profile: input.profile,
+      target: input.target,
+      mode,
+      naturals: rolled.rawRolls,
+      trained: input.trained,
+    });
+  };
+
+  const first = rollOne();
+
+  if (input.useDrive && mode !== 'safety') {
+    const rawDrive = input.driveAvailable ?? 0;
+    const driveAvailable = Number.isFinite(rawDrive) ? Math.floor(rawDrive) : 0;
+    if (driveAvailable < 1) {
+      throw new Error('Kein Drive verfügbar für Reroll (§2.10).');
+    }
+    const reroll = rollOne();
+    const applied = applyCanonicalDriveReroll({ first, reroll, driveAvailable });
+    return {
+      outcome: applied.kept,
+      driveSpent: applied.driveSpent,
+      driveRemaining: applied.driveRemaining,
+    };
+  }
+
+  return {
+    outcome: first,
+    driveSpent: 0,
+    ...(typeof input.driveAvailable === 'number' ? { driveRemaining: input.driveAvailable } : {}),
+  };
+}
+
 export const SAGATREE_CORE_RULESET: RulesetPackage = Object.freeze({
   key: 'sagatree-core',
   label: 'SagaTree Core',
@@ -367,7 +453,8 @@ export const SAGATREE_CORE_RULESET: RulesetPackage = Object.freeze({
       const hasTarget = typeof input.target === 'number' && Number.isFinite(input.target);
       const target = hasTarget ? (input.target as number) : null;
       const margin = target !== null ? roll.total - target : null;
-      const grade = target !== null ? resolveCheckGrade(roll.total, target, roll.natural) : null;
+      const grade =
+        target !== null ? resolveCanonicalProbeGrade(roll.total, target, roll.natural) : null;
       const succeeded =
         grade !== null ? grade === 'success' || grade === 'crit-success' : null;
 
@@ -386,14 +473,29 @@ export const SAGATREE_CORE_RULESET: RulesetPackage = Object.freeze({
         isCriticalFailure: grade !== null ? grade === 'crit-failure' : roll.isCriticalFailure,
       };
     },
+    isProbeMode: isCanonicalProbeMode,
+    isProbeGrade: isCanonicalProbeGrade,
+    probeFlatBonus: computeCanonicalProbeFlatBonus,
+    resolveProbeGrade: resolveCanonicalProbeGrade,
+    resolveProbeFromDice: resolveCanonicalProbeFromDice,
+    rollProbe: rollSagaTreeProbe,
+    pickBetterProbeOutcome: pickCanonicalBetterProbeOutcome,
+    applyDriveReroll: applyCanonicalDriveReroll,
   }),
   character: Object.freeze({
     sections: SAGATREE_CORE_SECTIONS,
+    skills: SAGATREE_CORE_SKILLS,
+    isSkillKey: isSagaTreeSkillKey,
+    getSkill(key: string): RulesetSkillSpec | undefined {
+      return SAGATREE_CORE_SKILLS_BY_KEY.get(key);
+    },
     validate: validateSagaTreeCharacter,
     derive: deriveSagaTreeCharacter,
   }),
   combat: Object.freeze({
     initiativeBonus: computeSagaTreeInitiativeBonus,
+    resolveInitiativeTotal: resolveSagaTreeInitiativeTotal,
+    resolvePcInitiativeBonus: resolveSagaTreePcInitiativeBonus,
     actionSlots: SAGATREE_CORE_ACTION_SLOTS,
     conditions: SAGATREE_CORE_CONDITIONS,
     applyDamage: applySagaTreeDamage,

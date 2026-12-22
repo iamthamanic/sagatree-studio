@@ -1361,6 +1361,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-r01-ruleset-kernel.self-test');
+  console.log('MP-R02 (#1356): SagaTree Core RulesetPackage + decoupled session contracts self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-r02-sagatree-core-ruleset.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-r02-sagatree-core-ruleset.self-test');
 }
 
 function checkFeHost03WorldHttp() {
