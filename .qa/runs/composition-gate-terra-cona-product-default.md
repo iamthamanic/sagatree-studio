@@ -1,9 +1,9 @@
 # Composition Gate — terra-cona-product-default
 
 - Feature slug: `terra-cona-product-default`
-- HEAD_SHA: 1a1f571a59b223b3950a316d0fcfdb39b5d2a8e0
-- BASE_SHA: db6d4401840e883955ed2a7a6bc6b83e695522ed
-- HOP_DIGEST: 9fc63afd5c08e2ed3b861047a0491d0a4accd966e1c1255c2a6a4c6658a50563
+- HEAD_SHA: 634e75c1379cdc7411751d3500c47b04aa3d0713
+- BASE_SHA: 9d67fd6c43197362d1c7982a46e29bad8ab43ab3
+- HOP_DIGEST: 10bdfe83605d9c4fa6bc3576e41da1ce30b85b96e71b679d8517ad374958359b
 - Date: 2026-12-22
 - Verdict: CLEAR
 - Acceptance tier: `scripts/auenwelt-provision.self-test.mjs`, `scripts/stack-migration-prep-check.mjs`, `npm run lint`, `npm run typecheck`, `npm run test-gate`, `e2e/terra-cona-product-acceptance.spec.ts`, `e2e/atl2-h03-golden-journey.spec.ts`
