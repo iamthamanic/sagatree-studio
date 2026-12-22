@@ -295,6 +295,7 @@ Desktop-Installer: Pipeline skizziert in [`docs/ops/desktop-release.md`](docs/op
 
 ## Recent changes
 
+- **2026-12-22** — Terra Cona ist Standard-Welt und Standard-Saga; Dornhain bleibt CI-/Golden-Katalog (`feat/terra-cona-product-default`)
 - **2026-12-22** — Terra Cona: finale Anzeigenamen für 23 Reiche und 23 Hauptstädte; technische IDs bleiben stabil (`feat/terra-cona-place-names`)
 - **2026-12-09** — Lorekeeper (Wiki/Beziehungen/Chronik/Canvas/Notizen) + Aiberto Hatch/BYOK-LLM Connect (`feat/lorekeeper-worldbuilding-aiberto`)
 - **2026-11-26** — Atlas-Zwischenstand: gemeinsamer Weltraum, Ebenenfokus und getrennte Einzelkartenbearbeitung (`feat/atlas-spatial-containment`)

@@ -2,8 +2,9 @@
  * provision_auenwelt_test_saga — Owner-scoped Terra Cona World+Saga+Atlas+content provision.
  * Location: server/src/application/auenwelt-provision/provision_auenwelt_test_saga/index.ts
  *
- * Opt-in only — never called from host bootstrap / ensure-dornhain-default.
- * Dornhain golden seeds remain untouched. Idempotent via durable crosswalk.
+ * Product default for normal first-run. Dornhain golden seeds stay on the
+ * explicit CI / Golden Reset path (`ensure-dornhain-default`). Idempotent via
+ * durable crosswalk. Linked solo admins reuse the solo-owned Terra Cona catalog.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
@@ -155,6 +156,54 @@ function scopedId(ownerUserId: string, stableId: string): string {
     .digest('hex')
     .slice(0, 16);
   return `aw-${digest}`;
+}
+
+/** Match ensure-dornhain-default owner scoping so golden ensure reuses these PCs. */
+function dornhainScopedCatalogId(ownerUserId: string, stableId: string): string {
+  if (ownerUserId.startsWith('solo-')) return stableId;
+  const digest = createHash('sha256')
+    .update(`${ownerUserId}:${stableId}`)
+    .digest('hex')
+    .slice(0, 12);
+  return `${stableId}__${digest}`;
+}
+
+function dornhainScopedPublicId(ownerUserId: string, publicId: string): string {
+  if (ownerUserId.startsWith('solo-')) return publicId;
+  const dash = publicId.indexOf('-');
+  const prefix = dash > 0 ? publicId.slice(0, dash).toUpperCase() : 'CH';
+  const seed = `${ownerUserId}:${publicId}`;
+  let hash = createHash('sha256').update(seed).digest();
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 64; attempt += 1) {
+    if (attempt > 0) {
+      hash = createHash('sha256').update(hash).update(String(attempt)).digest();
+    }
+    let body = '';
+    for (let i = 0; i < 5; i += 1) {
+      body += alphabet[hash[i]! % alphabet.length] ?? 'A';
+    }
+    let hasLetter = false;
+    let hasDigit = false;
+    for (const ch of body) {
+      if (ch >= 'A' && ch <= 'Z') hasLetter = true;
+      if (ch >= '2' && ch <= '9') hasDigit = true;
+    }
+    if (hasLetter && hasDigit) return `${prefix}-${body}`;
+  }
+  return `${prefix}-A2BC3`;
+}
+
+function provisionOwnerUserId(actor: Actor): string {
+  if (
+    actor.kind === 'remote-account' &&
+    Array.isArray(actor.linkedSoloActorIds) &&
+    typeof actor.linkedSoloActorIds[0] === 'string' &&
+    actor.linkedSoloActorIds[0].length > 0
+  ) {
+    return actor.linkedSoloActorIds[0];
+  }
+  return actor.actorId;
 }
 
 function publicIdBody(seed: string): string {
@@ -521,7 +570,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
 
   return (actor: Actor, input: ProvisionAuenweltInput = {}): ProvisionAuenweltResult => {
     if (!actor?.actorId) return { ok: false, error: '42501' };
-    const ownerUserId = actor.actorId;
+    const ownerUserId = provisionOwnerUserId(actor);
     const dryRun = input.dryRun === true;
     const fixtureDir = input.fixtureDir?.trim() || defaultFixtureDir();
     const hierarchy = loadTerraConaHierarchy(fixtureDir);
@@ -726,6 +775,69 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
     }
 
+    // Keep the known Dornhain player characters playable in the Terra Cona saga.
+    // IDs match ensure-dornhain-default so a later golden ensure does not duplicate them.
+    const dornhainPcSheets: Record<string, { classLabel: string; raceLabel: string }> = {
+      warrior: { classLabel: 'Kriegerin', raceLabel: 'Mensch' },
+      scout: { classLabel: 'Kundschafter', raceLabel: 'Mensch' },
+      diplomat: { classLabel: 'Diplomatin', raceLabel: 'Mensch' },
+      mystic: { classLabel: 'Mystiker', raceLabel: 'Mensch' },
+    };
+    for (const ch of catalog.characters) {
+      const runtimeId = dornhainScopedCatalogId(ownerUserId, ch.id);
+      const existingById = dryRun
+        ? undefined
+        : (db
+            .prepare(
+              `SELECT id FROM characters
+               WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+            )
+            .get(runtimeId, ownerUserId) as { id: string } | undefined);
+      const existingByName =
+        dryRun || existingById
+          ? undefined
+          : (db
+              .prepare(
+                `SELECT id FROM characters
+                 WHERE owner_user_id = ? AND name = ? AND deleted_at IS NULL
+                 LIMIT 1`,
+              )
+              .get(ownerUserId, ch.displayName) as { id: string } | undefined);
+      const keptId = existingById?.id ?? existingByName?.id ?? runtimeId;
+      pregenRefs.push({ id: keptId, displayName: ch.displayName });
+      if (!dryRun && !existingById && !existingByName) {
+        const labels = dornhainPcSheets[ch.archetype] ?? {
+          classLabel: ch.archetype,
+          raceLabel: 'Mensch',
+        };
+        db.prepare(
+          `INSERT OR IGNORE INTO characters
+           (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
+            updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
+           VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, 1, ?, NULL, NULL)`,
+        ).run(
+          runtimeId,
+          ownerUserId,
+          ch.displayName,
+          now,
+          dornhainScopedPublicId(ownerUserId, ch.publicId),
+          now,
+          ch.archetype,
+          JSON.stringify({
+            archetype: ch.archetype,
+            class: labels.classLabel,
+            race: labels.raceLabel,
+            classLabel: labels.classLabel,
+            raceLabel: labels.raceLabel,
+            nativeTag: 'SagaTree Native',
+            sagaSlug: AUENWELT_SAGA_SLUG,
+            takenOverFrom: 'dornhain.whisper',
+            nativeSourceId: ch.id,
+          }),
+        );
+      }
+    }
+
     const slug = ownedSlug(ownerUserId);
     const sagaRes = resolveOrCreate('saga', AUENWELT_SOURCE.world, () =>
       scopedId(ownerUserId, 'saga'),
@@ -733,7 +845,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     const versionRes = resolveOrCreate('saga_version', `${AUENWELT_SOURCE.world}:v1`, () =>
       scopedId(ownerUserId, 'saga-version'),
     );
-    const sagaSynopsis = `${worldTitle} Test-Saga — eigenständige Welt (Dornhain bleibt Default).`;
+    const sagaSynopsis = `${worldTitle} — Standard-Saga mit Terra-Cona-Welt, Karte und Lore.`;
     const sagaPayload = JSON.stringify({
       title: worldTitle,
       blurb: `Testwelt ${worldTitle} (Terra Cona Azgaar hierarchy).`,

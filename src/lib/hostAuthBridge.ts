@@ -192,7 +192,7 @@ const HOST_SOLO_AUTO_LINK_EMAILS = new Set([
 ]);
 
 /**
- * MIG-015: Dornhain/default catalog is seeded under the host solo actor.
+ * MIG-015: Terra Cona/default catalog is seeded under the host solo actor.
  * After Better Auth login, the host operator may link that solo id so
  * Library/World/Saga lists see it. Requires confirm + matching host solo id;
  * only auto-confirm for known DEV operator emails (not every sign-in).

@@ -203,6 +203,7 @@ import {
   ensureSoloIdentityFile,
   type HostBetterAuth,
 } from '../auth/index.ts';
+import { provision_auenwelt_test_saga } from '../application/commands/provision_auenwelt_test_saga.ts';
 import { ensureDornhainDefaultCatalog } from './ensure-dornhain-default.ts';
 import { resolveCredentialsEncryptionKey } from './credentials-encryption-key.ts';
 
@@ -295,14 +296,24 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     let db: HostDatabase | null = persistence.db;
     const schemaVersion = persistence.schemaVersion;
 
-    // Solo product default: Dornhain must exist without Supabase seed migrations.
+    // Solo product default: Terra Cona must exist without a separate opt-in.
+    // Dornhain stays available through ensure-dornhain-default for CI / Golden Reset.
     if (db) {
       try {
-        ensureDornhainDefaultCatalog(db, actorId);
+        const seeded = provision_auenwelt_test_saga({ db })(
+          { kind: 'solo-local', actorId },
+          {},
+        );
+        if (!seeded.ok) {
+          return {
+            error: `terra-cona-default-seed-failed: ${seeded.error}`,
+            code: 1,
+          };
+        }
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return {
-          error: `dornhain-default-seed-failed: ${redactLogMessage(message)}`,
+          error: `terra-cona-default-seed-failed: ${redactLogMessage(message)}`,
           code: 1,
         };
       }
@@ -826,8 +837,8 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
             permissions,
             session: sessionPorts,
             db,
-            // FE-HOST-10: each remote demo user gets an owned Dornhain copy
-            // (solo-link alone cannot cover admin + player).
+            // CI / Golden Reset: each remote demo user can still get an owned Dornhain copy
+            // through explicit ensure-starter. Normal first-run uses Terra Cona.
             ensureOwnedDornhainStarter: (ownerUserId) => {
               const before = ensureDornhainDefaultCatalog(db, ownerUserId);
               return { projectId: before.projectId, created: before.seeded };

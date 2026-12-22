@@ -240,7 +240,8 @@ class ProjectService {
   }
 
   /**
-   * Ensures the native Dornhain starter playthrough exists for the current GM.
+   * CI / Golden Reset: ensure the Dornhain starter playthrough exists.
+   * Normal first-run uses provisionAuenweltTestSaga (Terra Cona).
    */
   async ensureNativeStarterProject(slug = 'dornhain.whisper'): Promise<void> {
     assertHost();
@@ -254,7 +255,7 @@ class ProjectService {
   }
 
   /**
-   * Opt-in Auenwelt test saga (Phase B). Does not replace Dornhain default.
+   * Terra Cona product default: owner-scoped world, saga, and content pack.
    */
   async provisionAuenweltTestSaga(dryRun = false): Promise<{
     readonly created: boolean;

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-saga.json](source-contracts/infra-saga.json) (SHA-256 `cfd908766d52d75677d85e9caf9a5bf13a5fd291b66f05f9e41d74bfc49107e4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-saga.json](source-contracts/infra-saga.json) (SHA-256 `0e6c1457c1ec38db3152a3c3174cf5b32b1dde0b136273349f587cb16e8b7a9f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -305,5 +305,5 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/saga/host-saga-ports.contract.ts` | `c3734bbd18e4a04460915e128bbc2c46626934cf7bde76305918355f0ba85649` |
 | `src/infrastructure/saga/saga-definition-service.ts` | `758929f1748a796774d5cf957bd92f780a836562c7a27c3d6b3757a764ddc8dc` |
 | `src/infrastructure/saga/session-outcome-promotion-service.ts` | `b998cb8c4294c8933e3aaf2622f747a9461f18815af77a5cdd58314a94bd107f` |
-| `src/lib/hostAuthBridge.ts` | `30e513fead7db706b38e29ea0e44fadb745f98d57f5949b8deebd0e788a4d23a` |
+| `src/lib/hostAuthBridge.ts` | `180846142d3bb0ebb3b1f9569f0f864416b6f02c4ee8bd7825441bdcbb574fb0` |
 

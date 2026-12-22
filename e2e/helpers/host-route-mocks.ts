@@ -41,11 +41,18 @@ function json(route: Route, value: unknown, status = 200) {
   });
 }
 
-/** No-op ensure-starter so mocks are not raced by Dornhain provisioning. */
+/** No-op starter routes so mocks are not raced by Terra Cona / Dornhain provisioning. */
 export async function stubHostEnsureStarter(page: Page): Promise<void> {
   await page.route('**/api/v1/projects/ensure-starter**', async (route) => {
     if (route.request().method() === 'POST') {
       await json(route, { ok: true });
+      return;
+    }
+    await route.fallback();
+  });
+  await page.route('**/api/v1/projects/provision-auenwelt**', async (route) => {
+    if (route.request().method() === 'POST') {
+      await json(route, { created: false, journey: [] });
       return;
     }
     await route.fallback();

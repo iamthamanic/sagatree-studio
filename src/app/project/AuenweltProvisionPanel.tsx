@@ -1,8 +1,8 @@
 /**
- * AuenweltProvisionPanel — Opt-in Auenwelt test-saga provision UI (Phase B).
+ * AuenweltProvisionPanel — Terra Cona starter / re-provision UI.
  * Location: src/app/project/AuenweltProvisionPanel.tsx
  *
- * Dornhain remains the default starter. This panel never auto-runs on load.
+ * First-run already seeds Terra Cona. This panel re-runs the idempotent provision.
  */
 import { useState } from 'react';
 import { AUENWELT_JOURNEY, AUENWELT_PACKAGE_ID } from '../../domains/world/auenwelt';
@@ -27,12 +27,12 @@ export function AuenweltProvisionPanel({ onProvisioned }: AuenweltProvisionPanel
       const journey = result.journey.length > 0 ? result.journey.join(' → ') : AUENWELT_JOURNEY.join(' → ');
       setMessage(
         result.created
-          ? `Auenwelt angelegt · ${result.projectPublicId || result.projectId} · ${journey}`
-          : `Auenwelt bereits vorhanden · ${result.projectPublicId || result.projectId} (idempotent)`,
+          ? `Terra Cona angelegt · ${result.projectPublicId || result.projectId} · ${journey}`
+          : `Terra Cona bereits vorhanden · ${result.projectPublicId || result.projectId} (idempotent)`,
       );
       onProvisioned?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Auenwelt-Provision fehlgeschlagen');
+      setError(err instanceof Error ? err.message : 'Terra-Cona-Provision fehlgeschlagen');
     } finally {
       setBusy(false);
     }
@@ -43,9 +43,9 @@ export function AuenweltProvisionPanel({ onProvisioned }: AuenweltProvisionPanel
       className="space-y-2 rounded-md border border-border/70 p-3"
       data-auenwelt-provision="v1"
     >
-      <h3 className="text-sm font-medium">Auenwelt — Test-Saga</h3>
+      <h3 className="text-sm font-medium">Terra Cona — Standard-Saga</h3>
       <p className="text-xs text-muted-foreground">
-        Eigenständige Welt + Saga + Abenteuer. Dornhain bleibt unverändert und Default.
+        Standard-Welt und Standard-Saga für neue Sitzungen. Dornhain bleibt nur für Golden Reset und CI.
       </p>
       <p className="text-xs text-muted-foreground" data-auenwelt-package-id>
         {AUENWELT_PACKAGE_ID} · {AUENWELT_JOURNEY.join(' → ')}
@@ -58,7 +58,7 @@ export function AuenweltProvisionPanel({ onProvisioned }: AuenweltProvisionPanel
         data-auenwelt-provision-run
         onClick={() => void provision()}
       >
-        {busy ? 'Provisioniert…' : 'Auenwelt provisionieren'}
+        {busy ? 'Provisioniert…' : 'Terra Cona provisionieren'}
       </Button>
       {message ? (
         <p className="text-xs text-muted-foreground" data-auenwelt-provision-message>

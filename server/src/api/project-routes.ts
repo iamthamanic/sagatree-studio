@@ -430,7 +430,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
     return c.json(result.value, 200);
   });
 
-  /** Phase B — opt-in Auenwelt test saga (does not replace Dornhain default). */
+  /** Terra Cona product default — idempotent owner-scoped provision. */
   app.post('/api/v1/projects/provision-auenwelt', async (c) => {
     const parsed = await readJsonSafe(c);
     if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
