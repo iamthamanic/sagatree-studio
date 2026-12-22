@@ -1,8 +1,8 @@
 # Composition Gate — terra-cona-content-pack-phase-c
 
 - Feature slug: `terra-cona-content-pack-phase-c`
-- HEAD_SHA: ab17d16c0d229787c010479d9e7a7718d1f42deb
-- BASE_SHA: 38095f46c2f4aa1db6f05d935aa58e0074d5b9ce
+- HEAD_SHA: f277893b619e16e27ee35efc8e237f4ea96dd56d
+- BASE_SHA: a2e7bcae4198141f94b9345fcaf20739d2ad4283
 - Date: 2026-12-22
 - Verdict: CLEAR
 - Acceptance tier: `scripts/auenwelt-provision.self-test.mjs`, `scripts/stack-migration-prep-check.mjs`, `npm run lint`, `npm run typecheck`, `npm run test-gate`
