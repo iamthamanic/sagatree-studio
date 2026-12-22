@@ -24,10 +24,33 @@ const cmdUrl = pathToFileURL(
 const dornhainUrl = pathToFileURL(
   join(root, 'server/src/bootstrap/ensure-dornhain-default.ts'),
 ).href;
+const legacyUrl = pathToFileURL(
+  join(
+    root,
+    'server/src/application/auenwelt-provision/provision_auenwelt_test_saga/legacy-fixture-ownership.ts',
+  ),
+).href;
 
 const { bootstrapHostPersistence } = await import(persistenceUrl);
 const { provision_auenwelt_test_saga } = await import(cmdUrl);
 const { ensureDornhainDefaultCatalog } = await import(dornhainUrl);
+const {
+  AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS,
+  AUENWELT_PREVIOUS_NPC_PAYLOADS,
+} = await import(legacyUrl);
+
+const PREVIOUS_VLONVHEL_LORE_BODY = `Vlonvhel liegt im **Principality of Rhauzelyrr** und ist die größte Siedlung der Terra-Cona-Hierarchie. Die Stadt staffelt sich in Terrassen über dem Hafen: unten Kais und Speicher, darüber Märkte, oben die Laternenhallen des Fürstenhofs.
+
+Die Stadtwache trägt messingene Quasten und prüft Fracht eher als Gesichter. Wer neu ankommt, sucht zuerst die **Herberge zum Glockensteg** am oberen Markt — ein Demo-Haus unter der Hauptstadt, dessen Gastraum als Einstieg in die Testreise dient.
+
+Vlonvhel ist kein Brückendorf und keine Kopie eines anderen Startorts. Namen, Wache und Herberge gehören zu dieser Stadt.
+
+Siehe [[Herberge zum Glockensteg]], [[Hafenwache von Vlonvhel]] und [[Principality of Rhauzelyrr]].`;
+const PREVIOUS_CROWNS_LORE_BODY = `Terra Cona kennt keine Kontinentalregierung. Dreiundzwanzig Kronen — Kaiserreiche, Königreiche, Theokratien, Großherzogtümer, Fürstentümer, ein Herzogtum und die Republik Ledsland — schließen befristete Wegfrieden.
+
+Vlonvhel gilt als größte Hauptstadt, nicht als Welthauptstadt. Wer hier Macht ausübt, tut es über Hafen, Markt und Laternensteuer, nicht über einen Thron für ganz Terra Cona.
+
+Die Staatenliste folgt der Azgaar-Hierarchie: unter anderem Emirate of Turiyya, Raudnoran Theocracy, Ologdurbuz Empire, Glastardh Empire und Principality of Rhauzelyrr.`;
 
 const DORHAIN_COPY_NAMES = [
   'Brenna Steelsong',
@@ -260,10 +283,20 @@ try {
   const mira = db
     .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
     .get(O.actorId);
-  db.prepare(`UPDATE characters SET name = ?, updated_at = ? WHERE id = ?`).run(
+  db.prepare(`UPDATE characters SET name = ?, description = ?, updated_at = ? WHERE id = ?`).run(
     'Mira Kell (bearbeitet)',
+    'Eigene Kampagnenbeschreibung für Mira.',
     new Date().toISOString(),
     mira.id,
+  );
+  const tarnDef = npcDefs.find((def) => JSON.parse(def.payload).nativeSourceId === 'tc-npc-tarn-quill');
+  assert(tarnDef, 'Tarn Quill definition');
+  const tarnPayload = JSON.parse(tarnDef.payload);
+  tarnPayload.description = 'Eigene Wachenbeschreibung.';
+  db.prepare(`UPDATE npc_creature_definitions SET payload = ?, updated_at = ? WHERE id = ?`).run(
+    JSON.stringify(tarnPayload),
+    new Date().toISOString(),
+    tarnDef.id,
   );
 
   const second = provision(O, { dryRun: false, fixtureDir });
@@ -294,8 +327,17 @@ try {
   assert(npc2 === npcDefs.length, 'no npc duplicates');
   const editedLore = db.prepare(`SELECT body_markdown FROM lore_articles WHERE id = ?`).get(loreArticle.id);
   assert(editedLore.body_markdown === 'USER-EDIT-VLONVHEL', 'second provision preserved wiki edit');
-  const editedChar = db.prepare(`SELECT name FROM characters WHERE id = ?`).get(mira.id);
+  const editedChar = db.prepare(`SELECT name, description FROM characters WHERE id = ?`).get(mira.id);
   assert(editedChar.name === 'Mira Kell (bearbeitet)', 'second provision preserved character edit');
+  assert(
+    editedChar.description === 'Eigene Kampagnenbeschreibung für Mira.',
+    'second provision preserved character description edit',
+  );
+  const editedTarn = db.prepare(`SELECT payload FROM npc_creature_definitions WHERE id = ?`).get(tarnDef.id);
+  assert(
+    JSON.parse(editedTarn.payload).description === 'Eigene Wachenbeschreibung.',
+    'second provision preserved NPC payload edit',
+  );
 
   // Title-only sync on an up-to-date map must update title without overwriting generator_meta
   const customVMeta = { ...vMeta, _customManualEditMarker: 'keep-me-intact' };
@@ -315,6 +357,166 @@ try {
     vMetaAfterTitleSync._customManualEditMarker === 'keep-me-intact',
     'title-only sync preserved generator_meta manual edits',
   );
+
+  const L = { kind: 'solo-local', actorId: 'legacy-names-auenwelt' };
+  const legacyFirst = provision(L, { dryRun: false, fixtureDir });
+  assert(legacyFirst.ok, `legacy first: ${legacyFirst.ok ? '' : legacyFirst.error}`);
+  const vlonvhelLore = db
+    .prepare(
+      `SELECT id, properties_json FROM lore_articles
+       WHERE owner_user_id = ? AND project_id = ? AND title = 'Dornell' LIMIT 1`,
+    )
+    .get(L.actorId, legacyFirst.value.projectId);
+  const crownsLore = db
+    .prepare(
+      `SELECT id, properties_json FROM lore_articles
+       WHERE owner_user_id = ? AND project_id = ? AND title = 'Die dreiundzwanzig Kronen' LIMIT 1`,
+    )
+    .get(L.actorId, legacyFirst.value.projectId);
+  assert(vlonvhelLore && crownsLore, 'legacy lore rows');
+  const stripHash = (raw) => {
+    const props = JSON.parse(raw || '{}');
+    delete props.fixtureBodySha256;
+    return JSON.stringify(props);
+  };
+  db.prepare(
+    `UPDATE lore_articles SET title = ?, body_markdown = ?, properties_json = ?, updated_at = ? WHERE id = ?`,
+  ).run(
+    'Vlonvhel',
+    PREVIOUS_VLONVHEL_LORE_BODY,
+    stripHash(vlonvhelLore.properties_json),
+    new Date().toISOString(),
+    vlonvhelLore.id,
+  );
+  db.prepare(
+    `UPDATE lore_articles SET body_markdown = ?, properties_json = ?, updated_at = ? WHERE id = ?`,
+  ).run(
+    `${PREVIOUS_CROWNS_LORE_BODY}\n\nKampagnennotiz: keep-me`,
+    stripHash(crownsLore.properties_json),
+    new Date().toISOString(),
+    crownsLore.id,
+  );
+  const miraL = db
+    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
+    .get(L.actorId);
+  const orenL = db
+    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Oren Vask' LIMIT 1`)
+    .get(L.actorId);
+  db.prepare(`UPDATE characters SET description = ?, updated_at = ? WHERE id = ?`).run(
+    AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS['tc-ch-mira-kell'],
+    new Date().toISOString(),
+    miraL.id,
+  );
+  db.prepare(`UPDATE characters SET description = ?, updated_at = ? WHERE id = ?`).run(
+    'Oren eigene Chronik.',
+    new Date().toISOString(),
+    orenL.id,
+  );
+  const tarnL = db
+    .prepare(
+      `SELECT id, payload FROM npc_creature_definitions
+       WHERE owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+    )
+    .all(L.actorId, legacyFirst.value.worldId)
+    .find((row) => JSON.parse(row.payload).nativeSourceId === 'tc-npc-tarn-quill');
+  const velraL = db
+    .prepare(
+      `SELECT id, payload FROM npc_creature_definitions
+       WHERE owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+    )
+    .all(L.actorId, legacyFirst.value.worldId)
+    .find((row) => JSON.parse(row.payload).nativeSourceId === 'tc-npc-velra-oss');
+  assert(tarnL && velraL, 'legacy npc defs');
+  db.prepare(`UPDATE npc_creature_definitions SET payload = ?, updated_at = ? WHERE id = ?`).run(
+    JSON.stringify(AUENWELT_PREVIOUS_NPC_PAYLOADS['tc-npc-tarn-quill']),
+    new Date().toISOString(),
+    tarnL.id,
+  );
+  const velraEdited = JSON.parse(velraL.payload);
+  velraEdited.description = 'Velra eigene Stube.';
+  db.prepare(`UPDATE npc_creature_definitions SET payload = ?, updated_at = ? WHERE id = ?`).run(
+    JSON.stringify(velraEdited),
+    new Date().toISOString(),
+    velraL.id,
+  );
+  const worldMapsL = db
+    .prepare(
+      `SELECT id, generator_meta FROM world_atlas_maps
+       WHERE world_profile_id = ? AND title = 'Terra Cona'`,
+    )
+    .all(legacyFirst.value.worldId);
+  assert(worldMapsL.length >= 1, 'legacy Terra Cona maps');
+  for (const mapRow of worldMapsL) {
+    const meta = JSON.parse(mapRow.generator_meta);
+    meta.dataVersion = '1.1.0';
+    meta._customManualEditMarker = 'keep-canvas-meta';
+    if (Array.isArray(meta.atlasLabels)) {
+      meta.atlasLabels = meta.atlasLabels.map((label) =>
+        label?.kind === 'state' && label?.stateId === 3
+          ? { ...label, text: 'Ologdurbuz Empire' }
+          : label?.kind === 'capital' && label?.burgId === 16
+            ? { ...label, text: 'Vlonvhel' }
+            : label,
+      );
+    }
+    db.prepare(`UPDATE world_atlas_maps SET generator_meta = ? WHERE id = ?`).run(
+      JSON.stringify(meta),
+      mapRow.id,
+    );
+  }
+  const legacyUpgrade = provision(L, { dryRun: false, fixtureDir });
+  assert(legacyUpgrade.ok, `legacy upgrade: ${legacyUpgrade.ok ? '' : legacyUpgrade.error}`);
+  const refreshedVlonvhel = db
+    .prepare(`SELECT title, body_markdown FROM lore_articles WHERE id = ?`)
+    .get(vlonvhelLore.id);
+  assert(refreshedVlonvhel.title === 'Dornell', `legacy lore title Dornell got ${refreshedVlonvhel.title}`);
+  assert(
+    refreshedVlonvhel.body_markdown.includes('Dornell') &&
+      !refreshedVlonvhel.body_markdown.includes('Vlonvhel liegt'),
+    'unmodified 1.1.0 lore body refreshed',
+  );
+  const preservedCrowns = db
+    .prepare(`SELECT body_markdown FROM lore_articles WHERE id = ?`)
+    .get(crownsLore.id);
+  assert(
+    preservedCrowns.body_markdown.includes('Kampagnennotiz: keep-me'),
+    'edited 1.1.0 lore body preserved',
+  );
+  const miraAfter = db.prepare(`SELECT description FROM characters WHERE id = ?`).get(miraL.id);
+  assert(
+    miraAfter.description.includes('Dornell'),
+    `unmodified character description refreshed, got ${miraAfter.description}`,
+  );
+  const orenAfter = db.prepare(`SELECT description FROM characters WHERE id = ?`).get(orenL.id);
+  assert(orenAfter.description === 'Oren eigene Chronik.', 'edited character description preserved');
+  const tarnAfter = JSON.parse(
+    db.prepare(`SELECT payload FROM npc_creature_definitions WHERE id = ?`).get(tarnL.id).payload,
+  );
+  assert(tarnAfter.description.includes('Dornell'), 'unmodified NPC payload refreshed');
+  const velraAfter = JSON.parse(
+    db.prepare(`SELECT payload FROM npc_creature_definitions WHERE id = ?`).get(velraL.id).payload,
+  );
+  assert(velraAfter.description === 'Velra eigene Stube.', 'edited NPC payload preserved');
+  for (const mapRow of worldMapsL) {
+    const after = JSON.parse(
+      db.prepare(`SELECT generator_meta FROM world_atlas_maps WHERE id = ?`).get(mapRow.id)
+        .generator_meta,
+    );
+    assert(after._customManualEditMarker === 'keep-canvas-meta', 'atlas label refresh kept canvas meta');
+    const labels = after.atlasLabels || [];
+    assert(
+      labels.some((label) => label.kind === 'state' && label.text === 'Osmokan'),
+      'persisted atlas state label Osmokan',
+    );
+    assert(
+      labels.some((label) => label.kind === 'capital' && label.text === 'Dornell'),
+      'persisted atlas capital label Dornell',
+    );
+    assert(
+      !labels.some((label) => label.text === 'Ologdurbuz Empire' || label.text === 'Vlonvhel'),
+      'stale atlas labels removed',
+    );
+  }
 
   // Dornhain default world must not appear from Auenwelt provision
   const dornhainWorlds = db

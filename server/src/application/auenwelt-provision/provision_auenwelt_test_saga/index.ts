@@ -30,7 +30,13 @@ import {
 import {
   loadTerraConaContentPack,
   terraConaNpcDefinitionPayload,
+  type TerraConaNpcCreatureSeed,
 } from './content-pack.ts';
+import {
+  AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS,
+  AUENWELT_PREVIOUS_LORE_BODY_SHA256,
+  AUENWELT_PREVIOUS_NPC_PAYLOADS,
+} from './legacy-fixture-ownership.ts';
 import {
   copyMissingCrosswalkVersion,
   crosswalkKey,
@@ -381,6 +387,87 @@ function bumpCount(byKind: Record<string, number>, kind: string, created: boolea
   byKind[created ? '_created' : '_reused'] = (byKind[created ? '_created' : '_reused'] ?? 0) + 1;
 }
 
+function sha256Utf8(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+function parseJsonUnknown(raw: string | null | undefined): unknown {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map((entry) => stableJson(entry)).join(',')}]`;
+  if (isRecord(value)) {
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function loreArticleFixtureOwned(input: {
+  readonly articleId: string;
+  readonly currentBody: string;
+  readonly propertiesJson: string | null;
+  readonly nextBody: string;
+}): boolean {
+  const currentHash = sha256Utf8(input.currentBody);
+  const props = parseJsonUnknown(input.propertiesJson);
+  const storedHash =
+    isRecord(props) && typeof props.fixtureBodySha256 === 'string' ? props.fixtureBodySha256 : null;
+  if (storedHash !== null) return storedHash === currentHash;
+  if (currentHash === sha256Utf8(input.nextBody)) return true;
+  return currentHash === AUENWELT_PREVIOUS_LORE_BODY_SHA256[input.articleId];
+}
+
+function characterDescriptionFixtureOwned(
+  characterId: string,
+  storedDescription: string | null,
+  nextDescription: string,
+): boolean {
+  if (storedDescription === nextDescription) return true;
+  return storedDescription === AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS[characterId];
+}
+
+function npcPayloadFixtureOwned(
+  entry: TerraConaNpcCreatureSeed,
+  storedPayload: string | null,
+): boolean {
+  const parsed = parseJsonUnknown(storedPayload);
+  if (!isRecord(parsed)) return false;
+  const storedCanon = stableJson(parsed);
+  if (storedCanon === stableJson(terraConaNpcDefinitionPayload(entry))) return true;
+  const previous = AUENWELT_PREVIOUS_NPC_PAYLOADS[entry.id];
+  return previous !== undefined && storedCanon === stableJson(previous);
+}
+
+function atlasLabelsNeedRefresh(
+  rawMeta: string | null | undefined,
+  expectedLabels: unknown,
+): Record<string, unknown> | null {
+  if (!Array.isArray(expectedLabels) || expectedLabels.length === 0) return null;
+  const parsed = parseJsonUnknown(rawMeta);
+  if (!isRecord(parsed)) return null;
+  const labelsMatch = stableJson(parsed.atlasLabels) === stableJson(expectedLabels);
+  const versionMatch = parsed.dataVersion === AUENWELT_DATA_VERSION;
+  if (labelsMatch && versionMatch) return null;
+  return {
+    ...parsed,
+    atlasLabels: expectedLabels,
+    dataVersion: AUENWELT_DATA_VERSION,
+  };
+}
+
 export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDatabase }) {
   const { db } = deps;
 
@@ -567,10 +654,27 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           }),
         );
       } else if (!dryRun) {
-        db.prepare(
-          `UPDATE characters SET description = ?, updated_at = ?
-           WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
-        ).run(ch.description, now, res.id, ownerUserId);
+        const storedRaw: unknown = db
+          .prepare(
+            `SELECT description FROM characters
+             WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+          )
+          .get(res.id, ownerUserId);
+        const storedDescription =
+          isRecord(storedRaw) &&
+          (typeof storedRaw.description === 'string' || storedRaw.description === null)
+            ? storedRaw.description
+            : undefined;
+        if (
+          storedDescription !== undefined &&
+          characterDescriptionFixtureOwned(ch.id, storedDescription, ch.description) &&
+          storedDescription !== ch.description
+        ) {
+          db.prepare(
+            `UPDATE characters SET description = ?, updated_at = ?
+             WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+          ).run(ch.description, now, res.id, ownerUserId);
+        }
       }
     }
 
@@ -828,19 +932,31 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
               res.id,
             );
             byKind._canvasRefreshed = (byKind._canvasRefreshed ?? 0) + 1;
-          } else if (existingMap && existingMap.title !== map.title) {
-            db.prepare(
-              `UPDATE world_atlas_maps
-               SET title = ?, parent_map_id = ?, sort_order = ?, revision = ?, updated_at = ?
-               WHERE id = ?`,
-            ).run(
-              map.title,
-              parentMapId,
-              map.sortOrder,
-              existingMap.revision + 1,
-              now,
-              res.id,
+          } else if (existingMap) {
+            const refreshedLabels = atlasLabelsNeedRefresh(
+              existingMap.generator_meta,
+              generatorMeta.atlasLabels,
             );
+            const titleChanged = existingMap.title !== map.title;
+            if (refreshedLabels || titleChanged) {
+              db.prepare(
+                `UPDATE world_atlas_maps
+                 SET title = ?, parent_map_id = ?, sort_order = ?, generator_meta = ?,
+                     revision = ?, updated_at = ?
+                 WHERE id = ?`,
+              ).run(
+                map.title,
+                parentMapId,
+                map.sortOrder,
+                refreshedLabels ? JSON.stringify(refreshedLabels) : existingMap.generator_meta,
+                existingMap.revision + 1,
+                now,
+                res.id,
+              );
+              if (refreshedLabels) {
+                byKind._atlasLabelsRefreshed = (byKind._atlasLabelsRefreshed ?? 0) + 1;
+              }
+            }
           }
         }
         if (map.placeSeedKey) {
@@ -1022,39 +1138,36 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             nativeSourceId: article.id,
             placeSourceId: article.placeSourceId,
             packageId: AUENWELT_PACKAGE_ID,
-            fixtureBodySha256: createHash('sha256').update(article.bodyMarkdown, 'utf8').digest('hex'),
+            fixtureBodySha256: sha256Utf8(article.bodyMarkdown),
           }),
           JSON.stringify([...article.tags]),
           now,
           now,
         );
       } else if (!dryRun) {
-        const row = db
+        const rowRaw: unknown = db
           .prepare(
             `SELECT title, body_markdown, properties_json FROM lore_articles
              WHERE id = ? AND owner_user_id = ?`,
           )
-          .get(res.id, ownerUserId) as
-          | { title: string; body_markdown: string; properties_json: string | null }
-          | undefined;
+          .get(res.id, ownerUserId);
+        const row = isRecord(rowRaw)
+          ? {
+              title: typeof rowRaw.title === 'string' ? rowRaw.title : '',
+              body_markdown: typeof rowRaw.body_markdown === 'string' ? rowRaw.body_markdown : '',
+              properties_json:
+                typeof rowRaw.properties_json === 'string' || rowRaw.properties_json === null
+                  ? rowRaw.properties_json
+                  : null,
+            }
+          : null;
         if (row) {
-          const currentHash = createHash('sha256').update(row.body_markdown, 'utf8').digest('hex');
-          let storedHash: string | null = null;
-          try {
-            const props = row.properties_json
-              ? (JSON.parse(row.properties_json) as { fixtureBodySha256?: unknown })
-              : null;
-            storedHash = typeof props?.fixtureBodySha256 === 'string' ? props.fixtureBodySha256 : null;
-          } catch {
-            storedHash = null;
-          }
-          const fixtureOwned =
-            storedHash !== null
-              ? storedHash === currentHash
-              : row.body_markdown.length >= 80 &&
-                /Vlonvhel|Rhauzelyrr|Glastardh|Ologdurbuz|Turiyya|Ledsland/.test(
-                  `${row.title}\n${row.body_markdown}`,
-                );
+          const fixtureOwned = loreArticleFixtureOwned({
+            articleId: article.id,
+            currentBody: row.body_markdown,
+            propertiesJson: row.properties_json,
+            nextBody: article.bodyMarkdown,
+          });
           if (fixtureOwned) {
             db.prepare(
               `UPDATE lore_articles
@@ -1069,9 +1182,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 nativeSourceId: article.id,
                 placeSourceId: article.placeSourceId,
                 packageId: AUENWELT_PACKAGE_ID,
-                fixtureBodySha256: createHash('sha256')
-                  .update(article.bodyMarkdown, 'utf8')
-                  .digest('hex'),
+                fixtureBodySha256: sha256Utf8(article.bodyMarkdown),
               }),
               now,
               res.id,
@@ -1126,17 +1237,29 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           pub,
         );
       } else if (!dryRun) {
-        db.prepare(
-          `UPDATE npc_creature_definitions
-           SET payload = ?, updated_at = ?
-           WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
-        ).run(
-          JSON.stringify(terraConaNpcDefinitionPayload(entry)),
-          now,
-          defRes.id,
-          ownerUserId,
-          worldRes.id,
-        );
+        const storedDefRaw: unknown = db
+          .prepare(
+            `SELECT payload FROM npc_creature_definitions
+             WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+          )
+          .get(defRes.id, ownerUserId, worldRes.id);
+        const storedPayload =
+          isRecord(storedDefRaw) &&
+          (typeof storedDefRaw.payload === 'string' || storedDefRaw.payload === null)
+            ? storedDefRaw.payload
+            : undefined;
+        const nextPayload = JSON.stringify(terraConaNpcDefinitionPayload(entry));
+        if (
+          storedPayload !== undefined &&
+          npcPayloadFixtureOwned(entry, storedPayload) &&
+          storedPayload !== nextPayload
+        ) {
+          db.prepare(
+            `UPDATE npc_creature_definitions
+             SET payload = ?, updated_at = ?
+             WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+          ).run(nextPayload, now, defRes.id, ownerUserId, worldRes.id);
+        }
       }
       const instSource = `inst:${entry.id}`;
       const instRes = resolveOrCreate(instKind, instSource, () => scopedId(ownerUserId, instSource));

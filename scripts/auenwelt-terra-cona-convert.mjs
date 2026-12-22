@@ -56,6 +56,66 @@ const sx = (x) => (x / W) * 1000;
 const sy = (y) => (y / H) * 1000;
 const MATERIALS = ['gras', 'erde', 'sand', 'stein', 'holz', 'pflaster'];
 
+/** Display names only — Azgaar state/burg IDs stay unchanged. Initialized before first label use. */
+const REALM_DISPLAY_NAMES = {
+  1: 'Turia',
+  2: 'Raudanor',
+  3: 'Osmokan',
+  4: 'Romika',
+  5: 'Shadia',
+  6: 'Leowin',
+  7: 'Damakul',
+  8: 'Elvion',
+  9: 'Beonis',
+  10: 'Marosan',
+  11: 'Sinor',
+  12: 'Porasiam',
+  13: 'Rossa',
+  14: 'Ledir',
+  15: 'Rhim',
+  16: 'Valyr',
+  17: 'Glastard',
+  18: 'Fontana',
+  19: 'Warnock',
+  20: 'Kostalan',
+  21: 'Terra Lutei',
+  22: 'Nimfalas',
+  23: 'Servania',
+};
+const CAPITAL_DISPLAY_NAMES = {
+  1: 'Al-Dakar',
+  2: 'Nurgond',
+  3: 'Shulkrag',
+  4: 'Uson',
+  5: 'Walhaven',
+  6: 'Chesterbury',
+  7: 'Qasab',
+  8: 'Palier',
+  9: 'Portabell',
+  10: 'Shima Bay',
+  11: 'Trapolis',
+  12: 'Durgai',
+  13: 'Adakan',
+  14: 'Deburis',
+  15: 'Kuputh',
+  16: 'Dornell',
+  17: 'Misani',
+  18: 'Kapontano',
+  19: 'Biton Axa',
+  20: 'Fis',
+  21: 'Ad Burgum',
+  22: 'Lanthir',
+  23: 'Margheritano',
+};
+
+function realmDisplayName(st) {
+  return REALM_DISPLAY_NAMES[st.i] || st.fullName || st.name;
+}
+function burgDisplayName(b) {
+  if (b?.capital && CAPITAL_DISPLAY_NAMES[b.i]) return CAPITAL_DISPLAY_NAMES[b.i];
+  return b.name;
+}
+
 function round1(n) {
   return Math.round(n * 10) / 10;
 }
@@ -451,66 +511,6 @@ const CANVAS_REVISION = 11;
 const TERRA_CONA_CANVAS = 'unified-canvas/terra-cona-world.json';
 const VLONVHEL_SETTLEMENT_CANVAS = 'unified-canvas/vlonvhel-settlement.json';
 const mapName = data.info.mapName || 'Terra Cona';
-
-/** Display names only — Azgaar state/burg IDs stay unchanged. */
-const REALM_DISPLAY_NAMES = {
-  1: 'Turia',
-  2: 'Raudanor',
-  3: 'Osmokan',
-  4: 'Romika',
-  5: 'Shadia',
-  6: 'Leowin',
-  7: 'Damakul',
-  8: 'Elvion',
-  9: 'Beonis',
-  10: 'Marosan',
-  11: 'Sinor',
-  12: 'Porasiam',
-  13: 'Rossa',
-  14: 'Ledir',
-  15: 'Rhim',
-  16: 'Valyr',
-  17: 'Glastard',
-  18: 'Fontana',
-  19: 'Warnock',
-  20: 'Kostalan',
-  21: 'Terra Lutei',
-  22: 'Nimfalas',
-  23: 'Servania',
-};
-const CAPITAL_DISPLAY_NAMES = {
-  1: 'Al-Dakar',
-  2: 'Nurgond',
-  3: 'Shulkrag',
-  4: 'Uson',
-  5: 'Walhaven',
-  6: 'Chesterbury',
-  7: 'Qasab',
-  8: 'Palier',
-  9: 'Portabell',
-  10: 'Shima Bay',
-  11: 'Trapolis',
-  12: 'Durgai',
-  13: 'Adakan',
-  14: 'Deburis',
-  15: 'Kuputh',
-  16: 'Dornell',
-  17: 'Misani',
-  18: 'Kapontano',
-  19: 'Biton Axa',
-  20: 'Fis',
-  21: 'Ad Burgum',
-  22: 'Lanthir',
-  23: 'Margheritano',
-};
-
-function realmDisplayName(st) {
-  return REALM_DISPLAY_NAMES[st.i] || st.fullName || st.name;
-}
-function burgDisplayName(b) {
-  if (b?.capital && CAPITAL_DISPLAY_NAMES[b.i]) return CAPITAL_DISPLAY_NAMES[b.i];
-  return b.name;
-}
 
 function countrySubtype(st) {
   const blob = `${st.form || ''} ${st.fullName || st.name || ''}`.toLowerCase();
