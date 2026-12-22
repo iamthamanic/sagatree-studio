@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import {
   SEVERITY_RE,
   RESOLVED_MARKERS,
+  loadMergeGateConfig,
+  resolveKodusReviewForHead,
   evaluateMergeGate,
   lateFindingInvalidatesPriorPass,
   findingSeverity,
@@ -284,6 +286,83 @@ assert(workflow.includes('Stack migration isolated candidates'), 'workflow_run r
   assert(src.includes('Kodus SKIPPED for credits'), 'gate log names the credits skip');
   assert(src.includes('### Kodus review skipped (provider credits/quota exhausted)'), 'gate summary section for credits skip');
   assert(/kodusReview\.skipped \? 'SKIPPED'/.test(src), 'Kodus status line prints SKIPPED');
+}
+
+// Owner decision (Ben, 2026-12-22): requireKodusReview: false skips Kody wait/requirement
+// immediately while preserving unresolved-finding, pending-review, and required-check gates.
+{
+  const cfg = loadMergeGateConfig(root);
+  assert(cfg.requireKodusReview === false, '.qa/merge-gate.yaml sets requireKodusReview: false');
+
+  const notRequired = resolveKodusReviewForHead('o', 'r', 'sha', { required: false });
+  assert(
+    notRequired.ok === true &&
+      notRequired.reason === 'kodus-not-required' &&
+      notRequired.detail === 'requireKodusReview=false',
+    'resolveKodusReviewForHead returns kodus-not-required immediately when required=false',
+  );
+
+  let sleeps = 0;
+  let resolveCalls = 0;
+  const waited = waitForKodusReview('o', 'r', 'sha', { required: false, pullNumber: 1 }, {
+    timeoutMs: 60_000,
+    intervalMs: 1,
+    sleep: () => { sleeps += 1; },
+    fetchReviews: () => [],
+    resolve: (o, r, h, opts) => {
+      resolveCalls += 1;
+      return resolveKodusReviewForHead(o, r, h, opts);
+    },
+    log: () => {},
+  });
+  assert(
+    waited.kodusReview.ok === true &&
+      waited.kodusReview.reason === 'kodus-not-required' &&
+      sleeps === 0 &&
+      resolveCalls === 1,
+    'waitForKodusReview finishes immediately without polling when required=false',
+  );
+
+  const passOptOut = evaluateMergeGate({
+    unresolvedFindings: [],
+    checkFailures: [],
+    pendingReviewsForHead: [],
+    kodusReview: notRequired,
+  });
+  assert(passOptOut.ok === true && passOptOut.reason === 'pass', 'kodus-not-required + green checks → PASS');
+
+  const failFindingsOptOut = evaluateMergeGate({
+    unresolvedFindings: [{ severity: 'Medium', path: 'e2e/x.spec.ts', source: 'review-thread' }],
+    checkFailures: [],
+    pendingReviewsForHead: [],
+    kodusReview: notRequired,
+  });
+  assert(
+    failFindingsOptOut.ok === false && failFindingsOptOut.reason === 'unresolved-findings',
+    'kodus-not-required still blocks real unresolved review threads',
+  );
+
+  const failPendingOptOut = evaluateMergeGate({
+    unresolvedFindings: [],
+    checkFailures: [],
+    pendingReviewsForHead: [{ id: 1, state: 'PENDING' }],
+    kodusReview: notRequired,
+  });
+  assert(
+    failPendingOptOut.ok === false && failPendingOptOut.reason === 'pending-review',
+    'kodus-not-required still blocks pending reviews for HEAD',
+  );
+
+  const failChecksOptOut = evaluateMergeGate({
+    unresolvedFindings: [],
+    checkFailures: [{ name: 'Browser E2E', reason: 'conclusion=failure' }],
+    pendingReviewsForHead: [],
+    kodusReview: notRequired,
+  });
+  assert(
+    failChecksOptOut.ok === false && failChecksOptOut.reason === 'required-checks',
+    'kodus-not-required still blocks failed required checks',
+  );
 }
 
 console.log('PASS: ecc-merge-gate-check.self-test');
