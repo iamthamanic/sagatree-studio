@@ -1,9 +1,9 @@
 # Composition Gate — mp-r02-sagatree-core (#1356)
 
-- HEAD_SHA: 01d5b807496ea7554045e9bf2b48d33bfcc1e727
-- BASE_SHA: 430228b744a42573e916a3d8d0b81155b8ac4f05
+- HEAD_SHA: 4c322a32275c6b6375067ce69dcd782c9bfec41e
+- BASE_SHA: 6398dc8e1baefc4ad4a2851976c14a9dedb5bd6e
 - HOP_DIGEST: sagatree-core-ruleset-package-v1
-- Date: 2026-12-20
+- Date: 2026-12-22
 - Verdict: CLEAR
 
 ## Event
