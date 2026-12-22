@@ -938,53 +938,48 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     // Lorekeeper wiki: categories + canon articles for the provisioned saga.
     const loreCategoryIds = new Map<string, string>();
     for (const category of contentPack.lore.categories) {
+      const bySlug = !dryRun
+        ? (db
+            .prepare(
+              `SELECT id FROM lore_categories WHERE project_id = ? AND slug = ? AND archived = 0 LIMIT 1`,
+            )
+            .get(projectRes.id, category.slug) as { id: string } | undefined)
+        : undefined;
+      if (bySlug) {
+        const key = crosswalkKey('lore_category', category.id);
+        const mapped = existing.get(key);
+        if (mapped !== bySlug.id) {
+          existing.set(key, bySlug.id);
+          remember('lore_category', category.id, bySlug.id, false);
+        } else {
+          resolveOrCreate('lore_category', category.id, () => bySlug.id);
+        }
+        loreCategoryIds.set(category.slug, bySlug.id);
+        continue;
+      }
       const res = resolveOrCreate('lore_category', category.id, () =>
         scopedId(ownerUserId, category.id),
       );
-      if (!dryRun) {
-        const bySlug = db
-          .prepare(
-            `SELECT id FROM lore_categories WHERE project_id = ? AND slug = ? AND archived = 0 LIMIT 1`,
-          )
-          .get(projectRes.id, category.slug) as { id: string } | undefined;
-        if (bySlug) {
-          loreCategoryIds.set(category.slug, bySlug.id);
-          if (bySlug.id !== res.id) {
-            existing.set(crosswalkKey('lore_category', category.id), bySlug.id);
-            upsertCrosswalk(
-              db,
-              ownerUserId,
-              AUENWELT_PACKAGE_ID,
-              AUENWELT_DATA_VERSION,
-              { kind: 'lore_category', sourceId: category.id, runtimeId: bySlug.id },
-              now,
-            );
-          }
-        } else if (res.created) {
-          db.prepare(
-            `INSERT INTO lore_categories
-             (id, world_id, project_id, scope, owner_user_id, slug, name, description, icon, sort_order, archived, created_at, updated_at)
-             VALUES (?, ?, ?, 'saga', ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-          ).run(
-            res.id,
-            worldRes.id,
-            projectRes.id,
-            ownerUserId,
-            category.slug,
-            category.name,
-            category.description,
-            category.icon,
-            category.sortOrder,
-            now,
-            now,
-          );
-          loreCategoryIds.set(category.slug, res.id);
-        } else {
-          loreCategoryIds.set(category.slug, res.id);
-        }
-      } else {
-        loreCategoryIds.set(category.slug, res.id);
+      if (!dryRun && res.created) {
+        db.prepare(
+          `INSERT INTO lore_categories
+           (id, world_id, project_id, scope, owner_user_id, slug, name, description, icon, sort_order, archived, created_at, updated_at)
+           VALUES (?, ?, ?, 'saga', ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        ).run(
+          res.id,
+          worldRes.id,
+          projectRes.id,
+          ownerUserId,
+          category.slug,
+          category.name,
+          category.description,
+          category.icon,
+          category.sortOrder,
+          now,
+          now,
+        );
       }
+      loreCategoryIds.set(category.slug, res.id);
     }
     for (const article of contentPack.lore.articles) {
       const res = resolveOrCreate('lore_article', article.id, () =>
@@ -1153,14 +1148,14 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         ).run(now, now, runtimeId, ownerUserId, ch.displayName);
       }
 
-      const archiveLegacyDefinition = (runtimeId: string, displayName: string): void => {
+      const archiveLegacyDefinition = (runtimeId: string, displayName: string): boolean => {
         const row = db
           .prepare(
             `SELECT payload FROM npc_creature_definitions
              WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
           )
           .get(runtimeId, ownerUserId, worldRes.id) as { payload: string | null } | undefined;
-        if (!row?.payload) return;
+        if (!row?.payload) return false;
         let payloadName = '';
         try {
           const parsed = JSON.parse(row.payload) as { displayName?: unknown; name?: unknown };
@@ -1171,13 +1166,14 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 ? parsed.name
                 : '';
         } catch {
-          return;
+          return false;
         }
-        if (payloadName !== displayName) return;
+        if (payloadName !== displayName) return false;
         db.prepare(
           `UPDATE npc_creature_definitions SET status = 'archived', updated_at = ?
            WHERE id = ? AND owner_user_id = ? AND world_profile_id = ?`,
         ).run(now, runtimeId, ownerUserId, worldRes.id);
+        return true;
       };
 
       for (const mon of catalog.monsters) {
@@ -1193,7 +1189,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       ] as const;
       for (const role of legacyNpcRoles) {
         const definitionId = legacyRuntimeId('npc_definition', `npc-def:${role.source}`);
-        if (definitionId) archiveLegacyDefinition(definitionId, role.displayName);
+        const archivedDefinition = definitionId
+          ? archiveLegacyDefinition(definitionId, role.displayName)
+          : false;
+        if (!archivedDefinition) continue;
         const instanceId = legacyRuntimeId('npc_instance', `npc-inst:${role.source}`);
         if (!instanceId) continue;
         const inst = db
