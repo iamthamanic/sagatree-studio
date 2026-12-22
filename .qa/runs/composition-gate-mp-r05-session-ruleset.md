@@ -1,8 +1,8 @@
 # Composition Gate — mp-r05-session-ruleset (#1357 / MP-R05)
 
-- HEAD_SHA: 652c05cd9c49feb0e2518f5438432c818be9a225
-- BASE_SHA: 430228b744a42573e916a3d8d0b81155b8ac4f05
-- Date: 2026-12-20
+- HEAD_SHA: 8f0670e3fd939ffcf3b11c064c92f33234a78312
+- BASE_SHA: e2cec5715e973dfc25e44e69bb389787d38f2737
+- Date: 2026-12-22
 - Verdict: CLEAR
 - Note: Binds play sessions to a ruleset (`play_sessions.ruleset_key`, migration
   `0040_session_ruleset_binding.sql` adding the `ruleset_key` column + index and
