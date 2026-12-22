@@ -25,4 +25,4 @@ The 23 Terra Cona realms and 23 capitals use the binding display-name table. Tec
 
 - Proof: `.qa/runs/composition-gate-terra-cona-place-names.md`
 - Verdict: CLEAR
-- HEAD_SHA: 1805e591bbede6d9e917658ba327674e4078de83
+- HEAD_SHA: ae22beaf54da806592afbad3220fdb8fc840d0e2
