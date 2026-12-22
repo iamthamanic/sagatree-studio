@@ -1,9 +1,9 @@
 # Composition Gate — terra-cona-place-names
 
 - Feature slug: `terra-cona-place-names`
-- HEAD_SHA: ae22beaf54da806592afbad3220fdb8fc840d0e2
+- HEAD_SHA: 72fa1c59b3782a8f6085e89304d6ffe279280549
 - BASE_SHA: ebd2f1402eee994867c86fc1cb0e200bb96cecac
-- HOP_DIGEST: 9a83c75c51f0cb3b3adfc5778e9511c131ae58679a48a151951a599682987c5d
+- HOP_DIGEST: 74ca5054045329ec6a16d7926842a71f102860b9b0082838e8d6bee1e815f30a
 - Date: 2026-12-22
 - Verdict: CLEAR
 - Acceptance tier: `scripts/auenwelt-provision.self-test.mjs`, `scripts/stack-migration-prep-check.mjs`, `npm run lint`, `npm run typecheck`, `npm run test-gate`, `e2e/terra-cona-product-acceptance.spec.ts`
@@ -17,7 +17,7 @@ Owner opts into Terra Cona provision. Host seeds and refreshes owner-scoped plac
 
 1. **Producer:** `POST /api/v1/projects/provision-auenwelt` → `provision_auenwelt_test_saga` reads hierarchy/meta plus `.qa/fixtures/auenwelt-v1/{lore,characters,npc-creatures}/pack.json`.
 2. **Authorize:** Actor required; missing actor fails `42501`. Crosswalk rows keyed by `owner_user_id`.
-3. **Persist:** SQLite worlds/places/maps/`lore_*`/`npc_creature_*` plus `auenwelt_import_crosswalk` at `AUENWELT_DATA_VERSION` `1.2.0` (copies `1.1.0` or legacy `1.0.0` rows forward). Place/map names sync; fixture-owned wiki bodies, character descriptions, NPC payloads, and persisted atlas labels refresh only when stored content still matches known fixture data.
+3. **Persist:** SQLite worlds/places/maps/`lore_*`/`npc_creature_*` plus `auenwelt_import_crosswalk` at `AUENWELT_DATA_VERSION` `1.2.0` (copies `1.1.0` or legacy `1.0.0` rows forward). Place/map names sync; fixture-owned wiki bodies, character descriptions, NPC payloads, and persisted atlas labels refresh only when stored content still matches known fixture data. Independently edited wiki title, summary, tags, and extra properties stay in place.
 4. **Consumer:** Lorekeeper wiki lists project articles; library parses NPC payloads; Atlas navigation uses display labels such as `Dornell`.
 5. **Isolation:** A second owner receives a separate world/project; Dornhain ensure still seeds Brenna Steelsong independently.
 
