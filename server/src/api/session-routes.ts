@@ -6,6 +6,7 @@
  * MIG-020 transport canary on /snapshot + /commands stays separate.
  */
 import type { Hono } from 'hono';
+import { z } from 'zod';
 import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
 import type { PermissionsPorts } from '../modules/permissions/index.ts';
 import {
@@ -125,23 +126,6 @@ async function readJsonSafe(c: {
 }
 
 function infraStatus(error: string): number {
-  if (
-    error === 'UNAUTHENTICATED' ||
-    error === 'FORBIDDEN' ||
-    error === 'not-authorized' ||
-    error.startsWith('42501') ||
-    /forbidden|not[_-]?authorized/i.test(error)
-  ) {
-    return 403;
-  }
-  if (
-    error === 'SESSION_NOT_FOUND' ||
-    error === 'P0002' ||
-    error.startsWith('P0002:') ||
-    /not[_-]?found/i.test(error)
-  ) {
-    return 404;
-  }
   if (error === 'STALE_REVISION' || error === 'INVALID_REVISION') return 409;
   if (
     error === 'INVALID_COMMAND' ||
@@ -158,6 +142,23 @@ function infraStatus(error: string): number {
     error.startsWith('22023:')
   ) {
     return 422;
+  }
+  if (
+    error === 'UNAUTHENTICATED' ||
+    error === 'FORBIDDEN' ||
+    error === 'not-authorized' ||
+    error.startsWith('42501') ||
+    /forbidden|not[_-]?authorized/i.test(error)
+  ) {
+    return 403;
+  }
+  if (
+    error === 'SESSION_NOT_FOUND' ||
+    error === 'P0002' ||
+    error.startsWith('P0002:') ||
+    /not[_-]?found/i.test(error)
+  ) {
+    return 404;
   }
   if (error === 'store-unavailable' || error === 'DATABASE_BUSY') return 503;
   return 400;
@@ -181,6 +182,19 @@ function formatStructuredError(error: string): { readonly error: string; readonl
   return { error };
 }
 
+function lookupOfficialRulesetDisplayName(rulesetKey: string): string | undefined {
+  if (!Object.hasOwn(OFFICIAL_RULESET_DISPLAY_NAMES, rulesetKey)) return undefined;
+  return OFFICIAL_RULESET_DISPLAY_NAMES[rulesetKey as keyof typeof OFFICIAL_RULESET_DISPLAY_NAMES];
+}
+
+const CreatePlaySessionBodySchema = z.object({
+  projectId: z.string().min(1),
+  name: z.string().nullish(),
+  rulesetKey: z.string().nullish(),
+  ruleset_key: z.string().nullish(),
+});
+type CreatePlaySessionBody = z.infer<typeof CreatePlaySessionBodySchema>;
+
 function publicSessionDto(
   raw: Record<string, unknown>,
   opts: { readonly includeJoinCode?: boolean } = {},
@@ -189,9 +203,7 @@ function publicSessionDto(
     typeof raw.rulesetKey === 'string' && raw.rulesetKey.trim() !== ''
       ? raw.rulesetKey.trim()
       : DEFAULT_RULESET_KEY;
-  const fallbackDisplayName =
-    (OFFICIAL_RULESET_DISPLAY_NAMES as Record<string, string | undefined>)[rulesetKey] ??
-    rulesetKey;
+  const fallbackDisplayName = lookupOfficialRulesetDisplayName(rulesetKey) ?? rulesetKey;
   const rulesetDisplayName =
     typeof raw.rulesetDisplayName === 'string' && raw.rulesetDisplayName.trim() !== ''
       ? raw.rulesetDisplayName.trim()
@@ -242,24 +254,18 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
   app.post('/api/v1/sessions', async (c) => {
     const parsed = await readJsonSafe(c);
     if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
-    const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const projectId = typeof body.projectId === 'string' ? body.projectId : '';
-    const name = typeof body.name === 'string' ? body.name : null;
-    const rawRulesetKey =
-      body.rulesetKey !== undefined ? body.rulesetKey : body.ruleset_key;
-    if (
-      rawRulesetKey !== undefined &&
-      rawRulesetKey !== null &&
-      typeof rawRulesetKey !== 'string'
-    ) {
+    const parsedBody = CreatePlaySessionBodySchema.safeParse(parsed.body);
+    if (!parsedBody.success) {
       return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     }
-    const rulesetKey = typeof rawRulesetKey === 'string' ? rawRulesetKey : null;
-    if (!projectId) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    const data: CreatePlaySessionBody = parsedBody.data;
+    const projectId = data.projectId;
+    const name = typeof data.name === 'string' ? data.name : null;
+    const rulesetKey = data.rulesetKey ?? data.ruleset_key ?? null;
     const created = infra.createPlaySession(
       actorResult.actor.actorId,
       projectId,
@@ -309,9 +315,13 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
     const code = typeof body.code === 'string' ? body.code : '';
+    const rawCharacterId = body.characterId;
+    if (rawCharacterId !== undefined && rawCharacterId !== null && typeof rawCharacterId !== 'string') {
+      return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    }
     const characterId =
-      typeof body.characterId === 'string' && body.characterId.trim() !== ''
-        ? body.characterId.trim()
+      typeof rawCharacterId === 'string' && rawCharacterId.trim() !== ''
+        ? rawCharacterId.trim()
         : null;
     if (!code.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     const joined = infra.joinSessionByCode(actorResult.actor.actorId, code, characterId);
@@ -395,6 +405,14 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       return c.json({ error: updated.error }, infraStatus(updated.error));
     }
     const value = updated.value as Record<string, unknown>;
+    const lookRulesetKey =
+      typeof value.rulesetKey === 'string' && value.rulesetKey.trim() !== ''
+        ? value.rulesetKey.trim()
+        : DEFAULT_RULESET_KEY;
+    const lookRulesetDisplayName =
+      typeof value.rulesetDisplayName === 'string' && value.rulesetDisplayName.trim() !== ''
+        ? value.rulesetDisplayName.trim()
+        : lookupOfficialRulesetDisplayName(lookRulesetKey) ?? lookRulesetKey;
     return c.json(
       {
         session: {
@@ -421,6 +439,8 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
           sessionNumber:
             typeof value.sessionNumber === 'number' ? value.sessionNumber : null,
           name: typeof value.name === 'string' ? value.name : null,
+          rulesetKey: lookRulesetKey,
+          rulesetDisplayName: lookRulesetDisplayName,
         },
       },
       200,

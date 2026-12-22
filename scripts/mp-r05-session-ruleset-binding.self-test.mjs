@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -36,7 +37,22 @@ const { bootstrapHostPersistence } = await import(persistenceUrl);
 const { createHost } = await import(createHostUrl);
 const { generateAuthSecret } = await import(authIndexUrl);
 const { DEFAULT_RULESET_KEY, OFFICIAL_RULESET_DISPLAY_NAMES } = await import(kernelUrl);
-const { resolveCharacterRulesetKey } = await import(sessionRulesetUrl);
+const { resolveCharacterRulesetKey, resolveRulesetDisplayName } = await import(sessionRulesetUrl);
+
+async function allocateFreePort() {
+  return await new Promise((resolve, reject) => {
+    const server = createServer();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        server.close(() => reject(new Error('failed to allocate free TCP port')));
+        return;
+      }
+      server.close((err) => (err ? reject(err) : resolve(address.port)));
+    });
+  });
+}
 const { createSessionInviteStore } = await import(inviteStoreUrl);
 
 function cookieHeaderFromResponse(res) {
@@ -180,7 +196,7 @@ try {
   // --- 2. Host HTTP Lobby API + 422 Character Ruleset Mismatch Enforcement ---
   const hostDataDir = join(work, 'host-data');
   mkdirSync(hostDataDir);
-  const port = 19400 + Math.floor(Math.random() * 800);
+  const port = await allocateFreePort();
   const authSecret = generateAuthSecret();
   const baseURL = `http://127.0.0.1:${port}`;
 
@@ -554,12 +570,72 @@ try {
     );
     invDb.close();
 
-    // 2j. Regression (Kody Rule 11): Zod-validated sheet_json parsing with malformed/typed inputs
+    // 2j. Regression (Kody Rule 11 & PRRT_kwDOStABwc7Gt7js): per-key Zod v4 parsing + prototype guard
     assert.equal(resolveCharacterRulesetKey(null), 'sagatree-core');
     assert.equal(resolveCharacterRulesetKey('{bad json'), 'sagatree-core');
     assert.equal(resolveCharacterRulesetKey(JSON.stringify({ ruleset_key: 12345 })), 'sagatree-core');
+    assert.equal(
+      resolveCharacterRulesetKey(JSON.stringify({ ruleset_key: 123, rulesetKey: 'dnd-5.5e' })),
+      'dnd-5.5e',
+    );
     assert.equal(resolveCharacterRulesetKey(JSON.stringify({ ruleset_key: null, rulesetKey: 'dnd-5.5e' })), 'dnd-5.5e');
     assert.equal(resolveCharacterRulesetKey(JSON.stringify({ ruleset: ' dnd-5.5e ' })), 'dnd-5.5e');
+    assert.equal(resolveRulesetDisplayName('toString'), 'toString');
+
+    // 2k. Regression (PRRT_kwDOStABwc7Gt7iF + camelCase-null shadowing)
+    const createSnakeFallback = await httpJson(baseURL, '/api/v1/sessions', {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+      body: { projectId, name: 'Snake Fallback', rulesetKey: null, ruleset_key: 'dnd-5.5e' },
+    });
+    assert.equal(createSnakeFallback.res.status, 201, `snake fallback: ${createSnakeFallback.text}`);
+    assert.equal(createSnakeFallback.json.session.rulesetKey, 'dnd-5.5e');
+
+    const createProjectInvalidType = await httpJson(baseURL, `/api/v1/projects/${projectId}/sessions`, {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+      body: { name: 'Bad Type', rulesetKey: 123 },
+    });
+    assert.equal(
+      createProjectInvalidType.res.status,
+      422,
+      `non-string rulesetKey on project session create must be 422: ${createProjectInvalidType.text}`,
+    );
+    assert.equal(createProjectInvalidType.json.error, 'INVALID_PAYLOAD');
+
+    // Regression (infraStatus ordering): rulesetKey 'forbidden' / 'not-found' must return 422, not 403/404
+    for (const trickyKey of ['forbidden', 'not-found']) {
+      const trickyRes = await httpJson(baseURL, '/api/v1/sessions', {
+        method: 'POST',
+        headers: { Origin: baseURL },
+        cookie: gmCookie,
+        body: { projectId, name: 'Tricky Key', rulesetKey: trickyKey },
+      });
+      assert.equal(trickyRes.res.status, 422, `${trickyKey} must be 422, got ${trickyRes.res.status}`);
+      assert.equal(trickyRes.json.error, 'UNKNOWN_RULESET');
+    }
+
+    // Regression: non-object JSON payload on project session create returns 422
+    const createProjectArray = await httpJson(baseURL, `/api/v1/projects/${projectId}/sessions`, {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: gmCookie,
+      body: [],
+    });
+    assert.equal(createProjectArray.res.status, 422, `array body must be 422: ${createProjectArray.text}`);
+    assert.equal(createProjectArray.json.error, 'INVALID_PAYLOAD');
+
+    // Regression: non-string characterId on /join returns 422 instead of silently skipping ruleset check
+    const joinBadCharType = await httpJson(baseURL, '/api/v1/sessions/join', {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      cookie: playerCookie,
+      body: { code: sagaSession.joinCode, characterId: 123 },
+    });
+    assert.equal(joinBadCharType.res.status, 422, `non-string characterId must be 422: ${joinBadCharType.text}`);
+    assert.equal(joinBadCharType.json.error, 'INVALID_PAYLOAD');
 
   } finally {
     await host.stop();

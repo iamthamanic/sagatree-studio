@@ -65,11 +65,20 @@ INSERT INTO rulesets (
     '2026-01-01T00:00:00.000Z'
   )
 ON CONFLICT(id) DO UPDATE SET
+  creator_user_id = NULL,
   name = excluded.name,
   description = excluded.description,
   version = excluded.version,
+  attributes_config_json = excluded.attributes_config_json,
+  skills_config_json = excluded.skills_config_json,
+  classes_config_json = excluded.classes_config_json,
+  races_config_json = excluded.races_config_json,
+  combat_rules_json = excluded.combat_rules_json,
+  dice_rules_json = excluded.dice_rules_json,
+  level_progression_json = excluded.level_progression_json,
   is_official = 1,
   is_public = 1,
+  is_marketplace_item = 0,
   updated_at = excluded.updated_at;
 
 ALTER TABLE play_sessions ADD COLUMN ruleset_key TEXT NOT NULL DEFAULT 'sagatree-core';

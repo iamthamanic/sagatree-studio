@@ -11,11 +11,7 @@ import {
 
 export const DEFAULT_SESSION_RULESET_KEY = DEFAULT_RULESET_KEY;
 
-const SheetRulesetSchema = z.object({
-  ruleset_key: z.union([z.string(), z.null()]).optional(),
-  rulesetKey: z.union([z.string(), z.null()]).optional(),
-  ruleset: z.union([z.string(), z.null()]).optional(),
-});
+const SheetObjectSchema = z.record(z.string(), z.unknown());
 
 export function resolveRulesetDisplayName(
   rulesetKey: string,
@@ -23,10 +19,12 @@ export function resolveRulesetDisplayName(
 ): string {
   const trimmedName = typeof catalogName === 'string' ? catalogName.trim() : '';
   if (trimmedName) return trimmedName;
-  const official = (OFFICIAL_RULESET_DISPLAY_NAMES as Record<string, string | undefined>)[
-    rulesetKey
-  ];
-  return official ?? rulesetKey;
+  if (Object.hasOwn(OFFICIAL_RULESET_DISPLAY_NAMES, rulesetKey)) {
+    const official =
+      OFFICIAL_RULESET_DISPLAY_NAMES[rulesetKey as keyof typeof OFFICIAL_RULESET_DISPLAY_NAMES];
+    if (typeof official === 'string' && official.length > 0) return official;
+  }
+  return rulesetKey;
 }
 
 /**
@@ -37,13 +35,10 @@ export function resolveCharacterRulesetKey(sheetJson: string | null | undefined)
   if (typeof sheetJson === 'string' && sheetJson.trim() !== '') {
     try {
       const raw: unknown = JSON.parse(sheetJson);
-      const parsed = SheetRulesetSchema.safeParse(raw);
+      const parsed = SheetObjectSchema.safeParse(raw);
       if (parsed.success) {
-        for (const candidate of [
-          parsed.data.ruleset_key,
-          parsed.data.rulesetKey,
-          parsed.data.ruleset,
-        ]) {
+        for (const key of ['ruleset_key', 'rulesetKey', 'ruleset'] as const) {
+          const candidate = parsed.data[key];
           if (typeof candidate === 'string' && candidate.trim() !== '') {
             return candidate.trim();
           }
@@ -99,7 +94,7 @@ export function validateSessionRulesetKey(
   if (!row) {
     // Fail-closed: private rulesets owned by other users return the exact same error
     // as nonexistent rulesets so no existence oracle or private name leaks.
-    return { ok: false, error: `UNKNOWN_RULESET:Unbekanntes Regelwerk: ${trimmed}` };
+    return { ok: false, error: `UNKNOWN_RULESET:Unbekanntes Regelwerk: ${trimmed.slice(0, 80)}` };
   }
   return {
     ok: true,
