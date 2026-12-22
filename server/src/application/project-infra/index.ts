@@ -103,7 +103,7 @@ export type ProjectInfraPorts = {
     memberId: string,
     bundleId: string,
   ) => ProjectInfraResult<Readonly<Record<string, unknown>>>;
-  /** Phase B — owner-scoped Auenwelt provision (opt-in; never auto-bootstrap). */
+  /** Terra Cona product default — owner-scoped provision (idempotent). */
   readonly provisionAuenweltTestSaga: (
     actor: Actor,
     input?: ProvisionAuenweltInput,

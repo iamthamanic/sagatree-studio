@@ -17,7 +17,7 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
+      "sha256": "c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21"
     },
     {
       "path": "src/infrastructure/project/saga-overview-service.ts",
@@ -59,7 +59,7 @@
     },
     {
       "path": "src/infrastructure/host/host-project-http.ts",
-      "sha256": "82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8"
+      "sha256": "9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172"
     },
     {
       "path": "src/infrastructure/host/host-session-http.ts",
@@ -71,7 +71,7 @@
     },
     {
       "path": "src/lib/hostAuthBridge.ts",
-      "sha256": "30e513fead7db706b38e29ea0e44fadb745f98d57f5949b8deebd0e788a4d23a"
+      "sha256": "180846142d3bb0ebb3b1f9569f0f864416b6f02c4ee8bd7825441bdcbb574fb0"
     },
     {
       "path": "src/lib/localAdmin.ts",
@@ -505,16 +505,16 @@
       "kind": "auth-helper",
       "name": null,
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 395,
-      "endLine": 395,
+      "line": 396,
+      "endLine": 396,
       "resolution": "dynamic-expression",
       "expression": "getAuthenticatedUserId()",
       "chain": "getAuthenticatedUserId()",
       "arguments": [],
       "enclosingOperation": {
         "path": "src/infrastructure/project/project-service.ts",
-        "line": 393,
-        "endLine": 397,
+        "line": 394,
+        "endLine": 398,
         "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
       }
     }
@@ -610,8 +610,8 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 248,
-      "endLine": 248,
+      "line": 249,
+      "endLine": 249,
       "module": "../host/host-project-http",
       "resolvedPath": "src/infrastructure/host/host-project-http.ts",
       "expression": "import('../host/host-project-http')",
@@ -619,8 +619,8 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 269,
-      "endLine": 269,
+      "line": 270,
+      "endLine": 270,
       "module": "../host/host-project-http",
       "resolvedPath": "src/infrastructure/host/host-project-http.ts",
       "expression": "import('../host/host-project-http')",
@@ -772,8 +772,8 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 481,
-      "endLine": 481,
+      "line": 482,
+      "endLine": 482,
       "text": "export const projectService = new ProjectService();"
     },
     {
@@ -1062,120 +1062,120 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 245,
-      "endLine": 254,
+      "line": 246,
+      "endLine": 255,
       "name": "ensureNativeStarterProject",
       "text": "async ensureNativeStarterProject(slug = 'dornhain.whisper'): Promise<void> {\n    assertHost();\n    try {\n      const { ensureHostNativeStarterProject } = await import('../host/host-project-http');\n      await ensureHostNativeStarterProject(slug);\n    } catch (err) {\n      const message = err instanceof Error ? err.message : String(err);\n      console.warn('[project-service] ensure_native_starter_project (host):', message);\n    }\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 259,
-      "endLine": 283,
+      "line": 260,
+      "endLine": 284,
       "name": "provisionAuenweltTestSaga",
       "text": "async provisionAuenweltTestSaga(dryRun = false): Promise<{\n    readonly created: boolean;\n    readonly worldId: string;\n    readonly worldPublicId: string;\n    readonly projectId: string;\n    readonly projectPublicId: string;\n    readonly journey: readonly string[];\n    readonly counts: { readonly created: number; readonly reused: number };\n  }> {\n    assertHost();\n    const { provisionHostAuenweltTestSaga } = await import('../host/host-project-http');\n    const result = await provisionHostAuenweltTestSaga(dryRun);\n    return {\n      created: result.created === true,\n      worldId: typeof result.worldId === 'string' ? result.worldId : '',\n      worldPublicId: typeof result.worldPublicId === 'string' ? result.worldPublicId : '',\n      projectId: typeof result.projectId === 'string' ? result.projectId : '',\n      projectPublicId: typeof result.projectPublicId === 'string' ? result.projectPublicId : '',\n      journey: Array.isArray(result.journey) ? result.journey : [],\n      counts: {\n        created: typeof result.counts?.created === 'number' ? result.counts.created : 0,\n        reused: typeof result.counts?.reused === 'number' ? result.counts.reused : 0,\n      },\n    };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 288,
-      "endLine": 292,
+      "line": 289,
+      "endLine": 293,
       "name": "joinProject",
       "text": "async joinProject(payload: JoinProjectDto): Promise<ProjectVm> {\n    assertHost();\n    const membership = await projectMemberService.joinByCode(payload);\n    return this.getProjectById(membership.project_id);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 297,
-      "endLine": 303,
+      "line": 298,
+      "endLine": 304,
       "name": "getProjectById",
       "text": "async getProjectById(id: string): Promise<ProjectVm> {\n    assertHost();\n    const rows = await fetchHostLibraryProjects();\n    const row = rows.find((item) => item.id === id);\n    if (!row) throw new Error('Project not found');\n    return this.mergeHostSessions(row);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 300,
-      "endLine": 300,
+      "line": 301,
+      "endLine": 301,
       "name": "callback",
       "text": "(item) => item.id === id"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 308,
-      "endLine": 335,
+      "line": 309,
+      "endLine": 336,
       "name": "updateProject",
       "text": "async updateProject(id: string, updates: Partial<ProjectDto>): Promise<ProjectVm> {\n    assertHost();\n    const updated = await updateHostProject(id, {\n      name: typeof updates.name === 'string' ? updates.name : undefined,\n      description:\n        updates.description === undefined\n          ? undefined\n          : updates.description === null\n            ? null\n            : String(updates.description),\n      status: typeof updates.status === 'string' ? updates.status : undefined,\n      worldProfileId:\n        updates.world_profile_id !== undefined\n          ? updates.world_profile_id\n          : updates.world_id !== undefined\n            ? updates.world_id\n            : undefined,\n      defaultLookProfileId:\n        updates.default_look_profile_id === undefined\n          ? undefined\n          : updates.default_look_profile_id,\n      allowPlayerCharacterLookOverride:\n        typeof updates.allow_player_character_look_override === 'boolean'\n          ? updates.allow_player_character_look_override\n          : undefined,\n    });\n    return this.mergeHostSessions(updated);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 337,
-      "endLine": 342,
+      "line": 338,
+      "endLine": 343,
       "name": "updateProjectWorldProfile",
       "text": "async updateProjectWorldProfile(\n    projectId: string,\n    worldProfileId: string | null,\n  ): Promise<ProjectVm> {\n    return this.updateProject(projectId, { world_profile_id: worldProfileId });\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 344,
-      "endLine": 355,
+      "line": 345,
+      "endLine": 356,
       "name": "updateProjectLookSettings",
       "text": "async updateProjectLookSettings(\n    projectId: string,\n    settings: {\n      defaultLookProfileId: string | null;\n      allowPlayerCharacterLookOverride: boolean;\n    },\n  ): Promise<ProjectVm> {\n    return this.updateProject(projectId, {\n      default_look_profile_id: settings.defaultLookProfileId,\n      allow_player_character_look_override: settings.allowPlayerCharacterLookOverride,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 357,
-      "endLine": 386,
+      "line": 358,
+      "endLine": 387,
       "name": "updateSessionLookSettings",
       "text": "async updateSessionLookSettings(\n    sessionId: string,\n    settings: { lookProfileId: string | null },\n  ): Promise<SessionVm> {\n    assertHost();\n    const updated = await updateHostSessionLook(sessionId, settings.lookProfileId);\n    return {\n      id: updated.id,\n      publicId: typeof updated.publicId === 'string' ? updated.publicId : '',\n      projectId: updated.projectId,\n      sessionNumber:\n        typeof updated.sessionNumber === 'number' ? updated.sessionNumber : 0,\n      name: updated.name ?? null,\n      notes: null,\n      status:\n        updated.status === 'scheduled' ||\n        updated.status === 'waiting' ||\n        updated.status === 'active' ||\n        updated.status === 'paused' ||\n        updated.status === 'completed' ||\n        updated.status === 'cancelled'\n          ? updated.status\n          : 'scheduled',\n      startedAt: null,\n      endedAt: null,\n      durationMinutes: null,\n      lookProfileId: updated.lookProfileId,\n      createdAt: new Date().toISOString(),\n    };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 388,
-      "endLine": 391,
+      "line": 389,
+      "endLine": 392,
       "name": "deleteProject",
       "text": "async deleteProject(id: string): Promise<void> {\n    assertHost();\n    await deleteHostProject(id);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 393,
-      "endLine": 397,
+      "line": 394,
+      "endLine": 398,
       "name": "leaveProject",
       "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 399,
-      "endLine": 406,
+      "line": 400,
+      "endLine": 407,
       "name": "getProjectByPublicId",
       "text": "async getProjectByPublicId(publicId: string): Promise<ProjectVm> {\n    assertHost();\n    const wanted = publicId.trim().toUpperCase();\n    const rows = await fetchHostLibraryProjects();\n    const row = rows.find((p) => (p.publicId ?? '').trim().toUpperCase() === wanted);\n    if (!row) throw new Error('Project not found');\n    return this.mergeHostSessions(row);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 403,
-      "endLine": 403,
+      "line": 404,
+      "endLine": 404,
       "name": "callback",
       "text": "(p) => (p.publicId ?? '').trim().toUpperCase() === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 408,
-      "endLine": 443,
+      "line": 409,
+      "endLine": 444,
       "name": "getSessionByPublicIds",
       "text": "async getSessionByPublicIds(\n    sagaPublicId: string,\n    sessionPublicId: string,\n  ): Promise<{ project: ProjectVm; session: SessionVm }> {\n    assertHost();\n    const project = await this.getProjectByPublicId(sagaPublicId);\n    const wanted = sessionPublicId.trim().toUpperCase();\n    let session = project.sessions.find((row) => row.publicId === wanted);\n    if (!session) {\n      const rows = await fetchHostSessions();\n      const match = rows.find(\n        (r) =>\n          r.projectId === project.id && (r.publicId ?? '').trim().toUpperCase() === wanted,\n      );\n      if (!match) {\n        throw new Error('Session not found in saga');\n      }\n      const dto = this.mapHostPlaySessionToSessionDto(match);\n      session = {\n        id: dto.id,\n        publicId: typeof dto.public_id === 'string' ? dto.public_id : '',\n        projectId: dto.project_id,\n        sessionNumber: dto.session_number,\n        name: dto.name,\n        notes: dto.notes,\n        status: dto.status,\n        startedAt: dto.started_at,\n        endedAt: dto.ended_at,\n        durationMinutes: dto.duration_minutes ?? null,\n        lookProfileId:\n          typeof dto.look_profile_id === 'string' ? dto.look_profile_id : null,\n        createdAt: dto.created_at,\n      };\n    }\n    return { project, session };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 415,
-      "endLine": 415,
+      "line": 416,
+      "endLine": 416,
       "name": "callback",
       "text": "(row) => row.publicId === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 419,
-      "endLine": 420,
+      "line": 420,
+      "endLine": 421,
       "name": "callback",
       "text": "(r) =>\n          r.projectId === project.id && (r.publicId ?? '').trim().toUpperCase() === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 445,
-      "endLine": 478,
+      "line": 446,
+      "endLine": 479,
       "name": "createProjectSession",
       "text": "async createProjectSession(payload: {\n    projectId: string;\n    name?: string;\n    notes?: string;\n  }): Promise<SessionVm> {\n    assertHost();\n    const row = await createHostProjectSession(\n      payload.projectId,\n      payload.name ?? null,\n      payload.notes ?? null,\n    );\n    const status =\n      row.status === 'scheduled' ||\n      row.status === 'waiting' ||\n      row.status === 'active' ||\n      row.status === 'paused' ||\n      row.status === 'completed'\n        ? row.status\n        : 'scheduled';\n    return {\n      id: row.id,\n      publicId: typeof row.publicId === 'string' ? row.publicId : '',\n      projectId: row.projectId,\n      sessionNumber: typeof row.sessionNumber === 'number' ? row.sessionNumber : 0,\n      name: row.name ?? null,\n      notes: null,\n      status,\n      startedAt: null,\n      endedAt: null,\n      durationMinutes: null,\n      lookProfileId: null,\n      createdAt: new Date().toISOString(),\n    };\n  }"
     },

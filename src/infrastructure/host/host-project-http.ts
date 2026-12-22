@@ -136,7 +136,7 @@ export type HostAuenweltProvisionDto = {
   readonly rolePlacementNotes?: readonly string[];
 };
 
-/** Phase B — opt-in Auenwelt test saga (Dornhain remains default). */
+/** Terra Cona product default provision (idempotent, owner-scoped). */
 export async function provisionHostAuenweltTestSaga(
   dryRun = false,
 ): Promise<HostAuenweltProvisionDto> {
@@ -144,7 +144,7 @@ export async function provisionHostAuenweltTestSaga(
     '/api/v1/projects/provision-auenwelt',
     'POST',
     { dryRun },
-    'Auenwelt konnte nicht provisioniert werden',
+    'Terra Cona konnte nicht provisioniert werden',
   );
 }
 
