@@ -161,13 +161,18 @@ test('1) H04 acceptance doc, markdown report, and strict Zod-validated JSON repo
   assert.ok(reportMd.includes(report.shortSha), 'report MD cites shortSha');
   assert.ok(reportMd.includes(report.verdict), 'report MD cites verdict');
 
+  const reportMdRows = reportMd.split('\n').filter((line) => line.trim().startsWith('|'));
   for (const entry of report.stack) {
     assert.ok(
-      reportMd.includes(`#${entry.issue}`) &&
-        reportMd.includes(`#${entry.pr}`) &&
-        reportMd.includes(entry.sha) &&
-        reportMd.includes(`\`${entry.state}\``),
-      `report MD stack table matches ${entry.id} (#${entry.issue}, PR #${entry.pr}, ${entry.sha}, ${entry.state})`,
+      reportMdRows.some(
+        (row) =>
+          row.includes(entry.id) &&
+          row.includes(`#${entry.issue}`) &&
+          row.includes(`#${entry.pr}`) &&
+          row.includes(entry.sha) &&
+          row.includes(`\`${entry.state}\``),
+      ),
+      `report MD stack table row matches ${entry.id} (#${entry.issue}, PR #${entry.pr}, ${entry.sha}, ${entry.state})`,
     );
   }
 
@@ -190,26 +195,93 @@ test('1) H04 acceptance doc, markdown report, and strict Zod-validated JSON repo
   assert.ok(acceptance.includes(`**Info (${computedCounts.Info}`), 'acceptance Info count matches');
 });
 
-test('2) baseMainSha is ancestor of HEAD and all shipped stack commits are ancestors of baseMainSha', () => {
-  const report = parseReport();
-  assert.equal(existsSync(join(root, '.git')), true, '.git directory required for ancestry proof');
+export function verifyStackAncestry(report, opts = {}) {
+  const cwd = opts.cwd ?? root;
+  const head = opts.head ?? 'HEAD';
+  const hasGit = opts.hasGit ?? existsSync(join(cwd, '.git'));
+  if (!hasGit) {
+    return { skipped: true, reason: 'no .git metadata in checkout' };
+  }
 
-  const isAncestor = (ancestor, descendant) => {
-    try {
-      execFileSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], { cwd: root, stdio: 'ignore' });
-      return true;
-    } catch {
-      return false;
-    }
-  };
+  const checkShallow =
+    opts.isShallow ??
+    (() => {
+      try {
+        return execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+          cwd,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim() === 'true';
+      } catch {
+        return true;
+      }
+    });
+  if (!opts.isAncestor && checkShallow()) {
+    return { skipped: true, reason: 'shallow git checkout lacks full ancestry history' };
+  }
 
-  assert.equal(isAncestor(report.baseMainSha, 'HEAD'), true, `baseMainSha ${report.baseMainSha} must be an ancestor of HEAD`);
+  const isAncestor =
+    opts.isAncestor ??
+    ((ancestor, descendant) => {
+      try {
+        execFileSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], {
+          cwd,
+          stdio: 'ignore',
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    });
+
+  assert.equal(
+    isAncestor(report.baseMainSha, head),
+    true,
+    `baseMainSha ${report.baseMainSha} must be an ancestor of ${head}`,
+  );
   for (const entry of report.stack) {
     assert.equal(
       isAncestor(entry.sha, report.baseMainSha),
       true,
       `${entry.id} (#${entry.issue}) SHA ${entry.sha} must be an ancestor of baseMainSha`,
     );
+  }
+  return { skipped: false };
+}
+
+test('2) baseMainSha is ancestor of HEAD and all shipped stack commits are ancestors of baseMainSha', (t) => {
+  const report = parseReport();
+
+  // Deterministic offline contract checks with injected stubs (no checkout state required).
+  const allowed = new Set([
+    `${report.baseMainSha}->STUB_HEAD`,
+    ...report.stack.map((entry) => `${entry.sha}->${report.baseMainSha}`),
+  ]);
+  const stubPass = verifyStackAncestry(report, {
+    hasGit: true,
+    head: 'STUB_HEAD',
+    isAncestor: (a, b) => allowed.has(`${a}->${b}`),
+  });
+  assert.equal(stubPass.skipped, false, 'stub ancestry graph passes');
+  assert.equal(
+    verifyStackAncestry(report, { hasGit: false }).skipped,
+    true,
+    'missing .git skips explicitly',
+  );
+  assert.throws(
+    () =>
+      verifyStackAncestry(report, {
+        hasGit: true,
+        head: 'STUB_HEAD',
+        isAncestor: () => false,
+      }),
+    /must be an ancestor of STUB_HEAD/,
+  );
+
+  // Full checkout verification (skips explicitly only when .git is absent or shallow).
+  const live = verifyStackAncestry(report);
+  if (live.skipped) {
+    t.skip(live.reason);
   }
 });
 
