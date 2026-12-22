@@ -6,11 +6,12 @@
  * Never imports React or Supabase.
  */
 import {
-  getRuleset,
+  defaultRulesetRegistry,
   type RulesetKey,
   type RulesetProbeGrade,
   type RulesetProbeMode,
   type RulesetProbeOutcome,
+  type RulesetRegistry,
 } from '../../rules/kernel/index.ts';
 
 const DEFAULT_SESSION_RULESET_KEY: RulesetKey = 'sagatree-core';
@@ -81,15 +82,16 @@ export function stripForgedRollResultKeys(
 export function parseSharedRollCommandInput(
   payload: Record<string, unknown>,
   rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): SharedRollCommandInput {
-  const ruleset = getRuleset(rulesetKey);
+  const ruleset = registry.get(rulesetKey);
   const sanitized = stripForgedRollResultKeys(payload);
   const skillRaw = sanitized.skill;
   if (typeof skillRaw !== 'string' || !ruleset.character.isSkillKey(skillRaw)) {
     throw new Error('Ungültige Fertigkeit für Session-Check.');
   }
   const modeRaw = typeof sanitized.mode === 'string' ? sanitized.mode : 'normal';
-  if (!isRollMode(modeRaw)) {
+  if (!isProbeModeAllowedForSession(modeRaw, rulesetKey, registry)) {
     throw new Error('Ungültiger Check-Modus (normal/advantage/disadvantage).');
   }
   const target =
@@ -144,33 +146,43 @@ export function buildSharedRollResultView(input: {
 export function readLastSharedRoll(
   shared: Record<string, unknown>,
   rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): SharedRollResultView | null {
-  const ruleset = getRuleset(rulesetKey);
+  const ruleset = registry.get(rulesetKey);
   const raw = shared.lastRoll;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const row = raw as Record<string, unknown>;
   if (row.authoritative !== true) return null;
-  const mode = typeof row.mode === 'string' && isRollMode(row.mode) ? row.mode : null;
+  const mode =
+    typeof row.mode === 'string' && isProbeModeAllowedForSession(row.mode, rulesetKey, registry)
+      ? row.mode
+      : null;
   const grade =
     typeof row.grade === 'string' && ruleset.dice.isProbeGrade(row.grade) ? row.grade : null;
   if (!mode || !grade) return null;
-  if (typeof row.skill !== 'string' || typeof row.total !== 'number' || typeof row.target !== 'number') {
+  if (
+    typeof row.skill !== 'string' ||
+    typeof row.total !== 'number' ||
+    !Number.isFinite(row.total) ||
+    typeof row.target !== 'number' ||
+    !Number.isFinite(row.target)
+  ) {
     return null;
   }
   const naturals = Array.isArray(row.naturals)
-    ? row.naturals.filter((n): n is number => typeof n === 'number')
+    ? row.naturals.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
     : [];
   return {
     skill: row.skill,
     mode,
     target: row.target,
-    natural: typeof row.natural === 'number' ? row.natural : null,
+    natural: typeof row.natural === 'number' && Number.isFinite(row.natural) ? row.natural : null,
     naturals,
-    flatBonus: typeof row.flatBonus === 'number' ? row.flatBonus : 0,
+    flatBonus: typeof row.flatBonus === 'number' && Number.isFinite(row.flatBonus) ? row.flatBonus : 0,
     total: row.total,
     grade,
     useDrive: row.useDrive === true,
-    driveSpent: typeof row.driveSpent === 'number' ? row.driveSpent : 0,
+    driveSpent: typeof row.driveSpent === 'number' && Number.isFinite(row.driveSpent) ? row.driveSpent : 0,
     characterPublicId: typeof row.characterPublicId === 'string' ? row.characterPublicId : null,
     actorUserId: typeof row.actorUserId === 'string' ? row.actorUserId : null,
     authoritative: true,
@@ -188,7 +200,8 @@ export function assertNoForgedRollResults(payload: Record<string, unknown>): voi
 export function isProbeModeAllowedForSession(
   value: string,
   rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): value is RollMode {
-  const ruleset = getRuleset(rulesetKey);
+  const ruleset = registry.get(rulesetKey);
   return ruleset.dice.isProbeMode(value) && value !== 'safety';
 }

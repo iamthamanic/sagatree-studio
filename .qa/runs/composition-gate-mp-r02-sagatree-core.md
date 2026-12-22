@@ -23,7 +23,7 @@ SagaTree Core wird als erstes `RulesetPackage` gekapselt (Probe-, Skill-, Combat
 GM und mehrere Spieler würfeln Proben/Initiative in derselben Sitzung: Ergebnisse deterministisch bei gleichem RNG-Seed, identisch zur Vor-Refactor-Logik (Self-Test-Paritätsfixtures).
 
 ### Invalid/missing
-Unbekannter Skill/Attribut, fehlende Combat-Slots oder ungültige Werte → gleiche Fehler/Defaults wie vorher; kein Paket gefunden → Fallback auf SagaTree Core.
+Unbekannter Skill/Attribut, fehlende Combat-Slots oder ungültige Werte → gleiche Fehler/Defaults wie vorher; kein Paket gefunden → Fail-Closed (`RulesetNotFoundError`).
 
 ### Two consumers / crash
 `shared-rolls` und `combat-encounter` nutzen dieselbe Paketinstanz ohne geteilten Mutable State; Fehler in der Regelauflösung brechen nur den einzelnen Befehl ab, Persistenz bleibt unverändert.

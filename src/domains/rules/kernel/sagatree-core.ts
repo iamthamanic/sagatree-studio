@@ -287,14 +287,18 @@ function computeSagaTreeInitiativeBonus(sheet: CharacterSheetData): number {
 }
 
 function resolveSagaTreeInitiativeTotal(natural: number, bonus: number): number {
-  const n = Math.max(1, Math.min(20, Math.floor(natural)));
-  const b = Math.max(0, Math.min(40, Math.floor(bonus)));
+  const safeNatural = Number.isFinite(natural) ? Math.floor(natural) : 1;
+  const safeBonus = Number.isFinite(bonus) ? Math.floor(bonus) : 0;
+  const n = Math.max(1, Math.min(20, safeNatural));
+  const b = Math.max(0, Math.min(40, safeBonus));
   return n + b;
 }
 
 function resolveSagaTreePcInitiativeBonus(input: PcInitiativeBonusInput): number {
-  const perception = Math.max(0, Math.min(5, Math.floor(input.perception)));
-  const awarenessRank = Math.max(0, Math.min(5, Math.floor(input.awarenessRank)));
+  const safePerception = Number.isFinite(input.perception) ? Math.floor(input.perception) : 0;
+  const safeAwareness = Number.isFinite(input.awarenessRank) ? Math.floor(input.awarenessRank) : 0;
+  const perception = Math.max(0, Math.min(5, safePerception));
+  const awarenessRank = Math.max(0, Math.min(5, safeAwareness));
   const eb = input.appliedExperienceBonus
     ? input.appliedExperienceBonus(awarenessRank, input.level)
     : computeSagaTreeAppliedExperienceBonus(awarenessRank, input.level);
@@ -405,7 +409,8 @@ function rollSagaTreeProbe(
   const first = rollOne();
 
   if (input.useDrive && mode !== 'safety') {
-    const driveAvailable = input.driveAvailable ?? 0;
+    const rawDrive = input.driveAvailable ?? 0;
+    const driveAvailable = Number.isFinite(rawDrive) ? Math.floor(rawDrive) : 0;
     if (driveAvailable < 1) {
       throw new Error('Kein Drive verfügbar für Reroll (§2.10).');
     }

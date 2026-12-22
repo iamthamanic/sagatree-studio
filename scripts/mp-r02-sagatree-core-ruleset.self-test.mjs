@@ -60,7 +60,14 @@ const canonicalDerived = await import('../src/domains/rules/sagatree/derived-sta
 const sharedRolls = await import('../src/domains/session/contracts/shared-rolls.ts');
 const combatEncounter = await import('../src/domains/session/contracts/combat-encounter.ts');
 
-const { getRuleset, createSeededRng, defaultRulesetRegistry, SAGATREE_CORE_RULESET } = kernel;
+const {
+  createRulesetRegistry,
+  createSeededRng,
+  defaultRulesetRegistry,
+  getRuleset,
+  RulesetNotFoundError,
+  SAGATREE_CORE_RULESET,
+} = kernel;
 const core = getRuleset('sagatree-core');
 assert.equal(core, SAGATREE_CORE_RULESET);
 
@@ -308,13 +315,17 @@ assert.equal(core, SAGATREE_CORE_RULESET);
   }
 }
 
-// 6. Pluggability check: custom rulesetKey flows through shared-rolls and combat-encounter
+// 6. Pluggability check: isolated registry (never mutates global defaultRulesetRegistry)
 {
   const customKey = 'mp-r02-custom-test-ruleset';
   const customPkg = {
     ...SAGATREE_CORE_RULESET,
     key: customKey,
     label: 'MP-R02 Custom Test Ruleset',
+    dice: {
+      ...SAGATREE_CORE_RULESET.dice,
+      isProbeMode: (value) => value === 'normal' || value === 'advantage' || value === 'safety',
+    },
     character: {
       ...SAGATREE_CORE_RULESET.character,
       isSkillKey: (value) => value === 'arcana_test',
@@ -322,33 +333,196 @@ assert.equal(core, SAGATREE_CORE_RULESET);
     combat: {
       ...SAGATREE_CORE_RULESET.combat,
       actionSlots: Object.freeze([
-        { id: 'main', label: 'Action', perTurn: 2 },
+        { id: 'main', label: 'Action', perTurn: 3 },
         { id: 'reaction', label: 'Reaction', perTurn: 1 },
       ]),
       resolveInitiativeTotal: (nat, bonus) => nat + bonus + 100,
     },
   };
-  defaultRulesetRegistry.register(customPkg, { overwrite: true });
+  const isolatedRegistry = createRulesetRegistry([SAGATREE_CORE_RULESET]);
+  isolatedRegistry.register(customPkg);
+  assert.equal(defaultRulesetRegistry.has(customKey), false);
 
   const parsedCustom = sharedRolls.parseSharedRollCommandInput(
     { skill: 'arcana_test', mode: 'normal' },
     customKey,
+    isolatedRegistry,
   );
   assert.equal(parsedCustom.skill, 'arcana_test');
   assert.throws(
-    () => sharedRolls.parseSharedRollCommandInput({ skill: 'athletics', mode: 'normal' }, customKey),
+    () =>
+      sharedRolls.parseSharedRollCommandInput(
+        { skill: 'athletics', mode: 'normal' },
+        customKey,
+        isolatedRegistry,
+      ),
     /Ungültige Fertigkeit/,
   );
+  // Custom isProbeMode rejects disadvantage while still excluding safety in session mode
+  assert.equal(
+    sharedRolls.isProbeModeAllowedForSession('advantage', customKey, isolatedRegistry),
+    true,
+  );
+  assert.equal(
+    sharedRolls.isProbeModeAllowedForSession('disadvantage', customKey, isolatedRegistry),
+    false,
+  );
+  assert.equal(
+    sharedRolls.isProbeModeAllowedForSession('safety', customKey, isolatedRegistry),
+    false,
+  );
+  assert.throws(
+    () =>
+      sharedRolls.parseSharedRollCommandInput(
+        { skill: 'arcana_test', mode: 'disadvantage' },
+        customKey,
+        isolatedRegistry,
+      ),
+    /Ungültiger Check-Modus/,
+  );
+  assert.equal(
+    sharedRolls.readLastSharedRoll(
+      {
+        lastRoll: {
+          authoritative: true,
+          skill: 'arcana_test',
+          mode: 'disadvantage',
+          grade: 'success',
+          total: 14,
+          target: 10,
+        },
+      },
+      customKey,
+      isolatedRegistry,
+    ),
+    null,
+  );
 
-  assert.deepEqual(combatEncounter.freshActionEconomy(customKey), {
-    main: 2,
+  // readLastSharedRoll rejects non-finite total/target
+  assert.equal(
+    sharedRolls.readLastSharedRoll({
+      lastRoll: {
+        authoritative: true,
+        skill: 'athletics',
+        mode: 'normal',
+        grade: 'success',
+        total: Number.NaN,
+        target: 10,
+      },
+    }),
+    null,
+  );
+
+  assert.deepEqual(combatEncounter.freshActionEconomy(customKey, isolatedRegistry), {
+    main: 3,
     move: 0,
     free: 0,
     reaction: 1,
   });
-  assert.equal(combatEncounter.isEncounterActionSlot('main', customKey), true);
-  assert.equal(combatEncounter.isEncounterActionSlot('move', customKey), false);
-  assert.equal(combatEncounter.resolveInitiativeTotal(10, 2, customKey), 112);
+  assert.equal(combatEncounter.isEncounterActionSlot('main', customKey, isolatedRegistry), true);
+  assert.equal(combatEncounter.isEncounterActionSlot('move', customKey, isolatedRegistry), false);
+  assert.equal(combatEncounter.resolveInitiativeTotal(10, 2, customKey, isolatedRegistry), 112);
+
+  // parseCombatCommandInput respects custom ruleset action slots via isolated registry
+  const parsedSpend = combatEncounter.parseCombatCommandInput(
+    { action: 'spendAction', participantId: 'pc:hero', slot: 'main' },
+    customKey,
+    isolatedRegistry,
+  );
+  assert.deepEqual(parsedSpend, { action: 'spendAction', participantId: 'pc:hero', slot: 'main' });
+  assert.throws(
+    () =>
+      combatEncounter.parseCombatCommandInput(
+        { action: 'spendAction', participantId: 'pc:hero', slot: 'move' },
+        customKey,
+        isolatedRegistry,
+      ),
+    /gültigen Slot/,
+  );
+
+  // Reload round-trip preserves perTurn: 3 and clamps inflated persisted values for perTurn: 0
+  const baseEncounter = {
+    schemaVersion: combatEncounter.ENCOUNTER_SCHEMA_VERSION,
+    status: 'active',
+    round: 1,
+    currentTurnIndex: 0,
+    authoritative: true,
+    participants: [
+      {
+        id: 'pc:hero',
+        kind: 'pc',
+        refId: 'hero',
+        name: 'Held',
+        initiative: 15,
+        initiativeBonus: 2,
+        hpCurrent: 12,
+        hpMax: 12,
+        conditions: [],
+        actions: { main: 1, move: 2, free: 0, reaction: 1 },
+      },
+    ],
+  };
+  const advanced = combatEncounter.advanceEncounterTurn(baseEncounter, customKey, isolatedRegistry);
+  assert.deepEqual(advanced.participants[0].actions, {
+    main: 3,
+    move: 0,
+    free: 0,
+    reaction: 1,
+  });
+  const reloaded = combatEncounter.readEncounterState(
+    {
+      encounter: {
+        ...advanced,
+        participants: [
+          {
+            ...advanced.participants[0],
+            actions: { main: 3, move: 2, free: 1, reaction: 5 },
+          },
+        ],
+      },
+    },
+    customKey,
+    isolatedRegistry,
+  );
+  assert.deepEqual(reloaded?.participants[0].actions, {
+    main: 3,
+    move: 0,
+    free: 0,
+    reaction: 1,
+  });
+
+  // Unknown rulesetKey fails closed with RulesetNotFoundError
+  assert.throws(
+    () => sharedRolls.parseSharedRollCommandInput({ skill: 'athletics' }, 'does-not-exist', isolatedRegistry),
+    RulesetNotFoundError,
+  );
+  assert.throws(
+    () => combatEncounter.freshActionEconomy('does-not-exist', isolatedRegistry),
+    RulesetNotFoundError,
+  );
+
+  // NaN / Infinity safety guards on initiative & drive reroll
+  assert.equal(combatEncounter.resolveInitiativeTotal(Number.NaN, Number.POSITIVE_INFINITY), 1);
+  assert.equal(
+    combatEncounter.resolvePcInitiativeBonus({
+      perception: Number.NaN,
+      awarenessRank: Number.POSITIVE_INFINITY,
+      level: 1,
+    }),
+    0,
+  );
+  assert.throws(
+    () =>
+      SAGATREE_CORE_RULESET.dice.rollProbe({
+        profile: { attributeValue: 2, skillRank: 1, level: 1, difficulty: 12 },
+        target: 12,
+        mode: 'normal',
+        trained: true,
+        useDrive: true,
+        driveAvailable: Number.NaN,
+      }),
+    /Kein Drive verfügbar/,
+  );
 }
 
 console.log('PASS: mp-r02-sagatree-core-ruleset.self-test (all #1356 acceptance criteria verified)');

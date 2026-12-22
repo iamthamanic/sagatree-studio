@@ -6,10 +6,11 @@
  * Never imports React or Supabase.
  */
 import {
-  getRuleset,
+  defaultRulesetRegistry,
   type CombatActionSlot,
   type PcInitiativeBonusInput,
   type RulesetKey,
+  type RulesetRegistry,
 } from '../../rules/kernel/index.ts';
 
 const DEFAULT_COMBAT_RULESET_KEY: RulesetKey = 'sagatree-core';
@@ -123,14 +124,16 @@ export interface ConditionCommandInput {
 
 export function getCombatActionSlots(
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): readonly CombatActionSlot[] {
-  return getRuleset(rulesetKey).combat.actionSlots;
+  return registry.get(rulesetKey).combat.actionSlots;
 }
 
 export function freshActionEconomy(
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): EncounterActionEconomy {
-  const slots = getCombatActionSlots(rulesetKey);
+  const slots = getCombatActionSlots(rulesetKey, registry);
   const byId = new Map<string, number>();
   for (const slot of slots) {
     byId.set(slot.id, Math.max(0, Math.floor(slot.perTurn)));
@@ -196,21 +199,23 @@ function readConditions(raw: unknown): string[] {
 function readActions(
   raw: unknown,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): EncounterActionEconomy {
-  const defaults = freshActionEconomy(rulesetKey);
+  const defaults = freshActionEconomy(rulesetKey, registry);
   const row = asRecord(raw);
   if (!row) return defaults;
   return {
-    main: Math.max(0, Math.min(2, readNonNegInt(row.main, defaults.main))),
-    move: Math.max(0, Math.min(2, readNonNegInt(row.move, defaults.move))),
-    free: Math.max(0, Math.min(2, readNonNegInt(row.free, defaults.free))),
-    reaction: Math.max(0, Math.min(2, readNonNegInt(row.reaction, defaults.reaction))),
+    main: Math.max(0, Math.min(defaults.main, readNonNegInt(row.main, defaults.main))),
+    move: Math.max(0, Math.min(defaults.move, readNonNegInt(row.move, defaults.move))),
+    free: Math.max(0, Math.min(defaults.free, readNonNegInt(row.free, defaults.free))),
+    reaction: Math.max(0, Math.min(defaults.reaction, readNonNegInt(row.reaction, defaults.reaction))),
   };
 }
 
 function parseParticipant(
   raw: unknown,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): EncounterParticipant | null {
   const row = asRecord(raw);
   if (!row) return null;
@@ -236,7 +241,7 @@ function parseParticipant(
     hpCurrent,
     hpMax,
     conditions: readConditions(row.conditions),
-    actions: readActions(row.actions, rulesetKey),
+    actions: readActions(row.actions, rulesetKey, registry),
   };
 }
 
@@ -246,6 +251,7 @@ function parseParticipant(
 export function readEncounterState(
   shared: Record<string, unknown>,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): EncounterState | null {
   const raw = shared.encounter;
   const row = asRecord(raw);
@@ -258,7 +264,7 @@ export function readEncounterState(
   const participantsRaw = Array.isArray(row.participants) ? row.participants : [];
   const participants: EncounterParticipant[] = [];
   for (const entry of participantsRaw) {
-    const p = parseParticipant(entry, rulesetKey);
+    const p = parseParticipant(entry, rulesetKey, registry);
     if (p) participants.push(p);
     if (participants.length >= 24) break;
   }
@@ -374,12 +380,13 @@ export function spendActionSlot(
 export function advanceEncounterTurn(
   state: EncounterState,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): EncounterState {
   if (state.status !== 'active' || state.participants.length === 0) return state;
   const nextIndex = (state.currentTurnIndex + 1) % state.participants.length;
   const newRound = nextIndex === 0 ? state.round + 1 : state.round;
   const participants = state.participants.map((p, i) =>
-    i === nextIndex ? { ...p, actions: freshActionEconomy(rulesetKey) } : p,
+    i === nextIndex ? { ...p, actions: freshActionEconomy(rulesetKey, registry) } : p,
   );
   return {
     ...state,
@@ -392,14 +399,16 @@ export function advanceEncounterTurn(
 export function isEncounterActionSlot(
   value: string,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): value is EncounterActionSlot {
   if (!KNOWN_ENCOUNTER_ACTION_SLOTS.has(value)) return false;
-  return getCombatActionSlots(rulesetKey).some((slot) => slot.id === value);
+  return getCombatActionSlots(rulesetKey, registry).some((slot) => slot.id === value);
 }
 
 export function parseCombatCommandInput(
   payload: Record<string, unknown>,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): CombatCommandInput {
   const cleaned = stripForgedEncounterKeys(payload);
   const action = cleaned.action;
@@ -409,7 +418,7 @@ export function parseCombatCommandInput(
     const participantId =
       typeof cleaned.participantId === 'string' ? cleaned.participantId.trim() : '';
     const slotRaw = typeof cleaned.slot === 'string' ? cleaned.slot.trim() : '';
-    if (!participantId || !isEncounterActionSlot(slotRaw, rulesetKey)) {
+    if (!participantId || !isEncounterActionSlot(slotRaw, rulesetKey, registry)) {
       throw new Error('spendAction benötigt participantId und gültigen Slot.');
     }
     return { action: 'spendAction', participantId, slot: slotRaw };
@@ -475,8 +484,9 @@ export function resolveInitiativeTotal(
   natural: number,
   bonus: number,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): number {
-  return getRuleset(rulesetKey).combat.resolveInitiativeTotal(natural, bonus);
+  return registry.get(rulesetKey).combat.resolveInitiativeTotal(natural, bonus);
 }
 
 /**
@@ -485,8 +495,9 @@ export function resolveInitiativeTotal(
 export function resolvePcInitiativeBonus(
   input: PcInitiativeBonusInput,
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): number {
-  return getRuleset(rulesetKey).combat.resolvePcInitiativeBonus(input);
+  return registry.get(rulesetKey).combat.resolvePcInitiativeBonus(input);
 }
 
 export function buildParticipantId(kind: EncounterParticipantKind, refId: string): string {
