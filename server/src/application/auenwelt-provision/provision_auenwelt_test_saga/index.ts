@@ -1189,10 +1189,35 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       ] as const;
       for (const role of legacyNpcRoles) {
         const definitionId = legacyRuntimeId('npc_definition', `npc-def:${role.source}`);
-        const archivedDefinition = definitionId
-          ? archiveLegacyDefinition(definitionId, role.displayName)
-          : false;
-        if (!archivedDefinition) continue;
+        if (definitionId) archiveLegacyDefinition(definitionId, role.displayName);
+        if (definitionId) {
+          const definition = db
+            .prepare(
+              `SELECT status, payload FROM npc_creature_definitions
+               WHERE id = ? AND owner_user_id = ? AND world_profile_id = ?`,
+            )
+            .get(definitionId, ownerUserId, worldRes.id) as
+            | { status: string; payload: string | null }
+            | undefined;
+          if (definition?.status === 'active' && definition.payload) {
+            let payloadName = '';
+            try {
+              const parsed = JSON.parse(definition.payload) as {
+                displayName?: unknown;
+                name?: unknown;
+              };
+              payloadName =
+                typeof parsed.displayName === 'string'
+                  ? parsed.displayName
+                  : typeof parsed.name === 'string'
+                    ? parsed.name
+                    : '';
+            } catch {
+              payloadName = '';
+            }
+            if (payloadName && payloadName !== role.displayName) continue;
+          }
+        }
         const instanceId = legacyRuntimeId('npc_instance', `npc-inst:${role.source}`);
         if (!instanceId) continue;
         const inst = db
