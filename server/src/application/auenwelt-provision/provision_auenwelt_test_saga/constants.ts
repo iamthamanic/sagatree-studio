@@ -5,9 +5,11 @@
 
 export const AUENWELT_PACKAGE_ID = 'auenwelt.v1' as const;
 /** Package data version (crosswalk key). Do not bump solely for canvas art refreshes. */
-export const AUENWELT_DATA_VERSION = '1.1.0' as const;
-/** Prior provision version; Phase C copies its crosswalk forward instead of duplicating worlds. */
-export const AUENWELT_PREVIOUS_DATA_VERSION = '1.0.0' as const;
+export const AUENWELT_DATA_VERSION = '1.2.0' as const;
+/** Prior provision version; display-name refresh copies its crosswalk forward instead of duplicating worlds. */
+export const AUENWELT_PREVIOUS_DATA_VERSION = '1.1.0' as const;
+/** Older installs may still only have a 1.0.0 crosswalk. */
+export const AUENWELT_LEGACY_DATA_VERSIONS = ['1.1.0', '1.0.0'] as const;
 /** Bump when Terra Cona parent canvases / hierarchy must refresh existing installs. */
 export const AUENWELT_CANVAS_REVISION = 11 as const;
 /** Display world title — Terra Cona map (package id remains auenwelt.v1). */
@@ -19,7 +21,7 @@ export const AUENWELT_PROJECT_TITLE = 'Terra Cona — Testabenteuer' as const;
 /** Fallback journey when hierarchy fixture is missing (converter overwrites via meta). */
 export const AUENWELT_JOURNEY = [
   'Terra Cona',
-  'Vlonvhel',
+  'Dornell',
   'Herberge (Demo)',
   'Gastraum',
 ] as const;
@@ -27,7 +29,7 @@ export const AUENWELT_JOURNEY = [
 export const AUENWELT_SOURCE = {
   world: 'auenwelt-v1',
   continent: 'terra-cona',
-  /** Demo indoor under largest capital (Vlonvhel) — stable Phase-B sourceIds. */
+  /** Demo indoor under largest capital (Dornell) — stable Phase-B sourceIds. */
   building: 'p01-b01',
   roomGastraum: 'p01-b01-f0-r01',
   /** @deprecated Phase-B fantasy placeholders — archived on hierarchy refresh. */
