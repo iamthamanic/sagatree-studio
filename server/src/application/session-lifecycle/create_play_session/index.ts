@@ -8,6 +8,6 @@ import type { Actor } from '../../../modules/identity/index.ts';
 import type { SessionPorts } from '../../../modules/session/index.ts';
 
 export function createPlaySessionUseCase(session: SessionPorts) {
-  return (actor: Actor, projectId: string, name?: string | null) =>
-    session.lifecycle.createPlaySession(actor, projectId, name ?? null);
+  return (actor: Actor, projectId: string, name?: string | null, rulesetKey?: string | null) =>
+    session.lifecycle.createPlaySession(actor, projectId, name ?? null, rulesetKey);
 }

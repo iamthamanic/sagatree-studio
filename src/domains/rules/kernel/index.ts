@@ -7,7 +7,11 @@
  */
 export const RULESET_KERNEL_MODULE_ID = 'src/domains/rules/kernel/index.ts' as const;
 
-export { KNOWN_RULESET_KEYS } from './types.ts';
+export {
+  DEFAULT_RULESET_KEY,
+  KNOWN_RULESET_KEYS,
+  OFFICIAL_RULESET_DISPLAY_NAMES,
+} from './types.ts';
 export type {
   BuiltInRulesetKey,
   CharacterDerivedValues,
