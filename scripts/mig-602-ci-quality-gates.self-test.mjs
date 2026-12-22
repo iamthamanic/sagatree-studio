@@ -108,3 +108,74 @@ test('Test Gate still runs Drizzle host persistence + architecture boundary proo
   assert.match(text, /gate-01-drizzle-host-persistence\.self-test\.mjs/);
   assert.match(text, /architecture-boundary-check/);
 });
+
+test('verify.yml shards Browser E2E across 8 parallel jobs with Chromium cache and fail-closed aggregator', () => {
+  const text = read('.github/workflows/verify.yml');
+  const blocks = text.split(/\n(?=  [a-z0-9-]+:\n)/);
+  const shardJob = blocks.find((b) => /^  browser-e2e-shard:\n/.test(b));
+  const aggJob = blocks.find((b) => /^  browser-e2e:\n/.test(b));
+
+  assert.ok(shardJob, 'verify.yml must define browser-e2e-shard job');
+  assert.ok(aggJob, 'verify.yml must define browser-e2e aggregator job');
+
+  assert.match(shardJob, /name:\s*Browser E2E \(\$\{\{ matrix\.shard \}\}\/8\)/);
+  assert.match(shardJob, /timeout-minutes:\s*30/);
+  assert.match(shardJob, /fail-fast:\s*false/);
+  assert.match(shardJob, /shard:\s*\[1,\s*2,\s*3,\s*4,\s*5,\s*6,\s*7,\s*8\]/);
+  assert.doesNotMatch(shardJob, /^\s*needs:\s*test-gate\b/m, 'browser-e2e-shard should run in parallel with test-gate');
+  assert.match(shardJob, /uses:\s*actions\/cache@v4/);
+  assert.match(shardJob, /path:\s*~\/\.cache\/ms-playwright/);
+  assert.match(shardJob, /if:\s*steps\.playwright-cache\.outputs\.cache-hit\s*!=\s*'true'/);
+  assert.match(shardJob, /run:\s*npx playwright install chromium/);
+  assert.match(shardJob, /run:\s*npx playwright install-deps chromium/);
+  assert.match(shardJob, /node scripts\/browser-e2e-shard\.mjs --shard=\$\{\{ matrix\.shard \}\}\/8/);
+  assert.match(
+    shardJob,
+    /name:\s*browser-e2e-evidence-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}-shard-\$\{\{ matrix\.shard \}\}/,
+  );
+
+  assert.match(aggJob, /^\s*name:\s*Browser E2E\s*$/m);
+  assert.match(aggJob, /needs:\s*\[browser-e2e-shard\]/);
+  assert.match(aggJob, /if:\s*always\(\)/);
+  assert.match(aggJob, /SHARD_RESULT:\s*\$\{\{ needs\.browser-e2e-shard\.result \}\}/);
+  assert.match(aggJob, /"\$\{SHARD_RESULT\}"\s*!=\s*"success"/);
+  assert.match(aggJob, /exit 1/);
+});
+
+test('browser-e2e-shard partitions specs deterministically with zero drops or duplicates', async () => {
+  const { partitionSpecsIntoShards, parseShardSpec, toExactSpecFilter } = await import('./browser-e2e-shard.mjs');
+  assert.deepEqual(parseShardSpec('3/8'), { index: 3, total: 8 });
+  assert.throws(() => parseShardSpec('0/8'));
+  assert.throws(() => parseShardSpec('9/8'));
+
+  // Exact path filter must match absolute paths (no leading `^e2e/`) and not partial filenames.
+  const filterRe = new RegExp(toExactSpecFilter('host-negative-authz-parity.spec.ts'));
+  assert.ok(filterRe.test('/home/runner/work/repo/e2e/host-negative-authz-parity.spec.ts'));
+  assert.ok(filterRe.test('e2e/host-negative-authz-parity.spec.ts'));
+  assert.ok(!filterRe.test('/home/runner/work/repo/e2e/other-host-negative-authz-parity.spec.ts'));
+
+  const fileCounts = new Map([
+    ['atlas-slice7-quality-gate.spec.ts', 4],
+    ['e2e/scm-spatial-containment.spec.ts', 4],
+    ['atl3-c01-satellite-view.spec.ts', 3],
+    ['e2e/atlas-slice3-terrain-biomes.spec.ts', 2],
+    ['host-negative-authz-parity.spec.ts', 1],
+    ['brand-new-future.spec.ts', 3],
+  ]);
+  const shards = partitionSpecsIntoShards(fileCounts, 4);
+  assert.equal(shards.length, 4);
+  const all = shards.flatMap((s) => s.files);
+  assert.equal(all.length, fileCounts.size, 'every spec must appear exactly once');
+  assert.equal(new Set(all).size, fileCounts.size, 'no duplicate spec across shards');
+  // The 4 heaviest specs must land in 4 distinct shards (including `e2e/`-prefixed paths).
+  const heavy = new Set([
+    'atlas-slice7-quality-gate.spec.ts',
+    'e2e/scm-spatial-containment.spec.ts',
+    'atl3-c01-satellite-view.spec.ts',
+    'e2e/atlas-slice3-terrain-biomes.spec.ts',
+  ]);
+  for (const s of shards) {
+    const heavyCount = s.files.filter((f) => heavy.has(f)).length;
+    assert.equal(heavyCount, 1, `shard ${s.index} must hold exactly one of the 4 heaviest specs`);
+  }
+});
