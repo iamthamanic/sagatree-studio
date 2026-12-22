@@ -1,7 +1,7 @@
 # Composition Gate — terra-cona-content-pack-phase-c
 
 - Feature slug: `terra-cona-content-pack-phase-c`
-- HEAD_SHA: e7d3c6246158d2eaeb092368d801be652d062cdd
+- HEAD_SHA: 3e3759c7f0a7946ac16c63c1f219fb9efb856170
 - BASE_SHA: 38095f46c2f4aa1db6f05d935aa58e0074d5b9ce
 - Date: 2026-12-22
 - Verdict: CLEAR
