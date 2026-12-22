@@ -56,6 +56,66 @@ const sx = (x) => (x / W) * 1000;
 const sy = (y) => (y / H) * 1000;
 const MATERIALS = ['gras', 'erde', 'sand', 'stein', 'holz', 'pflaster'];
 
+/** Display names only — Azgaar state/burg IDs stay unchanged. Initialized before first label use. */
+const REALM_DISPLAY_NAMES = {
+  1: 'Turia',
+  2: 'Raudanor',
+  3: 'Osmokan',
+  4: 'Romika',
+  5: 'Shadia',
+  6: 'Leowin',
+  7: 'Damakul',
+  8: 'Elvion',
+  9: 'Beonis',
+  10: 'Marosan',
+  11: 'Sinor',
+  12: 'Porasiam',
+  13: 'Rossa',
+  14: 'Ledir',
+  15: 'Rhim',
+  16: 'Valyr',
+  17: 'Glastard',
+  18: 'Fontana',
+  19: 'Warnock',
+  20: 'Kostalan',
+  21: 'Terra Lutei',
+  22: 'Nimfalas',
+  23: 'Servania',
+};
+const CAPITAL_DISPLAY_NAMES = {
+  1: 'Al-Dakar',
+  2: 'Nurgond',
+  3: 'Shulkrag',
+  4: 'Uson',
+  5: 'Walhaven',
+  6: 'Chesterbury',
+  7: 'Qasab',
+  8: 'Palier',
+  9: 'Portabell',
+  10: 'Shima Bay',
+  11: 'Trapolis',
+  12: 'Durgai',
+  13: 'Adakan',
+  14: 'Deburis',
+  15: 'Kuputh',
+  16: 'Dornell',
+  17: 'Misani',
+  18: 'Kapontano',
+  19: 'Biton Axa',
+  20: 'Fis',
+  21: 'Ad Burgum',
+  22: 'Lanthir',
+  23: 'Margheritano',
+};
+
+function realmDisplayName(st) {
+  return REALM_DISPLAY_NAMES[st.i] || st.fullName || st.name;
+}
+function burgDisplayName(b) {
+  if (b?.capital && CAPITAL_DISPLAY_NAMES[b.i]) return CAPITAL_DISPLAY_NAMES[b.i];
+  return b.name;
+}
+
 function round1(n) {
   return Math.round(n * 10) / 10;
 }
@@ -405,7 +465,7 @@ for (const st of stateList) {
   if (lx != null) {
     labels.push({
       id: `w.tc.label.state.${st.i}`,
-      text: st.fullName || st.name,
+      text: realmDisplayName(st),
       x: Math.round(lx * 10) / 10,
       y: Math.round(ly * 10) / 10,
       kind: 'state',
@@ -493,7 +553,7 @@ for (const b of namedBurgs) {
 for (const b of namedBurgs) {
   labels.push({
     id: `w.tc.label.burg.${b.i}`,
-    text: b.name,
+    text: burgDisplayName(b),
     x: round1(sx(b.x)),
     y: round1(sy(b.y)),
     kind: b.capital ? 'capital' : 'burg',
@@ -671,18 +731,18 @@ for (const st of stateList) {
   const extent = Math.max(90, Math.ceil(maxDelta * 1.12));
   const stateFrame = { centerX: cx, centerY: cy, extentX: extent, extentY: extent };
   stateFrames.set(st.i, stateFrame);
-  const displayName = st.fullName || st.name;
+  const displayName = realmDisplayName(st);
   places.push({
     sourceId: stateSourceId,
     seedKey: stateSeed,
     name: displayName,
     kind: 'country',
     subtype: countrySubtype(st),
-    description: `${displayName} (Azgaar state ${st.i}${st.name && st.fullName ? `; short: ${st.name}` : ''}).`,
+    description: `${displayName} (Azgaar state ${st.i}; short: ${displayName}).`,
     parentSourceId: continentSourceId,
     sortOrder: sortCountry++,
     anchor: { x: cx, y: cy },
-    azgaar: { stateId: st.i, shortName: st.name, form: st.form || null, type: st.type || null },
+    azgaar: { stateId: st.i, shortName: displayName, form: st.form || null, type: st.type || null },
   });
   maps.push({
     sourceId: `map:state:${st.i}`,
@@ -711,15 +771,16 @@ for (const b of namedBurgs) {
   const cell = cells[b.cell];
   const provinceId = cell?.province || null;
   const province = provinceId ? provinces[provinceId] : null;
+  const burgName = burgDisplayName(b);
   places.push({
     sourceId: placeSourceId,
     seedKey: placeSeed,
-    name: b.name,
+    name: burgName,
     kind: 'place',
     subtype: b.capital || (b.population || 0) >= 8 ? 'city' : 'village',
     description: province
-      ? `${b.name} — ${province.fullName || province.name} (Azgaar burg ${b.i}).`
-      : `${b.name} (Azgaar burg ${b.i}).`,
+      ? `${burgName} — ${province.fullName || province.name} (Azgaar burg ${b.i}).`
+      : `${burgName} (Azgaar burg ${b.i}).`,
     parentSourceId: stateSourceId,
     sortOrder: sortPlace++,
     anchor: stateLocal,
@@ -745,7 +806,7 @@ for (const b of namedBurgs) {
       sourceId: `map:burg:${b.i}`,
       seedKey: `auenwelt.v1.map.place.burg.${b.i}`,
       placeSeedKey: placeSeed,
-      title: b.name,
+      title: burgDisplayName(b),
       kind: 'settlement',
       parentMapSourceId: `map:state:${b.state}`,
       parentAnchor: {
@@ -772,7 +833,7 @@ if (demoBurgSourceId) {
       name: 'Herberge (Demo)',
       kind: 'building',
       subtype: 'house',
-      description: `Optionale Indoor-Demo unter ${demoCapital.name} (nicht Azgaar).`,
+      description: `Optionale Indoor-Demo unter ${burgDisplayName(demoCapital)} (nicht Azgaar).`,
       parentSourceId: demoBurgSourceId,
       sortOrder: 9000,
       anchor: { x: 328, y: 528 },
@@ -824,7 +885,7 @@ if (demoBurgSourceId) {
 
 const journey = [
   mapName,
-  demoCapital?.name || '—',
+  demoCapital ? burgDisplayName(demoCapital) : '—',
   'Herberge (Demo)',
   'Gastraum',
 ];
@@ -837,7 +898,7 @@ const hierarchy = {
   demoHost: demoCapital
     ? {
         burgId: demoCapital.i,
-        name: demoCapital.name,
+        name: burgDisplayName(demoCapital),
         stateId: demoStateId,
         sourceId: demoBurgSourceId,
       }

@@ -7,6 +7,7 @@
  * Synthetic Satellite (ortho-topdown), and Perspective exploration cameras over
  * the exact same canonical Three.js scene.
  */
+import { resolveAtlasSatelliteRenderProfile } from '../../../domains/world/atlas';
 
 export type AtlasThreeCameraMode = 'ortho-topdown' | 'diorama-oblique' | 'perspective';
 
@@ -478,20 +479,20 @@ export function solveAnchoredCameraFocus(input: {
 export function buildAtlasThreeFogBand(
   rig: AtlasThreeCameraRig,
   look: 'outdoor' | 'indoor',
+  mode: AtlasThreeCameraMode = 'diorama-oblique',
 ): { readonly near: number; readonly far: number; readonly expDensity: number } {
-  const d = Math.max(80, rig.distance);
-  if (look === 'indoor') {
-    return {
-      near: d * 1.15,
-      far: d * 4.2,
-      expDensity: 0.2 / d,
-    };
-  }
+  const aspect = rig.halfHeight > 0 ? rig.halfWidth / rig.halfHeight : 16 / 10;
+  const profile = resolveAtlasSatelliteRenderProfile({
+    mode,
+    span: rig.halfHeight,
+    aspect,
+    distance: rig.distance,
+    indoor: look === 'indoor',
+  });
   return {
-    near: d * 1.1,
-    far: d * 7.0,
-    // Strong overview fog: continuous ocean → horizon (no plate silhouette).
-    expDensity: 0.155 / d,
+    near: profile.fogNear,
+    far: profile.fogFar,
+    expDensity: profile.fogExpDensity,
   };
 }
 

@@ -44,6 +44,7 @@ import {
   type AtlasThreeSurfaceKey,
   type SharedWorldTerrainBinding,
 } from './atlas-three-scene';
+import { type AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
 import {
   buildAtlasMapGroupCacheKey,
   type AtlasStreamingPresetBudget,
@@ -473,18 +474,25 @@ export class AtlasThreeMultiMapGraph {
   >();
 
   constructor(
-    private readonly getMaterial: (key: AtlasThreeSurfaceKey) => THREE.Material,
+    private readonly getMaterial: (
+      key: AtlasThreeSurfaceKey,
+      seedOverride?: string,
+    ) => THREE.Material,
     private readonly waterMaterial: THREE.Material,
     private readonly aoMaterial?: THREE.Material,
+    private readonly cloneRegistry?: AtlasThreeMaterialCloneRegistry,
   ) {
     this.rootGroup.name = 'atlas3:multimap-root';
-    this.worldTerrain = new AtlasThreeWorldTerrain(() => this.getMaterial('terrain'));
+    this.worldTerrain = new AtlasThreeWorldTerrain(
+      () => this.getMaterial('terrain', this.lastRootId ?? 'shared-world-terrain'),
+      cloneRegistry,
+    );
     this.rootGroup.add(this.worldTerrain.rootGroup);
   }
 
-  /** Enforce AuthZ isolation across role/view/saga switches: dispose ALL mounted groups & tiles immediately. */
-  setAuthScope(nextAuthScopeKey: string): void {
-    if (nextAuthScopeKey === this.authScopeKey) return;
+  /** Enforce AuthZ isolation across role/view/saga/owner switches: dispose ALL mounted groups & tiles immediately. */
+  setAuthScope(nextAuthScopeKey: string, forcePurge = false): void {
+    if (!forcePurge && nextAuthScopeKey === this.authScopeKey) return;
     for (const node of this.groups.values()) {
       this.disposeGroupNode(node);
     }
@@ -497,7 +505,7 @@ export class AtlasThreeMultiMapGraph {
     this.lastOverlayMetaByMapId.clear();
     this.scopePurgeCount += 1;
     this.authScopeKey = nextAuthScopeKey;
-    this.worldTerrain.setAuthScope(nextAuthScopeKey);
+    this.worldTerrain.setAuthScope(nextAuthScopeKey, forcePurge);
   }
 
   /**
@@ -519,6 +527,7 @@ export class AtlasThreeMultiMapGraph {
         this.lastRootId = null;
         this.lastHeightfieldsByMapId.clear();
         this.lastOverlayMetaByMapId.clear();
+        this.worldTerrain.invalidateMaterial();
         this.worldTerrain.setCatalog(null);
       }
       return;
@@ -637,13 +646,17 @@ export class AtlasThreeMultiMapGraph {
     this.lastTerrainSourceKey = key;
 
     // Compute minimal dirty world bounds across changed heightfields so only affected chunks remesh (#1311).
+    const rootChanged = this.lastRootId !== (rootId ?? null);
     let dirtyWorldBounds: AtlasWorldTerrainBounds | null = null;
     let hasUnknownDirtyScope =
       this.lastHeightfieldsByMapId.size === 0 ||
-      this.lastRootId !== (rootId ?? null) ||
+      rootChanged ||
       this.lastSiblingSignature !== siblingSignature;
     let dataMutated = false;
     this.lastRootId = rootId ?? null;
+    if (rootChanged) {
+      this.worldTerrain.invalidateMaterial();
+    }
     this.lastSiblingSignature = siblingSignature;
     const activeIds = new Set<string>(overlays.map((o) => o.id));
     if (rootId) activeIds.add(rootId);
@@ -836,6 +849,8 @@ export class AtlasThreeMultiMapGraph {
     }
 
     // 2) Mount new groups or incrementally update transform & continuous opacity
+    const worldMaterialSeed =
+      input.scenePlan.rootMapId ?? this.lastRootId ?? 'shared-world-terrain';
     for (const entry of input.scenePlan.entries) {
       const source = input.sources.get(entry.mapId);
       if (!source) continue;
@@ -1032,6 +1047,7 @@ export class AtlasThreeMultiMapGraph {
         sharedWorldTerrain,
         exclusionRects: entry.cutoutRectsLocal,
         activeFloorLevel: source.mapScale === 'interior' ? input.activeFloorLevel : null,
+        isPlayerView: Boolean(input.isPlayerView),
       });
 
       const pivot = new THREE.Group();
@@ -1053,7 +1069,14 @@ export class AtlasThreeMultiMapGraph {
       const cloneSurfaceMat = (surfaceKey: AtlasThreeSurfaceKey): THREE.Material => {
         const cached = clonedMatCache.get(surfaceKey);
         if (cached) return cached;
-        const cloned = this.getMaterial(surfaceKey).clone();
+        const base = this.getMaterial(surfaceKey, worldMaterialSeed);
+        const cloned = base.clone();
+        if (
+          base instanceof THREE.MeshStandardMaterial &&
+          cloned instanceof THREE.MeshStandardMaterial
+        ) {
+          this.cloneRegistry?.register(base, cloned);
+        }
         clonedMatCache.set(surfaceKey, cloned);
         materials.push({ material: cloned, surfaceKey });
         return cloned;
@@ -1147,7 +1170,10 @@ export class AtlasThreeMultiMapGraph {
                 inst.instanceMatrix.needsUpdate = true;
                 inst.computeBoundingSphere();
                 inst.castShadow =
-                  batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+                  batch.kind !== 'flower' &&
+                  batch.kind !== 'rubble' &&
+                  batch.kind !== 'scree' &&
+                  batch.kind !== 'bone_pile';
                 inst.receiveShadow = true;
                 inst.userData.mapId = entry.mapId;
                 inst.userData.minLodTier = batch.minLodTier;
@@ -1173,7 +1199,10 @@ export class AtlasThreeMultiMapGraph {
               inst.instanceMatrix.needsUpdate = true;
               inst.computeBoundingSphere();
               inst.castShadow =
-                batch.kind !== 'flower' && batch.kind !== 'rubble' && batch.kind !== 'scree';
+                batch.kind !== 'flower' &&
+                batch.kind !== 'rubble' &&
+                batch.kind !== 'scree' &&
+                batch.kind !== 'bone_pile';
               inst.receiveShadow = true;
               inst.userData.mapId = entry.mapId;
               inst.userData.minLodTier = batch.minLodTier;
@@ -1284,6 +1313,11 @@ export class AtlasThreeMultiMapGraph {
     }
   }
 
+  /** Number of active mounted per-map groups without allocating summary arrays. */
+  getGroupCount(): number {
+    return this.groups.size;
+  }
+
   /** Propagate lighting/style roughness & normalScale updates to cloned per-group materials. */
   applyStyleMode(styleMode: 'pbr' | 'illustrated' | 'cel'): void {
     for (const node of this.groups.values()) {
@@ -1321,6 +1355,7 @@ export class AtlasThreeMultiMapGraph {
         if (dst.uFogColor && src.uFogColor) dst.uFogColor.value.copy(src.uFogColor.value);
         if (dst.uFocus && src.uFocus) dst.uFocus.value.copy(src.uFocus.value);
         if (dst.uSpan && src.uSpan) dst.uSpan.value = src.uSpan.value;
+        if (dst.uTopDown && src.uTopDown) dst.uTopDown.value = src.uTopDown.value;
         if (dst.uWorldHeightTex && src.uWorldHeightTex) dst.uWorldHeightTex.value = src.uWorldHeightTex.value;
         if (dst.uHasWorldHeight && src.uHasWorldHeight) dst.uHasWorldHeight.value = src.uHasWorldHeight.value;
         if (dst.uWorldMin && src.uWorldMin) dst.uWorldMin.value.copy(src.uWorldMin.value);
@@ -1487,6 +1522,9 @@ export class AtlasThreeMultiMapGraph {
       geo.dispose();
     }
     for (const entry of node.materials) {
+      if (entry.material instanceof THREE.MeshStandardMaterial) {
+        this.cloneRegistry?.unregister(entry.material);
+      }
       entry.material.dispose();
     }
     node.geometries.length = 0;

@@ -8,6 +8,11 @@ import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import type { ProjectPorts } from '../../project/index.ts';
 import { generateSessionJoinCode, generateSessionPublicId } from './public-session-id.ts';
+import {
+  DEFAULT_SESSION_RULESET_KEY,
+  resolveRulesetDisplayName,
+  validateSessionRulesetKey,
+} from './session-ruleset.ts';
 
 export type LifecycleError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
@@ -18,6 +23,8 @@ export type PlaySessionRow = {
   readonly publicId: string;
   readonly joinCode: string | null;
   readonly status: string;
+  readonly rulesetKey: string;
+  readonly rulesetDisplayName: string;
   readonly sessionNumber: number;
   readonly name: string | null;
   readonly notes: string | null;
@@ -72,6 +79,8 @@ export class SessionLifecycleStore {
       .prepare(
         `SELECT ps.session_id AS sessionId, ps.project_id AS projectId, ps.public_id AS publicId,
                 ps.join_code AS joinCode, ps.status AS status,
+                ps.ruleset_key AS rulesetKey,
+                rs.name AS rulesetCatalogName,
                 ps.session_number AS sessionNumber, ps.name AS name, ps.notes AS notes,
                 ps.runtime_revision AS runtimeRevision, ps.world_state AS worldState,
                 ps.created_at AS createdAt, ps.started_at AS startedAt, ps.ended_at AS endedAt,
@@ -79,10 +88,18 @@ export class SessionLifecycleStore {
                 p.gm_user_id AS gmUserId
          FROM play_sessions ps
          LEFT JOIN projects p ON p.id = ps.project_id
+         LEFT JOIN rulesets rs ON rs.id = ps.ruleset_key
          WHERE ps.session_id = ?`,
       )
-      .get(sessionId) as PlaySessionRow | undefined;
-    return row ?? null;
+      .get(sessionId) as (Omit<PlaySessionRow, 'rulesetDisplayName'> & { rulesetCatalogName?: string | null }) | undefined;
+    if (!row) return null;
+    const rulesetKey = row.rulesetKey || DEFAULT_SESSION_RULESET_KEY;
+    const { rulesetCatalogName, ...rest } = row;
+    return {
+      ...rest,
+      rulesetKey,
+      rulesetDisplayName: resolveRulesetDisplayName(rulesetKey, rulesetCatalogName),
+    };
   }
 
   #isGm(projectId: string, actorIds: readonly string[]): boolean {
@@ -269,12 +286,15 @@ export class SessionLifecycleStore {
     actorIds: readonly string[],
     projectId: string,
     name: string | null,
+    rulesetKey?: string | null,
   ): Ok<PlaySessionRow> | LifecycleError {
     if (!actorIds[0]) return { ok: false, error: '42501' };
     if (!projectId) return { ok: false, error: '22023' };
     if (!this.#isGm(projectId, actorIds)) return { ok: false, error: '42501' };
     try {
       return this.#withImmediateTx(() => {
+        const validatedRuleset = validateSessionRulesetKey(this.#db, actorIds, rulesetKey);
+        if (!validatedRuleset.ok) return validatedRuleset;
         const sessionId = randomUUID();
         const createdAt = nowIso();
         const sessionNumber = this.#nextSessionNumber(projectId);
@@ -285,15 +305,16 @@ export class SessionLifecycleStore {
         this.#db
           .prepare(
             `INSERT INTO play_sessions (
-               session_id, project_id, public_id, join_code, status, created_at,
+               session_id, project_id, public_id, join_code, status, ruleset_key, created_at,
                session_number, name, notes, world_state, runtime_revision, updated_at
-             ) VALUES (?, ?, ?, ?, 'waiting', ?, ?, ?, NULL, '{}', 0, ?)`,
+             ) VALUES (?, ?, ?, ?, 'waiting', ?, ?, ?, ?, NULL, '{}', 0, ?)`,
           )
           .run(
             sessionId,
             projectId,
             publicId,
             joinCode,
+            validatedRuleset.rulesetKey,
             createdAt,
             sessionNumber,
             trimmed,
@@ -318,6 +339,7 @@ export class SessionLifecycleStore {
     projectId: string,
     name: string | null,
     notes: string | null = null,
+    rulesetKey?: string | null,
   ): Ok<PlaySessionRow> | LifecycleError {
     if (!actorIds[0]) return { ok: false, error: '42501' };
     if (!projectId) return { ok: false, error: '22023' };
@@ -326,6 +348,8 @@ export class SessionLifecycleStore {
     }
     try {
       return this.#withImmediateTx(() => {
+        const validatedRuleset = validateSessionRulesetKey(this.#db, actorIds, rulesetKey);
+        if (!validatedRuleset.ok) return validatedRuleset;
         const sessionId = randomUUID();
         const createdAt = nowIso();
         const sessionNumber = this.#nextSessionNumber(projectId);
@@ -339,15 +363,16 @@ export class SessionLifecycleStore {
         this.#db
           .prepare(
             `INSERT INTO play_sessions (
-               session_id, project_id, public_id, join_code, status, created_at,
+               session_id, project_id, public_id, join_code, status, ruleset_key, created_at,
                session_number, name, notes, world_state, runtime_revision, updated_at
-             ) VALUES (?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?, 0, ?)`,
+             ) VALUES (?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?, ?, 0, ?)`,
           )
           .run(
             sessionId,
             projectId,
             publicId,
             joinCode,
+            validatedRuleset.rulesetKey,
             createdAt,
             sessionNumber,
             trimmed,
@@ -433,12 +458,15 @@ export class SessionLifecycleStore {
       .prepare(
         `SELECT DISTINCT ps.session_id AS sessionId, ps.project_id AS projectId,
                 ps.public_id AS publicId, NULL AS joinCode, ps.status AS status,
+                ps.ruleset_key AS rulesetKey,
+                rs.name AS rulesetCatalogName,
                 ps.session_number AS sessionNumber, ps.name AS name, NULL AS notes,
                 ps.runtime_revision AS runtimeRevision, '{}' AS worldState,
                 ps.created_at AS createdAt, ps.started_at AS startedAt, ps.ended_at AS endedAt,
                 p.gm_user_id AS gmUserId
          FROM play_sessions ps
          JOIN projects p ON p.id = ps.project_id
+         LEFT JOIN rulesets rs ON rs.id = ps.ruleset_key
          WHERE ps.status != 'completed'
            AND (
              p.gm_user_id IN (${placeholders})
@@ -458,15 +486,26 @@ export class SessionLifecycleStore {
            )
          ORDER BY ps.created_at DESC`,
       )
-      .all(...ids, ...ids, ...ids) as Array<PlaySessionRow & { gmUserId?: string }>;
+      .all(...ids, ...ids, ...ids) as Array<
+      Omit<PlaySessionRow, 'rulesetDisplayName'> & {
+        gmUserId?: string;
+        rulesetCatalogName?: string | null;
+      }
+    >;
     return {
       ok: true,
-      value: rows.map((row) => ({
-        ...row,
-        joinCode: null,
-        notes: null,
+      value: rows.map((row) => {
+        const rulesetKey = row.rulesetKey || DEFAULT_SESSION_RULESET_KEY;
+        const { rulesetCatalogName, ...rest } = row;
+        return {
+          ...rest,
+          rulesetKey,
+          rulesetDisplayName: resolveRulesetDisplayName(rulesetKey, rulesetCatalogName),
+          joinCode: null,
+          notes: null,
         worldState: '{}',
-      })),
+        };
+      }),
     };
   }
 

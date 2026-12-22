@@ -1,0 +1,61 @@
+{
+  "format": "atl2-h04-release-acceptance-evidence-v1",
+  "issue": 1237,
+  "slug": "atl2-h04",
+  "baseMainSha": "38095f46c2f4aa1db6f05d935aa58e0074d5b9ce",
+  "shortSha": "38095f46c2",
+  "capturedAt": "2026-12-21T23:47:48.390Z",
+  "sourceSpec": "real-host settled balanced+lite capture (atl2-h04)",
+  "measurementClass": "software-rendering (not a GPU hardware performance claim)",
+  "captures": [
+    {
+      "file": "h04__dornhain__diorama-oblique__38095f46c2__balanced-software-webgl__desktop.png",
+      "bytes": 313985,
+      "width": 1280,
+      "height": 800,
+      "sha256": "4b5a7669eff078c8dc90ca813645578e017b38e74d63b1fa33ca2222ca2e8b4a"
+    },
+    {
+      "file": "h04__dornhain__diorama-oblique__38095f46c2__balanced-software-webgl__phone.png",
+      "bytes": 134607,
+      "width": 390,
+      "height": 844,
+      "sha256": "9447095a4d9271bd6c29030fdfa9b772c663e05b73be87f8dfb4fcdd56692118"
+    },
+    {
+      "file": "h04__dornhain__diorama-oblique__38095f46c2__balanced-software-webgl__tablet.png",
+      "bytes": 262359,
+      "width": 768,
+      "height": 1024,
+      "sha256": "b7c78aa5506ec0f902d69a24d0a66f91be25f9466c361a34c50053edfb780c22"
+    },
+    {
+      "file": "h04__dornhain__ortho-topdown__38095f46c2__balanced-software-webgl__desktop.png",
+      "bytes": 309386,
+      "width": 1280,
+      "height": 800,
+      "sha256": "260c09be1d96c5656cd97cf4e41d7e80972518d2ce6afcae183ff0189776389b"
+    },
+    {
+      "file": "h04__krypta__diorama-oblique__38095f46c2__balanced-software-webgl__desktop.png",
+      "bytes": 85988,
+      "width": 1280,
+      "height": 800,
+      "sha256": "1c07319300f7f652dcc28b7d155a036aff802376b169d8e6b2bc0d1312190502"
+    },
+    {
+      "file": "h04__tavern__ortho-topdown__38095f46c2__balanced-software-webgl__desktop.png",
+      "bytes": 72174,
+      "width": 1280,
+      "height": 800,
+      "sha256": "31e4d1b42637d10f4e4823e88537b0f4619b9ff5117a67a7118cab81d3c6b70c"
+    },
+    {
+      "file": "h04__world__ortho-topdown__38095f46c2__lite-software-webgl__desktop.png",
+      "bytes": 60954,
+      "width": 1280,
+      "height": 800,
+      "sha256": "0ced2a01aee515dc9e2b1cb20b23f4a2753d8af88a0b88f5f9e8ba333ba21acd"
+    }
+  ]
+}

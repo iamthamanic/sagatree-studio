@@ -1,5 +1,5 @@
 /**
- * Ruleset Kernel contracts — Shared types for pluggable tabletop rulesets (#1354).
+ * Ruleset Kernel contracts — Shared types for pluggable tabletop rulesets (#1354, #1356).
  * Location: src/domains/rules/kernel/types.ts
  *
  * Loaded identically by Node Host (--experimental-strip-types) and Frontend (Vite).
@@ -9,6 +9,14 @@
 export const KNOWN_RULESET_KEYS = Object.freeze(['sagatree-core', 'dnd-5.5e'] as const);
 
 export type BuiltInRulesetKey = (typeof KNOWN_RULESET_KEYS)[number];
+
+export const DEFAULT_RULESET_KEY: BuiltInRulesetKey = 'sagatree-core';
+
+export const OFFICIAL_RULESET_DISPLAY_NAMES: Readonly<Record<BuiltInRulesetKey, string>> =
+  Object.freeze({
+    'sagatree-core': 'SagaTree Core',
+    'dnd-5.5e': 'D&D 5e (SRD 5.2)',
+  });
 
 /**
  * Ruleset identifier key. Supports known keys ('sagatree-core', 'dnd-5.5e')
@@ -27,6 +35,10 @@ export type DiceRollMode = 'normal' | 'adv' | 'dis';
 export type CheckRollMode = 'normal' | 'advantage' | 'disadvantage';
 
 export type CheckGrade = 'crit-success' | 'success' | 'failure' | 'crit-failure';
+
+export type RulesetProbeMode = CheckRollMode | 'safety';
+
+export type RulesetProbeGrade = CheckGrade;
 
 export interface DiceRollLimits {
   readonly maxDiceCount: number;
@@ -103,6 +115,66 @@ export interface CheckResult {
   readonly isCriticalFailure: boolean;
 }
 
+export interface RulesetProbeProfile {
+  readonly attribute: number;
+  readonly skill: number;
+  readonly experienceBonus: number;
+  readonly specialization?: number;
+}
+
+export interface RulesetProbeInput {
+  readonly profile: RulesetProbeProfile;
+  readonly target: number;
+  readonly mode: RulesetProbeMode;
+  readonly naturals: readonly number[];
+  readonly trained?: boolean;
+}
+
+export interface RulesetProbeRollInput {
+  readonly profile: RulesetProbeProfile;
+  readonly target: number;
+  readonly mode?: RulesetProbeMode;
+  readonly trained?: boolean;
+  readonly useDrive?: boolean;
+  readonly driveAvailable?: number;
+}
+
+export interface RulesetProbeOutcome {
+  readonly natural: number | null;
+  readonly naturals: readonly number[];
+  readonly flatBonus: number;
+  readonly total: number;
+  readonly grade: RulesetProbeGrade;
+  readonly mode: RulesetProbeMode;
+}
+
+export interface RulesetProbeRollResult {
+  readonly outcome: RulesetProbeOutcome;
+  readonly driveSpent: number;
+  readonly driveRemaining?: number;
+}
+
+export interface RulesetDriveRerollInput {
+  readonly first: RulesetProbeOutcome;
+  readonly reroll: RulesetProbeOutcome;
+  readonly driveAvailable: number;
+}
+
+export interface RulesetDriveRerollResult {
+  readonly kept: RulesetProbeOutcome;
+  readonly driveSpent: 1;
+  readonly driveRemaining: number;
+}
+
+export interface RulesetSkillSpec {
+  readonly key: string;
+  readonly label: string;
+  readonly attribute: string;
+  readonly summary?: string;
+  readonly excludes?: string;
+  readonly specializations?: readonly string[];
+}
+
 export type CharacterFieldType = 'text' | 'number' | 'boolean' | 'list' | 'record';
 
 export interface CharacterSectionFieldSpec {
@@ -167,6 +239,13 @@ export interface CombatConditionSpec {
   readonly description: string;
 }
 
+export interface PcInitiativeBonusInput {
+  readonly perception: number;
+  readonly awarenessRank: number;
+  readonly level: number;
+  readonly appliedExperienceBonus?: (skillRank: number, level: number) => number;
+}
+
 export interface DamageApplicationInput {
   readonly currentHp: number;
   readonly maxHp: number;
@@ -191,16 +270,39 @@ export interface DamageApplicationResult {
 export interface RulesetDiceApi {
   readonly resolveCheck: (input: CheckInput, rng?: RngFunction) => CheckResult;
   readonly rollFormula: (formula: string, rng?: RngFunction) => DiceRollResult;
+  readonly isProbeMode: (value: string) => value is RulesetProbeMode;
+  readonly isProbeGrade: (value: string) => value is RulesetProbeGrade;
+  readonly probeFlatBonus: (profile: RulesetProbeProfile) => number;
+  readonly resolveProbeGrade: (
+    total: number,
+    target: number,
+    natural: number | null,
+  ) => RulesetProbeGrade;
+  readonly resolveProbeFromDice: (input: RulesetProbeInput) => RulesetProbeOutcome;
+  readonly rollProbe: (
+    input: RulesetProbeRollInput,
+    rng?: RngFunction,
+  ) => RulesetProbeRollResult;
+  readonly pickBetterProbeOutcome: (
+    first: RulesetProbeOutcome,
+    second: RulesetProbeOutcome,
+  ) => RulesetProbeOutcome;
+  readonly applyDriveReroll: (input: RulesetDriveRerollInput) => RulesetDriveRerollResult;
 }
 
 export interface RulesetCharacterApi {
   readonly sections: readonly CharacterSectionSpec[];
+  readonly skills: readonly RulesetSkillSpec[];
+  readonly isSkillKey: (value: string) => boolean;
+  readonly getSkill: (key: string) => RulesetSkillSpec | undefined;
   readonly validate: (sheet: CharacterSheetData) => CharacterValidationResult;
   readonly derive: (sheet: CharacterSheetData) => CharacterDerivedValues;
 }
 
 export interface RulesetCombatApi {
   readonly initiativeBonus: (sheet: CharacterSheetData) => number;
+  readonly resolveInitiativeTotal: (natural: number, bonus: number) => number;
+  readonly resolvePcInitiativeBonus: (input: PcInitiativeBonusInput) => number;
   readonly actionSlots: readonly CombatActionSlot[];
   readonly conditions: readonly CombatConditionSpec[];
   readonly applyDamage: (input: DamageApplicationInput) => DamageApplicationResult;

@@ -720,6 +720,42 @@ export {
 } from './atlas-renderer-target';
 
 export {
+  ATLAS_MATERIAL_CATEGORIES,
+  ATLAS_MATERIAL_CHANNELS,
+  ATLAS_MATERIAL_VARIANTS,
+  ATLAS_PBR_SURFACE_KINDS,
+  buildAtlasMaterialCacheScopeKey,
+  buildAtlasMaterialRecipe,
+  computeAtlasTexelDensity,
+  evaluateAtlasTerrainMaterialBlend,
+  hashMaterialSeed,
+  listAtlasMaterialVariants,
+  measurePbrTileSeamDelta,
+  resolveAtlasMaterialQualityTier,
+  resolveAtlasMaterialVariant,
+  sanitizeMaterialSeedForVisibility,
+  synthesizeProceduralPbrBuffers,
+  type AtlasBuildingMaterialVariant,
+  type AtlasDungeonMaterialVariant,
+  type AtlasMaterialCacheScope,
+  type AtlasMaterialCategory,
+  type AtlasMaterialChannel,
+  type AtlasMaterialQualityTier,
+  type AtlasMaterialRecipe,
+  type AtlasMaterialUvContract,
+  type AtlasMaterialVariantByCategory,
+  type AtlasMaterialVariantId,
+  type AtlasMaterialVisibility,
+  type AtlasPbrSurfaceKind,
+  type AtlasProceduralPbrBuffers,
+  type AtlasTerrainBlendInput,
+  type AtlasTerrainBlendLayer,
+  type AtlasTerrainBlendResult,
+  type AtlasTerrainMaterialVariant,
+  type AtlasTreeMaterialVariant,
+} from './atlas-procedural-materials';
+
+export {
   ATLAS_DIORAMA_LOOK_FORMAT,
   ATLAS_DIORAMA_MATERIALS,
   atlasDioramaHouseVariant,
@@ -822,9 +858,13 @@ export {
 
 export {
   buildAtlasSceneScatter,
+  computeAtlasSceneDensityMetrics,
+  type AtlasScatterAuthority,
+  type AtlasScatterExclusionRect,
   type AtlasScatterInstance,
   type AtlasScatterKind,
   type AtlasScatterPlan,
+  type AtlasSceneDensityMetrics,
 } from './atlas-scene-scatter';
 
 export {
@@ -1134,6 +1174,22 @@ export {
   type AtlasStreamingBudgetHealth,
   type AtlasStreamingPresetBudget,
 } from './atlas-tile-streaming';
+
+export {
+  ATLAS_SATELLITE_CALIBRATED_PRESETS,
+  evaluateAtlasSatelliteModeParity,
+  resolveAtlasSatelliteRenderProfile,
+  resolveAtlasSatelliteSpanForMeters,
+  type AtlasSatelliteCalibratedPreset,
+  type AtlasSatelliteCameraMode,
+  type AtlasSatelliteFeatureEntry,
+  type AtlasSatelliteModeParityInput,
+  type AtlasSatelliteModeParityReport,
+  type AtlasSatelliteModeSnapshot,
+  type AtlasSatelliteRenderProfile,
+  type AtlasSatelliteRenderProfileInput,
+  type AtlasSatelliteSpanResolution,
+} from './atlas-satellite-view';
 
 
 
