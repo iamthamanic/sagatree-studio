@@ -84,16 +84,17 @@ jobs:
           COMPOSITION_GATE_PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: npm run composition-gate
 
-  browser-e2e:
-    name: Browser E2E
-    needs: test-gate
+  browser-e2e-shard:
+    name: Browser E2E (${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
-    # Suite often ~20m under Actions load; 25m was cancelling mid-run (#671).
-    # CUT-20 host harness + retries: 50m still cancelled mid-suite under flaky SCM
-    # retries on PR #1331 (~140 tests + retry budget). 70m still cancelled mid-SCM
-    # under Three default + full anchored-zoom sequences — allow 120m before cancel.
-    # MIG-600/#845: e2e/host-negative-authz-parity.spec.ts regenerates host authz evidence in-job.
-    timeout-minutes: 120
+    # 8-way Playwright sharding cuts wall time without dropping any tests.
+    # Runs in parallel with test-gate to eliminate serial wait.
+    # MIG-600/#845: e2e/host-negative-authz-parity.spec.ts runs inside its assigned shard.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
 
     steps:
       - name: Checkout
@@ -111,21 +112,56 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Chromium browser (cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+
+      - name: Install Chromium OS dependencies
+        run: npx playwright install-deps chromium
 
       # CUT-20: product FE is host-only (Better Auth). Ephemeral host + Vite /api
       # proxy — no GoTrue dual-path. Optional VITE_SUPABASE_* remain unset.
-      - name: Run Browser E2E (host Better Auth)
-        run: node scripts/browser-e2e-with-host.mjs
+      # Duration-balanced LPT sharding avoids alphabetical clustering of heavy Atlas 3D specs.
+      - name: Run Browser E2E (host Better Auth, shard ${{ matrix.shard }}/8)
+        run: node scripts/browser-e2e-shard.mjs --shard=${{ matrix.shard }}/8
 
-      - name: Upload browser evidence
+      - name: Upload browser evidence (shard ${{ matrix.shard }}/8)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-e2e-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          name: browser-e2e-evidence-${{ github.run_id }}-${{ github.run_attempt }}-shard-${{ matrix.shard }}
           path: |
             .qa/evidence/
             .qa/test-results/
             playwright-report/
           if-no-files-found: ignore
+
+  browser-e2e:
+    name: Browser E2E
+    needs: [browser-e2e-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Verify all Browser E2E shards succeeded
+        env:
+          SHARD_RESULT: ${{ needs.browser-e2e-shard.result }}
+        run: |
+          set -euo pipefail
+          echo "browser-e2e-shard result: ${SHARD_RESULT}"
+          if [ "${SHARD_RESULT}" != "success" ]; then
+            echo "::error::One or more Browser E2E shards did not succeed (result=${SHARD_RESULT})."
+            exit 1
+          fi
