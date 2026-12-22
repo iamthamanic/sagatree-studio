@@ -19,3 +19,9 @@ The 23 Terra Cona realms and 23 capitals use the binding display-name table. Tec
 
 - `node --experimental-strip-types scripts/auenwelt-provision.self-test.mjs`
 - Journey: `Terra Cona → Dornell → Herberge (Demo) → Gastraum`
+
+## Composition Gate
+
+- Proof: `.qa/runs/composition-gate-terra-cona-place-names.md`
+- Verdict: CLEAR
+- HEAD_SHA: 1805e591bbede6d9e917658ba327674e4078de83
