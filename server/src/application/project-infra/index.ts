@@ -41,6 +41,7 @@ export type ProjectInfraPorts = {
     projectId: string,
     name?: string | null,
     notes?: string | null,
+    rulesetKey?: string | null,
   ) => ProjectInfraResult<Readonly<Record<string, unknown>> & { id: string; projectId: string }>;
   readonly ensureNativeStarterProject: (
     actor: Actor,
@@ -159,9 +160,26 @@ function mapSession(
   const sessionNumber =
     typeof value.sessionNumber === 'number' ? value.sessionNumber : null;
   const name = typeof value.name === 'string' ? value.name : null;
+  const rulesetKey =
+    typeof value.rulesetKey === 'string' && value.rulesetKey.trim() !== ''
+      ? value.rulesetKey.trim()
+      : undefined;
+  const rulesetDisplayName =
+    typeof value.rulesetDisplayName === 'string' && value.rulesetDisplayName.trim() !== ''
+      ? value.rulesetDisplayName.trim()
+      : undefined;
   return {
     ok: true,
-    value: { id, projectId, publicId, status, sessionNumber, name },
+    value: {
+      id,
+      projectId,
+      publicId,
+      status,
+      sessionNumber,
+      name,
+      ...(rulesetKey ? { rulesetKey } : {}),
+      ...(rulesetDisplayName ? { rulesetDisplayName } : {}),
+    },
   };
 }
 
@@ -211,8 +229,8 @@ export function createProjectInfraPorts(deps: {
 
   return {
     moduleId: 'project-infra',
-    createProjectSession: (actor, projectId, name, notes) =>
-      mapSession(createSession(actor, projectId, name, notes)),
+    createProjectSession: (actor, projectId, name, notes, rulesetKey) =>
+      mapSession(createSession(actor, projectId, name, notes, rulesetKey)),
     ensureNativeStarterProject: (actor, slug) => {
       const primary = mapOkValue(ensureStarter(actor, slug));
       if (primary.ok) return primary;

@@ -74,14 +74,21 @@ try {
   const names = all.value.map((r) => r.name);
   const officialNames = all.value.filter((r) => r.isOfficial).map((r) => r.name);
   assert(
-    officialNames[0] === 'Aether Supplement' && officialNames[1] === 'SagaTree Core',
+    officialNames[0] === 'Aether Supplement' &&
+      officialNames[1] === 'D&D 5e (SRD 5.2)' &&
+      officialNames[2] === 'SagaTree Core',
     `official sorted by name, got ${JSON.stringify(officialNames)}`,
   );
   assert(names.includes('Custom Homebrew'), 'owner sees own custom');
 
   const officialOnly = rulesets.listOfficial(stranger);
   assert(officialOnly.ok && officialOnly.value.every((r) => r.isOfficial), 'stranger official list');
-  assert(officialOnly.value.length === 2, 'two official');
+  assert(
+    officialOnly.value.length === 4 &&
+      officialOnly.value.some((r) => r.id === 'sagatree-core' && r.name === 'SagaTree Core') &&
+      officialOnly.value.some((r) => r.id === 'dnd-5.5e' && r.name === 'D&D 5e (SRD 5.2)'),
+    `expected 4 official rulesets (2 migration-seeded + 2 test-seeded), got ${officialOnly.value.length}`,
+  );
 
   const getOfficial = rulesets.getById(stranger, 'RS-OFF-A');
   assert(getOfficial.ok && getOfficial.value.name === 'SagaTree Core', 'public official read');

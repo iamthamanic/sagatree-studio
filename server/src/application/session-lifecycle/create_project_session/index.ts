@@ -13,5 +13,13 @@ export function createProjectSessionUseCase(session: SessionPorts) {
     projectId: string,
     name?: string | null,
     notes?: string | null,
-  ) => session.lifecycle.createProjectSession(actor, projectId, name ?? null, notes ?? null);
+    rulesetKey?: string | null,
+  ) =>
+    session.lifecycle.createProjectSession(
+      actor,
+      projectId,
+      name ?? null,
+      notes ?? null,
+      rulesetKey,
+    );
 }
