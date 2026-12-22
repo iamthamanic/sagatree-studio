@@ -99,30 +99,111 @@ export const DORNHAIN_GOLDEN_CRYPT_V1_CANVAS = {
  * normalised prop sizes) — only dev/CI worlds of that branch can carry it.
  */
 export const DORNHAIN_GOLDEN_LEGACY_SIGNATURES: Readonly<Record<string, readonly string[]>> = {
-  'dornhain.map.loc.crypt': ['bccaf84b4a1049ee145cf5230d306207'],
+  'dornhain.map.loc.crypt': [
+    'bccaf84b4a1049ee145cf5230d306207',
+    'bc8f7f644657b47e557a3fa14753024a',
+  ],
+  'dornhain.map.place.dornhain': [
+    'f5667b14668bea4e04f1c2e2e1a9c322',
+    '2b71e7db36f16f1ab8677141812c236e',
+  ],
 };
 
-/** Legacy Golden canvases for `seedKey`, derived from the current Golden canvas where possible. */
-export function legacyGoldenCanvasSignatures(seedKey: string, currentCanvas: unknown): readonly string[] {
+/** Legacy Golden canvases for `seedKey`, derived from pinned hashes and legacy V1 fixtures. */
+export function legacyGoldenCanvasSignatures(seedKey: string, _currentCanvas: unknown): readonly string[] {
   const out = [...(DORNHAIN_GOLDEN_LEGACY_SIGNATURES[seedKey] ?? [])];
   if (seedKey === 'dornhain.map.loc.crypt') {
     const v1 = goldenCanvasContentSignature(DORNHAIN_GOLDEN_CRYPT_V1_CANVAS);
     if (v1) out.push(v1);
   }
-  if (seedKey === 'dornhain.map.place.dornhain' && isRec(currentCanvas) && isRec(currentCanvas.heightfield)) {
-    // Pre-V01 Dornhain = identical town content without the canonical heightfield.
-    const { heightfield: _hf, ...flat } = currentCanvas;
-    const sig = goldenCanvasContentSignature(flat);
-    if (sig) out.push(sig);
-  }
   return out;
 }
 
 /**
+ * True when `canvas` carries user-authored state that is intentionally omitted from
+ * {@link goldenCanvasContentSignature} (tokens, Fog-of-War, wall/door/stroke secrecy flags,
+ * custom room polygons, non-zero floorLevel, or biome-sculpt masks). Any such customization
+ * MUST block automatic Golden replacement (IV-07 hidden-information & user-edit safety).
+ */
+function hasUserAuthoredNonSignatureState(canvas: unknown): boolean {
+  if (!isRec(canvas)) return false;
+  if (Array.isArray(canvas.tokens) && canvas.tokens.length > 0) return true;
+  if (canvas.fogOfWar !== undefined && canvas.fogOfWar !== null) {
+    if (Array.isArray(canvas.fogOfWar)) {
+      if (canvas.fogOfWar.length > 0) return true;
+    } else if (isRec(canvas.fogOfWar)) {
+      const hasContent = Object.values(canvas.fogOfWar).some((v) => {
+        if (v === undefined || v === null || v === false) return false;
+        if (Array.isArray(v)) return v.length > 0;
+        if (isRec(v)) return Object.keys(v).length > 0;
+        return true;
+      });
+      if (hasContent) return true;
+    } else if (canvas.fogOfWar !== false) {
+      return true;
+    }
+  }
+  const hasSecret = (items: unknown): boolean => list(items).some((it) => it.secret === true);
+  if (
+    hasSecret(canvas.rooms) ||
+    hasSecret(canvas.walls) ||
+    hasSecret(canvas.doors) ||
+    hasSecret(canvas.objects) ||
+    hasSecret(canvas.strokes)
+  ) {
+    return true;
+  }
+  const hasCustomElementState = (
+    items: unknown,
+    opts: { readonly checkPoints: boolean; readonly checkHeight: boolean; readonly checkOpenings: boolean },
+  ): boolean =>
+    list(items).some((it) => {
+      if (opts.checkPoints && Array.isArray(it.points) && it.points.length > 0) return true;
+      if (typeof it.floorLevel === 'number' && Number.isFinite(it.floorLevel) && it.floorLevel !== 0) {
+        return true;
+      }
+      if (opts.checkHeight && typeof it.height === 'number' && Number.isFinite(it.height) && it.height !== 0) {
+        return true;
+      }
+      if (opts.checkOpenings && typeof it.openingKind === 'string' && it.openingKind.length > 0) {
+        return true;
+      }
+      if (opts.checkOpenings && typeof it.doorState === 'string' && it.doorState.length > 0) {
+        return true;
+      }
+      if (typeof it.buildingId === 'string' && it.buildingId.length > 0) return true;
+      if (typeof it.prefab === 'string' && it.prefab.length > 0) return true;
+      return false;
+    });
+  if (hasCustomElementState(canvas.rooms, { checkPoints: true, checkHeight: true, checkOpenings: false })) {
+    return true;
+  }
+  if (
+    hasCustomElementState(canvas.walls, { checkPoints: false, checkHeight: true, checkOpenings: true }) ||
+    hasCustomElementState(canvas.doors, { checkPoints: false, checkHeight: true, checkOpenings: true }) ||
+    // Note: objects.height is already included in goldenCanvasContentSignature (untouched forge
+    // Krypta objects carry normalised non-zero height values).
+    hasCustomElementState(canvas.objects, { checkPoints: false, checkHeight: false, checkOpenings: true }) ||
+    hasCustomElementState(canvas.strokes, { checkPoints: false, checkHeight: true, checkOpenings: true })
+  ) {
+    return true;
+  }
+  if (isRec(canvas.heightfield)) {
+    if (canvas.heightfield.biomeOnly === true) return true;
+    if (Array.isArray(canvas.heightfield.biomeMask) && canvas.heightfield.biomeMask.length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * True when the stored canvas is an untouched superseded Golden canvas for `seedKey` (safe to
- * replace). False for the current Golden canvas (idempotent) and for any user-edited canvas.
+ * replace). False for the current Golden canvas (idempotent) and for any user-edited canvas
+ * (including edits to tokens, Fog-of-War, secrecy flags, custom polygons, or biome masks).
  */
 export function isUntouchedLegacyGoldenCanvas(seedKey: string, storedCanvas: unknown, currentCanvas: unknown): boolean {
+  if (hasUserAuthoredNonSignatureState(storedCanvas)) return false;
   const stored = goldenCanvasContentSignature(storedCanvas);
   if (!stored) return false;
   if (stored === goldenCanvasContentSignature(currentCanvas)) return false;

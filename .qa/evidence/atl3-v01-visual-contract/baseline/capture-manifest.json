@@ -34,7 +34,7 @@
     {
       "sceneId": "dornhain-block",
       "mapId": "dh-map-place-dornhain__04086bb4415b",
-      "fingerprint": "3ec9b21f1c3d0ff1",
+      "fingerprint": "4473d0326b7cb586",
       "seed": "dornhain.map.place.dornhain",
       "heightfield": true,
       "dungeon": null
@@ -42,7 +42,7 @@
     {
       "sceneId": "krypta",
       "mapId": "dh-map-loc-crypt__d1e22e4dd6be",
-      "fingerprint": "a44b49a77d61e201",
+      "fingerprint": "96d32913a77f565f",
       "seed": "dornhain.map.loc.crypt",
       "heightfield": false,
       "dungeon": {

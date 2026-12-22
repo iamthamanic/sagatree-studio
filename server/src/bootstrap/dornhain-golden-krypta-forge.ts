@@ -219,5 +219,13 @@ export const GOLDEN_KRYPTA_FORGE_FEATURES = {
   objects: [
     {"id":"dlamp-1425-entrance","type":"lampe","x":644,"y":617,"size":0.45,"angle":0},
     {"id":"dchest-1425-boss","type":"kiste","x":410,"y":365,"size":0.36818,"angle":0},
+    {"id":"dlamp-1425-boss-a","type":"lampe","x":358,"y":313,"size":0.35},
+    {"id":"dlamp-1425-boss-b","type":"lampe","x":480,"y":313,"size":0.35},
+    {"id":"dtable-1425-hall","type":"tisch","x":383,"y":536,"size":0.44},
+    {"id":"dbarrel-1425-entry","type":"fass","x":694,"y":583,"size":0.38},
+    {"id":"dcrate-1425-entry","type":"kiste","x":694,"y":668,"size":0.36},
+    {"id":"dcrate-1425-storage-b","type":"kiste","x":534,"y":668,"size":0.36},
+    {"id":"dchest-1425-west","type":"kiste","x":304,"y":642,"size":0.38},
+    {"id":"dlamp-1425-west","type":"lampe","x":310,"y":686,"size":0.35},
   ],
 } as const;

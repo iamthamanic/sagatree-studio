@@ -100,3 +100,14 @@ export {
   type AtlasPbrKind,
   type AtlasPbrTextureSet,
 } from './pbr-textures';
+
+export {
+  AtlasThreeMaterialKit,
+  type AtlasProceduralThreeTextureSet,
+  type AtlasThreeCategoryVariantInput,
+  type AtlasThreeMaterialCloneRegistry,
+  type AtlasThreeMaterialKitOptions,
+  type AtlasThreeMaterialKitStats,
+  type AtlasThreeSurfaceDescriptor,
+  type AtlasThreeSurfaceMaterialInput,
+} from './atlas-three-material-kit';

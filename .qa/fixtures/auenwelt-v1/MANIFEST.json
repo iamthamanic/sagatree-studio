@@ -1,7 +1,7 @@
 {
   "packageId": "auenwelt.v1",
   "title": "Terra Cona",
-  "dataVersion": "1.0.0",
+  "dataVersion": "1.1.0",
   "origin": "original_authored_fixture",
   "sourceZip": "02_IMPORTIERBARE_TESTWELT.zip",
   "sourceWorldId": "auenwelt-v1",
@@ -13,6 +13,9 @@
     "rolePlacement": "role-placement.json",
     "terraConaMeta": "terra-cona-meta.json",
     "terraConaHierarchy": "terra-cona-hierarchy.json",
+    "lorePack": "lore/pack.json",
+    "characterPack": "characters/pack.json",
+    "npcCreaturePack": "npc-creatures/pack.json",
     "terraConaBasemap": "basemap/terra-cona.png",
     "unifiedCanvas": [
       "unified-canvas/terra-cona-world.json",
@@ -32,6 +35,7 @@
     "Display names use Azgaar fullName/name spelling; Phase-B Westbogen/Lindenmark/Brückefurt placeholders are archived on refresh.",
     "Parent maps use Terra Cona Azgaar convert; indoor Herberge is an optional demo under Vlonvhel.",
     "Dornhain golden seeds untouched; Auenwelt/Terra Cona is owner-scoped opt-in provision only.",
+    "Phase C content packs (lore/, characters/, npc-creatures/) are Terra-Cona-native and are not Dornhain copies.",
     "Terra Cona Draufsicht: overview PNG + local hi-res tile pack (public/auenwelt/terra-cona-tiles, gitignored; link via scripts/auenwelt-link-terra-cona-tiles.mjs)."
   ]
 }

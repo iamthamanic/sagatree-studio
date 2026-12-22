@@ -19,7 +19,7 @@
         "Dornhain"
       ],
       "domainBuilder": "buildGoldenDornhainCanvas",
-      "dataFingerprint": "3ec9b21f1c3d0ff1",
+      "dataFingerprint": "4473d0326b7cb586",
       "lookFamily": "outdoor",
       "lightProfile": {
         "source": "resolveAtlasDioramaLightProfile",
@@ -134,7 +134,7 @@
         "Krypta unter dem H\u00fcgel"
       ],
       "domainBuilder": "buildGoldenCryptCanvas",
-      "dataFingerprint": "a44b49a77d61e201",
+      "dataFingerprint": "96d32913a77f565f",
       "lookFamily": "indoor",
       "dungeonThemeKey": "ancient",
       "lightProfile": {
@@ -581,9 +581,31 @@
       "authority": "canonical",
       "metric": "Gespeicherte Kartendaten = Golden-Domain-Daten (Feature-Fingerprint)",
       "soll": "Fingerprint (16 Hex-Zeichen) der gespeicherten generatorMeta.unifiedCanvas = gepinnter Vertragswert (0 Abweichung); Seed = mapSeedKey",
-      "ist": "Dornhain 3ec9b21f1c3d0ff1 (inkl. Heightfield), Krypta a44b49a77d61e201 (Forge-Seed 1425, Runde 3: Korridorb\u00f6den + Realgr\u00f6\u00dfen-Props) \u2014 gespeichert = Domain = Host-Seed",
+      "ist": "Dornhain 4473d0326b7cb586 (inkl. Heightfield + 8 ATL3-D01 Props = 16 Objekte), Krypta 96d32913a77f565f (Forge-Seed 1425, Runde 3 + 8 ATL3-D01 Props = 10 Objekte) \u2014 gespeichert = Domain = Host-Seed",
       "status": "MET",
       "evidence": "capture-manifest.storedData + self-test"
+    },
+    {
+      "id": "D-DEN-01",
+      "scene": "dornhain-block",
+      "area": "density",
+      "authority": "suggestive",
+      "metric": "Dornhain Szenen-Dichte: kanonische Props + abgeleitete Scatter-Instanzen (balanced), Budgetauslastung und Exklusionsverst\u00f6\u00dfe",
+      "soll": "\u2265 16 kanonische Objekte; \u2265 200 deterministische Scatter-Instanzen (balanced, \u2264 460 Budget, Auslastung \u2264 1,0); 0 Exklusionsverst\u00f6\u00dfe (Stra\u00dfen/Geb\u00e4ude/Wasser/T\u00fcren/H\u00e4nge > 0,35)",
+      "ist": "16 kanonische Objekte (0 3D-Clipping); balanced 358 Instanzen (5,85/1000 wu\u00b2, Auslastung 0,7783), high 567, lite 97; 0 Exklusionsverst\u00f6\u00dfe",
+      "status": "MET",
+      "evidence": "scripts/atl3-d01-scene-content-density.self-test.mjs + scripts/atl3-v01-visual-contract.self-test.mjs"
+    },
+    {
+      "id": "K-DEN-01",
+      "scene": "krypta",
+      "area": "density",
+      "authority": "suggestive",
+      "metric": "Krypta Szenen-Dichte: kanonische Props + abgeleiteter Krypta-Scatter (balanced), Typenmix, Exklusionsverst\u00f6\u00dfe und Player-Isolation",
+      "soll": "\u2265 10 kanonische Objekte; \u2265 20 Scatter-Instanzen (balanced) mit allen 4 Typen (bone_pile, pillar_stump, rubble, urn); 0 Verst\u00f6\u00dfe gegen T\u00fcren/dcorr-*/secretRooms in GM- und Spieleransicht",
+      "ist": "10 kanonische Objekte; balanced 28 Instanzen (bone_pile: 8, pillar_stump: 1, rubble: 12, urn: 7), high 48, lite 12; 0 Exklusions- und 0 Secret-Verst\u00f6\u00dfe",
+      "status": "MET",
+      "evidence": "scripts/atl3-d01-scene-content-density.self-test.mjs + scripts/atl3-v01-visual-contract.self-test.mjs"
     },
     {
       "id": "C-AU-01",
