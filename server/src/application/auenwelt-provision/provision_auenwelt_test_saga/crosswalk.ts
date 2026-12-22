@@ -17,6 +17,10 @@ export type AuenweltEntityKind =
   | 'npc_instance'
   | 'item_definition'
   | 'monster_definition'
+  | 'creature_definition'
+  | 'creature_instance'
+  | 'lore_category'
+  | 'lore_article'
   | 'actor_placement';
 
 export type CrosswalkRow = {
@@ -76,4 +80,40 @@ export function upsertCrosswalk(
 
 export function crosswalkKey(kind: AuenweltEntityKind, sourceId: string): string {
   return `${kind}:${sourceId}`;
+}
+
+/** Copy a prior data-version crosswalk onto the current version without rewriting runtime IDs. */
+export function copyCrosswalkVersion(
+  db: HostDatabase,
+  ownerUserId: string,
+  packageId: string,
+  fromVersion: string,
+  toVersion: string,
+  now: string,
+): number {
+  const rows = db
+    .prepare(
+      `SELECT entity_kind, source_id, runtime_id FROM auenwelt_import_crosswalk
+       WHERE owner_user_id = ? AND package_id = ? AND data_version = ?`,
+    )
+    .all(ownerUserId, packageId, fromVersion) as Array<{
+    entity_kind: string;
+    source_id: string;
+    runtime_id: string;
+  }>;
+  for (const row of rows) {
+    upsertCrosswalk(
+      db,
+      ownerUserId,
+      packageId,
+      toVersion,
+      {
+        kind: row.entity_kind as AuenweltEntityKind,
+        sourceId: row.source_id,
+        runtimeId: row.runtime_id,
+      },
+      now,
+    );
+  }
+  return rows.length;
 }

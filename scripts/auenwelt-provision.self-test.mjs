@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * auenwelt-provision.self-test — Phase B owner-scoped provision + idempotency + deny.
+ * auenwelt-provision.self-test — Terra Cona owner-scoped provision + content pack + isolation.
  * Location: scripts/auenwelt-provision.self-test.mjs
  */
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
@@ -21,9 +21,26 @@ const persistenceUrl = pathToFileURL(join(root, 'server/src/persistence/index.ts
 const cmdUrl = pathToFileURL(
   join(root, 'server/src/application/commands/provision_auenwelt_test_saga.ts'),
 ).href;
+const dornhainUrl = pathToFileURL(
+  join(root, 'server/src/bootstrap/ensure-dornhain-default.ts'),
+).href;
 
 const { bootstrapHostPersistence } = await import(persistenceUrl);
 const { provision_auenwelt_test_saga } = await import(cmdUrl);
+const { ensureDornhainDefaultCatalog } = await import(dornhainUrl);
+
+const DORHAIN_COPY_NAMES = [
+  'Brenna Steelsong',
+  'Kael Softstep',
+  'Seris Vale',
+  'Orrin Ashveil',
+  'Wirtin Mara',
+  'Stadtwache Torm',
+  'Bandit Rusk',
+  'Banditin Vexa',
+  'Dornhain Timber Wolf',
+  'Whisper Road Bandit',
+];
 
 const work = mkdtempSync(join(tmpdir(), 'auenwelt-prov-'));
 const dataDir = join(work, 'data');
@@ -141,9 +158,84 @@ try {
   }
 
   const chars = db
-    .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ?`)
+    .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
     .get(O.actorId).n;
-  assert(chars === 4, `copied pregens=4 got ${chars}`);
+  assert(chars === 4, `native pregens=4 got ${chars}`);
+  const charNames = db
+    .prepare(`SELECT name, sheet_json FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
+    .all(O.actorId);
+  assert(charNames.some((c) => c.name === 'Mira Kell'), 'Mira Kell native PC');
+  assert(charNames.some((c) => c.name === 'Oren Vask'), 'Oren Vask native PC');
+  assert(charNames.some((c) => c.name === 'Selin Drae'), 'Selin Drae native PC');
+  assert(charNames.some((c) => c.name === 'Nima Holt'), 'Nima Holt native PC');
+  for (const row of charNames) {
+    assert(!DORHAIN_COPY_NAMES.includes(row.name), `character must not be Dornhain copy: ${row.name}`);
+    const sheet = JSON.parse(row.sheet_json);
+    assert(typeof sheet.nativeSourceId === 'string' && sheet.nativeSourceId.startsWith('tc-ch-'), 'tc-ch native id');
+    assert(!sheet.copiedFrom, 'character sheet has no copiedFrom');
+  }
+
+  const loreCount = db
+    .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)
+    .get(O.actorId, first.value.projectId).n;
+  assert(loreCount >= 16, `lore articles>=16 got ${loreCount}`);
+  const loreTitles = db
+    .prepare(`SELECT title FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)
+    .all(O.actorId, first.value.projectId)
+    .map((r) => r.title);
+  assert(loreTitles.includes('Terra Cona'), 'wiki Terra Cona');
+  assert(loreTitles.includes('Vlonvhel'), 'wiki Vlonvhel');
+  assert(loreTitles.includes('Herberge zum Glockensteg'), 'wiki Herberge');
+  assert(!loreTitles.some((t) => /Dornhain|Brückefurt|Westbogen/i.test(t)), 'wiki has no Dornhain titles');
+
+  const npcDefs = db
+    .prepare(
+      `SELECT id, payload, public_id FROM npc_creature_definitions
+       WHERE owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+    )
+    .all(O.actorId, first.value.worldId);
+  assert(npcDefs.length >= 10, `npc/creature defs>=10 got ${npcDefs.length}`);
+  let npcCount = 0;
+  let creatureCount = 0;
+  for (const def of npcDefs) {
+    assert(String(def.id).startsWith('world:'), `library id prefix world: got ${def.id}`);
+    assert(/^NPCC-/.test(def.public_id), `NPCC public id got ${def.public_id}`);
+    const payload = JSON.parse(def.payload);
+    assert(typeof payload.name === 'string' && payload.name.length > 0, 'payload.name');
+    assert(payload.kind === 'npc' || payload.kind === 'creature', `kind ${payload.kind}`);
+    assert(!DORHAIN_COPY_NAMES.includes(payload.name), `npc must not be Dornhain copy: ${payload.name}`);
+    assert(typeof payload.nativeSourceId === 'string', 'nativeSourceId');
+    assert(
+      payload.nativeSourceId.startsWith('tc-npc-') || payload.nativeSourceId.startsWith('tc-cr-'),
+      `native npc id ${payload.nativeSourceId}`,
+    );
+    if (payload.kind === 'npc') npcCount += 1;
+    else creatureCount += 1;
+  }
+  assert(npcCount >= 6, `npcs>=6 got ${npcCount}`);
+  assert(creatureCount >= 4, `creatures>=4 got ${creatureCount}`);
+
+  const instances = db
+    .prepare(
+      `SELECT display_name, runtime FROM npc_creature_instances WHERE project_id = ?`,
+    )
+    .all(first.value.projectId);
+  assert(instances.length >= 10, `instances>=10 got ${instances.length}`);
+  const velra = instances.find((i) => i.display_name === 'Velra Oss');
+  assert(Boolean(velra), 'Velra Oss instance');
+  const velraRuntime = JSON.parse(velra.runtime);
+  assert(velraRuntime.unlocated !== true && typeof velraRuntime.placeId === 'string', 'Velra placed');
+  const gastraum = db
+    .prepare(`SELECT id FROM world_places WHERE world_profile_id = ? AND name = 'Gastraum' LIMIT 1`)
+    .get(first.value.worldId);
+  assert(velraRuntime.placeId === gastraum.id, 'Velra → Gastraum');
+  const tarn = instances.find((i) => i.display_name === 'Tarn Quill');
+  const vlonvhel = db
+    .prepare(`SELECT id FROM world_places WHERE world_profile_id = ? AND name = 'Vlonvhel' LIMIT 1`)
+    .get(first.value.worldId);
+  assert(JSON.parse(tarn.runtime).placeId === vlonvhel.id, 'Tarn Quill → Vlonvhel');
+  const lira = instances.find((i) => i.display_name === 'Lira Fen');
+  assert(JSON.parse(lira.runtime).unlocated === true, 'Lira Fen unlocated');
 
   const xwalk = db
     .prepare(
@@ -151,6 +243,25 @@ try {
     )
     .get(O.actorId).n;
   assert(xwalk > 10, `crosswalk rows>10 got ${xwalk}`);
+
+  const loreArticle = db
+    .prepare(
+      `SELECT id FROM lore_articles WHERE owner_user_id = ? AND title = 'Vlonvhel' LIMIT 1`,
+    )
+    .get(O.actorId);
+  db.prepare(`UPDATE lore_articles SET body_markdown = ?, updated_at = ? WHERE id = ?`).run(
+    'USER-EDIT-VLONVHEL',
+    new Date().toISOString(),
+    loreArticle.id,
+  );
+  const mira = db
+    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
+    .get(O.actorId);
+  db.prepare(`UPDATE characters SET name = ?, updated_at = ? WHERE id = ?`).run(
+    'Mira Kell (bearbeitet)',
+    new Date().toISOString(),
+    mira.id,
+  );
 
   const second = provision(O, { dryRun: false, fixtureDir });
   assert(second.ok, `second: ${second.ok ? '' : second.error}`);
@@ -162,6 +273,26 @@ try {
     .prepare(`SELECT COUNT(*) AS n FROM world_places WHERE world_profile_id = ?`)
     .get(first.value.worldId).n;
   assert(places2 === places.length, 'no place duplicates');
+
+  const chars2 = db
+    .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
+    .get(O.actorId).n;
+  assert(chars2 === 4, `idempotent chars=4 got ${chars2}`);
+  const lore2 = db
+    .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)
+    .get(O.actorId, first.value.projectId).n;
+  assert(lore2 === loreCount, 'no lore duplicates');
+  const npc2 = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM npc_creature_definitions
+       WHERE owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+    )
+    .get(O.actorId, first.value.worldId).n;
+  assert(npc2 === npcDefs.length, 'no npc duplicates');
+  const editedLore = db.prepare(`SELECT body_markdown FROM lore_articles WHERE id = ?`).get(loreArticle.id);
+  assert(editedLore.body_markdown === 'USER-EDIT-VLONVHEL', 'second provision preserved wiki edit');
+  const editedChar = db.prepare(`SELECT name FROM characters WHERE id = ?`).get(mira.id);
+  assert(editedChar.name === 'Mira Kell (bearbeitet)', 'second provision preserved character edit');
 
   // Title-only sync on an up-to-date map must update title without overwriting generator_meta
   const customVMeta = { ...vMeta, _customManualEditMarker: 'keep-me-intact' };
@@ -193,6 +324,38 @@ try {
   assert(stranger.value.worldId !== first.value.worldId, 'owner-scoped worlds');
   assert(stranger.value.projectId !== first.value.projectId, 'owner-scoped projects');
 
+  const ownerLoreAfterStranger = db
+    .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ?`)
+    .get(O.actorId).n;
+  assert(ownerLoreAfterStranger === loreCount, 'stranger provision does not mutate owner lore');
+  const strangerSeesOwnerLore = db
+    .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)
+    .get(X.actorId, first.value.projectId).n;
+  assert(strangerSeesOwnerLore === 0, 'stranger cannot read owner wiki via own owner_user_id');
+  const strangerCharsOnOwner = db
+    .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND id = ?`)
+    .get(X.actorId, mira.id).n;
+  assert(strangerCharsOnOwner === 0, 'stranger does not own Mira Kell');
+  const ownerNpc = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM npc_creature_definitions WHERE owner_user_id = ? AND world_profile_id = ?`,
+    )
+    .get(O.actorId, stranger.value.worldId).n;
+  assert(ownerNpc === 0, 'owner defs not attached to stranger world');
+
+  const dornhain = ensureDornhainDefaultCatalog(db, O.actorId);
+  assert(dornhain.worldId, 'dornhain world');
+  const dornhainWorld = db.prepare(`SELECT title FROM worlds WHERE id = ?`).get(dornhain.worldId);
+  assert(dornhainWorld?.title === 'Dornhain', 'Dornhain ensure still seeds Dornhain');
+  const brenna = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' AND deleted_at IS NULL`,
+    )
+    .get(O.actorId).n;
+  assert(brenna === 1, 'Dornhain golden PC Brenna remains after Terra Cona provision');
+  const terraWorldStill = db.prepare(`SELECT title FROM worlds WHERE id = ?`).get(first.value.worldId);
+  assert(terraWorldStill?.title === 'Terra Cona', 'Terra Cona world intact after Dornhain ensure');
+
   const denyMissing = provision({ kind: 'solo-local', actorId: '' }, { fixtureDir });
   assert(!denyMissing.ok && denyMissing.error === '42501', 'missing actor denied');
 
@@ -204,6 +367,9 @@ try {
         places: places.length,
         maps: maps.length,
         characters: chars,
+        lore: loreCount,
+        npcs: npcCount,
+        creatures: creatureCount,
         journey: first.value.journey,
         capabilities: first.value.capabilities.map((c) => `${c.dataKind}:${c.status}`),
       },

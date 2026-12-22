@@ -1,22 +1,22 @@
 /**
- * auenwelt/role-placement — Map Dornhain copy roles onto Auenwelt locations (Phase B).
+ * auenwelt/role-placement — Terra Cona native NPC/creature placement (Phase C).
  * Location: src/domains/world/auenwelt/role-placement.ts
  *
- * Does not invent story. Unmatched roles stay honestly unlocated.
+ * Does not copy Dornhain roles. Unmatched locations stay honestly unlocated.
  */
 import { AUENWELT_SOURCE_IDS } from './constants';
 
 export type AuenweltRolePlacement =
   | {
-      readonly dornhainSource: string;
+      readonly sourceId: string;
       readonly displayName: string;
       readonly role: string;
-      readonly placement: 'room' | 'place';
+      readonly placement: 'room' | 'place' | 'building';
       readonly targetSourceId: string;
       readonly note: string;
     }
   | {
-      readonly dornhainSource: string;
+      readonly sourceId: string;
       readonly displayName: string;
       readonly role: string;
       readonly placement: 'unlocated';
@@ -26,48 +26,80 @@ export type AuenweltRolePlacement =
 export function auenweltRolePlacementPlan(): readonly AuenweltRolePlacement[] {
   return [
     {
-      dornhainSource: 'npc.innkeeper',
-      displayName: 'Wirtin Mara',
+      sourceId: 'tc-npc-velra-oss',
+      displayName: 'Velra Oss',
       role: 'innkeeper',
       placement: 'room',
       targetSourceId: AUENWELT_SOURCE_IDS.roomGastraum,
-      note: 'Innkeeper → Gastraum (Demo under Vlonvhel).',
+      note: 'Wirtin → Gastraum der Glockensteg-Herberge.',
     },
     {
-      dornhainSource: 'npc.guard',
-      displayName: 'Stadtwache Torm',
+      sourceId: 'tc-npc-tarn-quill',
+      displayName: 'Tarn Quill',
       role: 'guard',
       placement: 'place',
       targetSourceId: AUENWELT_SOURCE_IDS.place,
-      note: 'Guard → Vlonvhel (Terra Cona capital).',
+      note: 'Hafenwache → Vlonvhel.',
     },
     {
-      dornhainSource: 'npc.bandit-a',
-      displayName: 'Bandit Rusk',
-      role: 'bandit',
-      placement: 'unlocated',
-      note: 'No forest/camp node in Terra Cona hierarchy.',
+      sourceId: 'tc-npc-sira-bell',
+      displayName: 'Sira Bell',
+      role: 'bellmaster',
+      placement: 'place',
+      targetSourceId: AUENWELT_SOURCE_IDS.place,
+      note: 'Glockenmeisterin → Vlonvhel.',
     },
     {
-      dornhainSource: 'npc.bandit-b',
-      displayName: 'Banditin Vexa',
-      role: 'bandit',
-      placement: 'unlocated',
-      note: 'No forest/camp node in Terra Cona hierarchy.',
+      sourceId: 'tc-npc-kade-marr',
+      displayName: 'Kade Marr',
+      role: 'crier',
+      placement: 'place',
+      targetSourceId: AUENWELT_SOURCE_IDS.place,
+      note: 'Marktausrufer → Vlonvhel.',
     },
     {
-      dornhainSource: 'dh-mon-bandit',
-      displayName: 'Whisper Road Bandit',
-      role: 'bandit_monster',
+      sourceId: 'tc-npc-lira-fen',
+      displayName: 'Lira Fen',
+      role: 'caravan',
       placement: 'unlocated',
-      note: 'Honest unlocated until forest context imported.',
+      note: 'Salzwege ohne eigenen Hierarchieknoten.',
     },
     {
-      dornhainSource: 'dh-mon-wolf',
-      displayName: 'Dornhain Timber Wolf',
-      role: 'beast',
+      sourceId: 'tc-npc-joren-pike',
+      displayName: 'Joren Pike',
+      role: 'road_agent',
       placement: 'unlocated',
-      note: 'Honest unlocated.',
+      note: 'Kein Wald-/Lagerknoten in der Terra-Cona-Hierarchie.',
+    },
+    {
+      sourceId: 'tc-cr-glassfin',
+      displayName: 'Glasflosse',
+      role: 'coast_fauna',
+      placement: 'place',
+      targetSourceId: AUENWELT_SOURCE_IDS.place,
+      note: 'Glasflossen → Hafen von Vlonvhel.',
+    },
+    {
+      sourceId: 'tc-cr-lantern-moth',
+      displayName: 'Laternenmotte',
+      role: 'inn_fauna',
+      placement: 'building',
+      targetSourceId: AUENWELT_SOURCE_IDS.building,
+      note: 'Laternenmotte → Herberge.',
+    },
+    {
+      sourceId: 'tc-cr-terrace-goat',
+      displayName: 'Terrassenziege',
+      role: 'highland_fauna',
+      placement: 'unlocated',
+      note: 'Hochterrassen ohne eigenen Ort.',
+    },
+    {
+      sourceId: 'tc-cr-salt-hound',
+      displayName: 'Salzhund',
+      role: 'caravan_fauna',
+      placement: 'unlocated',
+      note: 'Salzwege ohne Lagerknoten.',
     },
   ];
 }

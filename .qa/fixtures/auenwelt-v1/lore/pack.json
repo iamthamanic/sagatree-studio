@@ -1,0 +1,243 @@
+{
+  "packageId": "auenwelt.v1",
+  "dataVersion": "1.1.0",
+  "origin": "original_authored_fixture",
+  "scope": "terra_cona_lorekeeper",
+  "categories": [
+    {
+      "id": "tc-lore-cat-geography",
+      "slug": "geography",
+      "name": "Geographie",
+      "description": "Orte, Landschaften und geografische Besonderheiten",
+      "icon": "globe",
+      "sortOrder": 0
+    },
+    {
+      "id": "tc-lore-cat-politics",
+      "slug": "politics",
+      "name": "Politik",
+      "description": "Regierungssysteme, Machtstrukturen und Gesetze",
+      "icon": "scales",
+      "sortOrder": 1
+    },
+    {
+      "id": "tc-lore-cat-society",
+      "slug": "society",
+      "name": "Gesellschaft",
+      "description": "Soziale Strukturen, Klassen und Hierarchien",
+      "icon": "users",
+      "sortOrder": 2
+    },
+    {
+      "id": "tc-lore-cat-culture",
+      "slug": "culture",
+      "name": "Kultur",
+      "description": "Traditionen, Kunst, Bräuche und Feste",
+      "icon": "palette",
+      "sortOrder": 3
+    },
+    {
+      "id": "tc-lore-cat-history",
+      "slug": "history",
+      "name": "Geschichte",
+      "description": "Ereignisse, Epochen und Legenden",
+      "icon": "clock",
+      "sortOrder": 4
+    },
+    {
+      "id": "tc-lore-cat-tech-magic",
+      "slug": "tech-magic",
+      "name": "Technologie & Magie",
+      "description": "Erfindungen, Magiesysteme und Wissenschaft",
+      "icon": "sparkle",
+      "sortOrder": 5
+    },
+    {
+      "id": "tc-lore-cat-economy",
+      "slug": "economy",
+      "name": "Wirtschaft",
+      "description": "Handel, Währungen, Ressourcen und Berufe",
+      "icon": "coins",
+      "sortOrder": 6
+    },
+    {
+      "id": "tc-lore-cat-religion",
+      "slug": "religion",
+      "name": "Religion & Mythologie",
+      "description": "Götter, Glaubenssysteme und Rituale",
+      "icon": "church",
+      "sortOrder": 7
+    },
+    {
+      "id": "tc-lore-cat-languages",
+      "slug": "languages",
+      "name": "Sprachen",
+      "description": "Dialekte, Schriften und Kommunikation",
+      "icon": "chat",
+      "sortOrder": 8
+    },
+    {
+      "id": "tc-lore-cat-flora-fauna",
+      "slug": "flora-fauna",
+      "name": "Flora & Fauna",
+      "description": "Tiere, Pflanzen und Kreaturen",
+      "icon": "leaf",
+      "sortOrder": 9
+    }
+  ],
+  "articles": [
+    {
+      "id": "tc-lore-world-terra-cona",
+      "categorySlug": "geography",
+      "title": "Terra Cona",
+      "summary": "Kontinent der dreiundzwanzig Kronen, der Salzwege und der Laternenküste.",
+      "tags": ["terra-cona", "welt", "kontinent"],
+      "placeSourceId": "terra-cona",
+      "bodyMarkdown": "Terra Cona ist ein eigener Kontinent, kein Abbild einer anderen Welt. Dreiundzwanzig Staaten teilen sich Hochländer, Salzmarschen, Flussbecken und eine zerklüftete Laternenküste. Die Karte zeigt Kaiserreiche neben Theokratien, Fürstentümern und einer Republik; keine dieser Kronen beansprucht den ganzen Kontinent.\n\nReisende orientieren sich an den Salzwegen: Karawanenstraßen, die von den Binnenreichen zur Küste führen und in der Hauptstadt **Vlonvhel** zusammenlaufen. Wer Terra Cona betritt, hört zuerst Glocken, dann Möwen, dann den Dialekt der Hafenleute.\n\nSiehe auch [[Vlonvhel]], [[Die dreiundzwanzig Kronen]] und [[Salzwege von Terra Cona]]."
+    },
+    {
+      "id": "tc-lore-place-vlonvhel",
+      "categorySlug": "geography",
+      "title": "Vlonvhel",
+      "summary": "Größte Hauptstadt Terra Conas und Sitz der Fürstentums Rhauzelyrr.",
+      "tags": ["vlonvhel", "hauptstadt", "rhauzelyrr"],
+      "placeSourceId": "burg:16",
+      "bodyMarkdown": "Vlonvhel liegt im **Principality of Rhauzelyrr** und ist die größte Siedlung der Terra-Cona-Hierarchie. Die Stadt staffelt sich in Terrassen über dem Hafen: unten Kais und Speicher, darüber Märkte, oben die Laternenhallen des Fürstenhofs.\n\nDie Stadtwache trägt messingene Quasten und prüft Fracht eher als Gesichter. Wer neu ankommt, sucht zuerst die **Herberge zum Glockensteg** am oberen Markt — ein Demo-Haus unter der Hauptstadt, dessen Gastraum als Einstieg in die Testreise dient.\n\nVlonvhel ist kein Brückendorf und keine Kopie eines anderen Startorts. Namen, Wache und Herberge gehören zu dieser Stadt.\n\nSiehe [[Herberge zum Glockensteg]], [[Hafenwache von Vlonvhel]] und [[Principality of Rhauzelyrr]]."
+    },
+    {
+      "id": "tc-lore-place-herberge",
+      "categorySlug": "geography",
+      "title": "Herberge zum Glockensteg",
+      "summary": "Gasthaus am oberen Markt von Vlonvhel; Indoor-Demo unter der Hauptstadt.",
+      "tags": ["herberge", "vlonvhel", "gasthaus"],
+      "placeSourceId": "p01-b01",
+      "bodyMarkdown": "Die **Herberge zum Glockensteg** steht unterhalb der Laternenhallen, dort wo der Glockensteg den Markt quert. Das Haus hat Keller, Gastraum und Obergeschoss. Im Produkt erscheint es als `Herberge (Demo)` — der kanonische Ortsname in der Weltbeschreibung bleibt Herberge zum Glockensteg.\n\nWirtin **Velra Oss** führt die Stube. Die Laternenmotten nisten in den Dachbalken und gelten als gutes Zeichen für ruhige Nächte.\n\nSiehe [[Gastraum der Glockensteg-Herberge]] und [[Velra Oss]]."
+    },
+    {
+      "id": "tc-lore-place-gastraum",
+      "categorySlug": "geography",
+      "title": "Gastraum der Glockensteg-Herberge",
+      "summary": "Schankraum der Herberge; Treffpunkt für Ankömmlinge in Vlonvhel.",
+      "tags": ["gastraum", "herberge"],
+      "placeSourceId": "p01-b01-f0-r01",
+      "bodyMarkdown": "Der Gastraum ist holzvertäfelt, mit langen Tafeln, Fässern an der Wand und einer Glocke über der Tür, die läutet, wenn der Steg draußen jemand betritt. Hier hören Reisende Hafengerüchte, bevor sie den Fürstenhof oder die Salzwege erreichen.\n\nVelra Oss schenkt Dünnbier und Terassenwein aus. Wer eine Karte von Vlonvhel braucht, findet sie hinter dem Tresen, nicht in einem fremden Archiv.\n\nSiehe [[Herberge zum Glockensteg]]."
+    },
+    {
+      "id": "tc-lore-country-rhauzelyrr",
+      "categorySlug": "politics",
+      "title": "Principality of Rhauzelyrr",
+      "summary": "Fürstentum um die Hauptstadt Vlonvhel.",
+      "tags": ["rhauzelyrr", "staat"],
+      "placeSourceId": "state:16",
+      "bodyMarkdown": "Das **Principality of Rhauzelyrr** ist einer der dreiundzwanzig Staaten Terra Conas. Sein politischer Schwerpunkt ist Vlonvhel: Hafenrecht, Marktordnung und die Laternensteuer liegen beim Fürstenhof, während die Terrassenviertel eigene Sprecher wählen.\n\nRhauzelyrr konkurriert mit dem Glastardh Empire um Frachtrechte, nicht um die Existenz der Stadt. Die Fürstin lässt fremde Gesandte im Glockensteg unterbringen, nie im Hof selbst.\n\nSiehe [[Vlonvhel]] und [[Glastardh Empire]]."
+    },
+    {
+      "id": "tc-lore-country-glastardh",
+      "categorySlug": "politics",
+      "title": "Glastardh Empire",
+      "summary": "Kaiserreich im Binnenland; Rivale um Salz- und Flusszölle.",
+      "tags": ["glastardh", "kaiserreich"],
+      "placeSourceId": "state:17",
+      "bodyMarkdown": "Das **Glastardh Empire** kontrolliert weite Binnenflächen und schickt Gesandte nach Vlonvhel, sobald die Salzwege teurer werden. Glastardhische Siegel sind eckig und tragen einen stilisierten Flussknoten.\n\nDie Kaiserlichen misstrauen den Laternenriten der Küste, brauchen aber den Hafen. Deshalb reist **Selin Drae** als neutrale Kartografin zwischen den Höfen — spielbar, nicht als Hofdame gebunden.\n\nSiehe [[Die dreiundzwanzig Kronen]]."
+    },
+    {
+      "id": "tc-lore-country-ologdurbuz",
+      "categorySlug": "politics",
+      "title": "Ologdurbuz Empire",
+      "summary": "Südliches Kaiserreich; bekannt für schwere Karawanen und Steinstraßen.",
+      "tags": ["ologdurbuz", "kaiserreich"],
+      "placeSourceId": "state:3",
+      "bodyMarkdown": "Das **Ologdurbuz Empire** liegt südlich der großen Becken. Seine Steinstraßen sind älter als viele Hafenkais von Vlonvhel. Ologdurbuz handelt mit Salzblöcken und Terrassenwolle und meidet die Laternenpolitik der Küste, solange die Zölle berechenbar bleiben.\n\nBanditen wie **Joren Pike** nutzen die Lücken zwischen ologdurbuzischen Meilensteinen und rhauzelyrrischen Wachhäusern. Diese Lücken sind in der aktuellen Hierarchie nicht als eigener Ort erfasst — deshalb bleiben solche Figuren ehrlich unverortet.\n\nSiehe [[Salzwege von Terra Cona]]."
+    },
+    {
+      "id": "tc-lore-politics-crowns",
+      "categorySlug": "politics",
+      "title": "Die dreiundzwanzig Kronen",
+      "summary": "Politisches Gefüge Terra Conas ohne alleinige Zentralmacht.",
+      "tags": ["politik", "staaten"],
+      "placeSourceId": "terra-cona",
+      "bodyMarkdown": "Terra Cona kennt keine Kontinentalregierung. Dreiundzwanzig Kronen — Kaiserreiche, Königreiche, Theokratien, Großherzogtümer, Fürstentümer, ein Herzogtum und die Republik Ledsland — schließen befristete Wegfrieden.\n\nVlonvhel gilt als größte Hauptstadt, nicht als Welthauptstadt. Wer hier Macht ausübt, tut es über Hafen, Markt und Laternensteuer, nicht über einen Thron für ganz Terra Cona.\n\nDie Staatenliste folgt der Azgaar-Hierarchie: unter anderem Emirate of Turiyya, Raudnoran Theocracy, Ologdurbuz Empire, Glastardh Empire und Principality of Rhauzelyrr."
+    },
+    {
+      "id": "tc-lore-economy-salt-roads",
+      "categorySlug": "economy",
+      "title": "Salzwege von Terra Cona",
+      "summary": "Karawanennetz zwischen Binnenreichen und der Laternenküste.",
+      "tags": ["handel", "salz", "wege"],
+      "placeSourceId": null,
+      "bodyMarkdown": "Die Salzwege sind keine einzelne Straße, sondern ein Geflecht aus Furtwegen, Steinplatten und Küstenpfaden. Salz, Wolle, Glasfisch und Laternenöl wandern darüber. Vlonvhel verdient an Umschlag, nicht an der Förderung.\n\nKarawanenführerinnen wie die unverortete **Lira Fen** kennen Abkürzungen, die auf keiner Stadtkarte stehen. Solange die Hierarchie keine Lager- oder Waldknoten für diese Wege führt, bleiben sie außerhalb der Atlas-Pins.\n\nSiehe [[Terra Cona]] und [[Lira Fen]]."
+    },
+    {
+      "id": "tc-lore-society-harbor-watch",
+      "categorySlug": "society",
+      "title": "Hafenwache von Vlonvhel",
+      "summary": "Städtische Ordnungsmacht an Kais, Markt und Toren.",
+      "tags": ["wache", "vlonvhel"],
+      "placeSourceId": "burg:16",
+      "bodyMarkdown": "Die Hafenwache von Vlonvhel ist keine Dorfgarnison. Sie prüft Siegel, Frachtgewichte und Laternenöl-Fässer. Hauptmann im Marktdienst ist **Tarn Quill**, erkennbar an der messingnen Quaste und dem Zollhaken am Gürtel.\n\nDie Wache darf den Gastraum der Glockensteg-Herberge betreten, aber nicht ohne Glockenzeichen. Das hält Wirtin und Wache in einem alten, mürrischen Frieden.\n\nSiehe [[Tarn Quill]] und [[Vlonvhel]]."
+    },
+    {
+      "id": "tc-lore-culture-lanterns",
+      "categorySlug": "culture",
+      "title": "Laternenbrauch von Rhauzelyrr",
+      "summary": "Abendliches Entzünden der Terrassenlaternen als Bürgerpflicht und Fest.",
+      "tags": ["kultur", "laternen"],
+      "placeSourceId": "state:16",
+      "bodyMarkdown": "In Rhauzelyrr entzündet jedes Terrassenhaus bei Einbruch der Dämmerung eine Laterne zum Hafen hin. Wer keine Laterne zeigt, gilt als abwesend oder feindselig. Die **Glockenmeisterin Sira Bell** stimmt die Marktglocke auf den Laternenruf ab.\n\nLaternenmotten sammeln sich an den warmen Scheiben. Kinder fangen sie nicht; die Tiere gelten als Glücksboten der Herbergen.\n\nSiehe [[Sira Bell]] und [[Laternenmotte]]."
+    },
+    {
+      "id": "tc-lore-history-founding",
+      "categorySlug": "history",
+      "title": "Gründung von Vlonvhel",
+      "summary": "Vom Lotsendorf zur größten Hauptstadt der Laternenküste.",
+      "tags": ["geschichte", "vlonvhel"],
+      "placeSourceId": "burg:16",
+      "bodyMarkdown": "Vlonvhel begann als Lotsendorf an einer geschützten Bucht. Die ersten Steinlagerhäuser entstanden, als Glastardh und Ologdurbuz denselben Küstenumschlag brauchten. Das Fürstenhaus Rhauzelyrr setzte später die Laternensteuer durch und machte den Ort zur Hauptstadt.\n\nDie Glockensteg-Herberge steht auf den Fundamenten eines alten Lotsenhauses. Deshalb hängt über dem Gastraum noch eine Lotsenglocke, auch wenn niemand mehr nach Gezeiten ruft.\n\nSiehe [[Vlonvhel]] und [[Herberge zum Glockensteg]]."
+    },
+    {
+      "id": "tc-lore-religion-twin-lanterns",
+      "categorySlug": "religion",
+      "title": "Zwillinglaternen von Rhauzelyrr",
+      "summary": "Küstenkult um zwei Leitlaternen: Heimkehr und Vertrag.",
+      "tags": ["religion", "laternen"],
+      "placeSourceId": "state:16",
+      "bodyMarkdown": "Der Kult der Zwillinglaternen kennt zwei Lichter: eines für die Heimkehr der Schiffe, eines für gehaltene Verträge. Priesterinnen führen keine Armee; sie verwahren Eide in Wachsbüchern.\n\nTheokratien wie die Fontanan Theocracy betrachten den Kult als zu weltlich. In Vlonvhel steht trotzdem an jedem Kai eine kleine Zwillingslampe.\n\nSiehe [[Laternenbrauch von Rhauzelyrr]]."
+    },
+    {
+      "id": "tc-lore-languages-coast",
+      "categorySlug": "languages",
+      "title": "Hafensprache von Vlonvhel",
+      "summary": "Verkehrssprache aus Rhauzelyrrisch, Glastardhisch und Salzkarawanen-Lehnworten.",
+      "tags": ["sprache", "vlonvhel"],
+      "placeSourceId": "burg:16",
+      "bodyMarkdown": "In Vlonvhel spricht man eine Hafensprache: rhauzelyrrische Satzmelodie, glastardhische Zahlwörter und ologdurbuzische Frachtbegriffe. Wer nur Hochrhauzelyrrisch kann, versteht den Markt, aber nicht die Kais.\n\nDie Glockenmeisterin ruft die Stunden in Hafensprache, der Fürstenhof antwortet in der Hofsprache. Beide gelten als korrekt.\n\nSiehe [[Sira Bell]]."
+    },
+    {
+      "id": "tc-lore-fauna-glassfin",
+      "categorySlug": "flora-fauna",
+      "title": "Glasflossen-Schwarm",
+      "summary": "Küstenfische mit durchscheinenden Flossen; Grundlage der Hafenkost.",
+      "tags": ["fauna", "glasflosse"],
+      "placeSourceId": "burg:16",
+      "bodyMarkdown": "Glasflossen ziehen in Schwärmen vor Vlonvhel. Ihre Flossen sind dünn wie Laternenpapier und färben sich bei Gefahr milchig. Fischer verkaufen sie vor Sonnenaufgang am unteren Kai.\n\nEin einzelner Glasfloss ist harmlos; ein aufgeschreckter Schwarm kann Netze zerreißen. Deshalb führt die Bibliothek sie als Kreatur, verortet am Hafen der Hauptstadt.\n\nSiehe [[Vlonvhel]]."
+    },
+    {
+      "id": "tc-lore-fauna-lantern-moth",
+      "categorySlug": "flora-fauna",
+      "title": "Laternenmotte",
+      "summary": "Nachtfalter der Herbergen; gilt als Zeichen ruhiger Häuser.",
+      "tags": ["fauna", "motte", "herberge"],
+      "placeSourceId": "p01-b01",
+      "bodyMarkdown": "Laternenmotten sind handtellergroß, mit goldstaubigen Flügeln. Sie nisten in den Balken der Glockensteg-Herberge und meiden kalte Kais. Wirte zählen sie abends, statt sie zu vertreiben.\n\nDie Motte ist eine Kreatur des Hauses, nicht des Waldes. Außerhalb der Herberge fehlt in der aktuellen Hierarchie ein eigener Nistplatz — der Katalogeintrag bleibt am Gebäude verortet.\n\nSiehe [[Herberge zum Glockensteg]]."
+    },
+    {
+      "id": "tc-lore-faction-lantern-compact",
+      "categorySlug": "society",
+      "title": "Laternenbund",
+      "summary": "Loser Bund aus Wirten, Lotsen und Marktglocken-Leuten in Vlonvhel.",
+      "tags": ["fraktion", "vlonvhel"],
+      "placeSourceId": "burg:16",
+      "bodyMarkdown": "Der Laternenbund ist keine Gilde mit Siegelzwang. Wirte, Lotsen und die Glockenmeisterei stimmen Preise und Nachtruhe ab, damit der Markt nicht in Hafenschlägereien kippt. Velra Oss spricht oft für die Herbergen, ohne ein Amt zu führen.\n\nDer Bund steht neben der Hafenwache, nicht unter ihr. Wer den Bund brüskiert, bekommt schlechtere Tische und langsamere Lotsen.\n\nSiehe [[Velra Oss]] und [[Sira Bell]]."
+    }
+  ]
+}

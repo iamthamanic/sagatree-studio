@@ -16,6 +16,10 @@ export type AuenweltEntityKind =
   | 'npc_instance'
   | 'item_definition'
   | 'monster_definition'
+  | 'creature_definition'
+  | 'creature_instance'
+  | 'lore_category'
+  | 'lore_article'
   | 'actor_placement';
 
 export type AuenweltCrosswalkEntry = {
