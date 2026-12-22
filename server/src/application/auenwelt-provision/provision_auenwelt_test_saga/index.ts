@@ -35,6 +35,7 @@ import {
 import {
   AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS,
   AUENWELT_PREVIOUS_LORE_BODY_SHA256,
+  AUENWELT_PREVIOUS_LORE_FIELDS,
   AUENWELT_PREVIOUS_NPC_PAYLOADS,
 } from './legacy-fixture-ownership.ts';
 import {
@@ -428,6 +429,53 @@ function loreArticleFixtureOwned(input: {
   if (storedHash !== null) return storedHash === currentHash;
   if (currentHash === sha256Utf8(input.nextBody)) return true;
   return currentHash === AUENWELT_PREVIOUS_LORE_BODY_SHA256[input.articleId];
+}
+
+function loreFieldFixtureOwned(
+  stored: string,
+  previous: string | undefined,
+  next: string,
+): boolean {
+  if (stored === next) return true;
+  return previous !== undefined && stored === previous;
+}
+
+function loreTagsFixtureOwned(
+  storedTags: readonly string[],
+  previous: readonly string[] | undefined,
+  next: readonly string[],
+): boolean {
+  const storedCanon = stableJson(storedTags);
+  if (storedCanon === stableJson(next)) return true;
+  return previous !== undefined && storedCanon === stableJson(previous);
+}
+
+function parseStoredTags(raw: string | null): readonly string[] {
+  const parsed = parseJsonUnknown(raw);
+  if (!Array.isArray(parsed)) return [];
+  const tags: string[] = [];
+  for (const entry of parsed) {
+    if (typeof entry !== 'string') return [];
+    tags.push(entry);
+  }
+  return tags;
+}
+
+function mergeLoreFixtureProperties(
+  storedJson: string | null,
+  articleId: string,
+  placeSourceId: string | null,
+  bodyMarkdown: string,
+): string {
+  const parsed = parseJsonUnknown(storedJson);
+  const stored = isRecord(parsed) ? parsed : {};
+  return JSON.stringify({
+    ...stored,
+    nativeSourceId: articleId,
+    placeSourceId,
+    packageId: AUENWELT_PACKAGE_ID,
+    fixtureBodySha256: sha256Utf8(bodyMarkdown),
+  });
 }
 
 function characterDescriptionFixtureOwned(
@@ -1147,14 +1195,19 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       } else if (!dryRun) {
         const rowRaw: unknown = db
           .prepare(
-            `SELECT title, body_markdown, properties_json FROM lore_articles
+            `SELECT title, summary, body_markdown, tags_json, properties_json FROM lore_articles
              WHERE id = ? AND owner_user_id = ?`,
           )
           .get(res.id, ownerUserId);
         const row = isRecord(rowRaw)
           ? {
               title: typeof rowRaw.title === 'string' ? rowRaw.title : '',
+              summary: typeof rowRaw.summary === 'string' ? rowRaw.summary : '',
               body_markdown: typeof rowRaw.body_markdown === 'string' ? rowRaw.body_markdown : '',
+              tags_json:
+                typeof rowRaw.tags_json === 'string' || rowRaw.tags_json === null
+                  ? rowRaw.tags_json
+                  : null,
               properties_json:
                 typeof rowRaw.properties_json === 'string' || rowRaw.properties_json === null
                   ? rowRaw.properties_json
@@ -1169,21 +1222,31 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             nextBody: article.bodyMarkdown,
           });
           if (fixtureOwned) {
+            const previous = AUENWELT_PREVIOUS_LORE_FIELDS[article.id];
+            const storedTags = parseStoredTags(row.tags_json);
             db.prepare(
               `UPDATE lore_articles
                SET title = ?, summary = ?, body_markdown = ?, tags_json = ?, properties_json = ?, updated_at = ?
                WHERE id = ? AND owner_user_id = ?`,
             ).run(
-              article.title,
-              article.summary,
+              loreFieldFixtureOwned(row.title, previous?.title, article.title)
+                ? article.title
+                : row.title,
+              loreFieldFixtureOwned(row.summary, previous?.summary, article.summary)
+                ? article.summary
+                : row.summary,
               article.bodyMarkdown,
-              JSON.stringify([...article.tags]),
-              JSON.stringify({
-                nativeSourceId: article.id,
-                placeSourceId: article.placeSourceId,
-                packageId: AUENWELT_PACKAGE_ID,
-                fixtureBodySha256: sha256Utf8(article.bodyMarkdown),
-              }),
+              JSON.stringify(
+                loreTagsFixtureOwned(storedTags, previous?.tags, article.tags)
+                  ? [...article.tags]
+                  : [...storedTags],
+              ),
+              mergeLoreFixtureProperties(
+                row.properties_json,
+                article.id,
+                article.placeSourceId,
+                article.bodyMarkdown,
+              ),
               now,
               res.id,
               ownerUserId,

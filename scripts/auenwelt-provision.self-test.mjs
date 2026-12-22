@@ -280,6 +280,16 @@ try {
     new Date().toISOString(),
     loreArticle.id,
   );
+  const herbergeLore = db
+    .prepare(
+      `SELECT id FROM lore_articles WHERE owner_user_id = ? AND title = 'Herberge zum Glockensteg' LIMIT 1`,
+    )
+    .get(O.actorId);
+  db.prepare(`UPDATE lore_articles SET title = ?, updated_at = ? WHERE id = ?`).run(
+    'Herberge zum Glockensteg (Kampagne)',
+    new Date().toISOString(),
+    herbergeLore.id,
+  );
   const mira = db
     .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
     .get(O.actorId);
@@ -327,6 +337,11 @@ try {
   assert(npc2 === npcDefs.length, 'no npc duplicates');
   const editedLore = db.prepare(`SELECT body_markdown FROM lore_articles WHERE id = ?`).get(loreArticle.id);
   assert(editedLore.body_markdown === 'USER-EDIT-VLONVHEL', 'second provision preserved wiki edit');
+  const editedHerberge = db.prepare(`SELECT title FROM lore_articles WHERE id = ?`).get(herbergeLore.id);
+  assert(
+    editedHerberge.title === 'Herberge zum Glockensteg (Kampagne)',
+    'second provision preserved title-only wiki edit',
+  );
   const editedChar = db.prepare(`SELECT name, description FROM characters WHERE id = ?`).get(mira.id);
   assert(editedChar.name === 'Mira Kell (bearbeitet)', 'second provision preserved character edit');
   assert(

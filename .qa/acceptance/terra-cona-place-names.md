@@ -11,7 +11,7 @@ The 23 Terra Cona realms and 23 capitals use the binding display-name table. Tec
 - [ ] Hierarchy, map titles, journey, `demoHost.name`, and atlas state/capital labels show the new display names
 - [ ] Phase C lore/character/NPC texts use Dornell / Valyr and the other renamed places
 - [ ] `AUENWELT_DATA_VERSION` is `1.2.0`; re-provision updates place/map/wiki fixture names without duplicating worlds
-- [ ] User wiki/character/NPC edits remain intact on a second provision
+- [ ] User wiki/character/NPC edits remain intact on a second provision, including title-only wiki changes
 - [ ] A `1.1.0` upgrade refreshes unmodified fixture lore, character descriptions, NPC payloads, and persisted atlas labels
 - [ ] Dornhain `ensure-dornhain-default` stays unchanged
 - [ ] Self-test covers Dornell capital, Glastard/Osmokan realms, wiki title, and `1.1.0` → `1.2.0` crosswalk copy

@@ -199,3 +199,97 @@ export const AUENWELT_PREVIOUS_NPC_PAYLOADS: Readonly<Record<string, AuenweltPre
     nativeSourceId: "tc-cr-salt-hound",
   },
 };
+
+export type AuenweltPreviousLoreFields = {
+  readonly title: string;
+  readonly summary: string;
+  readonly tags: readonly string[];
+};
+
+export const AUENWELT_PREVIOUS_LORE_FIELDS: Readonly<Record<string, AuenweltPreviousLoreFields>> = {
+  'tc-lore-world-terra-cona': {
+    title: "Terra Cona",
+    summary: "Kontinent der dreiundzwanzig Kronen, der Salzwege und der Laternenküste.",
+    tags: ["terra-cona", "welt", "kontinent"],
+  },
+  'tc-lore-place-vlonvhel': {
+    title: "Vlonvhel",
+    summary: "Größte Hauptstadt Terra Conas und Sitz der Fürstentums Rhauzelyrr.",
+    tags: ["vlonvhel", "hauptstadt", "rhauzelyrr"],
+  },
+  'tc-lore-place-herberge': {
+    title: "Herberge zum Glockensteg",
+    summary: "Gasthaus am oberen Markt von Vlonvhel; Indoor-Demo unter der Hauptstadt.",
+    tags: ["herberge", "vlonvhel", "gasthaus"],
+  },
+  'tc-lore-place-gastraum': {
+    title: "Gastraum der Glockensteg-Herberge",
+    summary: "Schankraum der Herberge; Treffpunkt für Ankömmlinge in Vlonvhel.",
+    tags: ["gastraum", "herberge"],
+  },
+  'tc-lore-country-rhauzelyrr': {
+    title: "Principality of Rhauzelyrr",
+    summary: "Fürstentum um die Hauptstadt Vlonvhel.",
+    tags: ["rhauzelyrr", "staat"],
+  },
+  'tc-lore-country-glastardh': {
+    title: "Glastardh Empire",
+    summary: "Kaiserreich im Binnenland; Rivale um Salz- und Flusszölle.",
+    tags: ["glastardh", "kaiserreich"],
+  },
+  'tc-lore-country-ologdurbuz': {
+    title: "Ologdurbuz Empire",
+    summary: "Südliches Kaiserreich; bekannt für schwere Karawanen und Steinstraßen.",
+    tags: ["ologdurbuz", "kaiserreich"],
+  },
+  'tc-lore-politics-crowns': {
+    title: "Die dreiundzwanzig Kronen",
+    summary: "Politisches Gefüge Terra Conas ohne alleinige Zentralmacht.",
+    tags: ["politik", "staaten"],
+  },
+  'tc-lore-economy-salt-roads': {
+    title: "Salzwege von Terra Cona",
+    summary: "Karawanennetz zwischen Binnenreichen und der Laternenküste.",
+    tags: ["handel", "salz", "wege"],
+  },
+  'tc-lore-society-harbor-watch': {
+    title: "Hafenwache von Vlonvhel",
+    summary: "Städtische Ordnungsmacht an Kais, Markt und Toren.",
+    tags: ["wache", "vlonvhel"],
+  },
+  'tc-lore-culture-lanterns': {
+    title: "Laternenbrauch von Rhauzelyrr",
+    summary: "Abendliches Entzünden der Terrassenlaternen als Bürgerpflicht und Fest.",
+    tags: ["kultur", "laternen"],
+  },
+  'tc-lore-history-founding': {
+    title: "Gründung von Vlonvhel",
+    summary: "Vom Lotsendorf zur größten Hauptstadt der Laternenküste.",
+    tags: ["geschichte", "vlonvhel"],
+  },
+  'tc-lore-religion-twin-lanterns': {
+    title: "Zwillinglaternen von Rhauzelyrr",
+    summary: "Küstenkult um zwei Leitlaternen: Heimkehr und Vertrag.",
+    tags: ["religion", "laternen"],
+  },
+  'tc-lore-languages-coast': {
+    title: "Hafensprache von Vlonvhel",
+    summary: "Verkehrssprache aus Rhauzelyrrisch, Glastardhisch und Salzkarawanen-Lehnworten.",
+    tags: ["sprache", "vlonvhel"],
+  },
+  'tc-lore-fauna-glassfin': {
+    title: "Glasflossen-Schwarm",
+    summary: "Küstenfische mit durchscheinenden Flossen; Grundlage der Hafenkost.",
+    tags: ["fauna", "glasflosse"],
+  },
+  'tc-lore-fauna-lantern-moth': {
+    title: "Laternenmotte",
+    summary: "Nachtfalter der Herbergen; gilt als Zeichen ruhiger Häuser.",
+    tags: ["fauna", "motte", "herberge"],
+  },
+  'tc-lore-faction-lantern-compact': {
+    title: "Laternenbund",
+    summary: "Loser Bund aus Wirten, Lotsen und Marktglocken-Leuten in Vlonvhel.",
+    tags: ["fraktion", "vlonvhel"],
+  },
+};
