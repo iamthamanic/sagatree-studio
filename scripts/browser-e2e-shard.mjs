@@ -27,6 +27,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'atlas-slice7-quality-gate.spec.ts': 360,
   'scm-spatial-containment.spec.ts': 340,
   'atl3-c01-satellite-view.spec.ts': 330,
+  'atl3-d01-scene-content-density.spec.ts': 240,
   'atlas-slice3-terrain-biomes.spec.ts': 220,
   'atl3-m01-procedural-pbr.spec.ts': 180,
   'sws-vertical-slice.spec.ts': 170,
@@ -84,13 +85,16 @@ export function partitionSpecsIntoShards(fileCounts, totalShards, weights = SPEC
     throw new Error(`Invalid totalShards: ${totalShards}`);
   }
   const items = [...fileCounts.entries()]
-    .map(([file, count]) => ({
-      file,
-      count,
-      weight: Object.prototype.hasOwnProperty.call(weights, file)
-        ? weights[file]
-        : Math.max(10, count * 12),
-    }))
+    .map(([file, count]) => {
+      const normalizedFile = String(file).replace(/\\/g, '/');
+      const baseName = normalizedFile.slice(normalizedFile.lastIndexOf('/') + 1);
+      const weight = Object.prototype.hasOwnProperty.call(weights, normalizedFile)
+        ? weights[normalizedFile]
+        : Object.prototype.hasOwnProperty.call(weights, baseName)
+          ? weights[baseName]
+          : Math.max(10, count * 12);
+      return { file, count, weight };
+    })
     .sort((a, b) => (b.weight - a.weight) || a.file.localeCompare(b.file));
 
   const shards = Array.from({ length: totalShards }, (_, i) => ({

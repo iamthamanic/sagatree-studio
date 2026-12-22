@@ -156,9 +156,9 @@ test('browser-e2e-shard partitions specs deterministically with zero drops or du
 
   const fileCounts = new Map([
     ['atlas-slice7-quality-gate.spec.ts', 4],
-    ['scm-spatial-containment.spec.ts', 4],
+    ['e2e/scm-spatial-containment.spec.ts', 4],
     ['atl3-c01-satellite-view.spec.ts', 3],
-    ['atlas-slice3-terrain-biomes.spec.ts', 2],
+    ['e2e/atlas-slice3-terrain-biomes.spec.ts', 2],
     ['host-negative-authz-parity.spec.ts', 1],
     ['brand-new-future.spec.ts', 3],
   ]);
@@ -167,12 +167,12 @@ test('browser-e2e-shard partitions specs deterministically with zero drops or du
   const all = shards.flatMap((s) => s.files);
   assert.equal(all.length, fileCounts.size, 'every spec must appear exactly once');
   assert.equal(new Set(all).size, fileCounts.size, 'no duplicate spec across shards');
-  // The 4 heaviest specs must land in 4 distinct shards.
+  // The 4 heaviest specs must land in 4 distinct shards (including `e2e/`-prefixed paths).
   const heavy = new Set([
     'atlas-slice7-quality-gate.spec.ts',
-    'scm-spatial-containment.spec.ts',
+    'e2e/scm-spatial-containment.spec.ts',
     'atl3-c01-satellite-view.spec.ts',
-    'atlas-slice3-terrain-biomes.spec.ts',
+    'e2e/atlas-slice3-terrain-biomes.spec.ts',
   ]);
   for (const s of shards) {
     const heavyCount = s.files.filter((f) => heavy.has(f)).length;
