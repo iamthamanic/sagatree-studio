@@ -56,7 +56,13 @@ requiredChecks:
 # (crash, cancelled, generic skipped, missing without credits evidence) stay fail-closed.
 # The legacy <!-- ecc-kodus-skipped-credits: … --> marker is still cited in the log.
 
-requireKodusReview: true
+# Owner decision (Ben, 2026-12-22): Kody (kody-ai) is disabled as a required
+# review (requireKodusReview: false). Review relies on local parallel pre-push
+# adversarial reviewers + Codex (when present) + CI gates (Test Gate, 8-shard
+# Browser E2E, Composition Gate, ECC Merge Gate). The Kodus code path remains
+# wired so it can be re-enabled by flipping this flag back to true. Any real
+# unresolved review threads (Codex P1/P2 or optional Kody threads) still block.
+requireKodusReview: false
 
 blockOnUnresolvedReviewSeverities:
   - P1
