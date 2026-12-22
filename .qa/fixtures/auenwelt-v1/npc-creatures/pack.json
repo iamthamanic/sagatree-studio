@@ -1,6 +1,6 @@
 {
   "packageId": "auenwelt.v1",
-  "dataVersion": "1.1.0",
+  "dataVersion": "1.2.0",
   "origin": "original_authored_fixture",
   "scope": "terra_cona_npc_creatures",
   "entries": [
@@ -14,7 +14,11 @@
       "combatProfile": "noncombat",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "vlonvhel", "wirtin"],
+      "tags": [
+        "terra-cona",
+        "vlonvhel",
+        "wirtin"
+      ],
       "placement": "room",
       "targetSourceId": "p01-b01-f0-r01",
       "placementNote": "Wirtin → Gastraum der Glockensteg-Herberge."
@@ -24,45 +28,57 @@
       "kind": "npc",
       "category": "npc",
       "displayName": "Tarn Quill",
-      "description": "Hafenwache von Vlonvhel. Prüft Siegel und Frachtgewichte am Markt.",
+      "description": "Hafenwache von Dornell. Prüft Siegel und Frachtgewichte am Markt.",
       "level": 3,
       "combatProfile": "balanced",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "vlonvhel", "wache"],
+      "tags": [
+        "terra-cona",
+        "vlonvhel",
+        "wache"
+      ],
       "placement": "place",
       "targetSourceId": "burg:16",
-      "placementNote": "Hafenwache → Vlonvhel."
+      "placementNote": "Hafenwache → Dornell."
     },
     {
       "id": "tc-npc-sira-bell",
       "kind": "npc",
       "category": "npc",
       "displayName": "Sira Bell",
-      "description": "Glockenmeisterin von Vlonvhel. Stimmt Marktglocke und Laternenruf aufeinander ab.",
+      "description": "Glockenmeisterin von Dornell. Stimmt Marktglocke und Laternenruf aufeinander ab.",
       "level": 2,
       "combatProfile": "noncombat",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "vlonvhel", "glocke"],
+      "tags": [
+        "terra-cona",
+        "vlonvhel",
+        "glocke"
+      ],
       "placement": "place",
       "targetSourceId": "burg:16",
-      "placementNote": "Glockenmeisterin → Vlonvhel."
+      "placementNote": "Glockenmeisterin → Dornell."
     },
     {
       "id": "tc-npc-kade-marr",
       "kind": "npc",
       "category": "npc",
       "displayName": "Kade Marr",
-      "description": "Marktausrufer am oberen Markt von Vlonvhel.",
+      "description": "Marktausrufer am oberen Markt von Dornell.",
       "level": 1,
       "combatProfile": "noncombat",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "vlonvhel", "markt"],
+      "tags": [
+        "terra-cona",
+        "vlonvhel",
+        "markt"
+      ],
       "placement": "place",
       "targetSourceId": "burg:16",
-      "placementNote": "Marktausrufer → Vlonvhel."
+      "placementNote": "Marktausrufer → Dornell."
     },
     {
       "id": "tc-npc-lira-fen",
@@ -74,7 +90,10 @@
       "combatProfile": "mobile",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "salzwege"],
+      "tags": [
+        "terra-cona",
+        "salzwege"
+      ],
       "placement": "unlocated",
       "targetSourceId": null,
       "placementNote": "Salzwege ohne eigenen Hierarchieknoten — unlocated."
@@ -84,12 +103,15 @@
       "kind": "npc",
       "category": "npc",
       "displayName": "Joren Pike",
-      "description": "Wegelagerer zwischen ologdurbuzischen Meilensteinen und rhauzelyrrischen Wachhäusern.",
+      "description": "Wegelagerer zwischen osmokanischen Meilensteinen und valyrischen Wachhäusern.",
       "level": 3,
       "combatProfile": "offensive",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "salzwege"],
+      "tags": [
+        "terra-cona",
+        "salzwege"
+      ],
       "placement": "unlocated",
       "targetSourceId": null,
       "placementNote": "Kein Wald-/Lagerknoten in der Terra-Cona-Hierarchie — unlocated."
@@ -99,15 +121,19 @@
       "kind": "creature",
       "category": "tier",
       "displayName": "Glasflosse",
-      "description": "Küstenfisch mit durchscheinenden Flossen vor dem Hafen von Vlonvhel.",
+      "description": "Küstenfisch mit durchscheinenden Flossen vor dem Hafen von Dornell.",
       "level": 1,
       "combatProfile": "mobile",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "vlonvhel", "fauna"],
+      "tags": [
+        "terra-cona",
+        "vlonvhel",
+        "fauna"
+      ],
       "placement": "place",
       "targetSourceId": "burg:16",
-      "placementNote": "Glasflossen → Hafen von Vlonvhel."
+      "placementNote": "Glasflossen → Hafen von Dornell."
     },
     {
       "id": "tc-cr-lantern-moth",
@@ -119,7 +145,11 @@
       "combatProfile": "noncombat",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "herberge", "fauna"],
+      "tags": [
+        "terra-cona",
+        "herberge",
+        "fauna"
+      ],
       "placement": "building",
       "targetSourceId": "p01-b01",
       "placementNote": "Laternenmotte → Herberge zum Glockensteg."
@@ -134,7 +164,10 @@
       "combatProfile": "tough",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "fauna"],
+      "tags": [
+        "terra-cona",
+        "fauna"
+      ],
       "placement": "unlocated",
       "targetSourceId": null,
       "placementNote": "Hochterrassen ohne eigenen Ort — unlocated."
@@ -149,7 +182,11 @@
       "combatProfile": "mobile",
       "combatRole": "standard",
       "sheetMode": "compact",
-      "tags": ["terra-cona", "salzwege", "fauna"],
+      "tags": [
+        "terra-cona",
+        "salzwege",
+        "fauna"
+      ],
       "placement": "unlocated",
       "targetSourceId": null,
       "placementNote": "Salzwege ohne Lagerknoten — unlocated."

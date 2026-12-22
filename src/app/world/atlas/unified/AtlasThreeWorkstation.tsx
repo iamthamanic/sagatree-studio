@@ -757,7 +757,7 @@ export function AtlasThreeWorkstation({
     return {
       mapId: targetMapId,
       labelDe,
-      reasonDe: `„${labelDe}“ hat noch keine Siedlungsgenerierung. Die grüne Fläche ist kein Stadtplan — derzeit erzeugt UA-SETTLE-GEN nur Vlonvhel (Straßen/Parzellen/Gebäude inkl. Herberge).`,
+      reasonDe: `„${labelDe}“ hat noch keine Siedlungsgenerierung. Die grüne Fläche ist kein Stadtplan — derzeit erzeugt UA-SETTLE-GEN nur Dornell (Straßen/Parzellen/Gebäude inkl. Herberge).`,
     };
   }, [
     focusIntent?.labelDe,

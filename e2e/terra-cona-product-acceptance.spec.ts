@@ -55,7 +55,7 @@ type TerraAtlasWindow = Window & { __sagatreeAtlas?: TerraAtlasBridge };
 
 const STOPS = [
   { file: '01-terra-cona', label: 'Terra Cona' },
-  { file: '02-vlonvhel', label: 'Vlonvhel' },
+  { file: '02-vlonvhel', label: 'Dornell' },
   { file: '03-herberge', label: 'Herberge (Demo)' },
   { file: '04-gastraum', label: 'Gastraum' },
 ] as const;
@@ -181,9 +181,9 @@ test('Terra Cona Three.js product acceptance on hardware WebGL', async ({ page }
             return point?.visible && bridge.pickWorldPointAtScreen(point.px, point.py)?.hitKind === 'surface';
           });
         });
-        expect(visibleStamps.length, `Vlonvhel building fronts accessible: ${visibleStamps.join(', ')}`).toBeGreaterThanOrEqual(2);
+        expect(visibleStamps.length, `Dornell building fronts accessible: ${visibleStamps.join(', ')}`).toBeGreaterThanOrEqual(2);
         const originalView = await page.evaluate(() => (window as TerraAtlasWindow).__sagatreeAtlas?.getState().camera);
-        if (!originalView) throw new Error('Vlonvhel camera missing');
+        if (!originalView) throw new Error('Dornell camera missing');
         await page.evaluate((view) => {
           (window as TerraAtlasWindow).__sagatreeAtlas?.setView({ ...view, yawRad: view.yawRad + Math.PI }, false);
         }, originalView);
@@ -194,7 +194,7 @@ test('Terra Cona Three.js product acceptance on hardware WebGL', async ({ page }
           return [0.8, 0.9].map((screenY) =>
             bridge.pickWorldPointAtScreen(element.clientWidth * 0.42, element.clientHeight * screenY)?.hitKind);
         });
-        expect(fallbackHits, 'Vlonvhel reverse view keeps ground pickable above the ocean plane').toEqual(['terrain', 'terrain']);
+        expect(fallbackHits, 'Dornell reverse view keeps ground pickable above the ocean plane').toEqual(['terrain', 'terrain']);
         vlonvhelPicking = { visibleStamps, reverseTerrainHits: fallbackHits.length };
         await page.evaluate((view) => (window as TerraAtlasWindow).__sagatreeAtlas?.setView(view, false), originalView);
       }
