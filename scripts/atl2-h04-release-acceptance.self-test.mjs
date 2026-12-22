@@ -205,17 +205,12 @@ export function verifyStackAncestry(report, opts = {}) {
 
   const checkShallow =
     opts.isShallow ??
-    (() => {
-      try {
-        return execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
-          cwd,
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'ignore'],
-        }).trim() === 'true';
-      } catch {
-        return true;
-      }
-    });
+    (() =>
+      execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }).trim() === 'true');
   if (!opts.isAncestor && checkShallow()) {
     return { skipped: true, reason: 'shallow git checkout lacks full ancestry history' };
   }
@@ -267,6 +262,21 @@ test('2) baseMainSha is ancestor of HEAD and all shipped stack commits are ances
     verifyStackAncestry(report, { hasGit: false }).skipped,
     true,
     'missing .git skips explicitly',
+  );
+  assert.equal(
+    verifyStackAncestry(report, { hasGit: true, isShallow: () => true }).skipped,
+    true,
+    'shallow git checkout skips explicitly',
+  );
+  assert.throws(
+    () =>
+      verifyStackAncestry(report, {
+        hasGit: true,
+        isShallow: () => {
+          throw new Error('git unavailable');
+        },
+      }),
+    /git unavailable/,
   );
   assert.throws(
     () =>
