@@ -1,17 +1,20 @@
 /**
- * shared-rolls — Session roll command inputs + lastRoll projection (#299).
+ * shared-rolls — Session roll command inputs + lastRoll projection (#299, #1356).
  * Location: src/domains/session/contracts/shared-rolls.ts
  * Hides: which payload keys clients may send vs server-owned result fields.
+ * Decoupled from specific rulesets via RulesetPackage / RulesetRegistry.
  * Never imports React or Supabase.
  */
 import {
-  isProbeGrade,
-  isProbeMode,
-  type ProbeGrade,
-  type ProbeMode,
-  type ProbeOutcome,
-} from '../../rules/sagatree/probe';
-import { isSagaTreeSkillKey, type SagaTreeSkillKey } from '../../rules/sagatree/character-creation';
+  defaultRulesetRegistry,
+  type RulesetKey,
+  type RulesetProbeGrade,
+  type RulesetProbeMode,
+  type RulesetProbeOutcome,
+  type RulesetRegistry,
+} from '../../rules/kernel/index.ts';
+
+const DEFAULT_SESSION_RULESET_KEY: RulesetKey = 'sagatree-core';
 
 /** Client-forged result keys — server must strip before resolve. */
 export const FORGED_ROLL_RESULT_KEYS = [
@@ -32,10 +35,10 @@ export const FORGED_ROLL_RESULT_KEYS = [
   'authoritative',
 ] as const;
 
-export type RollMode = Exclude<ProbeMode, 'safety'>;
+export type RollMode = Exclude<RulesetProbeMode, 'safety'>;
 
 export interface SharedRollCommandInput {
-  skill: SagaTreeSkillKey;
+  skill: string;
   characterPublicId: string | null;
   characterId: string | null;
   mode: RollMode;
@@ -54,7 +57,7 @@ export interface SharedRollResultView {
   naturals: readonly number[];
   flatBonus: number;
   total: number;
-  grade: ProbeGrade;
+  grade: RulesetProbeGrade;
   useDrive: boolean;
   driveSpent: number;
   characterPublicId: string | null;
@@ -78,14 +81,17 @@ export function stripForgedRollResultKeys(
 
 export function parseSharedRollCommandInput(
   payload: Record<string, unknown>,
+  rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): SharedRollCommandInput {
+  const ruleset = registry.get(rulesetKey);
   const sanitized = stripForgedRollResultKeys(payload);
   const skillRaw = sanitized.skill;
-  if (typeof skillRaw !== 'string' || !isSagaTreeSkillKey(skillRaw)) {
+  if (typeof skillRaw !== 'string' || !ruleset.character.isSkillKey(skillRaw)) {
     throw new Error('Ungültige Fertigkeit für Session-Check.');
   }
   const modeRaw = typeof sanitized.mode === 'string' ? sanitized.mode : 'normal';
-  if (!isRollMode(modeRaw)) {
+  if (!isProbeModeAllowedForSession(modeRaw, rulesetKey, registry)) {
     throw new Error('Ungültiger Check-Modus (normal/advantage/disadvantage).');
   }
   const target =
@@ -114,7 +120,7 @@ export function buildSharedRollResultView(input: {
   skill: string;
   mode: RollMode;
   target: number;
-  outcome: ProbeOutcome;
+  outcome: RulesetProbeOutcome;
   useDrive: boolean;
   driveSpent: number;
   characterPublicId: string | null;
@@ -137,31 +143,46 @@ export function buildSharedRollResultView(input: {
   };
 }
 
-export function readLastSharedRoll(shared: Record<string, unknown>): SharedRollResultView | null {
+export function readLastSharedRoll(
+  shared: Record<string, unknown>,
+  rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): SharedRollResultView | null {
+  const ruleset = registry.get(rulesetKey);
   const raw = shared.lastRoll;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const row = raw as Record<string, unknown>;
   if (row.authoritative !== true) return null;
-  const mode = typeof row.mode === 'string' && isRollMode(row.mode) ? row.mode : null;
-  const grade = typeof row.grade === 'string' && isProbeGrade(row.grade) ? row.grade : null;
+  const mode =
+    typeof row.mode === 'string' && isProbeModeAllowedForSession(row.mode, rulesetKey, registry)
+      ? row.mode
+      : null;
+  const grade =
+    typeof row.grade === 'string' && ruleset.dice.isProbeGrade(row.grade) ? row.grade : null;
   if (!mode || !grade) return null;
-  if (typeof row.skill !== 'string' || typeof row.total !== 'number' || typeof row.target !== 'number') {
+  if (
+    typeof row.skill !== 'string' ||
+    typeof row.total !== 'number' ||
+    !Number.isFinite(row.total) ||
+    typeof row.target !== 'number' ||
+    !Number.isFinite(row.target)
+  ) {
     return null;
   }
   const naturals = Array.isArray(row.naturals)
-    ? row.naturals.filter((n): n is number => typeof n === 'number')
+    ? row.naturals.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
     : [];
   return {
     skill: row.skill,
     mode,
     target: row.target,
-    natural: typeof row.natural === 'number' ? row.natural : null,
+    natural: typeof row.natural === 'number' && Number.isFinite(row.natural) ? row.natural : null,
     naturals,
-    flatBonus: typeof row.flatBonus === 'number' ? row.flatBonus : 0,
+    flatBonus: typeof row.flatBonus === 'number' && Number.isFinite(row.flatBonus) ? row.flatBonus : 0,
     total: row.total,
     grade,
     useDrive: row.useDrive === true,
-    driveSpent: typeof row.driveSpent === 'number' ? row.driveSpent : 0,
+    driveSpent: typeof row.driveSpent === 'number' && Number.isFinite(row.driveSpent) ? row.driveSpent : 0,
     characterPublicId: typeof row.characterPublicId === 'string' ? row.characterPublicId : null,
     actorUserId: typeof row.actorUserId === 'string' ? row.actorUserId : null,
     authoritative: true,
@@ -176,6 +197,11 @@ export function assertNoForgedRollResults(payload: Record<string, unknown>): voi
   }
 }
 
-export function isProbeModeAllowedForSession(value: string): value is RollMode {
-  return isProbeMode(value) && value !== 'safety';
+export function isProbeModeAllowedForSession(
+  value: string,
+  rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): value is RollMode {
+  const ruleset = registry.get(rulesetKey);
+  return ruleset.dice.isProbeMode(value) && value !== 'safety';
 }

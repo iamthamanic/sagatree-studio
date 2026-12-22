@@ -1,5 +1,5 @@
 /**
- * Ruleset Kernel public entrypoint — Shared by Node Host and Vite Frontend (#1354).
+ * Ruleset Kernel public entrypoint — Shared by Node Host and Vite Frontend (#1354, #1356).
  * Location: src/domains/rules/kernel/index.ts
  *
  * All relative imports use explicit .ts extensions so Node (--experimental-strip-types)
@@ -30,14 +30,25 @@ export type {
   DiceRollOptions,
   DiceRollResult,
   ParsedDiceFormula,
+  PcInitiativeBonusInput,
   RngFunction,
   RulesetCharacterApi,
   RulesetCombatApi,
   RulesetDiceApi,
+  RulesetDriveRerollInput,
+  RulesetDriveRerollResult,
   RulesetKey,
   RulesetPackage,
+  RulesetProbeGrade,
+  RulesetProbeInput,
+  RulesetProbeMode,
+  RulesetProbeOutcome,
+  RulesetProbeProfile,
+  RulesetProbeRollInput,
+  RulesetProbeRollResult,
   RulesetRegisterOptions,
   RulesetRegistry,
+  RulesetSkillSpec,
 } from './types.ts';
 
 export { createCryptoRng, createSeededRng } from './rng.ts';

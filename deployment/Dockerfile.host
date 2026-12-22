@@ -14,6 +14,7 @@ COPY src/domains/rules/kernel ./src/domains/rules/kernel
 COPY src/domains/rules/sagatree/character-creation ./src/domains/rules/sagatree/character-creation
 COPY src/domains/rules/sagatree/items ./src/domains/rules/sagatree/items
 COPY src/domains/rules/sagatree/derived-stats ./src/domains/rules/sagatree/derived-stats
+COPY src/domains/rules/sagatree/probe ./src/domains/rules/sagatree/probe
 # The opt-in Terra Cona provisioner resolves its map pack from the repository root.
 COPY .qa/fixtures/auenwelt-v1/ ./.qa/fixtures/auenwelt-v1/
 

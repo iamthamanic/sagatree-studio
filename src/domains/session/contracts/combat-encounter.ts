@@ -1,9 +1,19 @@
 /**
- * combat-encounter — Authoritative live encounter contract for Player Test (#300).
+ * combat-encounter — Authoritative live encounter contract for Player Test (#300, #1356).
  * Location: src/domains/session/contracts/combat-encounter.ts
  * Hides: initiative order, turn/round, HP/conditions, action economy slots.
+ * Decoupled from specific rulesets via RulesetPackage / RulesetRegistry.
  * Never imports React or Supabase.
  */
+import {
+  defaultRulesetRegistry,
+  type CombatActionSlot,
+  type PcInitiativeBonusInput,
+  type RulesetKey,
+  type RulesetRegistry,
+} from '../../rules/kernel/index.ts';
+
+const DEFAULT_COMBAT_RULESET_KEY: RulesetKey = 'sagatree-core';
 
 export const ENCOUNTER_SCHEMA_VERSION = 1 as const;
 
@@ -12,6 +22,13 @@ export type EncounterStatus = 'inactive' | 'active' | 'ended';
 export type EncounterParticipantKind = 'pc' | 'npc';
 
 export type EncounterActionSlot = 'main' | 'move' | 'free' | 'reaction';
+
+const KNOWN_ENCOUNTER_ACTION_SLOTS: ReadonlySet<string> = new Set<EncounterActionSlot>([
+  'main',
+  'move',
+  'free',
+  'reaction',
+]);
 
 export type CombatCommandAction = 'start' | 'end' | 'nextTurn' | 'spendAction';
 
@@ -105,8 +122,28 @@ export interface ConditionCommandInput {
   condition: string;
 }
 
-export function freshActionEconomy(): EncounterActionEconomy {
-  return { main: 1, move: 1, free: 1, reaction: 1 };
+export function getCombatActionSlots(
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): readonly CombatActionSlot[] {
+  return registry.get(rulesetKey).combat.actionSlots;
+}
+
+export function freshActionEconomy(
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): EncounterActionEconomy {
+  const slots = getCombatActionSlots(rulesetKey, registry);
+  const byId = new Map<string, number>();
+  for (const slot of slots) {
+    byId.set(slot.id, Math.max(0, Math.floor(slot.perTurn)));
+  }
+  return {
+    main: byId.get('main') ?? 0,
+    move: byId.get('move') ?? 0,
+    free: byId.get('free') ?? 0,
+    reaction: byId.get('reaction') ?? 0,
+  };
 }
 
 export function emptyEncounterState(): EncounterState {
@@ -159,18 +196,27 @@ function readConditions(raw: unknown): string[] {
   return out;
 }
 
-function readActions(raw: unknown): EncounterActionEconomy {
+function readActions(
+  raw: unknown,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): EncounterActionEconomy {
+  const defaults = freshActionEconomy(rulesetKey, registry);
   const row = asRecord(raw);
-  if (!row) return freshActionEconomy();
+  if (!row) return defaults;
   return {
-    main: Math.max(0, Math.min(2, readNonNegInt(row.main, 1))),
-    move: Math.max(0, Math.min(2, readNonNegInt(row.move, 1))),
-    free: Math.max(0, Math.min(2, readNonNegInt(row.free, 1))),
-    reaction: Math.max(0, Math.min(2, readNonNegInt(row.reaction, 1))),
+    main: Math.max(0, Math.min(defaults.main, readNonNegInt(row.main, defaults.main))),
+    move: Math.max(0, Math.min(defaults.move, readNonNegInt(row.move, defaults.move))),
+    free: Math.max(0, Math.min(defaults.free, readNonNegInt(row.free, defaults.free))),
+    reaction: Math.max(0, Math.min(defaults.reaction, readNonNegInt(row.reaction, defaults.reaction))),
   };
 }
 
-function parseParticipant(raw: unknown): EncounterParticipant | null {
+function parseParticipant(
+  raw: unknown,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): EncounterParticipant | null {
   const row = asRecord(raw);
   if (!row) return null;
   const kind = row.kind === 'pc' || row.kind === 'npc' ? row.kind : null;
@@ -195,14 +241,18 @@ function parseParticipant(raw: unknown): EncounterParticipant | null {
     hpCurrent,
     hpMax,
     conditions: readConditions(row.conditions),
-    actions: readActions(row.actions),
+    actions: readActions(row.actions, rulesetKey, registry),
   };
 }
 
 /**
  * Read authoritative encounter from gameplay.shared (reload-safe).
  */
-export function readEncounterState(shared: Record<string, unknown>): EncounterState | null {
+export function readEncounterState(
+  shared: Record<string, unknown>,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): EncounterState | null {
   const raw = shared.encounter;
   const row = asRecord(raw);
   if (!row) return null;
@@ -214,7 +264,7 @@ export function readEncounterState(shared: Record<string, unknown>): EncounterSt
   const participantsRaw = Array.isArray(row.participants) ? row.participants : [];
   const participants: EncounterParticipant[] = [];
   for (const entry of participantsRaw) {
-    const p = parseParticipant(entry);
+    const p = parseParticipant(entry, rulesetKey, registry);
     if (p) participants.push(p);
     if (participants.length >= 24) break;
   }
@@ -327,12 +377,16 @@ export function spendActionSlot(
   return { ok: true, participant: { ...participant, actions } };
 }
 
-export function advanceEncounterTurn(state: EncounterState): EncounterState {
+export function advanceEncounterTurn(
+  state: EncounterState,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): EncounterState {
   if (state.status !== 'active' || state.participants.length === 0) return state;
   const nextIndex = (state.currentTurnIndex + 1) % state.participants.length;
   const newRound = nextIndex === 0 ? state.round + 1 : state.round;
   const participants = state.participants.map((p, i) =>
-    i === nextIndex ? { ...p, actions: freshActionEconomy() } : p,
+    i === nextIndex ? { ...p, actions: freshActionEconomy(rulesetKey, registry) } : p,
   );
   return {
     ...state,
@@ -342,12 +396,19 @@ export function advanceEncounterTurn(state: EncounterState): EncounterState {
   };
 }
 
-export function isEncounterActionSlot(value: string): value is EncounterActionSlot {
-  return value === 'main' || value === 'move' || value === 'free' || value === 'reaction';
+export function isEncounterActionSlot(
+  value: string,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): value is EncounterActionSlot {
+  if (!KNOWN_ENCOUNTER_ACTION_SLOTS.has(value)) return false;
+  return getCombatActionSlots(rulesetKey, registry).some((slot) => slot.id === value);
 }
 
 export function parseCombatCommandInput(
   payload: Record<string, unknown>,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
 ): CombatCommandInput {
   const cleaned = stripForgedEncounterKeys(payload);
   const action = cleaned.action;
@@ -357,7 +418,7 @@ export function parseCombatCommandInput(
     const participantId =
       typeof cleaned.participantId === 'string' ? cleaned.participantId.trim() : '';
     const slotRaw = typeof cleaned.slot === 'string' ? cleaned.slot.trim() : '';
-    if (!participantId || !isEncounterActionSlot(slotRaw)) {
+    if (!participantId || !isEncounterActionSlot(slotRaw, rulesetKey, registry)) {
       throw new Error('spendAction benötigt participantId und gültigen Slot.');
     }
     return { action: 'spendAction', participantId, slot: slotRaw };
@@ -417,27 +478,26 @@ export function parseConditionCommandInput(
 }
 
 /**
- * Pure initiative total from natural d20 + bonus (domain mirror of SQL).
+ * Pure initiative total from natural d20 + bonus (delegates to RulesetPackage).
  */
-export function resolveInitiativeTotal(natural: number, bonus: number): number {
-  const n = Math.max(1, Math.min(20, Math.floor(natural)));
-  const b = Math.max(0, Math.min(40, Math.floor(bonus)));
-  return n + b;
+export function resolveInitiativeTotal(
+  natural: number,
+  bonus: number,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): number {
+  return registry.get(rulesetKey).combat.resolveInitiativeTotal(natural, bonus);
 }
 
 /**
- * PC initiative bonus: perception + awareness rank + applied EB (rules §6.3).
+ * PC initiative bonus: perception + awareness rank + applied EB (delegates to RulesetPackage).
  */
-export function resolvePcInitiativeBonus(input: {
-  perception: number;
-  awarenessRank: number;
-  level: number;
-  appliedExperienceBonus: (skillRank: number, level: number) => number;
-}): number {
-  const perception = Math.max(0, Math.min(5, Math.floor(input.perception)));
-  const awarenessRank = Math.max(0, Math.min(5, Math.floor(input.awarenessRank)));
-  const eb = input.appliedExperienceBonus(awarenessRank, input.level);
-  return perception + awarenessRank + eb;
+export function resolvePcInitiativeBonus(
+  input: PcInitiativeBonusInput,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): number {
+  return registry.get(rulesetKey).combat.resolvePcInitiativeBonus(input);
 }
 
 export function buildParticipantId(kind: EncounterParticipantKind, refId: string): string {
