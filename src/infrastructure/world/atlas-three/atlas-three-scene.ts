@@ -16,10 +16,12 @@ import {
   buildAtlasSceneScatter,
   computeSlopeFoundationDrop,
   computeSlopeSink,
+  evaluateAtlasTerrainMaterialBlend,
   floorElevationY,
   hashAtlasFeatureSeed,
   pointInPolygon,
   resolveAtlasGeometryLodTier,
+  resolveAtlasMaterialVariant,
   resolveDocFloors,
   resolveHouseArchitecturalVariant,
   resolveRockFamily,
@@ -27,6 +29,7 @@ import {
   sampleAtlasBiomeBlend,
   sampleHeightfield,
   type AtlasBiomeBlendSample,
+  type AtlasDungeonMaterialVariant,
   type AtlasFogOfWarState,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
@@ -34,6 +37,7 @@ import {
   type AtlasMapScale,
   type AtlasProductGeometryPrimitive,
   type AtlasScatterKind,
+  type AtlasTerrainMaterialVariant,
   type UnifiedCanvasDoc,
 } from '../../../domains/world/atlas';
 import type { AtlasPbrKind } from './pbr-textures';
@@ -105,9 +109,31 @@ export const ATLAS_THREE_SURFACES = {
   'token-npc': { pbr: null, color: '#f59e0b', roughness: 0.38, normalScale: 0, tile: 1, emissive: '#b45309' },
   'token-creature': { pbr: null, color: '#ef4444', roughness: 0.42, normalScale: 0, tile: 1, emissive: '#991b1b' },
   'token-marker': { pbr: null, color: '#94a3b8', roughness: 0.5, normalScale: 0, tile: 1 },
+  'floor-dungeon-moss': { pbr: 'cobble', color: '#86977d', roughness: 0.92, normalScale: 0.78, tile: 20 },
+  'wall-dungeon-moss': { pbr: 'moss', color: '#7d9b76', roughness: 0.95, normalScale: 0.78, tile: 20 },
+  'floor-dungeon-basalt': { pbr: 'cobble', color: '#5d4f4b', roughness: 0.84, normalScale: 0.84, tile: 22 },
+  'wall-dungeon-basalt': { pbr: 'rock', color: '#6e605b', roughness: 0.88, normalScale: 0.86, tile: 22 },
+  'floor-dungeon-frost': { pbr: 'cobble', color: '#a3b5c4', roughness: 0.76, normalScale: 0.7, tile: 20 },
+  'wall-dungeon-frost': { pbr: 'snow', color: '#8ea4b5', roughness: 0.8, normalScale: 0.7, tile: 20 },
 } as const satisfies Record<string, AtlasThreeSurfaceSpec>;
 
 export type AtlasThreeSurfaceKey = keyof typeof ATLAS_THREE_SURFACES;
+
+const DUNGEON_SURFACE_MAP: Readonly<
+  Record<AtlasDungeonMaterialVariant, { readonly wall: AtlasThreeSurfaceKey; readonly floor: AtlasThreeSurfaceKey }>
+> = {
+  'ancient-ashlar': { wall: 'wall-indoor', floor: 'floor-stone' },
+  'mossy-crypt': { wall: 'wall-dungeon-moss', floor: 'floor-dungeon-moss' },
+  'basalt-forge': { wall: 'wall-dungeon-basalt', floor: 'floor-dungeon-basalt' },
+  'frost-vault': { wall: 'wall-dungeon-frost', floor: 'floor-dungeon-frost' },
+};
+
+export function resolveDungeonSurfaceKeys(
+  seed: string | number,
+): { readonly wall: AtlasThreeSurfaceKey; readonly floor: AtlasThreeSurfaceKey } {
+  const variant = resolveAtlasMaterialVariant('dungeon', seed);
+  return DUNGEON_SURFACE_MAP[variant];
+}
 
 export function atlasThreeFloorSurface(
   material: string | undefined,
@@ -259,48 +285,19 @@ export type AtlasThreeScenePlan = {
 };
 
 /** Smooth elevation + slope-based vertex colors for lush fantasy terrain (ATL3-M01 / V8 palette). */
-export function terrainColorAt(height: number, waterLevel: number, slope: number): THREE.Color {
-  const c = new THREE.Color();
-  if (height < waterLevel - 0.55) {
-    const depthT = Math.min(1, (waterLevel - 0.55 - height) / 7.5);
-    c.set('#28646e').lerp(new THREE.Color('#143b49'), depthT);
-    return c;
-  }
-  if (height < waterLevel + 1.55) {
-    // Organic damp-pebble to warm sunlit beach sand transition along physical coastline
-    const t = Math.max(0, Math.min(1, (height - (waterLevel - 0.55)) / 2.1));
-    c.set('#5e8f84').lerp(new THREE.Color('#d8c79a'), t);
-    if (slope > 0.24) {
-      c.lerp(new THREE.Color('#7f8376'), Math.min(0.75, (slope - 0.24) * 2.4));
-    }
-    return c;
-  }
-  if (height < 11.5) {
-    // Lowland meadow -> lush forest floor with warm earth & exposed hillside rock on steep slopes
-    const t = Math.max(0, Math.min(1, (height - (waterLevel + 1.55)) / 10));
-    c.set('#84a660').lerp(new THREE.Color('#4a7648'), t);
-    if (slope > 0.16 && slope <= 0.34) {
-      c.lerp(new THREE.Color('#7b7054'), Math.min(0.45, (slope - 0.16) * 2.2));
-    }
-    if (slope > 0.24) {
-      c.lerp(new THREE.Color('#848a80'), Math.min(0.86, (slope - 0.24) * 2.3));
-    }
-    return c;
-  }
-  if (height < 23) {
-    const t = Math.max(0, Math.min(1, (height - 11.5) / 11.5));
-    c.set('#64765a').lerp(new THREE.Color('#8e958d'), t);
-    if (slope > 0.26) {
-      c.lerp(new THREE.Color('#6f7673'), Math.min(0.82, (slope - 0.26) * 2.1));
-    }
-    return c;
-  }
-  const snowT = Math.max(0, Math.min(1, (height - 23) / 13));
-  c.set('#969f99').lerp(new THREE.Color('#eff5f8'), snowT);
-  if (slope > 0.42) {
-    c.lerp(new THREE.Color('#767e7e'), Math.min(0.55, (slope - 0.42) * 1.6));
-  }
-  return c;
+export function terrainColorAt(
+  height: number,
+  waterLevel: number,
+  slope: number,
+  variant: AtlasTerrainMaterialVariant = 'temperate-meadow',
+): THREE.Color {
+  const { rgb } = evaluateAtlasTerrainMaterialBlend({
+    elevation: height,
+    waterLevel,
+    slope,
+    variant,
+  });
+  return new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
 }
 
 /** Blend procedural terrain vertex color with persisted seeded biome mask palette (#1310). */
@@ -593,7 +590,7 @@ function buildBlendedTerrain(
         biomeSource.biomeMask ? sampleAtlasBiomeBlend(biomeSource, x, z, biomeSeed) : null,
       );
       positions.push(x, elev, z);
-      uvs.push(x / 72, z / 72);
+      uvs.push(x / 74, z / 74);
       colors.push(col.r, col.g, col.b);
     }
   }
@@ -1314,6 +1311,8 @@ export type BuildAtlasThreeSceneOptions = {
   readonly warmWindows?: boolean;
   /** Active cutaway story ceiling (#1315): null = show all stories; integer = cut above level. */
   readonly activeFloorLevel?: number | null;
+  /** When true, strips `secret === true` entities before derived scatter & exclusions (ATL3-D01 #1327). */
+  readonly isPlayerView?: boolean;
   /**
    * Phase 1.3: When present (Multi-Map outdoor maps), this map renders ONLY overlays
    * (borders, roads, rivers, plazas, buildings, props) sampled onto the single shared
@@ -1417,6 +1416,7 @@ export function buildAtlasThreeScenePlan(
       ? Math.round(opts.activeFloorLevel)
       : null;
   const floorVisible = (lvl: number): boolean => maxFloorLevel === null || lvl <= maxFloorLevel;
+  const dungeonKeys = opts.look === 'indoor' ? resolveDungeonSurfaceKeys(opts.seed) : null;
 
   const rooms = plan.primitives.filter(
     (q): q is Extract<AtlasProductGeometryPrimitive, { kind: 'area' | 'room' }> =>
@@ -1453,7 +1453,9 @@ export function buildAtlasThreeScenePlan(
           : 0.38 + i * dyR)
         : -0.45 + i * dyR;
     const y = baseY + rm.floorElevationY;
-    const surface: AtlasThreeSurfaceKey | 'water' = atlasThreeFloorSurface(matName, opts.mapScale);
+    const rawSurface: AtlasThreeSurfaceKey | 'water' = atlasThreeFloorSurface(matName, opts.mapScale);
+    const surface: AtlasThreeSurfaceKey | 'water' =
+      dungeonKeys && rawSurface === 'floor-stone' ? dungeonKeys.floor : rawSurface;
     const b = surface === 'water' ? water : get(surface);
     for (const [ia, ib, ic] of rm.triangles) {
       const a = rm.points[ia];
@@ -1748,7 +1750,7 @@ export function buildAtlasThreeScenePlan(
     list.push(q);
     doorsByWall.set(q.wallId, list);
   }
-  const wallKey: AtlasThreeSurfaceKey = opts.look === 'indoor' ? 'wall-indoor' : 'wall';
+  const wallKey: AtlasThreeSurfaceKey = dungeonKeys ? dungeonKeys.wall : 'wall';
   for (const q of plan.primitives) {
     if (q.kind !== 'wall' || !floorVisible(q.floorLevel)) continue;
     ids.add(q.id);
@@ -1949,8 +1951,9 @@ export function buildAtlasThreeScenePlan(
           mapScale: opts.mapScale,
           presetId: opts.presetId,
           elevationSampler:
-            sharedTerrain || activeTerrainHf ? (x, y) => sampleGroundY(x, y, 0) : undefined,
+            sharedTerrain || activeTerrainHf ? (x, y) => sampleGroundY(x, y, 0, false) : undefined,
           exclusionRects: opts.exclusionRects,
+          isPlayerView: opts.isPlayerView,
         });
   const scatterByGroup = new Map<string, {
     readonly kind: AtlasScatterKind;
@@ -2274,6 +2277,53 @@ export function buildAtlasScatterGeometry(
       g.scale(1.3, 0.48, 1.1);
       g.translate(0, 2.5, 0);
       return { parts: [{ geo: g, surface: 'rock' }] };
+    }
+    case 'bone_pile': {
+      const femurA = new THREE.CylinderGeometry(1.1, 1.2, 11, 6);
+      femurA.rotateZ(Math.PI / 2);
+      femurA.rotateY(0.45);
+      femurA.translate(0, 1.2, 0);
+      const femurB = new THREE.CylinderGeometry(1.0, 1.1, 10, 6);
+      femurB.rotateZ(Math.PI / 2);
+      femurB.rotateY(-0.62);
+      femurB.translate(0.5, 1.1, 0.6);
+      const skull = new THREE.DodecahedronGeometry(2.6, 0);
+      skull.scale(0.95, 1.05, 1.1);
+      skull.translate(-1.2, 2.73, -1.0);
+      return {
+        parts: [
+          { geo: femurA, surface: 'wall' },
+          { geo: femurB, surface: 'wall' },
+          { geo: skull, surface: 'wall' },
+        ],
+      };
+    }
+    case 'urn': {
+      const body = new THREE.CylinderGeometry(3.4, 2.4, 9, 8);
+      body.translate(0, 4.5, 0);
+      const neck = new THREE.CylinderGeometry(2.0, 2.6, 2.8, 8);
+      neck.translate(0, 10.2, 0);
+      const rim = new THREE.CylinderGeometry(2.5, 2.0, 1.0, 8);
+      rim.translate(0, 11.9, 0);
+      return {
+        parts: [
+          { geo: body, surface: 'roof-tile' },
+          { geo: neck, surface: 'roof-tile' },
+          { geo: rim, surface: 'rock' },
+        ],
+      };
+    }
+    case 'pillar_stump': {
+      const plinth = new THREE.BoxGeometry(11, 3.2, 11);
+      plinth.translate(0, 1.6, 0);
+      const shaft = new THREE.CylinderGeometry(3.8, 4.2, 13, 8);
+      shaft.translate(0, 9.7, 0);
+      return {
+        parts: [
+          { geo: plinth, surface: 'rock' },
+          { geo: shaft, surface: 'wall-indoor' },
+        ],
+      };
     }
     case 'rock':
     default: {

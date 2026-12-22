@@ -33,6 +33,7 @@ const dungeon = jiti(join(root, 'src/domains/world/atlas/atlas-dungeon-look.ts')
 const camera = jiti(join(root, 'src/domains/world/atlas/atlas-product-camera.ts'));
 const perf = jiti(join(root, 'src/domains/world/atlas/atlas-perf-budgets.ts'));
 const target = jiti(join(root, 'src/domains/world/atlas/atlas-renderer-target.ts'));
+const scatter = jiti(join(root, 'src/domains/world/atlas/atlas-scene-scatter.ts'));
 const hostSeed = jiti(join(root, 'server/src/bootstrap/dornhain-golden-hierarchy-seed.ts'));
 
 const rows = [];
@@ -246,6 +247,50 @@ row('cameras-zoom', 'PASS', contract.scenes.map((s) => `${s.id}:${s.zoomLevels.m
   facts.kryptaCorridorStubWalls = krypta.walls.filter((w) => w.id.startsWith('dcorr-')).length;
   facts.kryptaCorridorFloors = krypta.rooms.filter((r) => r.id.startsWith('dcorr-')).length;
   facts.dioramaDoors = plan.batches.filter((b) => /door/i.test(b.kind ?? '')).length;
+  const dornhainScatterPlan = scatter.buildAtlasSceneScatter({
+    doc: docs['dornhain-block'],
+    seed: contract.scenes[0].mapSeedKey,
+    mapScale: 'settlement',
+    presetId: 'balanced',
+  });
+  const dornhainDensity = scatter.computeAtlasSceneDensityMetrics({
+    doc: docs['dornhain-block'],
+    plan: dornhainScatterPlan,
+    mapScale: 'settlement',
+  });
+  const kryptaScatterPlan = scatter.buildAtlasSceneScatter({
+    doc: krypta,
+    seed: contract.scenes[1].mapSeedKey,
+    mapScale: 'interior',
+    presetId: 'balanced',
+  });
+  const kryptaDensity = scatter.computeAtlasSceneDensityMetrics({
+    doc: krypta,
+    plan: kryptaScatterPlan,
+    mapScale: 'interior',
+  });
+  const kryptaPlayerPlan = scatter.buildAtlasSceneScatter({
+    doc: krypta,
+    seed: contract.scenes[1].mapSeedKey,
+    mapScale: 'interior',
+    presetId: 'balanced',
+    isPlayerView: true,
+  });
+  const kryptaPlayerDensity = scatter.computeAtlasSceneDensityMetrics({
+    doc: krypta,
+    plan: kryptaPlayerPlan,
+    mapScale: 'interior',
+    isPlayerView: true,
+  });
+  facts.dornhainCanonicalObjects = docs['dornhain-block'].objects.length;
+  facts.dornhainScatterBalanced = dornhainDensity.totalInstances;
+  facts.dornhainScatterExclusionViolations = dornhainDensity.exclusionViolations;
+  facts.dornhainScatterBudgetUtilization = dornhainDensity.budgetUtilization;
+  facts.kryptaCanonicalObjects = krypta.objects.length;
+  facts.kryptaScatterBalanced = kryptaDensity.totalInstances;
+  facts.kryptaScatterKinds = Object.keys(kryptaDensity.byKind).sort();
+  facts.kryptaScatterExclusionViolations = kryptaDensity.exclusionViolations;
+  facts.kryptaPlayerScatterExclusionViolations = kryptaPlayerDensity.exclusionViolations;
   contract.__facts = facts;
   assert.equal(facts.kryptaDungeonLookTruncatedLite, 0, 'Golden Krypta fits the lite instance budget (no dropped canonical features)');
   row('ist-facts', 'PASS', JSON.stringify(facts));
@@ -255,8 +300,8 @@ row('cameras-zoom', 'PASS', contract.scenes.map((s) => `${s.id}:${s.zoomLevels.m
 /* 6) Soll/Ist matrix completeness — observable, not taste */
 const allowed = new Set(contract.statusValues);
 const areasPerScene = {
-  'dornhain-block': ['geometry', 'material', 'light', 'lod', 'readability', 'artifact'],
-  krypta: ['geometry', 'material', 'light', 'atmosphere', 'artifact'],
+  'dornhain-block': ['geometry', 'material', 'light', 'lod', 'readability', 'artifact', 'density'],
+  krypta: ['geometry', 'material', 'light', 'atmosphere', 'artifact', 'density'],
   '*': ['camera', 'determinism', 'data', 'adaptive', 'quality-profile', 'performance', 'authority', 'security'],
 };
 const taste = /\b(premium|cinematic|immersive|smooth|magical|high quality|schön|hochwertig|stimmungsvoll)\b/i;
@@ -430,7 +475,22 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     'K-GEO-01': f.kryptaDoors === 0 ? ['GAP'] : f.kryptaCorridorStubWalls > 0 || f.kryptaCorridorFloors === 0 ? ['PARTIAL'] : ['PARTIAL', 'MET'],
     'K-LIT-01': f.kryptaDungeonLookTorches === 0 ? ['GAP'] : f.runtimeLocalLightFalloff ? ['PARTIAL', 'MET'] : ['PARTIAL'],
     'D-ART-01': f.runtimeDepthBias ? ['GAP', 'PARTIAL', 'MET'] : ['GAP', 'PARTIAL'],
+    'D-DEN-01':
+      f.dornhainCanonicalObjects >= 16 &&
+      f.dornhainScatterBalanced >= 200 &&
+      f.dornhainScatterExclusionViolations === 0 &&
+      f.dornhainScatterBudgetUtilization <= 1
+        ? ['MET']
+        : ['GAP', 'PARTIAL'],
     'K-ART-01': f.runtimeDepthBias ? ['GAP', 'PARTIAL', 'MET'] : ['GAP', 'PARTIAL'],
+    'K-DEN-01':
+      f.kryptaCanonicalObjects >= 10 &&
+      f.kryptaScatterBalanced >= 20 &&
+      ['bone_pile', 'pillar_stump', 'rubble', 'urn'].every((k) => f.kryptaScatterKinds.includes(k)) &&
+      f.kryptaScatterExclusionViolations === 0 &&
+      f.kryptaPlayerScatterExclusionViolations === 0
+        ? ['MET']
+        : ['GAP', 'PARTIAL'],
     'C-CAM-01': manifest.sameSceneAcrossCameras ? ['MET'] : ['GAP'],
     'C-DET-01': okRepeat ? ['MET'] : ['GAP'],
     'C-CAM-02': okCamera ? ['MET'] : ['GAP'],

@@ -1,0 +1,40 @@
+{
+  "packageId": "auenwelt.v1",
+  "dataVersion": "1.1.0",
+  "origin": "original_authored_fixture",
+  "scope": "terra_cona_playable_characters",
+  "characters": [
+    {
+      "id": "tc-ch-mira-kell",
+      "displayName": "Mira Kell",
+      "archetype": "scout",
+      "description": "Kartografin aus Vlonvhel. Zeichnet Salzwege und Terrassen, nicht fremde Startwelten.",
+      "level": 1,
+      "homePlaceSourceId": "burg:16"
+    },
+    {
+      "id": "tc-ch-oren-vask",
+      "displayName": "Oren Vask",
+      "archetype": "warrior",
+      "description": "Speerwächter aus Rhauzelyrr. Kennt die Laternensteuer und die Hafenordnung.",
+      "level": 1,
+      "homePlaceSourceId": "burg:16"
+    },
+    {
+      "id": "tc-ch-selin-drae",
+      "displayName": "Selin Drae",
+      "archetype": "diplomat",
+      "description": "Gesandte zwischen Glastardh und Vlonvhel. Verhandelt Zölle, keine Throne.",
+      "level": 1,
+      "homePlaceSourceId": "state:17"
+    },
+    {
+      "id": "tc-ch-nima-holt",
+      "displayName": "Nima Holt",
+      "archetype": "mystic",
+      "description": "Herbergsgelehrte im Glockensteg. Liest Wachsbücher der Zwillinglaternen.",
+      "level": 1,
+      "homePlaceSourceId": "p01-b01"
+    }
+  ]
+}

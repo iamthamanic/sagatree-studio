@@ -127,11 +127,14 @@ for (const unitScale of [12, 18, 30]) {
   };
   const CRYPT = 'dornhain.map.loc.crypt', TOWN = 'dornhain.map.place.dornhain';
   const v1 = JSON.parse(JSON.stringify(up.DORNHAIN_GOLDEN_CRYPT_V1_CANVAS));
-  const { heightfield: _hf, ...townFlat } = current(TOWN);
+  const townCur = current(TOWN);
+  const { heightfield: _hf, ...townFlatCurrent } = townCur;
+  const townFlat = { ...townFlatCurrent, objects: townCur.objects.slice(0, 8) };
   assert.ok(up.isUntouchedLegacyGoldenCanvas(CRYPT, v1, current(CRYPT)), 'v1 crypt is legacy');
   assert.ok(up.isUntouchedLegacyGoldenCanvas(CRYPT, productForm(v1), current(CRYPT)), 'v1 crypt (editor re-persist) is legacy');
-  assert.ok(up.isUntouchedLegacyGoldenCanvas(TOWN, townFlat, current(TOWN)), 'Dornhain w/o heightfield is legacy');
-  assert.ok(up.isUntouchedLegacyGoldenCanvas(TOWN, productForm(townFlat), current(TOWN)), 'Dornhain w/o hf (re-persist) is legacy');
+  assert.ok(up.isUntouchedLegacyGoldenCanvas(TOWN, townFlat, townCur), 'shipped 8-object Dornhain w/o heightfield is legacy');
+  assert.ok(up.isUntouchedLegacyGoldenCanvas(TOWN, productForm(townFlat), townCur), 'shipped 8-object Dornhain w/o hf (re-persist) is legacy');
+  assert.ok(!up.isUntouchedLegacyGoldenCanvas(TOWN, townFlatCurrent, townCur), 'current 16-object Dornhain with heightfield removed = user edit');
   assert.ok(!up.isUntouchedLegacyGoldenCanvas(CRYPT, current(CRYPT), current(CRYPT)), 'current crypt is not re-upgraded');
   assert.ok(!up.isUntouchedLegacyGoldenCanvas(TOWN, productForm(current(TOWN)), current(TOWN)), 'current Dornhain (re-persist) idempotent');
   const edited = JSON.parse(JSON.stringify(v1));
@@ -140,6 +143,13 @@ for (const unitScale of [12, 18, 30]) {
   const added = { ...townFlat, rooms: [...townFlat.rooms, { id: 'u1', x: 1, y: 1, w: 10, h: 10, material: 'holz' }] };
   assert.ok(!up.isUntouchedLegacyGoldenCanvas(TOWN, added, current(TOWN)), 'added room = user edit');
   assert.ok(!up.isUntouchedLegacyGoldenCanvas('dornhain.map.loc.tavern', v1, current('dornhain.map.loc.tavern')), 'wrong seed key never matches');
+  // ATL3-D01 (#1327): newly pinned V01 & pre-V01 legacy signatures remain recognised for safe idempotent upgrades.
+  for (const sig of ['bc8f7f644657b47e557a3fa14753024a', 'bccaf84b4a1049ee145cf5230d306207']) {
+    assert.ok(up.legacyGoldenCanvasSignatures(CRYPT, current(CRYPT)).includes(sig), `crypt pins legacy sig ${sig}`);
+  }
+  for (const sig of ['f5667b14668bea4e04f1c2e2e1a9c322', '2b71e7db36f16f1ab8677141812c236e']) {
+    assert.ok(up.legacyGoldenCanvasSignatures(TOWN, current(TOWN)).includes(sig), `town pins legacy sig ${sig}`);
+  }
 
   const { bootstrapHostPersistence } = await import(pathToFileURL(join(root, 'server/src/persistence/index.ts')).href);
   const { ensureDornhainDefaultCatalog } = await import(pathToFileURL(join(root, 'server/src/bootstrap/ensure-dornhain-default.ts')).href);

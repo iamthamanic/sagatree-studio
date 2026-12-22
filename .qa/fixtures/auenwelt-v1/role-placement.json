@@ -1,67 +1,87 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "rules": [
     {
-      "dornhainSource": "npc.innkeeper",
-      "displayName": "Wirtin Mara",
+      "sourceId": "tc-npc-velra-oss",
+      "displayName": "Velra Oss",
       "role": "innkeeper",
       "targetRoomSourceId": "p01-b01-f0-r01",
       "targetLabel": "Gastraum",
-      "note": "Role match innkeeper → Herberge Schankraum/Gastraum"
+      "note": "Wirtin → Gastraum der Glockensteg-Herberge"
     },
     {
-      "dornhainSource": "npc.guard",
-      "displayName": "Stadtwache Torm",
+      "sourceId": "tc-npc-tarn-quill",
+      "displayName": "Tarn Quill",
       "role": "guard",
-      "targetPlaceSourceId": "p01",
-      "targetLabel": "Brückefurt",
-      "note": "Settlement/gate context; no invented story"
+      "targetPlaceSourceId": "burg:16",
+      "targetLabel": "Vlonvhel",
+      "note": "Hafenwache → Vlonvhel"
     },
     {
-      "dornhainSource": "npc.bandit-a",
-      "displayName": "Bandit Rusk",
-      "role": "bandit",
-      "placement": "unlocated",
-      "note": "No matching forest/camp node in vertical slice — left unlocated"
+      "sourceId": "tc-npc-sira-bell",
+      "displayName": "Sira Bell",
+      "role": "bellmaster",
+      "targetPlaceSourceId": "burg:16",
+      "targetLabel": "Vlonvhel",
+      "note": "Glockenmeisterin → Vlonvhel"
     },
     {
-      "dornhainSource": "npc.bandit-b",
-      "displayName": "Banditin Vexa",
-      "role": "bandit",
-      "placement": "unlocated",
-      "note": "No matching forest/camp node in vertical slice — left unlocated"
+      "sourceId": "tc-npc-kade-marr",
+      "displayName": "Kade Marr",
+      "role": "crier",
+      "targetPlaceSourceId": "burg:16",
+      "targetLabel": "Vlonvhel",
+      "note": "Marktausrufer → Vlonvhel"
     },
     {
-      "dornhainSource": "dh-mon-bandit",
-      "displayName": "Whisper Road Bandit",
-      "role": "bandit_monster",
+      "sourceId": "tc-npc-lira-fen",
+      "displayName": "Lira Fen",
+      "role": "caravan",
       "placement": "unlocated",
-      "note": "Honest unlocated until forest context imported"
+      "note": "Salzwege ohne eigenen Hierarchieknoten"
     },
     {
-      "dornhainSource": "dh-mon-wolf",
-      "displayName": "Dornhain Timber Wolf",
-      "role": "beast",
+      "sourceId": "tc-npc-joren-pike",
+      "displayName": "Joren Pike",
+      "role": "road_agent",
       "placement": "unlocated",
-      "note": "Honest unlocated"
+      "note": "Kein Wald-/Lagerknoten in der Terra-Cona-Hierarchie"
+    },
+    {
+      "sourceId": "tc-cr-glassfin",
+      "displayName": "Glasflosse",
+      "role": "coast_fauna",
+      "targetPlaceSourceId": "burg:16",
+      "targetLabel": "Vlonvhel",
+      "note": "Glasflossen → Hafen von Vlonvhel"
+    },
+    {
+      "sourceId": "tc-cr-lantern-moth",
+      "displayName": "Laternenmotte",
+      "role": "inn_fauna",
+      "targetPlaceSourceId": "p01-b01",
+      "targetLabel": "Herberge (Demo)",
+      "note": "Laternenmotte → Herberge"
+    },
+    {
+      "sourceId": "tc-cr-terrace-goat",
+      "displayName": "Terrassenziege",
+      "role": "highland_fauna",
+      "placement": "unlocated",
+      "note": "Hochterrassen ohne eigenen Ort"
+    },
+    {
+      "sourceId": "tc-cr-salt-hound",
+      "displayName": "Salzhund",
+      "role": "caravan_fauna",
+      "placement": "unlocated",
+      "note": "Salzwege ohne Lagerknoten"
     }
   ],
   "pregens": [
-    {
-      "dornhainSource": "dh-ch-warrior",
-      "copy": true
-    },
-    {
-      "dornhainSource": "dh-ch-scout",
-      "copy": true
-    },
-    {
-      "dornhainSource": "dh-ch-diplomat",
-      "copy": true
-    },
-    {
-      "dornhainSource": "dh-ch-mystic",
-      "copy": true
-    }
+    { "sourceId": "tc-ch-mira-kell", "native": true },
+    { "sourceId": "tc-ch-oren-vask", "native": true },
+    { "sourceId": "tc-ch-selin-drae", "native": true },
+    { "sourceId": "tc-ch-nima-holt", "native": true }
   ]
 }
