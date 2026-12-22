@@ -356,6 +356,73 @@ try {
   const terraWorldStill = db.prepare(`SELECT title FROM worlds WHERE id = ?`).get(first.value.worldId);
   assert(terraWorldStill?.title === 'Terra Cona', 'Terra Cona world intact after Dornhain ensure');
 
+  const U = { kind: 'solo-local', actorId: 'upgrade-auenwelt' };
+  const upgraded = provision(U, { dryRun: false, fixtureDir });
+  assert(upgraded.ok, `upgrade owner first: ${upgraded.ok ? '' : upgraded.error}`);
+  db.prepare(
+    `INSERT INTO auenwelt_import_crosswalk
+     (owner_user_id, package_id, data_version, entity_kind, source_id, runtime_id, created_at, updated_at)
+     SELECT owner_user_id, package_id, '1.0.0', entity_kind, source_id, runtime_id, created_at, updated_at
+     FROM auenwelt_import_crosswalk WHERE owner_user_id = ? AND data_version = '1.1.0'`,
+  ).run(U.actorId);
+  db.prepare(
+    `DELETE FROM auenwelt_import_crosswalk WHERE owner_user_id = ? AND data_version = '1.1.0'`,
+  ).run(U.actorId);
+  const maraDefId = 'legacy-mara-def';
+  const maraInstId = 'legacy-mara-inst';
+  db.prepare(
+    `INSERT INTO npc_creature_definitions
+     (id, scope, owner_user_id, world_profile_id, status, payload, created_at, updated_at, public_id)
+     VALUES (?, 'world', ?, ?, 'active', ?, ?, ?, ?)`,
+  ).run(
+    maraDefId,
+    U.actorId,
+    upgraded.value.worldId,
+    JSON.stringify({ kind: 'npc', displayName: 'Wirtin Mara', copiedFrom: 'npc.innkeeper' }),
+    new Date().toISOString(),
+    new Date().toISOString(),
+    'NPCC-LEG01',
+  );
+  db.prepare(
+    `INSERT INTO npc_creature_instances
+     (id, project_id, session_id, definition_id, display_name, instance_kind,
+      sequence_number, snapshot, runtime, created_by, created_at, updated_at)
+     VALUES (?, ?, NULL, ?, 'Wirtin Mara', 'persistent', 99, '{}', '{}', ?, ?, ?)`,
+  ).run(
+    maraInstId,
+    upgraded.value.projectId,
+    maraDefId,
+    U.actorId,
+    new Date().toISOString(),
+    new Date().toISOString(),
+  );
+  db.prepare(
+    `INSERT INTO auenwelt_import_crosswalk
+     (owner_user_id, package_id, data_version, entity_kind, source_id, runtime_id, created_at, updated_at)
+     VALUES (?, 'auenwelt.v1', '1.0.0', 'npc_definition', 'npc-def:npc.innkeeper', ?, ?, ?)`,
+  ).run(U.actorId, maraDefId, new Date().toISOString(), new Date().toISOString());
+  db.prepare(
+    `INSERT INTO auenwelt_import_crosswalk
+     (owner_user_id, package_id, data_version, entity_kind, source_id, runtime_id, created_at, updated_at)
+     VALUES (?, 'auenwelt.v1', '1.0.0', 'npc_instance', 'npc-inst:npc.innkeeper', ?, ?, ?)`,
+  ).run(U.actorId, maraInstId, new Date().toISOString(), new Date().toISOString());
+  const upgradedAgain = provision(U, { dryRun: false, fixtureDir });
+  assert(upgradedAgain.ok, `upgrade rerun: ${upgradedAgain.ok ? '' : upgradedAgain.error}`);
+  assert(upgradedAgain.value.worldId === upgraded.value.worldId, 'upgrade keeps same world');
+  const maraStatus = db
+    .prepare(`SELECT status FROM npc_creature_definitions WHERE id = ?`)
+    .get(maraDefId);
+  assert(maraStatus?.status === 'archived', 'legacy Mara definition archived on upgrade');
+  const maraInst = db.prepare(`SELECT id FROM npc_creature_instances WHERE id = ?`).get(maraInstId);
+  assert(!maraInst, 'legacy Mara instance removed on upgrade');
+  const nativeVelra = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM npc_creature_instances
+       WHERE project_id = ? AND display_name = 'Velra Oss'`,
+    )
+    .get(upgraded.value.projectId).n;
+  assert(nativeVelra === 1, 'native Velra remains after upgrade');
+
   const denyMissing = provision({ kind: 'solo-local', actorId: '' }, { fixtureDir });
   assert(!denyMissing.ok && denyMissing.error === '42501', 'missing actor denied');
 

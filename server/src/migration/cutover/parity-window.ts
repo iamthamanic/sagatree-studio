@@ -42,7 +42,7 @@ const characterRowSchema = z.object({
 const defRowSchema = z.object({ id: z.string().min(1), payload: z.string().min(1) });
 const npcPayloadSchema = z.object({
   // Product writers may omit kind; fixture monsters/npcs set it explicitly.
-  kind: z.enum(['npc', 'monster']).optional(),
+  kind: z.enum(['npc', 'monster', 'creature']).optional(),
   publicId: z.string().min(1).optional(),
   displayName: z.string().optional(),
 });
@@ -278,7 +278,8 @@ export function captureParitySnapshot(db: HostDatabase, ownerUserId: string): Pr
     if (!payload.success) {
       throw new Error(`parity-window: npc payload invalid for ${def.id}`);
     }
-    const kind = payload.data.kind === 'monster' ? 'monster' : 'npc'; // default npc when omitted
+    const kind =
+      payload.data.kind === 'monster' || payload.data.kind === 'creature' ? 'monster' : 'npc';
     rows.push({
       recordKey: recordKey(kind, def.id),
       recordId: def.id,

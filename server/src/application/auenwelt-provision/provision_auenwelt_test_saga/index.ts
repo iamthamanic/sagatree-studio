@@ -31,7 +31,7 @@ import {
   terraConaNpcDefinitionPayload,
 } from './content-pack.ts';
 import {
-  copyCrosswalkVersion,
+  copyMissingCrosswalkVersion,
   crosswalkKey,
   loadCrosswalk,
   upsertCrosswalk,
@@ -414,28 +414,14 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     );
     const now = new Date().toISOString();
     let existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
-    if (existing.size === 0) {
-      const previous = loadCrosswalk(
-        db,
-        ownerUserId,
-        AUENWELT_PACKAGE_ID,
-        AUENWELT_PREVIOUS_DATA_VERSION,
-      );
-      if (previous.size > 0) {
-        if (!dryRun) {
-          copyCrosswalkVersion(
-            db,
-            ownerUserId,
-            AUENWELT_PACKAGE_ID,
-            AUENWELT_PREVIOUS_DATA_VERSION,
-            AUENWELT_DATA_VERSION,
-            now,
-          );
-          existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
-        } else {
-          existing = previous;
-        }
-      }
+    const previousCrosswalk = loadCrosswalk(
+      db,
+      ownerUserId,
+      AUENWELT_PACKAGE_ID,
+      AUENWELT_PREVIOUS_DATA_VERSION,
+    );
+    if (dryRun && existing.size === 0 && previousCrosswalk.size > 0) {
+      existing = previousCrosswalk;
     }
     const crosswalk: CrosswalkRow[] = [];
     const byKind: Record<string, number> = {};
@@ -496,6 +482,17 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     if (!dryRun) {
       db.exec('BEGIN IMMEDIATE');
       txOpen = true;
+      if (previousCrosswalk.size > 0) {
+        copyMissingCrosswalkVersion(
+          db,
+          ownerUserId,
+          AUENWELT_PACKAGE_ID,
+          AUENWELT_PREVIOUS_DATA_VERSION,
+          AUENWELT_DATA_VERSION,
+          now,
+        );
+        existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
+      }
     }
 
     const worldRes = resolveOrCreate('world', AUENWELT_SOURCE.world, () =>
@@ -952,6 +949,17 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
           .get(projectRes.id, category.slug) as { id: string } | undefined;
         if (bySlug) {
           loreCategoryIds.set(category.slug, bySlug.id);
+          if (bySlug.id !== res.id) {
+            existing.set(crosswalkKey('lore_category', category.id), bySlug.id);
+            upsertCrosswalk(
+              db,
+              ownerUserId,
+              AUENWELT_PACKAGE_ID,
+              AUENWELT_DATA_VERSION,
+              { kind: 'lore_category', sourceId: category.id, runtimeId: bySlug.id },
+              now,
+            );
+          }
         } else if (res.created) {
           db.prepare(
             `INSERT INTO lore_categories
@@ -1133,17 +1141,70 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
 
     // Hide leftover Phase-B Dornhain copies on upgraded installs without touching renamed user edits.
     if (!dryRun) {
+      const legacyRuntimeId = (kind: AuenweltEntityKind, sourceId: string): string | undefined =>
+        existing.get(crosswalkKey(kind, sourceId)) ?? previousCrosswalk.get(crosswalkKey(kind, sourceId));
+
       for (const ch of catalog.characters) {
-        const runtimeId =
-          existing.get(crosswalkKey('character', ch.id)) ??
-          loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_PREVIOUS_DATA_VERSION).get(
-            crosswalkKey('character', ch.id),
-          );
+        const runtimeId = legacyRuntimeId('character', ch.id);
         if (!runtimeId) continue;
         db.prepare(
           `UPDATE characters SET deleted_at = ?, updated_at = ?
            WHERE id = ? AND owner_user_id = ? AND name = ? AND deleted_at IS NULL`,
         ).run(now, now, runtimeId, ownerUserId, ch.displayName);
+      }
+
+      const archiveLegacyDefinition = (runtimeId: string, displayName: string): void => {
+        const row = db
+          .prepare(
+            `SELECT payload FROM npc_creature_definitions
+             WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
+          )
+          .get(runtimeId, ownerUserId, worldRes.id) as { payload: string | null } | undefined;
+        if (!row?.payload) return;
+        let payloadName = '';
+        try {
+          const parsed = JSON.parse(row.payload) as { displayName?: unknown; name?: unknown };
+          payloadName =
+            typeof parsed.displayName === 'string'
+              ? parsed.displayName
+              : typeof parsed.name === 'string'
+                ? parsed.name
+                : '';
+        } catch {
+          return;
+        }
+        if (payloadName !== displayName) return;
+        db.prepare(
+          `UPDATE npc_creature_definitions SET status = 'archived', updated_at = ?
+           WHERE id = ? AND owner_user_id = ? AND world_profile_id = ?`,
+        ).run(now, runtimeId, ownerUserId, worldRes.id);
+      };
+
+      for (const mon of catalog.monsters) {
+        const runtimeId = legacyRuntimeId('monster_definition', mon.id);
+        if (runtimeId) archiveLegacyDefinition(runtimeId, mon.displayName);
+      }
+
+      const legacyNpcRoles = [
+        { source: 'npc.innkeeper', displayName: 'Wirtin Mara' },
+        { source: 'npc.guard', displayName: 'Stadtwache Torm' },
+        { source: 'npc.bandit-a', displayName: 'Bandit Rusk' },
+        { source: 'npc.bandit-b', displayName: 'Banditin Vexa' },
+      ] as const;
+      for (const role of legacyNpcRoles) {
+        const definitionId = legacyRuntimeId('npc_definition', `npc-def:${role.source}`);
+        if (definitionId) archiveLegacyDefinition(definitionId, role.displayName);
+        const instanceId = legacyRuntimeId('npc_instance', `npc-inst:${role.source}`);
+        if (!instanceId) continue;
+        const inst = db
+          .prepare(`SELECT display_name FROM npc_creature_instances WHERE id = ? AND project_id = ?`)
+          .get(instanceId, projectRes.id) as { display_name: string } | undefined;
+        if (inst?.display_name === role.displayName) {
+          db.prepare(`DELETE FROM npc_creature_instances WHERE id = ? AND project_id = ?`).run(
+            instanceId,
+            projectRes.id,
+          );
+        }
       }
     }
 

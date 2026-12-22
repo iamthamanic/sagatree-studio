@@ -82,8 +82,11 @@ export function crosswalkKey(kind: AuenweltEntityKind, sourceId: string): string
   return `${kind}:${sourceId}`;
 }
 
-/** Copy a prior data-version crosswalk onto the current version without rewriting runtime IDs. */
-export function copyCrosswalkVersion(
+/**
+ * Copy missing prior-version crosswalk rows onto the current version.
+ * Existing current-version runtime IDs are preserved so a partial copy can resume.
+ */
+export function copyMissingCrosswalkVersion(
   db: HostDatabase,
   ownerUserId: string,
   packageId: string,
@@ -91,6 +94,7 @@ export function copyCrosswalkVersion(
   toVersion: string,
   now: string,
 ): number {
+  const current = loadCrosswalk(db, ownerUserId, packageId, toVersion);
   const rows = db
     .prepare(
       `SELECT entity_kind, source_id, runtime_id FROM auenwelt_import_crosswalk
@@ -101,19 +105,23 @@ export function copyCrosswalkVersion(
     source_id: string;
     runtime_id: string;
   }>;
+  let copied = 0;
   for (const row of rows) {
+    const kind = row.entity_kind as AuenweltEntityKind;
+    if (current.has(crosswalkKey(kind, row.source_id))) continue;
     upsertCrosswalk(
       db,
       ownerUserId,
       packageId,
       toVersion,
       {
-        kind: row.entity_kind as AuenweltEntityKind,
+        kind,
         sourceId: row.source_id,
         runtimeId: row.runtime_id,
       },
       now,
     );
+    copied += 1;
   }
-  return rows.length;
+  return copied;
 }
