@@ -35,4 +35,5 @@ New and normal users start with **Terra Cona** as the default world and saga. Do
 ## Composition Gate
 
 - Proof: `.qa/runs/composition-gate-terra-cona-product-default.md`
-- Verdict: pending
+- Verdict: CLEAR
+- HEAD_SHA: 1a1f571a59b223b3950a316d0fcfdb39b5d2a8e0
