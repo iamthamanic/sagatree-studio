@@ -278,8 +278,14 @@ export type UnifiedAtlasEditorProps = {
   readonly terraConaEnabled?: boolean;
   readonly terraConaSettlementCapital?: string | null;
   readonly persistedTerraConaBuildingKeys?: ReadonlySet<string>;
+  readonly persistedTerraConaSeedOffsets?: ReadonlyMap<string, number>;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
   readonly onBackToTerraConaCity?: () => void;
+  readonly onReforgePersistedTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly terraConaInteriorTitle?: string | null;
+  readonly terraConaInteriorPersisted?: boolean;
+  readonly restoreTerraConaBuildingId?: string | null;
+  readonly onRestoreTerraConaBuildingConsumed?: () => void;
   /**
    * Optional hi-res Azgaar tile grid (A1–M21). Drawn over the overview PNG when zoomed in.
    * Tile PNGs are local/gitignored; missing tiles fall back to overview.
@@ -524,8 +530,14 @@ export function UnifiedAtlasEditor({
   terraConaEnabled = false,
   terraConaSettlementCapital = null,
   persistedTerraConaBuildingKeys,
+  persistedTerraConaSeedOffsets,
   onEnterTerraConaBuilding,
   onBackToTerraConaCity,
+  onReforgePersistedTerraConaBuilding,
+  terraConaInteriorTitle = null,
+  terraConaInteriorPersisted = false,
+  restoreTerraConaBuildingId = null,
+  onRestoreTerraConaBuildingConsumed,
   basemapTileLayer = null,
   atlasLabels = null,
   mapPins = null,
@@ -3768,8 +3780,14 @@ export function UnifiedAtlasEditor({
               }
               terraConaSettlementCapital={terraConaSettlementCapital}
               persistedTerraConaBuildingKeys={persistedTerraConaBuildingKeys}
+              persistedTerraConaSeedOffsets={persistedTerraConaSeedOffsets}
               onEnterTerraConaBuilding={onEnterTerraConaBuilding}
               onBackToTerraConaCity={onBackToTerraConaCity}
+              onReforgePersistedTerraConaBuilding={onReforgePersistedTerraConaBuilding}
+              terraConaInteriorTitle={terraConaInteriorTitle}
+              terraConaInteriorPersisted={terraConaInteriorPersisted}
+              restoreTerraConaBuildingId={restoreTerraConaBuildingId}
+              onRestoreTerraConaBuildingConsumed={onRestoreTerraConaBuildingConsumed}
               metersPerUnit={metersPerUnit}
               graphicsPresetId={graphicsPresetId}
               dungeonThemeKey={

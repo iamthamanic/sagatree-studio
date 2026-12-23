@@ -31,7 +31,9 @@ const {
   addTerraConaCustomBuilding,
   emptyTerraConaBuildingEdits,
   fingerprintTerraConaBuildingEdits,
+  fingerprintTerraConaGeometryEdits,
   markTerraConaBuildingDeleted,
+  nextTerraConaInteriorSeedOffset,
   parseTerraConaBuildingEdits,
   restoreTerraConaBuilding,
   updateTerraConaCustomBuilding,
@@ -42,7 +44,7 @@ const { emptyAtlasEditHistory, pushAtlasEdit, redoAtlasEdit, undoAtlasEdit } = h
 const { TERRA_CONA_ASSET_CATALOG, TERRA_CONA_REALMS } = worldMod;
 const { buildTerraConaSiteBlueprint, listTerraConaWorldSites } = poiMod;
 const { isTerraConaLand } = reliefMod;
-const { buildTerraConaBuildingInteriorDoc } = interiorMod;
+const { buildTerraConaBuildingInteriorDoc, previewTerraConaBuildingInteriorMeta } = interiorMod;
 
 test('1) all 54 Meshopt assets valid for overrides & custom placement with clamping', () => {
   assert.equal(TERRA_CONA_ASSET_CATALOG.length, 54, 'must expose all 54 modular Meshopt assets');
@@ -315,4 +317,274 @@ test('5) domain purity & zero escape hatches in touched world editor files', () 
   }
   const uiSrc = readFileSync(join(root, 'src/app/world/atlas/TerraConaBuildingInspector.tsx'), 'utf8');
   assert.equal(/\bas any\b|@ts-ignore|@ts-expect-error|lucide-react/.test(uiSrc), false);
+});
+
+test('6) interior options (floors, cellar, secret dungeon, theme, seed, secretForPlayers) round-trip, fingerprint, redaction & drawer embedding', () => {
+  // (a) Parsing, clamping & retention of interior-only overrides
+  const rawOverrides = upsertTerraConaBuildingOverride(null, 'Dornell:7', {
+    interiorUpperFloors: 99,
+    interiorHasCellar: false,
+    interiorHasSecretDungeon: true,
+    interiorDungeonTheme: 'molten',
+    interiorSeedOffset: 12345678,
+    interiorSecretForPlayers: true,
+  });
+  const parsed = parseTerraConaBuildingEdits(rawOverrides);
+  assert.ok(parsed, 'interior-only override must NOT be dropped as no-op');
+  const ov = parsed.overrides['Dornell:7'];
+  assert.ok(ov);
+  assert.equal(ov.interiorUpperFloors, 3, 'upper floors clamped to max 3');
+  assert.equal(ov.interiorHasCellar, false);
+  assert.equal(ov.interiorHasSecretDungeon, true);
+  assert.equal(ov.interiorDungeonTheme, 'molten');
+  assert.equal(ov.interiorSeedOffset, 999999, 'seed offset clamped to max 999999');
+  assert.equal(ov.interiorSecretForPlayers, true);
+
+  // Invalid theme & negative upper floors clamp/drop safely
+  const clampedLow = parseTerraConaBuildingEdits({
+    overrides: {
+      'Dornell:8': {
+        id: 'Dornell:8',
+        interiorUpperFloors: -4,
+        interiorDungeonTheme: 'not-a-theme',
+        interiorSeedOffset: -12,
+      },
+    },
+    customBuildings: [],
+  });
+  assert.equal(clampedLow?.overrides['Dornell:8']?.interiorUpperFloors, 0);
+  assert.equal(clampedLow?.overrides['Dornell:8']?.interiorDungeonTheme, undefined);
+  assert.equal(clampedLow?.overrides['Dornell:8']?.interiorSeedOffset, 0);
+
+  // Fingerprint reacts to every interior* field
+  const fpA = fingerprintTerraConaBuildingEdits(
+    upsertTerraConaBuildingOverride(null, 'Dornell:0', { interiorSeedOffset: 0 }),
+  );
+  const fpB = fingerprintTerraConaBuildingEdits(
+    upsertTerraConaBuildingOverride(null, 'Dornell:0', { interiorSeedOffset: 1 }),
+  );
+  const fpC = fingerprintTerraConaBuildingEdits(
+    upsertTerraConaBuildingOverride(null, 'Dornell:0', { interiorSecretForPlayers: false }),
+  );
+  const fpD = fingerprintTerraConaBuildingEdits(
+    upsertTerraConaBuildingOverride(null, 'Dornell:0', { interiorSecretForPlayers: true }),
+  );
+  assert.notEqual(fpA, fpB, 'fingerprint must track interiorSeedOffset');
+  assert.notEqual(fpC, fpD, 'fingerprint must track interiorSecretForPlayers');
+
+  // Custom building keeps all 6 interior* fields
+  const withCustom = addTerraConaCustomBuilding(parsed, {
+    assetId: 'p7-ork-foundry-forge',
+    x: 420,
+    z: 150,
+    rotationRad: 0.4,
+    scale: 1.2,
+    capital: 'Dornell',
+    realm: 'Valyr',
+    landmark: false,
+    interiorUpperFloors: 2,
+    interiorHasCellar: false,
+    interiorHasSecretDungeon: false,
+    interiorDungeonTheme: 'frost',
+    interiorSeedOffset: 7,
+    interiorSecretForPlayers: true,
+  });
+  assert.ok(withCustom.building);
+  assert.equal(withCustom.building.interiorDungeonTheme, 'frost');
+  assert.equal(withCustom.building.interiorSeedOffset, 7);
+  assert.equal(withCustom.building.interiorSecretForPlayers, true);
+
+  // (b) FE & Host party-map-projection strip ALL 6 interior* fields and flag them as leaks
+  const gmMeta = {
+    engine: 'unified_canvas',
+    unifiedCanvas: {
+      ...emptyUnifiedCanvasDoc(false),
+      terraConaEdits: withCustom.state,
+    },
+  };
+  for (const [label, proj] of [
+    ['FE', feProj],
+    ['Host', hostProj],
+  ]) {
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({ layers: { type: 'FeatureCollection', features: [] }, generatorMeta: gmMeta }),
+      true,
+      `${label}: interior* fields MUST fail player leak check`,
+    );
+    const redacted = proj.redactPartyGeneratorMeta(gmMeta);
+    const tc = redacted.unifiedCanvas.terraConaEdits;
+    assert.equal(tc.overrides['Dornell:7'], undefined, `${label}: interior-only override dropped`);
+    const customOut = tc.customBuildings[0];
+    assert.ok(customOut, `${label}: public custom building stays`);
+    for (const k of [
+      'interiorUpperFloors',
+      'interiorHasCellar',
+      'interiorHasSecretDungeon',
+      'interiorDungeonTheme',
+      'interiorSeedOffset',
+      'interiorSecretForPlayers',
+    ]) {
+      assert.equal(customOut[k], undefined, `${label}: ${k} must be stripped`);
+    }
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({ layers: { type: 'FeatureCollection', features: [] }, generatorMeta: redacted }),
+      false,
+      `${label}: redacted payload passes leak check`,
+    );
+  }
+
+  // (c) previewTerraConaBuildingInteriorMeta & buildTerraConaBuildingInteriorDoc honor all 6 options
+  const baseRef = {
+    capital: 'Dornell',
+    buildingId: 'Dornell:3',
+    assetId: 'p7-ork-foundry-forge',
+    landmark: false,
+  };
+  const meta3 = previewTerraConaBuildingInteriorMeta({
+    ...baseRef,
+    interiorUpperFloors: 3,
+    interiorHasCellar: false,
+    interiorHasSecretDungeon: true,
+    interiorDungeonTheme: 'molten',
+    interiorSeedOffset: 0,
+    interiorSecretForPlayers: false,
+  });
+  assert.equal(meta3.upperFloors, 3);
+  assert.equal(meta3.hasCellar, false);
+  assert.equal(meta3.hasSecretDungeon, true);
+  assert.equal(meta3.dungeonTheme, 'molten');
+  assert.equal(meta3.totalFloorCount, 5); // EG + 3 OG + secret UG2
+  assert.equal(meta3.publicFloorCount, 4);
+
+  // hasCellar=false && hasSecretDungeon=true places secret trapdoor on EG (level 0)
+  const noCellarWithSecret = buildTerraConaBuildingInteriorDoc({
+    ...baseRef,
+    interiorUpperFloors: 0,
+    interiorHasCellar: false,
+    interiorHasSecretDungeon: true,
+    interiorDungeonTheme: 'molten',
+  });
+  const levels = (noCellarWithSecret.doc.floors ?? []).map((f) => f.level);
+  assert.deepEqual(levels, [-2, 0]);
+  const trapdoor = noCellarWithSecret.doc.objects.find((o) => o.id === 'ug2-stair-base');
+  assert.ok(trapdoor, 'ug2-stair-base must exist');
+  assert.equal(trapdoor.floorLevel, 0, 'trapdoor mounts on EG when cellar disabled');
+  assert.equal(trapdoor.secret, true);
+
+  // Reforge (seedOffset) deterministically alters seed
+  const reforgeSpec = buildTerraConaBuildingInteriorDoc({
+    ...baseRef,
+    interiorUpperFloors: 0,
+    interiorHasCellar: false,
+    interiorHasSecretDungeon: true,
+    interiorDungeonTheme: 'molten',
+    interiorSeedOffset: 1,
+  });
+  assert.notEqual(reforgeSpec.seed, noCellarWithSecret.seed);
+
+  // hasCellar=false && hasSecretDungeon=false yields EG-only building
+  const egOnly = buildTerraConaBuildingInteriorDoc({
+    ...baseRef,
+    interiorUpperFloors: 0,
+    interiorHasCellar: false,
+    interiorHasSecretDungeon: false,
+  });
+  assert.deepEqual((egOnly.doc.floors ?? []).map((f) => f.level), [0]);
+  assert.equal(egOnly.hasSecretDungeon, false);
+
+  // interiorSecretForPlayers=true marks ALL floors & entities secret: true (100% redacted for players)
+  const hiddenSpec = buildTerraConaBuildingInteriorDoc({
+    ...baseRef,
+    interiorUpperFloors: 1,
+    interiorHasCellar: true,
+    interiorHasSecretDungeon: true,
+    interiorSecretForPlayers: true,
+  });
+  assert.equal(hiddenSpec.publicFloorCount, 0);
+  assert.ok((hiddenSpec.doc.floors ?? []).every((f) => f.secret === true));
+  assert.ok(hiddenSpec.doc.rooms.every((r) => r.secret === true));
+  assert.ok(hiddenSpec.doc.walls.every((w) => w.secret === true));
+  assert.ok((hiddenSpec.doc.doors ?? []).every((d) => d.secret === true));
+  assert.ok(hiddenSpec.doc.objects.every((o) => o.secret === true));
+  const redactedHidden = feProj.redactUnifiedCanvasForParty(hiddenSpec.doc);
+  assert.equal(redactedHidden.floors?.length ?? 0, 0);
+  assert.equal(redactedHidden.rooms.length, 0);
+
+  // (d) Source check: TerraConaBuildingCard is embedded inside #atlas-tools-drawer (no floating popup)
+  const inspSrc = readFileSync(join(root, 'src/app/world/atlas/TerraConaBuildingInspector.tsx'), 'utf8');
+  const cardFnStart = inspSrc.indexOf('export function TerraConaBuildingCard');
+  const cardFnEnd = inspSrc.indexOf('export const TerraConaBuildingInspectorSection');
+  assert.ok(cardFnStart > -1 && cardFnEnd > cardFnStart);
+  const cardSrc = inspSrc.slice(cardFnStart, cardFnEnd);
+  assert.equal(/\babsolute\b/.test(cardSrc), false, 'TerraConaBuildingCard must NOT be floating position:absolute');
+
+  const wsSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8');
+  const drawerIdx = wsSrc.indexOf('id="atlas-tools-drawer"');
+  const ctxBarIdx = wsSrc.indexOf('<TerraConaInteriorContextBar');
+  const cardMountIdx = wsSrc.indexOf('<TerraConaBuildingCard');
+  assert.ok(drawerIdx > -1 && ctxBarIdx > drawerIdx && cardMountIdx > ctxBarIdx, 'both context bar and building card must be mounted inside #atlas-tools-drawer');
+  assert.equal(wsSrc.indexOf('<TerraConaBuildingCard', cardMountIdx + 1), -1, 'only one TerraConaBuildingCard mount allowed');
+
+  // (e) Adversarial review hardening checks:
+  // - nextTerraConaInteriorSeedOffset cycles 0 -> 1 -> ... -> 999999 -> 1
+  assert.equal(nextTerraConaInteriorSeedOffset(undefined), 1);
+  assert.equal(nextTerraConaInteriorSeedOffset(0), 1);
+  assert.equal(nextTerraConaInteriorSeedOffset(999998), 999999);
+  assert.equal(nextTerraConaInteriorSeedOffset(999999), 1);
+
+  // - fingerprintTerraConaGeometryEdits ignores metadata-only edits but tracks transform/asset/delete
+  const gMetaA = upsertTerraConaBuildingOverride(null, 'Dornell:0', {
+    customName: 'Name A',
+    gmNote: 'Note A',
+    interiorSeedOffset: 1,
+    interiorSecretForPlayers: true,
+  });
+  const gMetaB = upsertTerraConaBuildingOverride(null, 'Dornell:0', {
+    customName: 'Name B',
+    gmNote: 'Note B',
+    interiorSeedOffset: 9,
+    interiorSecretForPlayers: false,
+  });
+  assert.equal(
+    fingerprintTerraConaGeometryEdits(gMetaA),
+    fingerprintTerraConaGeometryEdits(gMetaB),
+    'metadata-only edits must NOT invalidate geometry fingerprint',
+  );
+  const gGeom = upsertTerraConaBuildingOverride(gMetaA, 'Dornell:0', { x: 425 });
+  assert.notEqual(
+    fingerprintTerraConaGeometryEdits(gMetaA),
+    fingerprintTerraConaGeometryEdits(gGeom),
+    'transform edit MUST invalidate geometry fingerprint',
+  );
+
+  // - FE & Host partyPayloadLeaksSecrets catch raw terraConaBuilding / terraConaBuildingKey
+  for (const [label, proj] of [
+    ['FE', feProj],
+    ['Host', hostProj],
+  ]) {
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({
+        layers: { type: 'FeatureCollection', features: [] },
+        generatorMeta: { terraConaBuildingKey: 'tc-bldg:dornell:dornell-0' },
+      }),
+      true,
+      `${label}: terraConaBuildingKey must fail leak check`,
+    );
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({
+        layers: { type: 'FeatureCollection', features: [] },
+        generatorMeta: { terraConaBuilding: { interiorSecretForPlayers: true } },
+      }),
+      true,
+      `${label}: terraConaBuilding must fail leak check`,
+    );
+  }
+
+  // - resolveInteriorConfig rejects invalid runtime theme back to realm style-pack default
+  const defaultMeta = previewTerraConaBuildingInteriorMeta(baseRef);
+  const invalidThemeMeta = previewTerraConaBuildingInteriorMeta({
+    ...baseRef,
+    interiorDungeonTheme: 'bogus-theme',
+  });
+  assert.equal(invalidThemeMeta.dungeonTheme, defaultMeta.dungeonTheme);
 });

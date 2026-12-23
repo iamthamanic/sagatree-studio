@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `eb72d710f027d97ec86d87fb6b571b1c0b5418d0ff11d98d2be8aa9cfa3baf56`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1007ce3376ee1017ecb127ce2846049dbaef21bcb01559c1322f8a9dac847585`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5231,6 +5231,7 @@ export class AtlasThreeRuntime {
   private showGrid = false;
   private pins: readonly AtlasMapPin[] = [];
   private selectedId: string | null = null;
+  private selectedTerraConaBuildingId: string | null = null;
   private gizmoVisible = false;
   private isPlayerView = false;
   private worldId = 'default';
@@ -5450,18 +5451,20 @@ export class AtlasThreeRuntime {
         opacity: 0.94,
       }),
     );
-    const axisGeoX = new THREE.BoxGeometry(1.75, 0.14, 0.14);
-    axisGeoX.translate(0.88, 0.16, 0);
+    const axisGeoX = new THREE.BoxGeometry(1.0, 0.14, 0.14);
+    axisGeoX.translate(0.5, 0, 0);
     this.gizmoAxisX = new THREE.Mesh(
       axisGeoX,
       new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false, transparent: true, opacity: 0.95 }),
     );
-    const axisGeoZ = new THREE.BoxGeometry(0.14, 0.14, 1.75);
-    axisGeoZ.translate(0, 0.16, 0.88);
+    this.gizmoAxisX.renderOrder = 100;
+    const axisGeoZ = new THREE.BoxGeometry(0.14, 0.14, 1.0);
+    axisGeoZ.translate(0, 0, 0.5);
     this.gizmoAxisZ = new THREE.Mesh(
       axisGeoZ,
       new THREE.MeshBasicMaterial({ color: 0x06b6d4, depthTest: false, transparent: true, opacity: 0.95 }),
     );
+    this.gizmoAxisZ.renderOrder = 100;
     this.gizmoGroup.add(this.selectionRing, this.gizmoAxisX, this.gizmoAxisZ);
     this.gizmoGroup.visible = false;
 
@@ -5819,7 +5822,19 @@ export class AtlasThreeRuntime {
     }
     this.applyTerraConaWorldOverride();
     if (this.terraConaEnabled) this.ensureTerraConaLayer();
+    else {
+      this.selectedTerraConaBuildingId = null;
+      this.setActiveGizmoAxis(null);
+      this.updateSelectionGizmo();
+    }
     this.renderDirty = true;
+  }
+
+  getTerraConaBuildingCanvasTransform(
+    buildingId: string,
+  ): { readonly canvasX: number; readonly canvasY: number; readonly canvasZ: number; readonly radius: number } | null {
+    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;
+    return this.terraCona.getBuildingCanvasTransform(buildingId);
   }
 
   terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
@@ -5866,7 +5881,13 @@ export class AtlasThreeRuntime {
     kind: 'hover' | 'selected',
     hit: TerraConaBuildingPickHit | null,
   ): void {
-    if (this.disposed || !this.terraCona) return;
+    if (this.disposed) return;
+    if (kind === 'selected') {
+      this.selectedTerraConaBuildingId = hit?.buildingId ?? null;
+      if (!hit) this.setActiveGizmoAxis(null);
+      this.updateSelectionGizmo();
+    }
+    if (!this.terraCona) return;
     if (kind === 'hover') this.terraCona.setHoveredBuilding(hit);
     else this.terraCona.setSelectedBuilding(hit);
     this.renderDirty = true;
@@ -7217,10 +7238,29 @@ export class AtlasThreeRuntime {
   }
 
   private updateSelectionGizmo(): void {
+    // Terra Cona selected building 3D transform gizmo (X=Gold, Z=Cyan; Cyan ring owned by Terra Cona layer)
+    if (!this.selectedId && this.terraConaEnabled && this.selectedTerraConaBuildingId && this.terraCona) {
+      const bt = this.terraCona.getBuildingCanvasTransform(this.selectedTerraConaBuildingId);
+      if (bt && this.gizmoVisible) {
+        const axisLen = Math.max(6, Math.min(28, bt.radius * 1.15));
+        const thick = Math.max(1.2, Math.min(5, axisLen * 0.16));
+        this.gizmoGroup.position.set(bt.canvasX, bt.canvasY + 1.2, bt.canvasZ);
+        this.selectionRing.visible = false;
+        this.gizmoAxisX.scale.set(axisLen, thick, thick);
+        this.gizmoAxisZ.scale.set(thick, thick, axisLen);
+        this.gizmoAxisX.visible = true;
+        this.gizmoAxisZ.visible = true;
+        this.gizmoGroup.visible = true;
+        return;
+      }
+      this.gizmoGroup.visible = false;
+      return;
+    }
     if (!this.selectedId || !this.doc) {
       this.gizmoGroup.visible = false;
       return;
     }
+    this.selectionRing.visible = true;
     const obj = this.doc.objects.find((o) => o.id === this.selectedId);
     if (obj) {
       const objFloor = obj.floorLevel ?? 0;
@@ -7232,8 +7272,8 @@ export class AtlasThreeRuntime {
       const radius = Math.max(16, obj.size * 44);
       this.gizmoGroup.position.set(obj.x, floorY + (obj.z ?? 0) + 1.2, obj.y);
       this.selectionRing.scale.set(radius, 1, radius);
-      this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
-      this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);
+      this.gizmoAxisX.scale.set(radius * 1.45, 1, 1);
+      this.gizmoAxisZ.scale.set(1, 1, radius * 1.45);
       this.gizmoAxisX.visible = this.gizmoVisible;
       this.gizmoAxisZ.visible = this.gizmoVisible;
       this.gizmoGroup.visible = true;
@@ -7250,8 +7290,8 @@ export class AtlasThreeRuntime {
       const radius = Math.max(12, token.radius * 1.45);
       this.gizmoGroup.position.set(token.x, floorY + (token.z ?? 0) + 1.2, token.y);
       this.selectionRing.scale.set(radius, 1, radius);
-      this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
-      this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);
+      this.gizmoAxisX.scale.set(radius * 1.45, 1, 1);
+      this.gizmoAxisZ.scale.set(1, 1, radius * 1.45);
       this.gizmoAxisX.visible = this.gizmoVisible;
       this.gizmoAxisZ.visible = this.gizmoVisible;
       this.gizmoGroup.visible = true;
@@ -7770,7 +7810,11 @@ export class AtlasThreeRuntime {
               return 0;
             },
           }).then((changed) => {
-            if (changed) this.renderDirty = true;
+            if (this.disposed) return;
+            if (changed) {
+              this.updateSelectionGizmo();
+              this.renderDirty = true;
+            }
           });
         }
       } else if (!this.terraConaEnabled && this.terraCona?.getStats().enabled) {
@@ -7783,6 +7827,7 @@ export class AtlasThreeRuntime {
           presetId: this.presetId,
           settlementCapital: null,
         }).then((changed) => {
+          if (this.disposed) return;
           if (changed) this.renderDirty = true;
         });
       }
@@ -7818,6 +7863,9 @@ export class AtlasThreeRuntime {
       this.terraConaBuildingEdits = null;
       this.terraCona = null;
     }
+    this.selectedTerraConaBuildingId = null;
+    this.setActiveGizmoAxis(null);
+    this.gizmoGroup.visible = false;
     this.clearRoot();
     this.materialKit.dispose();
     this.envMap.dispose();
@@ -9205,7 +9253,7 @@ export function buildAtlasScatterGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:50
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:52
 
 ```ts
 export type TerraConaCityHubInfo = {
@@ -9216,7 +9264,7 @@ export type TerraConaCityHubInfo = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:57
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:59
 
 ```ts
 export type TerraConaBuildingPickHit = {
@@ -9237,10 +9285,10 @@ export type TerraConaBuildingPickHit = {
   readonly worldY: number;
   readonly worldZ: number;
   readonly radiusWu: number;
-};
+} & TerraConaInteriorOptionsFields;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:98
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:100
 
 ```ts
 export type AtlasThreeTerraConaStats = {
@@ -9258,7 +9306,7 @@ export type AtlasThreeTerraConaStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:112
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:114
 
 ```ts
 export type AtlasThreeTerraConaSyncInput = {
@@ -9276,7 +9324,7 @@ export type AtlasThreeTerraConaSyncInput = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:434
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:436
 
 ```ts
 export class AtlasThreeTerraConaLayer {
@@ -9329,6 +9377,7 @@ export class AtlasThreeTerraConaLayer {
   private lastCustomBuildingCount = 0;
   private lastMapReady = false;
   private lastSyncKey = '';
+  private lastMetadataFp = '';
   private disposed = false;
   private syncing = false;
   private pendingSync: AtlasThreeTerraConaSyncInput | null = null;
@@ -9412,20 +9461,40 @@ export class AtlasThreeTerraConaLayer {
     }
   }
 
-  private getCanvasRingPosForId(
+  private findInstanceWorldTransform(
     buildingId: string,
-  ): { readonly x: number; readonly y: number; readonly z: number } | null {
+  ): { readonly x: number; readonly y: number; readonly z: number; readonly radius: number } | null {
     for (const mesh of this.pickableMeshes) {
       const instances = mesh.userData.terraConaInstances as readonly ResolvedRenderItem[] | undefined;
       if (!instances) continue;
       const idx = instances.findIndex((item) => item.id === buildingId);
       if (idx < 0) continue;
+      const item = instances[idx]!;
       mesh.getMatrixAt(idx, this.tmpMat);
       this.tmpMat.premultiply(mesh.matrixWorld);
       this.tmpMat.decompose(this.tmpPos, this.tmpQuat, this.tmpScale);
-      return { x: this.tmpPos.x, y: this.tmpPos.y, z: this.tmpPos.z };
+      const assetRadius =
+        typeof mesh.userData.terraConaAssetRadius === 'number'
+          ? mesh.userData.terraConaAssetRadius
+          : item.landmark
+            ? 3.2
+            : 2.1;
+      const worldScale = Math.max(Math.abs(this.tmpScale.x), Math.abs(this.tmpScale.z));
+      return {
+        x: this.tmpPos.x,
+        y: this.tmpPos.y,
+        z: this.tmpPos.z,
+        radius: Math.max(1.6, assetRadius * worldScale),
+      };
     }
     return null;
+  }
+
+  private getCanvasRingPosForId(
+    buildingId: string,
+  ): { readonly x: number; readonly y: number; readonly z: number } | null {
+    const tr = this.findInstanceWorldTransform(buildingId);
+    return tr ? { x: tr.x, y: tr.y, z: tr.z } : null;
   }
 
   setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void {
@@ -9514,6 +9583,12 @@ export class AtlasThreeTerraConaLayer {
       ...(item.siteName ? { siteName: item.siteName } : {}),
       ...(item.customName ? { customName: item.customName } : {}),
       ...(item.gmNote ? { gmNote: item.gmNote } : {}),
+      ...(item.interiorUpperFloors !== undefined ? { interiorUpperFloors: item.interiorUpperFloors } : {}),
+      ...(item.interiorHasCellar !== undefined ? { interiorHasCellar: item.interiorHasCellar } : {}),
+      ...(item.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: item.interiorHasSecretDungeon } : {}),
+      ...(item.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: item.interiorDungeonTheme } : {}),
+      ...(item.interiorSeedOffset !== undefined ? { interiorSeedOffset: item.interiorSeedOffset } : {}),
+      ...(item.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: item.interiorSecretForPlayers } : {}),
       rotationRad: item.rotationRad,
       scale: item.scale,
       isCustom: item.isCustom,
@@ -9572,6 +9647,63 @@ export class AtlasThreeTerraConaLayer {
     return null;
   }
 
+  /** Return exact scene/canvas transform & radius for placing the 3D transform gizmo on a selected building. */
+  getBuildingCanvasTransform(
+    buildingId: string,
+  ): { readonly canvasX: number; readonly canvasY: number; readonly canvasZ: number; readonly radius: number } | null {
+    if (this.disposed || !this.enabled) return null;
+    this.group.updateMatrixWorld(true);
+    const tr = this.findInstanceWorldTransform(buildingId);
+    return tr
+      ? { canvasX: tr.x, canvasY: tr.y, canvasZ: tr.z, radius: tr.radius }
+      : null;
+  }
+
+  /** Update non-geometry pick metadata (customName/gmNote/interior*) in place without disposing meshes. */
+  private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void {
+    const overrides = edits?.overrides ?? {};
+    const customById = new Map<string, TerraConaBuildingEditsState['customBuildings'][number]>();
+    if (edits) {
+      for (const b of edits.customBuildings) {
+        customById.set(b.id, b);
+      }
+    }
+    for (const mesh of this.pickableMeshes) {
+      const instances = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
+      if (!instances) continue;
+      mesh.userData.terraConaInstances = instances.map((item) => {
+        if (item.isCustom) {
+          const cb = customById.get(item.id);
+          if (!cb) return item;
+          return {
+            ...item,
+            customName: cb.customName,
+            gmNote: cb.gmNote,
+            interiorUpperFloors: cb.interiorUpperFloors,
+            interiorHasCellar: cb.interiorHasCellar,
+            interiorHasSecretDungeon: cb.interiorHasSecretDungeon,
+            interiorDungeonTheme: cb.interiorDungeonTheme,
+            interiorSeedOffset: cb.interiorSeedOffset,
+            interiorSecretForPlayers: cb.interiorSecretForPlayers,
+          };
+        }
+        const ov = Object.hasOwn(overrides, item.id) ? overrides[item.id] : undefined;
+        return {
+          ...item,
+          customName: ov?.customName,
+          gmNote: ov?.gmNote,
+          interiorUpperFloors: ov?.interiorUpperFloors,
+          interiorHasCellar: ov?.interiorHasCellar,
+          interiorHasSecretDungeon: ov?.interiorHasSecretDungeon,
+          interiorDungeonTheme: ov?.interiorDungeonTheme,
+          interiorSeedOffset: ov?.interiorSeedOffset,
+          interiorSecretForPlayers: ov?.interiorSecretForPlayers,
+          hasOverride: Boolean(ov),
+        };
+      });
+    }
+  }
+
   private rebuildPickableMeshes(): void {
     this.pickableMeshes.length = 0;
     const collect = (group: THREE.Group): void => {
@@ -9619,6 +9751,12 @@ export class AtlasThreeTerraConaLayer {
         ...(meta.siteName ? { siteName: meta.siteName } : {}),
         ...(ov?.customName ? { customName: ov.customName } : {}),
         ...(ov?.gmNote ? { gmNote: ov.gmNote } : {}),
+        ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
+        ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
+        ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
+        ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
+        ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
+        ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
         worldX,
         worldZ,
         localX,
@@ -9843,12 +9981,17 @@ export class AtlasThreeTerraConaLayer {
       ? resolveTerraConaCityLod({ span: input.span, mapScale: input.mapScale })
       : 'hidden';
     const terrainRev = input.terrainRevisionKey ?? '';
-    const editsFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
+    const geomFp = fingerprintTerraConaGeometryEdits(input.buildingEdits);
+    const metaFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
     const spanBucket = Math.round(input.span / 20);
     const syncKey = input.enabled
-      ? `${input.mapScale}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${editsFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
+      ? `${input.mapScale}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
       : 'disabled';
     if (syncKey === this.lastSyncKey && this.enabled === input.enabled && this.lastLod === lod) {
+      if (metaFp !== this.lastMetadataFp) {
+        this.syncPickMetadata(input.buildingEdits);
+        this.lastMetadataFp = metaFp;
+      }
       return false;
     }
     this.enabled = input.enabled;
@@ -9923,7 +10066,7 @@ export class AtlasThreeTerraConaLayer {
         lod,
         input,
         overrides,
-        editsFp,
+        geomFp,
         worldAnchorX,
         worldAnchorZ,
       );
@@ -9955,7 +10098,7 @@ export class AtlasThreeTerraConaLayer {
         neededSites.add(site.id);
         const bp = buildTerraConaSiteBlueprint(site.id);
         if (!bp) continue;
-        const mountedSiteCount = await this.ensureWorldSite(site, bp, lod, input, overrides, editsFp);
+        const mountedSiteCount = await this.ensureWorldSite(site, bp, lod, input, overrides, geomFp);
         if (this.disposed) return true;
         if (this.pendingSync !== null) {
           this.lastSyncKey = '';
@@ -9976,7 +10119,7 @@ export class AtlasThreeTerraConaLayer {
     const customList = (input.buildingEdits?.customBuildings ?? []).filter((b) =>
       input.mapScale === 'world' ? true : b.capital === input.settlementCapital,
     );
-    const mountedCustomCount = await this.ensureCustomBuildings(customList, lod, input, editsFp);
+    const mountedCustomCount = await this.ensureCustomBuildings(customList, lod, input, geomFp);
     if (this.disposed) return true;
     if (this.pendingSync !== null) {
       this.lastSyncKey = '';
@@ -10000,6 +10143,7 @@ export class AtlasThreeTerraConaLayer {
       }
     }
     finalizeSyncState();
+    this.lastMetadataFp = metaFp;
     this.lastLod = lod;
     // Do NOT latch syncKey if any city/site/custom group failed to mount (allows automatic retry).
     this.lastSyncKey = anyFailed ? '' : syncKey;
@@ -10408,6 +10552,12 @@ export class AtlasThreeTerraConaLayer {
         kind: 'custom_building' as const,
         ...(b.customName ? { customName: b.customName } : {}),
         ...(b.gmNote ? { gmNote: b.gmNote } : {}),
+        ...(b.interiorUpperFloors !== undefined ? { interiorUpperFloors: b.interiorUpperFloors } : {}),
+        ...(b.interiorHasCellar !== undefined ? { interiorHasCellar: b.interiorHasCellar } : {}),
+        ...(b.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: b.interiorHasSecretDungeon } : {}),
+        ...(b.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: b.interiorDungeonTheme } : {}),
+        ...(b.interiorSeedOffset !== undefined ? { interiorSeedOffset: b.interiorSeedOffset } : {}),
+        ...(b.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: b.interiorSecretForPlayers } : {}),
         worldX: b.x,
         worldZ: b.z,
         localX,
@@ -13076,22 +13226,22 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `7469db041c9701b04d8c1df8c5c53c8777af9377cb3277bdc74751abaa40b821` |
+| `src/domains/world/atlas/index.ts` | `eff6e44a082cbb95a7561c88588a5bea6c0149679291b59b42647567996cbe15` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `9c333c3913df9bfa49e44a1d2e600af67ac5f250f9f09418131275559e17b115` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `e581e48a42a4948708306d997e7704e3a72f81b0628888bb1ec931ddb1802f9b` |
+| `src/domains/world/atlas/party-map-projection.ts` | `569af69ef6bf52b309861755a5f7ca480f88201b776f88d93fd953d210e97007` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
-| `src/domains/world/atlas/terra-cona-building-edits.ts` | `6b00da242b89d2ce9890f12fbabecc13fe9a27137b47c7c04e71aade1e6de90a` |
+| `src/domains/world/atlas/terra-cona-building-edits.ts` | `f80d8ac3f480b4f35a66203edf758c36f25e64c950ac733e8c46369279e736c4` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `f0b2d142ce159cfb4661cdb46c02f828cd1e407b89a767eccc2afbe7b985a063` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/auenwelt/constants.ts` | `d26255b4bbc71a587562cb7401f2b6b3e1c08d108b605a9f8c97eebdfc56eb07` |
 | `src/domains/world/auenwelt/hierarchy-plan.ts` | `0a5e69f24c06c2ff8a450b9e186a9a139282f1a9a0afd05dba59d5cffb9c88d8` |
-| `src/domains/world/auenwelt/index.ts` | `03e82641b046ac06f38204240ef529b9c117d40be651882c21486d373e03375d` |
+| `src/domains/world/auenwelt/index.ts` | `137bbc8bb75f7a82f42977df75c3da4c5caead00b59927f3a606b53be43f5d53` |
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
-| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `a08348306b0fd35b0d2a23ea6ea518542390b50ed9b5088ce89647b49023a086` |
+| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `f0800afa097ccd09add13d194feaeee77d09897d303a626343354ca003a7b4b5` |
 | `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `3a398ff95184e6c9cf9c843ca67b016bdf4601aec6c2b962fa2f2ce3538635b2` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
 | `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `5027bb97716fb01e0758033919d071265534f61d011cb2a6c028e3b460bc05d6` |
@@ -13148,9 +13298,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `211186637024ac128a9808d01e5fbbf66e4f4ab87a0e93cb8f16e09158898f5a` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `3d54c77d4663031ad96b4e6f28e795a08cebd3a9eccfc7f3fa121aba3c832efa` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `5bd30834b54d0c25c02bd5c1f7099082334e9e8f34d216868bc140e233af2e8b` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `ce284a146a1e61f51fcd5932a967345e196ea0b632b170fb5bcdf8501f07a043` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `e117b55c555491a19887f4f9d32afd86239b645903f40eccf7b9570b8a17341c` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

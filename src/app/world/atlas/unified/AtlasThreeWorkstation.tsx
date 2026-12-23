@@ -159,6 +159,7 @@ import { TerraConaInspectorPanel } from './TerraConaInspectorPanel';
 import {
   TerraConaAssetLibraryPanel,
   TerraConaBuildingCard,
+  TerraConaInteriorContextBar,
   type TerraConaBuildingEditPatch,
 } from '../TerraConaBuildingInspector';
 import {
@@ -327,8 +328,14 @@ export type AtlasThreeWorkstationProps = {
   readonly terraConaEnabled?: boolean;
   readonly terraConaSettlementCapital?: string | null;
   readonly persistedTerraConaBuildingKeys?: ReadonlySet<string>;
+  readonly persistedTerraConaSeedOffsets?: ReadonlyMap<string, number>;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
   readonly onBackToTerraConaCity?: () => void;
+  readonly onReforgePersistedTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly terraConaInteriorTitle?: string | null;
+  readonly terraConaInteriorPersisted?: boolean;
+  readonly restoreTerraConaBuildingId?: string | null;
+  readonly onRestoreTerraConaBuildingConsumed?: () => void;
   /** Explicit physical calibration (`metersPerUnit`) for the active map/world, or null if uncalibrated. */
   readonly metersPerUnit?: number | null;
   readonly navRestoreView?: {
@@ -438,6 +445,17 @@ type DragSession =
     moved: boolean;
   }
   | {
+    readonly kind: 'move-terra-cona-building';
+    readonly buildingId: string;
+    readonly hit: TerraConaBuildingPickHit;
+    readonly planeY: number;
+    readonly startCanvasX: number;
+    readonly startCanvasZ: number;
+    readonly origWorldX: number;
+    readonly origWorldZ: number;
+    readonly axisLock: 'x' | 'z';
+  }
+  | {
     readonly kind: 'rotate-object';
     readonly id: string;
     readonly startPx: number;
@@ -505,8 +523,14 @@ export function AtlasThreeWorkstation({
   terraConaEnabled = false,
   terraConaSettlementCapital = null,
   persistedTerraConaBuildingKeys,
+  persistedTerraConaSeedOffsets,
   onEnterTerraConaBuilding,
   onBackToTerraConaCity,
+  onReforgePersistedTerraConaBuilding,
+  terraConaInteriorTitle = null,
+  terraConaInteriorPersisted = false,
+  restoreTerraConaBuildingId = null,
+  onRestoreTerraConaBuildingConsumed,
   metersPerUnit = null,
   navRestoreView = null,
   canUndo,
@@ -578,21 +602,49 @@ export function AtlasThreeWorkstation({
     runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
   }, [terraConaEnabled, mapKey, terraConaSettlementCapital]);
 
+  const sanitizeTerraConaHitForView = useCallback(
+    (hit: TerraConaBuildingPickHit | null, allowGm: boolean): TerraConaBuildingPickHit | null => {
+      if (!hit) return null;
+      if (allowGm) return hit;
+      if (
+        hit.gmNote === undefined &&
+        hit.interiorUpperFloors === undefined &&
+        hit.interiorHasCellar === undefined &&
+        hit.interiorHasSecretDungeon === undefined &&
+        hit.interiorDungeonTheme === undefined &&
+        hit.interiorSeedOffset === undefined &&
+        hit.interiorSecretForPlayers === undefined
+      ) {
+        return hit;
+      }
+      return {
+        ...hit,
+        gmNote: undefined,
+        interiorUpperFloors: undefined,
+        interiorHasCellar: undefined,
+        interiorHasSecretDungeon: undefined,
+        interiorDungeonTheme: undefined,
+        interiorSeedOffset: undefined,
+        interiorSecretForPlayers: undefined,
+      };
+    },
+    [],
+  );
+
   // Clear edit modes and strip GM-only selection fields immediately when edit rights drop or player view activates.
   useEffect(() => {
     if (!canEdit || isPlayerView) {
       setPlacingAssetId(null);
       setMovingBuildingId(null);
-      setSelectedTerraConaBuilding((prev) =>
-        prev && prev.gmNote ? { ...prev, gmNote: undefined } : prev,
-      );
+      setSelectedTerraConaBuilding((prev) => sanitizeTerraConaHitForView(prev, false));
     }
-  }, [canEdit, isPlayerView]);
+  }, [canEdit, isPlayerView, sanitizeTerraConaHitForView]);
 
   // Keep selectedTerraConaBuilding synced with doc.terraConaEdits across Undo/Redo, deletes & reloads.
   useEffect(() => {
     const sel = selectedTerraConaBuildingRef.current;
     if (!sel) return;
+    const allowGm = canEdit && !isPlayerView;
     const edits = doc.terraConaEdits;
     if (sel.isCustom) {
       const b = edits?.customBuildings.find((item) => item.id === sel.buildingId);
@@ -609,18 +661,36 @@ export function AtlasThreeWorkstation({
         b.rotationRad !== sel.rotationRad ||
         b.scale !== sel.scale ||
         b.customName !== sel.customName ||
-        b.gmNote !== sel.gmNote
+        (allowGm && b.gmNote !== sel.gmNote) ||
+        (allowGm &&
+          (b.interiorUpperFloors !== sel.interiorUpperFloors ||
+            b.interiorHasCellar !== sel.interiorHasCellar ||
+            b.interiorHasSecretDungeon !== sel.interiorHasSecretDungeon ||
+            b.interiorDungeonTheme !== sel.interiorDungeonTheme ||
+            b.interiorSeedOffset !== sel.interiorSeedOffset ||
+            b.interiorSecretForPlayers !== sel.interiorSecretForPlayers))
       ) {
-        setSelectedTerraConaBuilding({
-          ...sel,
-          assetId: b.assetId,
-          worldX: b.x,
-          worldZ: b.z,
-          rotationRad: b.rotationRad,
-          scale: b.scale,
-          customName: b.customName,
-          gmNote: isPlayerView ? undefined : b.gmNote,
-        });
+        setSelectedTerraConaBuilding(
+          sanitizeTerraConaHitForView(
+            {
+              ...sel,
+              assetId: b.assetId,
+              worldX: b.x,
+              worldZ: b.z,
+              rotationRad: b.rotationRad,
+              scale: b.scale,
+              customName: b.customName,
+              gmNote: allowGm ? b.gmNote : undefined,
+              interiorUpperFloors: allowGm ? b.interiorUpperFloors : undefined,
+              interiorHasCellar: allowGm ? b.interiorHasCellar : undefined,
+              interiorHasSecretDungeon: allowGm ? b.interiorHasSecretDungeon : undefined,
+              interiorDungeonTheme: allowGm ? b.interiorDungeonTheme : undefined,
+              interiorSeedOffset: allowGm ? b.interiorSeedOffset : undefined,
+              interiorSecretForPlayers: allowGm ? b.interiorSecretForPlayers : undefined,
+            },
+            allowGm,
+          ),
+        );
       }
       return;
     }
@@ -634,27 +704,67 @@ export function AtlasThreeWorkstation({
       runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
       return;
     }
-    const liveHit = runtimeRef.current?.getTerraConaBuildingHitById(sel.buildingId);
-    if (liveHit) {
-      if (
-        liveHit.assetId !== sel.assetId ||
-        liveHit.worldX !== sel.worldX ||
-        liveHit.worldZ !== sel.worldZ ||
-        liveHit.rotationRad !== sel.rotationRad ||
-        liveHit.scale !== sel.scale ||
-        liveHit.customName !== sel.customName ||
-        liveHit.gmNote !== sel.gmNote ||
-        liveHit.hasOverride !== sel.hasOverride
-      ) {
-        setSelectedTerraConaBuilding(
-          isPlayerView ? { ...liveHit, gmNote: undefined } : liveHit,
-        );
-      }
+    // Read override fields directly from doc.terraConaEdits so Undo/Redo & metadata edits never wait on async 80ms sync.
+    const liveHit = runtimeRef.current?.getTerraConaBuildingHitById(sel.buildingId) ?? null;
+    const baseHit = liveHit ?? sel;
+    const nextAssetId = ov?.assetId ?? baseHit.assetId;
+    const nextWorldX = ov?.x ?? baseHit.worldX;
+    const nextWorldZ = ov?.z ?? baseHit.worldZ;
+    const nextRotationRad = ov?.rotationRad ?? baseHit.rotationRad;
+    const nextScale = ov?.scale ?? baseHit.scale;
+    const nextCustomName = ov?.customName;
+    const nextHasOverride = Boolean(ov);
+    const nextGmNote = allowGm ? ov?.gmNote : undefined;
+    const nextUpper = allowGm ? ov?.interiorUpperFloors : undefined;
+    const nextCellar = allowGm ? ov?.interiorHasCellar : undefined;
+    const nextSecretDungeon = allowGm ? ov?.interiorHasSecretDungeon : undefined;
+    const nextTheme = allowGm ? ov?.interiorDungeonTheme : undefined;
+    const nextSeedOffset = allowGm ? ov?.interiorSeedOffset : undefined;
+    const nextSecretForPlayers = allowGm ? ov?.interiorSecretForPlayers : undefined;
+    if (
+      nextAssetId !== sel.assetId ||
+      nextWorldX !== sel.worldX ||
+      nextWorldZ !== sel.worldZ ||
+      nextRotationRad !== sel.rotationRad ||
+      nextScale !== sel.scale ||
+      nextCustomName !== sel.customName ||
+      nextHasOverride !== sel.hasOverride ||
+      (allowGm && nextGmNote !== sel.gmNote) ||
+      (allowGm &&
+        (nextUpper !== sel.interiorUpperFloors ||
+          nextCellar !== sel.interiorHasCellar ||
+          nextSecretDungeon !== sel.interiorHasSecretDungeon ||
+          nextTheme !== sel.interiorDungeonTheme ||
+          nextSeedOffset !== sel.interiorSeedOffset ||
+          nextSecretForPlayers !== sel.interiorSecretForPlayers))
+    ) {
+      setSelectedTerraConaBuilding(
+        sanitizeTerraConaHitForView(
+          {
+            ...baseHit,
+            assetId: nextAssetId,
+            worldX: nextWorldX,
+            worldZ: nextWorldZ,
+            rotationRad: nextRotationRad,
+            scale: nextScale,
+            customName: nextCustomName,
+            hasOverride: nextHasOverride,
+            gmNote: nextGmNote,
+            interiorUpperFloors: nextUpper,
+            interiorHasCellar: nextCellar,
+            interiorHasSecretDungeon: nextSecretDungeon,
+            interiorDungeonTheme: nextTheme,
+            interiorSeedOffset: nextSeedOffset,
+            interiorSecretForPlayers: nextSecretForPlayers,
+          },
+          allowGm,
+        ),
+      );
     }
-  }, [doc.terraConaEdits, isPlayerView]);
+  }, [canEdit, doc.terraConaEdits, isPlayerView, sanitizeTerraConaHitForView]);
 
   const applyTerraConaEdits = useCallback(
-    (nextEdits: TerraConaBuildingEditsState) => {
+    (nextEdits: TerraConaBuildingEditsState, recordHistory = true) => {
       if (!canEditRef.current || isPlayerViewRef.current) return false;
       const current = docRef.current;
       const prevFp = fingerprintTerraConaBuildingEdits(current.terraConaEdits);
@@ -668,20 +778,24 @@ export function AtlasThreeWorkstation({
           })()
         : { ...current, terraConaEdits: nextEdits };
       docRef.current = nextDoc;
-      onCommitDocRef.current(nextDoc, true);
+      onCommitDocRef.current(nextDoc, recordHistory);
       return true;
     },
     [],
   );
 
   const handleUpdateTerraConaBuilding = useCallback(
-    (hit: TerraConaBuildingPickHit, patch: TerraConaBuildingEditPatch) => {
+    (
+      hit: TerraConaBuildingPickHit,
+      patch: TerraConaBuildingEditPatch,
+      recordHistory = true,
+    ) => {
       if (!canEditRef.current || isPlayerViewRef.current) return;
       const currentEdits = docRef.current.terraConaEdits;
       const nextEdits = hit.isCustom
         ? updateTerraConaCustomBuilding(currentEdits, hit.buildingId, patch)
         : upsertTerraConaBuildingOverride(currentEdits, hit.buildingId, patch);
-      if (!applyTerraConaEdits(nextEdits)) return;
+      if (!applyTerraConaEdits(nextEdits, recordHistory)) return;
       if (hit.isCustom) {
         const updated = nextEdits.customBuildings.find((b) => b.id === hit.buildingId);
         if (updated) {
@@ -696,6 +810,12 @@ export function AtlasThreeWorkstation({
                   scale: updated.scale,
                   customName: updated.customName,
                   gmNote: updated.gmNote,
+                  interiorUpperFloors: updated.interiorUpperFloors,
+                  interiorHasCellar: updated.interiorHasCellar,
+                  interiorHasSecretDungeon: updated.interiorHasSecretDungeon,
+                  interiorDungeonTheme: updated.interiorDungeonTheme,
+                  interiorSeedOffset: updated.interiorSeedOffset,
+                  interiorSecretForPlayers: updated.interiorSecretForPlayers,
                 }
               : prev,
           );
@@ -715,6 +835,12 @@ export function AtlasThreeWorkstation({
                 scale: ov?.scale ?? prev.scale,
                 customName: ov?.customName,
                 gmNote: ov?.gmNote,
+                interiorUpperFloors: ov?.interiorUpperFloors,
+                interiorHasCellar: ov?.interiorHasCellar,
+                interiorHasSecretDungeon: ov?.interiorHasSecretDungeon,
+                interiorDungeonTheme: ov?.interiorDungeonTheme,
+                interiorSeedOffset: ov?.interiorSeedOffset,
+                interiorSecretForPlayers: ov?.interiorSecretForPlayers,
                 hasOverride: Boolean(ov),
               }
             : prev,
@@ -792,8 +918,11 @@ export function AtlasThreeWorkstation({
         worldZ: building.z,
         radiusWu: building.landmark ? 2.4 : 1.8,
       };
+      userSelectionSeqRef.current += 1;
+      setSelectedId(null);
       setSelectedTerraConaBuilding(nextHit);
       runtimeRef.current?.setTerraConaBuildingHighlight('selected', nextHit);
+      openToolsForBuildingInspectorRef.current();
     },
     [applyTerraConaEdits, terraConaSettlementCapital],
   );
@@ -859,6 +988,79 @@ export function AtlasThreeWorkstation({
   const lastAutoScrolledPlaceRef = useRef<string | null>(null);
   const [zoomActiveMapId, setZoomActiveMapId] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsScrollRef = useRef<HTMLDivElement | null>(null);
+  const userSelectionSeqRef = useRef(0);
+  const openToolsForBuildingInspector = useCallback(() => {
+    setToolsOpen(true);
+    if (stageSize.w > 0 && stageSize.w < 896) {
+      setLayersOpen(false);
+    }
+    window.requestAnimationFrame(() => {
+      toolsScrollRef.current?.scrollTo({ top: 0 });
+    });
+  }, [stageSize.w]);
+  const openToolsForBuildingInspectorRef = useRef(openToolsForBuildingInspector);
+  openToolsForBuildingInspectorRef.current = openToolsForBuildingInspector;
+  const onRestoreTerraConaBuildingConsumedRef = useRef(onRestoreTerraConaBuildingConsumed);
+  onRestoreTerraConaBuildingConsumedRef.current = onRestoreTerraConaBuildingConsumed;
+
+  // Cancel any open edit batch if the workstation unmounts mid-drag.
+  useEffect(() => {
+    return () => {
+      const drag = dragRef.current;
+      if (
+        drag &&
+        (drag.kind === 'move-terra-cona-building' ||
+          drag.kind === 'move-object' ||
+          drag.kind === 'move-token' ||
+          drag.kind === 'rotate-object' ||
+          drag.kind === 'scale-object' ||
+          drag.kind === 'height' ||
+          drag.kind === 'biome')
+      ) {
+        dragRef.current = null;
+        onCancelEditBatchRef.current?.();
+      }
+    };
+  }, []);
+
+  // Restore previously selected Terra Cona building after returning from its interior/dungeon.
+  useEffect(() => {
+    if (!restoreTerraConaBuildingId) return;
+    if (!terraConaEnabled) {
+      onRestoreTerraConaBuildingConsumedRef.current?.();
+      return;
+    }
+    const startSeq = userSelectionSeqRef.current;
+    let cancelled = false;
+    let timerId: number | null = null;
+    let attempts = 0;
+    const tryRestore = () => {
+      if (cancelled || userSelectionSeqRef.current !== startSeq) return;
+      const rt = runtimeRef.current;
+      const rawHit = rt?.getTerraConaBuildingHitById(restoreTerraConaBuildingId) ?? null;
+      if (rawHit) {
+        const hit = sanitizeTerraConaHitForView(rawHit, canEditRef.current && !isPlayerViewRef.current);
+        setSelectedId(null);
+        setSelectedTerraConaBuilding(hit);
+        rt?.setTerraConaBuildingHighlight('selected', hit);
+        openToolsForBuildingInspectorRef.current();
+        onRestoreTerraConaBuildingConsumedRef.current?.();
+        return;
+      }
+      attempts += 1;
+      if (attempts < 40) {
+        timerId = window.setTimeout(tryRestore, 100);
+      } else {
+        onRestoreTerraConaBuildingConsumedRef.current?.();
+      }
+    };
+    tryRestore();
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [restoreTerraConaBuildingId, terraConaEnabled, sanitizeTerraConaHitForView]);
   const toggleLayersDrawer = useCallback(() => {
     setLayersOpen((prev) => {
       const next = !prev;
@@ -2240,8 +2442,16 @@ export function AtlasThreeWorkstation({
       isPlayerView,
       gizmoVisible:
         canEdit &&
-        Boolean(selectedId) &&
-        (activeTool === 'select' || activeTool === 'move' || activeTool === 'rotate' || activeTool === 'scale'),
+        !isPlayerView &&
+        ((Boolean(selectedId) &&
+          (activeTool === 'select' ||
+            activeTool === 'move' ||
+            activeTool === 'rotate' ||
+            activeTool === 'scale')) ||
+          (!selectedId &&
+            terraConaEnabled &&
+            Boolean(selectedTerraConaBuilding) &&
+            (activeTool === 'select' || activeTool === 'move'))),
     });
     runtimeRef.current?.setTerraConaPresentation({
       enabled: terraConaEnabled,
@@ -2273,6 +2483,7 @@ export function AtlasThreeWorkstation({
     activeTool,
     terraConaEnabled,
     terraConaSettlementCapital,
+    selectedTerraConaBuilding,
   ]);
 
   // Smooth Google-Maps Flyover framing onto exact content center whenever active map changes!
@@ -2412,6 +2623,22 @@ export function AtlasThreeWorkstation({
         return;
       }
       if (ev.key === 'Escape') {
+        const activeDrag = dragRef.current;
+        if (
+          activeDrag &&
+          (activeDrag.kind === 'move-terra-cona-building' ||
+            activeDrag.kind === 'move-object' ||
+            activeDrag.kind === 'move-token' ||
+            activeDrag.kind === 'rotate-object' ||
+            activeDrag.kind === 'scale-object' ||
+            activeDrag.kind === 'height' ||
+            activeDrag.kind === 'biome')
+        ) {
+          onCancelEditBatchRef.current?.();
+        }
+        dragRef.current = null;
+        runtimeRef.current?.setActiveGizmoAxis(null);
+        userSelectionSeqRef.current += 1;
         setSelectedId(null);
         setPlacingAssetId(null);
         setMovingBuildingId(null);
@@ -2806,9 +3033,39 @@ export function AtlasThreeWorkstation({
       }
 
       const pickedGizmoAxis =
-        canEdit && selectedId && (activeTool === 'move' || activeTool === 'select')
+        canEdit &&
+        !isPlayerViewRef.current &&
+        ((selectedId && (activeTool === 'move' || activeTool === 'select')) ||
+          (!selectedId &&
+            terraConaEnabledRef.current &&
+            Boolean(selectedTerraConaBuildingRef.current) &&
+            (activeTool === 'move' || activeTool === 'select')))
           ? rt.pickGizmoAxis(px, py)
           : null;
+      if (pickedGizmoAxis && !selectedId && terraConaEnabledRef.current && selectedTerraConaBuildingRef.current) {
+        const curTc = selectedTerraConaBuildingRef.current;
+        const bt = rt.getTerraConaBuildingCanvasTransform(curTc.buildingId);
+        const planeY = bt ? bt.canvasY + 1.2 : curTc.worldY;
+        const startPt = rt.screenToGround(px, py, planeY);
+        if (startPt) {
+          setMovingBuildingId(null);
+          rt.setActiveGizmoAxis(pickedGizmoAxis);
+          onBeginEditBatchRef.current?.();
+          dragRef.current = {
+            kind: 'move-terra-cona-building',
+            buildingId: curTc.buildingId,
+            hit: curTc,
+            planeY,
+            startCanvasX: startPt.x,
+            startCanvasZ: startPt.z,
+            origWorldX: curTc.worldX,
+            origWorldZ: curTc.worldZ,
+            axisLock: pickedGizmoAxis,
+          };
+          canvas.setPointerCapture(ev.pointerId);
+          return;
+        }
+      }
       if (pickedGizmoAxis && selectedId) {
         const selectedObj = docRef.current.objects.find((o) => o.id === selectedId);
         if (selectedObj) {
@@ -3296,6 +3553,28 @@ export function AtlasThreeWorkstation({
         return;
       }
 
+      if (drag.kind === 'move-terra-cona-building') {
+        const curPt = rt.screenToGround(px, py, drag.planeY);
+        if (curPt) {
+          const startW = rt.terraConaCanvasPointToWorld(drag.startCanvasX, drag.startCanvasZ);
+          const curW = rt.terraConaCanvasPointToWorld(curPt.x, curPt.z);
+          const dx = drag.axisLock === 'z' ? 0 : curW.x - startW.x;
+          const dz = drag.axisLock === 'x' ? 0 : curW.z - startW.z;
+          const curHit = selectedTerraConaBuildingRef.current;
+          if (curHit && curHit.buildingId === drag.buildingId) {
+            handleUpdateTerraConaBuildingRef.current(
+              curHit,
+              {
+                x: drag.origWorldX + dx,
+                z: drag.origWorldZ + dz,
+              },
+              false,
+            );
+          }
+        }
+        return;
+      }
+
       if (drag.kind === 'move-spatial-entity' && ground) {
         const dx = ground.x - drag.startGroundX;
         const dz = ground.z - drag.startGroundZ;
@@ -3513,6 +3792,7 @@ export function AtlasThreeWorkstation({
     const isEditDrag =
       drag.kind === 'move-object' ||
       drag.kind === 'move-token' ||
+      drag.kind === 'move-terra-cona-building' ||
       drag.kind === 'rotate-object' ||
       drag.kind === 'scale-object' ||
       drag.kind === 'height' ||
@@ -3577,10 +3857,16 @@ export function AtlasThreeWorkstation({
               setMovingBuildingId(null);
             }
           } else {
-            const hit = rt.pickTerraConaBuildingAtScreen(px, py);
+            const rawHit = rt.pickTerraConaBuildingAtScreen(px, py);
+            const hit = sanitizeTerraConaHitForView(rawHit, canEditRef.current && !isPlayerViewRef.current);
+            userSelectionSeqRef.current += 1;
+            if (hit) setSelectedId(null);
             setSelectedTerraConaBuilding(hit);
             setMovingBuildingId(null);
             rt.setTerraConaBuildingHighlight('selected', hit);
+            if (hit) {
+              openToolsForBuildingInspectorRef.current();
+            }
           }
         }
       }
@@ -3591,7 +3877,7 @@ export function AtlasThreeWorkstation({
     } catch {
       /* ignore */
     }
-  }, [conformRoadOnPaint]);
+  }, [conformRoadOnPaint, sanitizeTerraConaHitForView]);
 
   const handlePointerCancel = useCallback((ev: ReactPointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
@@ -3599,6 +3885,7 @@ export function AtlasThreeWorkstation({
     setDragBoundaryBreach(null);
     runtimeRef.current?.setActiveGizmoAxis(null);
     if (
+      drag.kind === 'move-terra-cona-building' ||
       drag.kind === 'move-object' ||
       drag.kind === 'move-token' ||
       drag.kind === 'rotate-object' ||
@@ -3860,13 +4147,18 @@ export function AtlasThreeWorkstation({
             const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
             if (!rt || !canvas || !pickToolOk || !terraConaEnabledRef.current || !onEnterTerraConaBuildingRef.current) return;
             const rect = canvas.getBoundingClientRect();
-            const hit = rt.pickTerraConaBuildingAtScreen(
+            const rawHit = rt.pickTerraConaBuildingAtScreen(
               ev.clientX - rect.left,
               ev.clientY - rect.top,
             );
-            if (!hit) return;
+            if (!rawHit) return;
+            const allowGm = canEditRef.current && !isPlayerViewRef.current;
+            const hit = sanitizeTerraConaHitForView(rawHit, allowGm)!;
+            userSelectionSeqRef.current += 1;
+            setSelectedId(null);
             setSelectedTerraConaBuilding(hit);
             rt.setTerraConaBuildingHighlight('selected', hit);
+            if (isPlayerViewRef.current && hit.interiorSecretForPlayers === true) return;
             onEnterTerraConaBuildingRef.current(hit);
           }}
           onPointerLeave={() => {
@@ -3878,6 +4170,7 @@ export function AtlasThreeWorkstation({
             }
           }}
           onPointerCancel={handlePointerCancel}
+          onLostPointerCapture={handlePointerCancel}
         />
 
       {/* Google-Maps Hierarchical Zoom-Tier Progressive Pin Labels + Smart 2D Collision Declutter */}
@@ -4182,7 +4475,7 @@ export function AtlasThreeWorkstation({
       ) : null}
 
       {/* TOP CHROME ROW: Non-overlapping flex layout keeps Ebenen, Topbar & Werkzeuge separated at every stage width */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-[6] flex flex-wrap items-start justify-between gap-2 @[56rem]/atlas-stage:flex-nowrap">
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[7] flex flex-wrap items-start justify-between gap-2 @[56rem]/atlas-stage:flex-nowrap">
       {/* TOP-LEFT Floating Collapsible `Ebenen` Chip & Frosted-Glass Drawer (leaves bottom-left open for Vollansicht/Golden!) */}
       <div
         className="pointer-events-none relative order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[56rem]/atlas-stage:max-w-none @[56rem]/atlas-stage:shrink-0"
@@ -4227,8 +4520,8 @@ export function AtlasThreeWorkstation({
               stageSize.h > 0
                 ? {
                     maxHeight: Math.max(
-                      180,
-                      stageSize.h - (stageSize.w < 640 ? 184 : stageSize.w < 896 ? 172 : 112),
+                      120,
+                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 896 ? 172 : 112),
                     ),
                   }
                 : undefined
@@ -4533,8 +4826,8 @@ export function AtlasThreeWorkstation({
               stageSize.h > 0
                 ? {
                     maxHeight: Math.max(
-                      180,
-                      stageSize.h - (stageSize.w < 640 ? 184 : stageSize.w < 896 ? 172 : 112),
+                      120,
+                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 896 ? 172 : 112),
                     ),
                   }
                 : undefined
@@ -4571,7 +4864,54 @@ export function AtlasThreeWorkstation({
               ) : null}
             </div>
 
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+            <div
+              ref={toolsScrollRef}
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3"
+            >
+              {/* Interior/Dungeon Context Bar inside Werkzeuge while editing a Terra Cona building */}
+              {onBackToTerraConaCity ? (
+                <TerraConaInteriorContextBar
+                  title={terraConaInteriorTitle ?? 'Gebäude-Innenraum'}
+                  isPersisted={terraConaInteriorPersisted}
+                  onBackToCity={onBackToTerraConaCity}
+                />
+              ) : null}
+
+              {/* Embedded Terra Cona Building + Interior/Dungeon Context Inspector inside Werkzeuge */}
+              {terraConaEnabled && selectedTerraConaBuilding ? (
+                <TerraConaBuildingCard
+                  key={selectedTerraConaBuilding.buildingId}
+                  hit={selectedTerraConaBuilding}
+                  isPersisted={Boolean(
+                    persistedTerraConaBuildingKeys?.has(
+                      terraConaBuildingKey(selectedTerraConaBuilding),
+                    ),
+                  )}
+                  persistedSeedOffset={persistedTerraConaSeedOffsets?.get(
+                    terraConaBuildingKey(selectedTerraConaBuilding),
+                  )}
+                  canEdit={canEdit}
+                  isPlayerView={isPlayerView}
+                  isMoving={movingBuildingId === selectedTerraConaBuilding.buildingId}
+                  onClose={() => {
+                    setMovingBuildingId(null);
+                    setSelectedTerraConaBuilding(null);
+                    runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
+                  }}
+                  onEnter={onEnterTerraConaBuilding}
+                  onUpdate={handleUpdateTerraConaBuilding}
+                  onDelete={handleDeleteTerraConaBuilding}
+                  onRestore={handleRestoreTerraConaBuilding}
+                  onReforgePersisted={onReforgePersistedTerraConaBuilding}
+                  onToggleMoveMode={(id) => {
+                    setMovingBuildingId(id);
+                    if (id) setPlacingAssetId(null);
+                  }}
+                  onBatchStart={() => onBeginEditBatchRef.current?.()}
+                  onBatchEnd={() => onCommitEditBatchRef.current?.()}
+                />
+              ) : null}
+
               {/* 3D Tool Grid */}
               <div
                 id="tools"
@@ -6165,7 +6505,8 @@ export function AtlasThreeWorkstation({
       </div>
       </div>
 
-      {/* BOTTOM-CENTER Floating Scale & Navigation Taskbar (clears Phone shell bottom nav via bottom-16 sm:bottom-3!) */}
+      {/* BOTTOM-CENTER Floating Scale & Navigation Taskbar (hidden on narrow phone while a drawer is open) */}
+      {!(stageSize.w > 0 && stageSize.w < 640 && (toolsOpen || layersOpen)) ? (
       <div
         className="pointer-events-auto absolute bottom-16 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-xl border border-border/90 bg-card/92 px-2 py-1 shadow-xl backdrop-blur-md sm:bottom-3"
         data-atlas-bottom-taskbar
@@ -6297,35 +6638,6 @@ export function AtlasThreeWorkstation({
           <span className="font-mono tabular-nums">{hudYawDeg}°</span>
         </button>
       </div>
-
-      {terraConaEnabled && selectedTerraConaBuilding ? (
-        <TerraConaBuildingCard
-          key={selectedTerraConaBuilding.buildingId}
-          hit={selectedTerraConaBuilding}
-          isPersisted={Boolean(
-            persistedTerraConaBuildingKeys?.has(
-              terraConaBuildingKey(selectedTerraConaBuilding),
-            ),
-          )}
-          canEdit={canEdit}
-          isPlayerView={isPlayerView}
-          isMoving={movingBuildingId === selectedTerraConaBuilding.buildingId}
-          onClose={() => {
-            setMovingBuildingId(null);
-            setSelectedTerraConaBuilding(null);
-            runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
-          }}
-          onEnter={onEnterTerraConaBuilding}
-          onUpdate={handleUpdateTerraConaBuilding}
-          onDelete={handleDeleteTerraConaBuilding}
-          onRestore={handleRestoreTerraConaBuilding}
-          onToggleMoveMode={(id) => {
-            setMovingBuildingId(id);
-            if (id) setPlacingAssetId(null);
-          }}
-          onBatchStart={() => onBeginEditBatchRef.current?.()}
-          onBatchEnd={() => onCommitEditBatchRef.current?.()}
-        />
       ) : null}
 
       {contextLost ? (

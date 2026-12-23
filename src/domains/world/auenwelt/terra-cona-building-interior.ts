@@ -34,6 +34,12 @@ import {
   type UnifiedCanvasWall,
 } from '../atlas/unified-canvas-doc';
 import {
+  TERRA_CONA_INTERIOR_DUNGEON_THEMES,
+  TERRA_CONA_INTERIOR_MAX_SEED_OFFSET,
+  TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS,
+  TERRA_CONA_INTERIOR_MIN_UPPER_FLOORS,
+} from '../atlas/terra-cona-building-edits';
+import {
   terraConaRealmByCapital,
   type TerraConaStylePackId,
 } from './terra-cona-canonical-world';
@@ -48,6 +54,15 @@ export type TerraConaBuildingKind =
   | 'dungeon_poi'
   | 'custom_building';
 
+export type TerraConaBuildingInteriorOptions = {
+  readonly interiorUpperFloors?: number;
+  readonly interiorHasCellar?: boolean;
+  readonly interiorHasSecretDungeon?: boolean;
+  readonly interiorDungeonTheme?: DungeonThemeKey;
+  readonly interiorSeedOffset?: number;
+  readonly interiorSecretForPlayers?: boolean;
+};
+
 export type TerraConaBuildingRef = {
   readonly capital: string;
   readonly buildingId: string;
@@ -56,6 +71,21 @@ export type TerraConaBuildingRef = {
   readonly customName?: string;
   readonly kind?: TerraConaBuildingKind;
   readonly siteName?: string;
+} & TerraConaBuildingInteriorOptions;
+
+export type TerraConaBuildingInteriorPreviewMeta = {
+  readonly key: string;
+  readonly title: string;
+  readonly realmName: string;
+  readonly stylePack: TerraConaStylePackId;
+  readonly dungeonTheme: DungeonThemeKey;
+  readonly seed: number;
+  readonly upperFloors: number;
+  readonly hasCellar: boolean;
+  readonly hasSecretDungeon: boolean;
+  readonly secretForPlayers: boolean;
+  readonly publicFloorCount: number;
+  readonly totalFloorCount: number;
 };
 
 export type TerraConaBuildingInteriorSpec = {
@@ -66,9 +96,12 @@ export type TerraConaBuildingInteriorSpec = {
   readonly stylePack: TerraConaStylePackId;
   readonly dungeonTheme: DungeonThemeKey;
   readonly seed: number;
+  readonly upperFloors: number;
+  readonly hasCellar: boolean;
   readonly publicFloorCount: number;
   readonly totalFloorCount: number;
-  readonly hasSecretDungeon: true;
+  readonly hasSecretDungeon: boolean;
+  readonly secretForPlayers: boolean;
   readonly doc: UnifiedCanvasDoc;
 };
 
@@ -389,6 +422,104 @@ function buildDungeonLevelEntities(input: {
   };
 }
 
+const UPPER_FLOOR_LABELS: readonly string[] = [
+  '1. Obergeschoss',
+  '2. Obergeschoss',
+  '3. Obergeschoss',
+];
+
+const INTERIOR_THEME_SET: ReadonlySet<string> = new Set(TERRA_CONA_INTERIOR_DUNGEON_THEMES);
+
+function resolveInteriorConfig(ref: TerraConaBuildingRef): {
+  readonly realmName: string;
+  readonly stylePack: TerraConaStylePackId;
+  readonly profile: StyleInteriorProfile;
+  readonly key: string;
+  readonly title: string;
+  readonly seed: number;
+  readonly dungeonTheme: DungeonThemeKey;
+  readonly upperFloors: number;
+  readonly hasCellar: boolean;
+  readonly hasSecretDungeon: boolean;
+  readonly secretForPlayers: boolean;
+} {
+  const realm = terraConaRealmByCapital(ref.capital);
+  const stylePack: TerraConaStylePackId = realm?.stylePack ?? 'euro-civic';
+  const profile = STYLE_INTERIOR_PROFILES[stylePack];
+  const key = terraConaBuildingKey(ref);
+  const seedOffset =
+    typeof ref.interiorSeedOffset === 'number' && Number.isFinite(ref.interiorSeedOffset)
+      ? Math.max(0, Math.min(TERRA_CONA_INTERIOR_MAX_SEED_OFFSET, Math.round(ref.interiorSeedOffset)))
+      : 0;
+  const seedInput =
+    seedOffset > 0
+      ? `tc-bldg-v1:${ref.capital}:${ref.buildingId}:${ref.assetId}:${ref.landmark ? 'L' : 'F'}:r${seedOffset}`
+      : `tc-bldg-v1:${ref.capital}:${ref.buildingId}:${ref.assetId}:${ref.landmark ? 'L' : 'F'}`;
+  const seed = fnv1a32(seedInput);
+  const isTall = ref.landmark || TALL_ASSET_RE.test(ref.assetId);
+  const defaultUpperFloors = isTall ? 2 : 1;
+  const upperFloors =
+    typeof ref.interiorUpperFloors === 'number' && Number.isFinite(ref.interiorUpperFloors)
+      ? Math.max(
+          TERRA_CONA_INTERIOR_MIN_UPPER_FLOORS,
+          Math.min(TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS, Math.round(ref.interiorUpperFloors)),
+        )
+      : defaultUpperFloors;
+  const hasCellar = ref.interiorHasCellar !== false;
+  const hasSecretDungeon = ref.interiorHasSecretDungeon !== false;
+  const secretForPlayers = ref.interiorSecretForPlayers === true;
+  const dungeonTheme: DungeonThemeKey =
+    typeof ref.interiorDungeonTheme === 'string' && INTERIOR_THEME_SET.has(ref.interiorDungeonTheme)
+      ? ref.interiorDungeonTheme
+      : profile.dungeonTheme;
+  const shortLabel = terraConaBuildingShortLabel(ref);
+  const title =
+    ref.kind === 'dungeon_poi' && ref.siteName && !ref.customName
+      ? `${ref.siteName} (${realm?.name ?? ref.capital})`
+      : ref.kind === 'secondary_town' && ref.siteName && !ref.customName
+        ? shortLabel
+        : `${ref.capital} — ${shortLabel}`;
+  return {
+    realmName: realm?.name ?? ref.capital,
+    stylePack,
+    profile,
+    key,
+    title,
+    seed,
+    dungeonTheme,
+    upperFloors,
+    hasCellar,
+    hasSecretDungeon,
+    secretForPlayers,
+  };
+}
+
+/** Lightweight metadata preview for the Werkzeuge inspector (zero dungeon rasterization). */
+export function previewTerraConaBuildingInteriorMeta(
+  ref: TerraConaBuildingRef,
+): TerraConaBuildingInteriorPreviewMeta {
+  const cfg = resolveInteriorConfig(ref);
+  const totalFloorCount =
+    1 + cfg.upperFloors + (cfg.hasCellar ? 1 : 0) + (cfg.hasSecretDungeon ? 1 : 0);
+  const publicFloorCount = cfg.secretForPlayers
+    ? 0
+    : 1 + cfg.upperFloors + (cfg.hasCellar ? 1 : 0);
+  return {
+    key: cfg.key,
+    title: cfg.title,
+    realmName: cfg.realmName,
+    stylePack: cfg.stylePack,
+    dungeonTheme: cfg.dungeonTheme,
+    seed: cfg.seed,
+    upperFloors: cfg.upperFloors,
+    hasCellar: cfg.hasCellar,
+    hasSecretDungeon: cfg.hasSecretDungeon,
+    secretForPlayers: cfg.secretForPlayers,
+    publicFloorCount,
+    totalFloorCount,
+  };
+}
+
 /**
  * Build a complete deterministic multi-floor + cellar + secret-dungeon UnifiedCanvasDoc
  * for a single Terra Cona building instance. Pure & side-effect free (zero DB writes).
@@ -396,16 +527,10 @@ function buildDungeonLevelEntities(input: {
 export function buildTerraConaBuildingInteriorDoc(
   ref: TerraConaBuildingRef,
 ): TerraConaBuildingInteriorSpec {
-  const realm = terraConaRealmByCapital(ref.capital);
-  const stylePack: TerraConaStylePackId = realm?.stylePack ?? 'euro-civic';
-  const profile = STYLE_INTERIOR_PROFILES[stylePack];
-  const key = terraConaBuildingKey(ref);
-  const seed = fnv1a32(
-    `tc-bldg-v1:${ref.capital}:${ref.buildingId}:${ref.assetId}:${ref.landmark ? 'L' : 'F'}`,
-  );
+  const cfg = resolveInteriorConfig(ref);
+  const { profile, key, title, seed, dungeonTheme, upperFloors, hasCellar, hasSecretDungeon, secretForPlayers } = cfg;
   const rng = mulberry32(seed);
 
-  const isTall = ref.landmark || TALL_ASSET_RE.test(ref.assetId);
   const baseW = ref.landmark ? 360 + Math.round(rng() * 80) : 250 + Math.round(rng() * 70);
   const baseH = ref.landmark ? 280 + Math.round(rng() * 60) : 200 + Math.round(rng() * 60);
   const minX = Math.round(500 - baseW * 0.5);
@@ -480,118 +605,162 @@ export function buildTerraConaBuildingInteriorDoc(
     objects: egObjects,
   };
 
-  // Upper floor (1. OG) for every building
-  doc = addFloorToDoc(doc, {
-    level: 1,
-    label: ref.landmark ? '1. Obergeschoss (Saal)' : '1. Obergeschoss (Kammern)',
-    clonePerimeterFromLevel: 0,
-    addStairFromLevel: 0,
-    stairAt: { x: stairX, y: stairY },
-  });
-  const og1Extras: UnifiedCanvasObject[] = [
-    { id: 'og1-bed-1', type: 'bett', x: minX + 48, y: minY + 54, size: 0.95, angle: 0, floorLevel: 1 },
-    { id: 'og1-table-1', type: 'tisch', x: Math.round(minX + baseW * 0.48), y: Math.round(minY + baseH * 0.65), size: 0.95, angle: 0, floorLevel: 1 },
-    { id: 'og1-lamp-1', type: 'lampe', x: Math.round(minX + baseW * 0.5), y: Math.round(minY + baseH * 0.35), size: 0.9, angle: 0, floorLevel: 1 },
-  ];
-  doc = { ...doc, objects: [...doc.objects, ...og1Extras] };
-
-  // Second upper floor (2. OG) for landmarks & tall/multi-story assets
-  if (isTall) {
+  for (let lvl = 1; lvl <= upperFloors; lvl += 1) {
+    const baseLabel = UPPER_FLOOR_LABELS[lvl - 1] ?? `${lvl}. Obergeschoss`;
+    const roomHint =
+      lvl === 1
+        ? ref.landmark
+          ? 'Saal'
+          : 'Kammern'
+        : lvl === 2
+          ? ref.landmark
+            ? 'Galerie'
+            : 'Dachkammer'
+          : 'Turmzimmer';
     doc = addFloorToDoc(doc, {
-      level: 2,
-      label: ref.landmark ? '2. Obergeschoss (Galerie)' : '2. Obergeschoss (Dachkammer)',
-      clonePerimeterFromLevel: 1,
-      addStairFromLevel: 1,
+      level: lvl,
+      label: `${baseLabel} (${roomHint})`,
+      clonePerimeterFromLevel: lvl - 1,
+      addStairFromLevel: lvl - 1,
       stairAt: { x: stairX, y: stairY },
     });
-    const og2Extras: UnifiedCanvasObject[] = [
-      { id: 'og2-chest-1', type: 'kiste', x: minX + 52, y: minY + 54, size: 0.95, angle: 0, floorLevel: 2 },
-      { id: 'og2-lamp-1', type: 'lampe', x: Math.round(minX + baseW * 0.5), y: Math.round(minY + baseH * 0.5), size: 0.95, angle: 0, floorLevel: 2 },
-    ];
-    doc = { ...doc, objects: [...doc.objects, ...og2Extras] };
+    const extras: UnifiedCanvasObject[] =
+      lvl === 1
+        ? [
+            { id: 'og1-bed-1', type: 'bett', x: minX + 48, y: minY + 54, size: 0.95, angle: 0, floorLevel: 1 },
+            { id: 'og1-table-1', type: 'tisch', x: Math.round(minX + baseW * 0.48), y: Math.round(minY + baseH * 0.65), size: 0.95, angle: 0, floorLevel: 1 },
+            { id: 'og1-lamp-1', type: 'lampe', x: Math.round(minX + baseW * 0.5), y: Math.round(minY + baseH * 0.35), size: 0.9, angle: 0, floorLevel: 1 },
+          ]
+        : [
+            { id: `og${lvl}-chest-1`, type: 'kiste', x: minX + 52, y: minY + 54, size: 0.95, angle: 0, floorLevel: lvl },
+            { id: `og${lvl}-lamp-1`, type: 'lampe', x: Math.round(minX + baseW * 0.5), y: Math.round(minY + baseH * 0.5), size: 0.95, angle: 0, floorLevel: lvl },
+          ];
+    doc = { ...doc, objects: [...doc.objects, ...extras] };
   }
 
-  // Public Cellar (UG, level -1) powered by Dungeon Forge
-  const cellar = buildDungeonLevelEntities({
-    prefix: 'ug1',
-    floorLevel: -1,
-    secret: false,
-    seed: (seed ^ 0x2c1b3c6d) >>> 0,
-    roomCount: ref.landmark ? 6 : 4,
-    loopChance: 0.25,
-    themeKey: profile.dungeonTheme,
-    fallbackMaterial: profile.cellarMaterial,
-    originX: 500,
-    originY: 500,
-  });
+  // Optional Public Cellar (UG, level -1) powered by Dungeon Forge
+  const cellar = hasCellar
+    ? buildDungeonLevelEntities({
+        prefix: 'ug1',
+        floorLevel: -1,
+        secret: false,
+        seed: (seed ^ 0x2c1b3c6d) >>> 0,
+        roomCount: ref.landmark ? 6 : 4,
+        loopChance: 0.25,
+        themeKey: dungeonTheme,
+        fallbackMaterial: profile.cellarMaterial,
+        originX: 500,
+        originY: 500,
+      })
+    : null;
 
-  // Secret Dungeon (2. UG, level -2) strictly redacted from playerView
-  const secretDungeon = buildDungeonLevelEntities({
-    prefix: 'ug2',
-    floorLevel: -2,
-    secret: true,
-    seed: (seed ^ 0x51f1e3a1) >>> 0,
-    roomCount: ref.landmark ? 7 : 5,
-    loopChance: 0.35,
-    themeKey: profile.dungeonTheme,
-    fallbackMaterial: 'stein',
-    originX: 500,
-    originY: 500,
-  });
+  // Optional Secret Dungeon (2. UG, level -2) strictly redacted from playerView
+  const secretDungeon = hasSecretDungeon
+    ? buildDungeonLevelEntities({
+        prefix: 'ug2',
+        floorLevel: -2,
+        secret: true,
+        seed: (seed ^ 0x51f1e3a1) >>> 0,
+        roomCount: ref.landmark ? 7 : 5,
+        loopChance: 0.35,
+        themeKey: dungeonTheme,
+        fallbackMaterial: 'stein',
+        originX: 500,
+        originY: 500,
+      })
+    : null;
 
-  const cellarStairObjects: UnifiedCanvasObject[] = [
-    { id: 'ug1-stair-from-eg', type: 'treppe', x: minX + 42, y: maxY - 42, size: 1.0, angle: 0, floorLevel: 0 },
-    { id: 'ug1-stair-top', type: 'treppe', x: cellar.entryX, y: cellar.entryY, size: 1.0, angle: 0, floorLevel: -1 },
-    // Secret trapdoor stair inside cellar leading down to secret dungeon — GM-only (`secret: true`)
-    { id: 'ug2-stair-base', type: 'treppe', x: clampCanvasCoord(cellar.entryX + 28), y: clampCanvasCoord(cellar.entryY + 18), size: 0.9, angle: 0, floorLevel: -1, secret: true },
-    { id: 'ug2-stair-top', type: 'treppe', x: secretDungeon.entryX, y: secretDungeon.entryY, size: 1.0, angle: 0, floorLevel: -2, secret: true },
-  ];
+  const cellarStairObjects: UnifiedCanvasObject[] = [];
+  if (cellar) {
+    cellarStairObjects.push(
+      { id: 'ug1-stair-from-eg', type: 'treppe', x: minX + 42, y: maxY - 42, size: 1.0, angle: 0, floorLevel: 0 },
+      { id: 'ug1-stair-top', type: 'treppe', x: cellar.entryX, y: cellar.entryY, size: 1.0, angle: 0, floorLevel: -1 },
+    );
+  }
+  if (secretDungeon) {
+    if (cellar) {
+      cellarStairObjects.push(
+        { id: 'ug2-stair-base', type: 'treppe', x: clampCanvasCoord(cellar.entryX + 28), y: clampCanvasCoord(cellar.entryY + 18), size: 0.9, angle: 0, floorLevel: -1, secret: true },
+      );
+    } else {
+      cellarStairObjects.push(
+        { id: 'ug2-stair-base', type: 'treppe', x: clampCanvasCoord(minX + 42), y: clampCanvasCoord(maxY - 42), size: 0.9, angle: 0, floorLevel: 0, secret: true },
+      );
+    }
+    cellarStairObjects.push(
+      { id: 'ug2-stair-top', type: 'treppe', x: secretDungeon.entryX, y: secretDungeon.entryY, size: 1.0, angle: 0, floorLevel: -2, secret: true },
+    );
+  }
 
-  const floors: UnifiedCanvasFloorDef[] = [
-    {
+  const extraFloors: UnifiedCanvasFloorDef[] = [];
+  if (secretDungeon) {
+    extraFloors.push({
       level: -2,
       label: ref.kind === 'dungeon_poi' ? 'Geheimes Heiligtum (2. UG)' : 'Geheimer Dungeon (2. UG)',
       height: 36,
       secret: true,
-    },
-    {
+    });
+  }
+  if (cellar) {
+    extraFloors.push({
       level: -1,
       label: ref.kind === 'dungeon_poi' ? 'Dungeon-Ebene (UG)' : 'Keller (UG)',
       height: 34,
-    },
-    ...(doc.floors ?? []),
-  ].sort((a, b) => a.level - b.level);
+    });
+  }
+
+  const rawFloors: UnifiedCanvasFloorDef[] = [...extraFloors, ...(doc.floors ?? [])].sort(
+    (a, b) => a.level - b.level,
+  );
+  const floors = secretForPlayers
+    ? rawFloors.map((f) => ({ ...f, secret: true as const }))
+    : rawFloors;
+  const markSecret = <T extends { readonly secret?: boolean }>(item: T): T =>
+    secretForPlayers ? { ...item, secret: true } : item;
 
   doc = pruneOrphanDoors({
     ...doc,
     floors,
-    rooms: [...doc.rooms, ...cellar.rooms, ...secretDungeon.rooms],
-    walls: [...doc.walls, ...cellar.walls, ...secretDungeon.walls],
-    doors: [...(doc.doors ?? []), ...cellar.doors, ...secretDungeon.doors],
-    objects: [...doc.objects, ...cellar.objects, ...secretDungeon.objects, ...cellarStairObjects],
+    rooms: [
+      ...doc.rooms.map(markSecret),
+      ...(cellar ? cellar.rooms.map(markSecret) : []),
+      ...(secretDungeon ? secretDungeon.rooms : []),
+    ],
+    walls: [
+      ...doc.walls.map(markSecret),
+      ...(cellar ? cellar.walls.map(markSecret) : []),
+      ...(secretDungeon ? secretDungeon.walls : []),
+    ],
+    doors: [
+      ...(doc.doors ?? []).map(markSecret),
+      ...(cellar ? cellar.doors.map(markSecret) : []),
+      ...(secretDungeon ? secretDungeon.doors : []),
+    ],
+    objects: [
+      ...doc.objects.map(markSecret),
+      ...(cellar ? cellar.objects.map(markSecret) : []),
+      ...(secretDungeon ? secretDungeon.objects : []),
+      ...cellarStairObjects.map(markSecret),
+    ],
     demoSeed: false,
   });
 
-  const shortLabel = terraConaBuildingShortLabel(ref);
-  const title =
-    ref.kind === 'dungeon_poi' && ref.siteName && !ref.customName
-      ? `${ref.siteName} (${realm?.name ?? ref.capital})`
-      : ref.kind === 'secondary_town' && ref.siteName && !ref.customName
-        ? shortLabel
-        : `${ref.capital} — ${shortLabel}`;
   const publicFloorCount = floors.filter((f) => f.secret !== true).length;
 
   return {
     key,
     ref,
     title,
-    realmName: realm?.name ?? ref.capital,
-    stylePack,
-    dungeonTheme: profile.dungeonTheme,
+    realmName: cfg.realmName,
+    stylePack: cfg.stylePack,
+    dungeonTheme,
     seed,
+    upperFloors,
+    hasCellar,
     publicFloorCount,
     totalFloorCount: floors.length,
-    hasSecretDungeon: true,
+    hasSecretDungeon,
+    secretForPlayers,
     doc,
   };
 }

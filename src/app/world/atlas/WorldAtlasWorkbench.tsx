@@ -84,6 +84,7 @@ import {
   mergeUnifiedCanvasIntoGeneratorMeta,
   navigateBack,
   navigateToAncestor,
+  nextTerraConaInteriorSeedOffset,
   parseUnifiedCanvasDoc,
   redactUnifiedCanvasForParty,
   peekRestoredCamera,
@@ -1397,6 +1398,7 @@ export function WorldAtlasWorkbench({
     readonly centerY: number;
     readonly span: number;
     readonly mode: AtlasNavCameraView['mode'];
+    readonly selectedBuildingId?: string;
   } | null>(null);
   const [pendingCityRestore, setPendingCityRestore] = useState<{
     readonly mapId: string;
@@ -1404,7 +1406,13 @@ export function WorldAtlasWorkbench({
     readonly centerY: number;
     readonly span: number;
     readonly mode: AtlasNavCameraView['mode'];
+    readonly selectedBuildingId?: string;
   } | null>(null);
+  const [pendingBuildingRestore, setPendingBuildingRestore] = useState<{
+    readonly mapId: string;
+    readonly buildingId: string;
+  } | null>(null);
+  const reforgeInflightRef = useRef(false);
   const [virtualSaveError, setVirtualSaveError] = useState<string | null>(null);
 
   const persistedBuildingMapByKey = useMemo(() => {
@@ -1423,8 +1431,50 @@ export function WorldAtlasWorkbench({
     [persistedBuildingMapByKey],
   );
 
+  const persistedTerraConaSeedOffsets = useMemo(() => {
+    const out = new Map<string, number>();
+    if (effectivePlayerView) return out;
+    for (const [k, vm] of persistedBuildingMapByKey.entries()) {
+      const tc = vm.generatorMeta?.terraConaBuilding as Record<string, unknown> | undefined;
+      const offset = tc?.interiorSeedOffset;
+      if (typeof offset === 'number' && Number.isFinite(offset) && offset >= 0) {
+        out.set(k, Math.round(offset));
+      }
+    }
+    return out;
+  }, [effectivePlayerView, persistedBuildingMapByKey]);
+
+  const latestReforgeGuardRef = useRef({
+    editingAllowed,
+    effectivePlayerView,
+    activeMapId: editor.activeMapId,
+  });
+  latestReforgeGuardRef.current = {
+    editingAllowed,
+    effectivePlayerView,
+    activeMapId: editor.activeMapId,
+  };
+
+  // Fail-closed: if Player View turns ON while inside a virtual on-demand interior, clear immediately!
+  useEffect(() => {
+    if (!effectivePlayerView || !virtualBuilding) return;
+    virtualEnterSessionIdRef.current += 1;
+    virtualBuildingDocRef.current = null;
+    virtualBuildingMetaRef.current = null;
+    transitioningBuildingSavedRef.current = null;
+    setTransitioningBuildingMapId(null);
+    setAdoptedBuildingTransition(null);
+    setVirtualBuilding(null);
+    setVirtualSaveError(null);
+  }, [effectivePlayerView, virtualBuilding]);
+
+  const handleRestoreTerraConaBuildingConsumed = useCallback(() => {
+    setPendingBuildingRestore(null);
+  }, []);
+
   const handleEnterTerraConaBuilding = useCallback(
     (hit: TerraConaBuildingPickHit) => {
+      if (effectivePlayerView && hit.interiorSecretForPlayers === true) return;
       const returnMapId = editor.activeMapId ?? worldPrimaryMapId;
       if (!returnMapId) return;
       const cam = liveNavCameraRef.current;
@@ -1434,10 +1484,8 @@ export function WorldAtlasWorkbench({
         centerY: Number.isFinite(cam.centerY) ? cam.centerY : hit.worldZ,
         span: Number.isFinite(cam.span) && cam.span > 0 ? cam.span : 55,
         mode: cam.mode,
+        selectedBuildingId: hit.buildingId,
       };
-      setCityReturnSnapshot(snapshot);
-      setPendingCityRestore(null);
-      setVirtualSaveError(null);
 
       const ref: TerraConaBuildingRef = {
         capital: hit.capital,
@@ -1447,20 +1495,41 @@ export function WorldAtlasWorkbench({
         ...(hit.customName ? { customName: hit.customName } : {}),
         kind: hit.kind,
         ...(hit.siteName ? { siteName: hit.siteName } : {}),
+        ...(hit.interiorUpperFloors !== undefined ? { interiorUpperFloors: hit.interiorUpperFloors } : {}),
+        ...(hit.interiorHasCellar !== undefined ? { interiorHasCellar: hit.interiorHasCellar } : {}),
+        ...(hit.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: hit.interiorHasSecretDungeon } : {}),
+        ...(hit.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: hit.interiorDungeonTheme } : {}),
+        ...(hit.interiorSeedOffset !== undefined ? { interiorSeedOffset: hit.interiorSeedOffset } : {}),
+        ...(hit.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: hit.interiorSecretForPlayers } : {}),
       };
       const key = terraConaBuildingKey(ref);
       const existing = persistedBuildingMapByKey.get(key);
+      // Fail-closed for Player View: players may ONLY enter server-revealed maps, NEVER client-synthesize unpersisted/unrevealed interiors!
+      if (effectivePlayerView && !existing) return;
+      if (existing) {
+        if (!editor.setActiveMapId(existing.id)) return;
+        setCityReturnSnapshot(snapshot);
+        setPendingCityRestore(null);
+        setPendingBuildingRestore(null);
+        setVirtualSaveError(null);
+        virtualEnterSessionIdRef.current += 1;
+        transitioningBuildingSavedRef.current = null;
+        setTransitioningBuildingMapId(null);
+        setAdoptedBuildingTransition(null);
+        virtualBuildingDocRef.current = null;
+        virtualBuildingMetaRef.current = null;
+        setVirtualBuilding(null);
+        return;
+      }
+
+      setCityReturnSnapshot(snapshot);
+      setPendingCityRestore(null);
+      setPendingBuildingRestore(null);
+      setVirtualSaveError(null);
       virtualEnterSessionIdRef.current += 1;
       transitioningBuildingSavedRef.current = null;
       setTransitioningBuildingMapId(null);
       setAdoptedBuildingTransition(null);
-      if (existing) {
-        virtualBuildingDocRef.current = null;
-        virtualBuildingMetaRef.current = null;
-        setVirtualBuilding(null);
-        editor.setActiveMapId(existing.id);
-        return;
-      }
 
       const spec = buildTerraConaBuildingInteriorDoc(ref);
       const initialDoc = effectivePlayerView
@@ -1631,6 +1700,9 @@ export function WorldAtlasWorkbench({
       cityReturnSnapshot?.mapId ??
       editor.map?.parentMapId ??
       worldPrimaryMapId;
+    if (targetMapId && targetMapId !== editor.activeMapId && !editor.setActiveMapId(targetMapId)) {
+      return;
+    }
     virtualEnterSessionIdRef.current += 1;
     virtualBuildingDocRef.current = null;
     virtualBuildingMetaRef.current = null;
@@ -1641,13 +1713,114 @@ export function WorldAtlasWorkbench({
     setVirtualSaveError(null);
     if (cityReturnSnapshot && targetMapId === cityReturnSnapshot.mapId) {
       setPendingCityRestore(cityReturnSnapshot);
+      setPendingBuildingRestore(
+        cityReturnSnapshot.selectedBuildingId
+          ? { mapId: cityReturnSnapshot.mapId, buildingId: cityReturnSnapshot.selectedBuildingId }
+          : null,
+      );
     } else {
       setPendingCityRestore(null);
-    }
-    if (targetMapId && targetMapId !== editor.activeMapId) {
-      editor.setActiveMapId(targetMapId);
+      setPendingBuildingRestore(null);
     }
   }, [cityReturnSnapshot, editor, worldPrimaryMapId]);
+
+  const handleReforgePersistedTerraConaBuilding = useCallback(
+    (hit: TerraConaBuildingPickHit) => {
+      if (!editingAllowed || effectivePlayerView || reforgeInflightRef.current) return;
+      const returnMapId = editor.activeMapId ?? worldPrimaryMapId;
+      if (!returnMapId) return;
+      const key = terraConaBuildingKey({ capital: hit.capital, buildingId: hit.buildingId });
+      const existing = persistedBuildingMapByKey.get(key);
+      if (!existing) return;
+      const existingTc = existing.generatorMeta?.terraConaBuilding as
+        | Record<string, unknown>
+        | undefined;
+      const existingOffset =
+        typeof existingTc?.interiorSeedOffset === 'number' &&
+        Number.isFinite(existingTc.interiorSeedOffset)
+          ? existingTc.interiorSeedOffset
+          : 0;
+      const nextSeedOffset = nextTerraConaInteriorSeedOffset(
+        Math.max(existingOffset, hit.interiorSeedOffset ?? 0),
+      );
+      const cam = liveNavCameraRef.current;
+      const snapshot = {
+        mapId: returnMapId,
+        centerX: Number.isFinite(cam.centerX) ? cam.centerX : hit.worldX,
+        centerY: Number.isFinite(cam.centerY) ? cam.centerY : hit.worldZ,
+        span: Number.isFinite(cam.span) && cam.span > 0 ? cam.span : 55,
+        mode: cam.mode,
+        selectedBuildingId: hit.buildingId,
+      };
+      const ref: TerraConaBuildingRef = {
+        capital: hit.capital,
+        buildingId: hit.buildingId,
+        assetId: hit.assetId,
+        landmark: hit.landmark,
+        ...(hit.customName ? { customName: hit.customName } : {}),
+        kind: hit.kind,
+        ...(hit.siteName ? { siteName: hit.siteName } : {}),
+        ...(hit.interiorUpperFloors !== undefined ? { interiorUpperFloors: hit.interiorUpperFloors } : {}),
+        ...(hit.interiorHasCellar !== undefined ? { interiorHasCellar: hit.interiorHasCellar } : {}),
+        ...(hit.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: hit.interiorHasSecretDungeon } : {}),
+        ...(hit.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: hit.interiorDungeonTheme } : {}),
+        interiorSeedOffset: nextSeedOffset,
+        ...(hit.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: hit.interiorSecretForPlayers } : {}),
+      };
+      const spec = buildTerraConaBuildingInteriorDoc(ref);
+      setVirtualSaveError(null);
+      reforgeInflightRef.current = true;
+      void editor
+        .upsertBuildingInteriorMap({
+          worldProfileId,
+          mapId: existing.id,
+          parentMapId: existing.parentMapId,
+          kind: existing.kind === 'legacy_tiles' ? 'scene' : existing.kind,
+          title: spec.title,
+          sortOrder: existing.sortOrder,
+          bounds: existing.bounds,
+          layers: existing.layers,
+          basemapStoragePath: existing.basemapStoragePath,
+          azgaarMapStoragePath: existing.azgaarMapStoragePath,
+          generatorMeta: {
+            ...existing.generatorMeta,
+            terraConaBuildingKey: spec.key,
+            terraConaBuilding: spec.ref,
+            unifiedCanvas: spec.doc,
+          },
+          expectedRevision: existing.revision,
+        })
+        .then(async (saved) => {
+          setChildMapVms((prev) => prev.map((vm) => (vm.id === saved.id ? saved : vm)));
+          await editor.reloadList().catch(() => {
+            /* keep freshly saved VM handle */
+          });
+          const g = latestReforgeGuardRef.current;
+          if (!g.editingAllowed || g.effectivePlayerView || g.activeMapId !== returnMapId) return;
+          if (editor.setActiveMapId(saved.id)) {
+            setCityReturnSnapshot(snapshot);
+            setPendingCityRestore(null);
+            setPendingBuildingRestore(null);
+          }
+        })
+        .catch((err) => {
+          setVirtualSaveError(
+            err instanceof Error ? err.message : 'Innenraum konnte nicht neu generiert werden.',
+          );
+        })
+        .finally(() => {
+          reforgeInflightRef.current = false;
+        });
+    },
+    [
+      editingAllowed,
+      effectivePlayerView,
+      editor,
+      persistedBuildingMapByKey,
+      worldPrimaryMapId,
+      worldProfileId,
+    ],
+  );
 
   const activeTerraConaBackHandler =
     virtualBuilding || isPersistedBuildingActive ? handleBackToTerraConaCity : undefined;
@@ -2691,8 +2864,27 @@ export function WorldAtlasWorkbench({
                   : null
               }
               persistedTerraConaBuildingKeys={persistedBuildingKeys}
+              persistedTerraConaSeedOffsets={persistedTerraConaSeedOffsets}
               onEnterTerraConaBuilding={handleEnterTerraConaBuilding}
               onBackToTerraConaCity={activeTerraConaBackHandler}
+              onReforgePersistedTerraConaBuilding={handleReforgePersistedTerraConaBuilding}
+              terraConaInteriorTitle={
+                virtualBuilding
+                  ? virtualBuilding.title
+                  : isPersistedBuildingActive
+                    ? (editor.map?.title ?? null)
+                    : null
+              }
+              terraConaInteriorPersisted={isPersistedBuildingActive}
+              restoreTerraConaBuildingId={
+                pendingBuildingRestore &&
+                editor.activeMapId === pendingBuildingRestore.mapId &&
+                !virtualBuilding &&
+                terraConaActive
+                  ? pendingBuildingRestore.buildingId
+                  : null
+              }
+              onRestoreTerraConaBuildingConsumed={handleRestoreTerraConaBuildingConsumed}
               atlasLabels={
                 virtualBuilding ? [] : parseAtlasGeneratorLabels(editor.map?.generatorMeta?.atlasLabels)
               }

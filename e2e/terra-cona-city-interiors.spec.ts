@@ -161,11 +161,24 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
   expect(projected, 'visible Dornell building projected onto canvas').not.toBeNull();
   await page.mouse.click(canvasBox!.x + projected!.px, canvasBox!.y + projected!.py);
 
-  const card = page.locator('[data-terra-cona-building-card]');
+  // Clicking a building MUST auto-open #atlas-tools-drawer and mount the embedded Building Inspector inside it
+  const toolsDrawer = page.locator('#atlas-tools-drawer');
+  await expect(toolsDrawer).toBeVisible({ timeout: 10_000 });
+  const card = toolsDrawer.locator('[data-terra-cona-building-card]');
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card).toContainText('On-Demand');
 
-  const enterBtn = page.locator('[data-terra-cona-enter-building]');
+  // Verify Innenraum & Dungeon controls live directly inside the SAME Werkzeuge drawer
+  const interiorSection = card.locator('[data-terra-cona-interior-section]');
+  await expect(interiorSection).toBeVisible();
+  await expect(interiorSection.locator('[data-terra-cona-interior-secret-toggle]')).toBeVisible();
+  await expect(interiorSection.locator('[data-terra-cona-interior-floors]')).toBeVisible();
+  await expect(interiorSection.locator('[data-terra-cona-interior-theme]')).toBeVisible();
+  await expect(interiorSection.locator('[data-terra-cona-interior-cellar]')).toBeVisible();
+  await expect(interiorSection.locator('[data-terra-cona-interior-secret-dungeon]')).toBeVisible();
+  await expect(interiorSection.locator('[data-terra-cona-interior-reforge]')).toBeVisible();
+
+  const enterBtn = card.locator('[data-terra-cona-enter-building]');
   await expect(enterBtn).toBeVisible();
   const enterBox = await enterBtn.boundingBox();
   expect(enterBox!.height).toBeGreaterThanOrEqual(44);
@@ -195,7 +208,11 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
 
   // Perform a real GM edit (click the "Etage +" / add floor button OR toggle a floor tool) via Tools drawer
   const toolsBtn = page.getByRole('button', { name: 'Werkzeuge', exact: true });
-  await toolsBtn.click();
+  if (!(await toolsDrawer.isVisible())) {
+    await toolsBtn.click();
+  }
+  await expect(toolsDrawer.locator('[data-terra-cona-interior-context]')).toBeVisible({ timeout: 10_000 });
+  await expect(toolsDrawer.locator('[data-terra-cona-drawer-back-to-city]')).toBeVisible();
   const addFloorBtn = page.getByRole('button', { name: /\+ Etage|\+ OG|Stockwerk hinzufügen/i }).first();
   if (await addFloorBtn.count()) {
     await addFloorBtn.click();
@@ -251,8 +268,11 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
       expect([403, 404]).toContain(playerRes.status());
     }
 
-    // Return to city restores Dornell camera position (wait for interior exit + restored x/z/mode)
-    await page.locator('[data-terra-cona-back-to-city]').click({ timeout: 45_000 });
+    // Return to city via drawer context bar restores Dornell camera AND selected building inside Werkzeuge!
+    if (!(await toolsDrawer.isVisible())) {
+      await toolsBtn.click();
+    }
+    await toolsDrawer.locator('[data-terra-cona-drawer-back-to-city]').click({ timeout: 45_000 });
     await expect(page.locator('[data-terra-cona-back-to-city]')).toBeHidden({ timeout: 15_000 });
     await waitAtlas3dReady(page);
     await expect
@@ -270,6 +290,9 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
         { timeout: 15_000, message: 'return to city restores exact Dornell camera position' },
       )
       .toBe(true);
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await expect(card).toHaveAttribute('data-terra-cona-building-id', projected!.buildingId);
+    await expect(card).toContainText('Gespeichert');
     const cityCamAfter = await page.evaluate(
       () => (window as TerraAtlasWindow).__sagatreeAtlas?.getState().camera ?? null,
     );
@@ -321,26 +344,28 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
     await expect(card).toBeVisible({ timeout: 10_000 });
     await expect(card).toContainText('Gespeichert');
 
-    // Verify phone viewport (390x844) touch target >= 44px, card non-overlap and zero horizontal overflow
+    // Verify phone viewport (390x844) drawer touch targets >= 44px, non-overlap with taskbar and zero horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
+    await expect(toolsDrawer).toBeVisible({ timeout: 10_000 });
     await expect(card).toBeVisible({ timeout: 10_000 });
     await expect(card).toContainText('Gespeichert');
+    await enterBtn.scrollIntoViewIfNeeded();
     const phoneEnterBox = await enterBtn.boundingBox();
     expect(phoneEnterBox!.height).toBeGreaterThanOrEqual(44);
     expect(phoneEnterBox!.width).toBeGreaterThanOrEqual(44);
-    const cardBox = await card.boundingBox();
-    expect(cardBox).not.toBeNull();
-    expect(cardBox!.y).toBeGreaterThanOrEqual(0);
-    expect(cardBox!.x).toBeGreaterThanOrEqual(0);
-    expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(391);
+    const drawerBox = await toolsDrawer.boundingBox();
+    expect(drawerBox).not.toBeNull();
+    expect(drawerBox!.y).toBeGreaterThanOrEqual(0);
+    expect(drawerBox!.x).toBeGreaterThanOrEqual(0);
+    expect(drawerBox!.x + drawerBox!.width).toBeLessThanOrEqual(391);
     const taskbar = page.locator('[data-atlas-bottom-taskbar]');
     if (await taskbar.isVisible()) {
       const taskbarBox = await taskbar.boundingBox();
       if (taskbarBox) {
         expect(
-          cardBox!.y + cardBox!.height <= taskbarBox.y + 1,
-          `building card bottom (${cardBox!.y + cardBox!.height}) must not overlap taskbar top (${taskbarBox.y})`,
+          drawerBox!.y + drawerBox!.height <= taskbarBox.y + 1,
+          `Werkzeuge drawer bottom (${drawerBox!.y + drawerBox!.height}) must not overlap taskbar top (${taskbarBox.y})`,
         ).toBe(true);
       }
     }
