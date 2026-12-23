@@ -102,6 +102,7 @@ export {
 export {
   AtlasThreeTerraConaLayer,
   type AtlasThreeTerraConaStats,
+  type TerraConaBuildingPickHit,
 } from './atlas-three-terra-cona';
 
 export {
