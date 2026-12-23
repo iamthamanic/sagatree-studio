@@ -35,6 +35,11 @@ export {
   projectSheetDataForRole,
   sanitizeCharacterSheetForPlayer,
 } from './internal/session-sheet-resolver.ts';
+export {
+  BOARD_SCENE_ACTIONS,
+  isBoardSceneAction,
+  projectBoardDataForRole,
+} from './internal/session-board-resolver.ts';
 import {
   createSessionRuntimeStore,
   type ApplyCommandInput,

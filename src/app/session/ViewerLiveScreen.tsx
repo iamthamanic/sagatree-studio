@@ -12,6 +12,7 @@ import {
   readActiveGroupCheck,
   readRollFeed,
 } from '../../domains/session/contracts/shared-rolls';
+import { readBoard2DState } from '../../domains/session/contracts/board-2d';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
@@ -19,7 +20,7 @@ import { KnowledgeFeed } from './knowledge/KnowledgeFeed';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
 import { useProgramPresentation } from './hooks/useProgramPresentation';
 import { useSessionKnowledge } from './hooks/useSessionKnowledge';
-import { InitiativeBar, PlaytableStageSlot, RollFeed } from './playtable';
+import { InitiativeBar, PlaytableBoard2D, PlaytableStageSlot, RollFeed } from './playtable';
 
 type ViewerLiveScreenProps = {
   sagaPublicId: string;
@@ -61,6 +62,10 @@ export function ViewerLiveScreen({
   const encounter = useMemo(
     () => readEncounterState(program.shared, activeRulesetKey),
     [program.shared, activeRulesetKey],
+  );
+  const board = useMemo(
+    () => readBoard2DState(program.shared, { allowGmOnly: false }),
+    [program.shared],
   );
 
   const viewerAside = (
@@ -140,6 +145,8 @@ export function ViewerLiveScreen({
             <PlaytableStageSlot
               className="min-h-0 flex-1"
               readModel={program.readModel}
+              stageOverride={board?.enabled ? 'board-2d' : 'auto'}
+              boardContent={<PlaytableBoard2D board={board} role="spectator" />}
               programContent={
                 <ProgramDisplayShell
                   readModel={program.readModel}

@@ -21,6 +21,10 @@ import {
   type RollMode,
   type SharedRollFeedEntry,
 } from '../../../domains/session/contracts/shared-rolls';
+import {
+  readBoard2DState,
+  type Board2DState,
+} from '../../../domains/session/contracts/board-2d';
 import type { CharacterVm } from '../../../domains/character';
 import { assertUrlCharacterMatchesMembership } from '../../../domains/session/contracts/player-character-assignment';
 import { characterService } from '../../../infrastructure/character/character-service';
@@ -71,6 +75,7 @@ export interface UsePlayerPanelResult {
   rulesetKey: RulesetKey;
   rollFeed: readonly SharedRollFeedEntry[];
   activeGroupCheck: GroupCheckPrompt | null;
+  board: Board2DState | null;
   sheetResources: SheetActionResources;
   sceneVisible: boolean;
   /** Transient command error (does not lock out player controls). */
@@ -83,6 +88,7 @@ export interface UsePlayerPanelResult {
   answerGroupCheck: (input: AnswerGroupCheckInput) => Promise<boolean>;
   spendAction: (participantId: string, slot: EncounterActionSlot) => Promise<boolean>;
   runSheetAction: (action: PlayerSheetActionKind, extra?: Record<string, unknown>) => Promise<boolean>;
+  moveBoardToken: (tokenId: string, x: number, y: number) => Promise<boolean>;
 }
 
 function makeRollIdempotencyKey(prefix: string): string {
@@ -317,6 +323,31 @@ export function usePlayerPanel(input: {
   }, [shared, character?.id]);
 
   const sceneVisible = shared?.sceneVisible !== false;
+  const board = useMemo(
+    () => readBoard2DState(shared, { allowGmOnly: false }),
+    [shared],
+  );
+
+  const moveBoardToken = async (tokenId: string, x: number, y: number): Promise<boolean> => {
+    if (!model.canAttemptCheck || mutationInFlightRef.current) return false;
+    if (!tokenId.trim()) return false;
+    mutationInFlightRef.current = true;
+    try {
+      const next = await runtime.applyCommand({
+        kind: 'scene',
+        payload: {
+          boardAction: 'moveToken',
+          tokenId: tokenId.trim(),
+          x,
+          y,
+        },
+        idempotencyKey: makeRollIdempotencyKey('player-board:move'),
+      });
+      return next !== null;
+    } finally {
+      mutationInFlightRef.current = false;
+    }
+  };
 
   const runSheetAction = async (
     action: PlayerSheetActionKind,
@@ -349,6 +380,7 @@ export function usePlayerPanel(input: {
     rulesetKey,
     rollFeed,
     activeGroupCheck,
+    board,
     sheetResources,
     sceneVisible,
     commandError: runtime.commandError,
@@ -360,5 +392,6 @@ export function usePlayerPanel(input: {
     answerGroupCheck,
     spendAction,
     runSheetAction,
+    moveBoardToken,
   };
 }

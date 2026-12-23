@@ -14,3 +14,4 @@ export * from './GmGroupCheckPromptCard';
 export * from './InitiativeBar';
 export * from './CombatActionBar';
 export * from './FullCharacterSheetOverlay';
+export * from './PlaytableBoard2D';

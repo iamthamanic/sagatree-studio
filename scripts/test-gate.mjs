@@ -4799,10 +4799,23 @@ function checkMpU04CharacterSheet() {
   );
 }
 
+function checkMpU05Board2d() {
+  console.log('MP-U05 (#1364): simple 2D board, gmOnly projection, own-token move AuthZ...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-u05-board-2d.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
 checkMpU04CharacterSheet();
+checkMpU05Board2d();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();

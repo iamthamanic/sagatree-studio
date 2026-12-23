@@ -27,6 +27,7 @@ type PlaytableStageSlotProps = {
   readonly focusLabel?: string | null;
   readonly compact?: boolean;
   readonly programContent: React.ReactNode;
+  readonly boardContent?: React.ReactNode;
   readonly footerSlot?: React.ReactNode;
   readonly className?: string;
 };
@@ -37,6 +38,7 @@ export function PlaytableStageSlot({
   focusLabel,
   compact = false,
   programContent,
+  boardContent,
   footerSlot,
   className,
 }: PlaytableStageSlotProps) {
@@ -50,6 +52,8 @@ export function PlaytableStageSlot({
   const activeFocus = focusLabel?.trim() || resolved.label;
   const isStageLive = readModel?.status === 'live' && resolved.kind === 'scene-image';
 
+  const hasActiveBoard = resolved.kind === 'board-2d' && Boolean(boardContent);
+
   return (
     <section
       aria-label="Live Bild vom Geschehen"
@@ -57,7 +61,8 @@ export function PlaytableStageSlot({
       data-stage-slot-kind={resolved.kind}
       data-stage-scene-ref-kind={resolved.sceneRefKind ?? 'none'}
       className={cn(
-        'relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm',
+        'relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm',
+        hasActiveBoard ? 'shrink-0' : 'min-h-0',
         className,
       )}
     >
@@ -89,31 +94,42 @@ export function PlaytableStageSlot({
       </div>
 
       {/* Main interchangeable stage body */}
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+      <div
+        className={cn(
+          'relative flex flex-1 flex-col bg-background',
+          hasActiveBoard ? 'min-h-[26rem] overflow-y-auto' : 'min-h-0 overflow-hidden',
+        )}
+      >
         {resolved.kind === 'board-2d' ? (
-          <div
-            className="flex h-full min-h-[11rem] flex-col items-center justify-center gap-3 p-4 text-center"
-            data-stage-board-2d-placeholder="mp-u05"
-          >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary">
-              <GridFour className="h-6 w-6" weight="duotone" aria-hidden="true" />
+          boardContent ? (
+            <div className="flex h-full min-h-[11rem] flex-1 flex-col overflow-y-auto" data-stage-board-2d-active="mp-u05">
+              {boardContent}
             </div>
-            <div className="max-w-md space-y-1">
-              <p className="text-base font-semibold text-foreground">{resolved.label}</p>
-              <p className="text-xs text-muted-foreground">{resolved.subtitle}</p>
-            </div>
+          ) : (
             <div
-              aria-hidden="true"
-              className="grid w-full max-w-xs grid-cols-6 gap-1 rounded-lg border border-dashed border-border bg-muted/40 p-2"
+              className="flex h-full min-h-[11rem] flex-col items-center justify-center gap-3 p-4 text-center"
+              data-stage-board-2d-placeholder="mp-u05"
             >
-              {Array.from({ length: 18 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="aspect-square rounded-sm border border-border/60 bg-card/70"
-                />
-              ))}
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary">
+                <GridFour className="h-6 w-6" weight="duotone" aria-hidden="true" />
+              </div>
+              <div className="max-w-md space-y-1">
+                <p className="text-base font-semibold text-foreground">{resolved.label}</p>
+                <p className="text-xs text-muted-foreground">{resolved.subtitle}</p>
+              </div>
+              <div
+                aria-hidden="true"
+                className="grid w-full max-w-xs grid-cols-6 gap-1 rounded-lg border border-dashed border-border bg-muted/40 p-2"
+              >
+                {Array.from({ length: 18 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="aspect-square rounded-sm border border-border/60 bg-card/70"
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          )
         ) : resolved.kind === 'atlas-placeholder' ? (
           <div
             className="flex h-full min-h-[11rem] flex-col items-center justify-center gap-3 p-4 text-center"

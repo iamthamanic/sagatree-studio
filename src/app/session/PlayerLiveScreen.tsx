@@ -38,6 +38,7 @@ import {
   FullCharacterSheetOverlay,
   GroupCheckBanner,
   InitiativeBar,
+  PlaytableBoard2D,
   PlaytableParticipantTile,
   PlaytablePlayerDock,
   PlaytableRoleBanner,
@@ -381,7 +382,18 @@ export function PlayerLiveScreen({
         ))}
         <PlaytableStageSlot
           readModel={program.readModel}
+          stageOverride={panel.board?.enabled ? 'board-2d' : 'auto'}
           compact
+          boardContent={
+            <PlaytableBoard2D
+              board={panel.board}
+              role={isReadOnly ? 'spectator' : 'player'}
+              actorUserId={panel.selfUserId}
+              actorCharacterId={panel.model.characterId ?? membership.assignedCharacterId}
+              errorDetail={panel.commandError}
+              onMoveToken={isReadOnly ? undefined : panel.moveBoardToken}
+            />
+          }
           programContent={
             <ProgramDisplayShell
               readModel={program.readModel}

@@ -50,6 +50,7 @@ import {
   readActiveGroupCheck,
   readRollFeed,
 } from '../../domains/session/contracts/shared-rolls';
+import { readBoard2DState } from '../../domains/session/contracts/board-2d';
 import { listNpcCreatureInstances } from '../../infrastructure/npc-creature/npc-creature-service';
 import {
   listSessionCharacterSheets,
@@ -60,6 +61,7 @@ import {
   FullCharacterSheetOverlay,
   GmGroupCheckPromptCard,
   InitiativeBar,
+  PlaytableBoard2D,
   PlaytableGmCarousel,
   PlaytableGmOverlayControls,
   PlaytableGmRecordingCard,
@@ -69,6 +71,7 @@ import {
   PlaytableStageSlot,
   RollFeed,
   usePlaytableMembership,
+  type BoardAddTokenInput,
   type DiceConsoleRollInput,
   type GmGroupCheckPromptInput,
 } from './playtable';
@@ -112,6 +115,8 @@ export function GamemasterLiveScreen({
   const [gmNpcInstances, setGmNpcInstances] = useState<NpcCreatureInstance[]>([]);
   const [gmSheets, setGmSheets] = useState<readonly SessionCharacterSheetEntry[]>([]);
   const [gmOpenSheetCharacterId, setGmOpenSheetCharacterId] = useState<string | null>(null);
+  const [boardBusy, setBoardBusy] = useState<boolean>(false);
+  const boardInFlightRef = useRef(false);
   const [mobileSection, setMobileSection] = useState<'dice' | 'nav' | 'actions'>('dice');
   const groupCheckTriggerRef = useRef<HTMLButtonElement | null>(null);
   const secretRollTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -224,13 +229,123 @@ export function GamemasterLiveScreen({
     };
   }, [canUseGmControls, activeProjectId, runtimeSessionId]);
 
+  const gmBoard = useMemo(
+    () =>
+      readBoard2DState(runtime.state?.gameplay.shared ?? program.shared, {
+        allowGmOnly: canUseGmControls,
+      }),
+    [runtime.state?.gameplay.shared, program.shared, canUseGmControls],
+  );
+  const effectiveStageOverride: StageSlotOverride =
+    stageOverride === 'auto' && gmBoard?.enabled ? 'board-2d' : stageOverride;
+
+  const runBoardCommand = async (payload: Record<string, unknown>, prefix: string): Promise<boolean> => {
+    if (!canUseGmControls || !runtimeSessionId || boardInFlightRef.current) return false;
+    boardInFlightRef.current = true;
+    setBoardBusy(true);
+    try {
+      const next = await runtime.applyCommand({
+        kind: 'scene',
+        payload,
+        idempotencyKey: `gm-board:${prefix}:${crypto.randomUUID()}`,
+      });
+      return next !== null;
+    } finally {
+      boardInFlightRef.current = false;
+      setBoardBusy(false);
+    }
+  };
+
+  const handleGmInitBoard = async (): Promise<boolean> => {
+    const seenIds = new Set<string>();
+    const rawList =
+      gmSheets.length > 0
+        ? gmSheets.map((s, idx) => ({
+            id: `pc-${s.id}`,
+            label: s.name || `SC ${idx + 1}`,
+            kind: 'pc' as const,
+            characterId: s.id,
+          }))
+        : combat.roster
+            .filter((r) => typeof r.characterId === 'string' && r.characterId.trim())
+            .map((r, idx) => ({
+              id: `pc-${r.characterId}`,
+              label: `SC ${idx + 1}`,
+              kind: 'pc' as const,
+              characterId: r.characterId,
+            }));
+    const initialTokens = rawList
+      .filter((t) => {
+        if (seenIds.has(t.id)) return false;
+        seenIds.add(t.id);
+        return true;
+      })
+      .map((t, idx) => ({
+        ...t,
+        x: idx % 8,
+        y: Math.min(5, 4 + Math.floor(idx / 8)),
+        gmOnly: false,
+        visibility: 'public' as const,
+      }));
+    return runBoardCommand(
+      {
+        boardAction: 'initBoard',
+        enabled: true,
+        cols: 8,
+        rows: 6,
+        gridLabel: 'Taktisches 2D-Brett',
+        ...(initialTokens.length > 0 ? { tokens: initialTokens } : {}),
+      },
+      'init',
+    );
+  };
+
+  const handleGmAddBoardToken = (input: BoardAddTokenInput): Promise<boolean> =>
+    runBoardCommand(
+      {
+        boardAction: 'addToken',
+        label: input.label,
+        kind: input.kind,
+        x: input.x,
+        y: input.y,
+        gmOnly: input.gmOnly,
+        ...(input.characterId ? { characterId: input.characterId } : {}),
+      },
+      'add',
+    );
+
+  const handleGmMoveBoardToken = (tokenId: string, x: number, y: number): Promise<boolean> =>
+    runBoardCommand({ boardAction: 'moveToken', tokenId, x, y }, 'move');
+
+  const handleGmRemoveBoardToken = (tokenId: string): Promise<boolean> =>
+    runBoardCommand({ boardAction: 'removeToken', tokenId }, 'remove');
+
+  const handleGmToggleBoardGmOnly = (tokenId: string, gmOnly: boolean): Promise<boolean> =>
+    runBoardCommand({ boardAction: 'toggleGmOnly', tokenId, gmOnly }, 'toggle');
+
+  const handleStageOverrideChange = (nextOverride: StageSlotOverride) => {
+    setStageOverride(nextOverride);
+    if (!canUseGmControls || !runtimeSessionId) return;
+    if (nextOverride === 'board-2d') {
+      if (!gmBoard) {
+        void handleGmInitBoard();
+      } else if (!gmBoard.enabled) {
+        void runBoardCommand({ boardAction: 'setBoardMode', enabled: true }, 'mode-on');
+      }
+    } else if (nextOverride === 'auto' || nextOverride === 'scene-image') {
+      if (gmBoard?.enabled) {
+        void runBoardCommand({ boardAction: 'setBoardMode', enabled: false }, 'mode-off');
+      }
+    }
+  };
+
   const handleOverlayChange = (option: GmOverlayOption) => {
     setActiveOverlay(option);
     setCountdownSeconds(DEFAULT_OVERLAY_COUNTDOWN_SECONDS);
     if (option === 'map') {
-      setStageOverride('board-2d');
+      handleStageOverrideChange('board-2d');
     } else if (option === 'live') {
-      setStageOverride('auto');
+      handleStageOverrideChange('auto');
     }
   };
 
@@ -805,13 +920,39 @@ export function GamemasterLiveScreen({
       ) : null}
 
       {/* Bottom-left & Center split: Large "Live Bild vom Geschehen" + Spieler/Encounter Carousel */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-12">
-        <div className="flex min-h-0 min-w-0 flex-col xl:col-span-7">
+      <div
+        className={
+          effectiveStageOverride === 'board-2d'
+            ? 'grid shrink-0 grid-cols-1 gap-3 xl:grid-cols-12'
+            : 'grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-12'
+        }
+      >
+        <div
+          className={
+            effectiveStageOverride === 'board-2d'
+              ? 'flex shrink-0 min-w-0 flex-col xl:col-span-7'
+              : 'flex min-h-0 min-w-0 flex-col xl:col-span-7'
+          }
+        >
           <PlaytableStageSlot
-            className="min-h-0 flex-1"
+            className={effectiveStageOverride === 'board-2d' ? 'shrink-0' : 'min-h-0 flex-1'}
             readModel={program.readModel}
-            stageOverride={stageOverride}
+            stageOverride={effectiveStageOverride}
             focusLabel={focusEntityLabel}
+            boardContent={
+              <PlaytableBoard2D
+                board={gmBoard}
+                role="gm"
+                actorUserId={user?.id ?? null}
+                isBusy={boardBusy}
+                errorDetail={runtime.commandError}
+                onInitBoard={handleGmInitBoard}
+                onAddToken={handleGmAddBoardToken}
+                onMoveToken={handleGmMoveBoardToken}
+                onRemoveToken={handleGmRemoveBoardToken}
+                onToggleGmOnly={handleGmToggleBoardGmOnly}
+              />
+            }
             programContent={
               <ProgramDisplayShell
                 readModel={program.readModel}
@@ -826,8 +967,8 @@ export function GamemasterLiveScreen({
                 activeOverlay={activeOverlay}
                 onOverlayChange={handleOverlayChange}
                 countdownSeconds={countdownSeconds}
-                stageOverride={stageOverride}
-                onStageOverrideChange={setStageOverride}
+                stageOverride={effectiveStageOverride}
+                onStageOverrideChange={handleStageOverrideChange}
               />
             }
           />
