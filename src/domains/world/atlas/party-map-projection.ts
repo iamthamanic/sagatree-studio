@@ -539,8 +539,12 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
       }
     : undefined;
 
+  const sanitizedAtmosphere = sanitizeAtmosphereForParty(doc.atmosphere);
+  const { atmosphere: _droppedAtmosphere, ...docWithoutAtmosphere } = doc;
+  void _droppedAtmosphere;
+
   return {
-    ...doc,
+    ...docWithoutAtmosphere,
     ...(doc.floors !== undefined ? { floors: filteredFloors } : {}),
     objects: filterList('objects'),
     rooms: filterList('rooms'),
@@ -549,6 +553,54 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     doors: visibleDoors,
     ...(doc.tokens !== undefined ? { tokens: filterList('tokens') } : {}),
     ...(sanitizedFog ? { fogOfWar: sanitizedFog } : {}),
+    ...(sanitizedAtmosphere !== undefined ? { atmosphere: sanitizedAtmosphere } : {}),
+  };
+}
+
+const PARTY_ATMOSPHERE_KEYS: ReadonlySet<string> = new Set([
+  'timeOfDay',
+  'fogPreset',
+  'fogDensity',
+  'weather',
+  'rainIntensity',
+  'seed',
+  'authority',
+]);
+const PARTY_ATMOSPHERE_TIMES: ReadonlySet<string> = new Set(['day', 'evening', 'night']);
+const PARTY_ATMOSPHERE_FOGS: ReadonlySet<string> = new Set(['none', 'mist', 'dense']);
+const PARTY_ATMOSPHERE_WEATHERS: ReadonlySet<string> = new Set(['clear', 'rain', 'storm']);
+
+function sanitizeAtmosphereForParty(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const row = raw as Record<string, unknown>;
+  const timeOfDay = typeof row.timeOfDay === 'string' && PARTY_ATMOSPHERE_TIMES.has(row.timeOfDay)
+    ? row.timeOfDay
+    : 'day';
+  const fogPreset = typeof row.fogPreset === 'string' && PARTY_ATMOSPHERE_FOGS.has(row.fogPreset)
+    ? row.fogPreset
+    : 'none';
+  const weather = typeof row.weather === 'string' && PARTY_ATMOSPHERE_WEATHERS.has(row.weather)
+    ? row.weather
+    : 'clear';
+  const defaultFog = fogPreset === 'dense' ? 0.85 : fogPreset === 'mist' ? 0.45 : 0;
+  const fogDensity = typeof row.fogDensity === 'number' && Number.isFinite(row.fogDensity)
+    ? Math.max(0, Math.min(1, Math.round(row.fogDensity * 1000) / 1000))
+    : defaultFog;
+  const defaultRain = weather === 'storm' ? 0.9 : weather === 'rain' ? 0.55 : 0;
+  const rainIntensity = typeof row.rainIntensity === 'number' && Number.isFinite(row.rainIntensity)
+    ? Math.max(0, Math.min(1, Math.round(row.rainIntensity * 1000) / 1000))
+    : defaultRain;
+  const seed = typeof row.seed === 'number' && Number.isFinite(row.seed) && row.seed >= 0
+    ? Math.floor(row.seed) >>> 0
+    : undefined;
+  return {
+    timeOfDay,
+    fogPreset,
+    fogDensity: fogPreset === 'none' ? 0 : fogDensity,
+    weather,
+    rainIntensity: weather === 'clear' ? 0 : rainIntensity,
+    ...(seed !== undefined ? { seed } : {}),
+    authority: 'atmospheric',
   };
 }
 
@@ -610,6 +662,36 @@ export function partyPayloadLeaksSecrets(payload: {
   if (m.settlement !== undefined) return true;
   const canvas = m.unifiedCanvas;
   if (canvas && typeof canvas === 'object' && !Array.isArray(canvas)) {
+    const rawAtm = (canvas as Record<string, unknown>).atmosphere;
+    if (rawAtm !== undefined) {
+      if (!rawAtm || typeof rawAtm !== 'object' || Array.isArray(rawAtm)) return true;
+      const atm = rawAtm as Record<string, unknown>;
+      for (const key of Object.keys(atm)) {
+        if (!PARTY_ATMOSPHERE_KEYS.has(key)) return true;
+      }
+      if (atm.authority !== 'atmospheric') return true;
+      if (typeof atm.timeOfDay !== 'string' || !PARTY_ATMOSPHERE_TIMES.has(atm.timeOfDay)) return true;
+      if (typeof atm.fogPreset !== 'string' || !PARTY_ATMOSPHERE_FOGS.has(atm.fogPreset)) return true;
+      if (typeof atm.weather !== 'string' || !PARTY_ATMOSPHERE_WEATHERS.has(atm.weather)) return true;
+      if (
+        atm.fogDensity !== undefined &&
+        (typeof atm.fogDensity !== 'number' || !Number.isFinite(atm.fogDensity) || atm.fogDensity < 0 || atm.fogDensity > 1)
+      ) {
+        return true;
+      }
+      if (
+        atm.rainIntensity !== undefined &&
+        (typeof atm.rainIntensity !== 'number' || !Number.isFinite(atm.rainIntensity) || atm.rainIntensity < 0 || atm.rainIntensity > 1)
+      ) {
+        return true;
+      }
+      if (
+        atm.seed !== undefined &&
+        (typeof atm.seed !== 'number' || !Number.isFinite(atm.seed) || atm.seed < 0)
+      ) {
+        return true;
+      }
+    }
     const rawFloors = (canvas as Record<string, unknown>).floors;
     if (Array.isArray(rawFloors)) {
       for (const fl of rawFloors) {

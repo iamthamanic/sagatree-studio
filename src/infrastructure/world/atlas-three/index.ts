@@ -87,6 +87,11 @@ export {
 } from './atlas-unified-input';
 
 export {
+  AtlasThreeRainSystem,
+  type AtlasThreeRainStats,
+} from './atlas-three-atmosphere';
+
+export {
   AtlasThreeRuntime,
   type AtlasThreeLightingMode,
   type AtlasThreeProjectedPin,
