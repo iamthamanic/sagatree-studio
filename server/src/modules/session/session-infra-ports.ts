@@ -19,6 +19,7 @@ import type {
 } from './internal/session-access-store.ts';
 import type { ApplyCommandInput, ApplyCommandResult } from './internal/session-runtime-store.ts';
 import { projectRollDataForRole } from './internal/session-roll-resolver.ts';
+import { projectCombatDataForRole } from './internal/session-combat-resolver.ts';
 
 export const SESSION_INFRA_PORTS_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 
@@ -100,11 +101,15 @@ export function projectRuntimeSnapshotForRole(
     return unwrapped;
   };
 
+  const preProjected =
+    filterEnabled && snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
+      ? projectCombatDataForRole(snapshot, actor.role)
+      : snapshot;
   const projected = projectSessionSnapshot(
     {
       revision,
       objects: [],
-      shared: shouldProtectIds ? (wrapIds(snapshot) as Record<string, unknown>) : snapshot,
+      shared: shouldProtectIds ? (wrapIds(preProjected) as Record<string, unknown>) : preProjected,
       events: [],
     },
     actor,
@@ -115,7 +120,8 @@ export function projectRuntimeSnapshotForRole(
     return {};
   }
   const normalized = rawResult as Record<string, unknown>;
-  return filterEnabled ? projectRollDataForRole(normalized, actor.role) : normalized;
+  if (!filterEnabled) return normalized;
+  return projectCombatDataForRole(projectRollDataForRole(normalized, actor.role), actor.role);
 }
 
 export type SessionPortsForInfra = {

@@ -25,6 +25,7 @@ import {
   resolveRollCommand,
   validatePresenceCharacterBinding,
 } from './session-roll-resolver.ts';
+import { resolveCombatCommand } from './session-combat-resolver.ts';
 
 export type { SessionRuntimeState };
 
@@ -61,6 +62,7 @@ export type ApplyCommandFailure = {
     | 'DATABASE_BUSY'
     | 'SESSION_NOT_FOUND'
     | 'CHARACTER_NOT_FOUND'
+    | 'NPC_NOT_FOUND'
     | 'RULESET_MISMATCH'
     | 'UNSUPPORTED_RULESET'
     | 'NO_DRIVE';
@@ -144,20 +146,27 @@ function resolveSessionProjectRole(
   canWrite: boolean,
 ): 'gm' | 'player' | 'spectator' {
   if (canWrite) return 'gm';
+  const playSession = db
+    .prepare('SELECT project_id FROM play_sessions WHERE session_id = ?')
+    .get(sessionId) as { project_id: string | null } | undefined;
+  if (!playSession) {
+    // Isolated seedSession() fixtures have no play_sessions row: readers are players.
+    return 'player';
+  }
   const row = db
     .prepare(
-      `SELECT pm.role
-         FROM play_sessions ps
-         JOIN project_members pm
-           ON pm.project_id = ps.project_id
-          AND pm.user_id = ?
-          AND pm.active = 1
-        WHERE ps.session_id = ?`,
+      `SELECT role
+         FROM project_members
+        WHERE project_id = ?
+          AND user_id = ?
+          AND active = 1`,
     )
-    .get(actorUserId, sessionId) as { role: string } | undefined;
-  if (row?.role === 'gm') return 'gm';
+    .get(playSession.project_id ?? '', actorUserId) as { role: string } | undefined;
+  // Never elevate a demoted writer (can_write=0) back to 'gm' projection role.
+  if (row?.role === 'player' || row?.role === 'gm') return 'player';
   if (row?.role === 'spectator') return 'spectator';
-  return 'player';
+  // Fail closed when a real play_sessions row exists but no active project_members row exists.
+  return 'spectator';
 }
 
 function failure(
@@ -238,20 +247,26 @@ function applyOp(
     };
     return { ...previous, roster: mergePresence(previous.roster, entry), updatedAt };
   }
-  if (kind === 'gameplay' || kind === 'scene' || kind === 'combat') {
+  if (kind === 'gameplay' || kind === 'scene') {
+    const incomingShared =
+      payload.shared && typeof payload.shared === 'object' && !Array.isArray(payload.shared)
+        ? { ...(payload.shared as Record<string, unknown>) }
+        : null;
+    if (incomingShared) {
+      // Combat state must go exclusively through resolveCombatCommand (never blind-merged).
+      delete incomingShared.encounter;
+      delete incomingShared.hpByCharacter;
+      delete incomingShared.conditionsByCharacter;
+    }
     const gameplay: SessionGameplayState = {
       sceneId:
         typeof payload.sceneId === 'string'
           ? payload.sceneId
           : previous.gameplay.sceneId,
-      combatActive:
-        typeof payload.combatActive === 'boolean'
-          ? payload.combatActive
-          : previous.gameplay.combatActive,
-      shared:
-        payload.shared && typeof payload.shared === 'object' && !Array.isArray(payload.shared)
-          ? { ...previous.gameplay.shared, ...(payload.shared as Record<string, unknown>) }
-          : previous.gameplay.shared,
+      combatActive: previous.gameplay.combatActive,
+      shared: incomingShared
+        ? { ...previous.gameplay.shared, ...incomingShared }
+        : previous.gameplay.shared,
     };
     return { ...previous, gameplay, updatedAt };
   }
@@ -352,7 +367,16 @@ export function createSessionRuntimeStore(
             ? resolveSessionProjectRole(db, sessionId, actorUserId, writeAccess)
             : null;
         const rollAllowed = kind === 'roll' && writeAccess !== null && memberRole !== 'spectator';
-        if (writeAccess === null || (!writeAccess && !presenceAllowed && !rollAllowed)) {
+        const combatSpendAllowed =
+          kind === 'combat' &&
+          writeAccess !== null &&
+          memberRole !== 'spectator' &&
+          typeof payload.action === 'string' &&
+          payload.action.trim() === 'spendAction';
+        if (
+          writeAccess === null ||
+          (!writeAccess && !presenceAllowed && !rollAllowed && !combatSpendAllowed)
+        ) {
           db.exec('ROLLBACK');
           inTransaction = false;
           return failure('FORBIDDEN');
@@ -502,6 +526,44 @@ export function createSessionRuntimeStore(
             updatedAt,
           };
           eventPayload = rollOutcome.eventPayload;
+        } else if (kind === 'combat' || kind === 'damage' || kind === 'condition') {
+          if (previous.status === 'completed') {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure('INVALID_OPERATION');
+          }
+          const combatOutcome = resolveCombatCommand({
+            db,
+            sessionId,
+            kind,
+            actorUserId,
+            actorIds: actorIdList,
+            writeAccess: writeAccess === true,
+            memberRole: memberRole ?? (writeAccess ? 'gm' : 'spectator'),
+            revisionAfter: current.revision + 1,
+            updatedAt,
+            previousShared: previous.gameplay.shared,
+            previousCombatActive: previous.gameplay.combatActive,
+            rawPayload: payload,
+            rng: options.rng,
+            registry: options.registry,
+          });
+          if (!combatOutcome.ok) {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure(combatOutcome.error);
+          }
+          next = {
+            ...previous,
+            revision: current.revision + 1,
+            gameplay: {
+              ...previous.gameplay,
+              combatActive: combatOutcome.nextCombatActive,
+              shared: combatOutcome.nextShared,
+            },
+            updatedAt,
+          };
+          eventPayload = combatOutcome.eventPayload;
         } else {
           try {
             next = applyOp(previous, kind, payload, updatedAt);

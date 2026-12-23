@@ -355,18 +355,20 @@ export function buildPlayerPanelModel(input: BuildPlayerPanelModelInput): Player
     encounter && character.id
       ? findPcParticipantByCharacterId(encounter, character.id)
       : null;
-  const overlayHp = selfParticipant
-    ? selfParticipant.hpCurrent
+  const usableSelfParticipant =
+    selfParticipant && !selfParticipant.hpRedacted ? selfParticipant : null;
+  const overlayHp = usableSelfParticipant
+    ? usableSelfParticipant.hpCurrent
     : readSharedNumber(shared, ['hpCurrent', 'hp_current', 'currentHp']);
   const overlayHpFromMap =
-    !selfParticipant && character.id && shared.hpByCharacter
+    !usableSelfParticipant && character.id && shared.hpByCharacter
       && typeof shared.hpByCharacter === 'object'
       && !Array.isArray(shared.hpByCharacter)
       ? readSharedNumber(shared.hpByCharacter as Record<string, unknown>, [character.id])
       : null;
   const resolvedOverlay =
-    selfParticipant !== null
-      ? selfParticipant.hpCurrent
+    usableSelfParticipant !== null
+      ? usableSelfParticipant.hpCurrent
       : overlayHpFromMap !== null
         ? overlayHpFromMap
         : overlayHp;
