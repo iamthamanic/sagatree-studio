@@ -48,8 +48,12 @@ import {
 import {
   TERRA_CONA_CAPITAL_NAMES,
   TERRA_CONA_REALM_NAMES,
+  buildTerraConaBuildingInteriorDoc,
   isTerraConaBasemapUrl,
+  isValidTerraConaBuildingKey,
   parseAtlasGeneratorLabels,
+  terraConaBuildingKey,
+  type TerraConaBuildingRef,
 } from '../../../domains/world/auenwelt';
 import {
   HIERARCHY_NAV_BACK_DE,
@@ -80,6 +84,7 @@ import {
   navigateBack,
   navigateToAncestor,
   parseUnifiedCanvasDoc,
+  redactUnifiedCanvasForParty,
   peekRestoredCamera,
   planPropagation,
   projectSpatialOperationToMapUpdates,
@@ -106,7 +111,10 @@ import {
   type WorldAtlasMapVm,
   type WorldOperationPlan,
 } from '../../../domains/world/atlas';
-import type { AtlasThreeWorldMapSource } from '../../../infrastructure/world/atlas-three';
+import type {
+  AtlasThreeWorldMapSource,
+  TerraConaBuildingPickHit,
+} from '../../../infrastructure/world/atlas-three';
 import { useAdaptiveContentBand } from '../../../shared/ui/adaptive';
 import { WorldMapEditorScreen } from '../map';
 import { WorldPlacesPanel } from '../places/WorldPlacesPanel';
@@ -288,6 +296,12 @@ export function WorldAtlasWorkbench({
 
   const openMapWithHierarchy = useCallback(
     (nextMapId: string, mode: 'child' | 'ancestor' | 'raw') => {
+      if (virtualBuildingMetaRef.current) {
+        virtualBuildingDocRef.current = null;
+        virtualBuildingMetaRef.current = null;
+        setVirtualBuilding(null);
+        setVirtualSaveError(null);
+      }
       const camera = liveNavCameraRef.current;
       const base =
         hierarchyNav ??
@@ -1317,6 +1331,243 @@ export function WorldAtlasWorkbench({
     [editor.map?.generatorMeta],
   );
 
+  // Terra Cona on-demand city building interiors: ZERO pre-seeded SQLite rows;
+  // persist lazily on the first GM edit (idempotent by `terraConaBuildingKey`).
+  const [virtualBuilding, setVirtualBuilding] = useState<{
+    readonly key: string;
+    readonly ref: TerraConaBuildingRef;
+    readonly title: string;
+    readonly returnMapId: string;
+    readonly doc: UnifiedCanvasDoc;
+    readonly saving: boolean;
+  } | null>(null);
+  const virtualBuildingDocRef = useRef<UnifiedCanvasDoc | null>(null);
+  const virtualBuildingMetaRef = useRef<{
+    readonly key: string;
+    readonly ref: TerraConaBuildingRef;
+    readonly title: string;
+    readonly returnMapId: string;
+  } | null>(null);
+  const virtualPersistInflightRef = useRef(false);
+  const virtualEnterSessionIdRef = useRef(0);
+  const [cityReturnSnapshot, setCityReturnSnapshot] = useState<{
+    readonly mapId: string;
+    readonly centerX: number;
+    readonly centerY: number;
+    readonly span: number;
+    readonly mode: AtlasNavCameraView['mode'];
+  } | null>(null);
+  const [pendingCityRestore, setPendingCityRestore] = useState<{
+    readonly mapId: string;
+    readonly centerX: number;
+    readonly centerY: number;
+    readonly span: number;
+    readonly mode: AtlasNavCameraView['mode'];
+  } | null>(null);
+  const [virtualSaveError, setVirtualSaveError] = useState<string | null>(null);
+
+  const persistedBuildingMapByKey = useMemo(() => {
+    const map = new Map<string, WorldAtlasMapVm>();
+    for (const vm of childMapVms) {
+      const k = vm.generatorMeta?.terraConaBuildingKey;
+      if (isValidTerraConaBuildingKey(k)) {
+        map.set(k, vm);
+      }
+    }
+    return map;
+  }, [childMapVms]);
+
+  const persistedBuildingKeys = useMemo(
+    () => new Set(persistedBuildingMapByKey.keys()),
+    [persistedBuildingMapByKey],
+  );
+
+  const handleEnterTerraConaBuilding = useCallback(
+    (hit: TerraConaBuildingPickHit) => {
+      const returnMapId = editor.activeMapId ?? worldPrimaryMapId;
+      if (!returnMapId) return;
+      const cam = liveNavCameraRef.current;
+      const snapshot = {
+        mapId: returnMapId,
+        centerX: Number.isFinite(cam.centerX) ? cam.centerX : hit.worldX,
+        centerY: Number.isFinite(cam.centerY) ? cam.centerY : hit.worldZ,
+        span: Number.isFinite(cam.span) && cam.span > 0 ? cam.span : 55,
+        mode: cam.mode,
+      };
+      setCityReturnSnapshot(snapshot);
+      setPendingCityRestore(null);
+      setVirtualSaveError(null);
+
+      const ref: TerraConaBuildingRef = {
+        capital: hit.capital,
+        buildingId: hit.buildingId,
+        assetId: hit.assetId,
+        landmark: hit.landmark,
+      };
+      const key = terraConaBuildingKey(ref);
+      const existing = persistedBuildingMapByKey.get(key);
+      virtualEnterSessionIdRef.current += 1;
+      if (existing) {
+        virtualBuildingDocRef.current = null;
+        virtualBuildingMetaRef.current = null;
+        setVirtualBuilding(null);
+        editor.setActiveMapId(existing.id);
+        return;
+      }
+
+      const spec = buildTerraConaBuildingInteriorDoc(ref);
+      const initialDoc = effectivePlayerView
+        ? (redactUnifiedCanvasForParty(spec.doc) as UnifiedCanvasDoc)
+        : spec.doc;
+      // Never retain unredacted GM document inside player-view refs or state.
+      virtualBuildingDocRef.current = effectivePlayerView ? null : spec.doc;
+      virtualBuildingMetaRef.current = {
+        key: spec.key,
+        ref: spec.ref,
+        title: spec.title,
+        returnMapId,
+      };
+      setVirtualBuilding({
+        key: spec.key,
+        ref: spec.ref,
+        title: spec.title,
+        returnMapId,
+        doc: initialDoc,
+        saving: false,
+      });
+    },
+    [editor, effectivePlayerView, persistedBuildingMapByKey, worldPrimaryMapId],
+  );
+
+  const persistVirtualBuilding = useCallback(async () => {
+    const meta = virtualBuildingMetaRef.current;
+    const latestDoc = virtualBuildingDocRef.current;
+    if (!meta || !latestDoc || !editingAllowed || virtualPersistInflightRef.current) return;
+    const sessionId = virtualEnterSessionIdRef.current;
+    virtualPersistInflightRef.current = true;
+    setVirtualSaveError(null);
+    setVirtualBuilding((prev) => (prev ? { ...prev, saving: true } : prev));
+    try {
+      let lastSentDoc = latestDoc;
+      let saved = await editor.upsertBuildingInteriorMap({
+        worldProfileId,
+        mapId: null,
+        parentMapId: meta.returnMapId,
+        kind: 'scene',
+        title: meta.title,
+        sortOrder: null,
+        bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+        layers: { type: 'FeatureCollection', features: [] },
+        basemapStoragePath: null,
+        azgaarMapStoragePath: null,
+        generatorMeta: {
+          engine: 'unified_canvas',
+          auenwelt: false,
+          terraConaBuildingKey: meta.key,
+          terraConaBuilding: meta.ref,
+          unifiedCanvas: lastSentDoc,
+        },
+        expectedRevision: null,
+      });
+      // Flush all concurrent GM edits that landed while saves were in flight via CAS.
+      while (
+        virtualBuildingDocRef.current &&
+        virtualBuildingDocRef.current !== lastSentDoc &&
+        virtualEnterSessionIdRef.current === sessionId &&
+        virtualBuildingMetaRef.current?.key === meta.key
+      ) {
+        lastSentDoc = virtualBuildingDocRef.current;
+        saved = await editor.upsertBuildingInteriorMap({
+          worldProfileId,
+          mapId: saved.id,
+          parentMapId: saved.parentMapId,
+          kind: saved.kind === 'legacy_tiles' ? 'scene' : saved.kind,
+          title: saved.title,
+          sortOrder: saved.sortOrder,
+          bounds: saved.bounds,
+          layers: saved.layers,
+          basemapStoragePath: saved.basemapStoragePath,
+          azgaarMapStoragePath: saved.azgaarMapStoragePath,
+          generatorMeta: {
+            ...saved.generatorMeta,
+            unifiedCanvas: lastSentDoc,
+          },
+          expectedRevision: saved.revision,
+        });
+      }
+      try {
+        await editor.reloadList();
+      } catch {
+        // List refresh failure must not lose the already-persisted map handle.
+      }
+      if (
+        virtualEnterSessionIdRef.current === sessionId &&
+        virtualBuildingMetaRef.current?.key === meta.key
+      ) {
+        virtualBuildingDocRef.current = null;
+        virtualBuildingMetaRef.current = null;
+        setVirtualBuilding(null);
+        editor.setActiveMapId(saved.id);
+      }
+    } catch (err) {
+      if (virtualEnterSessionIdRef.current === sessionId) {
+        setVirtualSaveError(
+          err instanceof Error ? err.message : 'Gebäude konnte nicht gespeichert werden.',
+        );
+        setVirtualBuilding((prev) => (prev ? { ...prev, saving: false } : prev));
+      }
+    } finally {
+      virtualPersistInflightRef.current = false;
+    }
+  }, [editingAllowed, editor, worldProfileId]);
+
+  const handleVirtualBuildingDocChange = useCallback(
+    (nextDoc: UnifiedCanvasDoc) => {
+      if (!editingAllowed || !virtualBuildingMetaRef.current) return;
+      virtualBuildingDocRef.current = nextDoc;
+      setVirtualBuilding((prev) => (prev ? { ...prev, doc: nextDoc } : prev));
+      void persistVirtualBuilding();
+    },
+    [editingAllowed, persistVirtualBuilding],
+  );
+
+  const isPersistedBuildingActive =
+    !virtualBuilding && isValidTerraConaBuildingKey(editor.map?.generatorMeta?.terraConaBuildingKey);
+
+  const handleBackToTerraConaCity = useCallback(() => {
+    const targetMapId =
+      cityReturnSnapshot?.mapId ??
+      editor.map?.parentMapId ??
+      worldPrimaryMapId;
+    virtualEnterSessionIdRef.current += 1;
+    virtualBuildingDocRef.current = null;
+    virtualBuildingMetaRef.current = null;
+    setVirtualBuilding(null);
+    setVirtualSaveError(null);
+    if (cityReturnSnapshot && targetMapId === cityReturnSnapshot.mapId) {
+      setPendingCityRestore(cityReturnSnapshot);
+    } else {
+      setPendingCityRestore(null);
+    }
+    if (targetMapId && targetMapId !== editor.activeMapId) {
+      editor.setActiveMapId(targetMapId);
+    }
+  }, [cityReturnSnapshot, editor, worldPrimaryMapId]);
+
+  const activeTerraConaBackHandler =
+    virtualBuilding || isPersistedBuildingActive ? handleBackToTerraConaCity : undefined;
+
+  useEffect(() => {
+    if (!pendingCityRestore || virtualBuilding) return;
+    if (
+      editor.activeMapId === pendingCityRestore.mapId &&
+      editor.map?.id === pendingCityRestore.mapId
+    ) {
+      const timer = window.setTimeout(() => setPendingCityRestore(null), 1200);
+      return () => window.clearTimeout(timer);
+    }
+  }, [editor.activeMapId, editor.map?.id, pendingCityRestore, virtualBuilding]);
+
   // Keep WebGL nav highlight in sync with the active primary map's true shallowest owner
   // (never drift to a child landmark like Whisper Road / Marktplatz sharing the same map!).
   useEffect(() => {
@@ -2034,33 +2285,58 @@ export function WorldAtlasWorkbench({
               </div>
             </div>
           ) : showUnified && editor.map && editor.isScopeSynced ? (
-            <UnifiedAtlasEditor
-              key={`${editor.map.id}:${editor.contentEpoch}`}
-              mapKey={`${editor.map.id}:${editor.contentEpoch}`}
-              doc={editor.canvasDoc}
-              mapBounds={editor.map?.bounds}
-              worldSceneGraph={worldSceneGraph}
-              spatialContainment={spatialContainment}
-              isChildDocumentEditMode={Boolean(editor.map && editor.map.parentMapId !== null)}
+            <>
+              {virtualSaveError ? (
+                <div
+                  role="alert"
+                  className="pointer-events-auto absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-lg border border-destructive bg-card/95 px-3 py-2 text-xs font-semibold text-destructive shadow"
+                >
+                  {virtualSaveError}
+                </div>
+              ) : null}
+              <UnifiedAtlasEditor
+              key={`${virtualBuilding ? `virtual:${virtualBuilding.key}` : `${editor.map.id}:${editor.contentEpoch}`}:${effectivePlayerView ? 'p' : 'gm'}`}
+              mapKey={`${virtualBuilding ? `virtual:${virtualBuilding.key}` : `${editor.map.id}:${editor.contentEpoch}`}:${effectivePlayerView ? 'p' : 'gm'}`}
+              doc={
+                virtualBuilding
+                  ? effectivePlayerView
+                    ? (redactUnifiedCanvasForParty(virtualBuilding.doc) as UnifiedCanvasDoc)
+                    : virtualBuilding.doc
+                  : editor.canvasDoc
+              }
+              mapBounds={virtualBuilding ? { minX: 0, minY: 0, maxX: 1000, maxY: 1000 } : editor.map?.bounds}
+              worldSceneGraph={virtualBuilding ? null : worldSceneGraph}
+              spatialContainment={virtualBuilding ? null : spatialContainment}
+              isChildDocumentEditMode={
+                virtualBuilding ? false : Boolean(editor.map && editor.map.parentMapId !== null)
+              }
               onRequestEditMap={handleRequestEditMap}
               onReturnToWorld={
-                editor.map && editor.map.parentMapId !== null && worldPrimaryMapId
+                !virtualBuilding && editor.map && editor.map.parentMapId !== null && worldPrimaryMapId
                   ? handleReturnToWorldFromEdit
                   : undefined
               }
               restoreWorldFocus={
-                editor.map && editor.map.parentMapId === null ? pendingWorldRestore : null
+                !virtualBuilding && editor.map && editor.map.parentMapId === null ? pendingWorldRestore : null
               }
               onRestoreWorldFocusConsumed={() => setPendingWorldRestore(null)}
               canEdit={editingAllowed}
               onDocChange={(nextDoc) => {
+                if (virtualBuilding) {
+                  handleVirtualBuildingDocChange(nextDoc);
+                  return;
+                }
                 // Allow concurrent root canvas edits during SCM persist; rollback preserves them
                 // via getLatestCanvasDoc() !== nextRootDoc (Codex P1 / Kody High).
                 editor.updateCanvasDoc(nextDoc);
               }}
-              webglRuntime={editor.webglRuntime}
-              onWebglRuntimeChange={editor.updateWebglRuntime}
+              webglRuntime={virtualBuilding ? null : editor.webglRuntime}
+              onWebglRuntimeChange={virtualBuilding ? undefined : editor.updateWebglRuntime}
               onRequestSave={() => {
+                if (virtualBuilding) {
+                  void persistVirtualBuilding();
+                  return;
+                }
                 void editor.saveCanvas().catch(() => {
                   /* error stays on editor.error */
                 });
@@ -2069,11 +2345,11 @@ export function WorldAtlasWorkbench({
                 setWebglMountFailed(Boolean(message));
                 if (message) setAtlasSurfaceMode('2d');
               }}
-              dungeonMeta={editor.dungeonMeta}
-              onDungeonMetaChange={editor.updateDungeonMeta}
-              settlementMeta={editor.settlementMeta}
-              onSettlementMetaChange={editor.updateSettlementMeta}
-              mapTitle={editor.map?.title ?? null}
+              dungeonMeta={virtualBuilding ? null : editor.dungeonMeta}
+              onDungeonMetaChange={virtualBuilding ? undefined : editor.updateDungeonMeta}
+              settlementMeta={virtualBuilding ? null : editor.settlementMeta}
+              onSettlementMetaChange={virtualBuilding ? undefined : editor.updateSettlementMeta}
+              mapTitle={virtualBuilding ? virtualBuilding.title : (editor.map?.title ?? null)}
               locateSession={
                 locateSession
                   ? { childTitle: locateSession.childTitle }
@@ -2133,9 +2409,14 @@ export function WorldAtlasWorkbench({
                 }
               }}
               navRestoreView={
-                editor.activeMapId && hierarchyNav
-                  ? peekRestoredCamera(hierarchyNav, editor.activeMapId)
-                  : null
+                !virtualBuilding &&
+                pendingCityRestore &&
+                editor.activeMapId === pendingCityRestore.mapId &&
+                editor.map?.id === pendingCityRestore.mapId
+                  ? { ...pendingCityRestore, forceRestore: true }
+                  : editor.activeMapId && hierarchyNav
+                    ? peekRestoredCamera(hierarchyNav, editor.activeMapId)
+                    : null
               }
               navPendingFocus={
                 hierarchyNav?.pendingFocus &&
@@ -2252,27 +2533,35 @@ export function WorldAtlasWorkbench({
                   : undefined
               }
               activeNodeKind={activeNodeKind}
-              mapScale={activeMapScale}
+              mapScale={virtualBuilding || isPersistedBuildingActive ? 'interior' : activeMapScale}
               basemapUrl={
-                typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
-                  ? editor.map.generatorMeta.basemapPublicUrl
-                  : terraConaActive
-                    ? '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg'
-                    : null
+                virtualBuilding
+                  ? null
+                  : typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
+                    ? editor.map.generatorMeta.basemapPublicUrl
+                    : terraConaActive
+                      ? '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg'
+                      : null
               }
               basemapTileLayer={
-                terraConaActive ? null : (editor.map?.generatorMeta?.basemapTileLayer ?? null)
+                virtualBuilding || terraConaActive ? null : (editor.map?.generatorMeta?.basemapTileLayer ?? null)
               }
-              terraConaEnabled={terraConaActive}
+              terraConaEnabled={!virtualBuilding && terraConaActive}
               terraConaSettlementCapital={
+                !virtualBuilding &&
                 activeMapScale === 'settlement' &&
                 activeMapOwner &&
                 TERRA_CONA_CAPITAL_NAMES.has(activeMapOwner.name)
                   ? activeMapOwner.name
                   : null
               }
-              atlasLabels={parseAtlasGeneratorLabels(editor.map?.generatorMeta?.atlasLabels)}
-              mapPins={activeMapPins}
+              persistedTerraConaBuildingKeys={persistedBuildingKeys}
+              onEnterTerraConaBuilding={handleEnterTerraConaBuilding}
+              onBackToTerraConaCity={activeTerraConaBackHandler}
+              atlasLabels={
+                virtualBuilding ? [] : parseAtlasGeneratorLabels(editor.map?.generatorMeta?.atlasLabels)
+              }
+              mapPins={virtualBuilding ? [] : activeMapPins}
               metersPerUnit={activeMapMetersPerUnit}
               surfaceMode={atlasSurfaceMode}
               onSurfaceModeChange={setAtlasSurfaceMode}
@@ -2415,6 +2704,7 @@ export function WorldAtlasWorkbench({
                   : undefined
               }
             />
+            </>
           ) : (
             <div className="flex h-full min-h-[24rem] items-center justify-center text-sm text-muted-foreground">
               {editor.map && !editor.isScopeSynced

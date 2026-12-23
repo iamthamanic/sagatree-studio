@@ -22,6 +22,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  ArrowLeft,
   ArrowsOutCardinal,
   ArrowClockwise,
   ArrowCounterClockwise,
@@ -36,6 +37,7 @@ import {
   Cube,
   Cursor,
   Door,
+  DoorOpen,
   Eraser,
   Eye,
   EyeSlash,
@@ -58,6 +60,7 @@ import {
   Trash,
   UserCircle,
   Wrench,
+  X,
 } from '@phosphor-icons/react';
 import {
   ATLAS_ATMOSPHERE_BUDGETS,
@@ -140,6 +143,10 @@ import {
   type UnifiedCanvasToken,
 } from '../../../../domains/world/atlas';
 import type { AtlasWebglNavNode, AtlasWebglNavTree } from '../../../../domains/world/places';
+import {
+  terraConaBuildingKey,
+  terraConaBuildingShortLabel,
+} from '../../../../domains/world/auenwelt';
 import { TerraConaInspectorPanel } from './TerraConaInspectorPanel';
 import {
   AtlasThreeRuntime,
@@ -155,6 +162,7 @@ import {
   type AtlasThreeStyleMode,
   type AtlasThreeWorldMapSource,
   type AtlasThreeWorldTerrainStats,
+  type TerraConaBuildingPickHit,
 } from '../../../../infrastructure/world/atlas-three';
 import { Button } from '../../../../shared/ui/button';
 import { Input } from '../../../../shared/ui/input';
@@ -305,6 +313,9 @@ export type AtlasThreeWorkstationProps = {
   /** Terra Cona painted world + Meshopt capital cities. */
   readonly terraConaEnabled?: boolean;
   readonly terraConaSettlementCapital?: string | null;
+  readonly persistedTerraConaBuildingKeys?: ReadonlySet<string>;
+  readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly onBackToTerraConaCity?: () => void;
   /** Explicit physical calibration (`metersPerUnit`) for the active map/world, or null if uncalibrated. */
   readonly metersPerUnit?: number | null;
   readonly navRestoreView?: {
@@ -312,6 +323,7 @@ export type AtlasThreeWorkstationProps = {
     readonly centerY: number;
     readonly span: number;
     readonly mode: AtlasThreeCameraMode;
+    readonly forceRestore?: boolean;
   } | null;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
@@ -477,6 +489,9 @@ export function AtlasThreeWorkstation({
   mapPins,
   terraConaEnabled = false,
   terraConaSettlementCapital = null,
+  persistedTerraConaBuildingKeys,
+  onEnterTerraConaBuilding,
+  onBackToTerraConaCity,
   metersPerUnit = null,
   navRestoreView = null,
   canUndo,
@@ -516,6 +531,23 @@ export function AtlasThreeWorkstation({
   docRef.current = doc;
   const isPlayerViewRef = useRef(isPlayerView);
   isPlayerViewRef.current = isPlayerView;
+  const terraConaEnabledRef = useRef(terraConaEnabled);
+  terraConaEnabledRef.current = terraConaEnabled;
+  const onEnterTerraConaBuildingRef = useRef(onEnterTerraConaBuilding);
+  onEnterTerraConaBuildingRef.current = onEnterTerraConaBuilding;
+  const terraConaClickDownRef = useRef<{ px: number; py: number; pointerId: number } | null>(null);
+  const [hoveredTerraConaBuilding, setHoveredTerraConaBuilding] =
+    useState<TerraConaBuildingPickHit | null>(null);
+  const [selectedTerraConaBuilding, setSelectedTerraConaBuilding] =
+    useState<TerraConaBuildingPickHit | null>(null);
+  const hoveredBuildingIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    hoveredBuildingIdRef.current = null;
+    setHoveredTerraConaBuilding(null);
+    setSelectedTerraConaBuilding(null);
+    runtimeRef.current?.setTerraConaBuildingHighlight('hover', null);
+    runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
+  }, [terraConaEnabled, mapKey, terraConaSettlementCapital]);
   const worldIdRef = useRef(worldId);
   worldIdRef.current = worldId;
   const ownerIdRef = useRef<string | null>(resolvedOwnerId);
@@ -796,6 +828,8 @@ export function AtlasThreeWorkstation({
 
   const look: 'outdoor' | 'indoor' = mapScale === 'interior' ? 'indoor' : 'outdoor';
   const activeTool: AtlasThreeToolId = canEdit ? tool : 'hand';
+  const activeToolRef = useRef<AtlasThreeToolId>(activeTool);
+  activeToolRef.current = activeTool;
   const mapIdByPlaceId = useMemo(
     () => new Map((externalNav?.nodes ?? []).map((n) => [n.id, n.primaryMapId] as const)),
     [externalNav],
@@ -1284,6 +1318,10 @@ export function AtlasThreeWorkstation({
             readonly z: number;
             readonly hitKind: 'surface' | 'terrain' | 'plane';
           } | null;
+          listTerraConaBuildings: (capital?: string) => readonly TerraConaBuildingPickHit[];
+          projectTerraConaBuildingToScreen: (
+            buildingId: string,
+          ) => { readonly px: number; readonly py: number; readonly visible: boolean } | null;
           getStats: () => {
             readonly calls: number;
             readonly triangles: number;
@@ -1598,6 +1636,9 @@ export function AtlasThreeWorkstation({
           rt?.projectWorldPointToScreen(x, z, y) ?? { px: 0, py: 0, visible: false },
         projectFeatureIdToScreen: (featureId) => rt?.projectFeatureIdToScreen(featureId) ?? null,
         pickWorldPointAtScreen: (px, py) => rt?.pickWorldPointAtScreen(px, py) ?? null,
+        listTerraConaBuildings: (capital) => rt?.listTerraConaBuildings(capital) ?? [],
+        projectTerraConaBuildingToScreen: (buildingId) =>
+          rt?.projectTerraConaBuildingToScreen(buildingId) ?? null,
         getStats: () =>
           rt?.getStats() ?? {
             calls: 0,
@@ -2009,13 +2050,13 @@ export function AtlasThreeWorkstation({
       navRestoreView.span === 530 &&
       navRestoreView.mode === 'ortho-topdown';
     if (
-      !isChildDocumentEditModeRef.current &&
+      (!isChildDocumentEditModeRef.current || navRestoreView?.forceRestore === true) &&
       navRestoreView &&
       !isDefaultUnseenNavView &&
       Number.isFinite(navRestoreView.centerX) &&
       Number.isFinite(navRestoreView.centerY) &&
-      navRestoreView.span >= 40 &&
-      navRestoreView.span < 900 &&
+      navRestoreView.span >= 0.08 &&
+      navRestoreView.span < 1200 &&
       !arrivalDir &&
       mapScale !== 'interior'
     ) {
@@ -2026,7 +2067,10 @@ export function AtlasThreeWorkstation({
             ? 'ortho-topdown'
             : 'diorama-oblique';
       setCameraMode(targetMode);
-      const clampedSpan = Math.min(navRestoreView.span, defaultSpanForScale(mapScale) * 1.35);
+      const clampedSpan =
+        navRestoreView.forceRestore === true
+          ? Math.max(0.08, Math.min(navRestoreView.span, 1200))
+          : Math.min(navRestoreView.span, defaultSpanForScale(mapScale) * 1.35);
       rt.setView(
         {
           mode: targetMode,
@@ -2045,6 +2089,42 @@ export function AtlasThreeWorkstation({
     rt.setView({ mode: 'diorama-oblique' }, false);
     rt.frameContentBounds({ animateFrom: arrivalDir ?? 'in' });
   }, [mapKey, mapScale]);
+
+  // Explicit same-city return restore (e.g. exiting a Terra Cona building interior back to Dornell).
+  useEffect(() => {
+    const rt = runtimeRef.current;
+    if (!rt || !navRestoreView || navRestoreView.forceRestore !== true || mapScale === 'interior') {
+      return;
+    }
+    if (
+      !Number.isFinite(navRestoreView.centerX) ||
+      !Number.isFinite(navRestoreView.centerY) ||
+      !Number.isFinite(navRestoreView.span) ||
+      navRestoreView.span < 0.08 ||
+      navRestoreView.span >= 1200
+    ) {
+      return;
+    }
+    const targetMode: AtlasThreeCameraMode =
+      navRestoreView.mode === 'perspective'
+        ? 'perspective'
+        : navRestoreView.mode === 'ortho-topdown'
+          ? 'ortho-topdown'
+          : 'diorama-oblique';
+    const clampedSpan = Math.max(0.08, Math.min(navRestoreView.span, 1200));
+    setCameraMode(targetMode);
+    rt.setView(
+      {
+        mode: targetMode,
+        x: navRestoreView.centerX,
+        z: navRestoreView.centerY,
+        span: clampedSpan,
+        yawRad: sharedWorldCamera?.yawRad ?? rt.getTargetView().yawRad,
+        pitchRad: autoAtlasThreePitchForSpan(targetMode, clampedSpan),
+      },
+      false,
+    );
+  }, [navRestoreView, mapScale, sharedWorldCamera?.yawRad]);
 
   // Keyboard shortcuts (W/E/T/Q, G=Grid, Cmd/Ctrl+Z, Escape, Delete)
   useEffect(() => {
@@ -2071,6 +2151,8 @@ export function AtlasThreeWorkstation({
       }
       if (ev.key === 'Escape') {
         setSelectedId(null);
+        setSelectedTerraConaBuilding(null);
+        runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
         setTool('hand');
         return;
       }
@@ -2289,6 +2371,9 @@ export function AtlasThreeWorkstation({
         return;
       }
       if (ev.button === 1 || activeTool === 'hand') {
+        if (ev.button === 0 && terraConaEnabledRef.current && rt.getTerraConaStats().visibleCities > 0) {
+          terraConaClickDownRef.current = { px, py, pointerId: ev.pointerId };
+        }
         dragRef.current = {
           kind: 'pan',
           startPx: px,
@@ -2781,6 +2866,20 @@ export function AtlasThreeWorkstation({
         } else {
           rt.setPlacementPreview(null);
         }
+        const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
+        if (pickToolOk && terraConaEnabledRef.current && rt.getTerraConaStats().visibleCities > 0) {
+          const hit = rt.pickTerraConaBuildingAtScreen(px, py);
+          const nextId = hit?.buildingId ?? null;
+          if (nextId !== hoveredBuildingIdRef.current) {
+            hoveredBuildingIdRef.current = nextId;
+            setHoveredTerraConaBuilding(hit);
+            rt.setTerraConaBuildingHighlight('hover', hit);
+          }
+        } else if (hoveredBuildingIdRef.current !== null) {
+          hoveredBuildingIdRef.current = null;
+          setHoveredTerraConaBuilding(null);
+          rt.setTerraConaBuildingHighlight('hover', null);
+        }
         return;
       }
 
@@ -3179,6 +3278,27 @@ export function AtlasThreeWorkstation({
         onCommitDocRef.current(docRef.current, true);
       }
     }
+    const clickDown = terraConaClickDownRef.current;
+    terraConaClickDownRef.current = null;
+    if (
+      clickDown &&
+      clickDown.pointerId === ev.pointerId &&
+      drag.kind === 'pan' &&
+      terraConaEnabledRef.current
+    ) {
+      const rt = runtimeRef.current;
+      const canvas = canvasRef.current;
+      if (rt && canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const px = ev.clientX - rect.left;
+        const py = ev.clientY - rect.top;
+        if (Math.hypot(px - clickDown.px, py - clickDown.py) <= 12) {
+          const hit = rt.pickTerraConaBuildingAtScreen(px, py);
+          setSelectedTerraConaBuilding(hit);
+          rt.setTerraConaBuildingHighlight('selected', hit);
+        }
+      }
+    }
     dragRef.current = null;
     try {
       canvasRef.current?.releasePointerCapture(ev.pointerId);
@@ -3202,6 +3322,7 @@ export function AtlasThreeWorkstation({
     ) {
       onCancelEditBatchRef.current?.();
     }
+    terraConaClickDownRef.current = null;
     dragRef.current = null;
     try {
       canvasRef.current?.releasePointerCapture(ev.pointerId);
@@ -3436,14 +3557,40 @@ export function AtlasThreeWorkstation({
       <div ref={stageRef} className="absolute inset-0">
         <canvas
           ref={canvasRef}
-          className={`block h-full w-full touch-none ${activeTool === 'hand' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
+          className={`block h-full w-full touch-none ${hoveredTerraConaBuilding
+            ? 'cursor-pointer'
+            : activeTool === 'hand'
+              ? 'cursor-grab active:cursor-grabbing'
+              : 'cursor-crosshair'
             }`}
           aria-label="Interaktive Three.js 3D-Weltkarte"
           onContextMenu={(e) => e.preventDefault()}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerLeave={() => runtimeRef.current?.setPlacementPreview(null)}
+          onDoubleClick={(ev) => {
+            const rt = runtimeRef.current;
+            const canvas = canvasRef.current;
+            const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
+            if (!rt || !canvas || !pickToolOk || !terraConaEnabledRef.current || !onEnterTerraConaBuildingRef.current) return;
+            const rect = canvas.getBoundingClientRect();
+            const hit = rt.pickTerraConaBuildingAtScreen(
+              ev.clientX - rect.left,
+              ev.clientY - rect.top,
+            );
+            if (!hit) return;
+            setSelectedTerraConaBuilding(hit);
+            rt.setTerraConaBuildingHighlight('selected', hit);
+            onEnterTerraConaBuildingRef.current(hit);
+          }}
+          onPointerLeave={() => {
+            runtimeRef.current?.setPlacementPreview(null);
+            if (hoveredBuildingIdRef.current !== null) {
+              hoveredBuildingIdRef.current = null;
+              setHoveredTerraConaBuilding(null);
+              runtimeRef.current?.setTerraConaBuildingHighlight('hover', null);
+            }
+          }}
           onPointerCancel={handlePointerCancel}
         />
 
@@ -3977,7 +4124,18 @@ export function AtlasThreeWorkstation({
         data-atlas-workstation-topbar
       >
         <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md">
-          {isChildDocumentEditMode && onReturnToWorld ? (
+          {onBackToTerraConaCity ? (
+            <button
+              type="button"
+              data-terra-cona-back-to-city
+              className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              title="Zurück zur vorherigen Stadt- und Kameraposition"
+              onClick={onBackToTerraConaCity}
+            >
+              <ArrowLeft className="size-4 shrink-0" weight="regular" aria-hidden />
+              <span>Zurück zur Stadt</span>
+            </button>
+          ) : isChildDocumentEditMode && onReturnToWorld ? (
             <button
               type="button"
               data-atlas-return-world
@@ -5834,6 +5992,69 @@ export function AtlasThreeWorkstation({
           <span className="font-mono tabular-nums">{hudYawDeg}°</span>
         </button>
       </div>
+
+      {terraConaEnabled && selectedTerraConaBuilding ? (() => {
+        const bKey = terraConaBuildingKey(selectedTerraConaBuilding);
+        const isPersisted = Boolean(persistedTerraConaBuildingKeys?.has(bKey));
+        const label = terraConaBuildingShortLabel(selectedTerraConaBuilding);
+        const showSecretHint = canEdit && !isPlayerView;
+        return (
+          <div
+            role="region"
+            aria-label={`Gebäude ${label}`}
+            data-terra-cona-building-card
+            data-terra-cona-building-id={selectedTerraConaBuilding.buildingId}
+            className="pointer-events-auto absolute bottom-[calc(7.75rem+env(safe-area-inset-bottom))] left-1/2 z-[7] w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-xl border border-primary/70 bg-card/95 p-3 shadow-xl backdrop-blur-md sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="truncate text-sm font-bold text-foreground">{label}</span>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${isPersisted
+                      ? 'border-primary/60 bg-primary/15 text-primary'
+                      : 'border-border bg-muted/60 text-muted-foreground'
+                      }`}
+                  >
+                    {isPersisted ? 'Gespeichert' : 'On-Demand'}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {selectedTerraConaBuilding.capital} · {selectedTerraConaBuilding.realm}
+                  {selectedTerraConaBuilding.landmark ? ' · Wahrzeichen' : ''}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  EG · OG · Keller{showSecretHint ? ' · + Geheimer Dungeon (GM)' : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Auswahl schließen"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background/70 text-foreground transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                onClick={() => {
+                  setSelectedTerraConaBuilding(null);
+                  runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
+                }}
+              >
+                <X className="size-4" weight="regular" aria-hidden />
+              </button>
+            </div>
+            {onEnterTerraConaBuilding ? (
+              <div className="mt-2.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  data-terra-cona-enter-building
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  onClick={() => onEnterTerraConaBuilding(selectedTerraConaBuilding)}
+                >
+                  <DoorOpen className="size-4 shrink-0" weight="regular" aria-hidden />
+                  <span>Haus betreten</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+        );
+      })() : null}
 
       {contextLost ? (
         <div

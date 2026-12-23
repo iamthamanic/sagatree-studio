@@ -88,6 +88,7 @@ import {
 import type {
   AtlasThreeTerraConaLayer,
   AtlasThreeTerraConaStats,
+  TerraConaBuildingPickHit,
 } from './atlas-three-terra-cona';
 
 const EMPTY_TERRA_CONA_STATS: AtlasThreeTerraConaStats = {
@@ -99,6 +100,7 @@ const EMPTY_TERRA_CONA_STATS: AtlasThreeTerraConaStats = {
   treeCount: 0,
   loadedAssets: 0,
   mapReady: false,
+  highlightDisposedCount: 0,
 };
 
 const SURFACE_SPEC_BY_KEY: ReadonlyMap<string, AtlasThreeSurfaceSpec> = new Map(
@@ -1192,6 +1194,48 @@ export class AtlasThreeRuntime {
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
     return this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
+  }
+
+  pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null {
+    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;
+    const w = Math.max(1, this.config.canvas.clientWidth || 1);
+    const h = Math.max(1, this.config.canvas.clientHeight || 1);
+    const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    return this.terraCona.pickBuilding(this.raycaster);
+  }
+
+  setTerraConaBuildingHighlight(
+    kind: 'hover' | 'selected',
+    hit: TerraConaBuildingPickHit | null,
+  ): void {
+    if (this.disposed || !this.terraCona) return;
+    if (kind === 'hover') this.terraCona.setHoveredBuilding(hit);
+    else this.terraCona.setSelectedBuilding(hit);
+    this.renderDirty = true;
+  }
+
+  listTerraConaBuildings(capital?: string): readonly TerraConaBuildingPickHit[] {
+    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return [];
+    return this.terraCona.listRenderedBuildings(capital);
+  }
+
+  projectTerraConaBuildingToScreen(
+    buildingId: string,
+  ): { readonly px: number; readonly py: number; readonly visible: boolean } | null {
+    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;
+    const hit = this.terraCona.getBuildingHitById(buildingId);
+    if (!hit) return null;
+    const w = Math.max(1, this.config.canvas.clientWidth || 1);
+    const h = Math.max(1, this.config.canvas.clientHeight || 1);
+    const projected = new THREE.Vector3(hit.worldX, hit.worldY + 1.2, hit.worldZ).project(
+      this.camera,
+    );
+    const px = ((projected.x + 1) * 0.5) * w;
+    const py = ((1 - projected.y) * 0.5) * h;
+    const visible =
+      projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;
+    return { px, py, visible };
   }
 
   /** Dornhain and other non-Terra-Cona maps must not pay Meshopt/GLTF setup on mount. */

@@ -21,6 +21,7 @@ import {
   buildTerraConaCityBlueprint,
   resolveTerraConaCityLod,
   terraConaCityInstanceBudget,
+  type TerraConaBuildingInstance,
   type TerraConaCityBlueprint,
   type TerraConaLodBand,
   type TerraConaRoadSegment,
@@ -45,6 +46,18 @@ export type TerraConaCityHubInfo = {
   readonly active: boolean;
 };
 
+export type TerraConaBuildingPickHit = {
+  readonly capital: string;
+  readonly realm: string;
+  readonly buildingId: string;
+  readonly assetId: string;
+  readonly landmark: boolean;
+  readonly worldX: number;
+  readonly worldY: number;
+  readonly worldZ: number;
+  readonly radiusWu: number;
+};
+
 export type AtlasThreeTerraConaStats = {
   readonly enabled: boolean;
   readonly lod: TerraConaLodBand;
@@ -54,6 +67,7 @@ export type AtlasThreeTerraConaStats = {
   readonly treeCount: number;
   readonly loadedAssets: number;
   readonly mapReady: boolean;
+  readonly highlightDisposedCount: number;
 };
 
 export type AtlasThreeTerraConaSyncInput = {
@@ -385,6 +399,20 @@ export class AtlasThreeTerraConaLayer {
   private readonly inflight = new Map<string, Promise<LoadedAsset | null>>();
   private readonly cityGroups = new Map<string, THREE.Group>();
   private readonly cityAnchors = new Map<string, { x: number; z: number; radius: number }>();
+  private readonly pickableMeshes: THREE.InstancedMesh[] = [];
+  private readonly tmpMat = new THREE.Matrix4();
+  private readonly tmpPos = new THREE.Vector3();
+  private readonly tmpScale = new THREE.Vector3();
+  private readonly tmpQuat = new THREE.Quaternion();
+  private hoverRing: THREE.Mesh | null = null;
+  private selectedRing: THREE.Mesh | null = null;
+  private hoverRingGeo: THREE.RingGeometry | null = null;
+  private selectedRingGeo: THREE.RingGeometry | null = null;
+  private hoverRingMat: THREE.MeshBasicMaterial | null = null;
+  private selectedRingMat: THREE.MeshBasicMaterial | null = null;
+  private hoveredCapital: string | null = null;
+  private selectedCapital: string | null = null;
+  private highlightDisposedCount = 0;
   private cobbleTexture: THREE.CanvasTexture | null = null;
   private roadMaterial: THREE.MeshStandardMaterial | null = null;
   private trunkGeo: THREE.CylinderGeometry | null = null;
@@ -411,6 +439,196 @@ export class AtlasThreeTerraConaLayer {
 
   constructor() {
     this.group.name = 'atlas3:terra-cona';
+  }
+
+  private ensureHighlightRings(): void {
+    if (this.disposed) return;
+    if (!this.hoverRing) {
+      this.hoverRingGeo = new THREE.RingGeometry(0.86, 1.08, 32);
+      this.hoverRingGeo.rotateX(-Math.PI / 2);
+      this.hoverRingMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b, // Gold / Amber = hover feedback (SagaTree THEME_GUIDE)
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      this.hoverRing = new THREE.Mesh(this.hoverRingGeo, this.hoverRingMat);
+      this.hoverRing.name = 'atlas3:terra-cona-hover-ring';
+      this.hoverRing.visible = false;
+      this.hoverRing.renderOrder = 25;
+      this.group.add(this.hoverRing);
+    }
+    if (!this.selectedRing) {
+      this.selectedRingGeo = new THREE.RingGeometry(0.82, 1.12, 32);
+      this.selectedRingGeo.rotateX(-Math.PI / 2);
+      this.selectedRingMat = new THREE.MeshBasicMaterial({
+        color: 0x06b6d4, // Cyan / Teal = selected / active (SagaTree THEME_GUIDE)
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      this.selectedRing = new THREE.Mesh(this.selectedRingGeo, this.selectedRingMat);
+      this.selectedRing.name = 'atlas3:terra-cona-selected-ring';
+      this.selectedRing.visible = false;
+      this.selectedRing.renderOrder = 26;
+      this.group.add(this.selectedRing);
+    }
+  }
+
+  private disposeHighlightRings(): void {
+    this.hoveredCapital = null;
+    this.selectedCapital = null;
+    if (this.hoverRing) {
+      this.group.remove(this.hoverRing);
+      this.hoverRing = null;
+    }
+    if (this.selectedRing) {
+      this.group.remove(this.selectedRing);
+      this.selectedRing = null;
+    }
+    if (this.hoverRingGeo) {
+      this.hoverRingGeo.dispose();
+      this.hoverRingGeo = null;
+      this.highlightDisposedCount += 1;
+    }
+    if (this.selectedRingGeo) {
+      this.selectedRingGeo.dispose();
+      this.selectedRingGeo = null;
+      this.highlightDisposedCount += 1;
+    }
+    if (this.hoverRingMat) {
+      this.hoverRingMat.dispose();
+      this.hoverRingMat = null;
+    }
+    if (this.selectedRingMat) {
+      this.selectedRingMat.dispose();
+      this.selectedRingMat = null;
+    }
+  }
+
+  setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void {
+    if (this.disposed) return;
+    if (!hit) {
+      this.hoveredCapital = null;
+      if (this.hoverRing) this.hoverRing.visible = false;
+      return;
+    }
+    this.ensureHighlightRings();
+    if (!this.hoverRing) return;
+    this.hoveredCapital = hit.capital;
+    this.hoverRing.position.set(hit.worldX, hit.worldY + 0.18, hit.worldZ);
+    this.hoverRing.scale.setScalar(Math.max(1.8, hit.radiusWu));
+    this.hoverRing.visible = true;
+  }
+
+  setSelectedBuilding(hit: TerraConaBuildingPickHit | null): void {
+    if (this.disposed) return;
+    if (!hit) {
+      this.selectedCapital = null;
+      if (this.selectedRing) this.selectedRing.visible = false;
+      return;
+    }
+    this.ensureHighlightRings();
+    if (!this.selectedRing) return;
+    this.selectedCapital = hit.capital;
+    this.selectedRing.position.set(hit.worldX, hit.worldY + 0.22, hit.worldZ);
+    this.selectedRing.scale.setScalar(Math.max(2.0, hit.radiusWu * 1.06));
+    this.selectedRing.visible = true;
+  }
+
+  private toPickHit(
+    inst: THREE.InstancedMesh,
+    instanceId: number,
+  ): TerraConaBuildingPickHit | null {
+    const instances = inst.userData.terraConaInstances as readonly TerraConaBuildingInstance[] | undefined;
+    const capital = inst.userData.terraConaCapital as string | undefined;
+    const realm = inst.userData.terraConaRealm as string | undefined;
+    if (!instances || !capital || instanceId < 0 || instanceId >= instances.length) return null;
+    const item = instances[instanceId];
+    if (!item) return null;
+    inst.getMatrixAt(instanceId, this.tmpMat);
+    this.tmpMat.premultiply(inst.matrixWorld);
+    this.tmpMat.decompose(this.tmpPos, this.tmpQuat, this.tmpScale);
+    const assetRadius =
+      typeof inst.userData.terraConaAssetRadius === 'number'
+        ? inst.userData.terraConaAssetRadius
+        : item.landmark
+          ? 3.2
+          : 2.1;
+    const worldScale = Math.max(this.tmpScale.x, this.tmpScale.z);
+    const radiusWu = Math.max(1.6, assetRadius * worldScale);
+    return {
+      capital,
+      realm: realm ?? capital,
+      buildingId: item.id,
+      assetId: item.assetId,
+      landmark: item.landmark,
+      worldX: this.tmpPos.x,
+      worldY: this.tmpPos.y,
+      worldZ: this.tmpPos.z,
+      radiusWu,
+    };
+  }
+
+  /** Raycast active Terra Cona InstancedMesh buildings and map instanceId → stable building ref. */
+  pickBuilding(raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
+    if (this.disposed || !this.enabled || this.pickableMeshes.length === 0) return null;
+    this.group.updateMatrixWorld(true);
+    const hits = raycaster.intersectObjects(this.pickableMeshes, false);
+    for (const hit of hits) {
+      if (!(hit.object instanceof THREE.InstancedMesh)) continue;
+      if (typeof hit.instanceId !== 'number') continue;
+      const mapped = this.toPickHit(hit.object, hit.instanceId);
+      if (mapped) return mapped;
+    }
+    return null;
+  }
+
+  /** Deterministic list of currently rendered building hits (used by accessibility & E2E). */
+  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] {
+    if (this.disposed || !this.enabled) return [];
+    this.group.updateMatrixWorld(true);
+    const seen = new Set<string>();
+    const out: TerraConaBuildingPickHit[] = [];
+    for (const mesh of this.pickableMeshes) {
+      const cap = mesh.userData.terraConaCapital as string | undefined;
+      if (!cap || (capital && cap !== capital)) continue;
+      const instances = mesh.userData.terraConaInstances as readonly TerraConaBuildingInstance[] | undefined;
+      if (!instances) continue;
+      for (let i = 0; i < instances.length; i += 1) {
+        const item = instances[i]!;
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        const hit = this.toPickHit(mesh, i);
+        if (hit) out.push(hit);
+      }
+    }
+    return out;
+  }
+
+  getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
+    if (this.disposed || !this.enabled) return null;
+    this.group.updateMatrixWorld(true);
+    for (const mesh of this.pickableMeshes) {
+      const instances = mesh.userData.terraConaInstances as readonly TerraConaBuildingInstance[] | undefined;
+      if (!instances) continue;
+      const idx = instances.findIndex((item) => item.id === buildingId);
+      if (idx >= 0) return this.toPickHit(mesh, idx);
+    }
+    return null;
+  }
+
+  private rebuildPickableMeshes(): void {
+    this.pickableMeshes.length = 0;
+    for (const city of this.cityGroups.values()) {
+      city.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh && Array.isArray(obj.userData.terraConaInstances)) {
+          this.pickableMeshes.push(obj);
+        }
+      });
+    }
   }
 
   private ensureRoadMaterial(): THREE.MeshStandardMaterial {
@@ -491,7 +709,6 @@ export class AtlasThreeTerraConaLayer {
       crownMat,
     };
   }
-
   private ensureLoader(): Promise<GLTFLoader> {
     if (this.loader) return Promise.resolve(this.loader);
     if (!this.loaderLoad) {
@@ -522,6 +739,7 @@ export class AtlasThreeTerraConaLayer {
       treeCount: this.lastTreeCount,
       loadedAssets: this.cache.size,
       mapReady: this.lastMapReady,
+      highlightDisposedCount: this.highlightDisposedCount,
     };
   }
 
@@ -667,6 +885,7 @@ export class AtlasThreeTerraConaLayer {
   dispose(): void {
     this.disposed = true;
     this.clearCities();
+    this.disposeHighlightRings();
     this.inflight.clear();
     this.pendingSync = null;
     this.loader = null;
@@ -775,6 +994,7 @@ export class AtlasThreeTerraConaLayer {
         inst.userData.terraConaCapital = realm.capital;
         inst.userData.terraConaRealm = realm.name;
         inst.userData.terraConaAssetId = assetId;
+        inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
         inst.userData.terraConaInstances = list;
         list.forEach((item, index) => {
           const lx = item.x * cityScale;
@@ -867,6 +1087,7 @@ export class AtlasThreeTerraConaLayer {
     });
     this.group.add(city);
     this.group.updateMatrixWorld(true);
+    this.rebuildPickableMeshes();
   }
 
   private async loadAsset(assetId: string, lod: 'game' | 'lod1'): Promise<LoadedAsset | null> {
@@ -973,6 +1194,15 @@ export class AtlasThreeTerraConaLayer {
     this.group.remove(group);
     this.cityGroups.delete(capital);
     this.cityAnchors.delete(capital);
+    if (this.hoveredCapital === capital) {
+      this.hoveredCapital = null;
+      if (this.hoverRing) this.hoverRing.visible = false;
+    }
+    if (this.selectedCapital === capital) {
+      this.selectedCapital = null;
+      if (this.selectedRing) this.selectedRing.visible = false;
+    }
+    this.rebuildPickableMeshes();
   }
 
   private clearCities(): void {
@@ -980,5 +1210,10 @@ export class AtlasThreeTerraConaLayer {
       this.disposeCity(capital, group);
     }
     this.cityAnchors.clear();
+    this.pickableMeshes.length = 0;
+    this.hoveredCapital = null;
+    this.selectedCapital = null;
+    if (this.hoverRing) this.hoverRing.visible = false;
+    if (this.selectedRing) this.selectedRing.visible = false;
   }
 }

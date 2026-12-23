@@ -1505,6 +1505,13 @@ export function useWorldAtlasEditor({
     await reloadActiveMap();
   }, [reloadActiveMap]);
 
+  /** Single canonical app writer hook for lazy on-demand Terra Cona building interiors. */
+  const upsertBuildingInteriorMap = useCallback(
+    async (input: Parameters<typeof worldAtlasService.upsertMap>[0]) => {
+      return worldAtlasService.upsertMap(input);
+    },
+    [],
+  );
   return {
     summaries,
     activeMapId,
@@ -1529,6 +1536,7 @@ export function useWorldAtlasEditor({
     updateDungeonMeta,
     settlementMeta,
     updateSettlementMeta,
+    upsertBuildingInteriorMap,
     saveCanvas,
     autosaveCanvas,
     saveLayers,

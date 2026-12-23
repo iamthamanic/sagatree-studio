@@ -444,6 +444,20 @@ export class WorldAtlasStore {
         ? input.generatorMeta
         : {};
 
+    // Strict validation for optional on-demand Terra Cona building key (idempotency + safety).
+    const rawBuildingKey = meta.terraConaBuildingKey;
+    let validatedBuildingKey: string | null = null;
+    if (rawBuildingKey !== undefined && rawBuildingKey !== null) {
+      if (
+        typeof rawBuildingKey !== 'string' ||
+        rawBuildingKey.length > 120 ||
+        !/^tc-bldg:[a-z0-9-]+:[a-z0-9-]+$/.test(rawBuildingKey)
+      ) {
+        return { ok: false, error: '22023' };
+      }
+      validatedBuildingKey = rawBuildingKey;
+    }
+
     // SWS-01 write-side shear guard: rotated anchors must have uniform extents (ADR-SWS-01 §3.3).
     const anchorCheck = this.#validateGeneratorMetaAnchor(meta);
     if (!anchorCheck.ok) {
@@ -469,11 +483,42 @@ export class WorldAtlasStore {
     }
 
     const now = new Date().toISOString();
-    const mapId =
+    let mapId =
       typeof input.mapId === 'string' && input.mapId.trim().length > 0 ? input.mapId.trim() : null;
+    let idempotentExpectedRevision: number | null = null;
 
     try {
       this.#db.exec('BEGIN IMMEDIATE');
+      // Idempotent on-demand Terra Cona building persistence: reuse existing row in same world.
+      if (!mapId && validatedBuildingKey) {
+        const existingBuilding = this.#db
+          .prepare(
+            `SELECT id, revision, parent_map_id AS parentMapId FROM world_atlas_maps
+             WHERE world_profile_id = ?
+               AND json_valid(generator_meta)
+               AND json_extract(generator_meta, '$.terraConaBuildingKey') = ?
+             ORDER BY updated_at DESC LIMIT 1`,
+          )
+          .get(worldId, validatedBuildingKey) as
+          | { id: string; revision: number; parentMapId: string | null }
+          | undefined;
+        if (existingBuilding) {
+          // ATL2-B03 CAS: never overwrite an existing building row without an explicit matching expectedRevision.
+          if (
+            typeof input.expectedRevision !== 'number' ||
+            !Number.isFinite(input.expectedRevision) ||
+            input.expectedRevision !== existingBuilding.revision
+          ) {
+            this.#db.exec('ROLLBACK');
+            return { ok: false, error: '40001' };
+          }
+          mapId = existingBuilding.id;
+          idempotentExpectedRevision = existingBuilding.revision;
+          if (!parentMapId && existingBuilding.parentMapId) {
+            parentMapId = existingBuilding.parentMapId;
+          }
+        }
+      }
       if (!mapId) {
         const newId = randomUUID();
         this.#db
@@ -511,7 +556,7 @@ export class WorldAtlasStore {
         return { ok: false, error: '40001' };
       }
       // ATL2-B03: updates require explicit CAS revision — null must not overwrite.
-      const expected = input.expectedRevision;
+      const expected = idempotentExpectedRevision ?? input.expectedRevision;
       if (typeof expected !== 'number' || !Number.isFinite(expected) || expected < 0) {
         this.#db.exec('ROLLBACK');
         return { ok: false, error: '22023' };
