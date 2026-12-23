@@ -507,13 +507,13 @@ export function readActiveGroupCheck(
   const ruleset = registry.find(rowRulesetKey) ?? registry.find(rulesetKey);
   const mode: RollMode = typeof row.mode === 'string' && isRollMode(row.mode) ? row.mode : 'normal';
   const target =
-    typeof row.target === 'number' && Number.isFinite(row.target)
-      ? row.target
-      : options?.includeGmTarget === true &&
-          typeof row.gmOnlyTarget === 'number' &&
-          Number.isFinite(row.gmOnlyTarget)
-        ? row.gmOnlyTarget
-        : null;
+    options?.includeGmTarget === true
+      ? typeof row.target === 'number' && Number.isFinite(row.target)
+        ? row.target
+        : typeof row.gmOnlyTarget === 'number' && Number.isFinite(row.gmOnlyTarget)
+          ? row.gmOnlyTarget
+          : null
+      : null;
   const responses: Record<
     string,
     {

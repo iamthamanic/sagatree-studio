@@ -4746,7 +4746,20 @@ function checkMpU01PlaytableShell() {
   );
 }
 
+function checkMpU02DiceUi() {
+  console.log('MP-U02 (#1361): dice console, rollFeed, group check banner, zero client RNG/hex...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-u02-dice-ui.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
+checkMpU02DiceUi();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();

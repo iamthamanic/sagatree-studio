@@ -627,13 +627,36 @@ export class SessionLifecycleStore {
              WHERE session_id = ?`,
           )
           .run(status, revision, now, startedAt, endedAt, sessionId);
-        this.#db
-          .prepare(
-            `UPDATE session_runtime
-             SET revision = ?, updated_at = ?
-             WHERE session_id = ?`,
-          )
-          .run(revision, now, sessionId);
+        const runtimeRow = this.#db
+          .prepare('SELECT state_json FROM session_runtime WHERE session_id = ?')
+          .get(sessionId) as { state_json: string } | undefined;
+        let nextRuntimeStateJson: string | null = null;
+        if (runtimeRow?.state_json) {
+          try {
+            const parsedState = JSON.parse(runtimeRow.state_json) as Record<string, unknown>;
+            parsedState.status = status;
+            nextRuntimeStateJson = JSON.stringify(parsedState);
+          } catch {
+            nextRuntimeStateJson = null;
+          }
+        }
+        if (nextRuntimeStateJson !== null) {
+          this.#db
+            .prepare(
+              `UPDATE session_runtime
+               SET revision = ?, state_json = ?, updated_at = ?
+               WHERE session_id = ?`,
+            )
+            .run(revision, nextRuntimeStateJson, now, sessionId);
+        } else {
+          this.#db
+            .prepare(
+              `UPDATE session_runtime
+               SET revision = ?, updated_at = ?
+               WHERE session_id = ?`,
+            )
+            .run(revision, now, sessionId);
+        }
         const seqRow = this.#db
           .prepare(
             `SELECT COALESCE(MAX(event_sequence), 0) AS m FROM session_events WHERE session_id = ?`,

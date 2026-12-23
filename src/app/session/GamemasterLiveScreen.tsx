@@ -5,7 +5,8 @@
  * Reuses SharedScene/Program/Knowledge/Combat/MediaPlane GM controls.
  * Route grants no rights: GM Regie-Docks render only when Session membership confirms Gamemaster role.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DiceSix, Eye, Flag } from '@phosphor-icons/react';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
@@ -42,7 +43,14 @@ import type {
   PlaytableParticipantTileModel,
   StageSlotOverride,
 } from '../../domains/session/contracts/playtable-shell';
+import type { RulesetKey } from '../../domains/rules/kernel';
 import {
+  readActiveGroupCheck,
+  readRollFeed,
+} from '../../domains/session/contracts/shared-rolls';
+import {
+  DiceConsole,
+  GmGroupCheckPromptCard,
   PlaytableGmCarousel,
   PlaytableGmOverlayControls,
   PlaytableGmRecordingCard,
@@ -50,7 +58,10 @@ import {
   PlaytableParticipantTile,
   PlaytableRoleBanner,
   PlaytableStageSlot,
+  RollFeed,
   usePlaytableMembership,
+  type DiceConsoleRollInput,
+  type GmGroupCheckPromptInput,
 } from './playtable';
 
 type GamemasterLiveScreenProps = {
@@ -87,6 +98,12 @@ export function GamemasterLiveScreen({
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [focusEntityLabel, setFocusEntityLabel] = useState<string | null>(null);
   const [worldFactsSearch, setWorldFactsSearch] = useState<string>('');
+  const [gmDiceDrawer, setGmDiceDrawer] = useState<'none' | 'group-check' | 'secret-roll'>('none');
+  const [gmSecretRollMode, setGmSecretRollMode] = useState<boolean>(true);
+  const [mobileSection, setMobileSection] = useState<'dice' | 'nav' | 'actions'>('dice');
+  const groupCheckTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const secretRollTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const lastDrawerTriggerRef = useRef<'group-check' | 'secret-roll' | null>(null);
 
   const { user } = useAuth();
   const membership = usePlaytableMembership({
@@ -117,7 +134,7 @@ export function GamemasterLiveScreen({
   const combat = useCombatEncounter({ sagaPublicId, sessionPublicId });
   const canUseGmControls = !membership.isLoading && membership.decision.canUseGmControls;
   const runtimeSessionId = membership.sessionId;
-  const runtime = useSessionRuntime(runtimeSessionId);
+  const runtime = useSessionRuntime(canUseGmControls ? runtimeSessionId : null);
   const gmAccess = useMemo(
     () => ({ role: 'gamemaster' as const, capabilities: [] as const, characterId: null }),
     [],
@@ -231,6 +248,108 @@ export function GamemasterLiveScreen({
     [webcamParticipants],
   );
 
+  const sharedGameplay = runtime.state?.gameplay.shared;
+  const activeRulesetKey: RulesetKey =
+    typeof sharedGameplay?.rulesetKey === 'string' && sharedGameplay.rulesetKey.trim()
+      ? (sharedGameplay.rulesetKey.trim() as RulesetKey)
+      : 'sagatree-core';
+
+  const gmRollFeed = useMemo(
+    () =>
+      readRollFeed(sharedGameplay ?? {}, activeRulesetKey, undefined, {
+        allowUnredactedSecrets: canUseGmControls,
+      }),
+    [sharedGameplay, activeRulesetKey, canUseGmControls],
+  );
+
+  const gmActiveGroupCheck = useMemo(
+    () =>
+      readActiveGroupCheck(sharedGameplay ?? {}, activeRulesetKey, undefined, {
+        includeGmTarget: canUseGmControls,
+      }),
+    [sharedGameplay, activeRulesetKey, canUseGmControls],
+  );
+
+  useEffect(() => {
+    if (gmDiceDrawer === 'none') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const last = lastDrawerTriggerRef.current;
+      setGmDiceDrawer('none');
+      requestAnimationFrame(() => {
+        if (last === 'group-check') groupCheckTriggerRef.current?.focus();
+        else if (last === 'secret-roll') secretRollTriggerRef.current?.focus();
+      });
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [gmDiceDrawer]);
+
+  const closeDiceDrawerAndRestoreFocus = () => {
+    const last = lastDrawerTriggerRef.current;
+    setGmDiceDrawer('none');
+    requestAnimationFrame(() => {
+      if (last === 'group-check') groupCheckTriggerRef.current?.focus();
+      else if (last === 'secret-roll') secretRollTriggerRef.current?.focus();
+    });
+  };
+
+  const lastGmCheckEntry = useMemo(
+    () => [...gmRollFeed].reverse().find((entry) => entry.kind === 'check' && !entry.isSecret) ?? null,
+    [gmRollFeed],
+  );
+
+  const makeGmRollKey = (prefix: string): string => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `${prefix}:${crypto.randomUUID()}`;
+    }
+    return `${prefix}:${Date.now()}:${performance.now()}`;
+  };
+
+  const handleGmRollFormula = async (input: DiceConsoleRollInput): Promise<boolean> => {
+    if (!canUseGmControls) return false;
+    const payload: Record<string, unknown> = {
+      intent: 'dice-formula',
+      formula: input.formula.trim(),
+      mode: input.mode,
+    };
+    if (input.gmOnly) payload.gmOnly = true;
+    if (input.label) payload.label = input.label;
+    if (input.followUpToRollId) payload.followUpToRollId = input.followUpToRollId;
+    const next = await runtime.applyCommand({
+      kind: 'roll',
+      payload,
+      idempotencyKey: makeGmRollKey('gm-dice'),
+    });
+    return next !== null;
+  };
+
+  const handleGmPromptGroupCheck = async (input: GmGroupCheckPromptInput): Promise<boolean> => {
+    if (!canUseGmControls) return false;
+    const next = await runtime.applyCommand({
+      kind: 'roll',
+      payload: {
+        action: 'promptGroupCheck',
+        skill: input.skill,
+        target: input.target,
+        mode: input.mode,
+        note: input.note,
+      },
+      idempotencyKey: makeGmRollKey('gm-group-check'),
+    });
+    return next !== null;
+  };
+
+  const handleGmClearGroupCheck = async (): Promise<boolean> => {
+    if (!canUseGmControls) return false;
+    const next = await runtime.applyCommand({
+      kind: 'roll',
+      payload: { action: 'clearGroupCheck' },
+      idempotencyKey: makeGmRollKey('gm-group-check-clear'),
+    });
+    return next !== null;
+  };
+
   const leftNav = (
     <div className="flex h-full min-h-0 flex-col p-2" data-gm-live-navigator="v1">
       <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Abenteuer</p>
@@ -338,9 +457,69 @@ export function GamemasterLiveScreen({
     </div>
   );
 
+  const gmDiceError = runtime.commandError ?? runtime.error;
+
   const rightRail = (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3" data-gm-live-session-rail="v1">
-      {/* Right-top: Search + Fakten zur Welt + Create Charakter / Create Item */}
+    <div
+      className={
+        phone
+          ? 'flex flex-col gap-3 p-3'
+          : 'flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3'
+      }
+      data-gm-live-session-rail="v1"
+    >
+      {/* Right-top: GM Dice & Live Feed (MP-U02 / #1361) */}
+      <div className="space-y-2.5" data-gm-dice-and-feed-rail="v1">
+        {gmDiceError ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-xs font-medium text-foreground"
+          >
+            {gmDiceError}
+          </p>
+        ) : null}
+        {gmDiceDrawer !== 'group-check' ? (
+          <GmGroupCheckPromptCard
+            rulesetKey={activeRulesetKey}
+            activePrompt={gmActiveGroupCheck}
+            disabled={!canUseGmControls || runtime.isLoading}
+            errorDetail={gmDiceError}
+            onPromptGroupCheck={handleGmPromptGroupCheck}
+            onClearGroupCheck={handleGmClearGroupCheck}
+          />
+        ) : null}
+        {gmDiceDrawer !== 'secret-roll' ? (
+          <DiceConsole
+            title="GM-Würfel-Konsole"
+            compact
+            disabled={!canUseGmControls || runtime.isLoading}
+            errorDetail={gmDiceError}
+            allowSecretToggle
+            gmOnlyOverride={gmSecretRollMode}
+            onGmOnlyChange={setGmSecretRollMode}
+            lastCheckRollId={lastGmCheckEntry?.id ?? null}
+            lastCheckLabel={lastGmCheckEntry?.skillLabel ?? lastGmCheckEntry?.skill ?? null}
+            onRollFormula={handleGmRollFormula}
+          />
+        ) : null}
+        <RollFeed
+          entries={gmRollFeed}
+          role="gm"
+          disabled={!canUseGmControls || runtime.isLoading}
+          maxHeightClassName={phone ? 'max-h-none' : 'max-h-72'}
+          onFollowUpDamage={(rollId, dmgFormula) =>
+            handleGmRollFormula({
+              formula: dmgFormula,
+              mode: 'normal',
+              gmOnly: gmSecretRollMode,
+              label: 'Schaden',
+              followUpToRollId: rollId,
+            })
+          }
+        />
+      </div>
+
+      {/* Right-mid: Search + Fakten zur Welt + Create Charakter / Create Item */}
       <PlaytableGmWorldFactsCard
         searchQuery={worldFactsSearch}
         onSearchQueryChange={setWorldFactsSearch}
@@ -563,9 +742,104 @@ export function GamemasterLiveScreen({
       data-playtable-effective-role={membership.decision.effectiveView}
       data-playtable-gm-controls-allowed={canUseGmControls ? 'true' : 'false'}
     >
-      <div className="border-b border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground sm:px-4">
-        Live Gamemaster · Regie-Pult · {sagaPublicId} / {sessionPublicId} — URL gewährt keine Rechte
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground sm:px-4">
+        <span className="truncate">
+          Live Gamemaster · Regie-Pult · {sagaPublicId} / {sessionPublicId} — URL gewährt keine Rechte
+        </span>
+        {canUseGmControls ? (
+          <div className="flex flex-wrap items-center gap-1.5" data-gm-topbar-dice-actions="v1">
+            <Button
+              ref={groupCheckTriggerRef}
+              type="button"
+              size="sm"
+              variant={gmDiceDrawer === 'group-check' ? 'default' : 'outline'}
+              className="min-h-11 gap-1.5 px-3 text-xs"
+              aria-pressed={gmDiceDrawer === 'group-check'}
+              data-gm-topbar-group-check="true"
+              onClick={() => {
+                lastDrawerTriggerRef.current = 'group-check';
+                setGmDiceDrawer((prev) => (prev === 'group-check' ? 'none' : 'group-check'));
+              }}
+            >
+              <Flag className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+              <span>Probe an Gruppe</span>
+            </Button>
+            <Button
+              ref={secretRollTriggerRef}
+              type="button"
+              size="sm"
+              variant={gmDiceDrawer === 'secret-roll' ? 'default' : 'outline'}
+              className="min-h-11 gap-1.5 px-3 text-xs"
+              aria-pressed={gmDiceDrawer === 'secret-roll'}
+              data-gm-topbar-secret-roll="true"
+              onClick={() => {
+                lastDrawerTriggerRef.current = 'secret-roll';
+                setGmSecretRollMode(true);
+                setGmDiceDrawer((prev) => (prev === 'secret-roll' ? 'none' : 'secret-roll'));
+              }}
+            >
+              <Eye className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+              <span>Verdeckter Wurf</span>
+            </Button>
+          </div>
+        ) : null}
       </div>
+
+      {canUseGmControls && gmDiceDrawer !== 'none' ? (
+        <div
+          className="border-b border-border bg-card px-3 py-2.5 sm:px-4"
+          data-gm-topbar-dice-drawer={gmDiceDrawer}
+        >
+          <div className="mx-auto max-w-2xl">
+            {gmDiceDrawer === 'group-check' ? (
+              <GmGroupCheckPromptCard
+                rulesetKey={activeRulesetKey}
+                activePrompt={gmActiveGroupCheck}
+                disabled={runtime.isLoading}
+                errorDetail={gmDiceError}
+                onPromptGroupCheck={async (input) => {
+                  const ok = await handleGmPromptGroupCheck(input);
+                  if (ok) closeDiceDrawerAndRestoreFocus();
+                  return ok;
+                }}
+                onClearGroupCheck={handleGmClearGroupCheck}
+              />
+            ) : (
+              <DiceConsole
+                title={gmSecretRollMode ? 'Verdeckter GM-Wurf' : 'GM-Würfel-Konsole'}
+                compact
+                disabled={runtime.isLoading}
+                errorDetail={gmDiceError}
+                allowSecretToggle
+                gmOnlyOverride={gmSecretRollMode}
+                onGmOnlyChange={setGmSecretRollMode}
+                lastCheckRollId={lastGmCheckEntry?.id ?? null}
+                lastCheckLabel={lastGmCheckEntry?.skillLabel ?? lastGmCheckEntry?.skill ?? null}
+                onRollFormula={handleGmRollFormula}
+              />
+            )}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <DiceSix className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
+                {gmDiceDrawer === 'group-check'
+                  ? 'Der SG bleibt ausschließlich für die Spielleitung sichtbar.'
+                  : gmSecretRollMode
+                    ? 'Spieler sehen nur den Hinweis „Verdeckter Wurf der Spielleitung“.'
+                    : 'Öffentlicher Wurf — für alle sichtbar.'}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 px-3 text-xs"
+                onClick={closeDiceDrawerAndRestoreFocus}
+              >
+                Schließen
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {membership.isLoading ? (
         <div
@@ -630,10 +904,37 @@ export function GamemasterLiveScreen({
           rightRail={phone ? undefined : rightRail}
           bottomRail={
             phone ? (
-              <div className="max-h-[50vh] overflow-y-auto">
-                {leftNav}
-                {rightRail}
-                {actionRail}
+              <div className="max-h-[55vh] overflow-y-auto" data-gm-mobile-bottom-rail="v1">
+                <div
+                  className="sticky top-0 z-10 flex flex-wrap gap-1 border-b border-border bg-card p-2"
+                  role="group"
+                  aria-label="Mobile GM-Bereiche"
+                >
+                  {(
+                    [
+                      ['dice', 'Würfel & Feed'],
+                      ['nav', 'Abenteuer'],
+                      ['actions', 'Aktionen'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <Button
+                      key={key}
+                      type="button"
+                      size="sm"
+                      variant={mobileSection === key ? 'default' : 'outline'}
+                      className="min-h-11 flex-1 basis-[5.5rem] text-xs"
+                      aria-pressed={mobileSection === key}
+                      onClick={() => setMobileSection(key)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+                {mobileSection === 'dice'
+                  ? rightRail
+                  : mobileSection === 'nav'
+                    ? leftNav
+                    : actionRail}
               </div>
             ) : (
               actionRail
