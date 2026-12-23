@@ -19,27 +19,32 @@ const jiti = createJiti(import.meta.url, { esmResolve: true });
 const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
 const relief = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'));
 const metro = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'));
-const hfMod = await jiti.import(join(root, 'src/domains/world/atlas/atlas-heightfield.ts'));
+const chunksMod = await jiti.import(join(root, 'src/domains/world/atlas/atlas-world-terrain-chunks.ts'));
 
 const { TERRA_CONA_REALMS } = world;
 const {
   buildTerraConaWorldHeightfieldSource,
   isTerraConaLand,
+  sampleTerraConaBaseElevation,
   sampleTerraConaReliefElevation,
 } = relief;
 const { buildTerraConaCityBlueprint } = metro;
-const { sampleHeightfield } = hfMod;
+const { sampleWorldHeight } = chunksMod;
 
 // 1) Authoritative Terra Cona heightfield source is browser-safe and structurally valid
 const hf = buildTerraConaWorldHeightfieldSource();
-assert.equal(hf.revisionKey, 'terra-cona-v8-relief-1', 'stable relief revisionKey');
+assert.equal(hf.revisionKey, 'terra-cona-v8-relief-2:base', 'stable relief revisionKey');
+assert.equal(hf.rootHeightfield.deltaMode, true, 'Terra Cona uses additive delta heightfield over baseRelief');
 let minH = Infinity;
 let maxH = -Infinity;
-for (const h of hf.rootHeightfield.heights) {
-  if (h < minH) minH = h;
-  if (h > maxH) maxH = h;
+for (let x = 0; x <= 1000; x += 10) {
+  for (let z = 0; z <= 1000; z += 10) {
+    const h = sampleWorldHeight(hf, x, z);
+    if (h < minH) minH = h;
+    if (h > maxH) maxH = h;
+  }
 }
-assert.ok(maxH > 30, `expected mountains > 30 wu, got ${maxH}`);
+assert.ok(maxH > 35, `expected mountains > 35 wu, got ${maxH}`);
 assert.ok(minH < -5, `expected ocean bathymetry < -5 wu, got ${minH}`);
 assert.equal(hf.waterLevel, 0, 'unified ocean waterLevel is 0');
 assert.equal(isTerraConaLand(2, 2), false, 'map corner NW is ocean');
@@ -56,17 +61,17 @@ for (let x = 600; x <= 740; x += 5) {
 }
 assert.ok(volcanoPeak > 20, `expected volcano/mountain peak > 20 wu, got ${volcanoPeak}`);
 
-// Parity check: sampleTerraConaReliefElevation matches sampleHeightfield across entire 0..1000 span
+// Parity check: sampleTerraConaBaseElevation matches sampleWorldHeight (exact, without micro-detail) across entire 0..1000 span
 let maxDiff = 0;
 for (let x = 0; x <= 995; x += 25) {
   for (let z = 0; z <= 995; z += 25) {
-    const a = sampleTerraConaReliefElevation(x, z);
-    const b = sampleHeightfield(hf.rootHeightfield, x, z);
+    const a = sampleTerraConaBaseElevation(x, z);
+    const b = sampleWorldHeight(hf, x, z, { includeMicroDetail: false });
     const d = Math.abs(a - b);
     if (d > maxDiff) maxDiff = d;
   }
 }
-assert.ok(maxDiff < 0.01, `relief vs heightfield drift must be < 0.01 wu, got ${maxDiff.toFixed(4)}`);
+assert.ok(maxDiff < 0.01, `relief vs world heightfield drift must be < 0.01 wu, got ${maxDiff.toFixed(4)}`);
 
 // 2) All 23 capitals: dry-land anchor & plaza rim, deterministic, 0 buildings/roads/trees in water, 0 overlaps
 const WATERFRONT = new Set([

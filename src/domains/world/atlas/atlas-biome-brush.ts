@@ -210,6 +210,61 @@ function valueNoise2D(x: number, z: number, seed: number): number {
  * Paint or erase persisted terrain biome mask cells onto `doc.heightfield` (#1310).
  * Seeded edge modulation keeps transitions organic and completely reproducible.
  */
+function resolveEffectiveHeightfield(
+  existing: AtlasHeightfield | null | undefined,
+  defaultHf?: AtlasHeightfield,
+): AtlasHeightfield {
+  if (!existing) return defaultHf ?? emptyAtlasHeightfield();
+  if (defaultHf?.deltaMode === true && existing.deltaMode !== true) {
+    // Auto-upgrade legacy non-deltaMode heightfields (e.g. seeded [0..1000] grid) to Terra Cona
+    // additive deltaMode while preserving any non-zero painted biome mask cells by world coord.
+    const oldMask = existing.biomeMask;
+    const oldWeights = existing.biomeWeights;
+    const oldLen = existing.cols * existing.rows;
+    if (oldMask && oldWeights && oldMask.length === oldLen && oldWeights.length === oldLen) {
+      let hasPainted = false;
+      for (let i = 0; i < oldLen; i += 1) {
+        if ((oldMask[i] ?? 0) > 0 && (oldWeights[i] ?? 0) > 0) {
+          hasPainted = true;
+          break;
+        }
+      }
+      if (hasPainted) {
+        const len = defaultHf.cols * defaultHf.rows;
+        const mask = Array.from({ length: len }, () => 0);
+        const weights = Array.from({ length: len }, () => 0);
+        for (let r = 0; r < existing.rows; r += 1) {
+          const wz = existing.originZ + (r + 0.5) * existing.cellSize;
+          const nr = Math.floor((wz - defaultHf.originZ) / defaultHf.cellSize);
+          if (nr < 0 || nr >= defaultHf.rows) continue;
+          for (let c = 0; c < existing.cols; c += 1) {
+            const oi = heightfieldIndex(existing.cols, c, r);
+            const code = oldMask[oi] ?? 0;
+            const weight = oldWeights[oi] ?? 0;
+            if (code <= 0 || weight <= 0) continue;
+            const wx = existing.originX + (c + 0.5) * existing.cellSize;
+            const nc = Math.floor((wx - defaultHf.originX) / defaultHf.cellSize);
+            if (nc < 0 || nc >= defaultHf.cols) continue;
+            const ni = heightfieldIndex(defaultHf.cols, nc, nr);
+            if (weight >= (weights[ni] ?? 0)) {
+              mask[ni] = code;
+              weights[ni] = weight;
+            }
+          }
+        }
+        return {
+          ...defaultHf,
+          biomeMask: mask,
+          biomeWeights: weights,
+          ...(existing.biomeSeed !== undefined ? { biomeSeed: existing.biomeSeed } : {}),
+        };
+      }
+    }
+    return defaultHf;
+  }
+  return existing;
+}
+
 export function applyAtlasBiomeMaskBrush(
   doc: UnifiedCanvasDoc,
   input: {
@@ -219,13 +274,14 @@ export function applyAtlasBiomeMaskBrush(
     readonly strength: number;
     readonly biome: AtlasTerrainBiomeId;
     readonly seed?: number;
+    readonly defaultHeightfield?: AtlasHeightfield;
   },
 ): UnifiedCanvasDoc {
   if (!Number.isFinite(input.x) || !Number.isFinite(input.y)) return doc;
-  const isBiomeOnly = !doc.heightfield || Boolean(doc.heightfield.biomeOnly);
-  const baseHf = doc.heightfield ?? emptyAtlasHeightfield();
+  const baseHf = resolveEffectiveHeightfield(doc.heightfield, input.defaultHeightfield);
+  const isBiomeOnly = !baseHf.deltaMode && (!doc.heightfield || Boolean(doc.heightfield.biomeOnly));
   const len = baseHf.cols * baseHf.rows;
-  const radius = Math.max(12, Math.min(260, Number.isFinite(input.radius) ? input.radius : 42));
+  const radius = Math.max(12, Math.min(420, Number.isFinite(input.radius) ? input.radius : 42));
   const strength = Math.max(
     0.05,
     Math.min(1, Number.isFinite(input.strength) ? input.strength : 0.75),
@@ -311,6 +367,9 @@ export function applyAtlasBiomeMaskBrush(
     ...(isBiomeOnly ? { biomeOnly: true } : {}),
     assetRef: { ...baseHf.assetRef, version: baseHf.assetRef.version + 1 },
   };
+  if (baseHf.deltaMode && 'biomeOnly' in nextHf) {
+    delete (nextHf as { biomeOnly?: boolean }).biomeOnly;
+  }
   return {
     ...doc,
     heightfield: nextHf,
@@ -422,23 +481,29 @@ export function applyAtlasTerrainSculptDab(
     readonly op: AtlasTerrainSculptMode;
     readonly targetHeight?: number;
     readonly plateauRatio?: number;
+    readonly defaultHeightfield?: AtlasHeightfield;
+    readonly baseElevationSampler?: (x: number, z: number) => number;
   },
 ): UnifiedCanvasDoc {
-  const baseHf = doc.heightfield ?? emptyAtlasHeightfield();
+  const baseHf = resolveEffectiveHeightfield(doc.heightfield, input.defaultHeightfield);
   const targetHeight =
     input.op === 'flatten'
-      ? (input.targetHeight ?? sampleHeightfield(baseHf, input.x, input.y) ?? 0)
+      ? (input.targetHeight ??
+          ((baseHf.deltaMode && input.baseElevationSampler
+            ? input.baseElevationSampler(input.x, input.y)
+            : 0) + (sampleHeightfield(baseHf, input.x, input.y) ?? 0)))
       : input.targetHeight;
   const nextHf = applyHeightBrush(baseHf, {
     mode: input.op,
     x: input.x,
     z: input.y,
-    radius: Math.max(12, Math.min(260, input.radius)),
+    radius: Math.max(12, Math.min(420, input.radius)),
     strength: Math.max(0.2, Math.min(18, input.strength)),
     targetHeight,
     ...(input.op === 'flatten' && input.plateauRatio !== undefined
       ? { plateauRatio: input.plateauRatio }
       : {}),
+    ...(input.baseElevationSampler ? { baseElevationSampler: input.baseElevationSampler } : {}),
   });
   return {
     ...doc,
@@ -642,11 +707,12 @@ export function isAtlasConformableRoadStroke(
   );
 }
 
-/** True when `doc` has authored elevation (not missing/biome-only) and at least one conformable ground road (#1311). */
+/** True when `doc` has authored absolute elevation (not missing/biome-only/deltaMode) and at least one conformable ground road (#1311). */
 export function canConformRoadsToHeightfield(doc: UnifiedCanvasDoc): boolean {
   return Boolean(
     doc.heightfield &&
       !doc.heightfield.biomeOnly &&
+      !doc.heightfield.deltaMode &&
       doc.strokes.some(isAtlasConformableRoadStroke),
   );
 }
@@ -657,7 +723,7 @@ export function applyAtlasAllRoadsSlopeConform(
   opts?: { readonly bankWidth?: number; readonly maxGrade?: number; readonly strength?: number },
 ): UnifiedCanvasDoc {
   const baseHf = doc.heightfield;
-  if (!baseHf || baseHf.biomeOnly) return doc;
+  if (!baseHf || baseHf.biomeOnly || baseHf.deltaMode) return doc;
   const roads = doc.strokes.filter(isAtlasConformableRoadStroke);
   if (roads.length === 0) return doc;
   let curHf = baseHf;
