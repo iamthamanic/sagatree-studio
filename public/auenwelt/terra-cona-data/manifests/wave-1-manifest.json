@@ -1,0 +1,902 @@
+{
+  "block": "wave-1-pack1-pack6",
+  "description": "Wave 1 Terra Cona Assets: Pack 1 (European Grand-City Karrees & Civic Infra, 11 assets) + Mini-Pack 6 (Hero Singles, 5 assets) in Meshy 7.1 + Meshy 7 PBR",
+  "createdAt": "2026-12-22T18:54:06.493Z",
+  "creditsSpent": {
+    "conceptImages": 144,
+    "models3d": 480,
+    "total": 624
+  },
+  "assets": [
+    {
+      "safeId": "euro-karree-straight-v1",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3500,
+      "prompt": "4-story Berlin and Vienna Gruenderzeit European townhouse apartment block, warm sandstone-ochre stucco facade with ornate window pediments, arched ground-floor shopfront, pitched terracotta clay tile roof with small dormer windows. Strictly flat vertical blank plaster side walls on left and right with zero overhangs so it snaps seamlessly into a row. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-0819-7672-8862-5bf62649ce0b",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-7563-7358-bfc7-be69934b70e0",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-karree-straight-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-karree-straight-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-karree-straight-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-straight-v1.glb",
+      "gameBytes": 469960,
+      "lod0Triangles": 3426,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 173100
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 179244
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 47918
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-straight-v1.glb",
+      "lod1Bytes": 133704,
+      "lod1Triangles": 1670,
+      "compressionRatioGame": 21.37
+    },
+    {
+      "safeId": "euro-karree-straight-v2",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3500,
+      "prompt": "5-story Central European Altbau apartment block, warm cream and ivory plaster facade, carved stone balconies on middle floors, dark wood shutters, pitched slate-grey roof with attic dormer windows. Strictly flat vertical blank side walls on left and right with zero overhangs for seamless modular row placement. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-0ad8-7784-b1dc-cf3074b45e01",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-7bde-70a1-9333-7b0e6330c03b",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-karree-straight-v2.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-karree-straight-v2.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-karree-straight-v2.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-straight-v2.glb",
+      "gameBytes": 609572,
+      "lod0Triangles": 3362,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 243464
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 216812
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 57316
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-straight-v2.glb",
+      "lod1Bytes": 187748,
+      "lod1Triangles": 2632,
+      "compressionRatioGame": 17.45
+    },
+    {
+      "safeId": "euro-karree-haussmann-v1",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3500,
+      "prompt": "5-story Parisian Haussmann limestone apartment building, pale warm beige dressed stone facade, tall French windows with continuous dark wrought-iron balconies, steep blue-grey zinc mansard roof with dormer windows and stone chimneys. Strictly flat vertical blank side walls on left and right with zero overhangs for seamless modular row placement. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-0dd0-7766-aef8-faac9da3e680",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-81dc-729d-8b42-6305b0e5e291",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-karree-haussmann-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-karree-haussmann-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-karree-haussmann-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-haussmann-v1.glb",
+      "gameBytes": 603320,
+      "lod0Triangles": 3450,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 228524
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 200276
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 71228
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-haussmann-v1.glb",
+      "lod1Bytes": 193468,
+      "lod1Triangles": 2792,
+      "compressionRatioGame": 17.32
+    },
+    {
+      "safeId": "euro-karree-corner-90",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3800,
+      "prompt": "5-story European Gruenderzeit 90-degree L-shaped corner apartment building, warm ochre sandstone facade wrapping two perpendicular street fronts, ornate cylindrical corner turret topped with a weathered copper-green cupola dome, pitched terracotta roof. Flat vertical joinable party walls on the two back ends. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-112d-75c0-9427-8b2dd8e16848",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-8864-7732-88c0-aab37a0c6faf",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-karree-corner-90.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-karree-corner-90.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-karree-corner-90.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-corner-90.glb",
+      "gameBytes": 583368,
+      "lod0Triangles": 3800,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 218650
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 223270
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 55372
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-corner-90.glb",
+      "lod1Bytes": 168288,
+      "lod1Triangles": 2390,
+      "compressionRatioGame": 19.17
+    },
+    {
+      "safeId": "euro-karree-corner-chamfer",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3800,
+      "prompt": "5-story European Berlin and Barcelona Eixample style corner apartment block with a prominent 45-degree beveled chamfered corner facade, warm cream-terracotta stucco, arched ground floor entrance at the beveled corner, ornate wrought-iron balconies, pitched clay-tile roof. Flat vertical joinable party walls on the two rear ends. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-156b-70ae-a439-bef56e6d9bd8",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-904f-7432-a1f7-2b3110852faf",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-karree-corner-chamfer.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-karree-corner-chamfer.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-karree-corner-chamfer.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-corner-chamfer.glb",
+      "gameBytes": 565352,
+      "lod0Triangles": 3656,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 210166
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 189630
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 57606
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-corner-chamfer.glb",
+      "lod1Bytes": 185284,
+      "lod1Triangles": 2748,
+      "compressionRatioGame": 18.49
+    },
+    {
+      "safeId": "euro-canal-brick-v1",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3200,
+      "prompt": "4-story historic Amsterdam and Hamburg canal merchant warehouse, rich red brick facade with white sandstone trim, classic stepped brick gable roof, tall multi-pane warehouse windows, timber loading doors. Strictly flat vertical blank brick side walls on left and right with zero overhangs for seamless canal row placement. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-1929-7651-855a-5b62d18de288",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-96b8-7469-8cdd-e7ff440d4a45",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-canal-brick-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-canal-brick-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-canal-brick-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-canal-brick-v1.glb",
+      "gameBytes": 493568,
+      "lod0Triangles": 3200,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 175438
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 224010
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 54562
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-canal-brick-v1.glb",
+      "lod1Bytes": 97600,
+      "lod1Triangles": 1000,
+      "compressionRatioGame": 19.27
+    },
+    {
+      "safeId": "euro-canal-brick-v2",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3200,
+      "prompt": "4-story Hamburg Speicherstadt dark red-brown brick canal merchant house, pointed neo-Gothic brick gable with a protruding timber attic hoist beam and pulley hook, arched warehouse windows, dark slate pitched roof. Strictly flat vertical blank brick side walls on left and right with zero overhangs for seamless row placement. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-1c66-7028-bd28-4f1c662466f3",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-9d00-77c5-ba26-24e54f04c8cf",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-canal-brick-v2.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-canal-brick-v2.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-canal-brick-v2.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-canal-brick-v2.glb",
+      "gameBytes": 428084,
+      "lod0Triangles": 3200,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 168760
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 138028
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 60502
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-canal-brick-v2.glb",
+      "lod1Bytes": 108788,
+      "lod1Triangles": 1286,
+      "compressionRatioGame": 22.82
+    },
+    {
+      "safeId": "euro-cathedral-dome-v1",
+      "pack": "pack-1",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 4500,
+      "prompt": "Monumental European Baroque and Neoclassical domed cathedral inspired by Berlin Cathedral and Vienna Karlskirche, grand warm pale sandstone facade with Corinthian columns and triangular pediment, towering central weathered verdigris copper-green dome with lantern cupola, flanked by twin ornate bell towers with smaller copper domes. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-2055-7005-a350-f40265c0a78f",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-a4b4-7642-9022-512264cb5536",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-cathedral-dome-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-cathedral-dome-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-cathedral-dome-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-cathedral-dome-v1.glb",
+      "gameBytes": 702660,
+      "lod0Triangles": 4496,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 303384
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 232982
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 56386
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-cathedral-dome-v1.glb",
+      "lod1Bytes": 206960,
+      "lod1Triangles": 3050,
+      "compressionRatioGame": 16.93
+    },
+    {
+      "safeId": "euro-triumph-gate-v1",
+      "pack": "pack-1",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 4200,
+      "prompt": "Monumental European sandstone triumphal city gate and colonnade arch inspired by Brandenburg Gate and Arc de Triomphe, warm pale cream limestone, grand central archway flanked by Doric columns and smaller side passages, sculpted frieze cornice, ornate bronze chariot statue crowning the attic roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-4bd3-722b-8de8-cf22dfe1467e",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-b0aa-72f2-b729-36e1faf026de",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-triumph-gate-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-triumph-gate-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-triumph-gate-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-triumph-gate-v1.glb",
+      "gameBytes": 552792,
+      "lod0Triangles": 4200,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 243054
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 144692
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 58646
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-triumph-gate-v1.glb",
+      "lod1Bytes": 184976,
+      "lod1Triangles": 3092,
+      "compressionRatioGame": 18.55
+    },
+    {
+      "safeId": "infra-quay-wall-stone",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 2400,
+      "prompt": "Straight modular European dressed-stone river and canal quay embankment wall segment, sturdy weathered grey-beige ashlar masonry blocks, wide flat stone promenade top with low stone coping curb, heavy dark iron mooring bollards and recessed stone steps leading down the front face, clean flat vertical side ends for seamless repetition. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-4e30-72b2-868a-69d3755d6ee5",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-b7d7-726d-a07d-64d8b4401de7",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/infra-quay-wall-stone.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/infra-quay-wall-stone.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/infra-quay-wall-stone.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/infra-quay-wall-stone.glb",
+      "gameBytes": 107484,
+      "lod0Triangles": 2400,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 33082
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 29442
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 10530
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/infra-quay-wall-stone.glb",
+      "lod1Bytes": 33820,
+      "lod1Triangles": 840,
+      "compressionRatioGame": 66.47
+    },
+    {
+      "safeId": "infra-city-bridge-arch",
+      "pack": "pack-1",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3600,
+      "prompt": "Elegant modular 3-arch European dressed-stone city river bridge, warm grey-beige carved limestone arches with sturdy pointed cutwater piers, wide flat cobblestone roadway deck, ornate carved stone balustrades along both sides, four classic dark wrought-iron street lamps mounted on the piers, clean flat vertical ends. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-51c4-74a2-ac76-7f66177afa6c",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-bdef-77e0-a8f1-92d992d81600",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/infra-city-bridge-arch.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/infra-city-bridge-arch.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/infra-city-bridge-arch.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/infra-city-bridge-arch.glb",
+      "gameBytes": 212396,
+      "lod0Triangles": 3444,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 66290
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48192
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19696
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/infra-city-bridge-arch.glb",
+      "lod1Bytes": 85408,
+      "lod1Triangles": 2256,
+      "compressionRatioGame": 45.4
+    },
+    {
+      "safeId": "euro-cathedral-gothic-v1",
+      "pack": "pack-6",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 4500,
+      "prompt": "Monumental European Gothic stone cathedral, warm weathered grey-beige limestone, soaring twin pointed spires on the front facade, large intricate circular stained-glass rose window above three pointed arched portals, flying buttresses along the nave, steep dark slate roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-558d-7093-9423-a8de0bb2b50e",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-c3d5-722c-88f8-a8b52de7dc8b",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-cathedral-gothic-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-cathedral-gothic-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-cathedral-gothic-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-cathedral-gothic-v1.glb",
+      "gameBytes": 652340,
+      "lod0Triangles": 4334,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 271090
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 199038
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 71262
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-cathedral-gothic-v1.glb",
+      "lod1Bytes": 200584,
+      "lod1Triangles": 3020,
+      "compressionRatioGame": 17.22
+    },
+    {
+      "safeId": "euro-rathaus-bavaria-v1",
+      "pack": "pack-6",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 4500,
+      "prompt": "Grand South-German Munich-style historic Rathaus and civic Bierhalle, warm cream plaster and sandstone facade with Gothic pointed ground-floor arcades, ornate stepped gable roof with red clay tiles, tall central slender clock tower with green copper onion-spire turret and golden clock face. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-59ed-713d-958c-e9bdd6164386",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-cad9-7579-b61d-dcc54c8b0986",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/euro-rathaus-bavaria-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/euro-rathaus-bavaria-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/euro-rathaus-bavaria-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-rathaus-bavaria-v1.glb",
+      "gameBytes": 763452,
+      "lod0Triangles": 4460,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 305922
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 273324
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 67540
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-rathaus-bavaria-v1.glb",
+      "lod1Bytes": 241180,
+      "lod1Triangles": 3197,
+      "compressionRatioGame": 15.57
+    },
+    {
+      "safeId": "medit-aqueduct-segment",
+      "pack": "pack-6",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3200,
+      "prompt": "Ancient Roman two-tier sandstone aqueduct arch segment matching warm Mediterranean Roman architecture, weathered golden-ochre travertine stone blocks, three tall lower round arches supporting a second tier of smaller upper arches and a flat stone water channel on top, straight modular segment with clean flat vertical ends. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-6218-74ea-a72b-aed748dab760",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-d1ac-7285-8f0e-f9a1cd681932",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/medit-aqueduct-segment.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/medit-aqueduct-segment.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/medit-aqueduct-segment.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/medit-aqueduct-segment.glb",
+      "gameBytes": 469452,
+      "lod0Triangles": 3215,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 184226
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 157372
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 49906
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/medit-aqueduct-segment.glb",
+      "lod1Bytes": 147912,
+      "lod1Triangles": 2120,
+      "compressionRatioGame": 17.94
+    },
+    {
+      "safeId": "medit-amphitheater-v1",
+      "pack": "pack-6",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 4500,
+      "prompt": "Ancient Roman oval stone amphitheater and colosseum arena matching warm Mediterranean Roman architecture, three tiers of repeating round travertine sandstone arches and engaged columns around an intact oval exterior wall, warm sunlit golden-ochre limestone, tiered stone seating and sandy oval arena floor visible inside. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-651b-7089-acd7-a8f85bf1c8c4",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-d79b-721e-996d-c424cdb859be",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/medit-amphitheater-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/medit-amphitheater-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/medit-amphitheater-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/medit-amphitheater-v1.glb",
+      "gameBytes": 631832,
+      "lod0Triangles": 4462,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 297354
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 152296
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 56838
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/medit-amphitheater-v1.glb",
+      "lod1Bytes": 221240,
+      "lod1Triangles": 3912,
+      "compressionRatioGame": 17.39
+    },
+    {
+      "safeId": "desert-windtower-house-v1",
+      "pack": "pack-6",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "qualityPass": "aggressive-qa-v2",
+      "targetPolycount": 3500,
+      "prompt": "Arabian Persian-Gulf historic merchant house with tall square windtower Barjeel, warm coral-sandstone and sun-baked ochre plaster walls, protruding dark cedar wooden beams, ornate carved wooden Mashrabiya lattice window screens, flat terraced rooftop parapet, matching warm desert fantasy architecture. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a29f16-6771-74f1-92cd-a3a0078d01f0",
+      "conceptCredits": 9,
+      "modelTaskId": "01a29f17-de3c-77d7-a88d-3172c92e55fd",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-1/raw-glb/desert-windtower-house-v1.glb",
+      "conceptFile": "/workspace/terra-cona-assets/wave-1/concepts/desert-windtower-house-v1.png",
+      "render3dFile": "/workspace/terra-cona-assets/wave-1/renders-3d/desert-windtower-house-v1.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/desert-windtower-house-v1.glb",
+      "gameBytes": 463592,
+      "lod0Triangles": 3500,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 194506
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 155842
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 33694
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/desert-windtower-house-v1.glb",
+      "lod1Bytes": 149180,
+      "lod1Triangles": 2090,
+      "compressionRatioGame": 21.48
+    }
+  ],
+  "optimizationTotals": {
+    "rawBytes": 163467652,
+    "rawMB": 155.89,
+    "gameBytes": 8309224,
+    "gameMB": 7.92,
+    "lod1Bytes": 2546140,
+    "lod1MB": 2.43,
+    "overallCompressionRatio": 19.67,
+    "sizeReductionPercent": 94.92
+  }
+}

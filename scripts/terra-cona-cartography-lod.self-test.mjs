@@ -84,7 +84,9 @@ for (const l of meta.atlasLabels) {
   by[l.kind] = (by[l.kind] || 0) + 1;
 }
 assert.equal(by.state, 23, '23 states');
-assert.ok(by.burg >= 500, 'hundreds of burgs exist (must be LOD-gated)');
+assert.equal(by.capital, 23, '23 capitals');
+assert.equal(by.geography, 15, '15 canonical geography labels');
+assert.equal(by.burg ?? 0, 0, 'v8 painted map drops mismatched Azgaar burg clutter');
 
 console.log('terra-cona-cartography-lod.self-test OK', {
   tiers: { out: 1149, mid: 600, in: 200 },

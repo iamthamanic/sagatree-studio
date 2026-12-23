@@ -1,0 +1,1393 @@
+{
+  "generatedAt": "2026-12-22T18:56:01.122Z",
+  "directory": "/workspace/terra-cona-assets/wave-1",
+  "assetCount": 16,
+  "totals": {
+    "rawBytes": 163467652,
+    "rawMB": 155.89,
+    "gameBytes": 8309224,
+    "gameMB": 7.92,
+    "lod1Bytes": 2546140,
+    "lod1MB": 2.43,
+    "overallCompressionRatio": 19.67,
+    "sizeReductionPercent": 94.92
+  },
+  "assets": [
+    {
+      "safeId": "desert-windtower-house-v1",
+      "rawBytes": 9959452,
+      "rawTriangles": 3500,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/desert-windtower-house-v1.glb",
+      "gameBytes": 463592,
+      "lod0Triangles": 3500,
+      "lod0Vertices": 4851,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 194506
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 155842
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 33694
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6533574909731238,
+          0,
+          -0.6300004690637244
+        ],
+        "max": [
+          0.6533574909731238,
+          1.9038296937942505,
+          0.6300004690637244
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/desert-windtower-house-v1.glb",
+      "lod1Bytes": 149180,
+      "lod1Triangles": 2090,
+      "lod1Vertices": 3462,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 49760
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 36492
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 5346
+        }
+      ],
+      "compressionRatioGame": 21.48
+    },
+    {
+      "safeId": "euro-canal-brick-v1",
+      "rawBytes": 9510756,
+      "rawTriangles": 3200,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-canal-brick-v1.glb",
+      "gameBytes": 493568,
+      "lod0Triangles": 3200,
+      "lod0Vertices": 2261,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 175438
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 224010
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 54562
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.5887015845685598,
+          0,
+          -0.4540922448535199
+        ],
+        "max": [
+          0.5887015845685598,
+          1.9040553569793701,
+          0.4540922448535199
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-canal-brick-v1.glb",
+      "lod1Bytes": 97600,
+      "lod1Triangles": 1000,
+      "lod1Vertices": 950,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 30388
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 37264
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11224
+        }
+      ],
+      "compressionRatioGame": 19.27
+    },
+    {
+      "safeId": "euro-canal-brick-v2",
+      "rawBytes": 9767020,
+      "rawTriangles": 3200,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-canal-brick-v2.glb",
+      "gameBytes": 428084,
+      "lod0Triangles": 3200,
+      "lod0Vertices": 3715,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 168760
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 138028
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 60502
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.5478525168382679,
+          0,
+          -0.5988640727389847
+        ],
+        "max": [
+          0.5478525168382679,
+          1.8994268774986267,
+          0.5988640727389847
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-canal-brick-v2.glb",
+      "lod1Bytes": 108788,
+      "lod1Triangles": 1286,
+      "lod1Vertices": 2146,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 38830
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20166
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13892
+        }
+      ],
+      "compressionRatioGame": 22.82
+    },
+    {
+      "safeId": "euro-cathedral-dome-v1",
+      "rawBytes": 11896232,
+      "rawTriangles": 4496,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-cathedral-dome-v1.glb",
+      "gameBytes": 702660,
+      "lod0Triangles": 4496,
+      "lod0Vertices": 6760,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 303384
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 232982
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 56386
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.7044653594630295,
+          0,
+          -0.7277929865452071
+        ],
+        "max": [
+          0.7044653594630295,
+          1.8990716934204102,
+          0.7277929865452071
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-cathedral-dome-v1.glb",
+      "lod1Bytes": 206960,
+      "lod1Triangles": 3050,
+      "lod1Vertices": 5008,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 67338
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48038
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 9224
+        }
+      ],
+      "compressionRatioGame": 16.93
+    },
+    {
+      "safeId": "euro-cathedral-gothic-v1",
+      "rawBytes": 11231032,
+      "rawTriangles": 4334,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-cathedral-gothic-v1.glb",
+      "gameBytes": 652340,
+      "lod0Triangles": 4334,
+      "lod0Vertices": 6859,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 271090
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 199038
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 71262
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.5265470227716563,
+          0,
+          -0.8687997156029985
+        ],
+        "max": [
+          0.5265470227716563,
+          1.882116973400116,
+          0.8687997156029985
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-cathedral-gothic-v1.glb",
+      "lod1Bytes": 200584,
+      "lod1Triangles": 3020,
+      "lod1Vertices": 5287,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 59902
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 40856
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13658
+        }
+      ],
+      "compressionRatioGame": 17.22
+    },
+    {
+      "safeId": "euro-karree-corner-90",
+      "rawBytes": 11180716,
+      "rawTriangles": 3800,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-corner-90.glb",
+      "gameBytes": 583368,
+      "lod0Triangles": 3800,
+      "lod0Vertices": 5530,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 218650
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 223270
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 55372
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6088484503415432,
+          0,
+          -0.6489065677590609
+        ],
+        "max": [
+          0.6088484503415432,
+          1.9078260660171509,
+          0.6489065677590609
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-corner-90.glb",
+      "lod1Bytes": 168288,
+      "lod1Triangles": 2390,
+      "lod1Vertices": 4279,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 46302
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 44934
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 10662
+        }
+      ],
+      "compressionRatioGame": 19.17
+    },
+    {
+      "safeId": "euro-karree-corner-chamfer",
+      "rawBytes": 10454336,
+      "rawTriangles": 3656,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-corner-chamfer.glb",
+      "gameBytes": 565352,
+      "lod0Triangles": 3656,
+      "lod0Vertices": 6751,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 210166
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 189630
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 57606
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.49914270357467594,
+          0,
+          -0.6501585116435019
+        ],
+        "max": [
+          0.49914270357467594,
+          1.9046708941459656,
+          0.6501585116435019
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-corner-chamfer.glb",
+      "lod1Bytes": 185284,
+      "lod1Triangles": 2748,
+      "lod1Vertices": 5388,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 46830
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 40038
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 12000
+        }
+      ],
+      "compressionRatioGame": 18.49
+    },
+    {
+      "safeId": "euro-karree-haussmann-v1",
+      "rawBytes": 10451972,
+      "rawTriangles": 3450,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-haussmann-v1.glb",
+      "gameBytes": 603320,
+      "lod0Triangles": 3450,
+      "lod0Vertices": 6414,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 228524
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 200276
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 71228
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.7291039951318685,
+          0,
+          -0.5380534917688256
+        ],
+        "max": [
+          0.7291039951318685,
+          1.9024925827980042,
+          0.5380534917688256
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-haussmann-v1.glb",
+      "lod1Bytes": 193468,
+      "lod1Triangles": 2792,
+      "lod1Vertices": 5236,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48966
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 44698
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15156
+        }
+      ],
+      "compressionRatioGame": 17.32
+    },
+    {
+      "safeId": "euro-karree-straight-v1",
+      "rawBytes": 10042100,
+      "rawTriangles": 3426,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-straight-v1.glb",
+      "gameBytes": 469960,
+      "lod0Triangles": 3426,
+      "lod0Vertices": 4227,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 173100
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 179244
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 47918
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.5953854637273766,
+          0,
+          -0.5066258652178874
+        ],
+        "max": [
+          0.5953854637273766,
+          1.900905728340149,
+          0.5066258652178874
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-straight-v1.glb",
+      "lod1Bytes": 133704,
+      "lod1Triangles": 1670,
+      "lod1Vertices": 2555,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 40480
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 39250
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 10420
+        }
+      ],
+      "compressionRatioGame": 21.37
+    },
+    {
+      "safeId": "euro-karree-straight-v2",
+      "rawBytes": 10638224,
+      "rawTriangles": 3362,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-karree-straight-v2.glb",
+      "gameBytes": 609572,
+      "lod0Triangles": 3362,
+      "lod0Vertices": 5660,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 243464
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 216812
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 57316
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.593189270434812,
+          0,
+          -0.4734893516135812
+        ],
+        "max": [
+          0.593189270434812,
+          1.9016762375831604,
+          0.4734893516135812
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-karree-straight-v2.glb",
+      "lod1Bytes": 187748,
+      "lod1Triangles": 2632,
+      "lod1Vertices": 4485,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 54622
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48246
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11216
+        }
+      ],
+      "compressionRatioGame": 17.45
+    },
+    {
+      "safeId": "euro-rathaus-bavaria-v1",
+      "rawBytes": 11885112,
+      "rawTriangles": 4460,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-rathaus-bavaria-v1.glb",
+      "gameBytes": 763452,
+      "lod0Triangles": 4460,
+      "lod0Vertices": 7733,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 305922
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 273324
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 67540
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6048040798844994,
+          0,
+          -0.4349586581608656
+        ],
+        "max": [
+          0.6048040798844994,
+          1.901699960231781,
+          0.4349586581608656
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-rathaus-bavaria-v1.glb",
+      "lod1Bytes": 241180,
+      "lod1Triangles": 3197,
+      "lod1Vertices": 6566,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 65190
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 61912
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 14142
+        }
+      ],
+      "compressionRatioGame": 15.57
+    },
+    {
+      "safeId": "euro-triumph-gate-v1",
+      "rawBytes": 10254808,
+      "rawTriangles": 4200,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/euro-triumph-gate-v1.glb",
+      "gameBytes": 552792,
+      "lod0Triangles": 4200,
+      "lod0Vertices": 6759,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 243054
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 144692
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 58646
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9492120742797852,
+          -0.000020807415404333618,
+          -0.40477737705348177
+        ],
+        "max": [
+          0.9492120742797852,
+          1.8455647284092094,
+          0.40477737705348177
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/euro-triumph-gate-v1.glb",
+      "lod1Bytes": 184976,
+      "lod1Triangles": 3092,
+      "lod1Vertices": 5383,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 59262
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 30404
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 10240
+        }
+      ],
+      "compressionRatioGame": 18.55
+    },
+    {
+      "safeId": "infra-city-bridge-arch",
+      "rawBytes": 9642088,
+      "rawTriangles": 3444,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/infra-city-bridge-arch.glb",
+      "gameBytes": 212396,
+      "lod0Triangles": 3444,
+      "lod0Vertices": 4918,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 66290
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48192
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19696
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9494062066078186,
+          0.000007423739679712771,
+          -0.5173100501350747
+        ],
+        "max": [
+          0.9494062066078186,
+          0.9590621262977044,
+          0.5173100501350747
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/infra-city-bridge-arch.glb",
+      "lod1Bytes": 85408,
+      "lod1Triangles": 2256,
+      "lod1Vertices": 3612,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 14452
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 9060
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3612
+        }
+      ],
+      "compressionRatioGame": 45.4
+    },
+    {
+      "safeId": "infra-quay-wall-stone",
+      "rawBytes": 7144516,
+      "rawTriangles": 2400,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/infra-quay-wall-stone.glb",
+      "gameBytes": 107484,
+      "lod0Triangles": 2400,
+      "lod0Vertices": 2036,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 33082
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 29442
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 10530
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9502003788948059,
+          0.000010305420385103847,
+          -0.2729647562040104
+        ],
+        "max": [
+          0.9502003788948059,
+          0.4164316269002097,
+          0.2729647562040104
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/infra-quay-wall-stone.glb",
+      "lod1Bytes": 33820,
+      "lod1Triangles": 840,
+      "lod1Vertices": 907,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 8216
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 6134
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 2222
+        }
+      ],
+      "compressionRatioGame": 66.47
+    },
+    {
+      "safeId": "medit-amphitheater-v1",
+      "rawBytes": 10989552,
+      "rawTriangles": 4462,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/medit-amphitheater-v1.glb",
+      "gameBytes": 631832,
+      "lod0Triangles": 4462,
+      "lod0Vertices": 7630,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 297354
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 152296
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 56838
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9505733549594879,
+          0.000031530897559972626,
+          -0.800301130505307
+        ],
+        "max": [
+          0.9505733549594879,
+          0.9033474623752213,
+          0.800301130505307
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/medit-amphitheater-v1.glb",
+      "lod1Bytes": 221240,
+      "lod1Triangles": 3912,
+      "lod1Vertices": 6526,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 69904
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 33978
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 9544
+        }
+      ],
+      "compressionRatioGame": 17.39
+    },
+    {
+      "safeId": "medit-aqueduct-segment",
+      "rawBytes": 8419736,
+      "rawTriangles": 3215,
+      "lod0TexSize": 1024,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-1/game-glb/medit-aqueduct-segment.glb",
+      "gameBytes": 469452,
+      "lod0Triangles": 3215,
+      "lod0Vertices": 5087,
+      "lod0Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 184226
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 157372
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            1024,
+            1024
+          ],
+          "bytes": 49906
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9495439827442169,
+          -0.000059882587562398726,
+          -0.28784509966119287
+        ],
+        "max": [
+          0.9495439827442169,
+          1.0231188930932387,
+          0.28784509966119287
+        ]
+      },
+      "lod1TexSize": 512,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-1/lod1-glb/medit-aqueduct-segment.glb",
+      "lod1Bytes": 147912,
+      "lod1Triangles": 2120,
+      "lod1Vertices": 3961,
+      "lod1Textures": [
+        {
+          "name": "normal",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 41134
+        },
+        {
+          "name": "Image_0",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 34920
+        },
+        {
+          "name": "Image_1",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 9642
+        }
+      ],
+      "compressionRatioGame": 17.94
+    }
+  ]
+}

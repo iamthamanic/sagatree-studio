@@ -1,0 +1,1221 @@
+{
+  "generatedAt": "2026-12-23T00:22:13.902Z",
+  "directory": "/workspace/terra-cona-assets/wave-2a-japan-steppe",
+  "assetCount": 14,
+  "totals": {
+    "rawBytes": 1185320244,
+    "rawMB": 1130.41,
+    "gameBytes": 6658456,
+    "gameMB": 6.35,
+    "lod1Bytes": 5082076,
+    "lod1MB": 4.85,
+    "overallCompressionRatio": 178.02,
+    "sizeReductionPercent": 99.44
+  },
+  "assets": [
+    {
+      "safeId": "p2-jp-castle-keep",
+      "rawBytes": 116064024,
+      "rawTriangles": 3302302,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-castle-keep.glb",
+      "gameBytes": 667348,
+      "lod0Triangles": 22868,
+      "lod0Vertices": 32426,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 104782
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 43114
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 27760
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6448184865512843,
+          0,
+          -0.6458617883722212
+        ],
+        "max": [
+          0.6448184865512843,
+          1.899215042591095,
+          0.6458617883722212
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-castle-keep.glb",
+      "lod1Bytes": 518004,
+      "lod1Triangles": 22616,
+      "lod1Vertices": 32198,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 21370
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 7418
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 902
+        }
+      ],
+      "compressionRatioGame": 173.92
+    },
+    {
+      "safeId": "p2-jp-harbor-pier",
+      "rawBytes": 40443012,
+      "rawTriangles": 1026570,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-harbor-pier.glb",
+      "gameBytes": 279028,
+      "lod0Triangles": 9704,
+      "lod0Vertices": 12894,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 50716
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19454
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11372
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9493174850940704,
+          0.000015884345875960548,
+          -0.7396778683412186
+        ],
+        "max": [
+          0.9493174850940704,
+          1.773261100345744,
+          0.7396778683412186
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-harbor-pier.glb",
+      "lod1Bytes": 209824,
+      "lod1Triangles": 9518,
+      "lod1Vertices": 12713,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 10800
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3758
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 490
+        }
+      ],
+      "compressionRatioGame": 144.94
+    },
+    {
+      "safeId": "p2-jp-machiya-corner",
+      "rawBytes": 171423656,
+      "rawTriangles": 5195118,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-machiya-corner.glb",
+      "gameBytes": 895584,
+      "lod0Triangles": 37550,
+      "lod0Vertices": 50671,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 80360
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 33148
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15156
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9482490122318268,
+          0.000002156293115396224,
+          -0.9323903599687865
+        ],
+        "max": [
+          0.9482490122318268,
+          1.6098868741634276,
+          0.9323903599687865
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-machiya-corner.glb",
+      "lod1Bytes": 761656,
+      "lod1Triangles": 35822,
+      "lod1Vertices": 48912,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 15242
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 5066
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 484
+        }
+      ],
+      "compressionRatioGame": 191.41
+    },
+    {
+      "safeId": "p2-jp-machiya-narrow",
+      "rawBytes": 30627876,
+      "rawTriangles": 691778,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-machiya-narrow.glb",
+      "gameBytes": 260580,
+      "lod0Triangles": 7392,
+      "lod0Vertices": 10744,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 53100
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 27008
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13804
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6800968298656072,
+          0,
+          -0.5559369892816023
+        ],
+        "max": [
+          0.6800968298656072,
+          1.8993209600448608,
+          0.5559369892816023
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-machiya-narrow.glb",
+      "lod1Bytes": 182548,
+      "lod1Triangles": 7254,
+      "lod1Vertices": 10599,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 11972
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 5412
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 662
+        }
+      ],
+      "compressionRatioGame": 117.54
+    },
+    {
+      "safeId": "p2-jp-pagoda-tall",
+      "rawBytes": 145073676,
+      "rawTriangles": 4276732,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-pagoda-tall.glb",
+      "gameBytes": 873680,
+      "lod0Triangles": 37540,
+      "lod0Vertices": 49267,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 97458
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 30016
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15698
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.3601219044621348,
+          0,
+          -0.4047998818142405
+        ],
+        "max": [
+          0.3601219044621348,
+          1.9012510180473328,
+          0.4047998818142405
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-pagoda-tall.glb",
+      "lod1Bytes": 756352,
+      "lod1Triangles": 37494,
+      "lod1Vertices": 49220,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 21090
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4744
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 580
+        }
+      ],
+      "compressionRatioGame": 166.05
+    },
+    {
+      "safeId": "p2-jp-teahouse-courtyard",
+      "rawBytes": 70524712,
+      "rawTriangles": 1920150,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-teahouse-courtyard.glb",
+      "gameBytes": 445856,
+      "lod0Triangles": 13884,
+      "lod0Vertices": 19292,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 83866
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 41618
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 23444
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9487675130367279,
+          0.000004995406578056638,
+          -0.8365380480100133
+        ],
+        "max": [
+          0.9487675130367279,
+          1.7110700125089187,
+          0.8365380480100133
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-teahouse-courtyard.glb",
+      "lod1Bytes": 314944,
+      "lod1Triangles": 13224,
+      "lod1Vertices": 18606,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 17976
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 9208
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1064
+        }
+      ],
+      "compressionRatioGame": 158.18
+    },
+    {
+      "safeId": "p2-jp-torii-grand",
+      "rawBytes": 29140436,
+      "rawTriangles": 642296,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-torii-grand.glb",
+      "gameBytes": 221388,
+      "lod0Triangles": 5998,
+      "lod0Vertices": 7691,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 68498
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 17544
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13892
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9500145018100739,
+          -0.000048217799231475844,
+          -0.4757755661092963
+        ],
+        "max": [
+          0.9500145018100739,
+          1.6736032343168707,
+          0.4757755661092963
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-torii-grand.glb",
+      "lod1Bytes": 115568,
+      "lod1Triangles": 4162,
+      "lod1Vertices": 6027,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 15436
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3350
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 620
+        }
+      ],
+      "compressionRatioGame": 131.63
+    },
+    {
+      "safeId": "p3-st-boyar-manor",
+      "rawBytes": 150270400,
+      "rawTriangles": 4617336,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-boyar-manor.glb",
+      "gameBytes": 519776,
+      "lod0Triangles": 19708,
+      "lod0Vertices": 25574,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 80316
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25124
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20050
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9491659998893738,
+          0.00003797872100619326,
+          -0.9481231831531447
+        ],
+        "max": [
+          0.9491659998893738,
+          1.6066130294081136,
+          0.9481231831531447
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-boyar-manor.glb",
+      "lod1Bytes": 390272,
+      "lod1Triangles": 17764,
+      "lod1Vertices": 23826,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 17744
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3954
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1004
+        }
+      ],
+      "compressionRatioGame": 289.11
+    },
+    {
+      "safeId": "p3-st-caravan-pavilion",
+      "rawBytes": 51530680,
+      "rawTriangles": 1381892,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-caravan-pavilion.glb",
+      "gameBytes": 291604,
+      "lod0Triangles": 9524,
+      "lod0Vertices": 12718,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 61704
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18456
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 14020
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9492140114307404,
+          0.00004927868987447681,
+          -0.9186231732071966
+        ],
+        "max": [
+          0.9492140114307404,
+          1.404562726067053,
+          0.9186231732071966
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-caravan-pavilion.glb",
+      "lod1Bytes": 208612,
+      "lod1Triangles": 9146,
+      "lod1Vertices": 12359,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 13104
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3120
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 512
+        }
+      ],
+      "compressionRatioGame": 176.71
+    },
+    {
+      "safeId": "p3-st-citadel-domes",
+      "rawBytes": 104308796,
+      "rawTriangles": 2977462,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-citadel-domes.glb",
+      "gameBytes": 539816,
+      "lod0Triangles": 16450,
+      "lod0Vertices": 23274,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 108790
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 39384
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 34654
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6988884829698485,
+          0,
+          -0.6995793686931897
+        ],
+        "max": [
+          0.6988884829698485,
+          1.88652104139328,
+          0.6995793686931897
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-citadel-domes.glb",
+      "lod1Bytes": 382288,
+      "lod1Triangles": 15912,
+      "lod1Vertices": 22753,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 24258
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 7288
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1406
+        }
+      ],
+      "compressionRatioGame": 193.23
+    },
+    {
+      "safeId": "p3-st-fortress-gate",
+      "rawBytes": 39837608,
+      "rawTriangles": 953858,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-fortress-gate.glb",
+      "gameBytes": 279644,
+      "lod0Triangles": 7334,
+      "lod0Vertices": 10295,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 76304
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25050
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19092
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6985636280148846,
+          0,
+          -0.3420831195942581
+        ],
+        "max": [
+          0.6985636280148846,
+          1.9022549986839294,
+          0.3420831195942581
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-fortress-gate.glb",
+      "lod1Bytes": 179492,
+      "lod1Triangles": 7218,
+      "lod1Vertices": 10191,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 16686
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4248
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 980
+        }
+      ],
+      "compressionRatioGame": 142.46
+    },
+    {
+      "safeId": "p3-st-izba-small",
+      "rawBytes": 64943532,
+      "rawTriangles": 1745074,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-izba-small.glb",
+      "gameBytes": 393636,
+      "lod0Triangles": 13930,
+      "lod0Vertices": 18262,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 72668
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25662
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15704
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.713115736450606,
+          0,
+          -0.7303991726233751
+        ],
+        "max": [
+          0.713115736450606,
+          1.9004240036010742,
+          0.7303991726233751
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-izba-small.glb",
+      "lod1Bytes": 296864,
+      "lod1Triangles": 13756,
+      "lod1Vertices": 18084,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 14714
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4584
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 502
+        }
+      ],
+      "compressionRatioGame": 164.98
+    },
+    {
+      "safeId": "p3-st-izba-two-story",
+      "rawBytes": 89010924,
+      "rawTriangles": 2447480,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-izba-two-story.glb",
+      "gameBytes": 683176,
+      "lod0Triangles": 27574,
+      "lod0Vertices": 35399,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 89904
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 30436
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 31512
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.8751805965219444,
+          0,
+          -0.891066091102913
+        ],
+        "max": [
+          0.8751805965219444,
+          1.8997080326080322,
+          0.891066091102913
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-izba-two-story.glb",
+      "lod1Bytes": 550912,
+      "lod1Triangles": 27146,
+      "lod1Vertices": 34978,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 19914
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4742
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1290
+        }
+      ],
+      "compressionRatioGame": 130.29
+    },
+    {
+      "safeId": "p3-st-steppe-yurt-grand",
+      "rawBytes": 82120912,
+      "rawTriangles": 2387880,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-steppe-yurt-grand.glb",
+      "gameBytes": 307340,
+      "lod0Triangles": 9716,
+      "lod0Vertices": 12892,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 62498
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 26482
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19634
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.8667800039090253,
+          -0.000047361785798616385,
+          -0.9508145153522491
+        ],
+        "max": [
+          0.8667800039090253,
+          0.8396593689269118,
+          0.9508145153522491
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-steppe-yurt-grand.glb",
+      "lod1Bytes": 214740,
+      "lod1Triangles": 9442,
+      "lod1Vertices": 12641,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 13364
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 5812
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 814
+        }
+      ],
+      "compressionRatioGame": 267.2
+    }
+  ]
+}

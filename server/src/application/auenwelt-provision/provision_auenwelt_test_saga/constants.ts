@@ -11,7 +11,7 @@ export const AUENWELT_PREVIOUS_DATA_VERSION = '1.1.0' as const;
 /** Older installs may still only have a 1.0.0 crosswalk. */
 export const AUENWELT_LEGACY_DATA_VERSIONS = ['1.1.0', '1.0.0'] as const;
 /** Bump when Terra Cona parent canvases / hierarchy must refresh existing installs. */
-export const AUENWELT_CANVAS_REVISION = 11 as const;
+export const AUENWELT_CANVAS_REVISION = 12 as const;
 /** Display world title — Terra Cona map (package id remains auenwelt.v1). */
 export const AUENWELT_WORLD_TITLE = 'Terra Cona' as const;
 export const AUENWELT_SAGA_TITLE = 'Terra Cona' as const;

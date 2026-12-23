@@ -1,0 +1,267 @@
+{
+  "spreadsheetId": "1DlHgfcZDxh1UuwSAseKeKCshyIV343_vH2OG_ls1z1A",
+  "spreadsheetTitle": "terra cona städte",
+  "sheetTab": "Tabellenblatt1",
+  "userLoreNotes": {
+    "Warnock": "Orkland — dark, rugged, barren/volcanic crags, charcoal mountains, ashy highlands/steppe, unmistakably orcish territory",
+    "Elvion": "Herr der Ringe / Neuseeland — lush emerald rolling hills and valleys, dramatic alpine mountain spines, misty fjords (classic Middle-earth / NZ epic fantasy look)",
+    "general": "All other countries follow the flora, fauna, and terrain of their reference country (reich neu vorbild)."
+  },
+  "countries": [
+    {
+      "id": 1,
+      "oldName": "Emirate of Turiyya",
+      "name": "Turia",
+      "oldCapital": "Al Jawf",
+      "capital": "Al-Dakar",
+      "refCountry": "Saudi-Arabien",
+      "refCity": "Dubai",
+      "size": "mittel",
+      "geoType": "festland"
+    },
+    {
+      "id": 2,
+      "oldName": "Raudnoran Theocracy",
+      "name": "Raudanor",
+      "oldCapital": "Nurgond",
+      "capital": "Nurgond",
+      "refCountry": "Norwegen",
+      "refCity": "München",
+      "size": "groß",
+      "geoType": "festland"
+    },
+    {
+      "id": 3,
+      "oldName": "Ologdurbuz Empire",
+      "name": "Osmokan",
+      "oldCapital": "Shulkrag",
+      "capital": "Shulkrag",
+      "refCountry": "Mongolei",
+      "refCity": "Moskau",
+      "size": "klein",
+      "geoType": "festland"
+    },
+    {
+      "id": 4,
+      "oldName": "Principality of Romica",
+      "name": "Romika",
+      "oldCapital": "Portus",
+      "capital": "Uson",
+      "refCountry": "Portugal",
+      "refCity": "Rom",
+      "size": "mittel bis groß",
+      "geoType": "festland"
+    },
+    {
+      "id": 5,
+      "oldName": "Shadish Theocracy",
+      "name": "Shadia",
+      "oldCapital": "Whaleholt",
+      "capital": "Walhaven",
+      "refCountry": "Madagaskar",
+      "refCity": "Prag",
+      "size": "groß",
+      "geoType": "insel"
+    },
+    {
+      "id": 6,
+      "oldName": "Grand Duchy of Leofwinia",
+      "name": "Leowin",
+      "oldCapital": "Canutebury",
+      "capital": "Chesterbury",
+      "refCountry": "Großbritannien",
+      "refCity": "Canterbury",
+      "size": "mittel",
+      "geoType": "halbinsel"
+    },
+    {
+      "id": 7,
+      "oldName": "Kingdom of Bilad Al Dardar",
+      "name": "Damakul",
+      "oldCapital": "Madinat Al Qasab",
+      "capital": "Qasab",
+      "refCountry": "Libyen",
+      "refCity": "Abu Dhabi",
+      "size": "groß",
+      "geoType": "festland"
+    },
+    {
+      "id": 8,
+      "oldName": "Duchy of Elfricia",
+      "name": "Elvion",
+      "oldCapital": "Elfricton",
+      "capital": "Palier",
+      "refCountry": "Neuseeland",
+      "refCity": "Paris",
+      "size": "mittel",
+      "geoType": "halbinsel / fjord",
+      "lore": "Herr der Ringe / Neuseeland"
+    },
+    {
+      "id": 9,
+      "oldName": "Diocese of Beornland",
+      "name": "Beonis",
+      "oldCapital": "Porton",
+      "capital": "Portabell",
+      "refCountry": "Chile",
+      "refCity": "Madrid",
+      "size": "mittel",
+      "geoType": "festland"
+    },
+    {
+      "id": 10,
+      "oldName": "Kingdom of Margrund",
+      "name": "Marosan",
+      "oldCapital": "Haukmo",
+      "capital": "Shima Bay",
+      "refCountry": "Japan",
+      "refCity": "Osaka",
+      "size": "klein",
+      "geoType": "insel"
+    },
+    {
+      "id": 11,
+      "oldName": "Grand Duchy of Singnor",
+      "name": "Sinor",
+      "oldCapital": "Draughub",
+      "capital": "Trapolis",
+      "refCountry": "Finnland",
+      "refCity": "Valencia",
+      "size": "groß",
+      "geoType": "festland"
+    },
+    {
+      "id": 12,
+      "oldName": "Kingdom of Posuzg",
+      "name": "Porasiam",
+      "oldCapital": "Durbagoi",
+      "capital": "Durgai",
+      "refCountry": "Polen",
+      "refCity": "Bagdad",
+      "size": "mittel",
+      "geoType": "festland"
+    },
+    {
+      "id": 13,
+      "oldName": "Kingdom of Horsland",
+      "name": "Rossa",
+      "oldCapital": "Applewater Haven",
+      "capital": "Adakan",
+      "refCountry": "Türkei",
+      "refCity": "Antalya",
+      "size": "mittel",
+      "geoType": "halbinsel"
+    },
+    {
+      "id": 14,
+      "oldName": "Republic of Ledsland",
+      "name": "Ledir",
+      "oldCapital": "Depbury",
+      "capital": "Deburis",
+      "refCountry": "Lettland",
+      "refCity": "Sao Paulo",
+      "size": "klein",
+      "geoType": "festland"
+    },
+    {
+      "id": 15,
+      "oldName": "Grand Duchy of Rhimuzgar",
+      "name": "Rhim",
+      "oldCapital": "Rukhuputh",
+      "capital": "Kuputh",
+      "refCountry": "Nigeria",
+      "refCity": "Hamburg",
+      "size": "mittel",
+      "geoType": "festland"
+    },
+    {
+      "id": 16,
+      "oldName": "Principality of Rhauzelyrr",
+      "name": "Valyr",
+      "oldCapital": "Vlonvhel",
+      "capital": "Dornell",
+      "refCountry": "Kanada",
+      "refCity": "Amsterdam",
+      "size": "groß",
+      "geoType": "festland"
+    },
+    {
+      "id": 17,
+      "oldName": "Glastardh Empire",
+      "name": "Glastard",
+      "oldCapital": "Caras Mith",
+      "capital": "Misani",
+      "refCountry": "Frankreich",
+      "refCity": "Mailand",
+      "size": "groß",
+      "geoType": "festland"
+    },
+    {
+      "id": 18,
+      "oldName": "Fontanan Theocracy",
+      "name": "Fontana",
+      "oldCapital": "Capontano",
+      "capital": "Kapontano",
+      "refCountry": "USA",
+      "refCity": "Mexico City",
+      "size": "mittel",
+      "geoType": "festland"
+    },
+    {
+      "id": 19,
+      "oldName": "Grand Duchy of Warwold",
+      "name": "Warnock",
+      "oldCapital": "Bittertor",
+      "capital": "Biton Axa",
+      "refCountry": "Russland",
+      "refCity": "Bratislava",
+      "size": "mittel",
+      "geoType": "festland",
+      "lore": "Orkland"
+    },
+    {
+      "id": 20,
+      "oldName": "Duchy of Fishland",
+      "name": "Kostalan",
+      "oldCapital": "Lowport",
+      "capital": "Fis",
+      "refCountry": "Elfenbeinküste",
+      "refCity": "Johannesburg",
+      "size": "klein",
+      "geoType": "insel"
+    },
+    {
+      "id": 21,
+      "oldName": "Principality of Terra Lutei",
+      "name": "Terra Lutei",
+      "oldCapital": "Ad Burgum",
+      "capital": "Ad Burgum",
+      "refCountry": "Brasilien",
+      "refCity": "Bogota",
+      "size": "klein",
+      "geoType": "insel"
+    },
+    {
+      "id": 22,
+      "oldName": "Duchy of Nimfalas",
+      "name": "Nimfalas",
+      "oldCapital": "Lanthirost",
+      "capital": "Lanthir",
+      "refCountry": "Niederlande",
+      "refCity": "Wien",
+      "size": "mittel",
+      "geoType": "insel"
+    },
+    {
+      "id": 23,
+      "oldName": "Servanian Theocracy",
+      "name": "Servania",
+      "oldCapital": "Margheritano",
+      "capital": "Margheritano",
+      "refCountry": "Sizilien",
+      "refCity": "Barcelona",
+      "size": "mittel",
+      "geoType": "insel wie tasmanien"
+    }
+  ]
+}

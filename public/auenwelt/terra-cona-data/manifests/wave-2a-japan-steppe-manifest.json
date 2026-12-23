@@ -1,0 +1,787 @@
+{
+  "block": "wave-2a-japan-steppe",
+  "description": "Wave 2A Terra Cona Assets (Original Scope): Pack 2 (Japan/Hafen - Shima Bay, 7 assets) + Pack 3 (Slawisch/Steppe - Shulkrag, 7 assets) in Meshy 7.1 + Meshy 7 PBR",
+  "updatedAt": "2026-12-22T23:48:21.141Z",
+  "assets": [
+    {
+      "safeId": "p2-jp-castle-keep",
+      "pack": "pack-2-japan",
+      "tier": "hero",
+      "name": "Shima Castle Keep",
+      "prompt": "Grand 4-tier wooden and white-plaster Japanese fantasy castle keep (tenshu) atop a sloped grey stone fortress foundation, sweeping curved dark-slate blue tiled eaves with ornate golden roof finials and warm amber glowing windows. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a007-23ed-7408-8358-060d5821072d",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a007-23ed-7408-8358-060d5821072d_0.png?Expires=1798240365&Signature=oUMO1cn2j~exWyYXVWP04PhHciQk0M8rAbil7rK9hwOaxbI7FCs-ZdfDVjWwNlKwb6NY0RrCiGsASLnIURIVe18Kwncqs908vmLI0z7EUThc81y638gTDD0RQYMT7FFoVKbcrcakxdagMCb5wxJs2EW5MTR1Edu7QppRS96eiyUOTM21ylbgLcebfI6Um820p4CTCIEREKNoRvoQn0tajjloT4tv1ZJe1sMKSPZxxOhZN-6npBcR8xdrj4EpVwgBHuMrCPb1dxy-mDh0lizTDhgktvEq~HoC5QVv4zPFCv3fP4GS7cIVlmqTs3ePRR6fr9Kd8uScKkvwObZV69xroA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p2-jp-castle-keep.png",
+      "modelTaskId": "01a2a00b-648c-756e-a69f-8d522ad076d0",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p2-jp-castle-keep.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-castle-keep.glb",
+      "gameBytes": 667348,
+      "lod0Triangles": 22868,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 104782
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 43114
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 27760
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-castle-keep.glb",
+      "lod1Bytes": 518004,
+      "lod1Triangles": 22616,
+      "compressionRatioGame": 173.92
+    },
+    {
+      "safeId": "p2-jp-pagoda-tall",
+      "pack": "pack-2-japan",
+      "tier": "hero",
+      "name": "Five-Story Pagoda",
+      "prompt": "Tall five-story Japanese wooden pagoda tower with vermilion red timber columns, white plaster panels, sweeping curved dark-slate tiled roofs on every tier, and an ornate bronze spire finial. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a007-2660-7704-ab96-351827a6ecd0",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a007-2660-7704-ab96-351827a6ecd0_0.png?Expires=1798240365&Signature=VG-qcjvrd7bNLM1GhNSEkD3zEuV3lvfseOKRMLxZBEmu0fAFXwewtgQTEtGejpP942We~BcWHYhUZyrxVv6iO-DQ58wXRrD8DCafAnmfFHX5SyBfYYPaFGhPQQyhT5hgZym-ImZWwEr-N7PgJNmwKLlITfZeeOvU-588cPjL1A-qk1fMa4MT1h~Sfalvxi2KOzOQvBK~4dCOXaM61ywFsr0A3hxJHcKa4Juzxaof2eWOqvjX1LK2FbbjqETYvMekRDH2M~wzFEvwpafQlOWJR5ec3IkZ6qOVbHfmm9DWGXx8XOaghxFQq-qtCE9dpmHElbjPUv-JAHyBVef4d1HMyA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p2-jp-pagoda-tall.png",
+      "modelTaskId": "01a2a00b-6bb6-73e1-ad57-be626d6d812a",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p2-jp-pagoda-tall.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-pagoda-tall.glb",
+      "gameBytes": 873680,
+      "lod0Triangles": 37540,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 97458
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 30016
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15698
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-pagoda-tall.glb",
+      "lod1Bytes": 756352,
+      "lod1Triangles": 37494,
+      "compressionRatioGame": 166.05
+    },
+    {
+      "safeId": "p2-jp-machiya-narrow",
+      "pack": "pack-2-japan",
+      "tier": "standard",
+      "name": "Narrow Machiya Townhouse",
+      "prompt": "Narrow two-story Japanese dark-timber merchant townhouse (machiya) with latticed wooden windows, warm glowing amber shoji screens, dark-blue tiled awning roof, and two small red hanging paper lanterns. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a007-28dc-717c-973e-ef81b0be41a6",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a007-28dc-717c-973e-ef81b0be41a6_0.png?Expires=1798240367&Signature=BimZrI9DCR3~R2wOiZWFKuHdbZwRmJKBzyA80dkM9Mbdzc-eGidyzz7NbyRYZfevsjZcQ0NIzJAZprgrdycMCZ0v9Rb4bWPsRMCZ1zkkF-movILOu5UmUPeATSKZSOmptnLJz1AoW4Q~BsRBy8QaWqvMjHDP0vM9jSMtKgEsp~OjhHIWL43QGNAk86vZRYxKaFIWWVc69sdYchwPi31eJ-XxhipD7OOIjkLg-~Xx~QKfI4OGEPuncgrSRckrvl875xmZ5ix0OPKsSVOl6T28qe0-J70cPTTl6o2HAaCRqu45d8~EF5KaPwYI671xpIXoE2oWinD4pcgKX-2M1tzOhg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p2-jp-machiya-narrow.png",
+      "modelTaskId": "01a2a00b-72bb-71ac-b8f2-02dcbe4a554c",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p2-jp-machiya-narrow.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-machiya-narrow.glb",
+      "gameBytes": 260580,
+      "lod0Triangles": 7392,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 53100
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 27008
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13804
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-machiya-narrow.glb",
+      "lod1Bytes": 182548,
+      "lod1Triangles": 7254,
+      "compressionRatioGame": 117.54
+    },
+    {
+      "safeId": "p2-jp-machiya-corner",
+      "pack": "pack-2-japan",
+      "tier": "standard",
+      "name": "Corner Machiya Townhouse",
+      "prompt": "L-shaped two-story Japanese corner merchant townhouse with dark timber facade, upper wooden balcony railing, warm amber shoji windows, and sweeping curved dark-slate tiled hip roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a007-2d1b-7659-b5f7-4326ab4b5c28",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a007-2d1b-7659-b5f7-4326ab4b5c28_0.png?Expires=1798240367&Signature=PTGouuOxmH6QTdDHFdXBWgOwIEoFVxPQ-TgtNotNxJjY97F0aMMi0YPIYZErSFyx27N2eY8-nM0dGs0JrFGYW0mSqa8n2l1apD29Eis-Wspgod1wF4GD2zOSaZOqrUCfaXKrJrjMxF20TR68-uZFMezBAF1baFKoVsYmXTaoiPCySlO20w47oCqfa5024Fe3vIgWAfKOeQtz9Qh3hBHgGM4Hs0HrGiDd0HI9~mpp5Tuq7WjSW8CD3p~Op4qmJcqJVmf5xhMNKheVQDmoTw0UfaE~FZDfChmSaUExwHs-Nxv7t6FBmEfMaw0xFVigKd1wUiC2f0Eb0ZpuFyYq~99Clg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p2-jp-machiya-corner.png",
+      "modelTaskId": "01a2a00b-78e2-733d-a773-7fad147de72f",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p2-jp-machiya-corner.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-machiya-corner.glb",
+      "gameBytes": 895584,
+      "lod0Triangles": 37550,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 80360
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 33148
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15156
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-machiya-corner.glb",
+      "lod1Bytes": 761656,
+      "lod1Triangles": 35822,
+      "compressionRatioGame": 191.41
+    },
+    {
+      "safeId": "p2-jp-teahouse-courtyard",
+      "pack": "pack-2-japan",
+      "tier": "standard",
+      "name": "Teahouse & Inn",
+      "prompt": "Elegant wide two-story Japanese teahouse and inn with wooden veranda, glowing warm amber paper screens, carved dark-wood gable entrance, stone plinth, and curved dark-slate tiled roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a007-990b-776c-85e8-027ddfb8b591",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a007-990b-776c-85e8-027ddfb8b591_0.png?Expires=1798240396&Signature=HnydxhUtBUYTmXxJVx-07c-l-NAJ4AiAdj4TIyWWU5cbTD1ZJdc8vs1da3WesQ7-n58rvfxhuXEGoH8kV4Rje2e3sfPRcnGiVMRboi3nYDktuGnVrEu4u0JGVIq7bG4yV9cofNFLSh-EpzZ9y0bhSlZuJ9Ag5nWNXBycueaQDmG-3BergV2G9P67lIyNo93CUFhrWIIhiAzi~UmiQ9j9goI7HeMd2ZNc~kxbNqG7aRYjBQlER4vcfOKknzl26PACXA-b9VxaaXOV7bDrovtfUKq8dmHOqXMDie0yBDps5wL1IReAmw6q4y7BlGHRj7byPziy3~omnVroaI05kYXwEw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p2-jp-teahouse-courtyard.png",
+      "modelTaskId": "01a2a012-1cae-7495-8a7f-3343d81ae7df",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p2-jp-teahouse-courtyard.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-teahouse-courtyard.glb",
+      "gameBytes": 445856,
+      "lod0Triangles": 13884,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 83866
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 41618
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 23444
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-teahouse-courtyard.glb",
+      "lod1Bytes": 314944,
+      "lod1Triangles": 13224,
+      "compressionRatioGame": 158.18
+    },
+    {
+      "safeId": "p2-jp-torii-grand",
+      "pack": "pack-2-japan",
+      "tier": "standard",
+      "name": "Grand Torii Gate",
+      "prompt": "Monumental Japanese vermilion red and dark-timber grand Torii gate with sweeping curved dark-tiled upper lintel, ornate central gold-framed plaque, and heavy carved stone base pedestals. Stylized fantasy RPG strategy game 3D structure asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, solid flat bottom base, no ground plane, no water plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a008-21a0-77d5-b1a0-4f2c92849f90",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a008-21a0-77d5-b1a0-4f2c92849f90_0.png?Expires=1798240430&Signature=QdAl4D4nXrvlLN15Utwnw1bI5abC15BV8EP2s4c-4JVrdEp8ei2sZptwYJFXp9yWXuzZxGV~MCaO6iiIKgTmtCS0vQ2Cqo5irm08aMlzd2OHqujQzusqDR8yN3QuB5GeiTNva3ichZqn-lTGrLl4KsKG6x1IY3qziQ5wpgRCNqQFPdhiUyWUPaJ~XIVPHEHVaZPKCk95VbhHV9OVab-n1hNQTHgyVLKBgQkGTpKiQ-XzZeGCRDlW2JYHGa~qt6PCVHIy7Cok54W9qwJt8q1sYVJQM4TEWg98bh1I2iHOisNmR1DarGuBTxGclRSDhYnv8Ohitf671dG0Y1kKLLp9Kw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p2-jp-torii-grand.png",
+      "modelTaskId": "01a2a012-2336-76d1-98a0-14292cf7570a",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p2-jp-torii-grand.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-torii-grand.glb",
+      "gameBytes": 221388,
+      "lod0Triangles": 5998,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 68498
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 17544
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13892
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-torii-grand.glb",
+      "lod1Bytes": 115568,
+      "lod1Triangles": 4162,
+      "compressionRatioGame": 131.63
+    },
+    {
+      "safeId": "p2-jp-harbor-pier",
+      "pack": "pack-2-japan",
+      "tier": "standard",
+      "name": "Modular Harbor Pier",
+      "prompt": "Modular Japanese timber and grey stone harbor pier section with heavy wooden pilings, planked quay deck, wooden lantern posts, iron mooring bollards, coiled rope, and a small wooden harbor cargo crane. Stylized fantasy RPG strategy game 3D structure asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, solid flat bottom base, no ground plane, no water plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a008-2649-75c8-b1fa-423b2b36e31f",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a008-2649-75c8-b1fa-423b2b36e31f_0.png?Expires=1798240433&Signature=RPFIfomarKnhpL~MZbmdoW62ChXAJjHWC41cePezh210fAYAwZ9S6U0~s7B9U0USQHAKwNIFH75D1xMXlUAwC2mMLPaVIiovsSvscy2M3b3xUcKRmB7Ci3FQatE56q3CpLBFWEFCJ~JzXaEV8afPAOtlqxfgfjkDBeCCdA3SsuTrz7ZmcuF8GZuHho2uVBY~g0cHTc6usMF0eOf-yLv1LgwFtyj0KIaHJAXkhzwGNDaowS5Y24Wwh1xnH0kzfV95iWTlqKMJkTUnxAOhF8oqarUxA78PslT9~uO19s2buKLVz2kAXHomwVRVCjMDZdlSaIyC6DdH3htwnXhvsQYXCw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p2-jp-harbor-pier.png",
+      "modelTaskId": "01a2a012-29ab-7653-a0b9-0ab9685ddbc6",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p2-jp-harbor-pier.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p2-jp-harbor-pier.glb",
+      "gameBytes": 279028,
+      "lod0Triangles": 9704,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 50716
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19454
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11372
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p2-jp-harbor-pier.glb",
+      "lod1Bytes": 209824,
+      "lod1Triangles": 9518,
+      "compressionRatioGame": 144.94
+    },
+    {
+      "safeId": "p3-st-citadel-domes",
+      "pack": "pack-3-steppe",
+      "tier": "hero",
+      "name": "Slavic Onion-Dome Citadel",
+      "prompt": "Ornate Slavic-fantasy white-stone and red-brick citadel palace hall crowned with five colorful painted onion domes in cobalt blue, gold, emerald green, and crimson red, ornate carved arched portals and gilded spires. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a009-c4b1-7051-83ac-39cd390ce33d",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-c4b1-7051-83ac-39cd390ce33d_0.png?Expires=1798240537&Signature=UJo0xOsuu~T~ayM-GXcFsgBKhACused-SsG5UOyctCBJZfDfKcKBM5Kb14EQTlnvYY-lWYlOjvtwU1gji6crT~bZXrlRnnaiA~Nzod04lC8UusJIyHWvMZLqAp0R9Vs6XKGnEy1D30pZ-uqDuDOYZjz-ApgB8kLnQw1YP2P1gHyuWO7hXzIrX9ix~URd-~~u0Sy4gATuu4OBgfs58fI19rNlkyS2Ex7OOJo1qeAuYG0yar~NRWyo4yYbG0lY5sZVuT940mzw-FSZ0NcNWbOL58p4TopwscltLhnG0wWnwohuQwhqT8CswxHQy6nqt0WzQGz0OJi2Hw4038GXzTC8Lg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p3-st-citadel-domes.png",
+      "modelTaskId": "01a2a013-546f-7454-9781-f7329844ee38",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p3-st-citadel-domes.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-citadel-domes.glb",
+      "gameBytes": 539816,
+      "lod0Triangles": 16450,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 108790
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 39384
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 34654
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-citadel-domes.glb",
+      "lod1Bytes": 382288,
+      "lod1Triangles": 15912,
+      "compressionRatioGame": 193.23
+    },
+    {
+      "safeId": "p3-st-boyar-manor",
+      "pack": "pack-3-steppe",
+      "tier": "hero",
+      "name": "Boyar Nobleman Manor",
+      "prompt": "Grand multi-gabled Slavic Boyar nobleman manor built of painted timber and carved white stone base, steep pitched wooden shingle roofs, decorative red and gold carved window trim, covered porch staircase, and small turret roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a009-c6c4-70b5-b1ff-80240c748441",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-c6c4-70b5-b1ff-80240c748441_0.png?Expires=1798240538&Signature=CPXZqsyd7HQ7G8O2v9WIsmoj4zYsTZkW8ZyeO6GirlFTl2V1lBpNslxfH64IA0YZzqfePvGDdY4KArbig3ox65buSUzf6itU88lqpnV1afp~-~I0vGzfzic-IOIdlI77BTusEgj8X5uCcfG907aD286I1UoSnYiNaWL4I5i-YCdzWVTdmjnMRvA55wYlyu5lXZDtp~dehm1Z253gzK8yEzvd4iNhayMK9e3CqAyPox4k8gMZtLI~mnX--LqCowZ3WkyeH0e8G5y-fCV24g0wWyGSEYzxsLEywSTmm4AIfHOsko4ORPxABiqqvK8F4SQUYd2I4H5yb7O42OLOPx4fwg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p3-st-boyar-manor.png",
+      "modelTaskId": "01a2a021-e48c-75c8-b10f-176b73619358",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p3-st-boyar-manor.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-boyar-manor.glb",
+      "gameBytes": 519776,
+      "lod0Triangles": 19708,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 80316
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25124
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20050
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-boyar-manor.glb",
+      "lod1Bytes": 390272,
+      "lod1Triangles": 17764,
+      "compressionRatioGame": 289.11
+    },
+    {
+      "safeId": "p3-st-izba-small",
+      "pack": "pack-3-steppe",
+      "tier": "standard",
+      "name": "Small Timber Izba",
+      "prompt": "Cozy rustic Slavic carved-log timber house (izba) with colorful painted blue-and-red wooden window shutters, steep weathered wooden shingle roof with carved gable bargeboards, and sturdy whitewashed brick chimney. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a009-c8d1-72ee-b7d1-14404046ea8f",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-c8d1-72ee-b7d1-14404046ea8f_0.png?Expires=1798240537&Signature=ALdi3Ko2OdDRpEsIa5rsk3Aw9lR8LWMvUK~Cn3~b3AbhVc-l1LcpWuAvhj-3wR60SrVr~RyMEa79OlOkjeGeutJ57RGq6Cv9Diwt6u4DifllqVyc4JAhbqQHzEYZ-EhH5rsiuSk25qY6xTy3E5MiGnSWXrszXuNkDy-0OmkQe9za8OC2aF2gsAbc6yrv10s4IRfndB5wryQ7-hdVjlDofam79LWfApQ6-Wd4V43qvZuxIeWwpaox2Ah1QwqNPMCvL-b0RNfoGTQq29gaqIiQ6YxvqBR1DL~eLKOmt6fubak7TkH3-vH20lBamw8QFcY5nZj7wSXIRjq5d8xHMw9sug__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p3-st-izba-small.png",
+      "modelTaskId": "01a2a021-eb41-7252-90b3-8f96bde12b9d",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p3-st-izba-small.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-izba-small.glb",
+      "gameBytes": 393636,
+      "lod0Triangles": 13930,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 72668
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25662
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15704
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-izba-small.glb",
+      "lod1Bytes": 296864,
+      "lod1Triangles": 13756,
+      "compressionRatioGame": 164.98
+    },
+    {
+      "safeId": "p3-st-izba-two-story",
+      "pack": "pack-3-steppe",
+      "tier": "standard",
+      "name": "Two-Story Merchant Izba",
+      "prompt": "Two-story Slavic merchant log-and-stone townhouse with vaulted white-stone ground floor and arched doorway, dark timber upper story with ornate carved wooden balcony, painted window trim, and steep snow-shedding shingle roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a009-d00f-7268-b1de-144bc7e26d82",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-d00f-7268-b1de-144bc7e26d82_0.png?Expires=1798240540&Signature=Ypuh0K5b~tuugZ7f2XT-jMEiFzO5PDbgwDRyw~ixvP4rJguGeEcht4cNTII~nmdrdoGCZilK1X5CWDAO2CfdYz0hibgvTnTGGcyFuex7329g9elNW03ywAbIRc0HGJzG9SI-8w1hhCQToxU1N-MKhXoQPiydaM9CXSQR0jW7EtTQgH-VctN6~qZN79pWeAmCL0euppcRnb9GRG1OJxaMYDvLUTkldBg~GbMEpxbNOFlaDln4EQm6ZYNE~fI1n-U0kqcAuowCbkLBuAzSD8jitEK4Ntk-sWwc-EWWIklImOKCgFg3AibT0~~DhjeBHuoU6EN0HcGekecBhHgq2Qh69w__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p3-st-izba-two-story.png",
+      "modelTaskId": "01a2a021-f297-73db-b976-eaead49db3ee",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p3-st-izba-two-story.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-izba-two-story.glb",
+      "gameBytes": 683176,
+      "lod0Triangles": 27574,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 89904
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 30436
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 31512
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-izba-two-story.glb",
+      "lod1Bytes": 550912,
+      "lod1Triangles": 27146,
+      "compressionRatioGame": 130.29
+    },
+    {
+      "safeId": "p3-st-steppe-yurt-grand",
+      "pack": "pack-3-steppe",
+      "tier": "standard",
+      "name": "Chieftain Grand Yurt",
+      "prompt": "Ornate steppe Chieftain's grand circular felt-and-timber nomad yurt (ger) with cream wool felt walls, colorful red and gold geometric woven pattern bands, carved painted wooden double doorway, domed smoke crown, and decorative horsetail banners. Stylized fantasy RPG strategy game 3D structure asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, solid flat bottom base, no ground plane, no water plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a00a-4c12-7289-8b5e-5fad12c0af03",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a00a-4c12-7289-8b5e-5fad12c0af03_0.png?Expires=1798240573&Signature=awzsKzjDS0m9zCUdkWFbKHYpxY98tB1k~wTW3DaLx~Y7~2I6eDa5zn7nVjNBEKX1tWMJDnj~BIqc1LGW4-k6-VB6rn6FCQfzi8Qh5UsWuWK3O5at6G0DgxXAhRz4CaMJDviKIHWKNwSmH3fypGBCcgD6KLrou9NsfyuejJrlAFV-QoKph07afpuzx1jrayD4ltREnTvzX8DJyAqQxCceBERB1wVmcyGuOaxWFa9n83SgU7pI8zQVnzn9UqftBeUdtZLumIhj3Ao7Mi9S8fNSesPytzt~PyGwuYGbgZn9kkkf9nBCfGCwlGomY4xD-qxnIVSzRV3QqJzR83rL1i9Z7g__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p3-st-steppe-yurt-grand.png",
+      "modelTaskId": "01a2a021-fc88-73df-8627-456312f566cb",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p3-st-steppe-yurt-grand.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-steppe-yurt-grand.glb",
+      "gameBytes": 307340,
+      "lod0Triangles": 9716,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 62498
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 26482
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19634
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-steppe-yurt-grand.glb",
+      "lod1Bytes": 214740,
+      "lod1Triangles": 9442,
+      "compressionRatioGame": 267.2
+    },
+    {
+      "safeId": "p3-st-caravan-pavilion",
+      "pack": "pack-3-steppe",
+      "tier": "standard",
+      "name": "Steppe Caravan Pavilion",
+      "prompt": "Open steppe bazaar and caravan trading timber canopy pavilion draped with colorful crimson, ochre, and indigo patterned tent cloth, wooden merchant counter, rolled carpets, and stacked wooden supply barrels on a flat timber deck. Stylized fantasy RPG strategy game 3D structure asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, solid flat bottom base, no ground plane, no water plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a00a-50c2-757b-b111-5ae8e3848543",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a00a-50c2-757b-b111-5ae8e3848543_0.png?Expires=1798240573&Signature=OFyLKMXF7U3OBW7V4eb3pBl9s9Xfeal4Qsdazm3RENTkco0zbxRvaqvPgpV95V5lqo8uUa3VeKCoey546QrU6rZoHZ0cQvAmdu3N76aCInJhADmIjodPNsJuOmvoo6oNy6LSgLw4GrP~90KjKgrTpsaTAALBcgcXcuAeSBgdChVoTwTcp5IPbn0UdZbNwlTTXBR5b9AJAaMOzTAHJiR-~hF-50ZJ1i3OxUzkyESVqStOtz-laPmhEhbAkG6sRbNUCdku0v2IrR7KNuETyHUqh0s1EeEN1cv0R5V3bse5NqUGtqBl0DEn3JSErfcn8QoqZgS71rbEgxKvfuFdi-Fc6w__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p3-st-caravan-pavilion.png",
+      "modelTaskId": "01a2a024-ad9f-7721-b77b-942512d8169e",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p3-st-caravan-pavilion.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-caravan-pavilion.glb",
+      "gameBytes": 291604,
+      "lod0Triangles": 9524,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 61704
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18456
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 14020
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-caravan-pavilion.glb",
+      "lod1Bytes": 208612,
+      "lod1Triangles": 9146,
+      "compressionRatioGame": 176.71
+    },
+    {
+      "safeId": "p3-st-fortress-gate",
+      "pack": "pack-3-steppe",
+      "tier": "hero",
+      "name": "Kremlin Fortress Gate",
+      "prompt": "Heavy red-brick and white-stone Slavic Kremlin-style fortified city gatehouse with swallowtail battlements, iron portcullis arch, and a tall green-tiled pyramidal watchtower tent roof topped with a golden finial. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single building on a plain solid white background, solid closed flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptTaskId": "01a2a00a-5550-73bb-aa4c-e793509729c8",
+      "conceptStatus": "SUCCEEDED",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a00a-5550-73bb-aa4c-e793509729c8_0.png?Expires=1798240575&Signature=bDXmqbVX1d8a3OawBIGgvwKy9VKrWpCePgssZDQb5ErkwjR~-VnQh~eTahQLcHRcHVsq4iXfU-fMYJsJTwcn5KaKRpqzHD8Zf5FxwaSpJJ~u7tUrKPFejnc1RPR3MTvZA6JKIBykKuOGEEJAgWzHUq6uADy6rdHngV1mv8mv5T8Pgy~R5AsIuT4vbdx8jRsMQibqA-H009WdGtC~ik7uODP9o-b0NfLh~C5lHQ09lU0KJ2Ou3rpAdH0w9ywrw~1-z5igg8rnVKnBXcf2yH94ghVxznYWegUnxzmUx~6xnmL7GfieiNFpAVQ8kKx8mFCTvE8089Sjcpn3EVtQzvN4TQ__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/concepts/p3-st-fortress-gate.png",
+      "modelTaskId": "01a2a024-b3f9-77e6-ab37-b1aa76a5c2c3",
+      "status": "SUCCEEDED",
+      "modelCredits": 30,
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/raw-glb/p3-st-fortress-gate.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/game-glb/p3-st-fortress-gate.glb",
+      "gameBytes": 279644,
+      "lod0Triangles": 7334,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 76304
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25050
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19092
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2a-japan-steppe/lod1-glb/p3-st-fortress-gate.glb",
+      "lod1Bytes": 179492,
+      "lod1Triangles": 7218,
+      "compressionRatioGame": 142.46
+    }
+  ],
+  "optimizationTotals": {
+    "rawBytes": 1185320244,
+    "rawMB": 1130.41,
+    "gameBytes": 6658456,
+    "gameMB": 6.35,
+    "lod1Bytes": 5082076,
+    "lod1MB": 4.85,
+    "overallCompressionRatio": 178.02,
+    "sizeReductionPercent": 99.44
+  }
+}

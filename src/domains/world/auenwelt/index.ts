@@ -62,6 +62,43 @@ export {
 } from './terra-cona-tiles';
 
 export {
+  TERRA_CONA_ASSET_BY_ID,
+  TERRA_CONA_ASSET_CATALOG,
+  TERRA_CONA_BASEMAP_FALLBACK_URL,
+  TERRA_CONA_BASEMAP_URL,
+  TERRA_CONA_CAPITAL_NAMES,
+  TERRA_CONA_GAME_GLB_ROOT,
+  TERRA_CONA_GEOGRAPHY,
+  TERRA_CONA_LABELED_MAP_URL,
+  TERRA_CONA_LOD1_GLB_ROOT,
+  TERRA_CONA_REALMS,
+  TERRA_CONA_REALM_NAMES,
+  buildTerraConaCanonicalAtlasLabels,
+  isTerraConaBasemapUrl,
+  terraConaGeographyByName,
+  terraConaRealmByCapital,
+  terraConaRealmByName,
+  terraConaRealmByPlaceLabel,
+  type TerraConaAssetDef,
+  type TerraConaAtlasLabel,
+  type TerraConaGeographyFeature,
+  type TerraConaRealm,
+  type TerraConaStylePackId,
+} from './terra-cona-canonical-world';
+
+export {
+  TERRA_CONA_CITY_LOD,
+  buildAllTerraConaCityBlueprints,
+  buildTerraConaCityBlueprint,
+  resolveTerraConaCityLod,
+  terraConaBlueprintIsAsymmetric,
+  terraConaCityInstanceBudget,
+  type TerraConaBuildingInstance,
+  type TerraConaCityBlueprint,
+  type TerraConaLodBand,
+} from './terra-cona-metropolis';
+
+export {
   TERRA_CONA_CARTOGRAPHY_LOD,
   computeTerraConaLabelPresentation,
   computeTerraConaOverlayWeights,

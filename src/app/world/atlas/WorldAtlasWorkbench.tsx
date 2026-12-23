@@ -43,7 +43,12 @@ import {
   tryNodeKindFromPlaceKind,
   type WorldNodeKind,
 } from '../../../domains/world/hierarchy';
-import { parseAtlasGeneratorLabels } from '../../../domains/world/auenwelt';
+import {
+  TERRA_CONA_CAPITAL_NAMES,
+  TERRA_CONA_REALM_NAMES,
+  isTerraConaBasemapUrl,
+  parseAtlasGeneratorLabels,
+} from '../../../domains/world/auenwelt';
 import {
   HIERARCHY_NAV_BACK_DE,
   LOD_TRANSITION_BUSY_DE,
@@ -1271,17 +1276,39 @@ export function WorldAtlasWorkbench({
     const selected = activePlaceId ? worldPlaces.find((p) => p.id === activePlaceId) : null;
     return tryNodeKindFromPlaceKind(selected?.kind ?? activeMapOwner?.kind ?? '');
   }, [activePlaceId, worldPlaces, activeMapOwner]);
+  const terraConaBasemapUrl =
+    typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
+      ? editor.map.generatorMeta.basemapPublicUrl
+      : null;
+  const terraConaActive =
+    isTerraConaBasemapUrl(terraConaBasemapUrl) || editor.map?.generatorMeta?.auenwelt === true;
   const activeMapPins = useMemo(() => {
-    if (worldSceneGraph && editor.map?.parentMapId === null) {
-      return buildAtlasWorldPins({
-        maps: worldSceneGraph.maps,
-        places: worldPlaces,
-        links: worldLinks,
-        rootMapId: editor.map.id,
-      });
-    }
-    return buildAtlasMapPins({ mapId: editor.activeMapId, places: worldPlaces, links: worldLinks });
-  }, [editor.activeMapId, editor.map?.id, editor.map?.parentMapId, worldLinks, worldPlaces, worldSceneGraph]);
+    const pins =
+      worldSceneGraph && editor.map?.parentMapId === null
+        ? buildAtlasWorldPins({
+            maps: worldSceneGraph.maps,
+            places: worldPlaces,
+            links: worldLinks,
+            rootMapId: editor.map.id,
+          })
+        : buildAtlasMapPins({ mapId: editor.activeMapId, places: worldPlaces, links: worldLinks });
+    if (!terraConaActive || editor.map?.parentMapId !== null) return pins;
+    return pins.filter(
+      (pin) =>
+        pin.kind === 'continent' ||
+        pin.kind === 'country' ||
+        TERRA_CONA_CAPITAL_NAMES.has(pin.label) ||
+        TERRA_CONA_REALM_NAMES.has(pin.label),
+    );
+  }, [
+    editor.activeMapId,
+    editor.map?.id,
+    editor.map?.parentMapId,
+    terraConaActive,
+    worldLinks,
+    worldPlaces,
+    worldSceneGraph,
+  ]);
 
   const activeMapMetersPerUnit = useMemo(
     () => extractMapCalibrationMetersPerUnit(editor.map?.generatorMeta),
@@ -2201,9 +2228,21 @@ export function WorldAtlasWorkbench({
               basemapUrl={
                 typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
                   ? editor.map.generatorMeta.basemapPublicUrl
+                  : terraConaActive
+                    ? '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg'
+                    : null
+              }
+              basemapTileLayer={
+                terraConaActive ? null : (editor.map?.generatorMeta?.basemapTileLayer ?? null)
+              }
+              terraConaEnabled={terraConaActive}
+              terraConaSettlementCapital={
+                activeMapScale === 'settlement' &&
+                activeMapOwner &&
+                TERRA_CONA_CAPITAL_NAMES.has(activeMapOwner.name)
+                  ? activeMapOwner.name
                   : null
               }
-              basemapTileLayer={editor.map?.generatorMeta?.basemapTileLayer ?? null}
               atlasLabels={parseAtlasGeneratorLabels(editor.map?.generatorMeta?.atlasLabels)}
               mapPins={activeMapPins}
               metersPerUnit={activeMapMetersPerUnit}
