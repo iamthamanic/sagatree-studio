@@ -100,6 +100,8 @@ export type RouteRegistryDeps = {
   readonly aibertoAsk?: AibertoAskUseCases;
   /** AIB-06 Read/Nav tool registry. */
   readonly aibertoTools?: import('../application/aiberto-tools/index.ts').AibertoToolsUseCases;
+  /** AIB-08 MCP facade over the same tool registry. */
+  readonly mcp?: import('../application/mcp/index.ts').McpFacadeUseCases | null;
   /** CUT-15 look reference analysis. */
   readonly lookReferenceAnalysis?: import('../application/look-reference-analysis/index.ts').LookReferenceAnalysisUseCases;
   /** CUT-18 character avatar Meshy. */
@@ -192,6 +194,7 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
     characterLore: deps.characterLore,
     aibertoAsk: deps.aibertoAsk,
     aibertoTools: deps.aibertoTools,
+    mcp: deps.mcp,
     lookReferenceAnalysis: deps.lookReferenceAnalysis,
     characterAvatarMeshy: deps.characterAvatarMeshy,
     sessionRecapGenerate: deps.sessionRecapGenerate,

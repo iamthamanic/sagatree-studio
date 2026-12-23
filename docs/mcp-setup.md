@@ -1,0 +1,86 @@
+# SagaTree MCP Facade Setup (`AIB-08` / `#1131`)
+
+SagaTree exposes a **default-off** Model Context Protocol (MCP) JSON-RPC 2.0 facade at `POST /api/v1/mcp` (default host port `8787`). Non-`POST` requests (`GET`, `DELETE`, etc.) return `405 Method Not Allowed`.
+
+It routes every tool call through the **exact same `AIBERTO_TOOL_REGISTRY`** and Policy Service / Owner-scoping dispatcher as the in-app Aiberto assistant — there is no second rulebook and no direct DB bypass.
+
+## Security Model
+
+- **Feature flag default OFF:** Set `SAGATREE_MCP_ENABLED=1` on the host to enable `/api/v1/mcp`.
+- **Scoped Personal Delegation Tokens only:** Authenticate strictly with `Authorization: Bearer st_mcp_...`. Browser session cookies are **never** accepted at `/api/v1/mcp` (no cookie passthrough, no solo fallback).
+- **Hashed at rest:** Plaintext tokens are returned once on creation and stored only as SHA-256 hex digests in `mcp_delegation_tokens`. Never commit client config files containing plaintext tokens.
+- **Token management is Owner-only (cookie/solo loopback):** `/api/v1/mcp/tokens` rejects any `Authorization` header (including MCP Bearer tokens) and returns `Cache-Control: no-store`.
+- **Explicit per-tool scopes, cap & expiration:** Every token lists exact allowed registry tool IDs (browser-only `app.navigate` is excluded), max **25 active** non-expired tokens per account, expiring in `1–90` days (default `30`). Revocation takes effect immediately.
+- **Rate limits:** Governed by `AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE` (default `30`/min per token, shared actor cap for tools).
+- **Proposal-only writes:** Write tools (`kind: 'write'`) are additionally gated behind `AIBERTO_TOOLS_WRITE_ENABLED=1` + `AIBERTO_TOOLS_WRITE_ALLOWLIST`. Calling a write tool via MCP **only creates a pending proposal** (`requiresConfirmation: true`, confirmation `nonce` withheld from MCP response) — it never mutates state without explicit owner confirmation in the host/in-app UI.
+
+## 1. Enable on the SagaTree Host
+
+```bash
+export SAGATREE_MCP_ENABLED=1
+# Optional: enable reversible write-proposal tools (still never auto-commit)
+# export AIBERTO_TOOLS_WRITE_ENABLED=1
+# export AIBERTO_TOOLS_WRITE_ALLOWLIST=inventory.add
+```
+
+## 2. Create a Scoped Delegation Token
+
+Use your authenticated browser session (Better Auth cookie) — include `Origin` in remote mode:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8787/api/v1/mcp/tokens \
+  -H 'Content-Type: application/json' \
+  -H 'Origin: http://127.0.0.1:8787' \
+  -b cookies.txt \
+  -d '{
+    "label": "Antigravity Local",
+    "scopes": ["rulebook.search", "rulebook.get_section", "character.list", "character.get", "inventory.list"],
+    "ttlDays": 30
+  }'
+```
+
+*(In solo loopback mode without Better Auth configured, omit `-b cookies.txt`.)*
+
+List your tokens (returns dynamic `allowedScopes` and omits hashes) or revoke one immediately:
+
+```bash
+curl -sS http://127.0.0.1:8787/api/v1/mcp/tokens \
+  -H 'Origin: http://127.0.0.1:8787' -b cookies.txt
+
+curl -sS -X DELETE http://127.0.0.1:8787/api/v1/mcp/tokens/<tokenId> \
+  -H 'Origin: http://127.0.0.1:8787' -b cookies.txt
+```
+
+## 3. Connect External Clients
+
+> For non-loopback hosts, `scripts/sagatree-mcp-bridge.mjs` enforces `https://` so Bearer tokens are never sent in cleartext.
+
+### Antigravity (stdio bridge)
+
+```json
+{
+  "mcpServers": {
+    "sagatree": {
+      "command": "node",
+      "args": ["/path/to/sagatree/scripts/sagatree-mcp-bridge.mjs"],
+      "env": {
+        "SAGATREE_MCP_URL": "http://127.0.0.1:8787/api/v1/mcp",
+        "SAGATREE_MCP_TOKEN": "<set-from-secret-env>"
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop / Claude Code
+
+Add the same `mcpServers.sagatree` entry to `claude_desktop_config.json` (Claude Desktop), or export `SAGATREE_MCP_TOKEN` in your shell/secret manager rather than passing raw secrets on the CLI.
+
+### Grok Build (Streamable HTTP)
+
+Point Grok Build directly to `POST http://127.0.0.1:8787/api/v1/mcp` (or `https://...` in remote deployments) with headers:
+
+```text
+Authorization: Bearer st_mcp_<your-token>
+Content-Type: application/json
+```
