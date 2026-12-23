@@ -646,6 +646,14 @@ function checkTerraConaCanonicalWorld() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['--test', 'scripts/terra-cona-city-interiors.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkRpcSessionRuntime() {

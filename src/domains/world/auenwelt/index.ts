@@ -111,3 +111,15 @@ export {
   type TerraConaLabelPresentation,
   type TerraConaOverlayWeights,
 } from './terra-cona-cartography-lod';
+
+export {
+  TERRA_CONA_BUILDING_KEY_MAX_LENGTH,
+  TERRA_CONA_BUILDING_KEY_PREFIX,
+  TERRA_CONA_BUILDING_KEY_RE,
+  buildTerraConaBuildingInteriorDoc,
+  isValidTerraConaBuildingKey,
+  terraConaBuildingKey,
+  terraConaBuildingShortLabel,
+  type TerraConaBuildingInteriorSpec,
+  type TerraConaBuildingRef,
+} from './terra-cona-building-interior';

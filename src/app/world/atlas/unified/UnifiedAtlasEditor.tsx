@@ -152,6 +152,7 @@ import {
   terraConaTileScreenPx,
   type TerraConaTileLayerSpec,
 } from '../../../../domains/world/auenwelt';
+import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import type { WorldNodeKind } from '../../../../domains/world/hierarchy';
 import {
   atlasFitCamera,
@@ -275,6 +276,9 @@ export type UnifiedAtlasEditorProps = {
   readonly basemapUrl?: string | null;
   readonly terraConaEnabled?: boolean;
   readonly terraConaSettlementCapital?: string | null;
+  readonly persistedTerraConaBuildingKeys?: ReadonlySet<string>;
+  readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly onBackToTerraConaCity?: () => void;
   /**
    * Optional hi-res Azgaar tile grid (A1–M21). Drawn over the overview PNG when zoomed in.
    * Tile PNGs are local/gitignored; missing tiles fall back to overview.
@@ -515,6 +519,9 @@ export function UnifiedAtlasEditor({
   basemapUrl = null,
   terraConaEnabled = false,
   terraConaSettlementCapital = null,
+  persistedTerraConaBuildingKeys,
+  onEnterTerraConaBuilding,
+  onBackToTerraConaCity,
   basemapTileLayer = null,
   atlasLabels = null,
   mapPins = null,
@@ -3655,6 +3662,9 @@ export function UnifiedAtlasEditor({
                 (typeof basemapUrl === 'string' && basemapUrl.includes('terra-cona'))
               }
               terraConaSettlementCapital={terraConaSettlementCapital}
+              persistedTerraConaBuildingKeys={persistedTerraConaBuildingKeys}
+              onEnterTerraConaBuilding={onEnterTerraConaBuilding}
+              onBackToTerraConaCity={onBackToTerraConaCity}
               metersPerUnit={metersPerUnit}
               graphicsPresetId={graphicsPresetId}
               dungeonThemeKey={
