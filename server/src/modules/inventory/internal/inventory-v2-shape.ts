@@ -40,13 +40,22 @@ export function isHostInventoryV2State(value: unknown): value is Readonly<Record
   if (!Array.isArray(candidate.baseSlots) || candidate.baseSlots.length !== HOST_BASE_SLOT_COUNT) {
     return false;
   }
+  if (!candidate.baseSlots.every((slot) => slot === null || (typeof slot === 'string' && slot.length > 0))) {
+    return false;
+  }
   if (
     !Array.isArray(candidate.quickSlots) ||
     candidate.quickSlots.length !== HOST_QUICK_SLOT_COUNT
   ) {
     return false;
   }
+  if (!candidate.quickSlots.every((slot) => slot === null || (typeof slot === 'string' && slot.length > 0))) {
+    return false;
+  }
   if (!Array.isArray(candidate.legacyOverflow)) return false;
+  if (!candidate.legacyOverflow.every((id) => typeof id === 'string' && id.length > 0)) {
+    return false;
+  }
 
   const instanceEntries = Object.entries(candidate.instances as Record<string, unknown>);
   for (const [instanceId, instance] of instanceEntries) {

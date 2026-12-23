@@ -22,9 +22,16 @@ export {
   type AibertoToolActivityStatus,
 } from './AibertoToolActivityCard';
 export {
+  AibertoWriteConfirmationCard,
+  AibertoWriteConfirmationList,
+  type AibertoProposalUiState,
+  type AibertoWriteCardItem,
+} from './AibertoWriteConfirmationCard';
+export {
   isAibertoChatEnabled,
   isAibertoCompanionEnabled,
   isAibertoToolsReadEnabled,
+  isAibertoToolsWriteEnabled,
 } from './aiberto-flags';
 export {
   AI_ROUTE_EVENT,

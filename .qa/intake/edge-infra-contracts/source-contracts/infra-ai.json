@@ -13,7 +13,7 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "sha256": "e466ae827b15233b575789e500cb9a0cc29121d242cf96924bec6d6d3d8ca640"
+      "sha256": "7bfd9b2d1acbfa51c45075e6eb4e27e02b6d5b08b40e04c7fe5f9f5db1c74244"
     },
     {
       "path": "src/infrastructure/ai/host-ai-invoke.ts",
@@ -248,16 +248,16 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 7,
-      "endLine": 7,
+      "line": 8,
+      "endLine": 8,
       "module": "../../lib/hostAuthBridge",
       "resolvedPath": "src/lib/hostAuthBridge.ts",
       "expression": "import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 8,
-      "endLine": 8,
+      "line": 9,
+      "endLine": 9,
       "module": "../host/host-library-http",
       "resolvedPath": "src/infrastructure/host/host-library-http.ts",
       "expression": "import { isHostLibraryEnabled } from '../host/host-library-http';"
@@ -342,39 +342,81 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 10,
-      "endLine": 16,
-      "text": "export type AibertoToolCapability = {\n  readonly id: string;\n  readonly kind: 'read' | 'nav';\n  readonly labelDe: string;\n  readonly descriptionDe: string;\n  readonly argsSchema: Readonly<Record<string, string>>;\n};"
+      "line": 11,
+      "endLine": 17,
+      "text": "export type AibertoToolCapability = {\n  readonly id: string;\n  readonly kind: 'read' | 'nav' | 'write';\n  readonly labelDe: string;\n  readonly descriptionDe: string;\n  readonly argsSchema: Readonly<Record<string, string>>;\n};"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 18,
-      "endLine": 21,
+      "line": 19,
+      "endLine": 30,
+      "text": "export type AibertoWriteProposal = {\n  readonly proposalId: string;\n  readonly toolId: string;\n  readonly argsHash: string;\n  readonly expectedRevision: string;\n  readonly nonce: string;\n  readonly summaryDe: string;\n  readonly preview: Record<string, unknown>;\n  readonly status: 'pending';\n  readonly expiresAt: string;\n  readonly createdAt: string;\n};"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 32,
+      "endLine": 47,
+      "text": "export type AibertoToolProposeResult =\n  | {\n      readonly status: 'proposed';\n      readonly proposal: AibertoWriteProposal;\n    }\n  | {\n      readonly status: 'disabled';\n      readonly code: string;\n      readonly message: string;\n    }\n  | {\n      readonly status: 'error';\n      readonly code: string;\n      readonly message: string;\n      readonly toolId?: string;\n    };"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 49,
+      "endLine": 68,
+      "text": "export type AibertoToolConfirmResult =\n  | {\n      readonly status: 'ok';\n      readonly idempotentReplay: boolean;\n      readonly proposalId: string;\n      readonly toolId: string;\n      readonly data: unknown;\n    }\n  | {\n      readonly status: 'disabled';\n      readonly code: string;\n      readonly message: string;\n    }\n  | {\n      readonly status: 'error';\n      readonly code: string;\n      readonly message: string;\n      readonly proposalId?: string;\n      readonly toolId?: string;\n    };"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 70,
+      "endLine": 80,
+      "text": "export type AibertoToolDismissResult =\n  | {\n      readonly status: 'ok';\n      readonly proposalId: string;\n      readonly proposalStatus: 'dismissed';\n    }\n  | {\n      readonly status: 'error';\n      readonly code: string;\n      readonly message: string;\n    };"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 82,
+      "endLine": 85,
       "text": "export type AibertoClientNavigateAction = {\n  readonly type: 'app.navigate';\n  readonly path: string;\n};"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 23,
-      "endLine": 41,
+      "line": 87,
+      "endLine": 105,
       "text": "export type AibertoToolsCapabilitiesResult =\n  | {\n      readonly status: 'ok';\n      readonly enabled: true;\n      readonly note: string;\n      readonly tools: readonly AibertoToolCapability[];\n    }\n  | {\n      readonly status: 'disabled';\n      readonly code: string;\n      readonly message: string;\n      readonly enabled: false;\n      readonly tools: readonly [];\n    }\n  | {\n      readonly status: 'error';\n      readonly code: string;\n      readonly message: string;\n    };"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 43,
-      "endLine": 60,
+      "line": 107,
+      "endLine": 124,
       "text": "export type AibertoToolInvokeResult =\n  | {\n      readonly status: 'ok';\n      readonly toolId: string;\n      readonly data: unknown;\n      readonly clientAction?: AibertoClientNavigateAction;\n    }\n  | {\n      readonly status: 'disabled';\n      readonly code: string;\n      readonly message: string;\n    }\n  | {\n      readonly status: 'error';\n      readonly code: string;\n      readonly message: string;\n      readonly toolId?: string;\n    };"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 159,
-      "endLine": 186,
+      "line": 223,
+      "endLine": 250,
       "text": "export async function fetchAibertoToolCapabilities(\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolsCapabilitiesResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return {\n      status: 'error',\n      code: 'NOT_CONFIGURED',\n      message: 'Host nicht erreichbar.',\n    };\n  }\n  try {\n    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/capabilities`, {\n      method: 'GET',\n      credentials: 'include',\n      headers: { Accept: 'application/json' },\n    });\n    const json: unknown = await response.json().catch(() => null);\n    return parseCapabilities(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Capabilities-Anfrage fehlgeschlagen.',\n    };\n  }\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 188,
-      "endLine": 222,
+      "line": 252,
+      "endLine": 286,
       "text": "export async function invokeAibertoTool(\n  toolId: string,\n  args: Record<string, unknown> = {},\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolInvokeResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return {\n      status: 'error',\n      code: 'NOT_CONFIGURED',\n      message: 'Host nicht erreichbar.',\n    };\n  }\n  try {\n    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/invoke`, {\n      method: 'POST',\n      credentials: 'include',\n      headers: {\n        Accept: 'application/json',\n        'Content-Type': 'application/json',\n      },\n      body: JSON.stringify({ toolId, args }),\n    });\n    const json: unknown = await response.json().catch(() => null);\n    return parseInvoke(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Tool-Aufruf fehlgeschlagen.',\n      toolId,\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 378,
+      "endLine": 408,
+      "text": "export async function proposeAibertoWriteTool(\n  toolId: string,\n  args: Record<string, unknown> = {},\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolProposeResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };\n  }\n  try {\n    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/proposals`, {\n      method: 'POST',\n      credentials: 'include',\n      headers: {\n        Accept: 'application/json',\n        'Content-Type': 'application/json',\n      },\n      body: JSON.stringify({ toolId, args }),\n    });\n    const json: unknown = await response.json().catch(() => null);\n    return parsePropose(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Vorschlags-Anfrage fehlgeschlagen.',\n      toolId,\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 410,
+      "endLine": 453,
+      "text": "export async function confirmAibertoWriteProposal(\n  input: {\n    readonly proposalId: string;\n    readonly nonce: string;\n    readonly argsHash: string;\n    readonly expectedRevision: string;\n    readonly idempotencyKey?: string;\n  },\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolConfirmResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };\n  }\n  try {\n    const response = await fetchImpl(\n      `${base}/api/v1/ai/aiberto-tools/proposals/${encodeURIComponent(input.proposalId)}/confirm`,\n      {\n        method: 'POST',\n        credentials: 'include',\n        headers: {\n          Accept: 'application/json',\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({\n          nonce: input.nonce,\n          argsHash: input.argsHash,\n          expectedRevision: input.expectedRevision,\n          ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),\n        }),\n      },\n    );\n    const json: unknown = await response.json().catch(() => null);\n    return parseConfirm(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Bestätigungs-Anfrage fehlgeschlagen.',\n      proposalId: input.proposalId,\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 455,
+      "endLine": 500,
+      "text": "export async function dismissAibertoWriteProposal(\n  proposalId: string,\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolDismissResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };\n  }\n  try {\n    const response = await fetchImpl(\n      `${base}/api/v1/ai/aiberto-tools/proposals/${encodeURIComponent(proposalId)}/dismiss`,\n      {\n        method: 'POST',\n        credentials: 'include',\n        headers: {\n          Accept: 'application/json',\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({}),\n      },\n    );\n    const json: unknown = await response.json().catch(() => null);\n    if (isRecord(json) && json.status === 'ok' && typeof json.proposalId === 'string') {\n      return {\n        status: 'ok',\n        proposalId: json.proposalId,\n        proposalStatus: 'dismissed',\n      };\n    }\n    return {\n      status: 'error',\n      code: isRecord(json) && typeof json.code === 'string' ? json.code : 'INTERNAL',\n      message:\n        isRecord(json) && typeof json.message === 'string'\n          ? json.message\n          : 'Verwerfen fehlgeschlagen.',\n    };\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Verwerfen-Anfrage fehlgeschlagen.',\n    };\n  }\n}"
     },
     {
       "path": "src/infrastructure/ai/host-ai-invoke.ts",
@@ -571,71 +613,127 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 66,
-      "endLine": 72,
+      "line": 130,
+      "endLine": 136,
       "name": "defaultEnv",
       "text": "function defaultEnv(): EnvLike {\n  try {\n    return (import.meta as ImportMeta & { env?: EnvLike }).env ?? {};\n  } catch {\n    return {};\n  }\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 74,
-      "endLine": 76,
+      "line": 138,
+      "endLine": 140,
       "name": "isRecord",
       "text": "function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value);\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 78,
-      "endLine": 82,
+      "line": 142,
+      "endLine": 146,
       "name": "toolsBase",
       "text": "function toolsBase(env: EnvLike): string | null {\n  const base = getHostAuthBaseUrl(env);\n  if (base === null || !isHostLibraryEnabled(env)) return null;\n  return base === '' ? '' : base;\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 84,
-      "endLine": 119,
+      "line": 148,
+      "endLine": 183,
       "name": "parseCapabilities",
-      "text": "function parseCapabilities(value: unknown): AibertoToolsCapabilitiesResult {\n  if (!isRecord(value) || typeof value.status !== 'string') {\n    return { status: 'error', code: 'INTERNAL', message: 'Ungültige Capabilities-Antwort.' };\n  }\n  if (value.status === 'ok' && Array.isArray(value.tools)) {\n    return {\n      status: 'ok',\n      enabled: true,\n      note: typeof value.note === 'string' ? value.note : '',\n      tools: value.tools.filter(\n        (t): t is AibertoToolCapability =>\n          isRecord(t) &&\n          typeof t.id === 'string' &&\n          (t.kind === 'read' || t.kind === 'nav') &&\n          typeof t.labelDe === 'string',\n      ),\n    };\n  }\n  if (value.status === 'disabled') {\n    return {\n      status: 'disabled',\n      code: typeof value.code === 'string' ? value.code : 'FLAG_DISABLED',\n      message:\n        typeof value.message === 'string'\n          ? value.message\n          : 'Aiberto-Tools sind deaktiviert.',\n      enabled: false,\n      tools: [],\n    };\n  }\n  return {\n    status: 'error',\n    code: typeof value.code === 'string' ? value.code : 'INTERNAL',\n    message: typeof value.message === 'string' ? value.message : 'Capabilities fehlgeschlagen.',\n  };\n}"
+      "text": "function parseCapabilities(value: unknown): AibertoToolsCapabilitiesResult {\n  if (!isRecord(value) || typeof value.status !== 'string') {\n    return { status: 'error', code: 'INTERNAL', message: 'Ungültige Capabilities-Antwort.' };\n  }\n  if (value.status === 'ok' && Array.isArray(value.tools)) {\n    return {\n      status: 'ok',\n      enabled: true,\n      note: typeof value.note === 'string' ? value.note : '',\n      tools: value.tools.filter(\n        (t): t is AibertoToolCapability =>\n          isRecord(t) &&\n          typeof t.id === 'string' &&\n          (t.kind === 'read' || t.kind === 'nav' || t.kind === 'write') &&\n          typeof t.labelDe === 'string',\n      ),\n    };\n  }\n  if (value.status === 'disabled') {\n    return {\n      status: 'disabled',\n      code: typeof value.code === 'string' ? value.code : 'FLAG_DISABLED',\n      message:\n        typeof value.message === 'string'\n          ? value.message\n          : 'Aiberto-Tools sind deaktiviert.',\n      enabled: false,\n      tools: [],\n    };\n  }\n  return {\n    status: 'error',\n    code: typeof value.code === 'string' ? value.code : 'INTERNAL',\n    message: typeof value.message === 'string' ? value.message : 'Capabilities fehlgeschlagen.',\n  };\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 94,
-      "endLine": 98,
+      "line": 158,
+      "endLine": 162,
       "name": "callback",
-      "text": "(t): t is AibertoToolCapability =>\n          isRecord(t) &&\n          typeof t.id === 'string' &&\n          (t.kind === 'read' || t.kind === 'nav') &&\n          typeof t.labelDe === 'string'"
+      "text": "(t): t is AibertoToolCapability =>\n          isRecord(t) &&\n          typeof t.id === 'string' &&\n          (t.kind === 'read' || t.kind === 'nav' || t.kind === 'write') &&\n          typeof t.labelDe === 'string'"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 121,
-      "endLine": 157,
+      "line": 185,
+      "endLine": 221,
       "name": "parseInvoke",
       "text": "function parseInvoke(value: unknown): AibertoToolInvokeResult {\n  if (!isRecord(value) || typeof value.status !== 'string') {\n    return { status: 'error', code: 'INTERNAL', message: 'Ungültige Tool-Antwort.' };\n  }\n  if (value.status === 'ok' && typeof value.toolId === 'string') {\n    let clientAction: AibertoClientNavigateAction | undefined;\n    if (\n      isRecord(value.clientAction) &&\n      value.clientAction.type === 'app.navigate' &&\n      typeof value.clientAction.path === 'string'\n    ) {\n      clientAction = { type: 'app.navigate', path: value.clientAction.path };\n    }\n    return {\n      status: 'ok',\n      toolId: value.toolId,\n      data: value.data,\n      ...(clientAction ? { clientAction } : {}),\n    };\n  }\n  if (value.status === 'disabled') {\n    return {\n      status: 'disabled',\n      code: typeof value.code === 'string' ? value.code : 'FLAG_DISABLED',\n      message:\n        typeof value.message === 'string'\n          ? value.message\n          : 'Aiberto-Tools sind deaktiviert.',\n    };\n  }\n  return {\n    status: 'error',\n    code: typeof value.code === 'string' ? value.code : 'INTERNAL',\n    message: typeof value.message === 'string' ? value.message : 'Tool-Aufruf fehlgeschlagen.',\n    ...(typeof value.toolId === 'string' ? { toolId: value.toolId } : {}),\n  };\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 159,
-      "endLine": 186,
+      "line": 223,
+      "endLine": 250,
       "name": "fetchAibertoToolCapabilities",
       "text": "export async function fetchAibertoToolCapabilities(\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolsCapabilitiesResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return {\n      status: 'error',\n      code: 'NOT_CONFIGURED',\n      message: 'Host nicht erreichbar.',\n    };\n  }\n  try {\n    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/capabilities`, {\n      method: 'GET',\n      credentials: 'include',\n      headers: { Accept: 'application/json' },\n    });\n    const json: unknown = await response.json().catch(() => null);\n    return parseCapabilities(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Capabilities-Anfrage fehlgeschlagen.',\n    };\n  }\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 177,
-      "endLine": 177,
+      "line": 241,
+      "endLine": 241,
       "name": "callback",
       "text": "() => null"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 188,
-      "endLine": 222,
+      "line": 252,
+      "endLine": 286,
       "name": "invokeAibertoTool",
       "text": "export async function invokeAibertoTool(\n  toolId: string,\n  args: Record<string, unknown> = {},\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolInvokeResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return {\n      status: 'error',\n      code: 'NOT_CONFIGURED',\n      message: 'Host nicht erreichbar.',\n    };\n  }\n  try {\n    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/invoke`, {\n      method: 'POST',\n      credentials: 'include',\n      headers: {\n        Accept: 'application/json',\n        'Content-Type': 'application/json',\n      },\n      body: JSON.stringify({ toolId, args }),\n    });\n    const json: unknown = await response.json().catch(() => null);\n    return parseInvoke(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Tool-Aufruf fehlgeschlagen.',\n      toolId,\n    };\n  }\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-      "line": 212,
-      "endLine": 212,
+      "line": 276,
+      "endLine": 276,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 288,
+      "endLine": 339,
+      "name": "parsePropose",
+      "text": "function parsePropose(value: unknown): AibertoToolProposeResult {\n  if (!isRecord(value) || typeof value.status !== 'string') {\n    return { status: 'error', code: 'INTERNAL', message: 'Ungültige Vorschlags-Antwort.' };\n  }\n  if (value.status === 'proposed' && isRecord(value.proposal)) {\n    const p = value.proposal;\n    if (\n      p.status === 'pending' &&\n      typeof p.proposalId === 'string' &&\n      typeof p.toolId === 'string' &&\n      typeof p.argsHash === 'string' &&\n      typeof p.expectedRevision === 'string' &&\n      typeof p.nonce === 'string' &&\n      typeof p.summaryDe === 'string' &&\n      typeof p.expiresAt === 'string' &&\n      typeof p.createdAt === 'string'\n    ) {\n      return {\n        status: 'proposed',\n        proposal: {\n          proposalId: p.proposalId,\n          toolId: p.toolId,\n          argsHash: p.argsHash,\n          expectedRevision: p.expectedRevision,\n          nonce: p.nonce,\n          summaryDe: p.summaryDe,\n          preview: isRecord(p.preview) ? p.preview : {},\n          status: 'pending',\n          expiresAt: p.expiresAt,\n          createdAt: p.createdAt,\n        },\n      };\n    }\n  }\n  if (value.status === 'disabled') {\n    return {\n      status: 'disabled',\n      code: typeof value.code === 'string' ? value.code : 'FLAG_DISABLED',\n      message:\n        typeof value.message === 'string'\n          ? value.message\n          : 'Aiberto-Schreibtools sind deaktiviert.',\n    };\n  }\n  return {\n    status: 'error',\n    code: typeof value.code === 'string' ? value.code : 'INTERNAL',\n    message:\n      typeof value.message === 'string' ? value.message : 'Vorschlag fehlgeschlagen.',\n    ...(typeof value.toolId === 'string' ? { toolId: value.toolId } : {}),\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 341,
+      "endLine": 376,
+      "name": "parseConfirm",
+      "text": "function parseConfirm(value: unknown): AibertoToolConfirmResult {\n  if (!isRecord(value) || typeof value.status !== 'string') {\n    return { status: 'error', code: 'INTERNAL', message: 'Ungültige Bestätigungs-Antwort.' };\n  }\n  if (\n    value.status === 'ok' &&\n    typeof value.proposalId === 'string' &&\n    typeof value.toolId === 'string'\n  ) {\n    return {\n      status: 'ok',\n      idempotentReplay: value.idempotentReplay === true,\n      proposalId: value.proposalId,\n      toolId: value.toolId,\n      data: value.data,\n    };\n  }\n  if (value.status === 'disabled') {\n    return {\n      status: 'disabled',\n      code: typeof value.code === 'string' ? value.code : 'FLAG_DISABLED',\n      message:\n        typeof value.message === 'string'\n          ? value.message\n          : 'Aiberto-Schreibtools sind deaktiviert.',\n    };\n  }\n  return {\n    status: 'error',\n    code: typeof value.code === 'string' ? value.code : 'INTERNAL',\n    message:\n      typeof value.message === 'string' ? value.message : 'Bestätigung fehlgeschlagen.',\n    ...(typeof value.proposalId === 'string' ? { proposalId: value.proposalId } : {}),\n    ...(typeof value.toolId === 'string' ? { toolId: value.toolId } : {}),\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 378,
+      "endLine": 408,
+      "name": "proposeAibertoWriteTool",
+      "text": "export async function proposeAibertoWriteTool(\n  toolId: string,\n  args: Record<string, unknown> = {},\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolProposeResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };\n  }\n  try {\n    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/proposals`, {\n      method: 'POST',\n      credentials: 'include',\n      headers: {\n        Accept: 'application/json',\n        'Content-Type': 'application/json',\n      },\n      body: JSON.stringify({ toolId, args }),\n    });\n    const json: unknown = await response.json().catch(() => null);\n    return parsePropose(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Vorschlags-Anfrage fehlgeschlagen.',\n      toolId,\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 398,
+      "endLine": 398,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 410,
+      "endLine": 453,
+      "name": "confirmAibertoWriteProposal",
+      "text": "export async function confirmAibertoWriteProposal(\n  input: {\n    readonly proposalId: string;\n    readonly nonce: string;\n    readonly argsHash: string;\n    readonly expectedRevision: string;\n    readonly idempotencyKey?: string;\n  },\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolConfirmResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };\n  }\n  try {\n    const response = await fetchImpl(\n      `${base}/api/v1/ai/aiberto-tools/proposals/${encodeURIComponent(input.proposalId)}/confirm`,\n      {\n        method: 'POST',\n        credentials: 'include',\n        headers: {\n          Accept: 'application/json',\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({\n          nonce: input.nonce,\n          argsHash: input.argsHash,\n          expectedRevision: input.expectedRevision,\n          ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),\n        }),\n      },\n    );\n    const json: unknown = await response.json().catch(() => null);\n    return parseConfirm(json);\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Bestätigungs-Anfrage fehlgeschlagen.',\n      proposalId: input.proposalId,\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 443,
+      "endLine": 443,
+      "name": "callback",
+      "text": "() => null"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 455,
+      "endLine": 500,
+      "name": "dismissAibertoWriteProposal",
+      "text": "export async function dismissAibertoWriteProposal(\n  proposalId: string,\n  env: EnvLike = defaultEnv(),\n  fetchImpl: typeof fetch = fetch,\n): Promise<AibertoToolDismissResult> {\n  const base = toolsBase(env);\n  if (base === null) {\n    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };\n  }\n  try {\n    const response = await fetchImpl(\n      `${base}/api/v1/ai/aiberto-tools/proposals/${encodeURIComponent(proposalId)}/dismiss`,\n      {\n        method: 'POST',\n        credentials: 'include',\n        headers: {\n          Accept: 'application/json',\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({}),\n      },\n    );\n    const json: unknown = await response.json().catch(() => null);\n    if (isRecord(json) && json.status === 'ok' && typeof json.proposalId === 'string') {\n      return {\n        status: 'ok',\n        proposalId: json.proposalId,\n        proposalStatus: 'dismissed',\n      };\n    }\n    return {\n      status: 'error',\n      code: isRecord(json) && typeof json.code === 'string' ? json.code : 'INTERNAL',\n      message:\n        isRecord(json) && typeof json.message === 'string'\n          ? json.message\n          : 'Verwerfen fehlgeschlagen.',\n    };\n  } catch {\n    return {\n      status: 'error',\n      code: 'INTERNAL',\n      message: 'Verwerfen-Anfrage fehlgeschlagen.',\n    };\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+      "line": 477,
+      "endLine": 477,
       "name": "callback",
       "text": "() => null"
     },
