@@ -1444,6 +1444,9 @@ export function WorldAtlasWorkbench({
         buildingId: hit.buildingId,
         assetId: hit.assetId,
         landmark: hit.landmark,
+        ...(hit.customName ? { customName: hit.customName } : {}),
+        kind: hit.kind,
+        ...(hit.siteName ? { siteName: hit.siteName } : {}),
       };
       const key = terraConaBuildingKey(ref);
       const existing = persistedBuildingMapByKey.get(key);

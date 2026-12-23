@@ -126,8 +126,20 @@ export {
   terraConaBuildingKey,
   terraConaBuildingShortLabel,
   type TerraConaBuildingInteriorSpec,
+  type TerraConaBuildingKind,
   type TerraConaBuildingRef,
 } from './terra-cona-building-interior';
+
+export {
+  buildTerraConaSiteBlueprint,
+  listTerraConaWorldSites,
+  parseDungeonPoiEntries,
+  parseSecondaryTownEntries,
+  terraConaWorldSiteById,
+  type TerraConaSiteBlueprint,
+  type TerraConaWorldSite,
+  type TerraConaWorldSiteKind,
+} from './terra-cona-world-pois';
 
 export {
   TERRA_CONA_RELIEF_CELL_SIZE,

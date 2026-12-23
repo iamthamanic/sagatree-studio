@@ -42,11 +42,20 @@ export const TERRA_CONA_BUILDING_KEY_PREFIX = 'tc-bldg:' as const;
 export const TERRA_CONA_BUILDING_KEY_MAX_LENGTH = 120 as const;
 export const TERRA_CONA_BUILDING_KEY_RE = /^tc-bldg:[a-z0-9-]+:[a-z0-9-]+$/;
 
+export type TerraConaBuildingKind =
+  | 'capital_building'
+  | 'secondary_town'
+  | 'dungeon_poi'
+  | 'custom_building';
+
 export type TerraConaBuildingRef = {
   readonly capital: string;
   readonly buildingId: string;
   readonly assetId: string;
   readonly landmark: boolean;
+  readonly customName?: string;
+  readonly kind?: TerraConaBuildingKind;
+  readonly siteName?: string;
 };
 
 export type TerraConaBuildingInteriorSpec = {
@@ -241,12 +250,26 @@ export function isValidTerraConaBuildingKey(value: unknown): value is string {
 export function terraConaBuildingShortLabel(
   ref: TerraConaBuildingRef,
 ): string {
+  const custom = typeof ref.customName === 'string' ? ref.customName.trim() : '';
+  if (custom) return custom;
+  if (ref.kind === 'dungeon_poi' && ref.siteName) {
+    return ref.siteName;
+  }
   const realm = terraConaRealmByCapital(ref.capital);
   const stylePack: TerraConaStylePackId = realm?.stylePack ?? 'euro-civic';
   const profile = STYLE_INTERIOR_PROFILES[stylePack];
   const seed = fnv1a32(`tc-bldg-v1:${ref.capital}:${ref.buildingId}:${ref.assetId}:${ref.landmark ? 'L' : 'F'}`);
   const nouns = ref.landmark ? profile.landmarkNouns : profile.fabricNouns;
   const noun = nouns[seed % nouns.length]!;
+  if (ref.kind === 'secondary_town' && ref.siteName) {
+    const numPart = ref.buildingId.includes(':')
+      ? ref.buildingId.slice(ref.buildingId.lastIndexOf(':') + 1)
+      : '';
+    return `${ref.siteName} · ${noun}${numPart ? ` #${numPart}` : ''}`;
+  }
+  if (ref.kind === 'custom_building') {
+    return `${noun} (Platziert)`;
+  }
   const numPart = ref.buildingId.includes(':')
     ? ref.buildingId.slice(ref.buildingId.lastIndexOf(':') + 1)
     : ref.buildingId;
@@ -525,8 +548,17 @@ export function buildTerraConaBuildingInteriorDoc(
   ];
 
   const floors: UnifiedCanvasFloorDef[] = [
-    { level: -2, label: 'Geheimer Dungeon (2. UG)', height: 36, secret: true },
-    { level: -1, label: 'Keller (UG)', height: 34 },
+    {
+      level: -2,
+      label: ref.kind === 'dungeon_poi' ? 'Geheimes Heiligtum (2. UG)' : 'Geheimer Dungeon (2. UG)',
+      height: 36,
+      secret: true,
+    },
+    {
+      level: -1,
+      label: ref.kind === 'dungeon_poi' ? 'Dungeon-Ebene (UG)' : 'Keller (UG)',
+      height: 34,
+    },
     ...(doc.floors ?? []),
   ].sort((a, b) => a.level - b.level);
 
@@ -541,7 +573,12 @@ export function buildTerraConaBuildingInteriorDoc(
   });
 
   const shortLabel = terraConaBuildingShortLabel(ref);
-  const title = `${ref.capital} — ${shortLabel}`;
+  const title =
+    ref.kind === 'dungeon_poi' && ref.siteName && !ref.customName
+      ? `${ref.siteName} (${realm?.name ?? ref.capital})`
+      : ref.kind === 'secondary_town' && ref.siteName && !ref.customName
+        ? shortLabel
+        : `${ref.capital} — ${shortLabel}`;
   const publicFloorCount = floors.filter((f) => f.secret !== true).length;
 
   return {
