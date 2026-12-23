@@ -12,6 +12,11 @@ import {
   type AtlasAtmosphereState,
 } from './atlas-atmosphere';
 import {
+  parseTerraConaBuildingEdits,
+  serializeTerraConaBuildingEdits,
+  type TerraConaBuildingEditsState,
+} from './terra-cona-building-edits';
+import {
   parseAtlasHeightfield,
   serializeAtlasHeightfield,
   type AtlasHeightfield,
@@ -207,6 +212,8 @@ export type UnifiedCanvasDoc = {
   readonly fogOfWar?: AtlasFogOfWarState;
   /** Optional non-canonical atmospheric/lighting presentation state (ATL4-L01 / #1317). */
   readonly atmosphere?: AtlasAtmosphereState;
+  /** Optional persistent GM overrides, tombstones & custom Meshopt buildings on Terra Cona. */
+  readonly terraConaEdits?: TerraConaBuildingEditsState;
   /**
    * Optional heightfield chunk (ATL2-D04). Absent on legacy maps — parsers keep
    * polygons/strokes untouched when missing or invalid.
@@ -527,6 +534,10 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
   /* Invalid optional atmosphere is dropped (non-canonical presentation) without wiping the map. */
   const atmosphere =
     docRaw.atmosphere == null ? undefined : (parseAtlasAtmosphere(docRaw.atmosphere) ?? undefined);
+  const terraConaEdits =
+    docRaw.terraConaEdits == null
+      ? undefined
+      : (parseTerraConaBuildingEdits(docRaw.terraConaEdits) ?? undefined);
 
   const heightfield =
     docRaw.heightfield == null ? null : parseAtlasHeightfield(docRaw.heightfield);
@@ -545,6 +556,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     ...(tokens ? { tokens } : {}),
     ...(fogOfWar ? { fogOfWar } : {}),
     ...(atmosphere ? { atmosphere } : {}),
+    ...(terraConaEdits ? { terraConaEdits } : {}),
     ...(heightfield ? { heightfield } : {}),
     demoSeed: docRaw.demoSeed === false ? false : true,
   };
@@ -647,6 +659,12 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       : {}),
     ...(doc.fogOfWar ? { fogOfWar: serializeAtlasFogOfWarState(doc.fogOfWar) } : {}),
     ...(doc.atmosphere ? { atmosphere: serializeAtlasAtmosphere(doc.atmosphere) } : {}),
+    ...(doc.terraConaEdits
+      ? (() => {
+          const valid = serializeTerraConaBuildingEdits(doc.terraConaEdits);
+          return valid ? { terraConaEdits: valid } : {};
+        })()
+      : {}),
     ...(doc.heightfield
       ? { heightfield: serializeAtlasHeightfield(doc.heightfield) }
       : {}),

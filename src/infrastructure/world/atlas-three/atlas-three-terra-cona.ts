@@ -10,24 +10,32 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
+import {
+  fingerprintTerraConaBuildingEdits,
+  type AtlasGraphicsPresetId,
+  type TerraConaBuildingEditsState,
+  type TerraConaBuildingOverride,
+} from '../../../domains/world/atlas';
 import {
   TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_REALMS,
-  terraConaRealmByCapital,
-  type TerraConaRealm,
-} from '../../../domains/world/auenwelt/terra-cona-canonical-world';
-import {
   buildTerraConaCityBlueprint,
+  buildTerraConaSiteBlueprint,
+  listTerraConaWorldSites,
   resolveTerraConaCityLod,
   terraConaCityInstanceBudget,
+  terraConaRealmByCapital,
   type TerraConaBuildingInstance,
+  type TerraConaBuildingKind,
   type TerraConaCityBlueprint,
   type TerraConaLodBand,
+  type TerraConaRealm,
   type TerraConaRoadSegment,
+  type TerraConaSiteBlueprint,
   type TerraConaTreeInstance,
   type TerraConaTreeKind,
-} from '../../../domains/world/auenwelt/terra-cona-metropolis';
+  type TerraConaWorldSite,
+} from '../../../domains/world/auenwelt';
 
 type LoadedAssetPart = {
   readonly geometry: THREE.BufferGeometry;
@@ -52,16 +60,47 @@ export type TerraConaBuildingPickHit = {
   readonly buildingId: string;
   readonly assetId: string;
   readonly landmark: boolean;
+  readonly kind: TerraConaBuildingKind;
+  readonly siteName?: string;
+  readonly customName?: string;
+  readonly gmNote?: string;
+  readonly rotationRad: number;
+  readonly scale: number;
+  readonly isCustom: boolean;
+  readonly hasOverride: boolean;
   readonly worldX: number;
   readonly worldY: number;
   readonly worldZ: number;
   readonly radiusWu: number;
 };
 
+type ResolvedRenderItem = {
+  readonly id: string;
+  readonly assetId: string;
+  readonly landmark: boolean;
+  readonly kind: TerraConaBuildingKind;
+  readonly siteName?: string;
+  readonly customName?: string;
+  readonly gmNote?: string;
+  readonly worldX: number;
+  readonly worldZ: number;
+  readonly localX: number;
+  readonly localZ: number;
+  readonly rotationRad: number;
+  readonly scale: number;
+  readonly footprintRadius: number;
+  readonly isCustom: boolean;
+  readonly hasOverride: boolean;
+  readonly capital: string;
+  readonly realm: string;
+};
+
 export type AtlasThreeTerraConaStats = {
   readonly enabled: boolean;
   readonly lod: TerraConaLodBand;
   readonly visibleCities: number;
+  readonly visibleSites: number;
+  readonly customBuildingCount: number;
   readonly instanceCount: number;
   readonly roadCount: number;
   readonly treeCount: number;
@@ -78,6 +117,7 @@ export type AtlasThreeTerraConaSyncInput = {
   readonly cameraZ: number;
   readonly presetId: AtlasGraphicsPresetId;
   readonly settlementCapital: string | null;
+  readonly buildingEdits?: TerraConaBuildingEditsState | null;
   readonly terrainRevisionKey?: string;
   readonly mapReady?: boolean;
   readonly sampleGroundY?: (x: number, z: number) => number;
@@ -398,6 +438,8 @@ export class AtlasThreeTerraConaLayer {
   private readonly cache = new Map<string, LoadedAsset>();
   private readonly inflight = new Map<string, Promise<LoadedAsset | null>>();
   private readonly cityGroups = new Map<string, THREE.Group>();
+  private readonly siteGroups = new Map<string, THREE.Group>();
+  private customGroup: THREE.Group | null = null;
   private readonly cityAnchors = new Map<string, { x: number; z: number; radius: number }>();
   private readonly pickableMeshes: THREE.InstancedMesh[] = [];
   private readonly tmpMat = new THREE.Matrix4();
@@ -411,7 +453,17 @@ export class AtlasThreeTerraConaLayer {
   private hoverRingMat: THREE.MeshBasicMaterial | null = null;
   private selectedRingMat: THREE.MeshBasicMaterial | null = null;
   private hoveredCapital: string | null = null;
+  private hoveredBuildingId: string | null = null;
   private selectedCapital: string | null = null;
+  private selectedBuildingId: string | null = null;
+  private activeSettlementTransform: {
+    readonly capital: string;
+    readonly worldAnchorX: number;
+    readonly worldAnchorZ: number;
+    readonly canvasAnchorX: number;
+    readonly canvasAnchorZ: number;
+    readonly cityScale: number;
+  } | null = null;
   private highlightDisposedCount = 0;
   private cobbleTexture: THREE.CanvasTexture | null = null;
   private roadMaterial: THREE.MeshStandardMaterial | null = null;
@@ -425,6 +477,8 @@ export class AtlasThreeTerraConaLayer {
   private lastRoadCount = 0;
   private lastTreeCount = 0;
   private lastVisibleCities = 0;
+  private lastVisibleSites = 0;
+  private lastCustomBuildingCount = 0;
   private lastMapReady = false;
   private lastSyncKey = '';
   private disposed = false;
@@ -479,7 +533,9 @@ export class AtlasThreeTerraConaLayer {
 
   private disposeHighlightRings(): void {
     this.hoveredCapital = null;
+    this.hoveredBuildingId = null;
     this.selectedCapital = null;
+    this.selectedBuildingId = null;
     if (this.hoverRing) {
       this.group.remove(this.hoverRing);
       this.hoverRing = null;
@@ -508,44 +564,84 @@ export class AtlasThreeTerraConaLayer {
     }
   }
 
+  private getCanvasRingPosForId(
+    buildingId: string,
+  ): { readonly x: number; readonly y: number; readonly z: number } | null {
+    for (const mesh of this.pickableMeshes) {
+      const instances = mesh.userData.terraConaInstances as readonly ResolvedRenderItem[] | undefined;
+      if (!instances) continue;
+      const idx = instances.findIndex((item) => item.id === buildingId);
+      if (idx < 0) continue;
+      mesh.getMatrixAt(idx, this.tmpMat);
+      this.tmpMat.premultiply(mesh.matrixWorld);
+      this.tmpMat.decompose(this.tmpPos, this.tmpQuat, this.tmpScale);
+      return { x: this.tmpPos.x, y: this.tmpPos.y, z: this.tmpPos.z };
+    }
+    return null;
+  }
+
   setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void {
     if (this.disposed) return;
     if (!hit) {
       this.hoveredCapital = null;
+      this.hoveredBuildingId = null;
       if (this.hoverRing) this.hoverRing.visible = false;
       return;
     }
     this.ensureHighlightRings();
     if (!this.hoverRing) return;
     this.hoveredCapital = hit.capital;
-    this.hoverRing.position.set(hit.worldX, hit.worldY + 0.18, hit.worldZ);
+    this.hoveredBuildingId = hit.buildingId;
+    const pos = this.getCanvasRingPosForId(hit.buildingId);
+    this.hoverRing.position.set(
+      pos ? pos.x : hit.worldX,
+      (pos ? pos.y : hit.worldY) + 0.18,
+      pos ? pos.z : hit.worldZ,
+    );
     this.hoverRing.scale.setScalar(Math.max(1.8, hit.radiusWu));
     this.hoverRing.visible = true;
+  }
+
+  /** Convert a canvas ground point (e.g. from raycast) to canonical Terra Cona world coordinates. */
+  canvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
+    const tr = this.activeSettlementTransform;
+    if (!tr) return { x: canvasX, z: canvasZ };
+    return {
+      x: tr.worldAnchorX + (canvasX - tr.canvasAnchorX) / tr.cityScale,
+      z: tr.worldAnchorZ + (canvasZ - tr.canvasAnchorZ) / tr.cityScale,
+    };
   }
 
   setSelectedBuilding(hit: TerraConaBuildingPickHit | null): void {
     if (this.disposed) return;
     if (!hit) {
       this.selectedCapital = null;
+      this.selectedBuildingId = null;
       if (this.selectedRing) this.selectedRing.visible = false;
       return;
     }
     this.ensureHighlightRings();
     if (!this.selectedRing) return;
     this.selectedCapital = hit.capital;
-    this.selectedRing.position.set(hit.worldX, hit.worldY + 0.22, hit.worldZ);
-    this.selectedRing.scale.setScalar(Math.max(2.0, hit.radiusWu * 1.06));
-    this.selectedRing.visible = true;
+    this.selectedBuildingId = hit.buildingId;
+    // Wait: highlight rings live in canvas-space (scene coords), so place them at inst world matrix position.
+    if (this.selectedRing) {
+      const hitMesh = this.getCanvasRingPosForId(hit.buildingId);
+      const rx = hitMesh ? hitMesh.x : hit.worldX;
+      const ry = hitMesh ? hitMesh.y : hit.worldY;
+      const rz = hitMesh ? hitMesh.z : hit.worldZ;
+      this.selectedRing.position.set(rx, ry + 0.22, rz);
+      this.selectedRing.scale.setScalar(Math.max(2.0, hit.radiusWu * 1.06));
+      this.selectedRing.visible = true;
+    }
   }
 
   private toPickHit(
     inst: THREE.InstancedMesh,
     instanceId: number,
   ): TerraConaBuildingPickHit | null {
-    const instances = inst.userData.terraConaInstances as readonly TerraConaBuildingInstance[] | undefined;
-    const capital = inst.userData.terraConaCapital as string | undefined;
-    const realm = inst.userData.terraConaRealm as string | undefined;
-    if (!instances || !capital || instanceId < 0 || instanceId >= instances.length) return null;
+    const instances = inst.userData.terraConaInstances as readonly ResolvedRenderItem[] | undefined;
+    if (!instances || instanceId < 0 || instanceId >= instances.length) return null;
     const item = instances[instanceId];
     if (!item) return null;
     inst.getMatrixAt(instanceId, this.tmpMat);
@@ -559,15 +655,24 @@ export class AtlasThreeTerraConaLayer {
           : 2.1;
     const worldScale = Math.max(this.tmpScale.x, this.tmpScale.z);
     const radiusWu = Math.max(1.6, assetRadius * worldScale);
+    const worldPos = this.tmpPos.clone();
     return {
-      capital,
-      realm: realm ?? capital,
+      capital: item.capital,
+      realm: item.realm,
       buildingId: item.id,
       assetId: item.assetId,
       landmark: item.landmark,
-      worldX: this.tmpPos.x,
-      worldY: this.tmpPos.y,
-      worldZ: this.tmpPos.z,
+      kind: item.kind,
+      ...(item.siteName ? { siteName: item.siteName } : {}),
+      ...(item.customName ? { customName: item.customName } : {}),
+      ...(item.gmNote ? { gmNote: item.gmNote } : {}),
+      rotationRad: item.rotationRad,
+      scale: item.scale,
+      isCustom: item.isCustom,
+      hasOverride: item.hasOverride,
+      worldX: item.worldX,
+      worldY: worldPos.y,
+      worldZ: item.worldZ,
       radiusWu,
     };
   }
@@ -593,12 +698,11 @@ export class AtlasThreeTerraConaLayer {
     const seen = new Set<string>();
     const out: TerraConaBuildingPickHit[] = [];
     for (const mesh of this.pickableMeshes) {
-      const cap = mesh.userData.terraConaCapital as string | undefined;
-      if (!cap || (capital && cap !== capital)) continue;
-      const instances = mesh.userData.terraConaInstances as readonly TerraConaBuildingInstance[] | undefined;
+      const instances = mesh.userData.terraConaInstances as readonly ResolvedRenderItem[] | undefined;
       if (!instances) continue;
       for (let i = 0; i < instances.length; i += 1) {
         const item = instances[i]!;
+        if (capital && item.capital !== capital) continue;
         if (seen.has(item.id)) continue;
         seen.add(item.id);
         const hit = this.toPickHit(mesh, i);
@@ -612,7 +716,7 @@ export class AtlasThreeTerraConaLayer {
     if (this.disposed || !this.enabled) return null;
     this.group.updateMatrixWorld(true);
     for (const mesh of this.pickableMeshes) {
-      const instances = mesh.userData.terraConaInstances as readonly TerraConaBuildingInstance[] | undefined;
+      const instances = mesh.userData.terraConaInstances as readonly ResolvedRenderItem[] | undefined;
       if (!instances) continue;
       const idx = instances.findIndex((item) => item.id === buildingId);
       if (idx >= 0) return this.toPickHit(mesh, idx);
@@ -622,13 +726,89 @@ export class AtlasThreeTerraConaLayer {
 
   private rebuildPickableMeshes(): void {
     this.pickableMeshes.length = 0;
-    for (const city of this.cityGroups.values()) {
-      city.traverse((obj) => {
+    const collect = (group: THREE.Group): void => {
+      group.traverse((obj) => {
         if (obj instanceof THREE.InstancedMesh && Array.isArray(obj.userData.terraConaInstances)) {
           this.pickableMeshes.push(obj);
         }
       });
+    };
+    for (const city of this.cityGroups.values()) collect(city);
+    for (const site of this.siteGroups.values()) collect(site);
+    if (this.customGroup) collect(this.customGroup);
+  }
+
+  private resolveOverrideItems(
+    baseItems: readonly TerraConaBuildingInstance[],
+    meta: {
+      readonly capital: string;
+      readonly realm: string;
+      readonly kind: TerraConaBuildingKind;
+      readonly siteName?: string;
+    },
+    canvasAnchorX: number,
+    canvasAnchorZ: number,
+    worldAnchorX: number,
+    worldAnchorZ: number,
+    cityScale: number,
+    overrides: Readonly<Record<string, TerraConaBuildingOverride>>,
+  ): ResolvedRenderItem[] {
+    const out: ResolvedRenderItem[] = [];
+    for (const item of baseItems) {
+      const ov = Object.hasOwn(overrides, item.id) ? overrides[item.id] : undefined;
+      if (ov?.deleted === true) continue;
+      const assetId = ov?.assetId && TERRA_CONA_ASSET_BY_ID.has(ov.assetId) ? ov.assetId : item.assetId;
+      // Canonical world-space coordinates persisted in overrides
+      const worldX = ov?.x !== undefined ? ov.x : worldAnchorX + item.x;
+      const worldZ = ov?.z !== undefined ? ov.z : worldAnchorZ + item.z;
+      const localX = (worldX - worldAnchorX) * cityScale;
+      const localZ = (worldZ - worldAnchorZ) * cityScale;
+      out.push({
+        id: item.id,
+        assetId,
+        landmark: item.landmark,
+        kind: meta.kind,
+        ...(meta.siteName ? { siteName: meta.siteName } : {}),
+        ...(ov?.customName ? { customName: ov.customName } : {}),
+        ...(ov?.gmNote ? { gmNote: ov.gmNote } : {}),
+        worldX,
+        worldZ,
+        localX,
+        localZ,
+        rotationRad: ov?.rotationRad !== undefined ? ov.rotationRad : item.rotationRad,
+        scale: ov?.scale !== undefined ? ov.scale : item.scale,
+        footprintRadius: item.footprintRadius,
+        isCustom: false,
+        hasOverride: Boolean(ov),
+        capital: meta.capital,
+        realm: meta.realm,
+      });
     }
+    return out;
+  }
+
+  private refreshSelectedRing(): void {
+    if (!this.selectedBuildingId) return;
+    const updated = this.getBuildingHitById(this.selectedBuildingId);
+    if (!updated) {
+      this.selectedCapital = null;
+      this.selectedBuildingId = null;
+      if (this.selectedRing) this.selectedRing.visible = false;
+      return;
+    }
+    this.setSelectedBuilding(updated);
+  }
+
+  private refreshHoveredRing(): void {
+    if (!this.hoveredBuildingId) return;
+    const updated = this.getBuildingHitById(this.hoveredBuildingId);
+    if (!updated) {
+      this.hoveredCapital = null;
+      this.hoveredBuildingId = null;
+      if (this.hoverRing) this.hoverRing.visible = false;
+      return;
+    }
+    this.setHoveredBuilding(updated);
   }
 
   private ensureRoadMaterial(): THREE.MeshStandardMaterial {
@@ -734,6 +914,8 @@ export class AtlasThreeTerraConaLayer {
       enabled: this.enabled,
       lod: this.lastLod,
       visibleCities: this.lastVisibleCities,
+      visibleSites: this.lastVisibleSites,
+      customBuildingCount: this.lastCustomBuildingCount,
       instanceCount: this.lastInstanceCount,
       roadCount: this.lastRoadCount,
       treeCount: this.lastTreeCount,
@@ -813,9 +995,10 @@ export class AtlasThreeTerraConaLayer {
       ? resolveTerraConaCityLod({ span: input.span, mapScale: input.mapScale })
       : 'hidden';
     const terrainRev = input.terrainRevisionKey ?? '';
+    const editsFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
     const spanBucket = Math.round(input.span / 20);
     const syncKey = input.enabled
-      ? `${input.mapScale}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
+      ? `${input.mapScale}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${editsFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
       : 'disabled';
     if (syncKey === this.lastSyncKey && this.enabled === input.enabled && this.lastLod === lod) {
       return false;
@@ -823,7 +1006,8 @@ export class AtlasThreeTerraConaLayer {
     this.enabled = input.enabled;
     this.group.visible = input.enabled;
     if (!input.enabled || lod === 'hidden') {
-      const hadAny = this.cityGroups.size > 0;
+      const hadAny =
+        this.cityGroups.size > 0 || this.siteGroups.size > 0 || this.customGroup !== null;
       this.clearCities();
       this.lastSyncKey = syncKey;
       this.lastLod = lod;
@@ -831,16 +1015,28 @@ export class AtlasThreeTerraConaLayer {
       this.lastRoadCount = 0;
       this.lastTreeCount = 0;
       this.lastVisibleCities = 0;
+      this.lastVisibleSites = 0;
+      this.lastCustomBuildingCount = 0;
       return hadAny;
     }
 
+    const overrides = input.buildingEdits?.overrides ?? {};
     const cities = this.resolveVisibleRealms(input);
     const budget = terraConaCityInstanceBudget(input.presetId);
     const needed = new Set<string>();
+    const neededSites = new Set<string>();
     let instanceCount = 0;
     let roadCount = 0;
     let treeCount = 0;
     let anyFailed = false;
+    this.activeSettlementTransform = null;
+
+    const finalizeSyncState = (): void => {
+      this.rebuildPickableMeshes();
+      this.refreshSelectedRing();
+      this.refreshHoveredRing();
+    };
+
     for (const realm of cities) {
       needed.add(realm.capital);
       const isSettlement = input.mapScale === 'settlement';
@@ -852,30 +1048,116 @@ export class AtlasThreeTerraConaLayer {
         skipWorldLandCheck: isSettlement,
       });
       if (!blueprint) continue;
-      await this.ensureCity(realm, blueprint, lod, input);
+      let worldAnchorX = blueprint.anchorX;
+      let worldAnchorZ = blueprint.anchorZ;
+      if (isSettlement) {
+        const worldRefBp = buildTerraConaCityBlueprint({
+          capital: realm.capital,
+          radius: Math.max(20, realm.cityRadiusWu * 0.88),
+          maxInstances: 16,
+        });
+        if (worldRefBp) {
+          worldAnchorX = worldRefBp.anchorX;
+          worldAnchorZ = worldRefBp.anchorZ;
+        }
+        this.activeSettlementTransform = {
+          capital: realm.capital,
+          worldAnchorX,
+          worldAnchorZ,
+          canvasAnchorX: 500,
+          canvasAnchorZ: 500,
+          cityScale: 5.2,
+        };
+      }
+      const mountedCount = await this.ensureCity(
+        realm,
+        blueprint,
+        lod,
+        input,
+        overrides,
+        editsFp,
+        worldAnchorX,
+        worldAnchorZ,
+      );
       if (this.disposed) return true;
       if (this.pendingSync !== null) {
         this.lastSyncKey = '';
+        finalizeSyncState();
         return true;
       }
-      if (this.cityGroups.has(realm.capital)) {
-        instanceCount += blueprint.instances.length;
+      if (mountedCount === null) {
+        anyFailed = true;
+      } else if (this.cityGroups.has(realm.capital)) {
+        instanceCount += mountedCount;
         roadCount += blueprint.roads.length;
         treeCount += blueprint.trees.length;
-      } else if (blueprint.instances.length > 0) {
-        anyFailed = true;
       }
     }
+
+    // 2) Secondary towns & Dungeon/POI landmarks from terra-cona-canonical-world.ts (world scale)
+    if (input.mapScale === 'world') {
+      const reach = Math.max(105, input.span * 1.45);
+      const reachSq = reach * reach;
+      const visibleSites = listTerraConaWorldSites().filter((site) => {
+        const dx = site.x - input.cameraX;
+        const dz = site.z - input.cameraZ;
+        return dx * dx + dz * dz <= reachSq;
+      });
+      for (const site of visibleSites) {
+        neededSites.add(site.id);
+        const bp = buildTerraConaSiteBlueprint(site.id);
+        if (!bp) continue;
+        const mountedSiteCount = await this.ensureWorldSite(site, bp, lod, input, overrides, editsFp);
+        if (this.disposed) return true;
+        if (this.pendingSync !== null) {
+          this.lastSyncKey = '';
+          finalizeSyncState();
+          return true;
+        }
+        if (mountedSiteCount === null) {
+          anyFailed = true;
+        } else if (this.siteGroups.has(site.id)) {
+          instanceCount += mountedSiteCount;
+          roadCount += bp.roads.length;
+          treeCount += bp.trees.length;
+        }
+      }
+    }
+
+    // 3) Custom GM-placed buildings using any of the 54 Meshopt assets
+    const customList = (input.buildingEdits?.customBuildings ?? []).filter((b) =>
+      input.mapScale === 'world' ? true : b.capital === input.settlementCapital,
+    );
+    const mountedCustomCount = await this.ensureCustomBuildings(customList, lod, input, editsFp);
     if (this.disposed) return true;
+    if (this.pendingSync !== null) {
+      this.lastSyncKey = '';
+      finalizeSyncState();
+      return true;
+    }
+    if (mountedCustomCount === null) {
+      anyFailed = true;
+    } else {
+      instanceCount += mountedCustomCount;
+    }
+
     for (const [capital, group] of [...this.cityGroups.entries()]) {
       if (!needed.has(capital)) {
-        this.disposeCity(capital, group);
+        this.disposeCity(capital, group, false);
       }
     }
+    for (const [siteId, group] of [...this.siteGroups.entries()]) {
+      if (!neededSites.has(siteId)) {
+        this.disposeSite(siteId, group);
+      }
+    }
+    finalizeSyncState();
     this.lastLod = lod;
-    // Do NOT latch syncKey if a city failed to mount (allows automatic retry on transient failures).
+    // Do NOT latch syncKey if any city/site/custom group failed to mount (allows automatic retry).
     this.lastSyncKey = anyFailed ? '' : syncKey;
     this.lastVisibleCities = this.cityGroups.size;
+    this.lastVisibleSites = this.siteGroups.size;
+    this.lastCustomBuildingCount = mountedCustomCount ?? 0;
     this.lastInstanceCount = instanceCount;
     this.lastRoadCount = roadCount;
     this.lastTreeCount = treeCount;
@@ -936,28 +1218,103 @@ export class AtlasThreeTerraConaLayer {
     });
   }
 
+  private mountResolvedInstances(
+    targetGroup: THREE.Group,
+    items: readonly ResolvedRenderItem[],
+    anchorX: number,
+    anchorZ: number,
+    cityScale: number,
+    assetLod: 'game' | 'lod1',
+    sampleY: (wx: number, wz: number) => number,
+    tag: string,
+  ): number {
+    const byAsset = new Map<string, ResolvedRenderItem[]>();
+    for (const inst of items) {
+      const list = byAsset.get(inst.assetId) ?? [];
+      list.push(inst);
+      byAsset.set(inst.assetId, list);
+    }
+    const dummy = new THREE.Object3D();
+    let mountedMeshCount = 0;
+    for (const [assetId, list] of byAsset) {
+      const loaded = this.cache.get(`${assetId}:${assetLod}`);
+      if (!loaded) continue;
+      for (const part of loaded.parts) {
+        const inst = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        inst.name = `atlas3:terra-cona-inst:${tag}:${assetId}`;
+        inst.userData.terraConaAssetId = assetId;
+        inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
+        inst.userData.terraConaInstances = list;
+        list.forEach((item, index) => {
+          const lx = item.localX;
+          const lz = item.localZ;
+          const wx = anchorX + lx;
+          const wz = anchorZ + lz;
+          const r = item.footprintRadius * 0.55 * cityScale;
+          const centerY = sampleY(wx, wz);
+          const maxCornerY = Math.max(
+            centerY,
+            sampleY(wx + r, wz),
+            sampleY(wx - r, wz),
+            sampleY(wx, wz + r),
+            sampleY(wx, wz - r),
+          );
+          const groundY = centerY + (maxCornerY - centerY) * 0.45 + 0.04 * cityScale;
+          dummy.position.set(lx, groundY, lz);
+          dummy.rotation.set(0, item.rotationRad, 0);
+          dummy.scale.setScalar(item.scale * cityScale);
+          dummy.updateMatrix();
+          inst.setMatrixAt(index, dummy.matrix);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        inst.computeBoundingBox();
+        inst.computeBoundingSphere();
+        targetGroup.add(inst);
+        mountedMeshCount += 1;
+      }
+    }
+    return mountedMeshCount;
+  }
+
   private async ensureCity(
     realm: TerraConaRealm,
     blueprint: TerraConaCityBlueprint,
     lod: TerraConaLodBand,
     input: AtlasThreeTerraConaSyncInput,
-  ): Promise<void> {
+    overrides: Readonly<Record<string, TerraConaBuildingOverride>>,
+    editsFp: string,
+    worldAnchorX: number,
+    worldAnchorZ: number,
+  ): Promise<number | null> {
     const isSettlement = input.mapScale === 'settlement';
     const cityScale = isSettlement ? 5.2 : 1.0;
     const anchorX = isSettlement ? 500 : blueprint.anchorX;
     const anchorZ = isSettlement ? 500 : blueprint.anchorZ;
-    const key = `${realm.capital}:${lod}:${input.mapScale}:${input.terrainRevisionKey ?? ''}:${blueprint.instances.length}:${Math.round(anchorX)}:${Math.round(anchorZ)}`;
+    const resolvedItems = this.resolveOverrideItems(
+      blueprint.instances,
+      { capital: realm.capital, realm: realm.name, kind: 'capital_building' },
+      anchorX,
+      anchorZ,
+      worldAnchorX,
+      worldAnchorZ,
+      cityScale,
+      overrides,
+    );
+    const key = `${realm.capital}:${lod}:${input.mapScale}:${input.terrainRevisionKey ?? ''}:${editsFp}:${resolvedItems.length}:${Math.round(anchorX)}:${Math.round(anchorZ)}`;
     const existing = this.cityGroups.get(realm.capital);
     if (existing && existing.userData.terraKey === key) {
-      return;
+      return resolvedItems.length;
     }
 
     const assetLod = lod === 'game' ? 'game' : 'lod1';
-    const assetIds = [...new Set(blueprint.instances.map((inst) => inst.assetId))];
+    const assetIds = [...new Set(resolvedItems.map((inst) => inst.assetId))];
     await Promise.all(assetIds.map((id) => this.loadAsset(id, assetLod)));
-    if (this.disposed || this.pendingSync !== null) return;
+    if (this.disposed || this.pendingSync !== null) return resolvedItems.length;
 
-    if (existing) this.disposeCity(realm.capital, existing);
+    if (existing) this.disposeCity(realm.capital, existing, false);
 
     const sampleY = input.sampleGroundY ?? (() => 1);
     const city = new THREE.Group();
@@ -973,62 +1330,19 @@ export class AtlasThreeTerraConaLayer {
       if (mesh) city.add(mesh);
     }
 
-    // 2) Terrain-grounded Meshopt GLB buildings aligned along streets
-    const byAsset = new Map<string, Array<(typeof blueprint.instances)[number]>>();
-    for (const inst of blueprint.instances) {
-      const list = byAsset.get(inst.assetId) ?? [];
-      list.push(inst);
-      byAsset.set(inst.assetId, list);
-    }
-    const dummy = new THREE.Object3D();
-    let mountedMeshCount = 0;
-    for (const [assetId, list] of byAsset) {
-      const loaded = this.cache.get(`${assetId}:${assetLod}`);
-      if (!loaded) continue;
-      for (const part of loaded.parts) {
-        const inst = new THREE.InstancedMesh(part.geometry, part.material, list.length);
-        inst.castShadow = true;
-        inst.receiveShadow = true;
-        inst.frustumCulled = false;
-        inst.name = `atlas3:terra-cona-inst:${assetId}`;
-        inst.userData.terraConaCapital = realm.capital;
-        inst.userData.terraConaRealm = realm.name;
-        inst.userData.terraConaAssetId = assetId;
-        inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
-        inst.userData.terraConaInstances = list;
-        list.forEach((item, index) => {
-          const lx = item.x * cityScale;
-          const lz = item.z * cityScale;
-          const wx = anchorX + lx;
-          const wz = anchorZ + lz;
-          const r = item.footprintRadius * 0.55 * cityScale;
-          const centerY = sampleY(wx, wz);
-          const maxCornerY = Math.max(
-            centerY,
-            sampleY(wx + r, wz),
-            sampleY(wx - r, wz),
-            sampleY(wx, wz + r),
-            sampleY(wx, wz - r),
-          );
-          // Ground building cleanly at center elevation lifted slightly toward uphill corner
-          // so roofs & ground-floor walls NEVER sink underground on hills/slopes.
-          const groundY = centerY + (maxCornerY - centerY) * 0.45 + 0.04 * cityScale;
-          dummy.position.set(lx, groundY, lz);
-          dummy.rotation.set(0, item.rotationRad, 0);
-          dummy.scale.setScalar(item.scale * cityScale);
-          dummy.updateMatrix();
-          inst.setMatrixAt(index, dummy.matrix);
-        });
-        inst.instanceMatrix.needsUpdate = true;
-        inst.computeBoundingBox();
-        inst.computeBoundingSphere();
-        city.add(inst);
-        mountedMeshCount += 1;
-      }
-    }
+    // 2) Terrain-grounded Meshopt GLB buildings aligned along streets (with persistent GM overrides)
+    const mountedMeshCount = this.mountResolvedInstances(
+      city,
+      resolvedItems,
+      anchorX,
+      anchorZ,
+      cityScale,
+      assetLod,
+      sampleY,
+      realm.capital,
+    );
 
-    if (mountedMeshCount === 0 && blueprint.instances.length > 0) {
-      // Do not permanently cache an empty group or build wasted trees on transient network failure.
+    if (mountedMeshCount === 0 && resolvedItems.length > 0) {
       city.traverse((obj) => {
         if (obj instanceof THREE.Mesh && (obj.name.includes('-plaza:') || obj.name.includes('-road:'))) {
           obj.geometry.dispose();
@@ -1036,48 +1350,11 @@ export class AtlasThreeTerraConaLayer {
           obj.dispose();
         }
       });
-      return;
+      return null;
     }
 
     // 3) Biome-matched 3D trees in parks & outskirts
-    if (blueprint.trees.length > 0) {
-      const byKind = new Map<TerraConaTreeKind, TerraConaTreeInstance[]>();
-      for (const tree of blueprint.trees) {
-        const list = byKind.get(tree.kind) ?? [];
-        list.push(tree);
-        byKind.set(tree.kind, list);
-      }
-      for (const [kind, list] of byKind) {
-        const res = this.ensureTreeResources(kind);
-        const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, list.length);
-        const crowns = new THREE.InstancedMesh(res.crownGeo, res.crownMat, list.length);
-        trunks.castShadow = true;
-        trunks.receiveShadow = true;
-        crowns.castShadow = true;
-        crowns.receiveShadow = true;
-        trunks.frustumCulled = true;
-        crowns.frustumCulled = true;
-        trunks.name = `atlas3:terra-cona-trunks:${realm.capital}:${kind}`;
-        crowns.name = `atlas3:terra-cona-crowns:${realm.capital}:${kind}`;
-        list.forEach((tree, index) => {
-          const lx = tree.x * cityScale;
-          const lz = tree.z * cityScale;
-          const wy = sampleY(anchorX + lx, anchorZ + lz) - 0.08 * cityScale;
-          dummy.position.set(lx, wy, lz);
-          dummy.rotation.set(0, (index * 2.39996) % (Math.PI * 2), 0);
-          dummy.scale.setScalar(tree.scale * cityScale);
-          dummy.updateMatrix();
-          trunks.setMatrixAt(index, dummy.matrix);
-          crowns.setMatrixAt(index, dummy.matrix);
-        });
-        trunks.instanceMatrix.needsUpdate = true;
-        crowns.instanceMatrix.needsUpdate = true;
-        trunks.computeBoundingSphere();
-        crowns.computeBoundingSphere();
-        city.add(trunks);
-        city.add(crowns);
-      }
-    }
+    this.mountTrees(city, blueprint.trees, realm.capital, anchorX, anchorZ, cityScale, sampleY);
 
     this.cityGroups.set(realm.capital, city);
     this.cityAnchors.set(realm.capital, {
@@ -1087,7 +1364,248 @@ export class AtlasThreeTerraConaLayer {
     });
     this.group.add(city);
     this.group.updateMatrixWorld(true);
-    this.rebuildPickableMeshes();
+    return resolvedItems.length;
+  }
+
+  private mountTrees(
+    target: THREE.Group,
+    trees: readonly TerraConaTreeInstance[],
+    tag: string,
+    anchorX: number,
+    anchorZ: number,
+    scale: number,
+    sampleY: (wx: number, wz: number) => number,
+  ): void {
+    if (trees.length === 0) return;
+    const dummy = new THREE.Object3D();
+    const byKind = new Map<TerraConaTreeKind, TerraConaTreeInstance[]>();
+    for (const tree of trees) {
+      const list = byKind.get(tree.kind) ?? [];
+      list.push(tree);
+      byKind.set(tree.kind, list);
+    }
+    for (const [kind, list] of byKind) {
+      const res = this.ensureTreeResources(kind);
+      const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, list.length);
+      const crowns = new THREE.InstancedMesh(res.crownGeo, res.crownMat, list.length);
+      trunks.castShadow = true;
+      trunks.receiveShadow = true;
+      crowns.castShadow = true;
+      crowns.receiveShadow = true;
+      trunks.frustumCulled = true;
+      crowns.frustumCulled = true;
+      trunks.name = `atlas3:terra-cona-trunks:${tag}:${kind}`;
+      crowns.name = `atlas3:terra-cona-crowns:${tag}:${kind}`;
+      list.forEach((tree, index) => {
+        const lx = tree.x * scale;
+        const lz = tree.z * scale;
+        const wy = sampleY(anchorX + lx, anchorZ + lz) - 0.08 * scale;
+        dummy.position.set(lx, wy, lz);
+        dummy.rotation.set(0, (index * 2.39996) % (Math.PI * 2), 0);
+        dummy.scale.setScalar(tree.scale * scale);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(index, dummy.matrix);
+        crowns.setMatrixAt(index, dummy.matrix);
+      });
+      trunks.instanceMatrix.needsUpdate = true;
+      crowns.instanceMatrix.needsUpdate = true;
+      trunks.computeBoundingSphere();
+      crowns.computeBoundingSphere();
+      target.add(trunks);
+      target.add(crowns);
+    }
+  }
+
+  private async ensureWorldSite(
+    site: TerraConaWorldSite,
+    blueprint: TerraConaSiteBlueprint,
+    lod: TerraConaLodBand,
+    input: AtlasThreeTerraConaSyncInput,
+    overrides: Readonly<Record<string, TerraConaBuildingOverride>>,
+    editsFp: string,
+  ): Promise<number | null> {
+    const resolvedItems = this.resolveOverrideItems(
+      blueprint.instances,
+      {
+        capital: site.capital,
+        realm: site.realm,
+        kind: site.kind,
+        siteName: site.name,
+      },
+      site.x,
+      site.z,
+      site.x,
+      site.z,
+      1.0,
+      overrides,
+    );
+    const key = `${site.id}:${lod}:${input.terrainRevisionKey ?? ''}:${editsFp}:${resolvedItems.length}`;
+    const existing = this.siteGroups.get(site.id);
+    if (existing && existing.userData.terraKey === key) return resolvedItems.length;
+
+    // If every building at a site was tombstoned/deleted, remove its plaza/road/trees too.
+    if (resolvedItems.length === 0) {
+      if (existing) this.disposeSite(site.id, existing);
+      return 0;
+    }
+
+    const assetLod = lod === 'game' ? 'game' : 'lod1';
+    const assetIds = [...new Set(resolvedItems.map((inst) => inst.assetId))];
+    await Promise.all(assetIds.map((id) => this.loadAsset(id, assetLod)));
+    if (this.disposed || this.pendingSync !== null) return resolvedItems.length;
+
+    if (existing) this.disposeSite(site.id, existing);
+    const sampleY = input.sampleGroundY ?? (() => 1);
+    const group = new THREE.Group();
+    group.name = `atlas3:terra-cona-site:${site.id}`;
+    group.userData.terraKey = key;
+    group.position.set(site.x, 0, site.z);
+
+    if (blueprint.plaza) {
+      const roadMat = this.ensureRoadMaterial();
+      const fakeBp = {
+        capital: site.id,
+        realm: site.realm,
+        seed: 0,
+        radius: site.radiusWu,
+        anchorX: site.x,
+        anchorZ: site.z,
+        plaza: blueprint.plaza,
+        roads: blueprint.roads,
+        instances: blueprint.instances,
+        trees: blueprint.trees,
+      };
+      group.add(buildTerrainConformingPlaza(fakeBp, site.x, site.z, 1.0, sampleY, roadMat));
+      for (const road of blueprint.roads) {
+        const mesh = buildTerrainConformingRoadMesh(road, site.x, site.z, 1.0, sampleY, roadMat);
+        if (mesh) group.add(mesh);
+      }
+    }
+
+    const mountedMeshCount = this.mountResolvedInstances(
+      group,
+      resolvedItems,
+      site.x,
+      site.z,
+      1.0,
+      assetLod,
+      sampleY,
+      site.id,
+    );
+    if (mountedMeshCount === 0 && resolvedItems.length > 0) {
+      group.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && (obj.name.includes('-plaza:') || obj.name.includes('-road:'))) {
+          obj.geometry.dispose();
+        } else if (obj instanceof THREE.InstancedMesh) {
+          obj.dispose();
+        }
+      });
+      return null;
+    }
+    this.mountTrees(group, blueprint.trees, site.id, site.x, site.z, 1.0, sampleY);
+    this.siteGroups.set(site.id, group);
+    this.group.add(group);
+    this.group.updateMatrixWorld(true);
+    return resolvedItems.length;
+  }
+
+  private async ensureCustomBuildings(
+    customList: readonly NonNullable<AtlasThreeTerraConaSyncInput['buildingEdits']>['customBuildings'][number][],
+    lod: TerraConaLodBand,
+    input: AtlasThreeTerraConaSyncInput,
+    editsFp: string,
+  ): Promise<number | null> {
+    const settlementKey = input.mapScale === 'settlement' ? (input.settlementCapital ?? '') : '';
+    const key = `custom:${lod}:${input.mapScale}:${settlementKey}:${input.terrainRevisionKey ?? ''}:${editsFp}`;
+    if (this.customGroup && this.customGroup.userData.terraKey === key) {
+      return customList.filter((b) => TERRA_CONA_ASSET_BY_ID.has(b.assetId)).length;
+    }
+
+    const disposeCustomGroup = (): void => {
+      if (!this.customGroup) return;
+      this.customGroup.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) obj.dispose();
+      });
+      this.group.remove(this.customGroup);
+      this.customGroup = null;
+    };
+
+    const validList = customList.filter((b) => TERRA_CONA_ASSET_BY_ID.has(b.assetId));
+    if (validList.length === 0) {
+      disposeCustomGroup();
+      return 0;
+    }
+
+    // Preload BEFORE disposing existing customGroup so buildings never flicker or vanish on pendingSync!
+    const assetLod = lod === 'game' ? 'game' : 'lod1';
+    const assetIds = [...new Set(validList.map((b) => b.assetId))];
+    await Promise.all(assetIds.map((id) => this.loadAsset(id, assetLod)));
+    if (this.disposed || this.pendingSync !== null) return validList.length;
+
+    disposeCustomGroup();
+
+    const tr = this.activeSettlementTransform;
+    const isSettlement = input.mapScale === 'settlement' && tr !== null;
+    const cityScale = isSettlement ? tr.cityScale : 1.0;
+    const anchorX = isSettlement ? tr.canvasAnchorX : 0;
+    const anchorZ = isSettlement ? tr.canvasAnchorZ : 0;
+    const sampleY = input.sampleGroundY ?? (() => 1);
+    const items: ResolvedRenderItem[] = validList.map((b) => {
+      const localX = isSettlement ? (b.x - tr.worldAnchorX) * tr.cityScale : b.x;
+      const localZ = isSettlement ? (b.z - tr.worldAnchorZ) * tr.cityScale : b.z;
+      return {
+        id: b.id,
+        assetId: b.assetId,
+        landmark: b.landmark,
+        kind: 'custom_building' as const,
+        ...(b.customName ? { customName: b.customName } : {}),
+        ...(b.gmNote ? { gmNote: b.gmNote } : {}),
+        worldX: b.x,
+        worldZ: b.z,
+        localX,
+        localZ,
+        rotationRad: b.rotationRad,
+        scale: b.scale,
+        footprintRadius: b.landmark ? 2.2 : 1.5,
+        isCustom: true,
+        hasOverride: false,
+        capital: b.capital,
+        realm: b.realm,
+      };
+    });
+    const group = new THREE.Group();
+    group.name = 'atlas3:terra-cona-custom-buildings';
+    group.userData.terraKey = key;
+    group.position.set(anchorX, 0, anchorZ);
+    const mountedMeshCount = this.mountResolvedInstances(
+      group,
+      items,
+      anchorX,
+      anchorZ,
+      cityScale,
+      assetLod,
+      sampleY,
+      'custom',
+    );
+    if (mountedMeshCount === 0 && items.length > 0) {
+      return null;
+    }
+    this.customGroup = group;
+    this.group.add(group);
+    this.group.updateMatrixWorld(true);
+    return items.length;
+  }
+
+  private disposeSite(siteId: string, group: THREE.Group): void {
+    group.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) {
+        obj.dispose();
+      } else if (obj instanceof THREE.Mesh && (obj.name.includes('-plaza:') || obj.name.includes('-road:'))) {
+        obj.geometry.dispose();
+      }
+    });
+    this.group.remove(group);
+    this.siteGroups.delete(siteId);
   }
 
   private async loadAsset(assetId: string, lod: 'game' | 'lod1'): Promise<LoadedAsset | null> {
@@ -1129,8 +1647,14 @@ export class AtlasThreeTerraConaLayer {
           }
           const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
           rawGeosToDispose.push(obj.geometry);
-          if (Array.isArray(obj.material)) rawMatsToDispose.push(...obj.material);
-          else if (obj.material) rawMatsToDispose.push(obj.material);
+          if (Array.isArray(obj.material)) {
+            if (obj.material[0]) rawMatsToDispose.push(obj.material[0]);
+            // Dispose textures on unused secondary material slots so they never leak GPU memory.
+            const unused = obj.material.slice(1).filter(Boolean);
+            if (unused.length > 0) disposeMaterialList(unused, true);
+          } else if (obj.material) {
+            rawMatsToDispose.push(obj.material);
+          }
           if (!mat) {
             geometry.dispose();
             return;
@@ -1183,7 +1707,7 @@ export class AtlasThreeTerraConaLayer {
     return task;
   }
 
-  private disposeCity(capital: string, group: THREE.Group): void {
+  private disposeCity(capital: string, group: THREE.Group, rebuild = true): void {
     group.traverse((obj) => {
       if (obj instanceof THREE.InstancedMesh) {
         obj.dispose();
@@ -1194,25 +1718,34 @@ export class AtlasThreeTerraConaLayer {
     this.group.remove(group);
     this.cityGroups.delete(capital);
     this.cityAnchors.delete(capital);
-    if (this.hoveredCapital === capital) {
-      this.hoveredCapital = null;
-      if (this.hoverRing) this.hoverRing.visible = false;
+    if (rebuild) {
+      this.rebuildPickableMeshes();
+      this.refreshHoveredRing();
+      this.refreshSelectedRing();
     }
-    if (this.selectedCapital === capital) {
-      this.selectedCapital = null;
-      if (this.selectedRing) this.selectedRing.visible = false;
-    }
-    this.rebuildPickableMeshes();
   }
 
   private clearCities(): void {
     for (const [capital, group] of [...this.cityGroups.entries()]) {
-      this.disposeCity(capital, group);
+      this.disposeCity(capital, group, false);
+    }
+    for (const [siteId, group] of [...this.siteGroups.entries()]) {
+      this.disposeSite(siteId, group);
+    }
+    if (this.customGroup) {
+      this.customGroup.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) obj.dispose();
+      });
+      this.group.remove(this.customGroup);
+      this.customGroup = null;
     }
     this.cityAnchors.clear();
     this.pickableMeshes.length = 0;
     this.hoveredCapital = null;
+    this.hoveredBuildingId = null;
     this.selectedCapital = null;
+    this.selectedBuildingId = null;
+    this.activeSettlementTransform = null;
     if (this.hoverRing) this.hoverRing.visible = false;
     if (this.selectedRing) this.selectedRing.visible = false;
   }

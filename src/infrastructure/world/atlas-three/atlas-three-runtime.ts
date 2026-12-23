@@ -33,6 +33,7 @@ import {
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
+  type TerraConaBuildingEditsState,
   type AtlasMapScale,
   type AtlasScatterKind,
   type AtlasStreamingPresetBudget,
@@ -95,6 +96,8 @@ const EMPTY_TERRA_CONA_STATS: AtlasThreeTerraConaStats = {
   enabled: false,
   lod: 'hidden',
   visibleCities: 0,
+  visibleSites: 0,
+  customBuildingCount: 0,
   instanceCount: 0,
   roadCount: 0,
   treeCount: 0,
@@ -520,6 +523,7 @@ export class AtlasThreeRuntime {
   private terraCona: AtlasThreeTerraConaLayer | null = null;
   private terraConaLoad: Promise<void> | null = null;
   private terraConaEnabled = false;
+  private terraConaBuildingEdits: TerraConaBuildingEditsState | null = null;
   private terraConaSettlementCapital: string | null = null;
   private terraConaSyncAt = 0;
   private worldSources = new Map<string, AtlasThreeWorldMapSource>();
@@ -1183,13 +1187,28 @@ export class AtlasThreeRuntime {
   setTerraConaPresentation(input: {
     readonly enabled: boolean;
     readonly settlementCapital?: string | null;
+    readonly buildingEdits?: TerraConaBuildingEditsState | null;
   }): void {
     if (this.disposed) return;
     this.terraConaEnabled = Boolean(input.enabled);
     this.terraConaSettlementCapital = input.settlementCapital ?? null;
+    if (input.buildingEdits !== undefined) {
+      this.terraConaBuildingEdits = input.buildingEdits;
+      this.terraConaSyncAt = 0;
+    }
     this.applyTerraConaWorldOverride();
     if (this.terraConaEnabled) this.ensureTerraConaLayer();
     this.renderDirty = true;
+  }
+
+  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
+    if (!this.terraCona) return { x: canvasX, z: canvasZ };
+    return this.terraCona.canvasPointToWorld(canvasX, canvasZ);
+  }
+
+  getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
+    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;
+    return this.terraCona.getBuildingHitById(buildingId);
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
@@ -3091,6 +3110,7 @@ export class AtlasThreeRuntime {
             cameraZ: this.view.z,
             presetId: this.presetId,
             settlementCapital: this.terraConaSettlementCapital,
+            buildingEdits: this.terraConaBuildingEdits,
             terrainRevisionKey:
               this.worldMaps.length > 0
                 ? (this.multiMap.worldTerrain.getRevisionKey() ?? '')
@@ -3149,6 +3169,7 @@ export class AtlasThreeRuntime {
     if (this.terraCona) {
       this.scene.remove(this.terraCona.group);
       this.terraCona.dispose();
+      this.terraConaBuildingEdits = null;
       this.terraCona = null;
     }
     this.clearRoot();
