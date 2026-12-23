@@ -6,6 +6,7 @@ import {
   parseWorldAtlasMapList,
   parseWorldAtlasMapVm,
   validateReferenceImageFile,
+  type AtlasCollabPresenceEntry,
   type WorldAtlasFeatureCollection,
   type WorldAtlasMapKind,
   type WorldAtlasMapSummary,
@@ -13,15 +14,60 @@ import {
   type WorldAtlasBounds,
 } from '../../domains/world/atlas';
 import {
+  HostAtlasRevisionConflictError,
   deleteHostWorldAtlasMap,
   ensureHostWorldAtlasRoot,
   fetchHostWorldAtlasMap,
+  heartbeatHostAtlasPresence,
   isHostLibraryEnabled,
+  listHostAtlasPresence,
   listHostWorldAtlasMaps,
   publishHostWorldAsset,
   resolveHostWorldAssetUrl,
   upsertHostWorldAtlasMap,
 } from '../host/host-world-http';
+
+export class AtlasRevisionConflictError extends Error {
+  readonly currentRevision: number | null;
+  readonly serverMap: WorldAtlasMapVm | null;
+
+  constructor(currentRevision: number | null, serverMap: WorldAtlasMapVm | null) {
+    super('Die Karte wurde inzwischen geändert. Bitte neu laden und erneut speichern.');
+    this.name = 'AtlasRevisionConflictError';
+    this.currentRevision = currentRevision;
+    this.serverMap = serverMap;
+  }
+}
+
+function parsePresenceList(raw: unknown): AtlasCollabPresenceEntry[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const rows = (raw as { presence?: unknown }).presence;
+  if (!Array.isArray(rows)) return [];
+  const out: AtlasCollabPresenceEntry[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const rec = row as Record<string, unknown>;
+    if (
+      typeof rec.presenceId !== 'string' ||
+      typeof rec.displayName !== 'string' ||
+      typeof rec.mapId !== 'string' ||
+      typeof rec.activeTool !== 'string' ||
+      typeof rec.updatedAtMs !== 'number'
+    ) {
+      continue;
+    }
+    out.push({
+      presenceId: rec.presenceId,
+      displayName: rec.displayName,
+      mapId: rec.mapId,
+      activeTool: rec.activeTool,
+      selectedEntityId: typeof rec.selectedEntityId === 'string' ? rec.selectedEntityId : null,
+      isSelf: rec.isSelf === true,
+      updatedAtMs: rec.updatedAtMs,
+    });
+  }
+  return out;
+}
 
 /** Azgaar .map / zip ceiling — aligned with host DEFAULT_ASSET_MAX_BYTES. */
 const AZGAAR_MAX_BYTES = 16 * 1024 * 1024;
@@ -81,21 +127,55 @@ class WorldAtlasService {
 
   async upsertMap(input: UpsertWorldAtlasMapInput): Promise<WorldAtlasMapVm> {
     assertHost();
-    const data = await upsertHostWorldAtlasMap({
-      worldProfileId: input.worldProfileId.trim(),
-      mapId: input.mapId ?? null,
-      parentMapId: input.parentMapId ?? null,
-      kind: input.kind,
-      title: input.title,
-      sortOrder: input.sortOrder ?? 0,
-      bounds: input.bounds,
-      layers: input.layers,
-      basemapStoragePath: input.basemapStoragePath ?? null,
-      azgaarMapStoragePath: input.azgaarMapStoragePath ?? null,
-      generatorMeta: input.generatorMeta ?? {},
-      expectedRevision: input.expectedRevision ?? null,
-    });
-    return parseWorldAtlasMapVm(data);
+    try {
+      const data = await upsertHostWorldAtlasMap({
+        worldProfileId: input.worldProfileId.trim(),
+        mapId: input.mapId ?? null,
+        parentMapId: input.parentMapId ?? null,
+        kind: input.kind,
+        title: input.title,
+        sortOrder: input.sortOrder ?? 0,
+        bounds: input.bounds,
+        layers: input.layers,
+        basemapStoragePath: input.basemapStoragePath ?? null,
+        azgaarMapStoragePath: input.azgaarMapStoragePath ?? null,
+        generatorMeta: input.generatorMeta ?? {},
+        expectedRevision: input.expectedRevision ?? null,
+      });
+      return parseWorldAtlasMapVm(data);
+    } catch (err) {
+      if (err instanceof HostAtlasRevisionConflictError) {
+        let serverMap: WorldAtlasMapVm | null = null;
+        if (err.serverMap) {
+          try {
+            serverMap = parseWorldAtlasMapVm(err.serverMap);
+          } catch {
+            serverMap = null;
+          }
+        }
+        throw new AtlasRevisionConflictError(err.currentRevision, serverMap);
+      }
+      throw err;
+    }
+  }
+
+  async heartbeatPresence(input: {
+    readonly worldProfileId: string;
+    readonly mapId: string;
+    readonly clientId: string;
+    readonly displayName: string;
+    readonly activeTool: string;
+    readonly selectedEntityId: string | null;
+  }): Promise<AtlasCollabPresenceEntry[]> {
+    assertHost();
+    const raw = await heartbeatHostAtlasPresence(input);
+    return parsePresenceList(raw);
+  }
+
+  async listPresence(worldProfileId: string, mapId: string): Promise<AtlasCollabPresenceEntry[]> {
+    assertHost();
+    const raw = await listHostAtlasPresence(worldProfileId, mapId);
+    return parsePresenceList(raw);
   }
 
   /** ATL2-E01 — Sekundärkarte löschen (Primär-/Wurzelkarte fail-closed). */

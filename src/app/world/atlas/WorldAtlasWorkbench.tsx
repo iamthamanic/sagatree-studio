@@ -17,8 +17,10 @@ import {
   MapTrifold as MapIcon,
   Plus,
   FloppyDisk,
-  UploadSimple
+  UploadSimple,
+  Users,
 } from '@phosphor-icons/react';
+import { AtlasCollabConflictDialog } from './AtlasCollabConflictDialog';
 import { Button } from '../../../shared/ui/button';
 import { AtlasReferenceImagePanel } from './AtlasReferenceImagePanel';
 import { Input } from '../../../shared/ui/input';
@@ -329,6 +331,9 @@ export function WorldAtlasWorkbench({
       if (virtualBuildingMetaRef.current) {
         virtualBuildingDocRef.current = null;
         virtualBuildingMetaRef.current = null;
+        transitioningBuildingSavedRef.current = null;
+        setTransitioningBuildingMapId(null);
+        setAdoptedBuildingTransition(null);
         setVirtualBuilding(null);
         setVirtualSaveError(null);
       }
@@ -1380,6 +1385,12 @@ export function WorldAtlasWorkbench({
   } | null>(null);
   const virtualPersistInflightRef = useRef(false);
   const virtualEnterSessionIdRef = useRef(0);
+  const [transitioningBuildingMapId, setTransitioningBuildingMapId] = useState<string | null>(null);
+  const transitioningBuildingSavedRef = useRef<WorldAtlasMapVm | null>(null);
+  const [adoptedBuildingTransition, setAdoptedBuildingTransition] = useState<{
+    readonly key: string;
+    readonly baseEpoch: number;
+  } | null>(null);
   const [cityReturnSnapshot, setCityReturnSnapshot] = useState<{
     readonly mapId: string;
     readonly centerX: number;
@@ -1437,6 +1448,9 @@ export function WorldAtlasWorkbench({
       const key = terraConaBuildingKey(ref);
       const existing = persistedBuildingMapByKey.get(key);
       virtualEnterSessionIdRef.current += 1;
+      transitioningBuildingSavedRef.current = null;
+      setTransitioningBuildingMapId(null);
+      setAdoptedBuildingTransition(null);
       if (existing) {
         virtualBuildingDocRef.current = null;
         virtualBuildingMetaRef.current = null;
@@ -1479,26 +1493,51 @@ export function WorldAtlasWorkbench({
     setVirtualBuilding((prev) => (prev ? { ...prev, saving: true } : prev));
     try {
       let lastSentDoc = latestDoc;
-      let saved = await editor.upsertBuildingInteriorMap({
-        worldProfileId,
-        mapId: null,
-        parentMapId: meta.returnMapId,
-        kind: 'scene',
-        title: meta.title,
-        sortOrder: null,
-        bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
-        layers: { type: 'FeatureCollection', features: [] },
-        basemapStoragePath: null,
-        azgaarMapStoragePath: null,
-        generatorMeta: {
-          engine: 'unified_canvas',
-          auenwelt: false,
-          terraConaBuildingKey: meta.key,
-          terraConaBuilding: meta.ref,
-          unifiedCanvas: lastSentDoc,
-        },
-        expectedRevision: null,
-      });
+      const existingTransition = transitioningBuildingSavedRef.current;
+      let saved = existingTransition
+        ? await editor.upsertBuildingInteriorMap({
+            worldProfileId,
+            mapId: existingTransition.id,
+            parentMapId: existingTransition.parentMapId,
+            kind: existingTransition.kind === 'legacy_tiles' ? 'scene' : existingTransition.kind,
+            title: existingTransition.title,
+            sortOrder: existingTransition.sortOrder,
+            bounds: existingTransition.bounds,
+            layers: existingTransition.layers,
+            basemapStoragePath: existingTransition.basemapStoragePath,
+            azgaarMapStoragePath: existingTransition.azgaarMapStoragePath,
+            generatorMeta: {
+              ...existingTransition.generatorMeta,
+              unifiedCanvas: lastSentDoc,
+            },
+            expectedRevision: existingTransition.revision,
+          })
+        : await editor.upsertBuildingInteriorMap({
+            worldProfileId,
+            mapId: null,
+            parentMapId: meta.returnMapId,
+            kind: 'scene',
+            title: meta.title,
+            sortOrder: null,
+            bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+            layers: { type: 'FeatureCollection', features: [] },
+            basemapStoragePath: null,
+            azgaarMapStoragePath: null,
+            generatorMeta: {
+              engine: 'unified_canvas',
+              auenwelt: false,
+              terraConaBuildingKey: meta.key,
+              terraConaBuilding: meta.ref,
+              unifiedCanvas: lastSentDoc,
+            },
+            expectedRevision: null,
+          });
+      if (
+        virtualEnterSessionIdRef.current === sessionId &&
+        virtualBuildingMetaRef.current?.key === meta.key
+      ) {
+        transitioningBuildingSavedRef.current = saved;
+      }
       // Flush all concurrent GM edits that landed while saves were in flight via CAS.
       while (
         virtualBuildingDocRef.current &&
@@ -1524,6 +1563,7 @@ export function WorldAtlasWorkbench({
           },
           expectedRevision: saved.revision,
         });
+        transitioningBuildingSavedRef.current = saved;
       }
       try {
         await editor.reloadList();
@@ -1534,10 +1574,15 @@ export function WorldAtlasWorkbench({
         virtualEnterSessionIdRef.current === sessionId &&
         virtualBuildingMetaRef.current?.key === meta.key
       ) {
-        virtualBuildingDocRef.current = null;
-        virtualBuildingMetaRef.current = null;
-        setVirtualBuilding(null);
-        editor.setActiveMapId(saved.id);
+        // Keep virtualBuilding mounted until editor.map?.id === saved.id so terraConaEnabled
+        // does not flash true for 1 frame and detach [data-terra-cona-back-to-city].
+        transitioningBuildingSavedRef.current = saved;
+        setTransitioningBuildingMapId(saved.id);
+        setVirtualBuilding((prev) => (prev ? { ...prev, saving: false } : prev));
+        if (!editor.setActiveMapId(saved.id)) {
+          transitioningBuildingSavedRef.current = null;
+          setTransitioningBuildingMapId(null);
+        }
       }
     } catch (err) {
       if (virtualEnterSessionIdRef.current === sessionId) {
@@ -1564,6 +1609,20 @@ export function WorldAtlasWorkbench({
   const isPersistedBuildingActive =
     !virtualBuilding && isValidTerraConaBuildingKey(editor.map?.generatorMeta?.terraConaBuildingKey);
 
+  useEffect(() => {
+    if (!transitioningBuildingMapId) return;
+    if (editor.map?.id !== transitioningBuildingMapId) return;
+    const adoptedKey = virtualBuildingMetaRef.current?.key ?? null;
+    virtualBuildingDocRef.current = null;
+    virtualBuildingMetaRef.current = null;
+    transitioningBuildingSavedRef.current = null;
+    if (adoptedKey) {
+      setAdoptedBuildingTransition({ key: adoptedKey, baseEpoch: editor.contentEpoch });
+    }
+    setVirtualBuilding(null);
+    setTransitioningBuildingMapId(null);
+  }, [editor.map?.id, editor.contentEpoch, transitioningBuildingMapId]);
+
   const handleBackToTerraConaCity = useCallback(() => {
     const targetMapId =
       cityReturnSnapshot?.mapId ??
@@ -1572,6 +1631,9 @@ export function WorldAtlasWorkbench({
     virtualEnterSessionIdRef.current += 1;
     virtualBuildingDocRef.current = null;
     virtualBuildingMetaRef.current = null;
+    transitioningBuildingSavedRef.current = null;
+    setTransitioningBuildingMapId(null);
+    setAdoptedBuildingTransition(null);
     setVirtualBuilding(null);
     setVirtualSaveError(null);
     if (cityReturnSnapshot && targetMapId === cityReturnSnapshot.mapId) {
@@ -1586,6 +1648,23 @@ export function WorldAtlasWorkbench({
 
   const activeTerraConaBackHandler =
     virtualBuilding || isPersistedBuildingActive ? handleBackToTerraConaCity : undefined;
+
+  const persistedMapBuildingKey = isValidTerraConaBuildingKey(
+    editor.map?.generatorMeta?.terraConaBuildingKey,
+  )
+    ? editor.map.generatorMeta.terraConaBuildingKey
+    : null;
+  const adoptedBuildingEpoch =
+    !virtualBuilding &&
+    persistedMapBuildingKey &&
+    adoptedBuildingTransition?.key === persistedMapBuildingKey
+      ? Math.max(0, editor.contentEpoch - adoptedBuildingTransition.baseEpoch)
+      : null;
+  const unifiedEditorInstanceKey = virtualBuilding
+    ? `tc-building:${virtualBuilding.key}:0:${effectivePlayerView ? 'p' : 'gm'}`
+    : adoptedBuildingEpoch !== null && persistedMapBuildingKey
+      ? `tc-building:${persistedMapBuildingKey}:${adoptedBuildingEpoch}:${effectivePlayerView ? 'p' : 'gm'}`
+      : `${editor.map?.id ?? 'none'}:${editor.contentEpoch}:${effectivePlayerView ? 'p' : 'gm'}`;
 
   useEffect(() => {
     if (!pendingCityRestore || virtualBuilding) return;
@@ -1779,7 +1858,19 @@ export function WorldAtlasWorkbench({
             {gmPlayerPreview ? 'Spieleransicht' : 'Vollansicht'}
           </Button>
         ) : null}
-        {editingAllowed && goldenRootEligible ? (
+        {editingAllowed && !effectivePlayerView && editor.activePresence.length > 1 ? (
+        <span
+          data-atlas-collab-presence
+          className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/60 bg-card/95 px-3 text-xs font-semibold text-primary shadow-lg backdrop-blur-md"
+          role="status"
+          aria-live="polite"
+          aria-label={`${editor.activePresence.length} aktive Editoren: ${editor.activePresence.map((p) => p.displayName).join(', ')}`}
+        >
+          <Users className="size-4 shrink-0" aria-hidden />
+          {editor.activePresence.length} aktiv
+        </span>
+      ) : null}
+      {editingAllowed && goldenRootEligible ? (
           <Button
             type="button"
             variant="outline"
@@ -1998,6 +2089,17 @@ export function WorldAtlasWorkbench({
               </SheetContent>
             </Sheet>
           ) : null}
+          {editingAllowed && !effectivePlayerView && editor.activePresence.length > 1 ? (
+            <span
+              data-atlas-collab-presence
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/15 px-2.5 text-xs font-semibold text-primary"
+              title={`Aktive Bearbeiter: ${editor.activePresence.map((p) => p.displayName).join(', ')}`}
+              role="status"
+            >
+              <Users className="size-3.5" aria-hidden />
+              {editor.activePresence.length} GMs aktiv
+            </span>
+          ) : null}
           {showPlayerPreviewToggle ? (
             <Button
               type="button"
@@ -2083,7 +2185,10 @@ export function WorldAtlasWorkbench({
         </div>
       ) : null}
 
-      {editingAllowed && editor.persistStatus === 'conflict' && !atlasBooting ? (
+      {editingAllowed &&
+      editor.persistStatus === 'conflict' &&
+      !editor.collabConflict &&
+      !atlasBooting ? (
         <div
           className="absolute bottom-4 left-4 z-[5] max-w-md rounded-lg border border-amber-500/50 bg-card/95 p-3 shadow-lg"
           role="alert"
@@ -2299,8 +2404,8 @@ export function WorldAtlasWorkbench({
                 </div>
               ) : null}
               <UnifiedAtlasEditor
-              key={`${virtualBuilding ? `virtual:${virtualBuilding.key}` : `${editor.map.id}:${editor.contentEpoch}`}:${effectivePlayerView ? 'p' : 'gm'}`}
-              mapKey={`${virtualBuilding ? `virtual:${virtualBuilding.key}` : `${editor.map.id}:${editor.contentEpoch}`}:${effectivePlayerView ? 'p' : 'gm'}`}
+              key={unifiedEditorInstanceKey}
+              mapKey={unifiedEditorInstanceKey}
               doc={
                 virtualBuilding
                   ? effectivePlayerView
@@ -2833,6 +2938,21 @@ export function WorldAtlasWorkbench({
         onCloseReparent={() => setWebglReparentPlaceId(null)}
         onReparented={() => setPlaceNavTick((t) => t + 1)}
       />
+
+      {editingAllowed && !effectivePlayerView && editor.collabConflict ? (
+        <AtlasCollabConflictDialog
+          serverRevision={editor.collabConflict.serverMap.revision}
+          localBaseRevision={editor.collabConflict.localBaseRevision}
+          mergeResult={editor.collabConflict.mergeResult}
+          saving={editor.saving}
+          onResolve={(choices) => {
+            void editor.resolveCollabConflict(choices);
+          }}
+          onReloadServer={() => {
+            void editor.reloadFromCollabConflict();
+          }}
+        />
+      ) : null}
 
       {editingAllowed && goldenRootEligible ? (
         <AtlasGoldenResetDialog

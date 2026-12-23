@@ -65,6 +65,19 @@ async function hostGetJson<T>(
   return (await response.json()) as T;
 }
 
+/** Typed 409 conflict carrying optional authoritative server snapshot for 3-way merge (#1320). */
+export class HostAtlasRevisionConflictError extends Error {
+  readonly currentRevision: number | null;
+  readonly serverMap: unknown;
+
+  constructor(currentRevision: number | null, serverMap: unknown) {
+    super('Die Karte wurde inzwischen geändert. Bitte neu laden und erneut speichern.');
+    this.name = 'HostAtlasRevisionConflictError';
+    this.currentRevision = currentRevision;
+    this.serverMap = serverMap;
+  }
+}
+
 async function hostMutateJson<T>(
   path: string,
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
@@ -91,18 +104,23 @@ async function hostMutateJson<T>(
   }
   if (!response.ok) {
     let detail = '';
+    let errObj: Record<string, unknown> | null = null;
     try {
       const errBody: unknown = await response.json();
-      if (errBody && typeof errBody === 'object' && 'error' in errBody) {
-        detail = String((errBody as { error: unknown }).error);
+      if (errBody && typeof errBody === 'object') {
+        errObj = errBody as Record<string, unknown>;
+        if ('error' in errObj) {
+          detail = String(errObj.error);
+        }
       }
     } catch {
       /* ignore */
     }
     if (detail && (detail === '40001' || /revision conflict/i.test(detail))) {
-      throw new Error(
-        'Die Karte wurde inzwischen geändert. Bitte neu laden und erneut speichern.',
-      );
+      const revRaw = errObj?.currentRevision;
+      const currentRevision =
+        typeof revRaw === 'number' && Number.isFinite(revRaw) ? revRaw : null;
+      throw new HostAtlasRevisionConflictError(currentRevision, errObj?.serverMap ?? null);
     }
     throw new Error(detail ? `${unreachableMessage}: ${detail}` : unreachableMessage);
   }
@@ -213,6 +231,38 @@ export async function deleteHostWorldAtlasMap(
     'DELETE',
     {},
     'Atlas-Karte konnte nicht gelöscht werden',
+  );
+}
+
+/** ATL4-C01 — ephemeral TTL editor presence heartbeat (owner/GM only). */
+export async function heartbeatHostAtlasPresence(input: {
+  readonly worldProfileId: string;
+  readonly mapId: string;
+  readonly clientId: string;
+  readonly displayName: string;
+  readonly activeTool: string;
+  readonly selectedEntityId: string | null;
+}): Promise<unknown> {
+  return hostMutateJson(
+    `/api/v1/worlds/${encodeURIComponent(input.worldProfileId)}/atlas/maps/${encodeURIComponent(input.mapId)}/presence`,
+    'POST',
+    {
+      clientId: input.clientId,
+      displayName: input.displayName,
+      activeTool: input.activeTool,
+      selectedEntityId: input.selectedEntityId,
+    },
+    'Presence-Heartbeat fehlgeschlagen',
+  );
+}
+
+export async function listHostAtlasPresence(
+  worldProfileId: string,
+  mapId: string,
+): Promise<unknown> {
+  return hostGetJson(
+    `/api/v1/worlds/${encodeURIComponent(worldProfileId)}/atlas/maps/${encodeURIComponent(mapId)}/presence`,
+    'Presence konnte nicht geladen werden',
   );
 }
 

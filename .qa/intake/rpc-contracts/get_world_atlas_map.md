@@ -104,7 +104,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/world/world-atlas-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -117,6 +117,7 @@ import {
   parseWorldAtlasMapList,
   parseWorldAtlasMapVm,
   validateReferenceImageFile,
+  type AtlasCollabPresenceEntry,
   type WorldAtlasFeatureCollection,
   type WorldAtlasMapKind,
   type WorldAtlasMapSummary,
@@ -124,15 +125,60 @@ import {
   type WorldAtlasBounds,
 } from '../../domains/world/atlas';
 import {
+  HostAtlasRevisionConflictError,
   deleteHostWorldAtlasMap,
   ensureHostWorldAtlasRoot,
   fetchHostWorldAtlasMap,
+  heartbeatHostAtlasPresence,
   isHostLibraryEnabled,
+  listHostAtlasPresence,
   listHostWorldAtlasMaps,
   publishHostWorldAsset,
   resolveHostWorldAssetUrl,
   upsertHostWorldAtlasMap,
 } from '../host/host-world-http';
+
+export class AtlasRevisionConflictError extends Error {
+  readonly currentRevision: number | null;
+  readonly serverMap: WorldAtlasMapVm | null;
+
+  constructor(currentRevision: number | null, serverMap: WorldAtlasMapVm | null) {
+    super('Die Karte wurde inzwischen geändert. Bitte neu laden und erneut speichern.');
+    this.name = 'AtlasRevisionConflictError';
+    this.currentRevision = currentRevision;
+    this.serverMap = serverMap;
+  }
+}
+
+function parsePresenceList(raw: unknown): AtlasCollabPresenceEntry[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const rows = (raw as { presence?: unknown }).presence;
+  if (!Array.isArray(rows)) return [];
+  const out: AtlasCollabPresenceEntry[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const rec = row as Record<string, unknown>;
+    if (
+      typeof rec.presenceId !== 'string' ||
+      typeof rec.displayName !== 'string' ||
+      typeof rec.mapId !== 'string' ||
+      typeof rec.activeTool !== 'string' ||
+      typeof rec.updatedAtMs !== 'number'
+    ) {
+      continue;
+    }
+    out.push({
+      presenceId: rec.presenceId,
+      displayName: rec.displayName,
+      mapId: rec.mapId,
+      activeTool: rec.activeTool,
+      selectedEntityId: typeof rec.selectedEntityId === 'string' ? rec.selectedEntityId : null,
+      isSelf: rec.isSelf === true,
+      updatedAtMs: rec.updatedAtMs,
+    });
+  }
+  return out;
+}
 
 /** Azgaar .map / zip ceiling — aligned with host DEFAULT_ASSET_MAX_BYTES. */
 const AZGAAR_MAX_BYTES = 16 * 1024 * 1024;
@@ -186,48 +232,7 @@ class WorldAtlasService {
     assertHost();
     const id = mapId.trim();
     if (!id) throw new Error('Karten-ID fehlt');
-    const data = await fetchHostWorldAtlasMap(id, playerView, sagaPublicId);
-    return parseWorldAtlasMapVm(data);
-  }
-
-  async upsertMap(input: UpsertWorldAtlasMapInput): Promise<WorldAtlasMapVm> {
-    assertHost();
-    const data = await upsertHostWorldAtlasMap({
-      worldProfileId: input.worldProfileId.trim(),
-      mapId: input.mapId ?? null,
-      parentMapId: input.parentMapId ?? null,
-      kind: input.kind,
-      title: input.title,
-      sortOrder: input.sortOrder ?? 0,
-      bounds: input.bounds,
-      layers: input.layers,
-      basemapStoragePath: input.basemapStoragePath ?? null,
-      azgaarMapStoragePath: input.azgaarMapStoragePath ?? null,
-      generatorMeta: input.generatorMeta ?? {},
-      expectedRevision: input.expectedRevision ?? null,
-    });
-    return parseWorldAtlasMapVm(data);
-  }
-
-  /** ATL2-E01 — Sekundärkarte löschen (Primär-/Wurzelkarte fail-closed). */
-  async deleteMap(worldProfileId: string, mapId: string): Promise<{ deletedMapId: string }> {
-    assertHost();
-    const worldId = worldProfileId.trim();
-    const id = mapId.trim();
-    if (!worldId) throw new Error('Weltprofil fehlt');
-    if (!id) throw new Error('Karten-ID fehlt');
-    const data = (await deleteHostWorldAtlasMap(worldId, id)) as {
-      deletedMapId?: unknown;
-    };
-    const deleted =
-      typeof data?.deletedMapId === 'string' ? data.deletedMapId.trim() : '';
-    if (!deleted) throw new Error('Atlas-Karte konnte nicht gelöscht werden');
-    return { deletedMapId: deleted };
-  }
-
-  /**
-   * CUT-10b (#1161): Azgaar .map/.zip via world-scoped host assets (world.edit).
-   *
+    const data = await fetchHostWorldAtlasMap(id, pla
 ```
 
 ## Beobachteter isolierter HTTP-Transport
@@ -298,4 +303,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/105_atlas_worldbuilder_player_projection.sql](../../../archive/supabase-legacy/supabase/migrations/105_atlas_worldbuilder_player_projection.sql) | `8ab33d4d6ace74d129350524607e5e3e9ceab4a4c1d06c9d59b867be4899eacf` |
 | [archive/supabase-legacy/supabase/migrations/106_atlas_get_map_overload_fix.sql](../../../archive/supabase-legacy/supabase/migrations/106_atlas_get_map_overload_fix.sql) | `7710abc048b018cb9505fad8767792baa659f49943ae1ee38b85222f69449a2d` |
 | [archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql](../../../archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql) | `4d4fe56b87341147a6324fd8b5a37de9b149dbc391f81c8046c9b8fa018bb26b` |
-| [src/infrastructure/world/world-atlas-service.ts](../../../src/infrastructure/world/world-atlas-service.ts) | `91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954` |
+| [src/infrastructure/world/world-atlas-service.ts](../../../src/infrastructure/world/world-atlas-service.ts) | `e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727` |
