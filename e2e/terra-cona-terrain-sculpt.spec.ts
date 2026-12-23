@@ -42,7 +42,7 @@ async function waitFrames(page: import('@playwright/test').Page, count = 4): Pro
 
 test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome paint & reload persistence', async ({
   page,
-}, testInfo) => {
+}) => {
   test.skip(
     process.env.SAGATREE_BROWSER_E2E_HOST !== '1',
     'Requires isolated host (npm run test:e2e)',
@@ -60,8 +60,8 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
   const shotDir = process.env.SAGATREE_CAPTURE_S1_SHOTS_DIR || '';
   if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const captureShot = async (filename: string) => {
-    const outPath = shotDir ? path.join(shotDir, filename) : testInfo.outputPath(filename);
-    await page.screenshot({ path: outPath, timeout: 30_000 });
+    if (!shotDir) return;
+    await page.screenshot({ path: path.join(shotDir, filename), timeout: 60_000 });
   };
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -118,14 +118,14 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
     await waitFrames(page, 6);
 
     // 1) Wide world overview in expanded 3D ocean (continent fills ~65% of canvas, zero baked 2D poster)
-    await page.evaluate(() => {
+    await page.evaluate((captureHigh) => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
-      b?.setQualityPreset?.('high');
+      if (captureHigh) b?.setQualityPreset?.('high');
       b?.setView(
         { x: 500, z: 500, span: 560, mode: 'diorama-oblique', yawRad: 0.25, pitchRad: 0.92 },
         false,
       );
-    });
+    }, Boolean(shotDir));
     await waitFrames(page, 8);
     await captureShot('s1-01-world-ocean-relief.png');
 
