@@ -144,7 +144,11 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
   const trackingToggle = page.getByTestId('liveact-tracking-toggle');
   await expect(trackingToggle).toBeEnabled({ timeout: 60_000 });
   await trackingToggle.click();
-  await page.getByTestId('liveact-face-overlay-toggle').click();
+  const overlayToggle = page.getByTestId('liveact-face-overlay-toggle');
+  await expect(overlayToggle).toBeEnabled({ timeout: 30_000 });
+  if ((await overlayToggle.getAttribute('aria-checked')) !== 'true') {
+    await overlayToggle.click();
+  }
   await expect(page.getByTestId('liveact-face-metrics-toggle')).toBeEnabled();
   await page.getByTestId('liveact-face-metrics-toggle').click();
 
@@ -181,9 +185,18 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
         : null;
     const result = await page.evaluate(
       ({ channel, expectedAppliedChannel, oppositeChannel, sample }) => {
-        const api = (window as unknown as { __SAGA_LIVEACT_E2E__?: LiveActE2eApi }).__SAGA_LIVEACT_E2E__;
+        const win = window as unknown as {
+          __SAGA_LIVEACT_E2E__?: LiveActE2eApi;
+          __e2eTs?: number;
+        };
+        const api = win.__SAGA_LIVEACT_E2E__;
         if (!api) return { ok: false, reason: 'no_api' };
-        api.ingestSample(sample);
+        let ts = Math.max(performance.now(), win.__e2eTs ?? 0);
+        for (let i = 0; i < 12; i += 1) {
+          ts += 50;
+          api.ingestSample(sample, ts);
+        }
+        win.__e2eTs = ts;
         const d2 = api.getDiagnosticsV2();
         if (!d2 || d2.trackingLost) return { ok: false, reason: 'lost', d2 };
         const rawKey = `face.${channel}`;
@@ -193,11 +206,11 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
         const opp =
           oppositeChannel != null ? d2.stages.applied[`face.${oppositeChannel}`] : null;
         const appliedOk =
-          applied?.status === 'ok' && typeof applied.value === 'number' && applied.value > 0.4;
+          applied?.status === 'supported' && typeof applied.value === 'number' && applied.value > 0.4;
         const oppositeQuiet =
           oppositeChannel == null ||
           opp == null ||
-          opp.status !== 'ok' ||
+          opp.status !== 'supported' ||
           typeof opp.value !== 'number' ||
           opp.value < 0.25;
         return {
@@ -221,24 +234,33 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
 
   // Head / gaze inject — assert APPLIED pose/gaze when available, else retargeted fallback for unsupported
   const pose = await page.evaluate((sample) => {
-    const api = (window as unknown as { __SAGA_LIVEACT_E2E__?: LiveActE2eApi }).__SAGA_LIVEACT_E2E__;
+    const win = window as unknown as {
+      __SAGA_LIVEACT_E2E__?: LiveActE2eApi;
+      __e2eTs?: number;
+    };
+    const api = win.__SAGA_LIVEACT_E2E__;
     if (!api) return { ok: false };
-    api.ingestSample(sample);
+    let ts = Math.max(performance.now(), win.__e2eTs ?? 0);
+    for (let i = 0; i < 12; i += 1) {
+      ts += 50;
+      api.ingestSample(sample, ts);
+    }
+    win.__e2eTs = ts;
     const d2 = api.getDiagnosticsV2();
     if (!d2) return { ok: false };
     const yawApplied = d2.stages.applied['head.yaw'];
     const pitchApplied = d2.stages.applied['head.pitch'];
     const gazeApplied = d2.stages.applied['eyeLeft.x'];
     const yaw =
-      yawApplied?.status === 'ok' && typeof yawApplied.value === 'number'
+      yawApplied?.status === 'supported' && typeof yawApplied.value === 'number'
         ? yawApplied.value
         : d2.stages.retargeted['head.yaw'];
     const pitch =
-      pitchApplied?.status === 'ok' && typeof pitchApplied.value === 'number'
+      pitchApplied?.status === 'supported' && typeof pitchApplied.value === 'number'
         ? pitchApplied.value
         : d2.stages.retargeted['head.pitch'];
     const gazeX =
-      gazeApplied?.status === 'ok' && typeof gazeApplied.value === 'number'
+      gazeApplied?.status === 'supported' && typeof gazeApplied.value === 'number'
         ? gazeApplied.value
         : d2.stages.retargeted['eyeLeft.x'];
     return { ok: true, yaw, pitch, gazeX };
@@ -249,9 +271,21 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
 
   // Lost / reacquire — neutralize then resume jaw on mirrored/applied path
   const lost = await page.evaluate(() => {
-    const api = (window as unknown as { __SAGA_LIVEACT_E2E__?: LiveActE2eApi }).__SAGA_LIVEACT_E2E__;
+    const win = window as unknown as {
+      __SAGA_LIVEACT_E2E__?: LiveActE2eApi;
+      __e2eTs?: number;
+    };
+    const api = win.__SAGA_LIVEACT_E2E__;
     if (!api) return { ok: false };
-    api.ingestSample({
+    const ingestSettled = (sample: Record<string, unknown>, steps = 12) => {
+      let ts = Math.max(performance.now(), win.__e2eTs ?? 0);
+      for (let i = 0; i < steps; i += 1) {
+        ts += 50;
+        api.ingestSample(sample, ts);
+      }
+      win.__e2eTs = ts;
+    };
+    ingestSettled({
       presence: 1,
       headYaw: 0,
       headPitch: 0,
@@ -264,7 +298,7 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
       faceIndex: 0,
       faceCount: 1,
     });
-    api.ingestSample({
+    ingestSettled({
       presence: 0,
       headYaw: 0,
       headPitch: 0,
@@ -280,7 +314,7 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
     const lostSnap = api.getDiagnosticsV2();
     const jawLost = lostSnap?.stages.applied['face.jawOpen'];
     const blinkLost = lostSnap?.stages.applied['face.eyeBlinkLeft'];
-    api.ingestSample({
+    ingestSettled({
       presence: 1,
       headYaw: 0,
       headPitch: 0,
@@ -297,16 +331,16 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
     const jawBack = back?.stages.applied['face.jawOpen'];
     const jawNeutral =
       !jawLost ||
-      jawLost.status !== 'ok' ||
+      jawLost.status !== 'supported' ||
       jawLost.value == null ||
       Math.abs(jawLost.value) < 0.15;
     const blinkNeutral =
       !blinkLost ||
-      blinkLost.status !== 'ok' ||
+      blinkLost.status !== 'supported' ||
       blinkLost.value == null ||
       Math.abs(blinkLost.value) < 0.15;
     const jawResumed =
-      jawBack?.status === 'ok' && typeof jawBack.value === 'number' && jawBack.value > 0.35;
+      jawBack?.status === 'supported' && typeof jawBack.value === 'number' && jawBack.value > 0.35;
     return {
       ok: Boolean(lostSnap?.trackingLost) && Boolean(back && !back.trackingLost) && jawNeutral && blinkNeutral && jawResumed,
       lost: lostSnap?.trackingLost,
@@ -325,13 +359,22 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
     .poll(async () => Boolean(await getE2eApi(page)), { timeout: 45_000 })
     .toBe(true);
   const postSwap = await page.evaluate((sample) => {
-    const api = (window as unknown as { __SAGA_LIVEACT_E2E__?: LiveActE2eApi }).__SAGA_LIVEACT_E2E__;
+    const win = window as unknown as {
+      __SAGA_LIVEACT_E2E__?: LiveActE2eApi;
+      __e2eTs?: number;
+    };
+    const api = win.__SAGA_LIVEACT_E2E__;
     if (!api) return { ok: false, reason: 'no_api' };
-    api.ingestSample(sample);
+    let ts = Math.max(performance.now(), win.__e2eTs ?? 0);
+    for (let i = 0; i < 12; i += 1) {
+      ts += 50;
+      api.ingestSample(sample, ts);
+    }
+    win.__e2eTs = ts;
     const d2 = api.getDiagnosticsV2();
     const applied = d2?.stages.applied['face.jawOpen'];
     return {
-      ok: d2 != null && !d2.trackingLost && applied?.status === 'ok' && typeof applied.value === 'number' && applied.value > 0.4,
+      ok: d2 != null && !d2.trackingLost && applied?.status === 'supported' && typeof applied.value === 'number' && applied.value > 0.4,
       applied: applied?.value ?? null,
     };
   }, fixtureSample({ jawOpen: 0.7 }));
@@ -400,9 +443,18 @@ test('Generic GLB fallback: species GLB body serves as glTF runtime path', async
     .poll(async () => Boolean(await getE2eApi(page)), { timeout: 30_000 })
     .toBe(true);
   const glbRuntime = await page.evaluate((sample) => {
-    const api = (window as unknown as { __SAGA_LIVEACT_E2E__?: LiveActE2eApi }).__SAGA_LIVEACT_E2E__;
+    const win = window as unknown as {
+      __SAGA_LIVEACT_E2E__?: LiveActE2eApi;
+      __e2eTs?: number;
+    };
+    const api = win.__SAGA_LIVEACT_E2E__;
     if (!api) return { ok: false, reason: 'no_api' };
-    api.ingestSample(sample);
+    let ts = Math.max(performance.now(), win.__e2eTs ?? 0);
+    for (let i = 0; i < 12; i += 1) {
+      ts += 50;
+      api.ingestSample(sample, ts);
+    }
+    win.__e2eTs = ts;
     const d2 = api.getDiagnosticsV2();
     if (!d2 || d2.trackingLost) return { ok: false, reason: 'lost' };
     const jaw = d2.stages.applied['face.jawOpen'];
@@ -410,7 +462,7 @@ test('Generic GLB fallback: species GLB body serves as glTF runtime path', async
     const jawOk =
       jaw == null ||
       jaw.status === 'unavailable' ||
-      (jaw.status === 'ok' && typeof jaw.value === 'number' && jaw.value > 0.2);
+      (jaw.status === 'supported' && typeof jaw.value === 'number' && jaw.value > 0.2);
     return { ok: jawOk, jawStatus: jaw?.status ?? null, jawValue: jaw?.value ?? null };
   }, fixtureSample({ jawOpen: 0.7 }));
   expect(glbRuntime.ok, `generic GLB runtime ${JSON.stringify(glbRuntime)}`).toBe(true);

@@ -29140,7 +29140,7 @@
           },
           {
             "path": "src/domains/character/avatar/composition-contract-v2.ts",
-            "sha256": "dbbd97418183b59d37572c36024e7bae9bb89b7ae7eb28e4572191d258304046"
+            "sha256": "cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930"
           },
           {
             "path": "src/domains/character/avatar/content-pack-v1.ts",
@@ -30280,7 +30280,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "ed29f8f88078d61dbd258e78dba23f81b5e904bdde1607f6a6d8704733107603",
+      "sourceContractSha256": "b948ea578d782370b9b79903709b991304f5190cb04c3bc5cf0095e3c1b5ac26",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

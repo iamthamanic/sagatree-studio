@@ -145,6 +145,10 @@ check(
   'public human-preview-lod-v1 VRM exists (committed editor LOD)',
 );
 check(
+  existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1-face-anchors.json')),
+  'public human-preview-lod-v1 face-anchors sidecar exists',
+);
+check(
   !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m4.glb')),
   'rollback m4 removed',
 );

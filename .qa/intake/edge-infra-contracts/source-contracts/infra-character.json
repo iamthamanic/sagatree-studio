@@ -267,7 +267,7 @@
     },
     {
       "path": "src/domains/character/avatar/composition-contract-v2.ts",
-      "sha256": "dbbd97418183b59d37572c36024e7bae9bb89b7ae7eb28e4572191d258304046"
+      "sha256": "cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930"
     },
     {
       "path": "src/domains/character/avatar/content-pack-v1.ts",
@@ -1815,48 +1815,48 @@
       "kind": "TypeAliasDeclaration",
       "name": "AvatarV2Source",
       "path": "src/domains/character/avatar/composition-contract-v2.ts",
-      "line": 22,
-      "endLine": 22,
+      "line": 23,
+      "endLine": 23,
       "text": "export type AvatarV2Source = (typeof AVATAR_V2_SOURCES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarV2Anatomy",
       "path": "src/domains/character/avatar/composition-contract-v2.ts",
-      "line": 25,
-      "endLine": 25,
+      "line": 26,
+      "endLine": 26,
       "text": "export type AvatarV2Anatomy = (typeof AVATAR_V2_ANATOMIES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarV2BodyCompatibility",
       "path": "src/domains/character/avatar/composition-contract-v2.ts",
-      "line": 34,
-      "endLine": 34,
+      "line": 35,
+      "endLine": 35,
       "text": "export type AvatarV2BodyCompatibility = (typeof AVATAR_V2_BODY_COMPATIBILITIES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarV2BodyFamily",
       "path": "src/domains/character/avatar/composition-contract-v2.ts",
-      "line": 38,
-      "endLine": 38,
+      "line": 39,
+      "endLine": 39,
       "text": "export type AvatarV2BodyFamily = (typeof AVATAR_V2_BODY_FAMILIES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarV2Modularity",
       "path": "src/domains/character/avatar/composition-contract-v2.ts",
-      "line": 41,
-      "endLine": 41,
+      "line": 42,
+      "endLine": 42,
       "text": "export type AvatarV2Modularity = (typeof AVATAR_V2_MODULARITIES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarV2Composition",
       "path": "src/domains/character/avatar/composition-contract-v2.ts",
-      "line": 47,
-      "endLine": 60,
+      "line": 48,
+      "endLine": 61,
       "text": "export interface AvatarV2Composition {\n  contractVersion: typeof AVATAR_V2_COMPOSITION_CONTRACT_VERSION;\n  source: AvatarV2Source;\n  /** Legacy wire value when present (`meshy` kept for audit/readback). */\n  legacySource?: AvatarSource;\n  anatomy: AvatarV2Anatomy;\n  bodyCompatibility: AvatarV2BodyCompatibility;\n  bodyFamily: AvatarV2BodyFamily;\n  /** Species / preset identity — orthogonal to bodyFamily. */\n  species: string;\n  modularity: AvatarV2Modularity;\n  /** Only from validated analysis — empty until Analyzer/Rig supplies evidence. */\n  capabilities: readonly AvatarRigCapabilityFlag[];\n}"
     },
     {

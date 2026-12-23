@@ -77,8 +77,16 @@ test('Human LiveAct fidelity gear: VRM path, channel table, metrics/overlay life
 
   await pipToggle.click();
   await expect(page.getByTestId('liveact-status-block')).toBeVisible();
-  await expect(page.getByTestId('liveact-capability-inspector')).toBeVisible();
-  await expect(page.getByTestId('liveact-diagnostics-channel-table')).toBeVisible({
+  const inspector = page.getByTestId('liveact-capability-inspector');
+  if (!(await inspector.isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: /Capability Inspector/i }).click();
+  }
+  await expect(inspector).toBeVisible();
+  const channelTable = page.getByTestId('liveact-diagnostics-channel-table');
+  if (!(await channelTable.isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: /Channel Trace/i }).click();
+  }
+  await expect(channelTable).toBeVisible({
     timeout: 15_000,
   });
 
