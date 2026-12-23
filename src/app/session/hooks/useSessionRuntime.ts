@@ -1,10 +1,11 @@
 /**
- * useSessionRuntime — Reconnect-safe SessionRuntimeState hook (snapshot then realtime).
+ * useSessionRuntime — Reconnect-safe SessionRuntimeState hook (snapshot then multiplexed SSE).
  * Location: src/app/session/hooks/useSessionRuntime.ts
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionRuntimeState } from '../../../domains/session/contracts/session-runtime';
 import {
+  publishLocalRuntimeSnapshot,
   subscribeSessionRuntime,
   type SessionRuntimeSubscription,
 } from '../../../infrastructure/session/session-runtime-channel';
@@ -15,7 +16,10 @@ import { StaleRuntimeRevisionError } from '../../../domains/session/contracts/se
 export interface UseSessionRuntimeResult {
   state: SessionRuntimeState | null;
   isLoading: boolean;
+  /** Connection / subscription errors (may disable gameplay until resync). */
   error: string | null;
+  /** Transient command error (e.g. invalid formula / NO_DRIVE) — never locks out connection. */
+  commandError: string | null;
   /** Force snapshot + keep subscription (manual reconnect). */
   resync: () => Promise<void>;
   applyCommand: (input: {
@@ -26,30 +30,38 @@ export interface UseSessionRuntimeResult {
 }
 
 /**
- * Subscribe protocol: snapshot → realtime. On visibility restore or error, resync snapshot.
+ * Subscribe protocol: snapshot → shared per-session SSE stream.
+ * Keeps `latestRevisionRef` synced so rapid commands never read stale closure revisions.
  */
 export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeResult {
   const [state, setState] = useState<SessionRuntimeState | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [commandError, setCommandError] = useState<string | null>(null);
   const subRef = useRef<SessionRuntimeSubscription | null>(null);
+  const latestRevisionRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!sessionId) {
       setState(null);
       setError(null);
+      setCommandError(null);
       setIsLoading(false);
+      latestRevisionRef.current = null;
       return;
     }
 
     let cancelled = false;
     setIsLoading(true);
     setError(null);
+    setCommandError(null);
 
     const connect = async () => {
       try {
         const sub = await subscribeSessionRuntime(sessionId, (next) => {
-          if (!cancelled) setState(next);
+          if (cancelled) return;
+          latestRevisionRef.current = next.revision;
+          setState(next);
         });
         if (cancelled) {
           await sub.unsubscribe();
@@ -85,43 +97,60 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
     };
   }, [sessionId]);
 
-  const resync = async () => {
+  const resync = useCallback(async () => {
     if (!subRef.current) return;
     try {
       setError(null);
+      setCommandError(null);
       await subRef.current.resync();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Resync fehlgeschlagen');
     }
-  };
+  }, []);
 
-  const applyCommand = async (input: {
-    kind: SessionEventKind | string;
-    payload?: Record<string, unknown>;
-    idempotencyKey?: string | null;
-  }): Promise<SessionRuntimeState | null> => {
-    if (!sessionId || !state) return null;
-    try {
-      setError(null);
-      const next = await sessionRuntimeService.applyCommand({
-        sessionId,
-        expectedRevision: state.revision,
-        kind: input.kind,
-        payload: input.payload,
-        idempotencyKey: input.idempotencyKey,
-      });
-      setState(next);
-      return next;
-    } catch (err) {
-      if (err instanceof StaleRuntimeRevisionError) {
-        setError(err.message);
-        await resync();
+  const applyCommand = useCallback(
+    async (input: {
+      kind: SessionEventKind | string;
+      payload?: Record<string, unknown>;
+      idempotencyKey?: string | null;
+    }): Promise<SessionRuntimeState | null> => {
+      const expectedRevision = latestRevisionRef.current;
+      if (!sessionId || expectedRevision === null) {
+        setCommandError('Session-Runtime noch nicht verbunden — bitte kurz warten.');
         return null;
       }
-      setError(err instanceof Error ? err.message : 'Befehl fehlgeschlagen');
-      return null;
-    }
-  };
+      try {
+        setCommandError(null);
+        const next = await sessionRuntimeService.applyCommand({
+          sessionId,
+          expectedRevision,
+          kind: input.kind,
+          payload: input.payload,
+          idempotencyKey: input.idempotencyKey,
+        });
+        latestRevisionRef.current = next.revision;
+        setState(next);
+        publishLocalRuntimeSnapshot(sessionId, next);
+        return next;
+      } catch (err) {
+        if (err instanceof StaleRuntimeRevisionError) {
+          setCommandError(err.message);
+          try {
+            if (subRef.current) {
+              const fresh = await subRef.current.resync();
+              latestRevisionRef.current = fresh.revision;
+            }
+          } catch {
+            /* keep previous error */
+          }
+          return null;
+        }
+        setCommandError(err instanceof Error ? err.message : 'Befehl fehlgeschlagen');
+        return null;
+      }
+    },
+    [sessionId],
+  );
 
-  return { state, isLoading, error, resync, applyCommand };
+  return { state, isLoading, error, commandError, resync, applyCommand };
 }
