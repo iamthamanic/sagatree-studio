@@ -20,6 +20,7 @@
  */
 import type { AtlasWorldCameraState } from './atlas-world-camera';
 import {
+  ATLAS_TERRAIN_BIOME_PALETTE,
   sampleAtlasBiomeBlend,
   type AtlasBiomeBlendSample,
 } from './atlas-biome-brush';
@@ -69,6 +70,14 @@ export type AtlasWorldHeightfieldOverlay = {
   };
 };
 
+/** Optional canonical base relief underneath a `deltaMode` user-sculptable heightfield. */
+export type AtlasWorldBaseRelief = {
+  readonly bounds: AtlasWorldTerrainBounds;
+  readonly sampleElevation: (x: number, z: number) => number;
+  readonly sampleBiomeCode: (x: number, z: number) => number;
+  readonly defaultOceanElevation: number;
+};
+
 /** Single authoritative heightfield source for one terrain region (or legacy world root). */
 export type AtlasWorldHeightfieldSource = {
   readonly format: typeof ATLAS_WORLD_TERRAIN_CHUNK_FORMAT;
@@ -80,6 +89,8 @@ export type AtlasWorldHeightfieldSource = {
   readonly overlays: readonly AtlasWorldHeightfieldOverlay[];
   /** Optional region identity when composed via Option A multi-region catalog. */
   readonly regionId?: string;
+  /** Optional non-serialized base relief for expandable delta-sculpted worlds (e.g. Terra Cona). */
+  readonly baseRelief?: AtlasWorldBaseRelief;
 };
 
 /**
@@ -225,7 +236,7 @@ export function terrainChunkIsFullySubmerged(
 ): boolean {
   if (chunk.isCoarseBase || chunk.lodLevel === 0) return false;
   const b = chunk.boundsWorld;
-  const landThreshold = source.waterLevel + 0.15;
+  const landThreshold = source.waterLevel + 0.05;
 
   // Scan every rootHeightfield grid cell overlapping this chunk so narrow islands/ridges
   // between sparse probe points are never discarded.
@@ -240,14 +251,19 @@ export function terrainChunkIsFullySubmerged(
     for (let c = c0; c <= c1; c += 1) {
       const wx = hf.originX + c * hf.cellSize;
       if (wx < b.minX - hf.cellSize || wx > b.maxX + hf.cellSize) continue;
-      if ((hf.heights[r * hf.cols + c] ?? -Infinity) >= landThreshold) {
+      const rawCell = hf.heights[r * hf.cols + c] ?? -Infinity;
+      const cellElev =
+        source.baseRelief && hf.deltaMode
+          ? source.baseRelief.sampleElevation(wx, wz) + rawCell
+          : rawCell;
+      if (cellElev >= landThreshold) {
         return false;
       }
     }
   }
 
   // Dense bilinear + overlay probe across the chunk footprint as well.
-  const gridSteps = 4;
+  const gridSteps = source.baseRelief ? 10 : 4;
   for (let iz = 0; iz <= gridSteps; iz += 1) {
     const z = b.minZ + ((b.maxZ - b.minZ) * iz) / gridSteps;
     for (let ix = 0; ix <= gridSteps; ix += 1) {
@@ -329,7 +345,12 @@ export function sampleWorldHeight(
   const eps = 1e-4;
   const cx = Math.min(wb.maxX - eps, Math.max(wb.minX, worldX));
   const cz = Math.min(wb.maxZ - eps, Math.max(wb.minZ, worldZ));
-  let h = sampleHeightfield(source.rootHeightfield, cx, cz);
+  let h =
+    source.baseRelief && source.rootHeightfield.deltaMode === true
+      ? source.baseRelief.sampleElevation(worldX, worldZ) + sampleHeightfield(source.rootHeightfield, cx, cz)
+      : source.baseRelief
+        ? source.baseRelief.sampleElevation(worldX, worldZ)
+        : sampleHeightfield(source.rootHeightfield, cx, cz);
 
   // Kill square-world shelf: long smooth taper into deep bathymetry under the infinite ocean.
   // World/continent keep the wide rim; small settlement HFs cap to ~5% so parcels stay dry.
@@ -375,16 +396,75 @@ export function sampleWorldBiomeBlend(
   worldX: number,
   worldZ: number,
 ): AtlasBiomeBlendSample | null {
-  const wb = source.worldBounds;
+  const rh = source.rootHeightfield;
+  const rhMaxX = rh.originX + Math.max(0, rh.cols - 1) * rh.cellSize;
+  const rhMaxZ = rh.originZ + Math.max(0, rh.rows - 1) * rh.cellSize;
   let composite: AtlasBiomeBlendSample | null =
-    worldX >= wb.minX && worldX <= wb.maxX && worldZ >= wb.minZ && worldZ <= wb.maxZ
+    worldX >= rh.originX && worldX <= rhMaxX && worldZ >= rh.originZ && worldZ <= rhMaxZ
       ? sampleAtlasBiomeBlend(
-          source.rootHeightfield,
+          rh,
           worldX,
           worldZ,
-          source.rootHeightfield.biomeSeed ?? source.detailSeed,
+          rh.biomeSeed ?? source.detailSeed,
         )
       : null;
+
+  // Canonical biome layer underneath user-painted biomes (e.g. Terra Cona 3D biomes).
+  if (source.baseRelief) {
+    // Organic domain-warped bilinear blend across neighboring canonical biome cells
+    // (completely eliminates 7.87 wu grid squares on lowlands, forests & desert borders!).
+    const cell = 10.0;
+    const warpX =
+      Math.sin(worldX * 0.085 + worldZ * 0.062) * 5.2 +
+      Math.cos(worldZ * 0.14 - worldX * 0.05) * 2.4;
+    const warpZ =
+      Math.cos(worldZ * 0.091 - worldX * 0.058) * 5.2 +
+      Math.sin(worldX * 0.13 + worldZ * 0.07) * 2.4;
+    const sx = worldX + warpX;
+    const sz = worldZ + warpZ;
+    const gx = sx / cell;
+    const gz = sz / cell;
+    const c0 = Math.floor(gx);
+    const r0 = Math.floor(gz);
+    const tx = gx - c0;
+    const tz = gz - r0;
+    const stx = tx * tx * (3 - 2 * tx);
+    const stz = tz * tz * (3 - 2 * tz);
+    const lookup = (x: number, z: number) => {
+      const code = source.baseRelief!.sampleBiomeCode(x, z);
+      return ATLAS_TERRAIN_BIOME_PALETTE[code] ?? ATLAS_TERRAIN_BIOME_PALETTE[1]!;
+    };
+    const b00 = lookup(c0 * cell, r0 * cell);
+    const b10 = lookup((c0 + 1) * cell, r0 * cell);
+    const b01 = lookup(c0 * cell, (r0 + 1) * cell);
+    const b11 = lookup((c0 + 1) * cell, (r0 + 1) * cell);
+    const bilerp = (k00: number, k10: number, k01: number, k11: number) =>
+      Math.round((k00 + (k10 - k00) * stx) * (1 - stz) + (k01 + (k11 - k01) * stx) * stz);
+    const baseRgb: readonly [number, number, number] = [
+      bilerp(b00.rgb[0], b10.rgb[0], b01.rgb[0], b11.rgb[0]),
+      bilerp(b00.rgb[1], b10.rgb[1], b01.rgb[1], b11.rgb[1]),
+      bilerp(b00.rgb[2], b10.rgb[2], b01.rgb[2], b11.rgb[2]),
+    ];
+    const baseSpec = stz < 0.5 ? (stx < 0.5 ? b00 : b10) : stx < 0.5 ? b01 : b11;
+    if (!composite || composite.weight <= 0.005) {
+      composite = {
+        dominantBiome: baseSpec.id,
+        weight: 1,
+        rgb: baseRgb,
+      };
+    } else {
+      const uw = Math.max(0, Math.min(1, composite.weight));
+      composite = {
+        dominantBiome: uw >= 0.4 ? composite.dominantBiome : baseSpec.id,
+        weight: 1,
+        rgb: [
+          Math.round(baseRgb[0] * (1 - uw) + composite.rgb[0] * uw),
+          Math.round(baseRgb[1] * (1 - uw) + composite.rgb[1] * uw),
+          Math.round(baseRgb[2] * (1 - uw) + composite.rgb[2] * uw),
+        ],
+      };
+    }
+  }
 
   for (const ov of source.overlays) {
     if (!ov.heightfield.biomeMask) continue;
@@ -609,6 +689,7 @@ export function computeHeightfieldDirtyWorldBounds(
     before.originZ !== after.originZ ||
     before.waterLevel !== after.waterLevel ||
     Boolean(before.biomeOnly) !== Boolean(after.biomeOnly) ||
+    Boolean(before.deltaMode) !== Boolean(after.deltaMode) ||
     (Boolean(before.biomeMask) && (before.biomeSeed ?? 0) !== (after.biomeSeed ?? 0));
   if (frameChanged) {
     const afterBounds = projectLocalDirtyBounds(

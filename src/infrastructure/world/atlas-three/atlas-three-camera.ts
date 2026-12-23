@@ -77,7 +77,7 @@ export function autoAtlasThreePitchForSpan(
   span: number,
 ): number {
   if (mode === 'ortho-topdown') return Math.PI / 2;
-  const safeSpan = clamp(span, 0.08, 2400);
+  const safeSpan = clamp(span, 0.08, 3600);
   const logSpan = Math.log(safeSpan);
 
   // Broad macro curve: settlement (~4 wu) -> world (~800 wu)
@@ -114,7 +114,7 @@ export function computeVisibleGroundSpanWu(
   },
   aspect = 16 / 10,
 ): number {
-  const safeSpan = clamp(Number.isFinite(view.span) ? view.span : 430, 0.05, 2400);
+  const safeSpan = clamp(Number.isFinite(view.span) ? view.span : 430, 0.05, 3600);
   const pitch = clampAtlasThreePitch(view.mode, Number.isFinite(view.pitchRad) ? view.pitchRad : autoAtlasThreePitchForSpan(view.mode, safeSpan));
   if (view.mode === 'ortho-topdown') {
     return safeSpan * 2;
@@ -219,7 +219,7 @@ export function formatAtlasTruthfulScaleHud(
   readonly calibrated: boolean;
   readonly detailTitleDe: string;
 } {
-  const safeSpan = clamp(Number.isFinite(span) ? span : 430, 0.05, 2400);
+  const safeSpan = clamp(Number.isFinite(span) ? span : 430, 0.05, 3600);
   const isWorld = options?.isWorldSceneGraph ?? true;
   const mode: AtlasThreeCameraMode = options?.mode ?? 'ortho-topdown';
   const pitchRad =
