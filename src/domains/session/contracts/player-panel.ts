@@ -19,6 +19,7 @@ import {
   type SagaTreeAttributeKey,
   type SagaTreeSkillKey,
 } from '../../rules/sagatree/character-creation';
+import type { RulesetKey } from '../../rules/kernel';
 import { computeSagaTreeDerivedStats } from '../../rules/sagatree/derived-stats';
 import type { PlaySessionStatus } from './session-lifecycle';
 import type { SessionPresenceEntry, SessionRuntimeState } from './session-runtime';
@@ -322,7 +323,14 @@ export function buildPlayerPanelModel(input: BuildPlayerPanelModelInput): Player
       sceneId: runtime?.gameplay.sceneId ?? null,
       scenePresentation: runtime ? readSharedScenePresentation(runtime.gameplay.shared) : null,
       combatActive: runtime?.gameplay.combatActive ?? false,
-      encounter: runtime ? readEncounterState(runtime.gameplay.shared) : null,
+      encounter: runtime
+        ? readEncounterState(
+            runtime.gameplay.shared,
+            typeof runtime.gameplay.shared.rulesetKey === 'string' && runtime.gameplay.shared.rulesetKey.trim()
+              ? (runtime.gameplay.shared.rulesetKey.trim() as RulesetKey)
+              : 'sagatree-core',
+          )
+        : null,
       encounterIsMyTurn: false,
       encounterRound: null,
       encounterCurrentName: null,
@@ -350,7 +358,11 @@ export function buildPlayerPanelModel(input: BuildPlayerPanelModelInput): Player
   const healthStat = derived.find((entry) => entry.key === 'health');
   const defenseStat = derived.find((entry) => entry.key === 'defense');
   const hpMax = Number.parseInt(healthStat?.displayValue ?? '0', 10) || 0;
-  const encounter = readEncounterState(shared);
+  const activeRulesetKey =
+    typeof shared.rulesetKey === 'string' && shared.rulesetKey.trim()
+      ? (shared.rulesetKey.trim() as RulesetKey)
+      : 'sagatree-core';
+  const encounter = readEncounterState(shared, activeRulesetKey);
   const selfParticipant =
     encounter && character.id
       ? findPcParticipantByCharacterId(encounter, character.id)

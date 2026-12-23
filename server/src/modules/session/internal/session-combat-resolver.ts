@@ -684,10 +684,10 @@ export function resolveCombatCommand(input: {
             )
             .get(refId) as CharacterRow | undefined;
           if (!charNpc) return { ok: false, error: 'NPC_NOT_FOUND' };
-          if (charNpc.character_type !== 'npc') return { ok: false, error: 'FORBIDDEN' };
           if (!isOwnerInSessionProject(db, sessionId, projectId, charNpc.owner_user_id, charNpc.id)) {
             return { ok: false, error: 'NPC_NOT_FOUND' };
           }
+          if (charNpc.character_type !== 'npc') return { ok: false, error: 'FORBIDDEN' };
           if ((charNpc.sheet_status || 'complete') !== 'complete') {
             return { ok: false, error: 'INVALID_OPERATION' };
           }
@@ -894,12 +894,14 @@ export function resolveCombatCommand(input: {
 
     if (!writeAccess) {
       const targetHp = typeof target.hpCurrent === 'number' ? target.hpCurrent : 0;
-      const targetConds = readStringArray(target.conditions);
+      const targetConds = readStringArray(target.conditions).map((c) => c.trim().toLowerCase());
       if (
         targetHp <= 0 ||
         targetConds.includes('bewusstlos') ||
         targetConds.includes('unconscious') ||
-        targetConds.includes('tot')
+        targetConds.includes('kampfunfähig') ||
+        targetConds.includes('tot') ||
+        targetConds.includes('dead')
       ) {
         return { ok: false, error: 'INVALID_OPERATION' };
       }
@@ -983,11 +985,12 @@ export function resolveCombatCommand(input: {
 
     if (modeInput === 'damage') {
       nextHp = Math.max(0, prevHp - rawAmount);
+      const lowerConds = nextConditions.map((c) => c.trim().toLowerCase());
       if (
         prevHp > 0 &&
         nextHp === 0 &&
-        !nextConditions.includes('bewusstlos') &&
-        !nextConditions.includes('unconscious')
+        !lowerConds.includes('bewusstlos') &&
+        !lowerConds.includes('unconscious')
       ) {
         if (nextConditions.length >= MAX_ENCOUNTER_CONDITIONS) {
           nextConditions = [...nextConditions.slice(0, MAX_ENCOUNTER_CONDITIONS - 1), 'bewusstlos'];
@@ -998,7 +1001,10 @@ export function resolveCombatCommand(input: {
     } else {
       nextHp = Math.min(hpMax, prevHp + rawAmount);
       if (prevHp === 0 && nextHp > 0) {
-        nextConditions = nextConditions.filter((c) => c !== 'bewusstlos' && c !== 'unconscious');
+        nextConditions = nextConditions.filter((c) => {
+          const lower = c.trim().toLowerCase();
+          return lower !== 'bewusstlos' && lower !== 'unconscious';
+        });
       }
     }
 

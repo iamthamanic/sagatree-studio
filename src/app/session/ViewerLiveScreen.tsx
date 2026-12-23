@@ -7,6 +7,7 @@
 import { useMemo } from 'react';
 import { Eye } from '@phosphor-icons/react';
 import type { RulesetKey } from '../../domains/rules/kernel';
+import { readEncounterState } from '../../domains/session/contracts/combat-encounter';
 import {
   readActiveGroupCheck,
   readRollFeed,
@@ -18,7 +19,7 @@ import { KnowledgeFeed } from './knowledge/KnowledgeFeed';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
 import { useProgramPresentation } from './hooks/useProgramPresentation';
 import { useSessionKnowledge } from './hooks/useSessionKnowledge';
-import { PlaytableStageSlot, RollFeed } from './playtable';
+import { InitiativeBar, PlaytableStageSlot, RollFeed } from './playtable';
 
 type ViewerLiveScreenProps = {
   sagaPublicId: string;
@@ -55,6 +56,10 @@ export function ViewerLiveScreen({
       readActiveGroupCheck(program.shared, activeRulesetKey, undefined, {
         includeGmTarget: false,
       }),
+    [program.shared, activeRulesetKey],
+  );
+  const encounter = useMemo(
+    () => readEncounterState(program.shared, activeRulesetKey),
     [program.shared, activeRulesetKey],
   );
 
@@ -122,7 +127,16 @@ export function ViewerLiveScreen({
       <AdaptiveLiveStage
         className="min-h-0 flex-1"
         stage={
-          <div className="flex h-full min-h-0 flex-col p-2.5 sm:p-3">
+          <div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-2.5 p-2.5 sm:p-3">
+            {encounter?.status === 'active' ? (
+              <div data-viewer-initiative-strip="v1">
+                <InitiativeBar
+                  encounter={encounter}
+                  role="spectator"
+                  rulesetKey={activeRulesetKey}
+                />
+              </div>
+            ) : null}
             <PlaytableStageSlot
               className="min-h-0 flex-1"
               readModel={program.readModel}

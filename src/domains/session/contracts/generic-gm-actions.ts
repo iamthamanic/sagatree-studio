@@ -99,7 +99,7 @@ export const GM_ACTION_CATALOG: readonly GmActionDescriptor[] = [
     id: 'give-item',
     group: 'inventory',
     label: 'Item geben',
-    description: 'Inventory API (Lifecycle #372) — Descriptor reserved.',
+    description: 'Inventory API — Descriptor reserviert.',
     runtimeKind: 'inventory',
     requiresConfirm: true,
     gameplay: true,
@@ -109,7 +109,7 @@ export const GM_ACTION_CATALOG: readonly GmActionDescriptor[] = [
     id: 'remove-item',
     group: 'inventory',
     label: 'Item entfernen',
-    description: 'Inventory API (Lifecycle #372) — Descriptor reserved.',
+    description: 'Inventory API — Descriptor reserviert.',
     runtimeKind: 'inventory',
     requiresConfirm: true,
     gameplay: true,
@@ -141,7 +141,7 @@ export const GM_ACTION_CATALOG: readonly GmActionDescriptor[] = [
     label: 'Encounter starten',
     description: 'Combat start über combat API.',
     runtimeKind: 'combat',
-    requiresConfirm: true,
+    requiresConfirm: false,
     gameplay: true,
     targetKinds: ['none'],
   },
@@ -159,7 +159,7 @@ export const GM_ACTION_CATALOG: readonly GmActionDescriptor[] = [
     id: 'set-adventure-flag',
     group: 'adventure',
     label: 'Adventure-Flag setzen',
-    description: 'Typed adventure state key (#374) — not raw world_state JSON.',
+    description: 'Typisierter Adventure-State-Key — kein rohes world_state JSON.',
     runtimeKind: 'adventure',
     requiresConfirm: true,
     gameplay: true,
@@ -275,6 +275,12 @@ export function resolveGmActionCommand(input: {
   itemId?: string | null;
   flagKey?: string | null;
   flagValue?: string | boolean | number | null;
+  participants?: ReadonlyArray<{
+    readonly kind: 'pc' | 'npc';
+    readonly refId: string;
+    readonly name?: string;
+    readonly hidden?: boolean;
+  }>;
 }): ResolvedGmRuntimeCommand {
   const action = getGmAction(input.actionId);
   if (!action) throw new Error('Unbekannte GM Action');
@@ -295,6 +301,12 @@ export function resolveGmActionCommand(input: {
         },
       };
     case 'apply-damage':
+    case 'apply-heal': {
+      const numericAmount = Number(input.amount ?? 0);
+      if (!Number.isFinite(numericAmount) || numericAmount < 0 || numericAmount > 9999) {
+        throw new Error('Betrag muss eine Zahl zwischen 0 und 9999 sein.');
+      }
+      const mode = action.id === 'apply-heal' ? 'heal' : 'damage';
       return {
         actionId: action.id,
         kind: 'combat',
@@ -302,24 +314,12 @@ export function resolveGmActionCommand(input: {
         payload: {
           action: 'damage',
           participantId: input.targetId ?? null,
-          amount: Math.max(0, Math.round(Number(input.amount ?? 0))),
-          mode: 'damage',
+          amount: Math.round(numericAmount),
+          mode,
           note: input.note ?? null,
         },
       };
-    case 'apply-heal':
-      return {
-        actionId: action.id,
-        kind: 'combat',
-        requiresConfirm: true,
-        payload: {
-          action: 'damage',
-          participantId: input.targetId ?? null,
-          amount: Math.max(0, Math.round(Number(input.amount ?? 0))),
-          mode: 'heal',
-          note: input.note ?? null,
-        },
-      };
+    }
     case 'apply-condition':
       return {
         actionId: action.id,
@@ -361,13 +361,29 @@ export function resolveGmActionCommand(input: {
         requiresConfirm: false,
         payload: { note: input.note ?? null },
       };
-    case 'start-encounter':
+    case 'start-encounter': {
+      const normalizedParticipants = Array.isArray(input.participants)
+        ? input.participants
+            .filter((p) => (p.kind === 'pc' || p.kind === 'npc') && typeof p.refId === 'string' && p.refId.trim().length > 0)
+            .slice(0, 24)
+            .map((p) => ({
+              kind: p.kind,
+              refId: p.refId.trim(),
+              ...(typeof p.name === 'string' && p.name.trim() ? { name: p.name.trim().slice(0, 120) } : {}),
+              ...(p.kind === 'npc' && p.hidden === true ? { hidden: true } : {}),
+            }))
+        : [];
       return {
         actionId: action.id,
         kind: 'combat',
-        requiresConfirm: true,
-        payload: { action: 'start', note: input.note ?? null },
+        requiresConfirm: false,
+        payload: {
+          action: 'start',
+          note: input.note ?? null,
+          ...(normalizedParticipants.length > 0 ? { participants: normalizedParticipants } : {}),
+        },
       };
+    }
     case 'end-encounter':
       return {
         actionId: action.id,
