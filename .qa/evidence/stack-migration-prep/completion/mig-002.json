@@ -4,8 +4,8 @@
   "localId": "MIG-002",
   "result": "PASS",
   "githubClosed": true,
-  "mergeRef": "PR #860 \u2192 main (after #782)",
-  "note": "Inventories regenerated after VS-08 focus poll + feature mesh projection harden; edge inventory sha256 refreshed. Re-pinned for Auenwelt #1332 project-service RPC/edge inventory refresh. Re-pinned for Terra Cona #1333 atlas source closure (label hierarchy, terrain chunks, three runtime/scene). Re-pinned for lorekeeper/Aiberto branch: infra-ai source fingerprint refresh (LLM providers + Codex finding fixes). Re-pinned for Terra Cona #1343 product-default source fingerprints (project-service, host-project-http, hostAuthBridge). Re-pinned for Terra Cona v8 world-map + Meshopt capital city atlas integration. Re-pinned for Terra Cona lazy Meshopt runtime load.",
+  "mergeRef": "PR #860 → main (after #782)",
+  "note": "Inventories regenerated after VS-08 focus poll + feature mesh projection harden; edge inventory sha256 refreshed. Re-pinned for Auenwelt #1332 project-service RPC/edge inventory refresh. Re-pinned for Terra Cona #1333 atlas source closure (label hierarchy, terrain chunks, three runtime/scene). Re-pinned for lorekeeper/Aiberto branch: infra-ai source fingerprint refresh (LLM providers + Codex finding fixes). Re-pinned for Terra Cona #1343 product-default source fingerprints (project-service, host-project-http, hostAuthBridge). Re-pinned for Terra Cona v8 world-map + Meshopt capital city atlas integration. Re-pinned for Terra Cona lazy Meshopt runtime load. Re-pinned for ATL4-L01 #1317 dynamic atmosphere/fog/rain/lighting profiles. Re-pinned for Terra Cona 3D overhaul (unified relief heightfield, Google-Maps PBR crossfade, structured dry-land capitals, Float32 Meshopt dequantization).",
   "checks": [
     {
       "command": "legacy inventory matrix",
@@ -23,7 +23,7 @@
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "8ac9e6f5bed6532abf5750addcd7a14b075a54cedcc1280fed528a176530a4bf"
+      "sha256": "8accd172493b7edd7a017483b61aad34fd9a66272937eeaa560c08a3991dbc17"
     }
   ],
   "testedCommit": "c1ddf1555872df2578a987d9dd3230e068d2d94d"

@@ -95,7 +95,12 @@ export {
   terraConaCityInstanceBudget,
   type TerraConaBuildingInstance,
   type TerraConaCityBlueprint,
+  type TerraConaCityPlaza,
   type TerraConaLodBand,
+  type TerraConaRoadPoint,
+  type TerraConaRoadSegment,
+  type TerraConaTreeInstance,
+  type TerraConaTreeKind,
 } from './terra-cona-metropolis';
 
 export {
@@ -123,3 +128,17 @@ export {
   type TerraConaBuildingInteriorSpec,
   type TerraConaBuildingRef,
 } from './terra-cona-building-interior';
+
+export {
+  TERRA_CONA_RELIEF_CELL_SIZE,
+  TERRA_CONA_RELIEF_GRID_SIZE,
+  TERRA_CONA_RELIEF_REVISION_KEY,
+  TERRA_CONA_RELIEF_WATER_BYTE,
+  TERRA_CONA_RELIEF_WATER_LEVEL,
+  TERRA_CONA_RELIEF_WORLD_EXTENT,
+  buildTerraConaWorldHeightfieldSource,
+  findNearestTerraConaDryLand,
+  isTerraConaLand,
+  sampleTerraConaReliefElevation,
+  terraConaReliefHeights,
+} from './terra-cona-v8-relief';

@@ -27,6 +27,7 @@ import {
   type AtlasTerrainRegion,
   type AtlasWorldCameraState,
   type AtlasWorldHeightfieldOverlay,
+  type AtlasWorldHeightfieldSource,
   type AtlasWorldTerrainBounds,
   type AtlasWorldSceneGroupPlan,
   type AtlasWorldScenePlan,
@@ -462,6 +463,21 @@ export class AtlasThreeMultiMapGraph {
   private clearRootCount = 0;
   private incrementalSyncCount = 0;
   private lastTerrainSourceKey = '';
+  private terraConaHeightfieldOverride: AtlasWorldHeightfieldSource | null = null;
+
+  setTerraConaHeightfieldOverride(source: AtlasWorldHeightfieldSource | null): void {
+    if (this.terraConaHeightfieldOverride?.revisionKey === source?.revisionKey) return;
+    this.terraConaHeightfieldOverride = source;
+    this.lastTerrainSourceKey = '';
+    if (!source) {
+      this.lastSiblingSignature = '';
+      this.lastRootId = null;
+      this.lastHeightfieldsByMapId.clear();
+      this.lastOverlayMetaByMapId.clear();
+      this.worldTerrain.invalidateMaterial();
+      this.worldTerrain.setSource(null);
+    }
+  }
   private lastSiblingSignature = '';
   private lastRootId: string | null = null;
   private authScopeKey = 'w=default|r=gm|s=none';
@@ -499,6 +515,7 @@ export class AtlasThreeMultiMapGraph {
     this.groups.clear();
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
+    this.terraConaHeightfieldOverride = null;
     this.lastSiblingSignature = '';
     this.lastRootId = null;
     this.lastHeightfieldsByMapId.clear();
@@ -516,6 +533,19 @@ export class AtlasThreeMultiMapGraph {
     scenePlan: AtlasWorldScenePlan,
     sources: ReadonlyMap<string, AtlasThreeWorldMapSource>,
   ): void {
+    if (this.terraConaHeightfieldOverride) {
+      const key = `tc:${this.terraConaHeightfieldOverride.revisionKey}`;
+      if (this.lastTerrainSourceKey !== key) {
+        this.lastTerrainSourceKey = key;
+        this.lastRootId = scenePlan.rootMapId ?? 'terra-cona-root';
+        this.lastSiblingSignature = '';
+        this.lastHeightfieldsByMapId.clear();
+        this.lastOverlayMetaByMapId.clear();
+        this.worldTerrain.invalidateMaterial();
+        this.worldTerrain.setSource(this.terraConaHeightfieldOverride);
+      }
+      return;
+    }
     const rootId = scenePlan.rootMapId;
     const rootSource = rootId ? sources.get(rootId) : undefined;
     const rawRootHf = rootSource?.doc.heightfield ?? null;
@@ -892,7 +922,15 @@ export class AtlasThreeMultiMapGraph {
       let targetWaterOpacity: number;
       // Deep indoor (Gastraum/Herberge): drop ALL outdoor carriers immediately.
       // Camera continuity is framing — not keeping continent/settlement meshes lit.
-      if (suspendTerrain && source.look === 'outdoor') {
+      // Also suppress legacy miniature settlement stamps on Terra Cona world view so
+      // they never sit on top of the new terrain-grounded cobblestone plazas!
+      const suppressLegacyTerraConaSettlementStamp =
+        this.terraConaHeightfieldOverride !== null &&
+        input.scenePlan.activeEditorMapId === input.scenePlan.rootMapId &&
+        source.mapScale === 'settlement' &&
+        entry.mapId !== input.scenePlan.activeEditorMapId &&
+        !hasIndoorChildByParent.get(entry.mapId);
+      if ((suspendTerrain && source.look === 'outdoor') || suppressLegacyTerraConaSettlementStamp) {
         targetOpacity = 0;
         targetWaterOpacity = 0;
       } else if (isSharedMacroOutdoor) {
@@ -1504,6 +1542,7 @@ export class AtlasThreeMultiMapGraph {
     this.groups.clear();
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
+    this.terraConaHeightfieldOverride = null;
     this.lastSiblingSignature = '';
     this.lastRootId = null;
     this.lastHeightfieldsByMapId.clear();

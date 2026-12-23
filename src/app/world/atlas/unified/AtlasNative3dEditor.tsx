@@ -157,6 +157,7 @@ export type AtlasNative3dEditorProps = {
   readonly onUndo?: () => void;
   readonly onRedo?: () => void;
   readonly onCommitDoc?: (next: UnifiedCanvasDoc, recordHistory: boolean) => void;
+  readonly onCommitAtmosphere?: (atmosphere: NonNullable<UnifiedCanvasDoc['atmosphere']>) => void;
   readonly onBeginEditBatch?: () => void;
   readonly onCommitEditBatch?: () => void;
   readonly onCancelEditBatch?: () => void;
@@ -467,6 +468,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onUndo,
     onRedo,
     onCommitDoc,
+    onCommitAtmosphere,
     onBeginEditBatch,
     onCommitEditBatch,
     onCancelEditBatch,
@@ -529,6 +531,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           onUndo={() => onUndo?.()}
           onRedo={() => onRedo?.()}
           onCommitDoc={(next, recordHistory) => onCommitDoc?.(next, recordHistory)}
+          onCommitAtmosphere={onCommitAtmosphere}
           onBeginEditBatch={onBeginEditBatch}
           onCommitEditBatch={onCommitEditBatch}
           onCancelEditBatch={onCancelEditBatch}

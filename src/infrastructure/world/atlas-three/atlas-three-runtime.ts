@@ -21,12 +21,15 @@ import {
   createAtlasWorldCameraState,
   evaluateAtlasStreamingBudgetHealth,
   floorElevationY,
+  resolveAtlasAtmosphereRenderSpec,
   resolveAtlasGeometryLodTier,
   resolveAtlasGridOverlayStep,
   resolveAtlasSatelliteRenderProfile,
   resolveAtlasStreamingBudget,
   sampleHeightfield,
   wallPointAt,
+  type AtlasAtmosphereRenderSpec,
+  type AtlasAtmosphereState,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
@@ -71,9 +74,17 @@ import {
   type AtlasThreeFogOverlayHandle,
 } from './atlas-three-play-objects';
 import {
+  AtlasThreeRainSystem,
+  type AtlasThreeRainStats,
+} from './atlas-three-atmosphere';
+import {
   AtlasThreeMaterialKit,
   type AtlasThreeMaterialKitStats,
 } from './atlas-three-material-kit';
+import {
+  buildTerraConaWorldHeightfieldSource,
+  sampleTerraConaReliefElevation,
+} from '../../../domains/world/auenwelt/terra-cona-v8-relief';
 import type {
   AtlasThreeTerraConaLayer,
   AtlasThreeTerraConaStats,
@@ -85,6 +96,8 @@ const EMPTY_TERRA_CONA_STATS: AtlasThreeTerraConaStats = {
   lod: 'hidden',
   visibleCities: 0,
   instanceCount: 0,
+  roadCount: 0,
+  treeCount: 0,
   loadedAssets: 0,
   mapReady: false,
   highlightDisposedCount: 0,
@@ -275,31 +288,32 @@ uniform float uWaterLevel;
 varying vec3 vWorld;
 
 float wave(vec2 p) {
-  return sin(p.x * 1.18 + p.y * 0.34 + uTime * 0.72) * 0.36
-       + sin(p.y * 1.62 - p.x * 0.41 - uTime * 0.58) * 0.28
-       + sin((p.x - p.y) * 2.55 + uTime * 0.98) * 0.20
-       + sin((p.x * 1.3 + p.y * 0.9) * 4.7 - uTime * 1.28) * 0.16;
+  return sin(p.x * 0.93 - p.y * 0.58 + uTime * 0.62) * 0.22
+       + sin(p.y * 1.37 + p.x * 0.72 - uTime * 0.54) * 0.22
+       + sin((p.x * 0.34 - p.y * 0.94) * 2.05 + uTime * 0.81) * 0.20
+       + sin((p.x * 0.96 + p.y * 0.28) * 2.75 - uTime * 0.95) * 0.18
+       + cos((p.x * 0.61 - p.y * 0.79) * 3.85 + uTime * 0.73) * 0.18;
 }
 
 void main() {
-  // Multi-scale crisp ocean ripples (no low-res diagonal banding!)
+  // Multi-scale crisp ocean ripples (zero diagonal banding at world overview!)
   vec2 p = vWorld.xz / uTile;
-  float h1 = wave(p * 1.65);
-  float h2 = wave(p * 4.2 + vec2(3.7, -2.3));
+  float h1 = wave(p * 1.45);
+  float h2 = wave(p * 3.6 + vec2(3.7, -2.3));
   float eps = 0.06;
-  float gx = (wave((p + vec2(eps, 0.0)) * 1.65) - h1) * 0.65
-           + (wave((p + vec2(eps * 0.6, 0.0)) * 4.2 + vec2(3.7, -2.3)) - h2) * 0.32;
-  float gz = (wave((p + vec2(0.0, eps)) * 1.65) - h1) * 0.65
-           + (wave((p + vec2(0.0, eps * 0.6)) * 4.2 + vec2(3.7, -2.3)) - h2) * 0.32;
-  vec3 n = normalize(vec3(gx, 0.82, gz));
+  float gx = (wave((p + vec2(eps, 0.0)) * 1.45) - h1) * 0.6
+           + (wave((p + vec2(eps * 0.6, 0.0)) * 3.6 + vec2(3.7, -2.3)) - h2) * 0.3;
+  float gz = (wave((p + vec2(0.0, eps)) * 1.45) - h1) * 0.6
+           + (wave((p + vec2(0.0, eps * 0.6)) * 3.6 + vec2(3.7, -2.3)) - h2) * 0.3;
+  vec3 n = normalize(vec3(gx, 0.88, gz));
   vec3 v = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.6);
+  float fres = pow(clamp(1.0 - dot(n, v), 0.0, 1.0), 3.6);
 
   // Bathymetry for true shores only. Overview must read as ONE continuous ocean —
   // never a pale rectangular shelf matching any HF UV domain (bounds via uniforms).
   float coastal = 0.0;
   float foam = 0.0;
-  float overview = step(700.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
+  float overview = smoothstep(260.0, 500.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
   if (uHasWorldHeight > 0.5) {
     vec2 extent = max(uWorldExtent, vec2(1e-3));
     vec2 huv = (vWorld.xz - uWorldMin) / extent;
@@ -325,17 +339,17 @@ void main() {
       ? (1.0 - smoothstep(0.0, 1.4, max(0.0, depth)))
       : (1.0 - smoothstep(0.0, 8.5, max(0.0, depth)));
     coastal = shoreGate * outsideFade * edgeDeep;
-    float shoreBand = (1.0 - smoothstep(0.0, 1.2, abs(depth - 0.2))) * outsideFade * edgeDeep;
-    float surfWave = 0.5 + 0.5 * sin(depth * 9.5 - uTime * 2.1 + h1 * 3.0);
-    foam = shoreBand * smoothstep(0.42, 0.88, surfWave) * mix(0.38, 0.12, overview);
+    float shoreBand = (1.0 - smoothstep(0.0, 1.1, abs(depth - 0.18))) * outsideFade * edgeDeep;
+    float surfWave = 0.5 + 0.5 * sin(depth * 2.4 - uTime * 1.3 + h1 * 4.2);
+    foam = shoreBand * smoothstep(0.45, 0.92, surfWave) * mix(0.26, 0.08, overview);
   } else {
     float centerDist = length(vWorld.xz - uFocus);
     coastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, centerDist);
   }
 
   float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
-  float waveAmt = mix(1.0, 0.35, overview);
-  float shallowMix = clamp(coastal * mix(0.55, 0.22, overview) + 0.07 * h1 * waveAmt + 0.035 * swell * waveAmt, 0.0, 1.0);
+  float waveAmt = mix(1.0, 0.08, overview) * (1.0 - smoothstep(100.0, 380.0, uSpan) * 0.85);
+  float shallowMix = clamp(coastal * mix(0.50, 0.20, overview) + 0.03 * h1 * waveAmt + 0.02 * swell * waveAmt, 0.0, 1.0);
   vec3 col = mix(uDeep, uShallow, shallowMix);
   col = mix(col, uSky, clamp(fres * mix(0.34, 0.22, overview), 0.0, 0.5));
   col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foam, 0.0, 0.48));
@@ -583,6 +597,14 @@ export class AtlasThreeRuntime {
   private hideRoads = false;
   private activeFloorLevel: number | null = null;
   private lightingMode: AtlasThreeLightingMode = 'day';
+  private atmosphereState: AtlasAtmosphereState | null = null;
+  private lastAtmosphereSpec: AtlasAtmosphereRenderSpec | null = null;
+  private lastAtmosphereKey = '';
+  private readonly tmpHorizon = new THREE.Color();
+  private readonly tmpMist = new THREE.Color();
+  private readonly sceneBg = new THREE.Color('#98bec3');
+  private readonly sceneFog = new THREE.FogExp2('#98bec3', 0.0012);
+  private readonly rainSystem: AtlasThreeRainSystem;
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
   private pins: readonly AtlasMapPin[] = [];
@@ -905,6 +927,7 @@ export class AtlasThreeRuntime {
     this.onContextLostListener = (ev: Event) => {
       ev.preventDefault();
       this.contextLost = true;
+      this.rainSystem.handleContextLost();
       this.onContextLostChange?.(true);
     };
     this.onContextRestoredListener = () => {
@@ -918,10 +941,14 @@ export class AtlasThreeRuntime {
       this.mistTex.needsUpdate = true;
       this.materialKit.handleContextRestored();
       this.multiMap.worldTerrain.handleContextRestored();
+      this.terraCona?.handleContextRestored();
+      this.lastAtmosphereSpec = null;
+      this.lastAtmosphereKey = '';
       this.sceneKey = '';
       this.renderDirty = true;
       this.onContextLostChange?.(false);
     };
+    this.rainSystem = new AtlasThreeRainSystem(this.scene);
     this.multiMap = new AtlasThreeMultiMapGraph(
       (key, seedOverride) => this.getMaterial(key, seedOverride),
       this.waterMat,
@@ -1001,6 +1028,7 @@ export class AtlasThreeRuntime {
     /** Explore/play (Hand tool): hide path/border wire ribbons. */
     readonly hideRoads?: boolean;
     readonly lightingMode: AtlasThreeLightingMode;
+    readonly atmosphere?: AtlasAtmosphereState | null;
     readonly styleMode?: AtlasThreeStyleMode;
     readonly showGrid?: boolean;
     readonly pins: readonly AtlasMapPin[];
@@ -1019,7 +1047,8 @@ export class AtlasThreeRuntime {
     const roadsChanged = this.hideRoads !== nextHideRoads;
     const nextFloorLevel = input.activeFloorLevel === undefined ? this.activeFloorLevel : input.activeFloorLevel;
     const floorChanged = this.activeFloorLevel !== nextFloorLevel;
-    const lightChanged = this.lightingMode !== input.lightingMode;
+    const nextLightingMode: AtlasThreeLightingMode = input.atmosphere?.timeOfDay ?? input.doc.atmosphere?.timeOfDay ?? input.lightingMode;
+    const lightChanged = this.lightingMode !== nextLightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
     const nextPlayerView =
@@ -1043,7 +1072,9 @@ export class AtlasThreeRuntime {
     this.hideRoofs = input.hideRoofs;
     this.hideRoads = nextHideRoads;
     this.activeFloorLevel = nextFloorLevel;
-    this.lightingMode = input.lightingMode;
+    this.lightingMode = nextLightingMode;
+    this.atmosphereState = input.atmosphere ?? input.doc.atmosphere ?? null;
+    this.lastAtmosphereKey = '';
     this.styleMode = nextStyle;
     this.isPlayerView = nextPlayerView;
     this.materialKit.setSeed(input.seed);
@@ -1055,6 +1086,9 @@ export class AtlasThreeRuntime {
     this.gizmoVisible = input.gizmoVisible;
     if (scaleChanged || lookChanged) {
       this.applyScaleQualityHints();
+    }
+    if (scaleChanged) {
+      this.applyTerraConaWorldOverride();
     }
     if (styleChanged) {
       this.applyStyleToMaterials();
@@ -1136,11 +1170,16 @@ export class AtlasThreeRuntime {
     return this.worldScenePlan;
   }
 
-  /**
-   * Register the spatial world map hierarchy for incremental Multi-Map rendering
-   * (SWS-04, Checklist D1–D5). When non-empty, `ensureScene()` mounts/updates
-   * map groups at their `ParentSpatialAnchor` transforms without calling `clearRoot()`.
-   */
+  private applyTerraConaWorldOverride(): void {
+    const worldOverride = this.terraConaEnabled && this.mapScale === 'world';
+    this.multiMap.setTerraConaHeightfieldOverride(
+      worldOverride ? buildTerraConaWorldHeightfieldSource() : null,
+    );
+    this.multiMap.worldTerrain.setTerraConaEnabled(worldOverride, () => {
+      this.renderDirty = true;
+    });
+  }
+
   setTerraConaPresentation(input: {
     readonly enabled: boolean;
     readonly settlementCapital?: string | null;
@@ -1148,6 +1187,7 @@ export class AtlasThreeRuntime {
     if (this.disposed) return;
     this.terraConaEnabled = Boolean(input.enabled);
     this.terraConaSettlementCapital = input.settlementCapital ?? null;
+    this.applyTerraConaWorldOverride();
     if (this.terraConaEnabled) this.ensureTerraConaLayer();
     this.renderDirty = true;
   }
@@ -2045,6 +2085,45 @@ export class AtlasThreeRuntime {
     };
   }
 
+  getAtmosphereStats(): {
+    readonly timeOfDay: AtlasThreeLightingMode;
+    readonly fogPreset: AtlasAtmosphereRenderSpec['fogPreset'];
+    readonly weather: AtlasAtmosphereRenderSpec['weather'];
+    readonly budgetTier: AtlasAtmosphereRenderSpec['budgetTier'];
+    readonly authority: 'atmospheric';
+    readonly fogEnabled: boolean;
+    readonly fogExpDensity: number;
+    readonly rain: AtlasThreeRainStats;
+  } {
+    const spec =
+      this.lastAtmosphereSpec ??
+      resolveAtlasAtmosphereRenderSpec({
+        state: this.atmosphereState ?? {
+          timeOfDay: this.lightingMode,
+          fogPreset: 'none',
+          fogDensity: 0,
+          weather: 'clear',
+          rainIntensity: 0,
+          authority: 'atmospheric',
+        },
+        presetId: this.presetId,
+        sceneSeed: this.seed,
+        indoor: this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior',
+        isTopDown: this.view.mode === 'ortho-topdown',
+      });
+    return {
+      timeOfDay: spec.timeOfDay,
+      fogPreset: spec.fogPreset,
+      weather: spec.weather,
+      budgetTier: spec.budgetTier,
+      authority: 'atmospheric',
+      fogEnabled:
+        spec.fogDensityMultiplier > 1 || spec.fogMinExpDensity > 0 || spec.fogTintBlend > 0,
+      fogExpDensity: this.lastFogExpDensity,
+      rain: this.rainSystem.getStats(),
+    };
+  }
+
   getStreamingStats(): {
     readonly presetId: AtlasGraphicsPresetId;
     readonly authScopeKey: string;
@@ -2247,6 +2326,7 @@ export class AtlasThreeRuntime {
       mmStats.terrain.chunkCount > 0 ||
       mmStats.terrain.cache.cachedCount > 0
     ) {
+      this.rainSystem.releaseGpuResources();
       this.multiMap.dispose();
     }
     // Non-multimap branch never derives indoor from SWS — drop any stale latch.
@@ -2656,18 +2736,66 @@ export class AtlasThreeRuntime {
       focusElevation,
       mapScale: this.mapScale,
     });
-    this.lastFogExpDensity = satelliteProfile.fogExpDensity;
+    const atm = this.atmosphereState;
+    const atmKey = `${this.lightingMode}|${atm?.timeOfDay ?? ''}|${atm?.fogPreset ?? 'none'}|${atm?.fogDensity ?? 0}|${atm?.weather ?? 'clear'}|${atm?.rainIntensity ?? 0}|${atm?.seed ?? ''}|${this.presetId}|${this.seed}|${indoor ? 1 : 0}|${satelliteProfile.isTopDown ? 1 : 0}`;
+    let atmSpec = this.lastAtmosphereSpec;
+    if (!atmSpec || atmKey !== this.lastAtmosphereKey) {
+      atmSpec = resolveAtlasAtmosphereRenderSpec({
+        state: atm ?? {
+          timeOfDay: this.lightingMode,
+          fogPreset: 'none',
+          fogDensity: 0,
+          weather: 'clear',
+          rainIntensity: 0,
+          authority: 'atmospheric',
+        },
+        presetId: this.presetId,
+        sceneSeed: this.seed,
+        indoor,
+        isTopDown: satelliteProfile.isTopDown,
+      });
+      this.lastAtmosphereSpec = atmSpec;
+      this.lastAtmosphereKey = atmKey;
+    }
+
+    const effectiveFogDensity = satelliteProfile.isTopDown
+      ? satelliteProfile.fogExpDensity
+      : Math.max(
+          atmSpec.fogMinExpDensity,
+          satelliteProfile.fogExpDensity * atmSpec.fogDensityMultiplier,
+        );
+    this.lastFogExpDensity = effectiveFogDensity;
     this.lastShadowHalf = satelliteProfile.shadowHalf;
     this.lastVisibleGroundSpanWu = computeVisibleGroundSpanWu(this.view, aspect);
 
-    // Seamless Exponential Fog + Sky Dome matched 1:1
-    this.scene.background = new THREE.Color(spec.skyHorizon);
-    this.scene.fog = new THREE.FogExp2(spec.skyHorizon, satelliteProfile.fogExpDensity);
+    // Seamless Exponential Fog + Sky Dome matched 1:1 (zero per-frame allocations)
+    const effectiveHorizon = this.tmpHorizon.set(spec.skyHorizon);
+    if (atmSpec.fogTintBlend > 0) {
+      const mistHex =
+        atmSpec.timeOfDay === 'night'
+          ? '#263448'
+          : atmSpec.timeOfDay === 'evening'
+            ? '#7d737a'
+            : '#a5b5bd';
+      effectiveHorizon.lerp(this.tmpMist.set(mistHex), atmSpec.fogTintBlend);
+    }
+    this.sceneBg.copy(effectiveHorizon);
+    this.sceneFog.color.copy(effectiveHorizon);
+    this.sceneFog.density = effectiveFogDensity;
+    if (this.scene.background !== this.sceneBg) this.scene.background = this.sceneBg;
+    if (this.scene.fog !== this.sceneFog) this.scene.fog = this.sceneFog;
     this.skyDome.position.set(rig.eye[0], 0, rig.eye[2]);
     this.skyMat.uniforms.uZenith!.value.set(spec.skyZenith);
-    this.skyMat.uniforms.uHorizon!.value.set(spec.skyHorizon);
+    this.skyMat.uniforms.uHorizon!.value.copy(effectiveHorizon);
     this.skyMat.uniforms.uSunGlow!.value.set(spec.sunGlow);
     this.skyMat.uniforms.uSunDir!.value.copy(sunDir);
+
+    // Seed-driven GPU rain streaks (strictly 0 indoors, on clear weather, or low/lite budget)
+    this.rainSystem.sync(atmSpec);
+    if (atmSpec.enableAnimatedRain && atmSpec.rainParticleCount > 0) {
+      this.rainSystem.update(elapsedSec, at, this.view.span, atmSpec);
+      this.renderDirty = true;
+    }
 
     // Lock INFINITE surround planes to camera target X/Z — zero borders at ANY zoom!
     // Indoor rooms must NOT keep the meadow plane (fill-rate + shadow receivers).
@@ -2675,12 +2803,17 @@ export class AtlasThreeRuntime {
     const isOutdoorLand = !indoor && this.look === 'outdoor' && this.mapScale !== 'world';
     this.infiniteOcean.visible = isWorldOcean;
     this.infiniteMeadow.visible = isOutdoorLand;
-    const wy = this.plan ? this.plan.waterLevel : -0.52;
+    const wy =
+      this.worldMaps.length > 0 && hfTex
+        ? hfTex.waterLevel
+        : this.plan
+          ? this.plan.waterLevel
+          : -0.52;
     this.infiniteOcean.position.set(this.view.x, wy, this.view.z);
     this.infiniteMeadow.position.set(this.view.x, -0.54, this.view.z);
     this.meadowMat.uniforms.uLight!.value.set(spec.meadowLight);
     this.meadowMat.uniforms.uDark!.value.set(spec.meadowDark);
-    this.meadowMat.uniforms.uFogColor!.value.set(spec.skyHorizon);
+    this.meadowMat.uniforms.uFogColor!.value.copy(effectiveHorizon);
     this.meadowMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.meadowMat.uniforms.uSpan!.value = this.view.span;
     this.meadowMat.uniforms.uIndoor!.value = indoor ? 1 : 0;
@@ -2700,9 +2833,10 @@ export class AtlasThreeRuntime {
       this.styleMode === 'illustrated' ? 1.06 : this.styleMode === 'cel' ? 0.96 : 1.0;
     this.hemi.color.set(spec.hemiSky);
     this.hemi.groundColor.set(spec.hemiGround);
-    this.hemi.intensity = spec.hemiIntensity;
+    this.hemi.intensity = spec.hemiIntensity * atmSpec.hemiIntensityScale;
     this.sun.color.set(spec.sunColor);
-    this.sun.intensity = spec.sunIntensity * (this.styleMode === 'cel' ? 1.15 : 1.0);
+    this.sun.intensity =
+      spec.sunIntensity * (this.styleMode === 'cel' ? 1.15 : 1.0) * atmSpec.sunIntensityScale;
     // Dynamic aspect-aware shadow frustum (covers full 16:10 / 16:9 viewport in ortho-topdown).
     const { shadowHalf, sunDist, shadowNear, shadowFar, shadowNormalBias } = satelliteProfile;
     this.sun.position.copy(at).addScaledVector(sunDir, sunDist);
@@ -2737,7 +2871,7 @@ export class AtlasThreeRuntime {
     }
     this.waterMat.uniforms.uSky!.value.set(spec.waterSky);
     this.waterMat.uniforms.uSunDir!.value.copy(sunDir);
-    this.waterMat.uniforms.uFogColor!.value.set(spec.skyHorizon);
+    this.waterMat.uniforms.uFogColor!.value.copy(effectiveHorizon);
     this.waterMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.waterMat.uniforms.uSpan!.value = this.view.span;
     if (hfTex) {
@@ -2929,6 +3063,21 @@ export class AtlasThreeRuntime {
 
       this.ensureScene(dtSec);
       this.syncCameraAndLighting(w, h, (now - this.startTime) * 0.001);
+      if (this.terraConaEnabled && this.mapScale === 'world') {
+        const hub = this.terraCona?.getNearestCityHub(this.view.x, this.view.z) ?? {
+          x: 0,
+          z: 0,
+          radius: 0,
+          active: false,
+        };
+        this.multiMap.worldTerrain.updateTerraConaFrame(
+          this.view.span,
+          hub.x,
+          hub.z,
+          hub.radius,
+          hub.active,
+        );
+      }
       if (this.terraConaEnabled && now - this.terraConaSyncAt > 80) {
         this.terraConaSyncAt = now;
         if (!this.terraCona) {
@@ -2942,14 +3091,22 @@ export class AtlasThreeRuntime {
             cameraZ: this.view.z,
             presetId: this.presetId,
             settlementCapital: this.terraConaSettlementCapital,
+            terrainRevisionKey:
+              this.worldMaps.length > 0
+                ? (this.multiMap.worldTerrain.getRevisionKey() ?? '')
+                : 'fallback',
+            mapReady: this.multiMap.worldTerrain.hasTerraConaTexture(),
             sampleGroundY: (x, z) => {
               if (this.worldMaps.length > 0) {
                 return this.multiMap.worldTerrain.sampleElevation(x, z);
               }
+              if (this.mapScale === 'world') {
+                return sampleTerraConaReliefElevation(x, z);
+              }
               return 0;
             },
-          }).then(() => {
-            this.renderDirty = true;
+          }).then((changed) => {
+            if (changed) this.renderDirty = true;
           });
         }
       } else if (!this.terraConaEnabled && this.terraCona?.getStats().enabled) {
@@ -2961,6 +3118,8 @@ export class AtlasThreeRuntime {
           cameraZ: this.view.z,
           presetId: this.presetId,
           settlementCapital: null,
+        }).then((changed) => {
+          if (changed) this.renderDirty = true;
         });
       }
       this.renderer.render(this.scene, this.camera);
@@ -2985,9 +3144,13 @@ export class AtlasThreeRuntime {
     window.cancelAnimationFrame(this.rafId);
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
+    this.rainSystem.dispose();
     this.multiMap.dispose();
-    this.terraCona?.dispose();
-    this.terraCona = null;
+    if (this.terraCona) {
+      this.scene.remove(this.terraCona.group);
+      this.terraCona.dispose();
+      this.terraCona = null;
+    }
     this.clearRoot();
     this.materialKit.dispose();
     this.envMap.dispose();

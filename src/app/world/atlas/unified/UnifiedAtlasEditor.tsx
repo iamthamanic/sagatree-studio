@@ -978,6 +978,13 @@ export function UnifiedAtlasEditor({
     [onDocChange, onDungeonMetaChange, pushHistory],
   );
 
+  const commitAtmosphere = useCallback(
+    (atmosphere: NonNullable<UnifiedCanvasDoc['atmosphere']>) => {
+      commit({ ...docRef.current, atmosphere }, true);
+    },
+    [commit],
+  );
+
   const undo = useCallback(() => {
     const stepped = undoAtlasEdit(editHistoryRef.current, docRef.current);
     if (!stepped) return;
@@ -3631,6 +3638,7 @@ export function UnifiedAtlasEditor({
                   onUndo={effective3dCanEdit ? undo : undefined}
                   onRedo={effective3dCanEdit ? redo : undefined}
                   onCommitDoc={effective3dCanEdit ? commit : undefined}
+                  onCommitAtmosphere={effective3dCanEdit ? commitAtmosphere : undefined}
                   onBeginEditBatch={effective3dCanEdit ? startEditBatch : undefined}
                   onCommitEditBatch={effective3dCanEdit ? endEditBatch : undefined}
                   onCancelEditBatch={effective3dCanEdit ? abortEditBatch : undefined}
