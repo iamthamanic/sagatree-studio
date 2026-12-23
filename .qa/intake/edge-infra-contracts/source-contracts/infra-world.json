@@ -93,7 +93,7 @@
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "sha256": "91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954"
+      "sha256": "e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727"
     },
     {
       "path": "src/infrastructure/world/world-map-service.ts",
@@ -276,6 +276,10 @@
     {
       "path": "src/domains/world/atlas/atlas-canonical-features.ts",
       "sha256": "a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd"
+    },
+    {
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "sha256": "af3ad0103f0aae6c1f2c83d934b3b017181400b7b2d82a3c663ae69098734adc"
     },
     {
       "path": "src/domains/world/atlas/atlas-continuous-zoom.ts",
@@ -487,7 +491,7 @@
     },
     {
       "path": "src/domains/world/atlas/index.ts",
-      "sha256": "4734fc8b8432e248b4c0888671ac230b7959ae86712333d5c61b41f3cb27ef89"
+      "sha256": "7469db041c9701b04d8c1df8c5c53c8777af9377cb3277bdc74751abaa40b821"
     },
     {
       "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -675,7 +679,7 @@
     },
     {
       "path": "src/infrastructure/host/host-world-http.ts",
-      "sha256": "0d783687b68a4d4895f9b95546dadbe421f5862dc61d6575267e590ba22ab9d5"
+      "sha256": "64693e172df2bddb0b1971d5532158c343ef96a9efdae7f29b56aa939ceea34a"
     },
     {
       "path": "src/infrastructure/media/optimizer/engines/audio/index.ts",
@@ -1638,6 +1642,62 @@
       "line": 367,
       "endLine": 371,
       "text": "export type ClassifyUnifiedCanvasOptions = {\n  readonly scale?: 'world' | 'interior' | 'unknown';\n  /** When true, apply Golden stroke-id heuristics; never use material alone. */\n  readonly inferGoldenStrokeIds?: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AtlasCollabPresenceEntry",
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "line": 28,
+      "endLine": 36,
+      "text": "export type AtlasCollabPresenceEntry = {\n  readonly presenceId: string;\n  readonly displayName: string;\n  readonly mapId: string;\n  readonly activeTool: string;\n  readonly selectedEntityId: string | null;\n  readonly isSelf: boolean;\n  readonly updatedAtMs: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AtlasCollabCollectionKey",
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "line": 38,
+      "endLine": 46,
+      "text": "export type AtlasCollabCollectionKey =\n  | 'objects'\n  | 'rooms'\n  | 'walls'\n  | 'doors'\n  | 'strokes'\n  | 'tokens'\n  | 'floors'\n  | 'meta';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AtlasCollabConflictKind",
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "line": 48,
+      "endLine": 52,
+      "text": "export type AtlasCollabConflictKind =\n  | 'modify_modify'\n  | 'modify_delete'\n  | 'delete_modify'\n  | 'add_add';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AtlasCollabConflictResolution",
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "line": 54,
+      "endLine": 54,
+      "text": "export type AtlasCollabConflictResolution = 'local' | 'remote';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AtlasCollabConflictItem",
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "line": 56,
+      "endLine": 64,
+      "text": "export type AtlasCollabConflictItem = {\n  readonly key: string;\n  readonly collection: AtlasCollabCollectionKey;\n  readonly entityId: string;\n  readonly kind: AtlasCollabConflictKind;\n  readonly base: unknown;\n  readonly local: unknown;\n  readonly remote: unknown;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AtlasCollabMergeResult",
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "line": 66,
+      "endLine": 71,
+      "text": "export type AtlasCollabMergeResult = {\n  readonly merged: UnifiedCanvasDoc;\n  readonly conflicts: readonly AtlasCollabConflictItem[];\n  readonly autoMergedLocalCount: number;\n  readonly autoMergedRemoteCount: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CollectionMergeOutcome",
+      "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+      "line": 94,
+      "endLine": 99,
+      "text": "type CollectionMergeOutcome<T> = {\n  readonly items: T[];\n  readonly conflicts: AtlasCollabConflictItem[];\n  readonly localWins: number;\n  readonly remoteWins: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -5187,8 +5247,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "HostWorldPublishedAssetDto",
       "path": "src/infrastructure/host/host-world-http.ts",
-      "line": 400,
-      "endLine": 409,
+      "line": 450,
+      "endLine": 459,
       "text": "export type HostWorldPublishedAssetDto = {\n  readonly assetId: string;\n  readonly contentType: string;\n  readonly byteSize: number;\n  readonly checksumSha256: string;\n  readonly url: string;\n  readonly storagePath: string;\n  readonly purpose: 'map-pin' | 'azgaar' | 'reference-image';\n  readonly worldProfileId: string;\n};"
     },
     {
@@ -5904,18 +5964,18 @@
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
       "line": 5,
-      "endLine": 14,
+      "endLine": 15,
       "module": "../../domains/world/atlas",
       "resolvedPath": "src/domains/world/atlas/index.ts",
-      "expression": "import {\n  parseWorldAtlasMapList,\n  parseWorldAtlasMapVm,\n  validateReferenceImageFile,\n  type WorldAtlasFeatureCollection,\n  type WorldAtlasMapKind,\n  type WorldAtlasMapSummary,\n  type WorldAtlasMapVm,\n  type WorldAtlasBounds,\n} from '../../domains/world/atlas';"
+      "expression": "import {\n  parseWorldAtlasMapList,\n  parseWorldAtlasMapVm,\n  validateReferenceImageFile,\n  type AtlasCollabPresenceEntry,\n  type WorldAtlasFeatureCollection,\n  type WorldAtlasMapKind,\n  type WorldAtlasMapSummary,\n  type WorldAtlasMapVm,\n  type WorldAtlasBounds,\n} from '../../domains/world/atlas';"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 15,
-      "endLine": 24,
+      "line": 16,
+      "endLine": 28,
       "module": "../host/host-world-http",
       "resolvedPath": "src/infrastructure/host/host-world-http.ts",
-      "expression": "import {\n  deleteHostWorldAtlasMap,\n  ensureHostWorldAtlasRoot,\n  fetchHostWorldAtlasMap,\n  isHostLibraryEnabled,\n  listHostWorldAtlasMaps,\n  publishHostWorldAsset,\n  resolveHostWorldAssetUrl,\n  upsertHostWorldAtlasMap,\n} from '../host/host-world-http';"
+      "expression": "import {\n  HostAtlasRevisionConflictError,\n  deleteHostWorldAtlasMap,\n  ensureHostWorldAtlasRoot,\n  fetchHostWorldAtlasMap,\n  heartbeatHostAtlasPresence,\n  isHostLibraryEnabled,\n  listHostAtlasPresence,\n  listHostWorldAtlasMaps,\n  publishHostWorldAsset,\n  resolveHostWorldAssetUrl,\n  upsertHostWorldAtlasMap,\n} from '../host/host-world-http';"
     },
     {
       "path": "src/infrastructure/world/world-map-service.ts",
@@ -6882,14 +6942,20 @@
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 35,
-      "endLine": 48,
+      "line": 30,
+      "endLine": 40,
+      "text": "export class AtlasRevisionConflictError extends Error {\n  readonly currentRevision: number | null;\n  readonly serverMap: WorldAtlasMapVm | null;\n\n  constructor(currentRevision: number | null, serverMap: WorldAtlasMapVm | null) {\n    super('Die Karte wurde inzwischen geändert. Bitte neu laden und erneut speichern.');\n    this.name = 'AtlasRevisionConflictError';\n    this.currentRevision = currentRevision;\n    this.serverMap = serverMap;\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/world/world-atlas-service.ts",
+      "line": 81,
+      "endLine": 94,
       "text": "export type UpsertWorldAtlasMapInput = {\n  readonly worldProfileId: string;\n  readonly mapId?: string | null;\n  readonly parentMapId?: string | null;\n  readonly kind: WorldAtlasMapKind;\n  readonly title: string;\n  readonly sortOrder?: number;\n  readonly bounds: WorldAtlasBounds;\n  readonly layers: WorldAtlasFeatureCollection;\n  readonly basemapStoragePath?: string | null;\n  readonly azgaarMapStoragePath?: string | null;\n  readonly generatorMeta?: Readonly<Record<string, unknown>>;\n  readonly expectedRevision?: number | null;\n};"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 158,
-      "endLine": 158,
+      "line": 238,
+      "endLine": 238,
       "text": "export const worldAtlasService = new WorldAtlasService();"
     },
     {
@@ -10711,64 +10777,85 @@
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 29,
-      "endLine": 33,
+      "line": 42,
+      "endLine": 70,
+      "name": "parsePresenceList",
+      "text": "function parsePresenceList(raw: unknown): AtlasCollabPresenceEntry[] {\n  if (!raw || typeof raw !== 'object') return [];\n  const rows = (raw as { presence?: unknown }).presence;\n  if (!Array.isArray(rows)) return [];\n  const out: AtlasCollabPresenceEntry[] = [];\n  for (const row of rows) {\n    if (!row || typeof row !== 'object') continue;\n    const rec = row as Record<string, unknown>;\n    if (\n      typeof rec.presenceId !== 'string' ||\n      typeof rec.displayName !== 'string' ||\n      typeof rec.mapId !== 'string' ||\n      typeof rec.activeTool !== 'string' ||\n      typeof rec.updatedAtMs !== 'number'\n    ) {\n      continue;\n    }\n    out.push({\n      presenceId: rec.presenceId,\n      displayName: rec.displayName,\n      mapId: rec.mapId,\n      activeTool: rec.activeTool,\n      selectedEntityId: typeof rec.selectedEntityId === 'string' ? rec.selectedEntityId : null,\n      isSelf: rec.isSelf === true,\n      updatedAtMs: rec.updatedAtMs,\n    });\n  }\n  return out;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/world-atlas-service.ts",
+      "line": 75,
+      "endLine": 79,
       "name": "assertHost",
       "text": "function assertHost(): void {\n  if (!isHostLibraryEnabled()) {\n    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 51,
-      "endLine": 60,
+      "line": 97,
+      "endLine": 106,
       "name": "listMaps",
       "text": "async listMaps(\n    worldProfileId: string,\n    options: { readonly playerView?: boolean; readonly sagaPublicId?: string | null } = {},\n  ): Promise<WorldAtlasMapSummary[]> {\n    assertHost();\n    const id = worldProfileId.trim();\n    if (!id) throw new Error('Weltprofil fehlt');\n    const data = await listHostWorldAtlasMaps(id, options);\n    return parseWorldAtlasMapList(data);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 62,
-      "endLine": 68,
+      "line": 108,
+      "endLine": 114,
       "name": "ensureRoot",
       "text": "async ensureRoot(worldProfileId: string): Promise<WorldAtlasMapSummary[]> {\n    assertHost();\n    const id = worldProfileId.trim();\n    if (!id) throw new Error('Weltprofil fehlt');\n    const data = await ensureHostWorldAtlasRoot(id);\n    return parseWorldAtlasMapList(data);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 70,
-      "endLine": 80,
+      "line": 116,
+      "endLine": 126,
       "name": "getMap",
       "text": "async getMap(\n    mapId: string,\n    playerView = false,\n    sagaPublicId?: string | null,\n  ): Promise<WorldAtlasMapVm> {\n    assertHost();\n    const id = mapId.trim();\n    if (!id) throw new Error('Karten-ID fehlt');\n    const data = await fetchHostWorldAtlasMap(id, playerView, sagaPublicId);\n    return parseWorldAtlasMapVm(data);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 82,
-      "endLine": 99,
+      "line": 128,
+      "endLine": 160,
       "name": "upsertMap",
-      "text": "async upsertMap(input: UpsertWorldAtlasMapInput): Promise<WorldAtlasMapVm> {\n    assertHost();\n    const data = await upsertHostWorldAtlasMap({\n      worldProfileId: input.worldProfileId.trim(),\n      mapId: input.mapId ?? null,\n      parentMapId: input.parentMapId ?? null,\n      kind: input.kind,\n      title: input.title,\n      sortOrder: input.sortOrder ?? 0,\n      bounds: input.bounds,\n      layers: input.layers,\n      basemapStoragePath: input.basemapStoragePath ?? null,\n      azgaarMapStoragePath: input.azgaarMapStoragePath ?? null,\n      generatorMeta: input.generatorMeta ?? {},\n      expectedRevision: input.expectedRevision ?? null,\n    });\n    return parseWorldAtlasMapVm(data);\n  }"
+      "text": "async upsertMap(input: UpsertWorldAtlasMapInput): Promise<WorldAtlasMapVm> {\n    assertHost();\n    try {\n      const data = await upsertHostWorldAtlasMap({\n        worldProfileId: input.worldProfileId.trim(),\n        mapId: input.mapId ?? null,\n        parentMapId: input.parentMapId ?? null,\n        kind: input.kind,\n        title: input.title,\n        sortOrder: input.sortOrder ?? 0,\n        bounds: input.bounds,\n        layers: input.layers,\n        basemapStoragePath: input.basemapStoragePath ?? null,\n        azgaarMapStoragePath: input.azgaarMapStoragePath ?? null,\n        generatorMeta: input.generatorMeta ?? {},\n        expectedRevision: input.expectedRevision ?? null,\n      });\n      return parseWorldAtlasMapVm(data);\n    } catch (err) {\n      if (err instanceof HostAtlasRevisionConflictError) {\n        let serverMap: WorldAtlasMapVm | null = null;\n        if (err.serverMap) {\n          try {\n            serverMap = parseWorldAtlasMapVm(err.serverMap);\n          } catch {\n            serverMap = null;\n          }\n        }\n        throw new AtlasRevisionConflictError(err.currentRevision, serverMap);\n      }\n      throw err;\n    }\n  }"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 102,
-      "endLine": 115,
+      "line": 162,
+      "endLine": 173,
+      "name": "heartbeatPresence",
+      "text": "async heartbeatPresence(input: {\n    readonly worldProfileId: string;\n    readonly mapId: string;\n    readonly clientId: string;\n    readonly displayName: string;\n    readonly activeTool: string;\n    readonly selectedEntityId: string | null;\n  }): Promise<AtlasCollabPresenceEntry[]> {\n    assertHost();\n    const raw = await heartbeatHostAtlasPresence(input);\n    return parsePresenceList(raw);\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/world-atlas-service.ts",
+      "line": 175,
+      "endLine": 179,
+      "name": "listPresence",
+      "text": "async listPresence(worldProfileId: string, mapId: string): Promise<AtlasCollabPresenceEntry[]> {\n    assertHost();\n    const raw = await listHostAtlasPresence(worldProfileId, mapId);\n    return parsePresenceList(raw);\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/world-atlas-service.ts",
+      "line": 182,
+      "endLine": 195,
       "name": "deleteMap",
       "text": "async deleteMap(worldProfileId: string, mapId: string): Promise<{ deletedMapId: string }> {\n    assertHost();\n    const worldId = worldProfileId.trim();\n    const id = mapId.trim();\n    if (!worldId) throw new Error('Weltprofil fehlt');\n    if (!id) throw new Error('Karten-ID fehlt');\n    const data = (await deleteHostWorldAtlasMap(worldId, id)) as {\n      deletedMapId?: unknown;\n    };\n    const deleted =\n      typeof data?.deletedMapId === 'string' ? data.deletedMapId.trim() : '';\n    if (!deleted) throw new Error('Atlas-Karte konnte nicht gelöscht werden');\n    return { deletedMapId: deleted };\n  }"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 121,
-      "endLine": 131,
+      "line": 201,
+      "endLine": 211,
       "name": "uploadAzgaarMapFile",
       "text": "async uploadAzgaarMapFile(worldProfileId: string, file: File): Promise<string> {\n    assertHost();\n    const id = worldProfileId.trim();\n    if (!id) throw new Error('Weltprofil fehlt');\n    if (file.size <= 0) throw new Error('Azgaar-Datei ist leer.');\n    if (file.size > AZGAAR_MAX_BYTES) {\n      throw new Error('Azgaar-Datei ist zu groß. Maximum 16 MB');\n    }\n    const published = await publishHostWorldAsset(id, file, 'azgaar');\n    return published.storagePath;\n  }"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 137,
-      "endLine": 145,
+      "line": 217,
+      "endLine": 225,
       "name": "uploadReferenceImageFile",
       "text": "async uploadReferenceImageFile(worldProfileId: string, file: File): Promise<string> {\n    assertHost();\n    const id = worldProfileId.trim();\n    if (!id) throw new Error('Weltprofil fehlt');\n    const valid = validateReferenceImageFile(file);\n    if (valid.ok === false) throw new Error(valid.reasonDe);\n    const published = await publishHostWorldAsset(id, file, 'reference-image');\n    return published.storagePath;\n  }"
     },
     {
       "path": "src/infrastructure/world/world-atlas-service.ts",
-      "line": 151,
-      "endLine": 155,
+      "line": 231,
+      "endLine": 235,
       "name": "createSignedUrl",
       "text": "async createSignedUrl(storagePath: string, expiresSec = 3600): Promise<string> {\n    void expiresSec;\n    assertHost();\n    return resolveHostWorldAssetUrl(storagePath);\n  }"
     },

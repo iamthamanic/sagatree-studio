@@ -502,8 +502,71 @@ export function mountWorldAtlasHttpRoutes(app: Hono, deps: WorldAtlasHttpDeps): 
       generatorMeta: optionalObject(body.generatorMeta),
       expectedRevision: optionalNumber(body.expectedRevision),
     });
-    if (!result.ok) return c.json({ error: result.error }, worldStatus(result.error));
+    if (!result.ok) {
+      if (result.error === '40001' && result.conflict) {
+        return c.json(
+          {
+            error: '40001',
+            code: 'REVISION_CONFLICT',
+            currentRevision: result.conflict.currentRevision,
+            serverMap: result.conflict.currentMap,
+          },
+          409,
+        );
+      }
+      return c.json({ error: result.error }, worldStatus(result.error));
+    }
     return c.json(result.value, 200);
+  });
+
+  /** ATL4-C01 — ephemeral TTL presence for concurrent editors (owner/GM only). */
+  app.post('/api/v1/worlds/:worldId/atlas/maps/:mapId/presence', async (c) => {
+    const actorPrecheck = await resolveWorldActor(deps, c.req.raw.headers, false);
+    if (!actorPrecheck.ok) {
+      return c.json({ error: actorPrecheck.error }, actorPrecheck.status);
+    }
+    const rawLen = Number(c.req.header('content-length') ?? '0');
+    if (Number.isFinite(rawLen) && rawLen > 8192) {
+      return c.json({ error: 'PAYLOAD_TOO_LARGE' }, 413);
+    }
+    const parsed = await readJsonSafe(c);
+    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    const body = asRecord(parsed.body);
+    const actorResult = await resolveWorldActor(deps, c.req.raw.headers, false, parsed.body);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const clientId = typeof body.clientId === 'string' ? body.clientId : '';
+    const displayName =
+      typeof body.displayName === 'string' && body.displayName.trim().length > 0
+        ? body.displayName
+        : 'GM';
+    const activeTool = typeof body.activeTool === 'string' ? body.activeTool : 'hand';
+    const selectedEntityId = optionalString(body.selectedEntityId);
+    const result = world.heartbeatAtlasPresence(actorResult.actor, {
+      worldProfileId: c.req.param('worldId'),
+      mapId: c.req.param('mapId'),
+      clientId,
+      displayName,
+      activeTool,
+      selectedEntityId,
+    });
+    if (!result.ok) return c.json({ error: result.error }, worldStatus(result.error));
+    return c.json({ presence: result.value }, 200);
+  });
+
+  app.get('/api/v1/worlds/:worldId/atlas/maps/:mapId/presence', async (c) => {
+    const actorResult = await resolveWorldActor(deps, c.req.raw.headers, true);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const result = world.listAtlasPresence(
+      actorResult.actor,
+      c.req.param('worldId'),
+      c.req.param('mapId'),
+    );
+    if (!result.ok) return c.json({ error: result.error }, worldStatus(result.error));
+    return c.json({ presence: result.value }, 200);
   });
 
   /** ATL2-E01 — delete secondary atlas map (not primary / not root / not parent). */

@@ -37792,6 +37792,10 @@
             "sha256": "a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd"
           },
           {
+            "path": "src/domains/world/atlas/atlas-collab-merge.ts",
+            "sha256": "af3ad0103f0aae6c1f2c83d934b3b017181400b7b2d82a3c663ae69098734adc"
+          },
+          {
             "path": "src/domains/world/atlas/atlas-continuous-zoom.ts",
             "sha256": "e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0"
           },
@@ -38001,7 +38005,7 @@
           },
           {
             "path": "src/domains/world/atlas/index.ts",
-            "sha256": "4734fc8b8432e248b4c0888671ac230b7959ae86712333d5c61b41f3cb27ef89"
+            "sha256": "7469db041c9701b04d8c1df8c5c53c8777af9377cb3277bdc74751abaa40b821"
           },
           {
             "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -38189,7 +38193,7 @@
           },
           {
             "path": "src/infrastructure/host/host-world-http.ts",
-            "sha256": "0d783687b68a4d4895f9b95546dadbe421f5862dc61d6575267e590ba22ab9d5"
+            "sha256": "64693e172df2bddb0b1971d5532158c343ef96a9efdae7f29b56aa939ceea34a"
           },
           {
             "path": "src/infrastructure/media/optimizer/engines/audio/index.ts",
@@ -38333,7 +38337,7 @@
           },
           {
             "path": "src/infrastructure/world/world-atlas-service.ts",
-            "sha256": "91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954"
+            "sha256": "e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727"
           },
           {
             "path": "src/infrastructure/world/world-map-service.ts",
@@ -38357,7 +38361,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "62dda81d7bce2f22fba304998d62fa6153c809ef34e778f14bf0efdbb03ddc5d",
+      "sourceContractSha256": "eb72d710f027d97ec86d87fb6b571b1c0b5418d0ff11d98d2be8aa9cfa3baf56",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40412,56 +40416,74 @@
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 29,
-          "endLine": 33,
+          "line": 42,
+          "endLine": 70,
+          "name": "parsePresenceList"
+        },
+        {
+          "path": "src/infrastructure/world/world-atlas-service.ts",
+          "line": 75,
+          "endLine": 79,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 51,
-          "endLine": 60,
+          "line": 97,
+          "endLine": 106,
           "name": "listMaps"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 62,
-          "endLine": 68,
+          "line": 108,
+          "endLine": 114,
           "name": "ensureRoot"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 70,
-          "endLine": 80,
+          "line": 116,
+          "endLine": 126,
           "name": "getMap"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 82,
-          "endLine": 99,
+          "line": 128,
+          "endLine": 160,
           "name": "upsertMap"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 102,
-          "endLine": 115,
+          "line": 162,
+          "endLine": 173,
+          "name": "heartbeatPresence"
+        },
+        {
+          "path": "src/infrastructure/world/world-atlas-service.ts",
+          "line": 175,
+          "endLine": 179,
+          "name": "listPresence"
+        },
+        {
+          "path": "src/infrastructure/world/world-atlas-service.ts",
+          "line": 182,
+          "endLine": 195,
           "name": "deleteMap"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 121,
-          "endLine": 131,
+          "line": 201,
+          "endLine": 211,
           "name": "uploadAzgaarMapFile"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 137,
-          "endLine": 145,
+          "line": 217,
+          "endLine": 225,
           "name": "uploadReferenceImageFile"
         },
         {
           "path": "src/infrastructure/world/world-atlas-service.ts",
-          "line": 151,
-          "endLine": 155,
+          "line": 231,
+          "endLine": 235,
           "name": "createSignedUrl"
         },
         {

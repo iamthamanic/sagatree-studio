@@ -16,7 +16,13 @@ import {
   type UpsertWorldAtlasMapInput,
   type WorldAtlasMapSummary,
   type WorldAtlasMapVm,
+  type WorldAtlasUpsertConflict,
+  type WorldAtlasUpsertResult,
 } from './internal/world-atlas-store.ts';
+import {
+  AtlasCollabPresenceRegistry,
+  type AtlasPresenceRecord,
+} from './internal/atlas-collab-presence.ts';
 import {
   WorldPlacesStore,
   type ArchiveWorldNodeSubtreeInput,
@@ -47,7 +53,10 @@ export type {
   UpsertWorldAtlasMapInput,
   WorldAtlasMapSummary,
   WorldAtlasMapVm,
+  WorldAtlasUpsertConflict,
+  WorldAtlasUpsertResult,
 } from './internal/world-atlas-store.ts';
+export type { AtlasPresenceRecord } from './internal/atlas-collab-presence.ts';
 export type {
   ArchiveWorldNodeSubtreeInput,
   ArchiveWorldNodeSubtreeResult,
@@ -197,7 +206,25 @@ export type WorldPorts = {
   readonly upsertWorldAtlasMap: (
     actor: Actor,
     input: UpsertWorldAtlasMapInput,
-  ) => WorldReadResult<WorldAtlasMapVm>;
+  ) => WorldAtlasUpsertResult;
+  /** ATL4-C01 — ephemeral editor presence heartbeat (owner/GM only; players get 42501). */
+  readonly heartbeatAtlasPresence: (
+    actor: Actor,
+    input: {
+      readonly worldProfileId: string;
+      readonly mapId: string;
+      readonly clientId: string;
+      readonly displayName: string;
+      readonly activeTool: string;
+      readonly selectedEntityId: string | null;
+    },
+  ) => WorldReadResult<readonly AtlasPresenceRecord[]>;
+  /** ATL4-C01 — list active editor presence entries (owner/GM only; players get 42501). */
+  readonly listAtlasPresence: (
+    actor: Actor,
+    worldProfileId: string,
+    mapId: string,
+  ) => WorldReadResult<readonly AtlasPresenceRecord[]>;
   /** ATL2-E01 — delete non-primary secondary atlas map (refuses root/primary/children). */
   readonly deleteWorldAtlasMap: (
     actor: Actor,
@@ -318,6 +345,7 @@ export function createWorldPorts(deps: {
           partyRevealedMapIds: createPartyRevealedAtlasMapIds(db),
         })
       : null;
+  const atlasPresence = new AtlasCollabPresenceRegistry();
   const places =
     db && actorCanAccessWorld && resolveSagaProjectForWorld && isActiveProjectMember
       ? new WorldPlacesStore(db, {
@@ -447,6 +475,7 @@ export function createWorldPorts(deps: {
             ownerUserIds: actorIdentityIds(actor),
           });
           if (changed < 1) return { ok: false, error: 'not-authorized' };
+          atlasPresence.removeWorld(id);
           return { ok: true, value: { deleted: true } };
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
@@ -554,6 +583,49 @@ export function createWorldPorts(deps: {
       return atlas.upsertMap(ids, { ...input, worldProfileId });
     },
 
+    heartbeatAtlasPresence(actor, input) {
+      if (!actor?.actorId) return { ok: false, error: '42501' };
+      if (!atlas) return { ok: false, error: 'store-unavailable' };
+      const worldId = typeof input.worldProfileId === 'string' ? input.worldProfileId.trim() : '';
+      const mapId = typeof input.mapId === 'string' ? input.mapId.trim() : '';
+      const clientId = typeof input.clientId === 'string' ? input.clientId.trim() : '';
+      if (!worldId || !mapId || !clientId || clientId.length > 64) {
+        return { ok: false, error: '22023' };
+      }
+      const ids = actorIdentityIds(actor);
+      if (!atlas.canEditWorld(ids, worldId)) return { ok: false, error: '42501' };
+      if (!atlas.mapBelongsToWorld(worldId, mapId)) {
+        return { ok: false, error: 'P0002' };
+      }
+      return {
+        ok: true,
+        value: atlasPresence.heartbeat({
+          worldProfileId: worldId,
+          mapId,
+          clientId,
+          actorId: actor.actorId,
+          displayName: typeof input.displayName === 'string' ? input.displayName : 'GM',
+          activeTool: typeof input.activeTool === 'string' ? input.activeTool : 'hand',
+          selectedEntityId:
+            typeof input.selectedEntityId === 'string' ? input.selectedEntityId : null,
+        }),
+      };
+    },
+
+    listAtlasPresence(actor, worldProfileId, mapId) {
+      if (!actor?.actorId) return { ok: false, error: '42501' };
+      if (!atlas) return { ok: false, error: 'store-unavailable' };
+      const worldId = typeof worldProfileId === 'string' ? worldProfileId.trim() : '';
+      const id = typeof mapId === 'string' ? mapId.trim() : '';
+      if (!worldId || !id) return { ok: false, error: '22023' };
+      const ids = actorIdentityIds(actor);
+      if (!atlas.canEditWorld(ids, worldId)) return { ok: false, error: '42501' };
+      if (!atlas.mapBelongsToWorld(worldId, id)) {
+        return { ok: false, error: 'P0002' };
+      }
+      return { ok: true, value: atlasPresence.list(worldId, id) };
+    },
+
     deleteWorldAtlasMap(actor, worldProfileId, mapId) {
       if (!actor?.actorId) return { ok: false, error: '42501' };
       if (!atlas) return { ok: false, error: 'store-unavailable' };
@@ -561,7 +633,9 @@ export function createWorldPorts(deps: {
       const id = typeof mapId === 'string' ? mapId.trim() : '';
       if (!worldId || !id) return { ok: false, error: '22023' };
       const ids = actorIdentityIds(actor);
-      return atlas.deleteMap(ids, worldId, id);
+      const res = atlas.deleteMap(ids, worldId, id);
+      if (res.ok) atlasPresence.removeMap(worldId, id);
+      return res;
     },
 
     listWorldPlaces(actor, worldProfileId, playerView = false, sagaPublicId = null) {
@@ -777,6 +851,8 @@ export function createWorldPortsStub(): WorldPorts {
     listWorldAtlasMaps: () => ({ ok: false, error: 'store-unavailable' }),
     getWorldAtlasMap: () => ({ ok: false, error: 'store-unavailable' }),
     upsertWorldAtlasMap: () => ({ ok: false, error: 'store-unavailable' }),
+    heartbeatAtlasPresence: () => ({ ok: false, error: 'store-unavailable' }),
+    listAtlasPresence: () => ({ ok: false, error: 'store-unavailable' }),
     deleteWorldAtlasMap: () => ({ ok: false, error: 'store-unavailable' }),
     listWorldPlaces: () => ({ ok: false, error: 'store-unavailable' }),
     listWorldPlaceMapLinks: () => ({ ok: false, error: 'store-unavailable' }),
