@@ -38,6 +38,8 @@ interface AvatarSurfaceViewerProps {
   canvasRef?: RefObject<HTMLCanvasElement>;
   captureApiRef?: MutableRefObject<AvatarPortraitCaptureHandle | null>;
   onRuntimeReady?: () => void;
+  /** Fires when the 3D runtime fails to load the active model. */
+  onRuntimeError?: (message: string) => void;
   /** Optional external handle for LookRuntime apply/restore (#347). */
   studioRuntimeRef?: MutableRefObject<CharacterStudioRuntime | null>;
   /** Portrait/list density — fixed aspect box to avoid layout jump. */
@@ -73,6 +75,7 @@ export function AvatarSurfaceViewer({
   canvasRef,
   captureApiRef,
   onRuntimeReady,
+  onRuntimeError,
   studioRuntimeRef: studioRuntimeRefProp,
   size = 'md',
   enableFaceTracking,
@@ -315,6 +318,7 @@ export function AvatarSurfaceViewer({
             canvasRef={canvasRef}
             captureApiRef={captureApiRef}
             onRuntimeReady={handleRuntimeReady}
+            onRuntimeError={onRuntimeError}
             className="relative flex w-full flex-col gap-2"
             controlMode={controlMode}
             enableFaceTracking={false}
