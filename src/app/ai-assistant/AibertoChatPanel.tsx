@@ -24,7 +24,11 @@ import {
   type AibertoAskCitation,
   type AibertoAskFinal,
 } from '../../infrastructure/ai/aiberto-ask-service';
-import { invokeAibertoTool } from '../../infrastructure/ai/aiberto-tools-service';
+import {
+  confirmAibertoWriteProposal,
+  dismissAibertoWriteProposal,
+  invokeAibertoTool,
+} from '../../infrastructure/ai/aiberto-tools-service';
 import { pathForSettingsTab, useAppLocation } from '../shell';
 import {
   AI_ROUTE_EVENT,
@@ -38,7 +42,16 @@ import {
   type AibertoToolActivity,
   type AibertoToolActivityStatus,
 } from './AibertoToolActivityCard';
-import { isAibertoChatEnabled, isAibertoToolsReadEnabled } from './aiberto-flags';
+import {
+  AibertoWriteConfirmationList,
+  type AibertoWriteCardItem,
+} from './AibertoWriteConfirmationCard';
+import type { AibertoWriteProposal } from '../../infrastructure/ai/aiberto-tools-service';
+import {
+  isAibertoChatEnabled,
+  isAibertoToolsReadEnabled,
+  isAibertoToolsWriteEnabled,
+} from './aiberto-flags';
 import {
   clearAibertoCuriousIfIdle,
   markAibertoUserInteraction,
@@ -46,6 +59,8 @@ import {
   getAibertoRestMode,
   setAibertoMotionMode,
 } from './mascot/aiberto-runtime';
+
+export const AIBERTO_WRITE_PROPOSAL_EVENT = 'sagatree:aiberto-write-proposal';
 
 export type AibertoChatPanelProps = {
   readonly onOpenSection: (sectionId: string) => void;
@@ -124,6 +139,7 @@ type ContextChip = {
 export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const chatAiEnabled = isAibertoChatEnabled();
   const toolsEnabled = isAibertoToolsReadEnabled();
+  const writeToolsEnabled = isAibertoToolsWriteEnabled();
   const { navigateToPath } = useAppLocation();
   const [route, setRoute] = useState<AiRoute>(() => readAiRoute());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -131,6 +147,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [activities, setActivities] = useState<AibertoToolActivity[]>([]);
+  const [writeProposals, setWriteProposals] = useState<AibertoWriteCardItem[]>([]);
   const [contextChips, setContextChips] = useState<ContextChip[]>([]);
   const [contextPicker, setContextPicker] = useState('');
   const [pending, setPending] = useState<PendingAttachment[]>([]);
@@ -144,6 +161,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const recordChunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const objectUrlsRef = useRef<Set<string>>(new Set());
+  const inFlightProposalsRef = useRef<Set<string>>(new Set());
 
   const trackUrl = useCallback((url: string) => {
     objectUrlsRef.current.add(url);
@@ -173,6 +191,60 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       window.removeEventListener('storage', sync);
     };
   }, []);
+
+  useEffect(() => {
+    if (!writeToolsEnabled) return;
+    const onProposal = (event: Event) => {
+      const detail = (event as CustomEvent<AibertoWriteProposal>).detail;
+      if (
+        !detail ||
+        typeof detail !== 'object' ||
+        detail.status !== 'pending' ||
+        typeof detail.proposalId !== 'string' ||
+        !detail.proposalId.trim() ||
+        typeof detail.toolId !== 'string' ||
+        !detail.toolId.trim() ||
+        typeof detail.nonce !== 'string' ||
+        !detail.nonce.trim() ||
+        typeof detail.argsHash !== 'string' ||
+        !detail.argsHash.trim() ||
+        typeof detail.expectedRevision !== 'string' ||
+        !detail.expectedRevision.trim() ||
+        typeof detail.summaryDe !== 'string' ||
+        !detail.summaryDe.trim() ||
+        typeof detail.expiresAt !== 'string' ||
+        !Number.isFinite(Date.parse(detail.expiresAt)) ||
+        typeof detail.createdAt !== 'string' ||
+        !Number.isFinite(Date.parse(detail.createdAt)) ||
+        !detail.preview ||
+        typeof detail.preview !== 'object' ||
+        Array.isArray(detail.preview)
+      ) {
+        return;
+      }
+      const key =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `idem-${crypto.randomUUID()}`
+          : `idem-${detail.proposalId}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      setWriteProposals((prev) => {
+        if (prev.some((entry) => entry.proposal.proposalId === detail.proposalId)) {
+          return prev;
+        }
+        return [
+          {
+            proposal: detail,
+            clientIdempotencyKey: key,
+            uiState: 'pending' as const,
+          },
+          ...prev,
+        ].slice(0, 12);
+      });
+    };
+    window.addEventListener(AIBERTO_WRITE_PROPOSAL_EVENT, onProposal);
+    return () => {
+      window.removeEventListener(AIBERTO_WRITE_PROPOSAL_EVENT, onProposal);
+    };
+  }, [writeToolsEnabled]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -564,6 +636,85 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     stopRecording,
   ]);
 
+  const handleConfirmProposal = useCallback(async (item: AibertoWriteCardItem) => {
+    const proposalId = item.proposal.proposalId;
+    if (inFlightProposalsRef.current.has(proposalId)) return;
+    inFlightProposalsRef.current.add(proposalId);
+    setWriteProposals((prev) =>
+      prev.map((entry) =>
+        entry.proposal.proposalId === proposalId
+          ? { ...entry, uiState: 'submitting', message: undefined }
+          : entry,
+      ),
+    );
+    setAibertoMotionMode('working');
+    try {
+      const result = await confirmAibertoWriteProposal({
+        proposalId,
+        nonce: item.proposal.nonce,
+        argsHash: item.proposal.argsHash,
+        expectedRevision: item.proposal.expectedRevision,
+        idempotencyKey: item.clientIdempotencyKey,
+      });
+      if (result.status === 'ok') {
+        setWriteProposals((prev) =>
+          prev.map((entry) =>
+            entry.proposal.proposalId === proposalId
+              ? {
+                  ...entry,
+                  uiState: 'applied',
+                  message: result.idempotentReplay
+                    ? 'Bereits übernommen (idempotente Wiederholung).'
+                    : 'Änderung erfolgreich übernommen.',
+                }
+              : entry,
+          ),
+        );
+        setAibertoMotionMode('success');
+        return;
+      }
+      const nextState =
+        result.code === 'STALE_REVISION'
+          ? 'stale'
+          : result.code === 'PROPOSAL_EXPIRED'
+            ? 'expired'
+            : 'error';
+      setWriteProposals((prev) =>
+        prev.map((entry) =>
+          entry.proposal.proposalId === proposalId
+            ? { ...entry, uiState: nextState, message: result.message }
+            : entry,
+        ),
+      );
+      setBanner(result.message);
+      setAibertoMotionMode('error');
+    } finally {
+      inFlightProposalsRef.current.delete(proposalId);
+    }
+  }, []);
+
+  const handleDismissProposal = useCallback(async (item: AibertoWriteCardItem) => {
+    const proposalId = item.proposal.proposalId;
+    if (inFlightProposalsRef.current.has(proposalId)) return;
+    inFlightProposalsRef.current.add(proposalId);
+    try {
+      const result = await dismissAibertoWriteProposal(proposalId);
+      if (result.status === 'ok') {
+        setWriteProposals((prev) =>
+          prev.map((entry) =>
+            entry.proposal.proposalId === proposalId
+              ? { ...entry, uiState: 'dismissed', message: 'Vorschlag verworfen.' }
+              : entry,
+          ),
+        );
+        return;
+      }
+      setBanner(result.message);
+    } finally {
+      inFlightProposalsRef.current.delete(proposalId);
+    }
+  }, []);
+
   const canSend = !busy && (draft.trim().length > 0 || pending.length > 0);
 
   if (route === 'external') {
@@ -612,6 +763,16 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           data-aiberto-chat-banner
         >
           {banner}
+        </div>
+      ) : null}
+
+      {writeToolsEnabled && writeProposals.length > 0 ? (
+        <div className="mb-2 max-h-52 shrink-0 overflow-y-auto px-1" data-aiberto-write-tools-surface>
+          <AibertoWriteConfirmationList
+            items={writeProposals}
+            onConfirm={(item) => void handleConfirmProposal(item)}
+            onDismiss={(item) => void handleDismissProposal(item)}
+          />
         </div>
       ) : null}
 

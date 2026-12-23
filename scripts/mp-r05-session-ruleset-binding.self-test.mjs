@@ -123,11 +123,16 @@ try {
     .filter((f) => f.endsWith('.sql'))
     .sort();
   for (const file of allMigFiles) {
-    if (file.startsWith('0040_')) continue;
+    const version = Number.parseInt(file.slice(0, 4), 10);
+    if (Number.isFinite(version) && version >= 40) continue;
     copyFileSync(join(migrationsSrc, file), join(migPre, file));
   }
 
-  const bootPre = bootstrapHostPersistence({ dataDir: migData, migrationsDir: migPre });
+  const bootPre = bootstrapHostPersistence({
+    dataDir: migData,
+    migrationsDir: migPre,
+    integrityMode: 'db-tables-owned-only',
+  });
   assert.ok(bootPre.ok, `pre-0040 bootstrap failed: ${bootPre.ok ? '' : bootPre.error}`);
   const now = '2026-12-20T12:00:00.000Z';
   bootPre.db

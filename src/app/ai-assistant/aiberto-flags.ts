@@ -33,3 +33,8 @@ export function isAibertoChatEnabled(): boolean {
 export function isAibertoToolsReadEnabled(): boolean {
   return envFlagEnabled(import.meta.env.VITE_AIBERTO_TOOLS_READ_ENABLED, false);
 }
+
+/** Write proposal/confirm tools capability — default off (AIB-07 / #1130). */
+export function isAibertoToolsWriteEnabled(): boolean {
+  return envFlagEnabled(import.meta.env.VITE_AIBERTO_TOOLS_WRITE_ENABLED, false);
+}

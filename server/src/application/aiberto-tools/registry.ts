@@ -1,8 +1,9 @@
 /**
- * aiberto-tools registry — static Read/Nav catalog (AIB-06 / #1129).
+ * aiberto-tools registry — static Read/Nav/Write catalog (AIB-06 / #1129 + AIB-07 / #1130).
  * Location: server/src/application/aiberto-tools/registry.ts
  *
  * Capabilities advertise tools; they are not authorization grants.
+ * Write tools require proposal -> explicit confirm + AIBERTO_TOOLS_WRITE_ENABLED + allowlist.
  */
 
 export const AIBERTO_TOOL_IDS = [
@@ -11,6 +12,7 @@ export const AIBERTO_TOOL_IDS = [
   'character.list',
   'character.get',
   'inventory.list',
+  'inventory.add',
   'world.get',
   'session.get_state',
   'app.navigate',
@@ -18,9 +20,11 @@ export const AIBERTO_TOOL_IDS = [
 
 export type AibertoToolId = (typeof AIBERTO_TOOL_IDS)[number];
 
+export type AibertoToolKind = 'read' | 'nav' | 'write';
+
 export type AibertoToolDef = {
   readonly id: AibertoToolId;
-  readonly kind: 'read' | 'nav';
+  readonly kind: AibertoToolKind;
   readonly labelDe: string;
   readonly descriptionDe: string;
   readonly argsSchema: Readonly<Record<string, string>>;
@@ -63,6 +67,19 @@ export const AIBERTO_TOOL_REGISTRY: readonly AibertoToolDef[] = [
     argsSchema: { characterId: 'string' },
   },
   {
+    id: 'inventory.add',
+    kind: 'write',
+    labelDe: 'Gegenstand zum Inventar hinzufügen',
+    descriptionDe:
+      'Erstellt einen bestätigungspflichtigen Vorschlag, um ein sichtbares Katalog-Item hinzuzufügen.',
+    argsSchema: {
+      characterId: 'string',
+      definitionId: 'string',
+      quantity: 'number?',
+      notes: 'string?',
+    },
+  },
+  {
     id: 'world.get',
     kind: 'read',
     labelDe: 'Welt lesen',
@@ -97,12 +114,36 @@ export function getAibertoToolDef(id: string): AibertoToolDef | null {
 /** Public capabilities payload — not a permission grant. */
 export function listAibertoToolCapabilities(): readonly {
   readonly id: AibertoToolId;
-  readonly kind: 'read' | 'nav';
+  readonly kind: AibertoToolKind;
   readonly labelDe: string;
   readonly descriptionDe: string;
   readonly argsSchema: Readonly<Record<string, string>>;
 }[] {
   return AIBERTO_TOOL_REGISTRY.map((t) => ({
+    id: t.id,
+    kind: t.kind,
+    labelDe: t.labelDe,
+    descriptionDe: t.descriptionDe,
+    argsSchema: t.argsSchema,
+  }));
+}
+
+/** Runtime-filtered capabilities: write tools appear only when flag + allowlist permit them. */
+export function listAibertoToolCapabilitiesFiltered(options?: {
+  readonly includeWrite?: boolean;
+  readonly writeAllowlist?: ReadonlySet<string>;
+}): readonly {
+  readonly id: AibertoToolId;
+  readonly kind: AibertoToolKind;
+  readonly labelDe: string;
+  readonly descriptionDe: string;
+  readonly argsSchema: Readonly<Record<string, string>>;
+}[] {
+  const includeWrite = options?.includeWrite === true;
+  const allowlist = options?.writeAllowlist ?? new Set<string>();
+  return AIBERTO_TOOL_REGISTRY.filter(
+    (t) => t.kind !== 'write' || (includeWrite && allowlist.has(t.id)),
+  ).map((t) => ({
     id: t.id,
     kind: t.kind,
     labelDe: t.labelDe,

@@ -28724,7 +28724,7 @@
           },
           {
             "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-            "sha256": "e466ae827b15233b575789e500cb9a0cc29121d242cf96924bec6d6d3d8ca640"
+            "sha256": "7bfd9b2d1acbfa51c45075e6eb4e27e02b6d5b08b40e04c7fe5f9f5db1c74244"
           },
           {
             "path": "src/infrastructure/ai/host-ai-invoke.ts",
@@ -28748,7 +28748,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "8270a786450099c573dfe8448c884ee37dce06b38b23336a2bedb7ffb282b5c4",
+      "sourceContractSha256": "53d5021a763e63d32755f87c15ef0c412bafd53ef005990afff60e89c09ca826",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -28864,45 +28864,75 @@
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-          "line": 66,
-          "endLine": 72,
+          "line": 130,
+          "endLine": 136,
           "name": "defaultEnv"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-          "line": 74,
-          "endLine": 76,
+          "line": 138,
+          "endLine": 140,
           "name": "isRecord"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-          "line": 78,
-          "endLine": 82,
+          "line": 142,
+          "endLine": 146,
           "name": "toolsBase"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-          "line": 84,
-          "endLine": 119,
+          "line": 148,
+          "endLine": 183,
           "name": "parseCapabilities"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-          "line": 121,
-          "endLine": 157,
+          "line": 185,
+          "endLine": 221,
           "name": "parseInvoke"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-          "line": 159,
-          "endLine": 186,
+          "line": 223,
+          "endLine": 250,
           "name": "fetchAibertoToolCapabilities"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
-          "line": 188,
-          "endLine": 222,
+          "line": 252,
+          "endLine": 286,
           "name": "invokeAibertoTool"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+          "line": 288,
+          "endLine": 339,
+          "name": "parsePropose"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+          "line": 341,
+          "endLine": 376,
+          "name": "parseConfirm"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+          "line": 378,
+          "endLine": 408,
+          "name": "proposeAibertoWriteTool"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+          "line": 410,
+          "endLine": 453,
+          "name": "confirmAibertoWriteProposal"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-tools-service.ts",
+          "line": 455,
+          "endLine": 500,
+          "name": "dismissAibertoWriteProposal"
         },
         {
           "path": "src/infrastructure/ai/host-ai-invoke.ts",
