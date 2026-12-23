@@ -1,13 +1,13 @@
 # Composition Gate — terra-cona-atlas-integration
 
 - Feature slug: `terra-cona-atlas-integration`
-- HEAD_SHA: f61e8bceabd63bfd9221d1881ea3c64b2e9e987e
+- HEAD_SHA: 0fe32a8955f5690e7c35c644068aa6edef7081d8
 - BASE_SHA: 2c1255f440c743b914605fab50363eb00456c346
 - HOP_DIGEST: 5cca51fd87cdddabfde2fe157faa56cc050afd75dddcdb5b2eaa9fbd4babaf0a
 - Date: 2026-12-23
 - Verdict: CLEAR
-- Acceptance tier: `scripts/terra-cona-canonical-world.self-test.mjs`, `scripts/terra-cona-cartography-lod.self-test.mjs`, `scripts/auenwelt-provision.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/mig-014-better-auth-host.self-test.mjs`, `npm run test-gate`, `npm run composition-gate`
-- Deferred integration: none — live Atlas world overview and capital zooms (Uson, Dornell, Biton Axa, Shima Bay) were verified on the product workstation; ADR-ST-11 R02–R05 remain GO-gated and unused.
+- Acceptance tier: `scripts/terra-cona-canonical-world.self-test.mjs`, `scripts/terra-cona-cartography-lod.self-test.mjs`, `scripts/auenwelt-provision.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/mig-014-better-auth-host.self-test.mjs`, `e2e/atlas-world-zoom-journey.spec.ts`, `npm run test-gate`, `npm run composition-gate`
+- Deferred integration: none — live Atlas world overview and capital zooms (Uson, Dornell, Biton Axa, Shima Bay) were verified on the product workstation; ADR-ST-11 R02–R05 remain GO-gated and unused. Dornhain zoom-journey E2E re-passed after Terra Cona Meshopt loading was deferred until a Terra Cona map is actually shown.
 
 ## Event
 
@@ -18,7 +18,7 @@ An authenticated owner opens the Terra Cona world atlas. Host provision refreshe
 1. **Producer:** `provision_auenwelt_test_saga` writes owner-scoped Terra Cona world/maps with `AUENWELT_CANVAS_REVISION = 12` and `basemapPublicUrl` `/auenwelt/terra-cona-world-map-v8-unlabeled.jpg`.
 2. **Authorize:** Missing actor fails closed (`42501`). Stranger provision creates a separate catalog and cannot read the first owner's wiki/characters.
 3. **Domain:** `terra-cona-canonical-world.ts` is the SoT for 23 realms, 23 capitals, 15 geography features, and 54 modular assets. `terra-cona-metropolis.ts` builds deterministic asymmetric city blueprints and zoom LOD (`hidden` / `lod1-glb` / `game-glb`).
-4. **Infrastructure:** `atlas-three-terra-cona.ts` loads the v8 plane texture and Meshopt GLBs into `InstancedMesh` groups. Domain stays free of React/Host/HTTP.
+4. **Infrastructure:** `atlas-three-terra-cona.ts` loads the v8 plane texture and Meshopt GLBs into `InstancedMesh` groups, and only after a Terra Cona map enables that layer. Dornhain atlas mounts skip Meshopt/GLTF setup. Domain stays free of React/Host/HTTP.
 5. **Consumer:** `WorldAtlasWorkbench` / `AtlasThreeWorkstation` / `TerraConaInspectorPanel` render the map, pins, city LOD, and realm metadata. Dornhain golden ensure stays explicit.
 6. **Auth hop:** Product and host pin `better-auth@1.7.16`. Cookie profile remains HttpOnly / no JWT mint; `mig-014` still restores the same actor on login, whoami, and session-ws.
 
@@ -28,7 +28,7 @@ An authenticated owner opens the Terra Cona world atlas. Host provision refreshe
 |---|---|---|---|
 | N-actors | Each owner gets one Terra Cona catalog; stranger cannot read owner rows | Owner-scoped IDs; stranger provision creates a separate catalog | **PASS** (`auenwelt-provision.self-test`) |
 | Invalid/missing | Missing actor denied; unknown labels do not invent realm metadata; far zoom hides city meshes | `42501`; inspector returns empty without a matching realm/geography; LOD `hidden` above world span | **PASS** (`auenwelt-provision.self-test`, `terra-cona-canonical-world.self-test`) |
-| Two consumers / crash | Repeat provision keeps the same Terra Cona IDs; atlas workstation scatter stays deterministic; cookie whoami and session-ws share the actor after the auth bump | Crosswalk reuse + workstation self-test + mig-014 cookie profile | **PASS** |
+| Two consumers / crash | Repeat provision keeps the same Terra Cona IDs; atlas workstation scatter stays deterministic; Dornhain document-edit remount still reports `document-edit`; cookie whoami and session-ws share the actor after the auth bump | Crosswalk reuse + workstation self-test + zoom-journey E2E + mig-014 cookie profile | **PASS** |
 
 ## Flags
 
