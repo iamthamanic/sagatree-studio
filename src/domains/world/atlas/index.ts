@@ -1220,13 +1220,19 @@ export {
   TERRA_CONA_BUILDING_ID_RE,
   TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS,
   TERRA_CONA_EDITS_MAX_OVERRIDES,
+  TERRA_CONA_INTERIOR_DUNGEON_THEMES,
+  TERRA_CONA_INTERIOR_MAX_SEED_OFFSET,
+  TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS,
+  TERRA_CONA_INTERIOR_MIN_UPPER_FLOORS,
   addTerraConaCustomBuilding,
   emptyTerraConaBuildingEdits,
   fingerprintTerraConaBuildingEdits,
+  fingerprintTerraConaGeometryEdits,
   isTerraConaBuildingEditsEmpty,
   isValidTerraConaAssetId,
   isValidTerraConaBuildingId,
   markTerraConaBuildingDeleted,
+  nextTerraConaInteriorSeedOffset,
   parseTerraConaBuildingEdits,
   parseTerraConaBuildingOverride,
   parseTerraConaCustomBuilding,
@@ -1237,6 +1243,8 @@ export {
   type TerraConaBuildingEditsState,
   type TerraConaBuildingOverride,
   type TerraConaCustomBuilding,
+  type TerraConaInteriorDungeonTheme,
+  type TerraConaInteriorOptionsFields,
 } from './terra-cona-building-edits';
 
 export {

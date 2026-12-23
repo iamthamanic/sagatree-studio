@@ -12,9 +12,11 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   fingerprintTerraConaBuildingEdits,
+  fingerprintTerraConaGeometryEdits,
   type AtlasGraphicsPresetId,
   type TerraConaBuildingEditsState,
   type TerraConaBuildingOverride,
+  type TerraConaInteriorOptionsFields,
 } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_ASSET_BY_ID,
@@ -72,7 +74,7 @@ export type TerraConaBuildingPickHit = {
   readonly worldY: number;
   readonly worldZ: number;
   readonly radiusWu: number;
-};
+} & TerraConaInteriorOptionsFields;
 
 type ResolvedRenderItem = {
   readonly id: string;
@@ -93,7 +95,7 @@ type ResolvedRenderItem = {
   readonly hasOverride: boolean;
   readonly capital: string;
   readonly realm: string;
-};
+} & TerraConaInteriorOptionsFields;
 
 export type AtlasThreeTerraConaStats = {
   readonly enabled: boolean;
@@ -481,6 +483,7 @@ export class AtlasThreeTerraConaLayer {
   private lastCustomBuildingCount = 0;
   private lastMapReady = false;
   private lastSyncKey = '';
+  private lastMetadataFp = '';
   private disposed = false;
   private syncing = false;
   private pendingSync: AtlasThreeTerraConaSyncInput | null = null;
@@ -564,20 +567,40 @@ export class AtlasThreeTerraConaLayer {
     }
   }
 
-  private getCanvasRingPosForId(
+  private findInstanceWorldTransform(
     buildingId: string,
-  ): { readonly x: number; readonly y: number; readonly z: number } | null {
+  ): { readonly x: number; readonly y: number; readonly z: number; readonly radius: number } | null {
     for (const mesh of this.pickableMeshes) {
       const instances = mesh.userData.terraConaInstances as readonly ResolvedRenderItem[] | undefined;
       if (!instances) continue;
       const idx = instances.findIndex((item) => item.id === buildingId);
       if (idx < 0) continue;
+      const item = instances[idx]!;
       mesh.getMatrixAt(idx, this.tmpMat);
       this.tmpMat.premultiply(mesh.matrixWorld);
       this.tmpMat.decompose(this.tmpPos, this.tmpQuat, this.tmpScale);
-      return { x: this.tmpPos.x, y: this.tmpPos.y, z: this.tmpPos.z };
+      const assetRadius =
+        typeof mesh.userData.terraConaAssetRadius === 'number'
+          ? mesh.userData.terraConaAssetRadius
+          : item.landmark
+            ? 3.2
+            : 2.1;
+      const worldScale = Math.max(Math.abs(this.tmpScale.x), Math.abs(this.tmpScale.z));
+      return {
+        x: this.tmpPos.x,
+        y: this.tmpPos.y,
+        z: this.tmpPos.z,
+        radius: Math.max(1.6, assetRadius * worldScale),
+      };
     }
     return null;
+  }
+
+  private getCanvasRingPosForId(
+    buildingId: string,
+  ): { readonly x: number; readonly y: number; readonly z: number } | null {
+    const tr = this.findInstanceWorldTransform(buildingId);
+    return tr ? { x: tr.x, y: tr.y, z: tr.z } : null;
   }
 
   setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void {
@@ -666,6 +689,12 @@ export class AtlasThreeTerraConaLayer {
       ...(item.siteName ? { siteName: item.siteName } : {}),
       ...(item.customName ? { customName: item.customName } : {}),
       ...(item.gmNote ? { gmNote: item.gmNote } : {}),
+      ...(item.interiorUpperFloors !== undefined ? { interiorUpperFloors: item.interiorUpperFloors } : {}),
+      ...(item.interiorHasCellar !== undefined ? { interiorHasCellar: item.interiorHasCellar } : {}),
+      ...(item.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: item.interiorHasSecretDungeon } : {}),
+      ...(item.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: item.interiorDungeonTheme } : {}),
+      ...(item.interiorSeedOffset !== undefined ? { interiorSeedOffset: item.interiorSeedOffset } : {}),
+      ...(item.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: item.interiorSecretForPlayers } : {}),
       rotationRad: item.rotationRad,
       scale: item.scale,
       isCustom: item.isCustom,
@@ -724,6 +753,63 @@ export class AtlasThreeTerraConaLayer {
     return null;
   }
 
+  /** Return exact scene/canvas transform & radius for placing the 3D transform gizmo on a selected building. */
+  getBuildingCanvasTransform(
+    buildingId: string,
+  ): { readonly canvasX: number; readonly canvasY: number; readonly canvasZ: number; readonly radius: number } | null {
+    if (this.disposed || !this.enabled) return null;
+    this.group.updateMatrixWorld(true);
+    const tr = this.findInstanceWorldTransform(buildingId);
+    return tr
+      ? { canvasX: tr.x, canvasY: tr.y, canvasZ: tr.z, radius: tr.radius }
+      : null;
+  }
+
+  /** Update non-geometry pick metadata (customName/gmNote/interior*) in place without disposing meshes. */
+  private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void {
+    const overrides = edits?.overrides ?? {};
+    const customById = new Map<string, TerraConaBuildingEditsState['customBuildings'][number]>();
+    if (edits) {
+      for (const b of edits.customBuildings) {
+        customById.set(b.id, b);
+      }
+    }
+    for (const mesh of this.pickableMeshes) {
+      const instances = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
+      if (!instances) continue;
+      mesh.userData.terraConaInstances = instances.map((item) => {
+        if (item.isCustom) {
+          const cb = customById.get(item.id);
+          if (!cb) return item;
+          return {
+            ...item,
+            customName: cb.customName,
+            gmNote: cb.gmNote,
+            interiorUpperFloors: cb.interiorUpperFloors,
+            interiorHasCellar: cb.interiorHasCellar,
+            interiorHasSecretDungeon: cb.interiorHasSecretDungeon,
+            interiorDungeonTheme: cb.interiorDungeonTheme,
+            interiorSeedOffset: cb.interiorSeedOffset,
+            interiorSecretForPlayers: cb.interiorSecretForPlayers,
+          };
+        }
+        const ov = Object.hasOwn(overrides, item.id) ? overrides[item.id] : undefined;
+        return {
+          ...item,
+          customName: ov?.customName,
+          gmNote: ov?.gmNote,
+          interiorUpperFloors: ov?.interiorUpperFloors,
+          interiorHasCellar: ov?.interiorHasCellar,
+          interiorHasSecretDungeon: ov?.interiorHasSecretDungeon,
+          interiorDungeonTheme: ov?.interiorDungeonTheme,
+          interiorSeedOffset: ov?.interiorSeedOffset,
+          interiorSecretForPlayers: ov?.interiorSecretForPlayers,
+          hasOverride: Boolean(ov),
+        };
+      });
+    }
+  }
+
   private rebuildPickableMeshes(): void {
     this.pickableMeshes.length = 0;
     const collect = (group: THREE.Group): void => {
@@ -771,6 +857,12 @@ export class AtlasThreeTerraConaLayer {
         ...(meta.siteName ? { siteName: meta.siteName } : {}),
         ...(ov?.customName ? { customName: ov.customName } : {}),
         ...(ov?.gmNote ? { gmNote: ov.gmNote } : {}),
+        ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
+        ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
+        ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
+        ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
+        ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
+        ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
         worldX,
         worldZ,
         localX,
@@ -995,12 +1087,17 @@ export class AtlasThreeTerraConaLayer {
       ? resolveTerraConaCityLod({ span: input.span, mapScale: input.mapScale })
       : 'hidden';
     const terrainRev = input.terrainRevisionKey ?? '';
-    const editsFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
+    const geomFp = fingerprintTerraConaGeometryEdits(input.buildingEdits);
+    const metaFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
     const spanBucket = Math.round(input.span / 20);
     const syncKey = input.enabled
-      ? `${input.mapScale}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${editsFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
+      ? `${input.mapScale}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
       : 'disabled';
     if (syncKey === this.lastSyncKey && this.enabled === input.enabled && this.lastLod === lod) {
+      if (metaFp !== this.lastMetadataFp) {
+        this.syncPickMetadata(input.buildingEdits);
+        this.lastMetadataFp = metaFp;
+      }
       return false;
     }
     this.enabled = input.enabled;
@@ -1075,7 +1172,7 @@ export class AtlasThreeTerraConaLayer {
         lod,
         input,
         overrides,
-        editsFp,
+        geomFp,
         worldAnchorX,
         worldAnchorZ,
       );
@@ -1107,7 +1204,7 @@ export class AtlasThreeTerraConaLayer {
         neededSites.add(site.id);
         const bp = buildTerraConaSiteBlueprint(site.id);
         if (!bp) continue;
-        const mountedSiteCount = await this.ensureWorldSite(site, bp, lod, input, overrides, editsFp);
+        const mountedSiteCount = await this.ensureWorldSite(site, bp, lod, input, overrides, geomFp);
         if (this.disposed) return true;
         if (this.pendingSync !== null) {
           this.lastSyncKey = '';
@@ -1128,7 +1225,7 @@ export class AtlasThreeTerraConaLayer {
     const customList = (input.buildingEdits?.customBuildings ?? []).filter((b) =>
       input.mapScale === 'world' ? true : b.capital === input.settlementCapital,
     );
-    const mountedCustomCount = await this.ensureCustomBuildings(customList, lod, input, editsFp);
+    const mountedCustomCount = await this.ensureCustomBuildings(customList, lod, input, geomFp);
     if (this.disposed) return true;
     if (this.pendingSync !== null) {
       this.lastSyncKey = '';
@@ -1152,6 +1249,7 @@ export class AtlasThreeTerraConaLayer {
       }
     }
     finalizeSyncState();
+    this.lastMetadataFp = metaFp;
     this.lastLod = lod;
     // Do NOT latch syncKey if any city/site/custom group failed to mount (allows automatic retry).
     this.lastSyncKey = anyFailed ? '' : syncKey;
@@ -1560,6 +1658,12 @@ export class AtlasThreeTerraConaLayer {
         kind: 'custom_building' as const,
         ...(b.customName ? { customName: b.customName } : {}),
         ...(b.gmNote ? { gmNote: b.gmNote } : {}),
+        ...(b.interiorUpperFloors !== undefined ? { interiorUpperFloors: b.interiorUpperFloors } : {}),
+        ...(b.interiorHasCellar !== undefined ? { interiorHasCellar: b.interiorHasCellar } : {}),
+        ...(b.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: b.interiorHasSecretDungeon } : {}),
+        ...(b.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: b.interiorDungeonTheme } : {}),
+        ...(b.interiorSeedOffset !== undefined ? { interiorSeedOffset: b.interiorSeedOffset } : {}),
+        ...(b.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: b.interiorSecretForPlayers } : {}),
         worldX: b.x,
         worldZ: b.z,
         localX,

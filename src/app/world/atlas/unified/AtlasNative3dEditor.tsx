@@ -119,8 +119,14 @@ export type AtlasNative3dEditorProps = {
   readonly terraConaEnabled?: boolean;
   readonly terraConaSettlementCapital?: string | null;
   readonly persistedTerraConaBuildingKeys?: ReadonlySet<string>;
+  readonly persistedTerraConaSeedOffsets?: ReadonlyMap<string, number>;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
   readonly onBackToTerraConaCity?: () => void;
+  readonly onReforgePersistedTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly terraConaInteriorTitle?: string | null;
+  readonly terraConaInteriorPersisted?: boolean;
+  readonly restoreTerraConaBuildingId?: string | null;
+  readonly onRestoreTerraConaBuildingConsumed?: () => void;
   /** Explicit physical calibration (`metersPerUnit`) for the active map/world, or null if uncalibrated. */
   readonly metersPerUnit?: number | null;
   /** ATL2-D01 graphics quality preset (default balanced). */
@@ -452,8 +458,14 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     terraConaEnabled = false,
     terraConaSettlementCapital = null,
     persistedTerraConaBuildingKeys,
+    persistedTerraConaSeedOffsets,
     onEnterTerraConaBuilding,
     onBackToTerraConaCity,
+    onReforgePersistedTerraConaBuilding,
+    terraConaInteriorTitle = null,
+    terraConaInteriorPersisted = false,
+    restoreTerraConaBuildingId = null,
+    onRestoreTerraConaBuildingConsumed,
     metersPerUnit = null,
     graphicsPresetId = 'balanced',
     navRestoreView = null,
@@ -526,8 +538,14 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           terraConaEnabled={terraConaEnabled}
           terraConaSettlementCapital={terraConaSettlementCapital}
           persistedTerraConaBuildingKeys={persistedTerraConaBuildingKeys}
+          persistedTerraConaSeedOffsets={persistedTerraConaSeedOffsets}
           onEnterTerraConaBuilding={onEnterTerraConaBuilding}
           onBackToTerraConaCity={onBackToTerraConaCity}
+          onReforgePersistedTerraConaBuilding={onReforgePersistedTerraConaBuilding}
+          terraConaInteriorTitle={terraConaInteriorTitle}
+          terraConaInteriorPersisted={terraConaInteriorPersisted}
+          restoreTerraConaBuildingId={restoreTerraConaBuildingId}
+          onRestoreTerraConaBuildingConsumed={onRestoreTerraConaBuildingConsumed}
           metersPerUnit={metersPerUnit}
           navRestoreView={navRestoreView}
           canUndo={canUndo}
