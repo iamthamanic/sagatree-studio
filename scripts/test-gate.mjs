@@ -1410,6 +1410,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-r03-server-rolls-and-feed.self-test');
+  console.log('MP-R04 (#1359): server-authoritative combat + HP stage + hidden enemy redaction self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-r04-server-combat-resolution.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-r04-server-combat-resolution.self-test');
 }
 
 function checkFeHost03WorldHttp() {

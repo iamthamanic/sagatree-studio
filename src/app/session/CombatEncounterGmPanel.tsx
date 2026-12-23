@@ -69,7 +69,11 @@ export function CombatEncounterGmPanel({
     }
     void listNpcCreatureInstances(projectId)
       .then((rows) => {
-        if (!cancelled) setInstances(rows);
+        if (!cancelled) {
+          setInstances(
+            rows.filter((inst) => !sessionId || !inst.sessionId || inst.sessionId === sessionId),
+          );
+        }
       })
       .catch(() => {
         if (!cancelled) setInstances([]);
@@ -77,7 +81,7 @@ export function CombatEncounterGmPanel({
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, sessionId]);
 
   useEffect(() => {
     if (encounter?.status === 'active' && encounter.participants.length > 0) {
@@ -438,7 +442,9 @@ function ParticipantRow({
         </span>
       </span>
       <span className="shrink-0 tabular-nums">
-        {participant.hpCurrent}/{participant.hpMax} TP
+        {participant.hpRedacted
+          ? (participant.hpStage ?? 'Unbekannt')
+          : `${participant.hpCurrent}/${participant.hpMax} TP`}
         {participant.conditions.length > 0
           ? ` · ${participant.conditions.join(', ')}`
           : ''}

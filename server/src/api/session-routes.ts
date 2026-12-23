@@ -137,6 +137,7 @@ function infraStatus(error: string): number {
     error === 'UNSUPPORTED_RULESET' ||
     error === 'NO_DRIVE' ||
     error === 'CHARACTER_NOT_FOUND' ||
+    error === 'NPC_NOT_FOUND' ||
     error === 'INVALID_RULESET_KEY' ||
     error.startsWith('INVALID_RULESET_KEY:') ||
     error === 'UNKNOWN_RULESET' ||
