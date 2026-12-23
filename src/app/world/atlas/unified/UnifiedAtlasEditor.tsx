@@ -33,6 +33,7 @@ import {
 import {
   ATLAS_PROTOTYPE_LAYER_LABELS,
   applyMapEdit,
+  shouldRenderReferenceImageLayer,
   atlasMapPinFocusSpan,
   atlasMapPinVisible,
   atlasProductBrushWidth,
@@ -373,6 +374,9 @@ export type UnifiedAtlasEditorProps = {
    * Editor layer toggles can only hide further — never force-show LOD-hidden content.
    */
   readonly hierarchyLodBand?: AtlasHierarchyLodBand | null;
+  /** ATL2-P01 (#1238): optional resolved credentialed URL & GM panel for non-canonical reference image. */
+  readonly referenceImageUrl?: string | null;
+  readonly referenceImageSlot?: ReactNode;
 };
 
 type DragState =
@@ -555,6 +559,8 @@ export function UnifiedAtlasEditor({
   onReturnToWorld,
   restoreWorldFocus = null,
   onRestoreWorldFocusConsumed,
+  referenceImageUrl = null,
+  referenceImageSlot = null,
 }: UnifiedAtlasEditorProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -813,6 +819,44 @@ export function UnifiedAtlasEditor({
     return { ...doc, objects: demoSeedObjects() };
   }, [doc]);
 
+  const refImgElRef = useRef<HTMLImageElement | null>(null);
+  const [refImgEpoch, setRefImgEpoch] = useState(0);
+  const refShouldFetch2d =
+    surfaceMode !== '3d' &&
+    Boolean(referenceImageUrl?.trim()) &&
+    shouldRenderReferenceImageLayer({
+      layer: workingDoc.referenceImage,
+      isPlayerView: playerView,
+      isSatelliteTopDown: false,
+    });
+  useEffect(() => {
+    const url = refShouldFetch2d ? referenceImageUrl?.trim() || null : null;
+    refImgElRef.current = null;
+    setRefImgEpoch((n) => n + 1);
+    if (!url) return;
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'use-credentials';
+    img.decoding = 'async';
+    img.onload = () => {
+      if (cancelled) return;
+      refImgElRef.current = img;
+      setRefImgEpoch((n) => n + 1);
+    };
+    img.onerror = () => {
+      if (cancelled) return;
+      refImgElRef.current = null;
+      setRefImgEpoch((n) => n + 1);
+    };
+    img.src = url;
+    return () => {
+      cancelled = true;
+      img.onload = null;
+      img.onerror = null;
+      refImgElRef.current = null;
+    };
+  }, [refShouldFetch2d, referenceImageUrl]);
+
   useEffect(() => {
     if (
       settlementPreview &&
@@ -986,10 +1030,23 @@ export function UnifiedAtlasEditor({
   );
 
   const undo = useCallback(() => {
-    const stepped = undoAtlasEdit(editHistoryRef.current, docRef.current);
+    const current = docRef.current;
+    const stepped = undoAtlasEdit(editHistoryRef.current, current);
     if (!stepped) return;
     setEditHistory(stepped.history);
-    onDocChange(stepped.doc);
+    // Keep non-canonical referenceImage outside canonical geometry undo/redo snapshots.
+    const nextDoc = (() => {
+      if (current.referenceImage !== undefined) {
+        return { ...stepped.doc, referenceImage: current.referenceImage };
+      }
+      if (stepped.doc.referenceImage !== undefined) {
+        const { referenceImage: _drop, ...rest } = stepped.doc;
+        void _drop;
+        return rest;
+      }
+      return stepped.doc;
+    })();
+    onDocChange(nextDoc);
     const metaHist = settlementMetaHistoryRef.current;
     if (metaHist.past.length > 0) {
       const prevMeta = metaHist.past[metaHist.past.length - 1] ?? null;
@@ -1007,10 +1064,22 @@ export function UnifiedAtlasEditor({
   }, [onDocChange, onSettlementMetaChange]);
 
   const redo = useCallback(() => {
-    const stepped = redoAtlasEdit(editHistoryRef.current, docRef.current);
+    const current = docRef.current;
+    const stepped = redoAtlasEdit(editHistoryRef.current, current);
     if (!stepped) return;
     setEditHistory(stepped.history);
-    onDocChange(stepped.doc);
+    const nextDoc = (() => {
+      if (current.referenceImage !== undefined) {
+        return { ...stepped.doc, referenceImage: current.referenceImage };
+      }
+      if (stepped.doc.referenceImage !== undefined) {
+        const { referenceImage: _drop, ...rest } = stepped.doc;
+        void _drop;
+        return rest;
+      }
+      return stepped.doc;
+    })();
+    onDocChange(nextDoc);
     const metaHist = settlementMetaHistoryRef.current;
     if (metaHist.future.length > 0) {
       const nextMeta = metaHist.future[0] ?? null;
@@ -1454,6 +1523,34 @@ export function UnifiedAtlasEditor({
     const hasBasemap = !isDemo && basemapReady && basemapImageRef.current != null;
     const cartographySpan = atlasSpanFromScale(scale, height);
     const terraOverlay = hasBasemap ? computeTerraConaOverlayWeights(cartographySpan) : null;
+
+    // ATL2-P01 (#1238): draw non-canonical reference underlay AFTER opaque terrain/basemap
+    // fillRects and BEFORE canonical vector rooms/strokes/walls/objects/tokens.
+    void refImgEpoch;
+    const refLayer = renderDoc.referenceImage;
+    const refImg = refImgElRef.current;
+    if (
+      refImg &&
+      refImg.complete &&
+      refImg.naturalWidth > 0 &&
+      shouldRenderReferenceImageLayer({
+        layer: refLayer,
+        isPlayerView: playerView,
+        isSatelliteTopDown: false,
+      }) &&
+      refLayer
+    ) {
+      const aspect = refImg.naturalWidth / Math.max(1, refImg.naturalHeight);
+      const baseSize = 600 * refLayer.scale;
+      const drawW = aspect >= 1 ? baseSize : baseSize * aspect;
+      const drawH = aspect >= 1 ? baseSize / aspect : baseSize;
+      ctx.save();
+      ctx.globalAlpha = refLayer.opacity;
+      ctx.translate(refLayer.x, refLayer.y);
+      ctx.rotate((refLayer.rotationDeg * Math.PI) / 180);
+      ctx.drawImage(refImg, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    }
 
     if (layers.drawings) {
       for (const r of renderDoc.rooms) {
@@ -3693,6 +3790,8 @@ export function UnifiedAtlasEditor({
                 if (msg) setThreeMountFailed(true);
                 onWebglMountError?.(msg);
               }}
+              referenceImageUrl={referenceImageUrl}
+              referenceImageSlot={referenceImageSlot}
               toolsSlot={canEdit ? (
                 <div className="mt-3 space-y-3 border-t border-border pt-3" data-atlas-dungeon-forge-3d>
                   {settlementForgePanel ? (

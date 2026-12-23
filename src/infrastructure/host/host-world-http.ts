@@ -404,7 +404,7 @@ export type HostWorldPublishedAssetDto = {
   readonly checksumSha256: string;
   readonly url: string;
   readonly storagePath: string;
-  readonly purpose: 'map-pin' | 'azgaar';
+  readonly purpose: 'map-pin' | 'azgaar' | 'reference-image';
   readonly worldProfileId: string;
 };
 
@@ -414,7 +414,7 @@ export type HostWorldPublishedAssetDto = {
 export async function publishHostWorldAsset(
   worldProfileId: string,
   file: File,
-  purpose: 'map-pin' | 'azgaar',
+  purpose: 'map-pin' | 'azgaar' | 'reference-image',
   env: EnvLike = defaultEnv(),
   fetchImpl: typeof fetch = fetch,
 ): Promise<HostWorldPublishedAssetDto> {
@@ -424,7 +424,9 @@ export async function publishHostWorldAsset(
   if (!id) throw new Error('Weltprofil fehlt');
 
   const form = new FormData();
-  form.append('file', file, file.name || (purpose === 'azgaar' ? 'map.map' : 'pin.bin'));
+  const fallbackName =
+    purpose === 'azgaar' ? 'map.map' : purpose === 'reference-image' ? 'ref.bin' : 'pin.bin';
+  form.append('file', file, file.name || fallbackName);
   form.append('purpose', purpose);
   if (file.type) form.append('contentType', file.type);
 
@@ -484,9 +486,13 @@ export function resolveHostWorldAssetUrl(
   if (!raw) throw new Error('Speicherpfad fehlt');
   if (/^https?:\/\//i.test(raw)) return raw;
   if (raw.startsWith('/api/v1/assets/')) {
+    const rest = raw.slice('/api/v1/assets/'.length);
+    if (!rest || rest.includes('/') || rest.includes('..') || rest.includes('\\') || /[?#]/.test(rest)) {
+      throw new Error('Ungültiger Atlas-Speicherpfad.');
+    }
     const base = getHostAuthBaseUrl(env);
     if (base === null) throw new Error('Host-Asset-URL nicht konfiguriert');
-    return `${base}${raw}`;
+    return `${base}/api/v1/assets/${encodeURIComponent(rest)}`;
   }
   let assetId = '';
   if (raw.startsWith('asset://')) {

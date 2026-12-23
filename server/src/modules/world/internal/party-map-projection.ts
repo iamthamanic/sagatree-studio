@@ -1,6 +1,6 @@
 /**
  * party-map-projection — GM/player atlas payload redaction (ATL2-G01 / #1229 / #1316).
- * Location: server/src/modules/world/internal/party-map-projection.ts
+ * Location: src/domains/world/atlas/party-map-projection.ts
  *
  * Pure domain: strips GM-only secrets and Fog-of-War hidden objects/tokens/rooms/walls/doors
  * from layers + generator_meta for party view. Host stores must call these helpers.
@@ -540,8 +540,14 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     : undefined;
 
   const sanitizedAtmosphere = sanitizeAtmosphereForParty(doc.atmosphere);
-  const { atmosphere: _droppedAtmosphere, ...docWithoutAtmosphere } = doc;
+  const {
+    atmosphere: _droppedAtmosphere,
+    referenceImage: rawRefImage,
+    ...docWithoutAtmosphere
+  } = doc;
   void _droppedAtmosphere;
+  // ATL2-P01 (#1238): reference images are GM-only unless explicitly revealed (`playerVisible: true`).
+  const visibleReferenceImage = sanitizeReferenceImageForParty(rawRefImage);
 
   return {
     ...docWithoutAtmosphere,
@@ -554,6 +560,77 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     ...(doc.tokens !== undefined ? { tokens: filterList('tokens') } : {}),
     ...(sanitizedFog ? { fogOfWar: sanitizedFog } : {}),
     ...(sanitizedAtmosphere !== undefined ? { atmosphere: sanitizedAtmosphere } : {}),
+    ...(visibleReferenceImage ? { referenceImage: visibleReferenceImage } : {}),
+  };
+}
+
+const PARTY_REFERENCE_IMAGE_KEYS: ReadonlySet<string> = new Set([
+  'authority',
+  'storagePath',
+  'mimeType',
+  'fileName',
+  'visible',
+  'playerVisible',
+  'x',
+  'y',
+  'scale',
+  'rotationDeg',
+  'opacity',
+  'sourceKind',
+]);
+const PARTY_REFERENCE_IMAGE_MIMES: ReadonlySet<string> = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+]);
+const PARTY_REFERENCE_IMAGE_SOURCE_KINDS: ReadonlySet<string> = new Set([
+  'hand_drawn',
+  'ai_generated',
+  'licensed_asset',
+  'other',
+]);
+const SAFE_PARTY_REF_PATH_RE = /^[a-zA-Z0-9._:/-]+$/;
+
+function isSafePartyReferenceStoragePath(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 256) return false;
+  if (trimmed.includes('..') || trimmed.includes('\\') || trimmed.startsWith('/')) return false;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    return /^asset:\/\/[a-zA-Z0-9._-]+$/.test(trimmed);
+  }
+  return SAFE_PARTY_REF_PATH_RE.test(trimmed) && !trimmed.includes(':');
+}
+
+function sanitizeReferenceImageForParty(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const row = raw as Record<string, unknown>;
+  if (row.authority !== 'reference_non_canonical' || row.playerVisible !== true) {
+    return undefined;
+  }
+  if (!isSafePartyReferenceStoragePath(row.storagePath)) return undefined;
+  const mimeRaw = typeof row.mimeType === 'string' ? row.mimeType.trim().toLowerCase() : '';
+  if (!PARTY_REFERENCE_IMAGE_MIMES.has(mimeRaw)) return undefined;
+  const clamp = (v: unknown, fallback: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, isFiniteNum(v) ? v : fallback));
+  const sourceKind =
+    typeof row.sourceKind === 'string' && PARTY_REFERENCE_IMAGE_SOURCE_KINDS.has(row.sourceKind)
+      ? row.sourceKind
+      : 'other';
+  // Allowlist only non-sensitive display fields; strip GM sourceNote (prompts), licenseNote, consentConfirmed & extras.
+  return {
+    authority: 'reference_non_canonical',
+    storagePath: row.storagePath.trim(),
+    mimeType: mimeRaw,
+    fileName: typeof row.fileName === 'string' ? row.fileName.trim().slice(0, 120) : 'referenzkarte',
+    visible: row.visible === true,
+    playerVisible: true,
+    x: clamp(row.x, 500, -1000, 2000),
+    y: clamp(row.y, 500, -1000, 2000),
+    scale: clamp(row.scale, 1, 0.1, 8),
+    rotationDeg: clamp(row.rotationDeg, 0, -180, 180),
+    opacity: clamp(row.opacity, 0.45, 0, 1),
+    sourceKind,
   };
 }
 
@@ -662,6 +739,30 @@ export function partyPayloadLeaksSecrets(payload: {
   if (m.settlement !== undefined) return true;
   const canvas = m.unifiedCanvas;
   if (canvas && typeof canvas === 'object' && !Array.isArray(canvas)) {
+    const rawRef = (canvas as Record<string, unknown>).referenceImage;
+    if (rawRef !== undefined) {
+      if (!rawRef || typeof rawRef !== 'object' || Array.isArray(rawRef)) return true;
+      const refRec = rawRef as Record<string, unknown>;
+      for (const key of Object.keys(refRec)) {
+        if (!PARTY_REFERENCE_IMAGE_KEYS.has(key)) return true;
+      }
+      if (refRec.authority !== 'reference_non_canonical') return true;
+      if (refRec.playerVisible !== true) return true;
+      if (!isSafePartyReferenceStoragePath(refRec.storagePath)) return true;
+      if (
+        typeof refRec.mimeType !== 'string' ||
+        !PARTY_REFERENCE_IMAGE_MIMES.has(refRec.mimeType.trim().toLowerCase())
+      ) {
+        return true;
+      }
+      if (
+        refRec.sourceKind !== undefined &&
+        (typeof refRec.sourceKind !== 'string' ||
+          !PARTY_REFERENCE_IMAGE_SOURCE_KINDS.has(refRec.sourceKind))
+      ) {
+        return true;
+      }
+    }
     const rawAtm = (canvas as Record<string, unknown>).atmosphere;
     if (rawAtm !== undefined) {
       if (!rawAtm || typeof rawAtm !== 'object' || Array.isArray(rawAtm)) return true;

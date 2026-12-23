@@ -1215,5 +1215,23 @@ export {
   type AtlasSatelliteSpanResolution,
 } from './atlas-satellite-view';
 
+export {
+  ATLAS_REFERENCE_IMAGE_ALLOWED_MIMES,
+  ATLAS_REFERENCE_IMAGE_AUTHORITY,
+  ATLAS_REFERENCE_IMAGE_MAX_BYTES,
+  defaultAtlasReferenceImageLayer,
+  isAllowedAtlasReferenceImageSourceKind,
+  isAllowedReferenceImageMime,
+  isSafeReferenceStoragePath,
+  normalizeAtlasReferenceImage,
+  parseAtlasReferenceImage,
+  referenceImageSourceKindLabelDe,
+  serializeAtlasReferenceImage,
+  shouldRenderReferenceImageLayer,
+  validateReferenceImageFile,
+  type AtlasReferenceImageLayer,
+  type AtlasReferenceImageSourceKind,
+} from './atlas-reference-image';
+
 
 
