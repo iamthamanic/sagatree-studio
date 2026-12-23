@@ -3955,6 +3955,14 @@ function checkAibertoAib07WritePilot() {
   });
 }
 
+function checkAibertoAib08McpFacade() {
+  console.log('Aiberto AIB-08 MCP facade (#1131 / T-009): Bearer tokens + scope + revocation + proposal-only...');
+  execFileSync(process.execPath, ['scripts/aiberto-aib-08-mcp-facade.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkPowersEssencesValidation() {
   console.log('Powers/essences validation (#25): deterministic §12 power model audit...');
   execFileSync(process.execPath, ['scripts/validate-powers-essences-ranks.mjs'], {
@@ -4685,6 +4693,7 @@ checkAibertoAib04AskHost();
 checkAibertoAib05ChatUi();
 checkAibertoAib06ToolsRead();
 checkAibertoAib07WritePilot();
+checkAibertoAib08McpFacade();
 function checkSwsSharedWorldSpace() {
   console.log('SWS + SCM (Shared World Space & Spatial Containment Model): transforms, write guards, ownership, calibrated world, scene plan, multi-map/input/3D undo, SCM-01..08...');
   for (const script of [

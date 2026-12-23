@@ -111,6 +111,11 @@ import {
   type AibertoToolsUseCases,
 } from '../application/aiberto-tools/index.ts';
 import {
+  createMcpFacadeUseCases,
+  type McpFacadeUseCases,
+} from '../application/mcp/index.ts';
+import { loadLinkedSoloActorIds } from '../auth/solo/index.ts';
+import {
   createAibertoRateLimitStore,
   resolveTextInferenceProviderConfig,
 } from '../modules/ai/index.ts';
@@ -828,6 +833,18 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       budgetPerMinute: resolveAibertoToolsBudget(env.AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE),
     });
 
+    // AIB-08 — MCP facade over the exact same AIBERTO_TOOL_REGISTRY (flag default off).
+    const mcp: McpFacadeUseCases = createMcpFacadeUseCases({
+      envGet: (key) => env[key],
+      hostMode: config.mode,
+      db,
+      aibertoTools,
+      resolveLinkedSoloActorIds: (remoteAccountId) =>
+        loadLinkedSoloActorIds(config.dataDir, remoteAccountId),
+      rateLimitStore: createAibertoRateLimitStore(),
+      budgetPerMinute: resolveAibertoToolsBudget(env.AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE),
+    });
+
     const projectInfra: ProjectInfraPorts =
       db && sessionPorts
         ? createProjectInfraPorts({
@@ -1105,6 +1122,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       characterLore,
       aibertoAsk,
       aibertoTools,
+      mcp,
       lookReferenceAnalysis,
       characterAvatarMeshy,
       sessionRecapGenerate,

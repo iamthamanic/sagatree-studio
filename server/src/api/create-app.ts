@@ -39,6 +39,7 @@ import { mountWorldAtlasHttpRoutes } from './world-atlas-routes.ts';
 import { mountProjectHttpRoutes } from './project-routes.ts';
 import { mountSagaDefinitionHttpRoutes } from './saga-definition-routes.ts';
 import { mountLorekeeperHttpRoutes } from './lorekeeper-routes.ts';
+import { mountMcpHttpRoutes } from './mcp-routes.ts';
 import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { RulesetPorts } from '../modules/rulesets/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
@@ -78,6 +79,8 @@ export type HostApiDeps = {
   readonly aibertoAsk?: AibertoAskUseCases;
   /** AIB-06 Read/Nav tools (optional until wired). */
   readonly aibertoTools?: import('../application/aiberto-tools/index.ts').AibertoToolsUseCases;
+  /** AIB-08 MCP facade over the same AIBERTO_TOOL_REGISTRY. */
+  readonly mcp?: import('../application/mcp/index.ts').McpFacadeUseCases | null;
   /** CUT-15 look reference analysis (optional until wired). */
   readonly lookReferenceAnalysis?: import('../application/look-reference-analysis/index.ts').LookReferenceAnalysisUseCases;
   /** CUT-18 character avatar Meshy (optional until wired). */
@@ -586,6 +589,12 @@ export function createHostApi(deps: HostApiDeps): Hono {
     identity: deps.identity,
     hostMode: deps.hostMode,
     lorekeeper: deps.lorekeeper,
+  });
+
+  mountMcpHttpRoutes(app, {
+    identity: deps.identity,
+    hostMode: deps.hostMode,
+    mcp: deps.mcp,
   });
 
   app.notFound((c) => c.json({ error: 'not-found' }, 404));

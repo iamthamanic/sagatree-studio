@@ -282,11 +282,17 @@ export type AibertoToolsDeps = {
   readonly loadRulebook?: () => Promise<RulebookHostApi>;
 };
 
+export type AibertoToolInvokeOptions = {
+  /** 'mcp' lets the MCP facade invoke read tools under SAGATREE_MCP_ENABLED without forcing in-app UI flags on. */
+  readonly channel?: 'in-app' | 'mcp';
+};
+
 export type AibertoToolsUseCases = {
   readonly capabilities: (actor: Actor) => AibertoToolsCapabilitiesResult;
   readonly invoke: (
     actor: Actor,
     input: { readonly toolId: unknown; readonly args?: unknown },
+    options?: AibertoToolInvokeOptions,
   ) => Promise<AibertoToolInvokeResult>;
   readonly propose: (
     actor: Actor,
@@ -365,8 +371,20 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
   async function invoke(
     actor: Actor,
     input: { readonly toolId: unknown; readonly args?: unknown },
+    options?: AibertoToolInvokeOptions,
   ): Promise<AibertoToolInvokeResult> {
-    if (!isAibertoToolsReadEnabled(deps.envGet)) {
+    if (options?.channel === 'mcp') {
+      const mcpRaw = (deps.envGet('SAGATREE_MCP_ENABLED') || '').trim().toLowerCase();
+      const mcpEnabled =
+        mcpRaw === '1' || mcpRaw === 'true' || mcpRaw === 'yes' || mcpRaw === 'on';
+      if (!mcpEnabled) {
+        return {
+          status: 'disabled',
+          code: 'FLAG_DISABLED',
+          message: 'MCP-Fassade ist deaktiviert (SAGATREE_MCP_ENABLED).',
+        };
+      }
+    } else if (!isAibertoToolsReadEnabled(deps.envGet)) {
       return {
         status: 'disabled',
         code: 'FLAG_DISABLED',
@@ -421,6 +439,15 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         message:
           'Schreib-Tools erfordern einen Vorschlag und eine explizite Bestätigung.',
         httpStatus: 409,
+        toolId,
+      };
+    }
+    if (options?.channel === 'mcp' && toolDef.kind === 'nav') {
+      return {
+        status: 'error',
+        code: 'TOOL_UNKNOWN',
+        message: 'Navigations-Tools sind über MCP nicht verfügbar.',
+        httpStatus: 400,
         toolId,
       };
     }

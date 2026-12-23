@@ -1,0 +1,420 @@
+/**
+ * MCP JSON-RPC 2.0 facade over the single AIBERTO_TOOL_REGISTRY (AIB-08 / #1131).
+ * Location: server/src/application/mcp/index.ts
+ *
+ * Security invariants:
+ * - Zero second rulebook, zero direct DB bypass for domain tools.
+ * - Read tools invoke `aibertoTools.invoke(..., { channel: 'mcp' })` with reconstructed Actor.
+ * - Write tools invoke `aibertoTools.propose(...)` ONLY — never auto-commit over MCP!
+ * - Confirmation `nonce` is withheld from MCP write-proposal responses (stays out-of-band).
+ * - `app.navigate` (browser-only `nav`) is excluded from MCP.
+ * - Token scopes + Policy Service + Owner scoping + coarse per-actor & per-token rate limits enforced.
+ */
+import type { HostDatabase } from '../../persistence/index.ts';
+import type { Actor } from '../../modules/identity/index.ts';
+import {
+  consumeAibertoAskRateLimit,
+  createAibertoRateLimitStore,
+  type AibertoRateLimitStore,
+} from '../../modules/ai/index.ts';
+import {
+  AIBERTO_TOOL_REGISTRY,
+  getAibertoToolDef,
+  isWriteToolAllowed,
+  resolveAibertoToolsBudget,
+  type AibertoToolDef,
+  type AibertoToolsUseCases,
+} from '../aiberto-tools/index.ts';
+import {
+  createSqliteMcpDelegationTokenStore,
+  getMcpExposableToolIds,
+  isMcpExposableToolId,
+  isMcpFacadeEnabled,
+  type McpAuthenticatedToken,
+  type McpCreateTokenResult,
+  type McpDelegationTokenStore,
+  type McpTokenPublicRecord,
+} from './token-store.ts';
+
+export {
+  MCP_DEFAULT_TOKEN_TTL_DAYS,
+  MCP_MAX_LABEL_LENGTH,
+  MCP_MAX_TOKENS_PER_ACTOR,
+  MCP_MAX_TOKEN_TTL_DAYS,
+  MCP_TOKEN_PREFIX,
+  createSqliteMcpDelegationTokenStore,
+  getMcpExposableToolIds,
+  isMcpExposableToolId,
+  isMcpFacadeEnabled,
+  type McpAuthenticatedToken,
+  type McpCreateTokenResult,
+  type McpDelegationTokenStore,
+  type McpTokenPublicRecord,
+} from './token-store.ts';
+
+export const MCP_PROTOCOL_VERSION = '2025-03-26';
+export const MCP_MAX_REQUEST_BYTES = 64_000;
+const MCP_RATE_WINDOW_SECONDS = 60;
+
+export type McpJsonRpcId = string | number | null;
+
+export type McpJsonRpcResponse =
+  | {
+      readonly jsonrpc: '2.0';
+      readonly id: McpJsonRpcId;
+      readonly result: unknown;
+    }
+  | {
+      readonly jsonrpc: '2.0';
+      readonly id: McpJsonRpcId;
+      readonly error: {
+        readonly code: number;
+        readonly message: string;
+        readonly data?: unknown;
+      };
+    };
+
+export type McpHandleResult =
+  | { readonly kind: 'response'; readonly httpStatus: number; readonly body: McpJsonRpcResponse }
+  | { readonly kind: 'accepted' };
+
+export type McpFacadeDeps = {
+  readonly envGet: (key: string) => string | undefined;
+  readonly hostMode?: 'solo' | 'remote';
+  readonly db?: HostDatabase | null;
+  readonly tokenStore?: McpDelegationTokenStore | null;
+  readonly aibertoTools: AibertoToolsUseCases;
+  readonly resolveLinkedSoloActorIds: (remoteAccountId: string) => readonly string[];
+  readonly rateLimitStore?: AibertoRateLimitStore;
+  readonly budgetPerMinute?: number;
+  readonly now?: () => Date;
+};
+
+export type McpFacadeUseCases = {
+  readonly isEnabled: () => boolean;
+  readonly authenticateBearer: (authorizationHeader: string | undefined) => McpAuthenticatedToken | null;
+  readonly handleJsonRpc: (
+    token: McpAuthenticatedToken,
+    rawBody: unknown,
+  ) => Promise<McpHandleResult>;
+  readonly createToken: (
+    actor: Actor,
+    input: { readonly label: unknown; readonly scopes: unknown; readonly ttlDays?: unknown },
+  ) => McpCreateTokenResult;
+  readonly listTokens: (actor: Actor) => readonly McpTokenPublicRecord[];
+  readonly revokeToken: (actor: Actor, tokenId: string) => boolean;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isValidJsonRpcId(value: unknown): value is McpJsonRpcId {
+  if (value === null || typeof value === 'string') return true;
+  if (typeof value === 'number' && Number.isInteger(value) && Number.isFinite(value)) return true;
+  return false;
+}
+
+function argsSchemaToJsonSchema(
+  toolId: string,
+  argsSchema: Readonly<Record<string, string>>,
+): Record<string, unknown> {
+  const properties: Record<string, Record<string, unknown>> = {};
+  const required: string[] = [];
+  for (const [key, rawType] of Object.entries(argsSchema)) {
+    const optional = rawType.endsWith('?');
+    const base = optional ? rawType.slice(0, -1) : rawType;
+    let schema: Record<string, unknown> = { type: 'string' };
+    if (base === 'number') schema = { type: 'number' };
+    else if (base === 'boolean') schema = { type: 'boolean' };
+    else if (base === 'array') schema = { type: 'array', items: {} };
+    else if (base === 'object') schema = { type: 'object' };
+    if (toolId === 'inventory.add' && key === 'quantity') {
+      schema = { type: 'integer', minimum: 1, maximum: 99 };
+    } else if (toolId === 'inventory.add' && key === 'notes') {
+      schema = { type: 'string', maxLength: 200 };
+    } else if (toolId === 'rulebook.search' && key === 'limit') {
+      schema = { type: 'integer', minimum: 1, maximum: 20 };
+    }
+    properties[key] = schema;
+    if (!optional) required.push(key);
+  }
+  return {
+    type: 'object',
+    properties,
+    ...(required.length > 0 ? { required } : {}),
+    ...(toolId === 'world.get'
+      ? { anyOf: [{ required: ['worldId'] }, { required: ['publicId'] }] }
+      : {}),
+    additionalProperties: false,
+  };
+}
+
+function toolToMcpDescriptor(def: AibertoToolDef): Record<string, unknown> {
+  return {
+    name: def.id,
+    description:
+      def.kind === 'write'
+        ? `${def.descriptionDe} (Erzeugt nur einen bestätigungspflichtigen Vorschlag — kein automatischer Schreibvorgang.)`
+        : def.descriptionDe,
+    inputSchema: argsSchemaToJsonSchema(def.id, def.argsSchema),
+    annotations: {
+      readOnlyHint: def.kind === 'read',
+      destructiveHint: false,
+      idempotentHint: def.kind === 'read',
+    },
+  };
+}
+
+function rpcError(
+  id: McpJsonRpcId,
+  code: number,
+  message: string,
+  httpStatus = 200,
+  data?: unknown,
+): McpHandleResult {
+  return {
+    kind: 'response',
+    httpStatus,
+    body: {
+      jsonrpc: '2.0',
+      id,
+      error: {
+        code,
+        message,
+        ...(data !== undefined ? { data } : {}),
+      },
+    },
+  };
+}
+
+function rpcResult(id: McpJsonRpcId, result: unknown): McpHandleResult {
+  return {
+    kind: 'response',
+    httpStatus: 200,
+    body: { jsonrpc: '2.0', id, result },
+  };
+}
+
+function toolErrorContent(code: string, message: string) {
+  return {
+    isError: true,
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({ status: 'error', code, message }),
+      },
+    ],
+  };
+}
+
+export function createMcpFacadeUseCases(deps: McpFacadeDeps): McpFacadeUseCases {
+  const tokenStore: McpDelegationTokenStore | null =
+    deps.tokenStore ?? (deps.db ? createSqliteMcpDelegationTokenStore(deps.db) : null);
+  const rateLimitStore = deps.rateLimitStore ?? createAibertoRateLimitStore();
+  const budget =
+    deps.budgetPerMinute ??
+    resolveAibertoToolsBudget(deps.envGet('AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE'));
+  const nowFn = deps.now ?? (() => new Date());
+
+  function reconstructActor(token: McpAuthenticatedToken): Actor {
+    if (token.actorKind === 'solo-local') {
+      return { kind: 'solo-local', actorId: token.actorId };
+    }
+    return {
+      kind: 'remote-account',
+      actorId: token.actorId,
+      sessionId: `mcp:${token.tokenId}`,
+      email: null,
+      linkedSoloActorIds: deps.resolveLinkedSoloActorIds(token.actorId),
+    };
+  }
+
+  return {
+    isEnabled: () => isMcpFacadeEnabled(deps.envGet) && tokenStore !== null,
+
+    authenticateBearer(authorizationHeader) {
+      if (!isMcpFacadeEnabled(deps.envGet) || !tokenStore) return null;
+      if (typeof authorizationHeader !== 'string') return null;
+      const match = authorizationHeader.trim().match(/^Bearer\s+(\S+)$/i);
+      if (!match?.[1]) return null;
+      const token = tokenStore.authenticateBearerToken(match[1], nowFn().getTime());
+      if (!token) return null;
+      // Reject pre-existing solo-local tokens when host runs in remote multi-user mode.
+      if (deps.hostMode === 'remote' && token.actorKind === 'solo-local') {
+        return null;
+      }
+      return token;
+    },
+
+    async handleJsonRpc(token, rawBody) {
+      if (!isRecord(rawBody) || rawBody.jsonrpc !== '2.0' || typeof rawBody.method !== 'string') {
+        return rpcError(null, -32600, 'Invalid Request', 400);
+      }
+      const hasId = 'id' in rawBody && rawBody.id !== undefined;
+      if (hasId && !isValidJsonRpcId(rawBody.id)) {
+        return rpcError(null, -32600, 'Invalid Request: id must be string, integer, or null', 400);
+      }
+      const id: McpJsonRpcId = hasId ? (rawBody.id as McpJsonRpcId) : null;
+      const method = rawBody.method;
+
+      if (rawBody.params !== undefined && !isRecord(rawBody.params)) {
+        if (!hasId) return { kind: 'accepted' };
+        return rpcError(id, -32602, 'Invalid params: must be a JSON object');
+      }
+      const params: Record<string, unknown> = isRecord(rawBody.params) ? rawBody.params : {};
+
+      const nowMs = nowFn().getTime();
+      // Per-token + coarse per-actor rate limiting before touching last_used_at or dispatching.
+      const tokenLimit = consumeAibertoAskRateLimit(
+        rateLimitStore,
+        `mcp:${token.tokenId}`,
+        budget,
+        MCP_RATE_WINDOW_SECONDS,
+        nowMs,
+      );
+      const actorLimit = consumeAibertoAskRateLimit(
+        rateLimitStore,
+        `mcp-actor:${token.actorId}`,
+        Math.min(budget * 2, 60),
+        MCP_RATE_WINDOW_SECONDS,
+        nowMs,
+      );
+      if (!tokenLimit.ok || !actorLimit.ok) {
+        if (!hasId) return { kind: 'accepted' };
+        return rpcError(id, -32029, 'Rate limit exceeded', 429);
+      }
+
+      tokenStore?.touchLastUsed(token.tokenId, nowMs);
+
+      // JSON-RPC 2.0 notifications (no id) never receive a response body.
+      if (!hasId) {
+        return { kind: 'accepted' };
+      }
+      if (method === 'notifications/initialized') {
+        return rpcError(id, -32600, 'notifications/initialized must be a notification without id', 400);
+      }
+
+      try {
+        switch (method) {
+          case 'initialize': {
+            return rpcResult(id, {
+              protocolVersion: MCP_PROTOCOL_VERSION,
+              capabilities: {
+                tools: { listChanged: false },
+              },
+              serverInfo: {
+                name: 'sagatree-mcp',
+                version: '1.0.0',
+              },
+            });
+          }
+          case 'ping': {
+            return rpcResult(id, {});
+          }
+          case 'tools/list': {
+            const scopeSet = new Set<string>(token.scopes);
+            const tools = AIBERTO_TOOL_REGISTRY.filter((def) => {
+              if (def.kind === 'nav') return false;
+              if (!scopeSet.has(def.id)) return false;
+              if (def.kind === 'write' && !isWriteToolAllowed(def.id, deps.envGet)) return false;
+              return true;
+            }).map(toolToMcpDescriptor);
+            return rpcResult(id, { tools });
+          }
+          case 'tools/call': {
+            const name = typeof params.name === 'string' ? params.name.trim() : '';
+            if (!name || !isMcpExposableToolId(name)) {
+              return rpcError(id, -32602, 'Unknown or disallowed MCP tool.');
+            }
+            const toolDef = getAibertoToolDef(name);
+            if (!toolDef || toolDef.kind === 'nav') {
+              return rpcError(id, -32602, 'Unknown or disallowed MCP tool.');
+            }
+            if (!token.scopes.includes(toolDef.id)) {
+              return rpcResult(
+                id,
+                toolErrorContent('SCOPE_DENIED', `Token scope does not grant access to ${toolDef.id}.`),
+              );
+            }
+            const args = params.arguments === undefined ? {} : params.arguments;
+            if (!isRecord(args)) {
+              return rpcError(id, -32602, 'Tool arguments must be a JSON object.');
+            }
+            const actor = reconstructActor(token);
+
+            if (toolDef.kind === 'write') {
+              const propRes = await deps.aibertoTools.propose(actor, {
+                toolId: toolDef.id,
+                args,
+              });
+              if (propRes.status === 'proposed') {
+                // Withhold plaintext confirmation nonce from external MCP / LLM context.
+                const { nonce: _withheldNonce, ...publicProposal } = propRes.proposal;
+                void _withheldNonce;
+                return rpcResult(id, {
+                  content: [
+                    {
+                      type: 'text',
+                      text: JSON.stringify({
+                        status: 'proposed',
+                        requiresConfirmation: true,
+                        note: 'Kein automatischer Schreibvorgang — bitte im Host/In-App explizit bestätigen.',
+                        proposal: publicProposal,
+                      }),
+                    },
+                  ],
+                });
+              }
+              return rpcResult(id, toolErrorContent(propRes.code, propRes.message));
+            }
+
+            const readRes = await deps.aibertoTools.invoke(
+              actor,
+              { toolId: toolDef.id, args },
+              { channel: 'mcp' },
+            );
+            if (readRes.status === 'ok') {
+              return rpcResult(id, {
+                content: [
+                  {
+                    type: 'text',
+                    text: JSON.stringify(readRes.data),
+                  },
+                ],
+              });
+            }
+            return rpcResult(id, toolErrorContent(readRes.code, readRes.message));
+          }
+          default: {
+            return rpcError(id, -32601, 'Method not found.');
+          }
+        }
+      } catch {
+        return rpcError(id, -32603, 'Internal error', 500);
+      }
+    },
+
+    createToken(actor, input) {
+      if (!tokenStore) {
+        return {
+          ok: false,
+          code: 'INTERNAL',
+          message: 'MCP-Token-Speicher ist nicht verfügbar.',
+          httpStatus: 503,
+        };
+      }
+      return tokenStore.createToken(actor, input, nowFn().getTime());
+    },
+
+    listTokens(actor) {
+      if (!tokenStore || !actor?.actorId) return [];
+      return tokenStore.listTokensForActor(actor.actorId);
+    },
+
+    revokeToken(actor, tokenId) {
+      if (!tokenStore || !actor?.actorId || !tokenId.trim()) return false;
+      return tokenStore.revokeToken(actor.actorId, tokenId.trim(), nowFn().toISOString());
+    },
+  };
+}
