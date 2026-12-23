@@ -145,15 +145,22 @@ export {
 } from './terra-cona-world-pois';
 
 export {
+  TERRA_CONA_DEFAULT_OCEAN_ELEVATION,
   TERRA_CONA_RELIEF_CELL_SIZE,
   TERRA_CONA_RELIEF_GRID_SIZE,
   TERRA_CONA_RELIEF_REVISION_KEY,
   TERRA_CONA_RELIEF_WATER_BYTE,
   TERRA_CONA_RELIEF_WATER_LEVEL,
   TERRA_CONA_RELIEF_WORLD_EXTENT,
+  TERRA_CONA_WORLD_BOUNDS,
+  TERRA_CONA_WORLD_SPAN_EXTENT,
   buildTerraConaWorldHeightfieldSource,
+  emptyTerraConaDeltaHeightfield,
   findNearestTerraConaDryLand,
   isTerraConaLand,
+  sampleTerraConaBaseElevation,
+  sampleTerraConaCanonicalBiomeCode,
+  sampleTerraConaCombinedElevation,
   sampleTerraConaReliefElevation,
   terraConaReliefHeights,
 } from './terra-cona-v8-relief';

@@ -156,7 +156,7 @@ export function resolveAtlasSatelliteRenderProfile(
   input: AtlasSatelliteRenderProfileInput,
 ): AtlasSatelliteRenderProfile {
   const isTopDown = input.mode === 'ortho-topdown';
-  const safeSpan = clampNumber(input.span, 0.08, 2400);
+  const safeSpan = clampNumber(input.span, 0.08, 3600);
   const safeAspect = clampNumber(input.aspect, 0.25, 4.0);
   const d = Math.max(80, Number.isFinite(input.distance) ? input.distance : 80);
   const maxElev = Number.isFinite(input.maxTerrainElevation)

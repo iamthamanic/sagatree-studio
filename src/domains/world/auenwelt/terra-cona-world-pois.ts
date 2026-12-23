@@ -99,7 +99,7 @@ function treeKindForStyle(stylePack: TerraConaStylePackId): TerraConaTreeKind {
     case 'orkland':
       return 'pine';
     default:
-      return 'oak';
+      return 'broadleaf';
   }
 }
 

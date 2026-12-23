@@ -153,6 +153,9 @@ import type { AtlasWebglNavNode, AtlasWebglNavTree } from '../../../../domains/w
 import {
   TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_REALMS,
+  emptyTerraConaDeltaHeightfield,
+  sampleTerraConaBaseElevation,
+  sampleTerraConaCombinedElevation,
   terraConaBuildingKey,
 } from '../../../../domains/world/auenwelt';
 import { TerraConaInspectorPanel } from './TerraConaInspectorPanel';
@@ -574,6 +577,8 @@ export function AtlasThreeWorkstation({
   isPlayerViewRef.current = isPlayerView;
   const terraConaEnabledRef = useRef(terraConaEnabled);
   terraConaEnabledRef.current = terraConaEnabled;
+  const mapScaleRef = useRef(mapScale);
+  mapScaleRef.current = mapScale;
   const canEditRef = useRef(canEdit);
   canEditRef.current = canEdit;
   const onEnterTerraConaBuildingRef = useRef(onEnterTerraConaBuilding);
@@ -2529,7 +2534,7 @@ export function AtlasThreeWorkstation({
       Number.isFinite(navRestoreView.centerX) &&
       Number.isFinite(navRestoreView.centerY) &&
       navRestoreView.span >= 0.08 &&
-      navRestoreView.span < 1200 &&
+      navRestoreView.span <= 3600 &&
       !arrivalDir &&
       mapScale !== 'interior'
     ) {
@@ -2542,7 +2547,7 @@ export function AtlasThreeWorkstation({
       setCameraMode(targetMode);
       const clampedSpan =
         navRestoreView.forceRestore === true
-          ? Math.max(0.08, Math.min(navRestoreView.span, 1200))
+          ? Math.max(0.08, Math.min(navRestoreView.span, 3600))
           : Math.min(navRestoreView.span, defaultSpanForScale(mapScale) * 1.35);
       rt.setView(
         {
@@ -2878,7 +2883,12 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      const ground = rt.screenToGround(px, py);
+      const isTerraConaWorld = terraConaEnabledRef.current && mapScaleRef.current === 'world';
+      const ground =
+        rt.screenToGround(px, py) ??
+        (isTerraConaWorld && (activeTool === 'height' || activeTool === 'biome')
+          ? rt.screenToGround(px, py, 0)
+          : null);
       if (!ground) return;
       const activeFloor = activeFloorLevelRef.current;
       const activeFloorPlaneY =
@@ -2962,23 +2972,33 @@ export function AtlasThreeWorkstation({
       if (activeTool === 'height' && canEdit) {
         // SWS-08 (F1/F2): batch entire height sculpt stroke as ONE undoable entry
         onBeginEditBatchRef.current?.();
+        const effectiveRadius = isTerraConaWorld ? sculptRadius : Math.min(180, sculptRadius);
         const op: AtlasTerrainSculptMode = ev.shiftKey ? 'lower' : sculptMode;
         const lockedTarget =
           op === 'flatten'
-            ? (docRef.current.heightfield
-              ? sampleHeightfield(docRef.current.heightfield, ground.x, ground.z)
-              : 0)
+            ? isTerraConaWorld
+              ? sampleTerraConaCombinedElevation(docRef.current.heightfield, ground.x, ground.z)
+              : docRef.current.heightfield
+                ? sampleHeightfield(docRef.current.heightfield, ground.x, ground.z)
+                : 0
             : undefined;
         const next = applyAtlasTerrainSculptDab(docRef.current, {
           x: ground.x,
           y: ground.z,
-          radius: sculptRadius,
+          radius: effectiveRadius,
           strength: sculptStrength,
           op,
+          ...(isTerraConaWorld
+            ? {
+              defaultHeightfield: emptyTerraConaDeltaHeightfield(),
+              baseElevationSampler: sampleTerraConaBaseElevation,
+            }
+            : {}),
           ...(lockedTarget !== undefined
             ? { targetHeight: lockedTarget, plateauRatio: flattenPlateauRatio }
             : {}),
         });
+        docRef.current = next;
         onCommitDocRef.current(next, !onBeginEditBatchRef.current);
         dragRef.current = { kind: 'height', targetHeight: lockedTarget };
         canvas.setPointerCapture(ev.pointerId);
@@ -2988,16 +3008,21 @@ export function AtlasThreeWorkstation({
       if (activeTool === 'biome' && canEdit) {
         if (biomeMode === 'mask') {
           onBeginEditBatchRef.current?.();
+          const effectiveBiomeRadius = isTerraConaWorld
+            ? biomeMaskRadius
+            : Math.min(180, biomeMaskRadius);
           const next = applyMapEdit(docRef.current, {
             op: 'paint_biome_mask',
             brush: {
               x: ground.x,
               y: ground.z,
-              radius: biomeMaskRadius,
+              radius: effectiveBiomeRadius,
               strength: biomeMaskStrength,
               biome: biomeMaskId,
+              ...(isTerraConaWorld ? { defaultHeightfield: emptyTerraConaDeltaHeightfield() } : {}),
             },
           });
+          docRef.current = next;
           onCommitDocRef.current(next, !onBeginEditBatchRef.current);
           dragRef.current = { kind: 'biome', subMode: 'mask' };
           canvas.setPointerCapture(ev.pointerId);
@@ -3446,6 +3471,11 @@ export function AtlasThreeWorkstation({
         return;
       }
 
+      // Defense-in-depth AuthZ guard: abort any mutating drag immediately if edit rights or GM view revoked mid-drag
+      if (!canEditRef.current || isPlayerViewRef.current) {
+        return;
+      }
+
       const moveGround =
         (drag.kind === 'move-object' || drag.kind === 'move-token') && drag.planeY !== undefined
           ? rt.screenToGround(px, py, drag.planeY)
@@ -3654,14 +3684,24 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (drag.kind === 'height' && ground) {
+      if (drag.kind === 'height') {
+        const isTerraConaWorld = terraConaEnabledRef.current && mapScaleRef.current === 'world';
+        const sculptGround = ground ?? (isTerraConaWorld ? rt.screenToGround(px, py, 0) : null);
+        if (!sculptGround) return;
+        const effectiveRadius = isTerraConaWorld ? sculptRadius : Math.min(180, sculptRadius);
         const op: AtlasTerrainSculptMode = ev.shiftKey ? 'lower' : sculptMode;
         const next = applyAtlasTerrainSculptDab(docRef.current, {
-          x: ground.x,
-          y: ground.z,
-          radius: sculptRadius,
+          x: sculptGround.x,
+          y: sculptGround.z,
+          radius: effectiveRadius,
           strength: op === 'flatten' ? sculptStrength : sculptStrength * 0.45,
           op,
+          ...(isTerraConaWorld
+            ? {
+              defaultHeightfield: emptyTerraConaDeltaHeightfield(),
+              baseElevationSampler: sampleTerraConaBaseElevation,
+            }
+            : {}),
           ...(op === 'flatten'
             ? {
               targetHeight: drag.targetHeight,
@@ -3669,21 +3709,30 @@ export function AtlasThreeWorkstation({
             }
             : {}),
         });
+        docRef.current = next;
         onCommitDocRef.current(next, false);
         return;
       }
 
-      if (drag.kind === 'biome' && drag.subMode === 'mask' && ground) {
+      if (drag.kind === 'biome' && drag.subMode === 'mask') {
+        const isTerraConaWorld = terraConaEnabledRef.current && mapScaleRef.current === 'world';
+        const biomeGroundMask = ground ?? (isTerraConaWorld ? rt.screenToGround(px, py, 0) : null);
+        if (!biomeGroundMask) return;
+        const effectiveBiomeRadius = isTerraConaWorld
+          ? biomeMaskRadius
+          : Math.min(180, biomeMaskRadius);
         const next = applyMapEdit(docRef.current, {
           op: 'paint_biome_mask',
           brush: {
-            x: ground.x,
-            y: ground.z,
-            radius: biomeMaskRadius,
+            x: biomeGroundMask.x,
+            y: biomeGroundMask.z,
+            radius: effectiveBiomeRadius,
             strength: biomeMaskStrength * 0.55,
             biome: biomeMaskId,
+            ...(isTerraConaWorld ? { defaultHeightfield: emptyTerraConaDeltaHeightfield() } : {}),
           },
         });
+        docRef.current = next;
         onCommitDocRef.current(next, false);
         return;
       }
@@ -3797,14 +3846,15 @@ export function AtlasThreeWorkstation({
       drag.kind === 'scale-object' ||
       drag.kind === 'height' ||
       drag.kind === 'biome';
-    if (isEditDrag) {
+    if (isEditDrag && canEditRef.current && !isPlayerViewRef.current) {
       if (
         drag.kind === 'biome' &&
         drag.subMode === 'stroke' &&
         drag.strokeId &&
         conformRoadOnPaint &&
         docRef.current.heightfield &&
-        !docRef.current.heightfield.biomeOnly
+        !docRef.current.heightfield.biomeOnly &&
+        !docRef.current.heightfield.deltaMode
       ) {
         const finishedStroke = docRef.current.strokes.find((s) => s.id === drag.strokeId);
         if (finishedStroke && isAtlasConformableRoadStroke(finishedStroke)) {
@@ -4980,7 +5030,7 @@ export function AtlasThreeWorkstation({
                       type="range"
                       className="mt-1 min-h-11 w-full accent-primary"
                       min={18}
-                      max={180}
+                      max={terraConaEnabled && mapScale === 'world' ? 360 : 180}
                       value={sculptRadius}
                       onChange={(e) => setSculptRadius(Number(e.target.value))}
                     />
@@ -5036,7 +5086,7 @@ export function AtlasThreeWorkstation({
               {/* Contextual Tool Options: Biome Paint */}
               {activeTool === 'biome' && canEdit ? (
                 <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
-                  <div className="flex items-center justify-between gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
                     <p className="text-xs font-semibold">Biome &amp; Wege</p>
                     <div className="flex rounded border border-border p-0.5 text-[11px]">
                       <button
@@ -5094,7 +5144,7 @@ export function AtlasThreeWorkstation({
                           type="range"
                           className="mt-1 min-h-11 w-full accent-primary"
                           min={18}
-                          max={180}
+                          max={terraConaEnabled && mapScale === 'world' ? 360 : 180}
                           value={biomeMaskRadius}
                           onChange={(e) => setBiomeMaskRadius(Number(e.target.value))}
                         />

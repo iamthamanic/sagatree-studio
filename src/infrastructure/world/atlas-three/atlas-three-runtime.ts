@@ -293,24 +293,26 @@ uniform float uWaterLevel;
 varying vec3 vWorld;
 
 float wave(vec2 p) {
-  return sin(p.x * 0.93 - p.y * 0.58 + uTime * 0.62) * 0.22
-       + sin(p.y * 1.37 + p.x * 0.72 - uTime * 0.54) * 0.22
-       + sin((p.x * 0.34 - p.y * 0.94) * 2.05 + uTime * 0.81) * 0.20
-       + sin((p.x * 0.96 + p.y * 0.28) * 2.75 - uTime * 0.95) * 0.18
-       + cos((p.x * 0.61 - p.y * 0.79) * 3.85 + uTime * 0.73) * 0.18;
+  return sin(p.x * 0.93 - p.y * 0.58 + uTime * 0.52) * 0.20
+       + sin(p.y * 1.41 + p.x * 0.67 - uTime * 0.44) * 0.20
+       + sin((p.x * 0.31 - p.y * 0.95) * 1.85 + uTime * 0.68) * 0.20
+       + cos((p.x * 0.88 + p.y * 0.47) * 2.35 - uTime * 0.77) * 0.20
+       + cos((p.x * 0.53 - p.y * 0.85) * 3.15 + uTime * 0.61) * 0.20;
 }
 
 void main() {
-  // Multi-scale crisp ocean ripples (zero diagonal banding at world overview!)
+  // Multi-scale smooth ocean ripples attenuated cleanly at wide overview to prevent diagonal moiré
+  float overview = smoothstep(260.0, 500.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
+  float rippleAtten = 1.0 - smoothstep(140.0, 520.0, uSpan) * 0.82;
   vec2 p = vWorld.xz / uTile;
-  float h1 = wave(p * 1.45);
-  float h2 = wave(p * 3.6 + vec2(3.7, -2.3));
-  float eps = 0.06;
-  float gx = (wave((p + vec2(eps, 0.0)) * 1.45) - h1) * 0.6
-           + (wave((p + vec2(eps * 0.6, 0.0)) * 3.6 + vec2(3.7, -2.3)) - h2) * 0.3;
-  float gz = (wave((p + vec2(0.0, eps)) * 1.45) - h1) * 0.6
-           + (wave((p + vec2(0.0, eps * 0.6)) * 3.6 + vec2(3.7, -2.3)) - h2) * 0.3;
-  vec3 n = normalize(vec3(gx, 0.88, gz));
+  float h1 = wave(p * 1.15);
+  float h2 = wave(p * 2.45 + vec2(3.7, -2.3));
+  float eps = 0.08;
+  float gx = ((wave((p + vec2(eps, 0.0)) * 1.15) - h1) * 0.5
+           + (wave((p + vec2(eps * 0.7, 0.0)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.22) * rippleAtten;
+  float gz = ((wave((p + vec2(0.0, eps)) * 1.15) - h1) * 0.5
+           + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.22) * rippleAtten;
+  vec3 n = normalize(vec3(gx, 0.92, gz));
   vec3 v = normalize(cameraPosition - vWorld);
   float fres = pow(clamp(1.0 - dot(n, v), 0.0, 1.0), 3.6);
 
@@ -318,7 +320,6 @@ void main() {
   // never a pale rectangular shelf matching any HF UV domain (bounds via uniforms).
   float coastal = 0.0;
   float foam = 0.0;
-  float overview = smoothstep(260.0, 500.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
   if (uHasWorldHeight > 0.5) {
     vec2 extent = max(uWorldExtent, vec2(1e-3));
     vec2 huv = (vWorld.xz - uWorldMin) / extent;
@@ -328,15 +329,15 @@ void main() {
       0.0
     );
     // Outside region AABB → pure deep ocean (no invented shelf geography).
-    float outsideFade = 1.0 - smoothstep(0.0, 0.08, outside);
+    float outsideFade = 1.0 - smoothstep(0.0, 0.05, outside);
     float hNorm = texture2D(uWorldHeightTex, huvClamped).r;
     float bedH = mix(uHeightMin, uHeightMax, hNorm);
     float edgeProx = min(
       min(huvClamped.x, 1.0 - huvClamped.x),
       min(huvClamped.y, 1.0 - huvClamped.y)
     );
-    // Wide perimeter → deep bed so UV clamp + HF AABB never print a plate.
-    float edgeDeep = smoothstep(0.0, 0.28, edgeProx);
+    // Narrow perimeter fade (5% = 170 wu on 3400 wu world) so outer-ocean sculpted islands get full foam & shallows.
+    float edgeDeep = smoothstep(0.0, 0.05, edgeProx);
     bedH = mix(uHeightMin, bedH, edgeDeep * outsideFade);
     float depth = uWaterLevel - bedH;
     // Mid-depth pale shelf killed at overview; only beach band may tint.
@@ -1106,7 +1107,7 @@ export class AtlasThreeRuntime {
     if (scaleChanged || lookChanged) {
       this.applyScaleQualityHints();
     }
-    if (scaleChanged) {
+    if (scaleChanged || hf !== prevHf) {
       this.applyTerraConaWorldOverride();
     }
     if (styleChanged) {
@@ -1191,8 +1192,10 @@ export class AtlasThreeRuntime {
 
   private applyTerraConaWorldOverride(): void {
     const worldOverride = this.terraConaEnabled && this.mapScale === 'world';
+    const userHf = worldOverride ? (this.doc?.heightfield ?? null) : null;
     this.multiMap.setTerraConaHeightfieldOverride(
-      worldOverride ? buildTerraConaWorldHeightfieldSource() : null,
+      worldOverride ? buildTerraConaWorldHeightfieldSource(userHf) : null,
+      userHf,
     );
     this.multiMap.worldTerrain.setTerraConaEnabled(worldOverride, () => {
       this.renderDirty = true;
@@ -1453,9 +1456,10 @@ export class AtlasThreeRuntime {
     this.zoomAnchor = null;
     const targetMode: AtlasThreeCameraMode = next.mode ?? this.targetView.mode;
     const minSpan = this.worldMaps.length > 0 || opts?.preserveMinSpan ? 0.08 : 16;
+    const maxSpan = this.terraConaEnabled && this.mapScale === 'world' ? 3600 : 2400;
     const rawSpan =
       next.span !== undefined && Number.isFinite(next.span) ? next.span : this.targetView.span;
-    const nextSpan = Math.max(minSpan, Math.min(2400, rawSpan));
+    const nextSpan = Math.max(minSpan, Math.min(maxSpan, rawSpan));
     if (opts?.manualPitch) {
       this.manualPitchOverride = true;
     } else if (next.mode) {
@@ -1598,8 +1602,9 @@ export class AtlasThreeRuntime {
     }
 
     const minSpan = this.worldMaps.length > 0 ? 0.08 : 16;
+    const maxSpan = this.terraConaEnabled && this.mapScale === 'world' ? 3600 : 2400;
     const safeFactor = Math.max(0.45, Math.min(2.2, Number.isFinite(factor) ? factor : 1));
-    const nextSpan = Math.max(minSpan, Math.min(2400, this.targetView.span * safeFactor));
+    const nextSpan = Math.max(minSpan, Math.min(maxSpan, this.targetView.span * safeFactor));
 
     const nextPitch =
       this.targetView.mode === 'ortho-topdown'
@@ -1712,12 +1717,15 @@ export class AtlasThreeRuntime {
   /** Smooth arrival glide onto the newly loaded map's exact content center. */
   frameContentBounds(opts?: { readonly animateFrom?: 'in' | 'out' | null }): void {
     this.ensureScene();
-    const bounds = this.plan?.contentBounds ?? {
-      centerX: this.mapScale === 'settlement' ? 370 : 500,
-      centerZ: this.mapScale === 'settlement' ? 485 : 500,
-      fitSpan:
-        this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
-    };
+    const bounds =
+      this.terraConaEnabled && this.mapScale === 'world'
+        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        : (this.plan?.contentBounds ?? {
+            centerX: this.mapScale === 'settlement' ? 370 : 500,
+            centerZ: this.mapScale === 'settlement' ? 485 : 500,
+            fitSpan:
+              this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
+          });
     const mode = this.targetView.mode;
     const targetSpan = bounds.fitSpan;
     // SWS-05 (E2): preserve current yaw orientation across mode/map framing.
@@ -1728,7 +1736,7 @@ export class AtlasThreeRuntime {
     if (opts?.animateFrom) {
       const startSpan =
         opts.animateFrom === 'in'
-          ? Math.min(1800, targetSpan * 1.48)
+          ? Math.min(3600, targetSpan * 1.48)
           : Math.max(48, targetSpan * 0.68);
       this.view = {
         mode,
@@ -1768,12 +1776,15 @@ export class AtlasThreeRuntime {
 
   resetCamera(): void {
     this.ensureScene();
-    const bounds = this.plan?.contentBounds ?? {
-      centerX: this.mapScale === 'settlement' ? 370 : 500,
-      centerZ: this.mapScale === 'settlement' ? 485 : 500,
-      fitSpan:
-        this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
-    };
+    const bounds =
+      this.terraConaEnabled && this.mapScale === 'world'
+        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        : (this.plan?.contentBounds ?? {
+            centerX: this.mapScale === 'settlement' ? 370 : 500,
+            centerZ: this.mapScale === 'settlement' ? 485 : 500,
+            fitSpan:
+              this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
+          });
     const mode = this.targetView.mode;
     this.manualPitchOverride = false;
     this.setView(

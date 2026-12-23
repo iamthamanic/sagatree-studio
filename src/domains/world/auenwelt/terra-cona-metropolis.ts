@@ -21,7 +21,7 @@ import { findNearestTerraConaDryLand, isTerraConaLand } from './terra-cona-v8-re
 
 export type TerraConaLodBand = 'hidden' | 'lod1' | 'game';
 
-export type TerraConaTreeKind = 'oak' | 'pine' | 'palm' | 'cypress';
+export type TerraConaTreeKind = 'broadleaf' | 'autumn' | 'pine' | 'palm' | 'cherry' | 'cypress';
 
 export type TerraConaRoadPoint = {
   readonly x: number;
@@ -106,20 +106,27 @@ function pick<T>(rng: () => number, list: readonly T[]): T {
   return list[Math.floor(rng() * list.length) % list.length]!;
 }
 
-function treeKindForStyle(stylePack: TerraConaStylePackId): TerraConaTreeKind {
+function treePaletteForStyle(stylePack: TerraConaStylePackId): readonly TerraConaTreeKind[] {
   switch (stylePack) {
     case 'desert-gulf':
     case 'west-africa':
     case 'latam-colonial':
-      return 'palm';
+      return ['palm', 'broadleaf'];
     case 'mediterranean':
-      return 'cypress';
+      return ['cypress', 'broadleaf'];
+    case 'euro-canal':
+      return ['autumn', 'pine', 'broadleaf'];
+    case 'japan-harbor':
+      return ['cherry', 'pine'];
+    case 'elven-paris':
+      return ['broadleaf', 'autumn'];
     case 'nordic-lakes':
     case 'steppe-slavic':
+      return ['pine', 'broadleaf'];
     case 'orkland':
-      return 'pine';
+      return ['pine'];
     default:
-      return 'oak';
+      return ['broadleaf', 'pine'];
   }
 }
 
@@ -277,7 +284,7 @@ export function buildTerraConaCityBlueprint(input: {
 
   const instances: TerraConaBuildingInstance[] = [];
   const trees: TerraConaTreeInstance[] = [];
-  const primaryTree = treeKindForStyle(realm.stylePack);
+  const treePalette = treePaletteForStyle(realm.stylePack);
 
   const overlapsBuilding = (x: number, z: number, fp: number, pad = 0.55): boolean => {
     for (const existing of instances) {
@@ -392,15 +399,18 @@ export function buildTerraConaCityBlueprint(input: {
     }
   }
 
-  // 3) Biome-matched 3D trees framing the town, parks & outskirts (zero overlap)
-  const targetTrees = Math.min(72, Math.max(24, Math.floor(maxInstances * 0.85)));
+  // 3) Biome-matched stylized 3D trees framing the town, parks & peri-urban forest belt (zero overlap)
+  const isSparseBiome = realm.stylePack === 'orkland' || realm.stylePack === 'desert-gulf';
+  const targetTrees = isSparseBiome
+    ? Math.min(44, Math.max(16, Math.floor(maxInstances * 0.55)))
+    : Math.min(112, Math.max(40, Math.floor(maxInstances * 1.25)));
   const maxTreeAttempts = targetTrees * 8;
   for (let attempt = 0; attempt < maxTreeAttempts && trees.length < targetTrees; attempt += 1) {
     const isInnerPark = attempt < targetTrees * 2;
     const angle = rng() * Math.PI * 2;
     const dist = isInnerPark
-      ? plaza.radius + 1.8 + rng() * (radius * 0.75)
-      : radius * (0.68 + rng() * 0.45);
+      ? plaza.radius + 1.8 + rng() * (radius * 0.78)
+      : radius * (0.65 + rng() * 0.62);
     const lx = Math.cos(angle) * dist;
     const lz = Math.sin(angle) * dist;
     if (Math.hypot(lx, lz) < plaza.radius + 0.9) continue;
@@ -408,15 +418,15 @@ export function buildTerraConaCityBlueprint(input: {
     if (overlapsBuilding(lx, lz, 0.85, 0.35)) continue;
     if (!onDryLand(lx, lz, 0.75)) continue;
     const treeOverlap = trees.some(
-      (t) => Math.hypot(t.x - lx, t.z - lz) < 1.85,
+      (t) => Math.hypot(t.x - lx, t.z - lz) < 1.65,
     );
     if (treeOverlap) continue;
     trees.push({
       id: `${realm.capital}:tree:${trees.length}`,
-      kind: primaryTree,
+      kind: pick(rng, treePalette),
       x: lx,
       z: lz,
-      scale: 0.75 + rng() * 0.55,
+      scale: 0.78 + rng() * 0.68,
     });
   }
 

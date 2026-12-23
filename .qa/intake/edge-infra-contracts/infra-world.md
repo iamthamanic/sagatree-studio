@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1007ce3376ee1017ecb127ce2846049dbaef21bcb01559c1322f8a9dac847585`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a4581a2db21cee5132b9cd6e64591318fa00f821afa3d567993ed64f8f0241b4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1209,7 +1209,7 @@ export function autoAtlasThreePitchForSpan(
   span: number,
 ): number {
   if (mode === 'ortho-topdown') return Math.PI / 2;
-  const safeSpan = clamp(span, 0.08, 2400);
+  const safeSpan = clamp(span, 0.08, 3600);
   const logSpan = Math.log(safeSpan);
 
   // Broad macro curve: settlement (~4 wu) -> world (~800 wu)
@@ -1242,7 +1242,7 @@ export function computeVisibleGroundSpanWu(
   },
   aspect = 16 / 10,
 ): number {
-  const safeSpan = clamp(Number.isFinite(view.span) ? view.span : 430, 0.05, 2400);
+  const safeSpan = clamp(Number.isFinite(view.span) ? view.span : 430, 0.05, 3600);
   const pitch = clampAtlasThreePitch(view.mode, Number.isFinite(view.pitchRad) ? view.pitchRad : autoAtlasThreePitchForSpan(view.mode, safeSpan));
   if (view.mode === 'ortho-topdown') {
     return safeSpan * 2;
@@ -1294,7 +1294,7 @@ export function formatAtlasTruthfulScaleHud(
   readonly calibrated: boolean;
   readonly detailTitleDe: string;
 } {
-  const safeSpan = clamp(Number.isFinite(span) ? span : 430, 0.05, 2400);
+  const safeSpan = clamp(Number.isFinite(span) ? span : 430, 0.05, 3600);
   const isWorld = options?.isWorldSceneGraph ?? true;
   const mode: AtlasThreeCameraMode = options?.mode ?? 'ortho-topdown';
   const pitchRad =
@@ -2799,19 +2799,39 @@ export class AtlasThreeMultiMapGraph {
   private incrementalSyncCount = 0;
   private lastTerrainSourceKey = '';
   private terraConaHeightfieldOverride: AtlasWorldHeightfieldSource | null = null;
+  private lastTerraConaUserHf: AtlasHeightfield | null = null;
 
-  setTerraConaHeightfieldOverride(source: AtlasWorldHeightfieldSource | null): void {
+  setTerraConaHeightfieldOverride(
+    source: AtlasWorldHeightfieldSource | null,
+    userHf?: AtlasHeightfield | null,
+  ): void {
+    const nextUserHf = userHf ?? null;
     if (this.terraConaHeightfieldOverride?.revisionKey === source?.revisionKey) return;
+    const stayedInTerraCona = Boolean(this.terraConaHeightfieldOverride && source);
+    const prevUserHf = this.lastTerraConaUserHf;
     this.terraConaHeightfieldOverride = source;
-    this.lastTerrainSourceKey = '';
+    this.lastTerraConaUserHf = source ? nextUserHf : null;
     if (!source) {
+      this.lastTerrainSourceKey = '';
       this.lastSiblingSignature = '';
       this.lastRootId = null;
       this.lastHeightfieldsByMapId.clear();
       this.lastOverlayMetaByMapId.clear();
       this.worldTerrain.invalidateMaterial();
       this.worldTerrain.setSource(null);
+      return;
     }
+    if (stayedInTerraCona && prevUserHf !== nextUserHf) {
+      const dirtyBounds =
+        prevUserHf && nextUserHf
+          ? computeHeightfieldDirtyWorldBounds(prevUserHf, nextUserHf)
+          : null;
+      this.lastTerrainSourceKey = `tc:${source.revisionKey}`;
+      // Live 60 FPS sculpt/biome update: dirty-chunk remesh WITHOUT recompiling shader material!
+      this.worldTerrain.setSource(source, dirtyBounds, { preserveCache: false });
+      return;
+    }
+    this.lastTerrainSourceKey = '';
   }
   private lastSiblingSignature = '';
   private lastRootId: string | null = null;
@@ -2851,6 +2871,7 @@ export class AtlasThreeMultiMapGraph {
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
     this.terraConaHeightfieldOverride = null;
+    this.lastTerraConaUserHf = null;
     this.lastSiblingSignature = '';
     this.lastRootId = null;
     this.lastHeightfieldsByMapId.clear();
@@ -3878,6 +3899,7 @@ export class AtlasThreeMultiMapGraph {
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
     this.terraConaHeightfieldOverride = null;
+    this.lastTerraConaUserHf = null;
     this.lastSiblingSignature = '';
     this.lastRootId = null;
     this.lastHeightfieldsByMapId.clear();
@@ -5120,7 +5142,7 @@ export type AtlasThreeRuntimeConfig = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:517
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:518
 
 ```ts
 export class AtlasThreeRuntime {
@@ -5715,7 +5737,7 @@ export class AtlasThreeRuntime {
     if (scaleChanged || lookChanged) {
       this.applyScaleQualityHints();
     }
-    if (scaleChanged) {
+    if (scaleChanged || hf !== prevHf) {
       this.applyTerraConaWorldOverride();
     }
     if (styleChanged) {
@@ -5800,8 +5822,10 @@ export class AtlasThreeRuntime {
 
   private applyTerraConaWorldOverride(): void {
     const worldOverride = this.terraConaEnabled && this.mapScale === 'world';
+    const userHf = worldOverride ? (this.doc?.heightfield ?? null) : null;
     this.multiMap.setTerraConaHeightfieldOverride(
-      worldOverride ? buildTerraConaWorldHeightfieldSource() : null,
+      worldOverride ? buildTerraConaWorldHeightfieldSource(userHf) : null,
+      userHf,
     );
     this.multiMap.worldTerrain.setTerraConaEnabled(worldOverride, () => {
       this.renderDirty = true;
@@ -6062,9 +6086,10 @@ export class AtlasThreeRuntime {
     this.zoomAnchor = null;
     const targetMode: AtlasThreeCameraMode = next.mode ?? this.targetView.mode;
     const minSpan = this.worldMaps.length > 0 || opts?.preserveMinSpan ? 0.08 : 16;
+    const maxSpan = this.terraConaEnabled && this.mapScale === 'world' ? 3600 : 2400;
     const rawSpan =
       next.span !== undefined && Number.isFinite(next.span) ? next.span : this.targetView.span;
-    const nextSpan = Math.max(minSpan, Math.min(2400, rawSpan));
+    const nextSpan = Math.max(minSpan, Math.min(maxSpan, rawSpan));
     if (opts?.manualPitch) {
       this.manualPitchOverride = true;
     } else if (next.mode) {
@@ -6207,8 +6232,9 @@ export class AtlasThreeRuntime {
     }
 
     const minSpan = this.worldMaps.length > 0 ? 0.08 : 16;
+    const maxSpan = this.terraConaEnabled && this.mapScale === 'world' ? 3600 : 2400;
     const safeFactor = Math.max(0.45, Math.min(2.2, Number.isFinite(factor) ? factor : 1));
-    const nextSpan = Math.max(minSpan, Math.min(2400, this.targetView.span * safeFactor));
+    const nextSpan = Math.max(minSpan, Math.min(maxSpan, this.targetView.span * safeFactor));
 
     const nextPitch =
       this.targetView.mode === 'ortho-topdown'
@@ -6321,12 +6347,15 @@ export class AtlasThreeRuntime {
   /** Smooth arrival glide onto the newly loaded map's exact content center. */
   frameContentBounds(opts?: { readonly animateFrom?: 'in' | 'out' | null }): void {
     this.ensureScene();
-    const bounds = this.plan?.contentBounds ?? {
-      centerX: this.mapScale === 'settlement' ? 370 : 500,
-      centerZ: this.mapScale === 'settlement' ? 485 : 500,
-      fitSpan:
-        this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
-    };
+    const bounds =
+      this.terraConaEnabled && this.mapScale === 'world'
+        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        : (this.plan?.contentBounds ?? {
+            centerX: this.mapScale === 'settlement' ? 370 : 500,
+            centerZ: this.mapScale === 'settlement' ? 485 : 500,
+            fitSpan:
+              this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
+          });
     const mode = this.targetView.mode;
     const targetSpan = bounds.fitSpan;
     // SWS-05 (E2): preserve current yaw orientation across mode/map framing.
@@ -6337,7 +6366,7 @@ export class AtlasThreeRuntime {
     if (opts?.animateFrom) {
       const startSpan =
         opts.animateFrom === 'in'
-          ? Math.min(1800, targetSpan * 1.48)
+          ? Math.min(3600, targetSpan * 1.48)
           : Math.max(48, targetSpan * 0.68);
       this.view = {
         mode,
@@ -6377,12 +6406,15 @@ export class AtlasThreeRuntime {
 
   resetCamera(): void {
     this.ensureScene();
-    const bounds = this.plan?.contentBounds ?? {
-      centerX: this.mapScale === 'settlement' ? 370 : 500,
-      centerZ: this.mapScale === 'settlement' ? 485 : 500,
-      fitSpan:
-        this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
-    };
+    const bounds =
+      this.terraConaEnabled && this.mapScale === 'world'
+        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        : (this.plan?.contentBounds ?? {
+            centerX: this.mapScale === 'settlement' ? 370 : 500,
+            centerZ: this.mapScale === 'settlement' ? 485 : 500,
+            fitSpan:
+              this.mapScale === 'world' ? 430 : this.mapScale === 'settlement' ? 195 : 130,
+          });
     const mode = this.targetView.mode;
     this.manualPitchOverride = false;
     this.setView(
@@ -9324,7 +9356,7 @@ export type AtlasThreeTerraConaSyncInput = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:436
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:518
 
 ```ts
 export class AtlasThreeTerraConaLayer {
@@ -9363,7 +9395,8 @@ export class AtlasThreeTerraConaLayer {
   private highlightDisposedCount = 0;
   private cobbleTexture: THREE.CanvasTexture | null = null;
   private roadMaterial: THREE.MeshStandardMaterial | null = null;
-  private trunkGeo: THREE.CylinderGeometry | null = null;
+  private trunkGeo: THREE.BufferGeometry | null = null;
+  private palmTrunkGeo: THREE.BufferGeometry | null = null;
   private trunkMat: THREE.MeshStandardMaterial | null = null;
   private crownGeos = new Map<TerraConaTreeKind, THREE.BufferGeometry>();
   private crownMats = new Map<TerraConaTreeKind, THREE.MeshStandardMaterial>();
@@ -9814,62 +9847,50 @@ export class AtlasThreeTerraConaLayer {
   }
 
   private ensureTreeResources(kind: TerraConaTreeKind): {
-    trunkGeo: THREE.CylinderGeometry;
+    trunkGeo: THREE.BufferGeometry;
     trunkMat: THREE.MeshStandardMaterial;
     crownGeo: THREE.BufferGeometry;
     crownMat: THREE.MeshStandardMaterial;
   } {
     if (!this.trunkGeo) {
-      this.trunkGeo = new THREE.CylinderGeometry(0.11, 0.17, 1.05, 6);
-      this.trunkGeo.translate(0, 0.525, 0);
+      const geo = new THREE.CylinderGeometry(0.10, 0.18, 1.15, 6);
+      geo.translate(0, 0.575, 0);
+      this.trunkGeo = geo;
+    }
+    if (!this.palmTrunkGeo) {
+      const segs: THREE.BufferGeometry[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        const s = new THREE.CylinderGeometry(0.08 - i * 0.008, 0.13 - i * 0.01, 0.44, 6);
+        s.rotateZ(-0.10 - i * 0.04);
+        s.translate(i * 0.045, 0.22 + i * 0.40, 0);
+        segs.push(s);
+      }
+      const curved = mergeGeometries(segs, false) ?? segs[0]!;
+      for (const s of segs) {
+        if (s !== curved) s.dispose();
+      }
+      curved.computeVertexNormals();
+      this.palmTrunkGeo = curved;
     }
     if (!this.trunkMat) {
       this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c432d, roughness: 0.94, metalness: 0 });
     }
     let crownGeo = this.crownGeos.get(kind);
     if (!crownGeo) {
-      if (kind === 'pine') {
-        const lower = new THREE.ConeGeometry(0.76, 1.35, 8);
-        lower.translate(0, 1.15, 0);
-        const upper = new THREE.ConeGeometry(0.52, 1.25, 8);
-        upper.translate(0, 1.98, 0);
-        crownGeo = mergeGeometries([lower, upper], false) ?? lower;
-        lower.dispose();
-        upper.dispose();
-      } else if (kind === 'cypress') {
-        crownGeo = new THREE.ConeGeometry(0.4, 2.55, 8);
-        crownGeo.translate(0, 1.85, 0);
-      } else if (kind === 'palm') {
-        const canopy = new THREE.IcosahedronGeometry(0.78, 1);
-        canopy.scale(1.35, 0.42, 1.35);
-        canopy.translate(0, 1.42, 0);
-        crownGeo = canopy;
-      } else {
-        const p1 = new THREE.IcosahedronGeometry(0.62, 1);
-        p1.translate(0, 1.45, 0);
-        const p2 = new THREE.IcosahedronGeometry(0.48, 1);
-        p2.translate(0.36, 1.22, 0.22);
-        const p3 = new THREE.IcosahedronGeometry(0.45, 1);
-        p3.translate(-0.34, 1.26, -0.2);
-        crownGeo = mergeGeometries([p1, p2, p3], false) ?? p1;
-        p1.dispose();
-        p2.dispose();
-        p3.dispose();
-      }
-      crownGeo.computeVertexNormals();
+      crownGeo = buildStylizedTreeCrown(kind);
       this.crownGeos.set(kind, crownGeo);
     }
     let crownMat = this.crownMats.get(kind);
     if (!crownMat) {
       crownMat = new THREE.MeshStandardMaterial({
         color: crownColorForTree(kind),
-        roughness: 0.88,
+        roughness: 0.86,
         metalness: 0,
       });
       this.crownMats.set(kind, crownMat);
     }
     return {
-      trunkGeo: this.trunkGeo,
+      trunkGeo: kind === 'palm' ? this.palmTrunkGeo : this.trunkGeo,
       trunkMat: this.trunkMat,
       crownGeo,
       crownMat,
@@ -10185,6 +10206,10 @@ export class AtlasThreeTerraConaLayer {
       this.trunkGeo.dispose();
       this.trunkGeo = null;
     }
+    if (this.palmTrunkGeo) {
+      this.palmTrunkGeo.dispose();
+      this.palmTrunkGeo = null;
+    }
     if (this.trunkMat) {
       this.trunkMat.dispose();
       this.trunkMat = null;
@@ -10388,6 +10413,9 @@ export class AtlasThreeTerraConaLayer {
       crowns.frustumCulled = true;
       trunks.name = `atlas3:terra-cona-trunks:${tag}:${kind}`;
       crowns.name = `atlas3:terra-cona-crowns:${tag}:${kind}`;
+      const autumnTints = [0xffffff, 0xe8a45c, 0xc85d3b, 0xf2c96d];
+      const cherryTints = [0xffffff, 0xf7b9ce, 0xfce0ea];
+      const tintColor = new THREE.Color();
       list.forEach((tree, index) => {
         const lx = tree.x * scale;
         const lz = tree.z * scale;
@@ -10398,7 +10426,15 @@ export class AtlasThreeTerraConaLayer {
         dummy.updateMatrix();
         trunks.setMatrixAt(index, dummy.matrix);
         crowns.setMatrixAt(index, dummy.matrix);
+        if (kind === 'autumn') {
+          tintColor.setHex(autumnTints[index % autumnTints.length]!);
+          crowns.setColorAt(index, tintColor);
+        } else if (kind === 'cherry') {
+          tintColor.setHex(cherryTints[index % cherryTints.length]!);
+          crowns.setColorAt(index, tintColor);
+        }
       });
+      if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
       trunks.instanceMatrix.needsUpdate = true;
       crowns.instanceMatrix.needsUpdate = true;
       trunks.computeBoundingSphere();
@@ -11005,7 +11041,7 @@ export class AtlasThreeTerrainTileCache {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:63
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:62
 
 ```ts
 export type TerraConaTerrainUniforms = {
@@ -11017,7 +11053,7 @@ export type TerraConaTerrainUniforms = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:83
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:82
 
 ```ts
 export type AtlasThreeWorldTerrainStats = {
@@ -11036,7 +11072,7 @@ export type AtlasThreeWorldTerrainStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:107
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:106
 
 ```ts
 export function buildTerrainChunkGeometry(
@@ -11085,8 +11121,10 @@ export function buildTerrainChunkGeometry(
       const slope = Math.hypot(nx, nz) / ny;
       // Smooth coastline intersection: let sloped bathymetry intersect the ONE opaque ocean plane
       // for natural curved shorelines (no stair-step cliffs). Only keep legacy deep bury far below water.
+      const isTerraCona =
+        Boolean(source.baseRelief) || source.revisionKey.startsWith(TERRA_CONA_RELIEF_REVISION_KEY);
       const submerged = elev < source.waterLevel + 0.05;
-      if (submerged && source.revisionKey !== TERRA_CONA_RELIEF_REVISION_KEY) {
+      if (submerged && !isTerraCona) {
         elev = source.waterLevel - 14;
       }
       const baseCol = submerged
@@ -11218,7 +11256,7 @@ export function buildTerrainChunkGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:319
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:320
 
 ```ts
 export function enhanceWorldTerrainMaterial(
@@ -11230,7 +11268,14 @@ export function enhanceWorldTerrainMaterial(
   const mat = base.clone();
   mat.vertexColors = true;
   const enableDetailShader = resolveAtlasMaterialQualityTier(presetId).enableTerrainDetailShader;
-  mat.roughness = 0.92;
+  if (terraCona) {
+    // Pure 3D procedural PBR terrain: drop grass map/normalMap/roughnessMap so vertex biome
+    // colors stay uncontaminated (no muddy brown/green tint on snow, sand, rock or meadows!).
+    mat.map = null;
+    mat.normalMap = null;
+    mat.roughnessMap = null;
+  }
+  mat.roughness = 0.90;
   mat.metalness = 0.0;
   if (!enableDetailShader && !fallbackMask && !terraCona) {
     return mat;
@@ -11238,8 +11283,6 @@ export function enhanceWorldTerrainMaterial(
   mat.onBeforeCompile = (shader) => {
     if (terraCona) {
       shader.uniforms.uTerraConaActive = terraCona.active;
-      shader.uniforms.uTerraConaMap = terraCona.map;
-      shader.uniforms.uTerraConaMapReady = terraCona.mapReady;
       shader.uniforms.uTerraConaSpan = terraCona.span;
       shader.uniforms.uTerraConaCityHub = terraCona.cityHub;
     }
@@ -11249,14 +11292,20 @@ export function enhanceWorldTerrainMaterial(
           '#include <common>',
           `#include <common>
 varying vec3 vAtlasWorldPos;
-varying vec3 vAtlasWorldNormal;`,
+varying vec3 vAtlasWorldNormal;
+varying vec3 vAtlasVertColor;`,
         )
         .replace(
           '#include <worldpos_vertex>',
           `#include <worldpos_vertex>
 vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
 vAtlasWorldPos = atlasWp.xyz;
-vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
+vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+#ifdef USE_COLOR
+vAtlasVertColor = color.rgb;
+#else
+vAtlasVertColor = vec3(1.0);
+#endif`,
         );
 
       shader.fragmentShader = shader.fragmentShader
@@ -11265,9 +11314,8 @@ vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
           `#include <common>
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
+varying vec3 vAtlasVertColor;
 ${terraCona ? `uniform float uTerraConaActive;
-uniform sampler2D uTerraConaMap;
-uniform float uTerraConaMapReady;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;` : ''}
 float atlasHash2(vec2 p) {
@@ -11302,96 +11350,105 @@ float atlasFbm3(vec2 p) {
   float wy = vAtlasWorldPos.y;
   float slopeAmt = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
 
-  ${!enableDetailShader && terraCona ? `if (uTerraConaActive > 0.5 && uTerraConaMapReady > 0.5) {
-    // Lightweight Terra Cona path for lite preset (no fbm/noise loops).
-    vec2 tcUv = vec2(clamp(wp.x / 1000.0, 0.0, 1.0), clamp(1.0 - wp.y / 1000.0, 0.0, 1.0));
-    vec3 v8 = texture2D(uTerraConaMap, tcUv).rgb;
-    float blueDominance = v8.b - max(v8.r, v8.g * 0.90);
-    float shoreHalo = smoothstep(-0.01, 0.14, blueDominance) * (1.0 - smoothstep(0.6, 2.8, wy));
-    diffuseColor.rgb = mix(v8, vec3(0.68, 0.61, 0.43), clamp(shoreHalo * 0.92, 0.0, 1.0));
+  ${!enableDetailShader && terraCona ? `if (uTerraConaActive > 0.5) {
+    // Lightweight pure 3D biome PBR path for lite preset (no baked 2D map, no fbm loops).
+    float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
+    float cliffMaskL = smoothstep(0.22, 0.48, slopeAmt);
+    float snowMaskL = smoothstep(31.0, 41.0, wy) * (1.0 - smoothstep(0.24, 0.42, slopeAmt));
+    vec3 colL = vAtlasVertColor;
+    colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
+    colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
+    colL = mix(colL, vec3(0.68, 0.58, 0.38), coastBandL * 0.55 * step(-0.05, wy));
+    diffuseColor.rgb = colL;
   }` : enableDetailShader ? `
   // Tri-scale world-space procedural variation: macro biome (90 wu), mid meadow (11 wu), micro blade/pebble (0.8 wu)
   float macro = atlasVNoise(wp * 0.011 + vec2(3.7, -2.1)) * 0.62 + atlasVNoise(wp * 0.029) * 0.38;
   float mid = atlasVNoise(wp * 0.095 + vec2(-5.2, 8.4)) * 0.6 + atlasVNoise(wp * 0.24) * 0.4;
   float micro = atlasVNoise(wp * 1.15) * 0.55 + atlasVNoise(wp * 2.85 + vec2(1.9, 4.3)) * 0.45;
-  ${terraCona ? `if (uTerraConaActive > 0.5 && uTerraConaMapReady > 0.5) {
-    // Single authoritative Terra Cona terrain: v8 albedo far away -> Google-Maps PBR crossfade up close!
-    vec2 tcUv = vec2(clamp(wp.x / 1000.0, 0.0, 1.0), clamp(1.0 - wp.y / 1000.0, 0.0, 1.0));
-    vec3 v8 = texture2D(uTerraConaMap, tcUv).rgb;
-    float v8Lum = dot(v8, vec3(0.299, 0.587, 0.114));
-    float v8Max = max(v8.r, max(v8.g, v8.b));
-    float v8Min = min(v8.r, min(v8.g, v8.b));
-    float v8Sat = v8Max - v8Min;
-
-    // Strip any painted cyan/navy sea halo right near the coastline -> warm beach sand meeting the ONE 3D ocean.
-    float blueDominance = v8.b - max(v8.r, v8.g * 0.90);
-    float shoreHalo = smoothstep(-0.01, 0.14, blueDominance) * (1.0 - smoothstep(0.6, 2.8, wy));
-    vec3 beachSand = vec3(0.68, 0.61, 0.43) * (0.86 + 0.24 * micro);
-    vec3 v8Clean = mix(v8, beachSand, clamp(shoreHalo * 0.92, 0.0, 1.0));
-    // Deep inland tiny blue pixel cleanup only at very low elevation
-    float lowBlue = smoothstep(0.05, 0.22, blueDominance) * (1.0 - smoothstep(0.4, 2.2, wy));
-    v8Clean = mix(v8Clean, vec3(0.22, 0.30, 0.18), lowBlue * 0.72);
-
-    // Classify biome directly from v8 albedo + elevation + slope (zero mismatch with world map!)
-    float isWarmDesert = smoothstep(0.08, 0.28, v8Clean.r - v8Clean.b) * smoothstep(0.02, 0.18, v8Clean.r - v8Clean.g * 0.96);
-    float isForest = smoothstep(0.02, 0.16, v8Clean.g - max(v8Clean.r * 0.94, v8Clean.b));
-    float isVolcanic = (1.0 - smoothstep(0.04, 0.14, v8Lum)) * smoothstep(4.0, 14.0, wy);
-    float isAlpine = smoothstep(0.32, 0.60, v8Lum) * (1.0 - smoothstep(0.06, 0.24, v8Sat)) * smoothstep(10.0, 22.0, wy);
-    float cliffMask = smoothstep(0.20, 0.46, slopeAmt);
-    // Google-Maps smooth zoom crossfade: painted v8 map (>260 wu) -> crisp procedural PBR (<=42 wu)
-    float closeMix = 1.0 - smoothstep(42.0, 260.0, uTerraConaSpan);
-    vec3 macroLit = v8Clean * (0.94 + 0.12 * (mid - 0.5) + 0.08 * (micro - 0.5));
-    float effectiveBlend = clamp(closeMix * 0.82 + cliffMask * 0.32, 0.0, 0.88);
-    if (effectiveBlend <= 0.005 || wy <= -0.15) {
-      diffuseColor.rgb = macroLit;
+  ${terraCona ? `if (uTerraConaActive > 0.5) {
+    // Pure 3D PBR Terra Cona terrain driven by exact LINEAR vertex biome colors (ZERO grass map tint!)
+    if (wy <= -0.05) {
+      diffuseColor.rgb = vec3(0.02, 0.10, 0.16) * (0.88 + 0.16 * macro);
     } else {
-      // High-resolution world-space procedural PBR surfaces (sharp even at 20-35 wu!)
-      float fine = atlasVNoise(wp * 5.8 + vec2(-3.1, 7.2));
-      float fbmMed = atlasFbm3(wp * 0.24);
-      float fbmFine = atlasFbm3(wp * 1.55 + vec2(9.1, -4.4));
-      float fbmMacro = atlasFbm3(wp * 0.042 + vec2(-7.3, 5.1));
-      // Rich forest / sunlit meadow contrast anchored to painted v8 luminance (never flat lime!)
-      vec3 deepForest = vec3(0.055, 0.115, 0.032);
-      vec3 meadowDark = vec3(0.11, 0.19, 0.055);
-      vec3 meadowSun = vec3(0.24, 0.30, 0.10);
-      vec3 grassBase = mix(meadowDark, meadowSun, smoothstep(0.28, 0.78, fbmMed * 0.65 + fbmMacro * 0.35));
-      vec3 grassBlade = mix(grassBase, vec3(0.32, 0.36, 0.12), smoothstep(0.52, 0.88, micro) * 0.45);
-      vec3 richGrass = mix(grassBlade, deepForest, clamp(isForest * 0.58 + (1.0 - smoothstep(0.06, 0.20, v8Lum)) * 0.45, 0.0, 0.78));
-      vec3 meadowSoil = mix(richGrass, vec3(0.27, 0.21, 0.12), smoothstep(0.62, 0.90, macro) * 0.38);
+      float fine = atlasVNoise(wp * 5.2 + vec2(-3.1, 7.2));
+      float fbmMed = atlasFbm3(wp * 0.18);
+      float fbmFine = atlasFbm3(wp * 1.35 + vec2(9.1, -4.4));
+      float fbmMacro = atlasFbm3(wp * 0.032 + vec2(-7.3, 5.1));
 
-      float duneWave = 0.5 + 0.5 * sin(wp.x * 0.55 + wp.y * 0.22 + fbmMed * 5.0);
-      vec3 desertPbr = mix(vec3(0.56, 0.40, 0.20), vec3(0.74, 0.57, 0.32), duneWave * 0.55 + fbmFine * 0.45);
+      // Exact linear-space biome classification from raw vertex color (sRGB->linear converted by Three.js)
+      // gras:  [0.20, 0.39, 0.10]  lum=0.30   wald:   [0.05, 0.15, 0.047] lum=0.11
+      // sumpf: [0.09, 0.13, 0.06]  lum=0.11   fels:   [0.22, 0.24, 0.22]  lum=0.23
+      // schnee:[0.79, 0.86, 0.90]  lum=0.84   sand:   [0.66, 0.53, 0.28]  lum=0.54
+      // erde:  [0.26, 0.16, 0.07]  lum=0.18
+      vec3 vCol = vAtlasVertColor;
+      float vLum = dot(vCol, vec3(0.299, 0.587, 0.114));
+      float vChroma = max(vCol.r, max(vCol.g, vCol.b)) - min(vCol.r, min(vCol.g, vCol.b));
 
-      float basaltCrack = smoothstep(0.35, 0.68, abs(fbmFine - 0.5) * 2.4);
-      vec3 basaltPbr = mix(vec3(0.09, 0.08, 0.075), vec3(0.24, 0.19, 0.15), basaltCrack * 0.65 + macro * 0.35);
+      float isForest = smoothstep(0.005, 0.055, vCol.g - max(vCol.r, vCol.b)) * (1.0 - smoothstep(0.14, 0.28, vLum));
+      float isMeadow = smoothstep(0.015, 0.10, vCol.g - max(vCol.r * 0.95, vCol.b)) * smoothstep(0.12, 0.28, vLum);
+      float isSand = smoothstep(0.04, 0.22, vCol.r - vCol.b) * smoothstep(0.20, 0.44, vCol.g) * smoothstep(0.28, 0.50, vLum);
+      float isSoil = smoothstep(0.04, 0.16, vCol.r - vCol.b) * (1.0 - smoothstep(0.20, 0.38, vLum));
+      float isSwamp = smoothstep(0.005, 0.05, vCol.g - vCol.b) * (1.0 - smoothstep(0.09, 0.18, vLum)) * (1.0 - smoothstep(3.0, 10.0, wy));
+      float isPaintedRock = (1.0 - smoothstep(0.03, 0.09, vChroma)) * smoothstep(0.15, 0.22, vLum) * (1.0 - smoothstep(0.30, 0.42, vLum));
+      float isCliff = smoothstep(0.17, 0.38, slopeAmt);
+      float isRock = clamp(max(isCliff + smoothstep(23.0, 32.0, wy) * 0.65, isPaintedRock), 0.0, 1.0);
 
-      float rockStrata = 0.80 + 0.28 * sin(wy * 2.8 + fbmMed * 6.5);
-      vec3 alpineRock = vec3(0.44, 0.44, 0.42) * rockStrata * (0.85 + 0.30 * fbmFine);
-      vec3 snowCap = mix(alpineRock, vec3(0.86, 0.89, 0.92), smoothstep(0.42, 0.72, (1.0 - slopeAmt) * 0.8 + wy / 36.0));
+      // Sharp alpine peaks with noisy ridge breakup (zero smooth white pillows!)
+      float snowNoise = fbmMacro * 0.6 + fbmMed * 0.4;
+      float altSnow = smoothstep(30.0, 42.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.18, 0.34, slopeAmt));
+      float isPaintedSnow = smoothstep(0.58, 0.76, vLum) * (1.0 - smoothstep(0.08, 0.18, vChroma));
+      float isSnow = clamp(max(altSnow, isPaintedSnow), 0.0, 1.0);
 
-      vec3 pbrGround = meadowSoil;
-      pbrGround = mix(pbrGround, desertPbr, clamp(isWarmDesert, 0.0, 1.0));
-      pbrGround = mix(pbrGround, basaltPbr, clamp(isVolcanic, 0.0, 1.0));
-      pbrGround = mix(pbrGround, snowCap, clamp(isAlpine, 0.0, 1.0));
-      // Steep cliff rock strata across all biomes
-      pbrGround = mix(pbrGround, mix(alpineRock, basaltPbr, isVolcanic), cliffMask * 0.74);
-      // Warm sunlit sandy shore right above the waterline
-      float sandBand = 1.0 - smoothstep(0.0, 1.45, wy);
-      pbrGround = mix(pbrGround, beachSand, sandBand * 0.78);
+      // Lush, rich, high-contrast procedural PBR surfaces (linear space)
+      vec3 meadowDark = vec3(0.08, 0.22, 0.045);
+      vec3 meadowSun = vec3(0.22, 0.39, 0.09);
+      vec3 grassPbr = mix(meadowDark, meadowSun, smoothstep(0.22, 0.80, fbmMed * 0.58 + fbmMacro * 0.42));
+      grassPbr = mix(grassPbr, vec3(0.28, 0.44, 0.11), smoothstep(0.56, 0.90, micro) * 0.34);
 
-      // Soft organic packed-earth / meadow transition inside the nearest visible capital hub
-      // (real cobblestone streets & plaza are rendered as dedicated terrain-conforming meshes — ZERO terrain grid!)
+      vec3 forestPbr = mix(vec3(0.032, 0.105, 0.028), vec3(0.085, 0.195, 0.048), fbmMed * 0.62 + fine * 0.38);
+      vec3 soilPbr = mix(vec3(0.18, 0.11, 0.055), vec3(0.32, 0.21, 0.11), fbmMed * 0.55 + fbmFine * 0.45);
+      vec3 swampPbr = mix(vec3(0.06, 0.085, 0.042), vec3(0.12, 0.145, 0.072), fbmMed * 0.6 + micro * 0.4);
+
+      float duneWave = 0.5 + 0.5 * sin(wp.x * 0.32 + wp.y * 0.14 + fbmMacro * 5.8);
+      vec3 sandPbr = mix(vec3(0.50, 0.37, 0.17), vec3(0.72, 0.57, 0.30), duneWave * 0.48 + fbmFine * 0.52);
+      vec3 beachSand = vec3(0.62, 0.53, 0.34) * (0.88 + 0.20 * micro);
+
+      // Triplanar-style subtle stone strata for vertical bay cliffs & steep peaks
+      vec2 cliffUv = vec2((wp.x + wp.y) * 0.14, wy * 0.42);
+      float cliffFbm = atlasFbm3(cliffUv);
+      float strata = 0.84 + 0.18 * sin(wy * 0.95 + cliffFbm * 4.8);
+      vec3 alpineRock = vec3(0.26, 0.27, 0.275) * strata * (0.80 + 0.38 * fbmFine);
+      vec3 darkBasalt = vec3(0.09, 0.082, 0.078) * strata * (0.78 + 0.40 * fbmFine);
+      float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
+      vec3 rockPbr = mix(alpineRock, darkBasalt, isDarkVolc * 0.78);
+      vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
+
+      vec3 pbrGround = grassPbr;
+      pbrGround = mix(pbrGround, forestPbr, clamp(isForest * 0.92, 0.0, 0.95));
+      pbrGround = mix(pbrGround, soilPbr, clamp(isSoil * 0.85, 0.0, 0.90));
+      pbrGround = mix(pbrGround, swampPbr, clamp(isSwamp * 0.72, 0.0, 0.78));
+      pbrGround = mix(pbrGround, grassPbr, clamp(isMeadow * 0.75, 0.0, 0.80));
+      pbrGround = mix(pbrGround, sandPbr, clamp(isSand * 0.94, 0.0, 0.96));
+      pbrGround = mix(pbrGround, rockPbr, isRock * 0.92);
+      pbrGround = mix(pbrGround, snowPbr, isSnow * 0.94);
+
+      // Warm damp sandy shore meeting the ONE animated 3D ocean cleanly
+      float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
+      pbrGround = mix(pbrGround, beachSand, sandBand * 0.76);
+
+      // Break up residual biome transitions smoothly in world space
+      pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (fbmFine - 0.5)), 0.18);
+
+      // Soft organic earth transition inside the nearest visible capital hub
       if (uTerraConaCityHub.w > 0.5) {
         float cityDist = length(wp - uTerraConaCityHub.xy);
         float hubR = max(uTerraConaCityHub.z, 0.001);
-        float cityMask = 1.0 - smoothstep(hubR * 0.45, hubR * 1.05, cityDist);
-        vec3 earthCol = mix(vec3(0.28, 0.24, 0.15), vec3(0.20, 0.25, 0.12), smoothstep(0.25, 0.78, fbmMed));
-        pbrGround = mix(pbrGround, earthCol, cityMask * 0.42 * (1.0 - cliffMask));
+        float cityMask = 1.0 - smoothstep(hubR * 0.42, hubR * 1.02, cityDist);
+        vec3 earthCol = mix(vec3(0.20, 0.16, 0.09), vec3(0.11, 0.18, 0.06), smoothstep(0.25, 0.78, fbmMed));
+        pbrGround = mix(pbrGround, earthCol, cityMask * 0.34 * (1.0 - isRock));
       }
 
-      // Gently harmonize PBR tint with painted v8 color while keeping sharp micro detail
-      vec3 harmonizedPbr = mix(pbrGround, pbrGround * clamp(v8Clean / max(0.06, v8Lum), vec3(0.55), vec3(1.55)), 0.46);
-      diffuseColor.rgb = mix(macroLit, harmonizedPbr * (0.86 + 0.28 * (fine - 0.5)), effectiveBlend);
+      diffuseColor.rgb = pbrGround * (0.90 + 0.20 * (fine - 0.5) + 0.12 * (mid - 0.5));
     }
   } else` : ''}
   {
@@ -11489,13 +11546,13 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v2`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v5`;
   mat.needsUpdate = true;
   return mat;
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:592
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:612
 
 ```ts
 export class AtlasThreeWorldTerrain {
@@ -11619,34 +11676,10 @@ export class AtlasThreeWorldTerrain {
       this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
       return;
     }
-    if (this.terraConaTexture || this.terraConaLoading) return;
-    this.terraConaLoading = true;
-    const token = ++this.terraConaLoadToken;
-    const loader = new THREE.TextureLoader();
-    loader.crossOrigin = 'anonymous';
-    loader.load(
-      TERRA_CONA_BASEMAP_URL,
-      (tex) => {
-        if (token !== this.terraConaLoadToken) {
-          tex.dispose();
-          return;
-        }
-        this.terraConaLoading = false;
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
-        tex.wrapS = THREE.ClampToEdgeWrapping;
-        tex.wrapT = THREE.ClampToEdgeWrapping;
-        this.terraConaTexture = tex;
-        this.terraConaUniforms.map.value = tex;
-        this.terraConaUniforms.mapReady.value = 1;
-        onTextureReady?.();
-      },
-      undefined,
-      (err) => {
-        if (token === this.terraConaLoadToken) this.terraConaLoading = false;
-        console.error('[atlas] Terra Cona terrain albedo load failed', err);
-      },
-    );
+    // Slice 1 renders Terra Cona purely from 3D heightfield + linear biome PBR shader
+    // (no unused 2D basemap JPG download/GPU upload; political map returns in Slice 2 'Karte' mode).
+    this.terraConaUniforms.mapReady.value = 1;
+    onTextureReady?.();
   }
 
   /** Zero-alloc per-frame update of zoom span & nearest visible capital hub for urban PBR blend. */
@@ -11845,13 +11878,15 @@ export class AtlasThreeWorldTerrain {
     sample: (wx: number, wz: number) => number,
   ): void {
     if (this.heightTex && this.heightTexRevision === revisionKey) return;
-    if (this.heightTex) {
-      this.heightTex.dispose();
-      this.heightTex = null;
-    }
     const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
     const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
-    const data = new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
+    const texExists =
+      this.heightTex &&
+      this.heightTex.image.data instanceof Uint8Array &&
+      this.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
+    const data = texExists
+      ? (this.heightTex!.image.data as Uint8Array)
+      : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
     const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
     for (let r = 0; r < HEIGHT_TEX_RES; r += 1) {
       const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
@@ -11866,6 +11901,14 @@ export class AtlasThreeWorldTerrain {
         data[off + 2] = byte;
         data[off + 3] = 255;
       }
+    }
+    if (texExists) {
+      this.heightTex!.needsUpdate = true;
+      this.fallbackHeightTexture.value = this.heightTex;
+      this.heightTexRevision = revisionKey;
+      this.heightTexBounds = bounds;
+      this.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+      return;
     }
     const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
     tex.magFilter = THREE.LinearFilter;
@@ -12127,12 +12170,16 @@ export class AtlasThreeWorldTerrain {
           heightTexture: this.fallbackHeightTexture,
           heightBounds: this.fallbackHeightBounds,
         };
-        chunkMaterial = enhanceWorldTerrainMaterial(
+        const enhancedL0 = enhanceWorldTerrainMaterial(
           baseTerrainMaterial,
           fallbackMask,
           this.presetId,
           this.terraConaUniforms.active.value > 0.5 ? this.terraConaUniforms : undefined,
         );
+        if (enhancedL0 !== baseTerrainMaterial) {
+          this.cloneRegistry?.register(baseTerrainMaterial, enhancedL0);
+        }
+        chunkMaterial = enhancedL0;
       }
       const mesh = new THREE.Mesh(geometry, chunkMaterial);
       mesh.castShadow = desc.lodLevel >= 1;
@@ -13170,7 +13217,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rules/sagatree/npc-creature-power/profiles.ts` | `aa3d450842ddce7548f6e8e826225cdbdeae6de7660e09798fe43663dc9ce1fa` |
 | `src/domains/rules/sagatree/npc-creature-power/types.ts` | `de25ba46549bab20e0e55a513fb0745e722449d8f1b61bb51887d986653c4eab` |
 | `src/domains/world/atlas/atlas-atmosphere.ts` | `eeb8a2e0b3e077f4c9b4443db0e04caec6091eef11a833b1059bdf12fc321b9d` |
-| `src/domains/world/atlas/atlas-biome-brush.ts` | `5b0da11f3ec357024366775f378bf76272492fdb2eebc47f118645bf85a82536` |
+| `src/domains/world/atlas/atlas-biome-brush.ts` | `2d1abc86c8e1571efb3982e3fab53649b1f0c132276da9f2fe1b9f4b0cdf4214` |
 | `src/domains/world/atlas/atlas-building-interior.ts` | `6c01b810f71c79fb7b093b35c94afa9a27d59516084deae47c4289c1b23873fb` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
 | `src/domains/world/atlas/atlas-collab-merge.ts` | `af3ad0103f0aae6c1f2c83d934b3b017181400b7b2d82a3c663ae69098734adc` |
@@ -13181,7 +13228,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-edit-history.ts` | `13a91efde301ec766d3b0f183affcd794abba9f4c4872c00549e9f631947e294` |
 | `src/domains/world/atlas/atlas-geometry-ownership.ts` | `fc0edfa99d2215bdc33255fbb842855f98a4a85030388ce5baba066789055a14` |
 | `src/domains/world/atlas/atlas-golden-visual.ts` | `8c753deedc9c1631cc26050630cc5f228ce0d4db33ad0d5163592e5ee5252fbd` |
-| `src/domains/world/atlas/atlas-heightfield.ts` | `60e4df51b7bd92c85714a71df3051cb7d4912972b6f307851aeaee77adb34564` |
+| `src/domains/world/atlas/atlas-heightfield.ts` | `b5d9f8744ff9a1c6b1a9517361034b50b1eda8f085b90a3413ce091b8b84e146` |
 | `src/domains/world/atlas/atlas-hierarchy-lod.ts` | `d8f476a6aab1a6f8c63ee4d465401869e5b4191154b89b238f60fdba6c8b9bff` |
 | `src/domains/world/atlas/atlas-hierarchy-nav.ts` | `d9df6c10f147e7f325dfc735306fe481e4aa1fc601e215a1f79df0f53b190be7` |
 | `src/domains/world/atlas/atlas-label-hierarchy.ts` | `7c20ee1cc38106d37906b1f4a0d9ae694b017a8445aab505ab0201a20549db02` |
@@ -13199,7 +13246,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-reference-image.ts` | `684a6e2491c184b1c51bd636020fae1573eb851af6f6158e5cc249d8b406c060` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
-| `src/domains/world/atlas/atlas-satellite-view.ts` | `f8572f23f1eae38c11c2dd7a0102ffc29ef870fe7e0db05a355350cd3eeb3efc` |
+| `src/domains/world/atlas/atlas-satellite-view.ts` | `dfc7915f48f0c7ea057df966e4701558ba4d436ca4ad1391ae42eb1c26b139ce` |
 | `src/domains/world/atlas/atlas-scene-scatter.ts` | `2537f415e0fc0dcbabe1d8584e5055d875aaa97a182ed64585d2d9ce457568f2` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
 | `src/domains/world/atlas/atlas-spatial-containment.ts` | `e407e08986792de47105aee71c0583ab4f914c844ad3dbe76e89b89cc2eb8b67` |
@@ -13211,12 +13258,12 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-tool-registry.ts` | `be0492bd7d71f1dafa260c6a1a75165f8c587bd1f55d3178f96fbd67ac5988af` |
 | `src/domains/world/atlas/atlas-webgl-write-retire.ts` | `baf40e97aaa9c74c873f3919e72b4d9049e8c7781566ed58ce52ccf2f168ce69` |
 | `src/domains/world/atlas/atlas-workstation-adaptive.ts` | `2a87a8f4cf36e532f9bbb0faa0085013f4169fedc26622a1bbef800b46f59846` |
-| `src/domains/world/atlas/atlas-world-camera.ts` | `b0ac5e7eac73a8cdaa0e21e6758f6d6cfa1e448d935a9d763213a6ce9bc9a127` |
+| `src/domains/world/atlas/atlas-world-camera.ts` | `594fa168d89b1737f21315b55682e3e6c1155ff82199d8e3c3f857aa00b896a5` |
 | `src/domains/world/atlas/atlas-world-focus.ts` | `626d9cffc9027f27bd74fb904d58e6747fe419d5fd396e7cec0543616447c42e` |
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `aa0bc22f1d5545a228e58abc6ab83d4decd7d4111c7f545863cfb11427bf58f1` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `47107bbf6c6e526e686fcdd6be33654523f0bb36d98df84ce70f72ff768d5ba2` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `d6e09e61fa5aa20f743e89ab1f8f2bf5b404fa7fb293dd76277222fc55b54cbb` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
@@ -13227,7 +13274,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
 | `src/domains/world/atlas/index.ts` | `eff6e44a082cbb95a7561c88588a5bea6c0149679291b59b42647567996cbe15` |
-| `src/domains/world/atlas/map-edit-ops.ts` | `9c333c3913df9bfa49e44a1d2e600af67ac5f250f9f09418131275559e17b115` |
+| `src/domains/world/atlas/map-edit-ops.ts` | `7cfdf9305034e7d3bb35de28fe67394de18fc026e9c666680cc78e37a0acb66f` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `569af69ef6bf52b309861755a5f7ca480f88201b776f88d93fd953d210e97007` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
@@ -13239,15 +13286,15 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/auenwelt/constants.ts` | `d26255b4bbc71a587562cb7401f2b6b3e1c08d108b605a9f8c97eebdfc56eb07` |
 | `src/domains/world/auenwelt/hierarchy-plan.ts` | `0a5e69f24c06c2ff8a450b9e186a9a139282f1a9a0afd05dba59d5cffb9c88d8` |
-| `src/domains/world/auenwelt/index.ts` | `137bbc8bb75f7a82f42977df75c3da4c5caead00b59927f3a606b53be43f5d53` |
+| `src/domains/world/auenwelt/index.ts` | `05b8fbfd34c0b58ca05fa1fdcd8282ffdadd141e40c79fcc4951ea9bab3607e0` |
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
 | `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `f0800afa097ccd09add13d194feaeee77d09897d303a626343354ca003a7b4b5` |
 | `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `3a398ff95184e6c9cf9c843ca67b016bdf4601aec6c2b962fa2f2ce3538635b2` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
-| `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `5027bb97716fb01e0758033919d071265534f61d011cb2a6c028e3b460bc05d6` |
+| `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `f275101a6dd9b6f6ff69ea3e0663302549ebfa6d70758b64c810ff3554c7240c` |
 | `src/domains/world/auenwelt/terra-cona-tiles.ts` | `b5e153a326da80e30a78eb77a64497c7dd59645cb478436903007b027e64e598` |
-| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `9c2a0878f536f54663358f0434643dabdb5ed2998fa230ecdc3e39e1075aed55` |
-| `src/domains/world/auenwelt/terra-cona-world-pois.ts` | `54a5537b75459fdb639ae8d24c46055ffe8dc21d50cca201987b37831aa51306` |
+| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `6cf8c77c47bc360c527eda4c61da1e8383db0bfec7017fed34fbdd831041a075` |
+| `src/domains/world/auenwelt/terra-cona-world-pois.ts` | `6ae3c0d6ec412129f458de39ffa636965214a2a2f7ac80203aa638cd1af32be3` |
 | `src/domains/world/auenwelt/types.ts` | `e3b3af981d4ac8e25671eeeb2f083c58231ff6ceedb6732a046c02532818f18f` |
 | `src/domains/world/contracts/world.types.ts` | `ad676f8bf83b6d55627a568c28d5221bd8f4f616e33eae31fab502223c74f6fb` |
 | `src/domains/world/hierarchy/create-plan.ts` | `6fefab23a8f62fb9a6ebe716c3f44704fa7ab5466b8d5fe0de904920f5aee38e` |
@@ -13292,17 +13339,17 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `f250027a4c5a9674e377313738dac7f70a8a253464c46033f6a400a229b53c82` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
-| `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `e5851d63a4020984fb8012c33df5a383053dabc8b8d18507612863184bbdc35c` |
+| `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `a7110738ba4304df86ea3952e177960bbeb16d7c122a135a18dd467ed9a77dbf` |
 | `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `a20c30fbbe85723a8dbec43f430c0781f566583f3aad4a409e401abaad8c8d50` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `a55fdcee8ee200a84fe3deb86552abbd4e79d1ce8f36138b1df35e1f35ae2ded` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `19153b3eb3d3e2d3a3e3a43b786ab20e2fe8c0a49668722a950cabee17bc009b` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `3d54c77d4663031ad96b4e6f28e795a08cebd3a9eccfc7f3fa121aba3c832efa` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d44af0467088718cebabe4d64a60ae3010984934019ab3f43253909a94aaec76` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `ce284a146a1e61f51fcd5932a967345e196ea0b632b170fb5bcdf8501f07a043` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `4fe522e172fd147f983f4bb0fad2a30ea33997ad5d9ca7d692468caed88a2363` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `e117b55c555491a19887f4f9d32afd86239b645903f40eccf7b9570b8a17341c` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `559745ef04f68ef7860c71149e0a5a69bd2a4e7560d76c81d8ea5ef922e1dec8` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `257c820bd858b16f2a814f93776228fd03f677b7003d9d2c5dfe48fc8def0a83` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |

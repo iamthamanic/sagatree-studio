@@ -35,7 +35,7 @@ export type AtlasWorldCameraState = {
 };
 
 export const ATLAS_WORLD_CAMERA_MIN_SPAN = 0.02;
-export const ATLAS_WORLD_CAMERA_MAX_SPAN = 2400;
+export const ATLAS_WORLD_CAMERA_MAX_SPAN = 3600;
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));

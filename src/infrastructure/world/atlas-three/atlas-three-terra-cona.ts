@@ -423,14 +423,96 @@ function buildTerrainConformingRoadMesh(
 function crownColorForTree(kind: TerraConaTreeKind): number {
   switch (kind) {
     case 'pine':
-      return 0x2f5a38;
+      return 0x264f2c;
     case 'cypress':
-      return 0x3b6136;
+      return 0x2c5b34;
     case 'palm':
-      return 0x5c8032;
+      return 0x4b8730;
+    case 'autumn':
+      return 0xc97222;
+    case 'cherry':
+      return 0xe99ab7;
     default:
-      return 0x4b7433;
+      return 0x3f7835;
   }
+}
+
+function buildStylizedTreeCrown(kind: TerraConaTreeKind): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  if (kind === 'pine') {
+    // 4 stacked flared spruce tiers with slight rotational offsets
+    const tiers: readonly (readonly [number, number, number, number])[] = [
+      [0.88, 0.95, 0.92, 0.0],
+      [0.72, 0.92, 1.44, 0.42],
+      [0.54, 0.88, 1.94, 0.91],
+      [0.34, 0.86, 2.40, 1.37],
+    ];
+    for (const [r, h, y, rot] of tiers) {
+      const cone = new THREE.ConeGeometry(r, h, 7);
+      cone.rotateY(rot);
+      cone.translate(0, y, 0);
+      parts.push(cone);
+    }
+  } else if (kind === 'cypress') {
+    const t1 = new THREE.ConeGeometry(0.42, 1.35, 7);
+    t1.translate(0, 1.25, 0);
+    const t2 = new THREE.ConeGeometry(0.36, 1.40, 7);
+    t2.rotateY(0.5);
+    t2.translate(0, 1.95, 0);
+    const t3 = new THREE.ConeGeometry(0.24, 1.05, 6);
+    t3.translate(0, 2.65, 0);
+    parts.push(t1, t2, t3);
+  } else if (kind === 'palm') {
+    // 7 arching tapered radiating palm fronds (ZERO squashed ball!)
+    const frondCount = 7;
+    for (let i = 0; i < frondCount; i += 1) {
+      const angle = (i / frondCount) * Math.PI * 2 + (i % 2) * 0.14;
+      const frond = new THREE.ConeGeometry(0.22, 1.55, 4);
+      frond.scale(1.0, 1.0, 0.24);
+      frond.translate(0, 0.72, 0);
+      frond.rotateZ(-(1.05 + (i % 3) * 0.16));
+      frond.rotateY(angle);
+      frond.translate(0.14, 1.58, 0);
+      parts.push(frond);
+    }
+  } else if (kind === 'cherry') {
+    // Airy spreading sakura blossom clusters
+    const clusters: readonly (readonly [number, number, number, number, number])[] = [
+      [0.0, 1.55, 0.0, 0.62, 0.56],
+      [0.44, 1.38, 0.22, 0.50, 0.45],
+      [-0.42, 1.42, 0.26, 0.48, 0.44],
+      [0.18, 1.34, -0.45, 0.46, 0.42],
+      [-0.30, 1.62, -0.26, 0.44, 0.40],
+      [0.36, 1.68, -0.10, 0.36, 0.34],
+    ];
+    for (const [x, y, z, rx, ry] of clusters) {
+      const lobe = new THREE.IcosahedronGeometry(rx, 1);
+      lobe.scale(1.08, ry / rx, 1.04);
+      lobe.translate(x, y, z);
+      parts.push(lobe);
+    }
+  } else {
+    // Sculpted 5-lobe broadleaf / autumn canopy (oak/beech/maple silhouette)
+    const lobes: readonly (readonly [number, number, number, number])[] = [
+      [0.0, 1.58, 0.0, 0.62],
+      [0.42, 1.32, 0.24, 0.46],
+      [-0.38, 1.36, -0.22, 0.48],
+      [-0.24, 1.42, 0.38, 0.42],
+      [0.30, 1.46, -0.34, 0.40],
+    ];
+    for (const [x, y, z, r] of lobes) {
+      const lobe = new THREE.IcosahedronGeometry(r, 1);
+      lobe.scale(1.0, 0.88, 1.0);
+      lobe.translate(x, y, z);
+      parts.push(lobe);
+    }
+  }
+  const merged = mergeGeometries(parts, false) ?? parts[0]!;
+  for (const p of parts) {
+    if (p !== merged) p.dispose();
+  }
+  merged.computeVertexNormals();
+  return merged;
 }
 
 export class AtlasThreeTerraConaLayer {
@@ -469,7 +551,8 @@ export class AtlasThreeTerraConaLayer {
   private highlightDisposedCount = 0;
   private cobbleTexture: THREE.CanvasTexture | null = null;
   private roadMaterial: THREE.MeshStandardMaterial | null = null;
-  private trunkGeo: THREE.CylinderGeometry | null = null;
+  private trunkGeo: THREE.BufferGeometry | null = null;
+  private palmTrunkGeo: THREE.BufferGeometry | null = null;
   private trunkMat: THREE.MeshStandardMaterial | null = null;
   private crownGeos = new Map<TerraConaTreeKind, THREE.BufferGeometry>();
   private crownMats = new Map<TerraConaTreeKind, THREE.MeshStandardMaterial>();
@@ -920,62 +1003,50 @@ export class AtlasThreeTerraConaLayer {
   }
 
   private ensureTreeResources(kind: TerraConaTreeKind): {
-    trunkGeo: THREE.CylinderGeometry;
+    trunkGeo: THREE.BufferGeometry;
     trunkMat: THREE.MeshStandardMaterial;
     crownGeo: THREE.BufferGeometry;
     crownMat: THREE.MeshStandardMaterial;
   } {
     if (!this.trunkGeo) {
-      this.trunkGeo = new THREE.CylinderGeometry(0.11, 0.17, 1.05, 6);
-      this.trunkGeo.translate(0, 0.525, 0);
+      const geo = new THREE.CylinderGeometry(0.10, 0.18, 1.15, 6);
+      geo.translate(0, 0.575, 0);
+      this.trunkGeo = geo;
+    }
+    if (!this.palmTrunkGeo) {
+      const segs: THREE.BufferGeometry[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        const s = new THREE.CylinderGeometry(0.08 - i * 0.008, 0.13 - i * 0.01, 0.44, 6);
+        s.rotateZ(-0.10 - i * 0.04);
+        s.translate(i * 0.045, 0.22 + i * 0.40, 0);
+        segs.push(s);
+      }
+      const curved = mergeGeometries(segs, false) ?? segs[0]!;
+      for (const s of segs) {
+        if (s !== curved) s.dispose();
+      }
+      curved.computeVertexNormals();
+      this.palmTrunkGeo = curved;
     }
     if (!this.trunkMat) {
       this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c432d, roughness: 0.94, metalness: 0 });
     }
     let crownGeo = this.crownGeos.get(kind);
     if (!crownGeo) {
-      if (kind === 'pine') {
-        const lower = new THREE.ConeGeometry(0.76, 1.35, 8);
-        lower.translate(0, 1.15, 0);
-        const upper = new THREE.ConeGeometry(0.52, 1.25, 8);
-        upper.translate(0, 1.98, 0);
-        crownGeo = mergeGeometries([lower, upper], false) ?? lower;
-        lower.dispose();
-        upper.dispose();
-      } else if (kind === 'cypress') {
-        crownGeo = new THREE.ConeGeometry(0.4, 2.55, 8);
-        crownGeo.translate(0, 1.85, 0);
-      } else if (kind === 'palm') {
-        const canopy = new THREE.IcosahedronGeometry(0.78, 1);
-        canopy.scale(1.35, 0.42, 1.35);
-        canopy.translate(0, 1.42, 0);
-        crownGeo = canopy;
-      } else {
-        const p1 = new THREE.IcosahedronGeometry(0.62, 1);
-        p1.translate(0, 1.45, 0);
-        const p2 = new THREE.IcosahedronGeometry(0.48, 1);
-        p2.translate(0.36, 1.22, 0.22);
-        const p3 = new THREE.IcosahedronGeometry(0.45, 1);
-        p3.translate(-0.34, 1.26, -0.2);
-        crownGeo = mergeGeometries([p1, p2, p3], false) ?? p1;
-        p1.dispose();
-        p2.dispose();
-        p3.dispose();
-      }
-      crownGeo.computeVertexNormals();
+      crownGeo = buildStylizedTreeCrown(kind);
       this.crownGeos.set(kind, crownGeo);
     }
     let crownMat = this.crownMats.get(kind);
     if (!crownMat) {
       crownMat = new THREE.MeshStandardMaterial({
         color: crownColorForTree(kind),
-        roughness: 0.88,
+        roughness: 0.86,
         metalness: 0,
       });
       this.crownMats.set(kind, crownMat);
     }
     return {
-      trunkGeo: this.trunkGeo,
+      trunkGeo: kind === 'palm' ? this.palmTrunkGeo : this.trunkGeo,
       trunkMat: this.trunkMat,
       crownGeo,
       crownMat,
@@ -1291,6 +1362,10 @@ export class AtlasThreeTerraConaLayer {
       this.trunkGeo.dispose();
       this.trunkGeo = null;
     }
+    if (this.palmTrunkGeo) {
+      this.palmTrunkGeo.dispose();
+      this.palmTrunkGeo = null;
+    }
     if (this.trunkMat) {
       this.trunkMat.dispose();
       this.trunkMat = null;
@@ -1494,6 +1569,9 @@ export class AtlasThreeTerraConaLayer {
       crowns.frustumCulled = true;
       trunks.name = `atlas3:terra-cona-trunks:${tag}:${kind}`;
       crowns.name = `atlas3:terra-cona-crowns:${tag}:${kind}`;
+      const autumnTints = [0xffffff, 0xe8a45c, 0xc85d3b, 0xf2c96d];
+      const cherryTints = [0xffffff, 0xf7b9ce, 0xfce0ea];
+      const tintColor = new THREE.Color();
       list.forEach((tree, index) => {
         const lx = tree.x * scale;
         const lz = tree.z * scale;
@@ -1504,7 +1582,15 @@ export class AtlasThreeTerraConaLayer {
         dummy.updateMatrix();
         trunks.setMatrixAt(index, dummy.matrix);
         crowns.setMatrixAt(index, dummy.matrix);
+        if (kind === 'autumn') {
+          tintColor.setHex(autumnTints[index % autumnTints.length]!);
+          crowns.setColorAt(index, tintColor);
+        } else if (kind === 'cherry') {
+          tintColor.setHex(cherryTints[index % cherryTints.length]!);
+          crowns.setColorAt(index, tintColor);
+        }
       });
+      if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
       trunks.instanceMatrix.needsUpdate = true;
       crowns.instanceMatrix.needsUpdate = true;
       trunks.computeBoundingSphere();

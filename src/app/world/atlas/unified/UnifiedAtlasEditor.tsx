@@ -1018,18 +1018,22 @@ export function UnifiedAtlasEditor({
 
   const commit = useCallback(
     (next: UnifiedCanvasDoc, recordHistory: boolean) => {
+      const prev = docRef.current;
+      const stamped: UnifiedCanvasDoc = {
+        ...next,
+        demoSeed:
+          next.demoSeed === false ? false : next.strokes.length === 0 && next.objects.length === 0,
+      };
       if (recordHistory) {
-        pushHistory(docRef.current);
+        pushHistory(prev);
         const meta = dungeonMetaRef.current;
         if (meta?.confirmed && !meta.manualDirty) {
           onDungeonMetaChange?.({ ...meta, manualDirty: true });
         }
       }
-      onDocChange({
-        ...next,
-        demoSeed:
-          next.demoSeed === false ? false : next.strokes.length === 0 && next.objects.length === 0,
-      });
+      // Update docRef synchronously so rapid pointerDown->pointerMove->pointerUp never read stale state or drop Undo entries!
+      docRef.current = stamped;
+      onDocChange(stamped);
     },
     [onDocChange, onDungeonMetaChange, pushHistory],
   );
