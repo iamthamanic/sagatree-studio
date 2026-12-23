@@ -25,6 +25,11 @@ export {
   MAX_ROLL_FEED_ENTRIES,
   projectRollDataForRole,
 } from './internal/session-roll-resolver.ts';
+export {
+  FORGED_ENCOUNTER_KEYS,
+  projectCombatDataForRole,
+  resolveHpStage,
+} from './internal/session-combat-resolver.ts';
 import {
   createSessionRuntimeStore,
   type ApplyCommandInput,
