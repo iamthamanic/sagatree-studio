@@ -16,6 +16,9 @@ import {
 const DEFAULT_COMBAT_RULESET_KEY: RulesetKey = 'sagatree-core';
 
 export const ENCOUNTER_SCHEMA_VERSION = 1 as const;
+export const MAX_ENCOUNTER_PARTICIPANTS = 24 as const;
+export const MAX_ENCOUNTER_CONDITIONS = 24 as const;
+export const MAX_DAMAGE_AMOUNT = 9999 as const;
 
 export type EncounterStatus = 'inactive' | 'active' | 'ended';
 
@@ -37,7 +40,7 @@ export type DamageMode = 'damage' | 'heal';
 export type ConditionOp = 'add' | 'remove';
 
 /** Client-forged keys — server must strip before resolve. */
-export const FORGED_ENCOUNTER_KEYS = [
+export const FORGED_ENCOUNTER_KEYS = Object.freeze([
   'initiative',
   'hpCurrent',
   'hpMax',
@@ -48,13 +51,29 @@ export const FORGED_ENCOUNTER_KEYS = [
   'actions',
   'status',
   'schemaVersion',
-] as const;
+] as const);
 
 export interface EncounterActionEconomy {
   main: number;
   move: number;
   free: number;
   reaction: number;
+}
+
+export type EncounterHpStage =
+  | 'Unverletzt'
+  | 'Angeschlagen'
+  | 'Schwer verletzt'
+  | 'Kampfunfähig';
+
+export function resolveHpStage(hpCurrent: number, hpMax: number): EncounterHpStage {
+  const safeMax = Number.isFinite(hpMax) && hpMax > 0 ? hpMax : 1;
+  const safeCur = Number.isFinite(hpCurrent) ? hpCurrent : 0;
+  if (safeCur <= 0) return 'Kampfunfähig';
+  const ratio = safeCur / safeMax;
+  if (ratio >= 1) return 'Unverletzt';
+  if (ratio <= 0.25) return 'Schwer verletzt';
+  return 'Angeschlagen';
 }
 
 export interface EncounterParticipant {
@@ -66,6 +85,9 @@ export interface EncounterParticipant {
   initiativeBonus: number;
   hpCurrent: number;
   hpMax: number;
+  hpStage?: EncounterHpStage;
+  hpRedacted?: boolean;
+  hidden?: boolean;
   conditions: readonly string[];
   actions: EncounterActionEconomy;
 }
@@ -189,9 +211,9 @@ function readConditions(raw: unknown): string[] {
   for (const entry of raw) {
     if (typeof entry !== 'string') continue;
     const trimmed = entry.trim().slice(0, 80);
-    if (trimmed.length === 0) continue;
+    if (trimmed.length === 0 || out.includes(trimmed)) continue;
     out.push(trimmed);
-    if (out.length >= 24) break;
+    if (out.length >= MAX_ENCOUNTER_CONDITIONS) break;
   }
   return out;
 }
@@ -229,8 +251,19 @@ function parseParticipant(
         : '';
   const name = typeof row.name === 'string' && row.name.trim() !== '' ? row.name.trim().slice(0, 120) : 'Figur';
   if (!kind || !refId || !id) return null;
-  const hpMax = Math.max(1, Math.min(9999, readNonNegInt(row.hpMax, 1)));
-  const hpCurrent = Math.max(0, Math.min(hpMax, readNonNegInt(row.hpCurrent, hpMax)));
+  const hpRedacted = row.hpRedacted === true;
+  const hpMax = hpRedacted ? 0 : Math.max(1, Math.min(9999, readNonNegInt(row.hpMax, 1)));
+  const hpCurrent = hpRedacted ? 0 : Math.max(0, Math.min(hpMax, readNonNegInt(row.hpCurrent, hpMax)));
+  const hpStageRaw = row.hpStage;
+  const hpStage: EncounterHpStage | undefined =
+    hpStageRaw === 'Unverletzt' ||
+    hpStageRaw === 'Angeschlagen' ||
+    hpStageRaw === 'Schwer verletzt' ||
+    hpStageRaw === 'Kampfunfähig'
+      ? hpStageRaw
+      : hpRedacted
+        ? undefined
+        : resolveHpStage(hpCurrent, hpMax);
   return {
     id,
     kind,
@@ -240,6 +273,9 @@ function parseParticipant(
     initiativeBonus: Math.max(0, Math.min(40, readNonNegInt(row.initiativeBonus, 0))),
     hpCurrent,
     hpMax,
+    ...(hpStage ? { hpStage } : {}),
+    ...(hpRedacted ? { hpRedacted: true } : {}),
+    ...(row.hidden === true ? { hidden: true } : {}),
     conditions: readConditions(row.conditions),
     actions: readActions(row.actions, rulesetKey, registry),
   };
@@ -269,7 +305,11 @@ export function readEncounterState(
     if (participants.length >= 24) break;
   }
   const round = Math.max(0, Math.min(999, readNonNegInt(row.round, 0)));
-  let currentTurnIndex = readNonNegInt(row.currentTurnIndex, 0);
+  const rawTurn = row.currentTurnIndex;
+  let currentTurnIndex =
+    (typeof rawTurn === 'number' && Number.isInteger(rawTurn) && rawTurn < 0) || rawTurn === '-1'
+      ? -1
+      : readNonNegInt(rawTurn, 0);
   if (participants.length === 0) {
     currentTurnIndex = 0;
   } else if (currentTurnIndex >= participants.length) {
@@ -328,14 +368,23 @@ export function applyDamageToParticipant(
   amount: number,
   mode: DamageMode,
 ): EncounterParticipant {
-  const delta = Math.max(0, Math.floor(amount));
+  const delta = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
   let hpCurrent = participant.hpCurrent;
   let conditions = [...participant.conditions];
   if (mode === 'damage') {
     const prev = hpCurrent;
     hpCurrent = Math.max(0, hpCurrent - delta);
-    if (prev > 0 && hpCurrent === 0 && !conditions.includes('bewusstlos')) {
-      conditions = [...conditions, 'bewusstlos'];
+    if (
+      prev > 0 &&
+      hpCurrent === 0 &&
+      !conditions.includes('bewusstlos') &&
+      !conditions.includes('unconscious')
+    ) {
+      if (conditions.length >= MAX_ENCOUNTER_CONDITIONS) {
+        conditions = [...conditions.slice(0, MAX_ENCOUNTER_CONDITIONS - 1), 'bewusstlos'];
+      } else {
+        conditions = [...conditions, 'bewusstlos'];
+      }
     }
   } else {
     const prev = hpCurrent;
@@ -382,7 +431,9 @@ export function advanceEncounterTurn(
   rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
   registry: RulesetRegistry = defaultRulesetRegistry,
 ): EncounterState {
-  if (state.status !== 'active' || state.participants.length === 0) return state;
+  if (state.status !== 'active' || state.participants.length === 0 || state.currentTurnIndex < 0) {
+    return state;
+  }
   const nextIndex = (state.currentTurnIndex + 1) % state.participants.length;
   const newRound = nextIndex === 0 ? state.round + 1 : state.round;
   const participants = state.participants.map((p, i) =>

@@ -120,7 +120,10 @@ export function PlaytableGmCarousel({
                       {participant.name}
                     </p>
                     <p className="truncate text-[10px] text-muted-foreground">
-                      {participant.kind.toUpperCase()} · TP {participant.hpCurrent}/{participant.hpMax}
+                      {participant.kind.toUpperCase()} ·{' '}
+                      {participant.hpRedacted
+                        ? (participant.hpStage ?? 'Unbekannt')
+                        : `TP ${participant.hpCurrent}/${participant.hpMax}`}
                     </p>
                   </div>
                 </Button>
