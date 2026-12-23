@@ -15,6 +15,30 @@ export {
 } from './world-atlas.types';
 
 export {
+  ATLAS_ATMOSPHERE_AUTHORITY,
+  ATLAS_ATMOSPHERE_BUDGETS,
+  ATLAS_FOG_PRESETS,
+  ATLAS_TIME_OF_DAY_PROFILES,
+  ATLAS_WEATHER_PRESETS,
+  atmosphereHasUnknownKeys,
+  createAtmospherePrng,
+  defaultAtlasAtmosphereState,
+  hashAtmosphereSeed,
+  normalizeAtlasAtmosphere,
+  parseAtlasAtmosphere,
+  resolveAtlasAtmosphereBudgetTier,
+  resolveAtlasAtmosphereRenderSpec,
+  serializeAtlasAtmosphere,
+  type AtlasAtmosphereBudget,
+  type AtlasAtmosphereBudgetTier,
+  type AtlasAtmosphereRenderSpec,
+  type AtlasAtmosphereState,
+  type AtlasFogPreset,
+  type AtlasTimeOfDayProfile,
+  type AtlasWeatherPreset,
+} from './atlas-atmosphere';
+
+export {
   UNIFIED_SECRET_IDS,
   coercePgBoolean,
   entityIsSecret,

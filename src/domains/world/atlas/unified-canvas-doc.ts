@@ -7,6 +7,11 @@
  */
 
 import {
+  parseAtlasAtmosphere,
+  serializeAtlasAtmosphere,
+  type AtlasAtmosphereState,
+} from './atlas-atmosphere';
+import {
   parseAtlasHeightfield,
   serializeAtlasHeightfield,
   type AtlasHeightfield,
@@ -200,6 +205,8 @@ export type UnifiedCanvasDoc = {
   readonly tokens?: readonly UnifiedCanvasToken[];
   /** Optional authoritative Fog-of-War mask (#1316). Omitted on legacy docs. */
   readonly fogOfWar?: AtlasFogOfWarState;
+  /** Optional non-canonical atmospheric/lighting presentation state (ATL4-L01 / #1317). */
+  readonly atmosphere?: AtlasAtmosphereState;
   /**
    * Optional heightfield chunk (ATL2-D04). Absent on legacy maps — parsers keep
    * polygons/strokes untouched when missing or invalid.
@@ -517,6 +524,10 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     fogOfWar = parsedFog;
   }
 
+  /* Invalid optional atmosphere is dropped (non-canonical presentation) without wiping the map. */
+  const atmosphere =
+    docRaw.atmosphere == null ? undefined : (parseAtlasAtmosphere(docRaw.atmosphere) ?? undefined);
+
   const heightfield =
     docRaw.heightfield == null ? null : parseAtlasHeightfield(docRaw.heightfield);
   /* Invalid heightfield is dropped (legacy-compatible) without failing the whole doc. */
@@ -533,6 +544,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     doors,
     ...(tokens ? { tokens } : {}),
     ...(fogOfWar ? { fogOfWar } : {}),
+    ...(atmosphere ? { atmosphere } : {}),
     ...(heightfield ? { heightfield } : {}),
     demoSeed: docRaw.demoSeed === false ? false : true,
   };
@@ -634,6 +646,7 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       ? { tokens: doc.tokens.map((tk) => serializeUnifiedCanvasToken(tk)) }
       : {}),
     ...(doc.fogOfWar ? { fogOfWar: serializeAtlasFogOfWarState(doc.fogOfWar) } : {}),
+    ...(doc.atmosphere ? { atmosphere: serializeAtlasAtmosphere(doc.atmosphere) } : {}),
     ...(doc.heightfield
       ? { heightfield: serializeAtlasHeightfield(doc.heightfield) }
       : {}),

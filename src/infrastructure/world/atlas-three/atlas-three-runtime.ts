@@ -21,12 +21,15 @@ import {
   createAtlasWorldCameraState,
   evaluateAtlasStreamingBudgetHealth,
   floorElevationY,
+  resolveAtlasAtmosphereRenderSpec,
   resolveAtlasGeometryLodTier,
   resolveAtlasGridOverlayStep,
   resolveAtlasSatelliteRenderProfile,
   resolveAtlasStreamingBudget,
   sampleHeightfield,
   wallPointAt,
+  type AtlasAtmosphereRenderSpec,
+  type AtlasAtmosphereState,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
@@ -70,6 +73,10 @@ import {
   createAtlasThreeFogOverlay,
   type AtlasThreeFogOverlayHandle,
 } from './atlas-three-play-objects';
+import {
+  AtlasThreeRainSystem,
+  type AtlasThreeRainStats,
+} from './atlas-three-atmosphere';
 import {
   AtlasThreeMaterialKit,
   type AtlasThreeMaterialKitStats,
@@ -581,6 +588,14 @@ export class AtlasThreeRuntime {
   private hideRoads = false;
   private activeFloorLevel: number | null = null;
   private lightingMode: AtlasThreeLightingMode = 'day';
+  private atmosphereState: AtlasAtmosphereState | null = null;
+  private lastAtmosphereSpec: AtlasAtmosphereRenderSpec | null = null;
+  private lastAtmosphereKey = '';
+  private readonly tmpHorizon = new THREE.Color();
+  private readonly tmpMist = new THREE.Color();
+  private readonly sceneBg = new THREE.Color('#98bec3');
+  private readonly sceneFog = new THREE.FogExp2('#98bec3', 0.0012);
+  private readonly rainSystem: AtlasThreeRainSystem;
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
   private pins: readonly AtlasMapPin[] = [];
@@ -903,6 +918,7 @@ export class AtlasThreeRuntime {
     this.onContextLostListener = (ev: Event) => {
       ev.preventDefault();
       this.contextLost = true;
+      this.rainSystem.handleContextLost();
       this.onContextLostChange?.(true);
     };
     this.onContextRestoredListener = () => {
@@ -916,10 +932,13 @@ export class AtlasThreeRuntime {
       this.mistTex.needsUpdate = true;
       this.materialKit.handleContextRestored();
       this.multiMap.worldTerrain.handleContextRestored();
+      this.lastAtmosphereSpec = null;
+      this.lastAtmosphereKey = '';
       this.sceneKey = '';
       this.renderDirty = true;
       this.onContextLostChange?.(false);
     };
+    this.rainSystem = new AtlasThreeRainSystem(this.scene);
     this.multiMap = new AtlasThreeMultiMapGraph(
       (key, seedOverride) => this.getMaterial(key, seedOverride),
       this.waterMat,
@@ -999,6 +1018,7 @@ export class AtlasThreeRuntime {
     /** Explore/play (Hand tool): hide path/border wire ribbons. */
     readonly hideRoads?: boolean;
     readonly lightingMode: AtlasThreeLightingMode;
+    readonly atmosphere?: AtlasAtmosphereState | null;
     readonly styleMode?: AtlasThreeStyleMode;
     readonly showGrid?: boolean;
     readonly pins: readonly AtlasMapPin[];
@@ -1017,7 +1037,8 @@ export class AtlasThreeRuntime {
     const roadsChanged = this.hideRoads !== nextHideRoads;
     const nextFloorLevel = input.activeFloorLevel === undefined ? this.activeFloorLevel : input.activeFloorLevel;
     const floorChanged = this.activeFloorLevel !== nextFloorLevel;
-    const lightChanged = this.lightingMode !== input.lightingMode;
+    const nextLightingMode: AtlasThreeLightingMode = input.atmosphere?.timeOfDay ?? input.doc.atmosphere?.timeOfDay ?? input.lightingMode;
+    const lightChanged = this.lightingMode !== nextLightingMode;
     const nextStyle = input.styleMode ?? this.styleMode;
     const styleChanged = this.styleMode !== nextStyle;
     const nextPlayerView =
@@ -1041,7 +1062,9 @@ export class AtlasThreeRuntime {
     this.hideRoofs = input.hideRoofs;
     this.hideRoads = nextHideRoads;
     this.activeFloorLevel = nextFloorLevel;
-    this.lightingMode = input.lightingMode;
+    this.lightingMode = nextLightingMode;
+    this.atmosphereState = input.atmosphere ?? input.doc.atmosphere ?? null;
+    this.lastAtmosphereKey = '';
     this.styleMode = nextStyle;
     this.isPlayerView = nextPlayerView;
     this.materialKit.setSeed(input.seed);
@@ -2001,6 +2024,45 @@ export class AtlasThreeRuntime {
     };
   }
 
+  getAtmosphereStats(): {
+    readonly timeOfDay: AtlasThreeLightingMode;
+    readonly fogPreset: AtlasAtmosphereRenderSpec['fogPreset'];
+    readonly weather: AtlasAtmosphereRenderSpec['weather'];
+    readonly budgetTier: AtlasAtmosphereRenderSpec['budgetTier'];
+    readonly authority: 'atmospheric';
+    readonly fogEnabled: boolean;
+    readonly fogExpDensity: number;
+    readonly rain: AtlasThreeRainStats;
+  } {
+    const spec =
+      this.lastAtmosphereSpec ??
+      resolveAtlasAtmosphereRenderSpec({
+        state: this.atmosphereState ?? {
+          timeOfDay: this.lightingMode,
+          fogPreset: 'none',
+          fogDensity: 0,
+          weather: 'clear',
+          rainIntensity: 0,
+          authority: 'atmospheric',
+        },
+        presetId: this.presetId,
+        sceneSeed: this.seed,
+        indoor: this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior',
+        isTopDown: this.view.mode === 'ortho-topdown',
+      });
+    return {
+      timeOfDay: spec.timeOfDay,
+      fogPreset: spec.fogPreset,
+      weather: spec.weather,
+      budgetTier: spec.budgetTier,
+      authority: 'atmospheric',
+      fogEnabled:
+        spec.fogDensityMultiplier > 1 || spec.fogMinExpDensity > 0 || spec.fogTintBlend > 0,
+      fogExpDensity: this.lastFogExpDensity,
+      rain: this.rainSystem.getStats(),
+    };
+  }
+
   getStreamingStats(): {
     readonly presetId: AtlasGraphicsPresetId;
     readonly authScopeKey: string;
@@ -2203,6 +2265,7 @@ export class AtlasThreeRuntime {
       mmStats.terrain.chunkCount > 0 ||
       mmStats.terrain.cache.cachedCount > 0
     ) {
+      this.rainSystem.releaseGpuResources();
       this.multiMap.dispose();
     }
     // Non-multimap branch never derives indoor from SWS — drop any stale latch.
@@ -2612,18 +2675,66 @@ export class AtlasThreeRuntime {
       focusElevation,
       mapScale: this.mapScale,
     });
-    this.lastFogExpDensity = satelliteProfile.fogExpDensity;
+    const atm = this.atmosphereState;
+    const atmKey = `${this.lightingMode}|${atm?.timeOfDay ?? ''}|${atm?.fogPreset ?? 'none'}|${atm?.fogDensity ?? 0}|${atm?.weather ?? 'clear'}|${atm?.rainIntensity ?? 0}|${atm?.seed ?? ''}|${this.presetId}|${this.seed}|${indoor ? 1 : 0}|${satelliteProfile.isTopDown ? 1 : 0}`;
+    let atmSpec = this.lastAtmosphereSpec;
+    if (!atmSpec || atmKey !== this.lastAtmosphereKey) {
+      atmSpec = resolveAtlasAtmosphereRenderSpec({
+        state: atm ?? {
+          timeOfDay: this.lightingMode,
+          fogPreset: 'none',
+          fogDensity: 0,
+          weather: 'clear',
+          rainIntensity: 0,
+          authority: 'atmospheric',
+        },
+        presetId: this.presetId,
+        sceneSeed: this.seed,
+        indoor,
+        isTopDown: satelliteProfile.isTopDown,
+      });
+      this.lastAtmosphereSpec = atmSpec;
+      this.lastAtmosphereKey = atmKey;
+    }
+
+    const effectiveFogDensity = satelliteProfile.isTopDown
+      ? satelliteProfile.fogExpDensity
+      : Math.max(
+          atmSpec.fogMinExpDensity,
+          satelliteProfile.fogExpDensity * atmSpec.fogDensityMultiplier,
+        );
+    this.lastFogExpDensity = effectiveFogDensity;
     this.lastShadowHalf = satelliteProfile.shadowHalf;
     this.lastVisibleGroundSpanWu = computeVisibleGroundSpanWu(this.view, aspect);
 
-    // Seamless Exponential Fog + Sky Dome matched 1:1
-    this.scene.background = new THREE.Color(spec.skyHorizon);
-    this.scene.fog = new THREE.FogExp2(spec.skyHorizon, satelliteProfile.fogExpDensity);
+    // Seamless Exponential Fog + Sky Dome matched 1:1 (zero per-frame allocations)
+    const effectiveHorizon = this.tmpHorizon.set(spec.skyHorizon);
+    if (atmSpec.fogTintBlend > 0) {
+      const mistHex =
+        atmSpec.timeOfDay === 'night'
+          ? '#263448'
+          : atmSpec.timeOfDay === 'evening'
+            ? '#7d737a'
+            : '#a5b5bd';
+      effectiveHorizon.lerp(this.tmpMist.set(mistHex), atmSpec.fogTintBlend);
+    }
+    this.sceneBg.copy(effectiveHorizon);
+    this.sceneFog.color.copy(effectiveHorizon);
+    this.sceneFog.density = effectiveFogDensity;
+    if (this.scene.background !== this.sceneBg) this.scene.background = this.sceneBg;
+    if (this.scene.fog !== this.sceneFog) this.scene.fog = this.sceneFog;
     this.skyDome.position.set(rig.eye[0], 0, rig.eye[2]);
     this.skyMat.uniforms.uZenith!.value.set(spec.skyZenith);
-    this.skyMat.uniforms.uHorizon!.value.set(spec.skyHorizon);
+    this.skyMat.uniforms.uHorizon!.value.copy(effectiveHorizon);
     this.skyMat.uniforms.uSunGlow!.value.set(spec.sunGlow);
     this.skyMat.uniforms.uSunDir!.value.copy(sunDir);
+
+    // Seed-driven GPU rain streaks (strictly 0 indoors, on clear weather, or low/lite budget)
+    this.rainSystem.sync(atmSpec);
+    if (atmSpec.enableAnimatedRain && atmSpec.rainParticleCount > 0) {
+      this.rainSystem.update(elapsedSec, at, this.view.span, atmSpec);
+      this.renderDirty = true;
+    }
 
     // Lock INFINITE surround planes to camera target X/Z — zero borders at ANY zoom!
     // Indoor rooms must NOT keep the meadow plane (fill-rate + shadow receivers).
@@ -2636,7 +2747,7 @@ export class AtlasThreeRuntime {
     this.infiniteMeadow.position.set(this.view.x, -0.54, this.view.z);
     this.meadowMat.uniforms.uLight!.value.set(spec.meadowLight);
     this.meadowMat.uniforms.uDark!.value.set(spec.meadowDark);
-    this.meadowMat.uniforms.uFogColor!.value.set(spec.skyHorizon);
+    this.meadowMat.uniforms.uFogColor!.value.copy(effectiveHorizon);
     this.meadowMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.meadowMat.uniforms.uSpan!.value = this.view.span;
     this.meadowMat.uniforms.uIndoor!.value = indoor ? 1 : 0;
@@ -2656,9 +2767,10 @@ export class AtlasThreeRuntime {
       this.styleMode === 'illustrated' ? 1.06 : this.styleMode === 'cel' ? 0.96 : 1.0;
     this.hemi.color.set(spec.hemiSky);
     this.hemi.groundColor.set(spec.hemiGround);
-    this.hemi.intensity = spec.hemiIntensity;
+    this.hemi.intensity = spec.hemiIntensity * atmSpec.hemiIntensityScale;
     this.sun.color.set(spec.sunColor);
-    this.sun.intensity = spec.sunIntensity * (this.styleMode === 'cel' ? 1.15 : 1.0);
+    this.sun.intensity =
+      spec.sunIntensity * (this.styleMode === 'cel' ? 1.15 : 1.0) * atmSpec.sunIntensityScale;
     // Dynamic aspect-aware shadow frustum (covers full 16:10 / 16:9 viewport in ortho-topdown).
     const { shadowHalf, sunDist, shadowNear, shadowFar, shadowNormalBias } = satelliteProfile;
     this.sun.position.copy(at).addScaledVector(sunDir, sunDist);
@@ -2693,7 +2805,7 @@ export class AtlasThreeRuntime {
     }
     this.waterMat.uniforms.uSky!.value.set(spec.waterSky);
     this.waterMat.uniforms.uSunDir!.value.copy(sunDir);
-    this.waterMat.uniforms.uFogColor!.value.set(spec.skyHorizon);
+    this.waterMat.uniforms.uFogColor!.value.copy(effectiveHorizon);
     this.waterMat.uniforms.uFocus!.value.set(this.view.x, this.view.z);
     this.waterMat.uniforms.uSpan!.value = this.view.span;
     if (hfTex) {
@@ -2941,6 +3053,7 @@ export class AtlasThreeRuntime {
     window.cancelAnimationFrame(this.rafId);
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
+    this.rainSystem.dispose();
     this.multiMap.dispose();
     this.terraCona?.dispose();
     this.terraCona = null;
