@@ -2,13 +2,18 @@
  * usePlayerPanel — Loads session runtime + character for Player Panel V1 (#298/#299, #1361).
  * Location: src/app/session/hooks/usePlayerPanel.ts
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildPlayerPanelModel,
   type PlayerPanelModel,
 } from '../../../domains/session/contracts/player-panel';
 import type { RulesetKey } from '../../../domains/rules/kernel';
 import type { SagaTreeSkillKey } from '../../../domains/rules/sagatree/character-creation';
+import {
+  buildParticipantId,
+  isEncounterActionSlot,
+  type EncounterActionSlot,
+} from '../../../domains/session/contracts/combat-encounter';
 import {
   readActiveGroupCheck,
   readRollFeed,
@@ -58,6 +63,7 @@ export interface UsePlayerPanelResult {
   requestCheck: (skill: SagaTreeSkillKey, options?: RequestCheckOptions) => Promise<boolean>;
   rollFormula: (input: RollFormulaInput) => Promise<boolean>;
   answerGroupCheck: (input: AnswerGroupCheckInput) => Promise<boolean>;
+  spendAction: (participantId: string, slot: EncounterActionSlot) => Promise<boolean>;
 }
 
 function makeRollIdempotencyKey(prefix: string): string {
@@ -80,6 +86,7 @@ export function usePlayerPanel(input: {
   const [character, setCharacter] = useState<CharacterVm | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(enabled);
+  const mutationInFlightRef = useRef(false);
 
   const runtime = useSessionRuntime(enabled && input.characterPublicId ? sessionId : null);
 
@@ -239,6 +246,31 @@ export function usePlayerPanel(input: {
     return next !== null;
   };
 
+  const spendAction = async (
+    participantId: string,
+    slot: EncounterActionSlot,
+  ): Promise<boolean> => {
+    if (!model.canAttemptCheck || !character?.id || mutationInFlightRef.current) return false;
+    const expectedParticipantId = buildParticipantId('pc', character.id);
+    if (participantId.trim() !== expectedParticipantId) return false;
+    if (!isEncounterActionSlot(slot, rulesetKey)) return false;
+    mutationInFlightRef.current = true;
+    try {
+      const next = await runtime.applyCommand({
+        kind: 'combat',
+        payload: {
+          action: 'spendAction',
+          participantId: expectedParticipantId,
+          slot,
+        },
+        idempotencyKey: makeRollIdempotencyKey(`player-combat-slot:${slot}`),
+      });
+      return next !== null;
+    } finally {
+      mutationInFlightRef.current = false;
+    }
+  };
+
   return {
     model,
     sessionId,
@@ -253,5 +285,6 @@ export function usePlayerPanel(input: {
     requestCheck,
     rollFormula,
     answerGroupCheck,
+    spendAction,
   };
 }

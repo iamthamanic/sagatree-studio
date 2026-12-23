@@ -39,7 +39,7 @@ export type DamageMode = 'damage' | 'heal';
 
 export type ConditionOp = 'add' | 'remove';
 
-/** Client-forged keys — server must strip before resolve. */
+/** Client-forged keys — server must strip before resolve (mirrors server FORGED_ENCOUNTER_KEYS). */
 export const FORGED_ENCOUNTER_KEYS = Object.freeze([
   'initiative',
   'hpCurrent',
@@ -105,6 +105,7 @@ export interface EncounterParticipantSeed {
   kind: EncounterParticipantKind;
   refId: string;
   name?: string | null;
+  hidden?: boolean | null;
 }
 
 export interface CombatStartCommandInput {
@@ -251,7 +252,11 @@ function parseParticipant(
         : '';
   const name = typeof row.name === 'string' && row.name.trim() !== '' ? row.name.trim().slice(0, 120) : 'Figur';
   if (!kind || !refId || !id) return null;
-  const hpRedacted = row.hpRedacted === true;
+  const hasNumericHp =
+    (typeof row.hpMax === 'number' && Number.isFinite(row.hpMax) && row.hpMax > 0) ||
+    (typeof row.hpMax === 'string' && /^[1-9][0-9]*$/.test(row.hpMax));
+  // Fail closed: an NPC without explicit numeric HP is treated as redacted (stage-only).
+  const hpRedacted = row.hpRedacted === true || (kind === 'npc' && !hasNumericHp);
   const hpMax = hpRedacted ? 0 : Math.max(1, Math.min(9999, readNonNegInt(row.hpMax, 1)));
   const hpCurrent = hpRedacted ? 0 : Math.max(0, Math.min(hpMax, readNonNegInt(row.hpCurrent, hpMax)));
   const hpStageRaw = row.hpStage;
@@ -493,7 +498,12 @@ export function parseCombatCommandInput(
             : '';
     if (!kind || !refId) continue;
     const name = typeof row.name === 'string' ? row.name.trim().slice(0, 120) : null;
-    participants.push({ kind, refId, name });
+    participants.push({
+      kind,
+      refId,
+      name,
+      ...(kind === 'npc' && row.hidden === true ? { hidden: true } : {}),
+    });
     if (participants.length >= 24) break;
   }
   if (participants.length < 1) {
@@ -553,4 +563,24 @@ export function resolvePcInitiativeBonus(
 
 export function buildParticipantId(kind: EncounterParticipantKind, refId: string): string {
   return `${kind}:${refId.trim()}`;
+}
+
+export function resolveConditionLabel(
+  conditionId: string,
+  rulesetKey: RulesetKey = DEFAULT_COMBAT_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+): string {
+  const pkg = registry.find(rulesetKey) ?? registry.get(DEFAULT_COMBAT_RULESET_KEY);
+  const trimmed = conditionId.trim();
+  const lower = trimmed.toLowerCase();
+  for (const spec of pkg.combat.conditions) {
+    if (spec.id === trimmed || spec.id.toLowerCase() === lower) {
+      return spec.label;
+    }
+  }
+  if (lower === 'bewusstlos' || lower === 'unconscious') return 'Bewusstlos';
+  if (lower === 'verwundet') return 'Verwundet';
+  if (lower === 'kampfunfähig' || lower === 'incapacitated') return 'Kampfunfähig';
+  if (lower === 'tot' || lower === 'dead') return 'Tot';
+  return trimmed;
 }
