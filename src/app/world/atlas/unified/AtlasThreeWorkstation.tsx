@@ -1497,6 +1497,8 @@ export function AtlasThreeWorkstation({
               lod: 'hidden',
               visibleCities: 0,
               instanceCount: 0,
+              roadCount: 0,
+              treeCount: 0,
               loadedAssets: 0,
               mapReady: false,
             },
@@ -1871,10 +1873,6 @@ export function AtlasThreeWorkstation({
       sagaPublicId,
       isPlayerView,
     });
-    runtimeRef.current?.setTerraConaPresentation({
-      enabled: terraConaEnabled,
-      settlementCapital: terraConaSettlementCapital,
-    });
     runtimeRef.current?.setSceneState({
       doc,
       mapScale,
@@ -1894,6 +1892,10 @@ export function AtlasThreeWorkstation({
         canEdit &&
         Boolean(selectedId) &&
         (activeTool === 'select' || activeTool === 'move' || activeTool === 'rotate' || activeTool === 'scale'),
+    });
+    runtimeRef.current?.setTerraConaPresentation({
+      enabled: terraConaEnabled,
+      settlementCapital: terraConaSettlementCapital,
     });
   }, [
     doc,
