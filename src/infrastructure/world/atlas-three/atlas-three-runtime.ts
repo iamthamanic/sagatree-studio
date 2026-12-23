@@ -622,6 +622,7 @@ export class AtlasThreeRuntime {
   private showGrid = false;
   private pins: readonly AtlasMapPin[] = [];
   private selectedId: string | null = null;
+  private selectedTerraConaBuildingId: string | null = null;
   private gizmoVisible = false;
   private isPlayerView = false;
   private worldId = 'default';
@@ -841,18 +842,20 @@ export class AtlasThreeRuntime {
         opacity: 0.94,
       }),
     );
-    const axisGeoX = new THREE.BoxGeometry(1.75, 0.14, 0.14);
-    axisGeoX.translate(0.88, 0.16, 0);
+    const axisGeoX = new THREE.BoxGeometry(1.0, 0.14, 0.14);
+    axisGeoX.translate(0.5, 0, 0);
     this.gizmoAxisX = new THREE.Mesh(
       axisGeoX,
       new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false, transparent: true, opacity: 0.95 }),
     );
-    const axisGeoZ = new THREE.BoxGeometry(0.14, 0.14, 1.75);
-    axisGeoZ.translate(0, 0.16, 0.88);
+    this.gizmoAxisX.renderOrder = 100;
+    const axisGeoZ = new THREE.BoxGeometry(0.14, 0.14, 1.0);
+    axisGeoZ.translate(0, 0, 0.5);
     this.gizmoAxisZ = new THREE.Mesh(
       axisGeoZ,
       new THREE.MeshBasicMaterial({ color: 0x06b6d4, depthTest: false, transparent: true, opacity: 0.95 }),
     );
+    this.gizmoAxisZ.renderOrder = 100;
     this.gizmoGroup.add(this.selectionRing, this.gizmoAxisX, this.gizmoAxisZ);
     this.gizmoGroup.visible = false;
 
@@ -1210,7 +1213,19 @@ export class AtlasThreeRuntime {
     }
     this.applyTerraConaWorldOverride();
     if (this.terraConaEnabled) this.ensureTerraConaLayer();
+    else {
+      this.selectedTerraConaBuildingId = null;
+      this.setActiveGizmoAxis(null);
+      this.updateSelectionGizmo();
+    }
     this.renderDirty = true;
+  }
+
+  getTerraConaBuildingCanvasTransform(
+    buildingId: string,
+  ): { readonly canvasX: number; readonly canvasY: number; readonly canvasZ: number; readonly radius: number } | null {
+    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;
+    return this.terraCona.getBuildingCanvasTransform(buildingId);
   }
 
   terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
@@ -1257,7 +1272,13 @@ export class AtlasThreeRuntime {
     kind: 'hover' | 'selected',
     hit: TerraConaBuildingPickHit | null,
   ): void {
-    if (this.disposed || !this.terraCona) return;
+    if (this.disposed) return;
+    if (kind === 'selected') {
+      this.selectedTerraConaBuildingId = hit?.buildingId ?? null;
+      if (!hit) this.setActiveGizmoAxis(null);
+      this.updateSelectionGizmo();
+    }
+    if (!this.terraCona) return;
     if (kind === 'hover') this.terraCona.setHoveredBuilding(hit);
     else this.terraCona.setSelectedBuilding(hit);
     this.renderDirty = true;
@@ -2608,10 +2629,29 @@ export class AtlasThreeRuntime {
   }
 
   private updateSelectionGizmo(): void {
+    // Terra Cona selected building 3D transform gizmo (X=Gold, Z=Cyan; Cyan ring owned by Terra Cona layer)
+    if (!this.selectedId && this.terraConaEnabled && this.selectedTerraConaBuildingId && this.terraCona) {
+      const bt = this.terraCona.getBuildingCanvasTransform(this.selectedTerraConaBuildingId);
+      if (bt && this.gizmoVisible) {
+        const axisLen = Math.max(6, Math.min(28, bt.radius * 1.15));
+        const thick = Math.max(1.2, Math.min(5, axisLen * 0.16));
+        this.gizmoGroup.position.set(bt.canvasX, bt.canvasY + 1.2, bt.canvasZ);
+        this.selectionRing.visible = false;
+        this.gizmoAxisX.scale.set(axisLen, thick, thick);
+        this.gizmoAxisZ.scale.set(thick, thick, axisLen);
+        this.gizmoAxisX.visible = true;
+        this.gizmoAxisZ.visible = true;
+        this.gizmoGroup.visible = true;
+        return;
+      }
+      this.gizmoGroup.visible = false;
+      return;
+    }
     if (!this.selectedId || !this.doc) {
       this.gizmoGroup.visible = false;
       return;
     }
+    this.selectionRing.visible = true;
     const obj = this.doc.objects.find((o) => o.id === this.selectedId);
     if (obj) {
       const objFloor = obj.floorLevel ?? 0;
@@ -2623,8 +2663,8 @@ export class AtlasThreeRuntime {
       const radius = Math.max(16, obj.size * 44);
       this.gizmoGroup.position.set(obj.x, floorY + (obj.z ?? 0) + 1.2, obj.y);
       this.selectionRing.scale.set(radius, 1, radius);
-      this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
-      this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);
+      this.gizmoAxisX.scale.set(radius * 1.45, 1, 1);
+      this.gizmoAxisZ.scale.set(1, 1, radius * 1.45);
       this.gizmoAxisX.visible = this.gizmoVisible;
       this.gizmoAxisZ.visible = this.gizmoVisible;
       this.gizmoGroup.visible = true;
@@ -2641,8 +2681,8 @@ export class AtlasThreeRuntime {
       const radius = Math.max(12, token.radius * 1.45);
       this.gizmoGroup.position.set(token.x, floorY + (token.z ?? 0) + 1.2, token.y);
       this.selectionRing.scale.set(radius, 1, radius);
-      this.gizmoAxisX.scale.set(radius * 0.85, 1, 1);
-      this.gizmoAxisZ.scale.set(1, 1, radius * 0.85);
+      this.gizmoAxisX.scale.set(radius * 1.45, 1, 1);
+      this.gizmoAxisZ.scale.set(1, 1, radius * 1.45);
       this.gizmoAxisX.visible = this.gizmoVisible;
       this.gizmoAxisZ.visible = this.gizmoVisible;
       this.gizmoGroup.visible = true;
@@ -3161,7 +3201,11 @@ export class AtlasThreeRuntime {
               return 0;
             },
           }).then((changed) => {
-            if (changed) this.renderDirty = true;
+            if (this.disposed) return;
+            if (changed) {
+              this.updateSelectionGizmo();
+              this.renderDirty = true;
+            }
           });
         }
       } else if (!this.terraConaEnabled && this.terraCona?.getStats().enabled) {
@@ -3174,6 +3218,7 @@ export class AtlasThreeRuntime {
           presetId: this.presetId,
           settlementCapital: null,
         }).then((changed) => {
+          if (this.disposed) return;
           if (changed) this.renderDirty = true;
         });
       }
@@ -3209,6 +3254,9 @@ export class AtlasThreeRuntime {
       this.terraConaBuildingEdits = null;
       this.terraCona = null;
     }
+    this.selectedTerraConaBuildingId = null;
+    this.setActiveGizmoAxis(null);
+    this.gizmoGroup.visible = false;
     this.clearRoot();
     this.materialKit.dispose();
     this.envMap.dispose();

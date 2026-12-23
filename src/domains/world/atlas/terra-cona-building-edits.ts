@@ -27,6 +27,31 @@ const CUSTOM_NAME_MAX_LEN = 80;
 const GM_NOTE_MAX_LEN = 240;
 const REALM_OR_CAPITAL_MAX_LEN = 64;
 
+export const TERRA_CONA_INTERIOR_DUNGEON_THEMES = [
+  'ancient',
+  'grim',
+  'molten',
+  'verdant',
+  'frost',
+] as const;
+
+export type TerraConaInteriorDungeonTheme = (typeof TERRA_CONA_INTERIOR_DUNGEON_THEMES)[number];
+
+const INTERIOR_DUNGEON_THEME_SET: ReadonlySet<string> = new Set(TERRA_CONA_INTERIOR_DUNGEON_THEMES);
+
+export const TERRA_CONA_INTERIOR_MIN_UPPER_FLOORS = 0 as const;
+export const TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS = 3 as const;
+export const TERRA_CONA_INTERIOR_MAX_SEED_OFFSET = 999999 as const;
+
+export type TerraConaInteriorOptionsFields = {
+  readonly interiorUpperFloors?: number;
+  readonly interiorHasCellar?: boolean;
+  readonly interiorHasSecretDungeon?: boolean;
+  readonly interiorDungeonTheme?: TerraConaInteriorDungeonTheme;
+  readonly interiorSeedOffset?: number;
+  readonly interiorSecretForPlayers?: boolean;
+};
+
 export type TerraConaBuildingOverride = {
   readonly id: string;
   readonly deleted?: boolean;
@@ -37,7 +62,7 @@ export type TerraConaBuildingOverride = {
   readonly assetId?: string;
   readonly customName?: string;
   readonly gmNote?: string;
-};
+} & TerraConaInteriorOptionsFields;
 
 export type TerraConaCustomBuilding = {
   readonly id: string;
@@ -51,7 +76,7 @@ export type TerraConaCustomBuilding = {
   readonly landmark: boolean;
   readonly customName?: string;
   readonly gmNote?: string;
-};
+} & TerraConaInteriorOptionsFields;
 
 export type TerraConaBuildingEditsState = {
   readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;
@@ -67,7 +92,16 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 function round3(v: number): number {
-  return Math.round(v * 1000) / 1000;
+  const r = Math.round(v * 1000) / 1000;
+  return r === 0 ? 0 : r;
+}
+
+export function nextTerraConaInteriorSeedOffset(current?: number): number {
+  const base =
+    typeof current === 'number' && Number.isFinite(current) && current >= 0
+      ? Math.floor(current)
+      : 0;
+  return (base % TERRA_CONA_INTERIOR_MAX_SEED_OFFSET) + 1;
 }
 
 function normalizeAngleRad(rad: number): number {
@@ -108,6 +142,56 @@ export function isTerraConaBuildingEditsEmpty(
   return Object.keys(state.overrides).length === 0 && state.customBuildings.length === 0;
 }
 
+function parseInteriorOptions(r: Record<string, unknown>): {
+  interiorUpperFloors?: number;
+  interiorHasCellar?: boolean;
+  interiorHasSecretDungeon?: boolean;
+  interiorDungeonTheme?: TerraConaInteriorDungeonTheme;
+  interiorSeedOffset?: number;
+  interiorSecretForPlayers?: boolean;
+} {
+  const opts: {
+    interiorUpperFloors?: number;
+    interiorHasCellar?: boolean;
+    interiorHasSecretDungeon?: boolean;
+    interiorDungeonTheme?: TerraConaInteriorDungeonTheme;
+    interiorSeedOffset?: number;
+    interiorSecretForPlayers?: boolean;
+  } = {};
+  if (isFiniteNum(r.interiorUpperFloors)) {
+    const val = Math.round(
+      clamp(
+        r.interiorUpperFloors,
+        TERRA_CONA_INTERIOR_MIN_UPPER_FLOORS,
+        TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS,
+      ),
+    );
+    opts.interiorUpperFloors = val === 0 ? 0 : val;
+  }
+  if (typeof r.interiorHasCellar === 'boolean') {
+    opts.interiorHasCellar = r.interiorHasCellar;
+  }
+  if (typeof r.interiorHasSecretDungeon === 'boolean') {
+    opts.interiorHasSecretDungeon = r.interiorHasSecretDungeon;
+  }
+  if (
+    typeof r.interiorDungeonTheme === 'string' &&
+    INTERIOR_DUNGEON_THEME_SET.has(r.interiorDungeonTheme)
+  ) {
+    opts.interiorDungeonTheme = r.interiorDungeonTheme as TerraConaInteriorDungeonTheme;
+  }
+  if (isFiniteNum(r.interiorSeedOffset)) {
+    const val = Math.round(
+      clamp(r.interiorSeedOffset, 0, TERRA_CONA_INTERIOR_MAX_SEED_OFFSET),
+    );
+    opts.interiorSeedOffset = val === 0 ? 0 : val;
+  }
+  if (typeof r.interiorSecretForPlayers === 'boolean') {
+    opts.interiorSecretForPlayers = r.interiorSecretForPlayers;
+  }
+  return opts;
+}
+
 export function parseTerraConaBuildingOverride(
   rawId: string,
   raw: unknown,
@@ -128,7 +212,13 @@ export function parseTerraConaBuildingOverride(
     assetId?: string;
     customName?: string;
     gmNote?: string;
-  } = { id };
+    interiorUpperFloors?: number;
+    interiorHasCellar?: boolean;
+    interiorHasSecretDungeon?: boolean;
+    interiorDungeonTheme?: TerraConaInteriorDungeonTheme;
+    interiorSeedOffset?: number;
+    interiorSecretForPlayers?: boolean;
+  } = { id, ...parseInteriorOptions(r) };
 
   if (r.deleted === true) out.deleted = true;
   if (isFiniteNum(r.x)) out.x = round3(clamp(r.x, 0, 1000));
@@ -150,7 +240,13 @@ export function parseTerraConaBuildingOverride(
     out.scale === undefined &&
     out.assetId === undefined &&
     out.customName === undefined &&
-    out.gmNote === undefined
+    out.gmNote === undefined &&
+    out.interiorUpperFloors === undefined &&
+    out.interiorHasCellar === undefined &&
+    out.interiorHasSecretDungeon === undefined &&
+    out.interiorDungeonTheme === undefined &&
+    out.interiorSeedOffset === undefined &&
+    out.interiorSecretForPlayers === undefined
   ) {
     return null;
   }
@@ -168,6 +264,7 @@ export function parseTerraConaCustomBuilding(raw: unknown): TerraConaCustomBuild
   const realm = cleanText(r.realm, REALM_OR_CAPITAL_MAX_LEN) || capital;
   const customName = cleanText(r.customName, CUSTOM_NAME_MAX_LEN);
   const gmNote = cleanText(r.gmNote, GM_NOTE_MAX_LEN);
+  const interior = parseInteriorOptions(r);
 
   return {
     id: r.id,
@@ -181,6 +278,7 @@ export function parseTerraConaCustomBuilding(raw: unknown): TerraConaCustomBuild
     landmark: r.landmark === true,
     ...(customName ? { customName } : {}),
     ...(gmNote ? { gmNote } : {}),
+    ...interior,
   };
 }
 
@@ -363,7 +461,46 @@ export function updateTerraConaCustomBuilding(
   return { overrides: base.overrides, customBuildings: next };
 }
 
-/** Stable deterministic fingerprint for Three.js `syncKey` invalidation (includes gmNote/capital/realm). */
+/** Geometry/transform-only fingerprint for Three.js mesh rebuild gating (excludes customName/gmNote/interior*). */
+export function fingerprintTerraConaGeometryEdits(
+  state: TerraConaBuildingEditsState | null | undefined,
+): string {
+  if (!state || isTerraConaBuildingEditsEmpty(state)) return 'none';
+  const ovKeys = Object.keys(state.overrides).sort();
+  let h = 2166136261;
+  const feed = (s: string): void => {
+    for (let i = 0; i < s.length; i += 1) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+  };
+  feed(`ov\0${ovKeys.length}\n`);
+  for (const k of ovKeys) {
+    const o = state.overrides[k]!;
+    if (
+      o.deleted !== true &&
+      o.x === undefined &&
+      o.z === undefined &&
+      o.rotationRad === undefined &&
+      o.scale === undefined &&
+      o.assetId === undefined
+    ) {
+      continue;
+    }
+    feed(
+      `${o.id}\0${o.deleted ? 'D' : ''}\0${o.x ?? ''}\0${o.z ?? ''}\0${o.rotationRad ?? ''}\0${o.scale ?? ''}\0${o.assetId ?? ''}\n`,
+    );
+  }
+  feed(`cu\0${state.customBuildings.length}\n`);
+  for (const b of state.customBuildings) {
+    feed(
+      `${b.id}\0${b.assetId}\0${b.x}\0${b.z}\0${b.rotationRad}\0${b.scale}\0${b.capital}\0${b.realm}\0${b.landmark ? 'L' : 'F'}\n`,
+    );
+  }
+  return (h >>> 0).toString(36);
+}
+
+/** Stable deterministic fingerprint for Three.js `syncKey` invalidation (includes customName/gmNote/capital/realm and all 6 interior* fields). */
 export function fingerprintTerraConaBuildingEdits(
   state: TerraConaBuildingEditsState | null | undefined,
 ): string {
@@ -380,13 +517,13 @@ export function fingerprintTerraConaBuildingEdits(
   for (const k of ovKeys) {
     const o = state.overrides[k]!;
     feed(
-      `${o.id}\0${o.deleted ? 'D' : ''}\0${o.x ?? ''}\0${o.z ?? ''}\0${o.rotationRad ?? ''}\0${o.scale ?? ''}\0${o.assetId ?? ''}\0${o.customName ?? ''}\0${o.gmNote ?? ''}\n`,
+      `${o.id}\0${o.deleted ? 'D' : ''}\0${o.x ?? ''}\0${o.z ?? ''}\0${o.rotationRad ?? ''}\0${o.scale ?? ''}\0${o.assetId ?? ''}\0${o.customName ?? ''}\0${o.gmNote ?? ''}\0${o.interiorUpperFloors ?? ''}\0${o.interiorHasCellar === undefined ? '' : o.interiorHasCellar ? '1' : '0'}\0${o.interiorHasSecretDungeon === undefined ? '' : o.interiorHasSecretDungeon ? '1' : '0'}\0${o.interiorDungeonTheme ?? ''}\0${o.interiorSeedOffset ?? ''}\0${o.interiorSecretForPlayers === undefined ? '' : o.interiorSecretForPlayers ? '1' : '0'}\n`,
     );
   }
   feed(`cu\0${state.customBuildings.length}\n`);
   for (const b of state.customBuildings) {
     feed(
-      `${b.id}\0${b.assetId}\0${b.x}\0${b.z}\0${b.rotationRad}\0${b.scale}\0${b.capital}\0${b.realm}\0${b.landmark ? 'L' : 'F'}\0${b.customName ?? ''}\0${b.gmNote ?? ''}\n`,
+      `${b.id}\0${b.assetId}\0${b.x}\0${b.z}\0${b.rotationRad}\0${b.scale}\0${b.capital}\0${b.realm}\0${b.landmark ? 'L' : 'F'}\0${b.customName ?? ''}\0${b.gmNote ?? ''}\0${b.interiorUpperFloors ?? ''}\0${b.interiorHasCellar === undefined ? '' : b.interiorHasCellar ? '1' : '0'}\0${b.interiorHasSecretDungeon === undefined ? '' : b.interiorHasSecretDungeon ? '1' : '0'}\0${b.interiorDungeonTheme ?? ''}\0${b.interiorSeedOffset ?? ''}\0${b.interiorSecretForPlayers === undefined ? '' : b.interiorSecretForPlayers ? '1' : '0'}\n`,
     );
   }
   return (h >>> 0).toString(36);

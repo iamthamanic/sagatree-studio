@@ -829,6 +829,7 @@ export function partyPayloadLeaksSecrets(payload: {
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return false;
   const m = meta as Record<string, unknown>;
   if (m.settlement !== undefined) return true;
+  if (m.terraConaBuilding !== undefined || m.terraConaBuildingKey !== undefined) return true;
   const canvas = m.unifiedCanvas;
   if (canvas && typeof canvas === 'object' && !Array.isArray(canvas)) {
     const rawTcEdits = (canvas as Record<string, unknown>).terraConaEdits;
