@@ -1,9 +1,9 @@
 # Composition Gate — atl4-c01
 
 - Feature slug: `atl4-c01`
-- HEAD_SHA: d6db19de56f2d0452ff9eb08cf3a0c98388315b7
-- BASE_SHA: 1ac07163fd02878160890f752ea1190609965191
-- HOP_DIGEST: b651d4fee5b25944b3d78766920eee62f205d1267dbebf65c89182a66d975464
+- HEAD_SHA: fc05f404fa39e409372111153c0ea2937f5d7dd8
+- BASE_SHA: 147d2595d4d396b9e64cf49e1f938c267aa5f49d
+- HOP_DIGEST: a6052740911bf386c7c73c98d47a207fdb277c5b1d0cbbc7b5e2930c912e5250
 - Date: 2026-12-23
 - Verdict: CLEAR
 - Acceptance tier: `scripts/atl4-c01-collab-worldbuilding.self-test.mjs` (6/6 PASS), `scripts/stack-migration-prep-check.mjs` (PASS), `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run test-gate` (PASS), `e2e/atl4-c01-collab-worldbuilding.spec.ts` (Real-Host 2-context Chromium 1/1 PASS, 14.9s)
