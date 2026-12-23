@@ -264,31 +264,28 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
             </div>
           </nav>
 
-          <div className={`border-t border-sidebar-border ${sidebarCollapsed ? 'p-2' : 'p-4'}`}>
-            <div className={`flex ${sidebarCollapsed ? 'flex-col items-stretch gap-1' : 'items-center gap-2'}`}>
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Abmelden"
-                aria-label="Abmelden"
-                className={`flex items-center rounded-lg transition-colors text-sm hover:bg-destructive/10 text-destructive ${
-                  sidebarCollapsed ? 'justify-center px-2 py-3' : 'flex-1 gap-3 px-4 py-3'
-                }`}
-              >
-                <SignOut className="w-5 h-5 flex-shrink-0" size={20} weight="regular" aria-hidden />
-                {!sidebarCollapsed && <span>Abmelden</span>}
-              </button>
-              {displayName ? (
+          <div className={`border-t border-sidebar-border ${sidebarCollapsed ? 'p-2' : 'p-3'}`}>
+            {sidebarCollapsed ? (
+              <div className="flex flex-col items-stretch gap-1">
                 <button
                   type="button"
-                  onClick={() => onNavigate('profile')}
-                  className={`min-w-0 ${sidebarCollapsed ? 'flex justify-center' : ''}`}
-                  title={displayName}
-                  aria-label={`Angemeldet als ${displayName}`}
-                  data-shell-user-pill="desktop"
-                  data-shell-user-avatar={avatarUrl ? '1' : '0'}
+                  onClick={handleLogout}
+                  title="Abmelden"
+                  aria-label="Abmelden"
+                  className="flex items-center justify-center rounded-lg px-2 py-3 text-sm text-destructive transition-colors hover:bg-destructive/10"
                 >
-                  {sidebarCollapsed ? (
+                  <SignOut className="w-5 h-5 flex-shrink-0" size={20} weight="regular" aria-hidden />
+                </button>
+                {displayName ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('profile')}
+                    className="flex min-h-11 min-w-11 justify-center items-center rounded-lg transition-colors hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    title={displayName}
+                    aria-label={`Angemeldet als ${displayName}`}
+                    data-shell-user-pill="desktop"
+                    data-shell-user-avatar={avatarUrl ? '1' : '0'}
+                  >
                     <Avatar className="size-9 rounded-md border border-sidebar-border bg-sidebar-accent/40 text-sidebar-foreground">
                       {avatarUrl ? (
                         <AvatarImage src={avatarUrl} alt="" data-shell-user-avatar-image />
@@ -297,44 +294,86 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                         {avatarInitial}
                       </AvatarFallback>
                     </Avatar>
-                  ) : (
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('profile')}
+                  className={`flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    currentView === 'profile'
+                      ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                      : 'text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
+                  }`}
+                  title="Einstellungen"
+                  aria-label="Einstellungen"
+                >
+                  <Gear
+                    className="w-5 h-5"
+                    size={20}
+                    weight="regular"
+                    aria-hidden
+                  />
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {displayName ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('profile')}
+                    className="flex min-h-11 w-full min-w-0 items-center rounded-lg transition-colors hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    title={displayName}
+                    aria-label={`Angemeldet als ${displayName}`}
+                    data-shell-user-pill="desktop"
+                    data-shell-user-avatar={avatarUrl ? '1' : '0'}
+                  >
                     <Badge
                       variant="outline"
-                      className="max-w-[7.5rem] truncate rounded-md border-sidebar-border bg-sidebar-accent/40 px-2.5 py-1 text-sidebar-foreground"
+                      className="block w-full min-w-0 truncate rounded-md border-sidebar-border bg-sidebar-accent/40 px-2.5 py-1.5 text-left text-sidebar-foreground"
                     >
                       {displayName}
                     </Badge>
-                  )}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => onNavigate('profile')}
-                className={`rounded-lg transition-colors flex-shrink-0 ${
-                  sidebarCollapsed ? 'flex justify-center px-2 py-3' : 'p-3'
-                } ${
-                  currentView === 'profile'
-                    ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
-                    : 'text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
-                }`}
-                title="Einstellungen"
-                aria-label="Einstellungen"
-              >
-                <Gear
-                  className="w-5 h-5"
-                  size={20}
-                  weight="regular"
-                  aria-hidden
-                />
-              </button>
-            </div>
+                  </button>
+                ) : null}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Abmelden"
+                    aria-label="Abmelden"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-sm text-destructive transition-colors hover:bg-destructive/10"
+                  >
+                    <SignOut className="w-5 h-5 flex-shrink-0" size={20} weight="regular" aria-hidden />
+                    <span className="truncate">Abmelden</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('profile')}
+                    className={`flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg transition-colors ${
+                      currentView === 'profile'
+                        ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                        : 'text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
+                    }`}
+                    title="Einstellungen"
+                    aria-label="Einstellungen"
+                  >
+                    <Gear
+                      className="w-5 h-5"
+                      size={20}
+                      weight="regular"
+                      aria-hidden
+                    />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </aside>
 
         <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-          <header className="md:hidden bg-card border-b border-border px-4 py-3 flex-shrink-0">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+          <header className="md:hidden bg-card border-b border-border px-3 py-3 flex-shrink-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <div className="w-8 h-8 flex-shrink-0">
                   <ImageWithFallback
                     src={logoImage}
@@ -342,10 +381,10 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <h1 className="text-base">SagaTree</h1>
+                <h1 className="whitespace-nowrap text-base">SagaTree</h1>
 
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 items-center gap-1">
                 {displayName ? (
                   <button
                     type="button"
@@ -366,7 +405,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     ) : (
                       <Badge
                         variant="outline"
-                        className="max-w-[9rem] truncate rounded-md bg-muted/50 px-2.5 py-1"
+                        className="block max-w-[5.5rem] shrink min-[420px]:max-w-[8rem] truncate rounded-md bg-muted/50 px-2 py-1"
                       >
                         {displayName}
                       </Badge>
@@ -386,18 +425,20 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('profile')}
-                  className="p-2 hover:bg-muted rounded-lg transition-colors"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   title="Einstellungen"
+                  aria-label="Einstellungen"
                 >
-                  <Gear className="w-5 h-5" />
+                  <Gear className="w-5 h-5" size={20} weight="regular" aria-hidden />
                 </button>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="p-2 hover:bg-destructive/10 text-destructive rounded-lg transition-colors"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   title="Abmelden"
+                  aria-label="Abmelden"
                 >
-                  <SignOut className="w-5 h-5" />
+                  <SignOut className="w-5 h-5" size={20} weight="regular" aria-hidden />
                 </button>
               </div>
             </div>

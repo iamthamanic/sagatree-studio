@@ -531,6 +531,27 @@ export function AtlasThreeWorkstation({
   const prevTopDownRef = useRef(forcedTopDown);
 
   // Map-First: both Ebenen & Werkzeuge start collapsed as floating frosted-glass chips!
+  const [stageSize, setStageSize] = useState<{ readonly w: number; readonly h: number }>({
+    w: 0,
+    h: 0,
+  });
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const sync = (): void => {
+      const nextW = Math.round(el.clientWidth);
+      const nextH = Math.round(el.clientHeight);
+      setStageSize((prev) => (prev.w === nextW && prev.h === nextH ? prev : { w: nextW, h: nextH }));
+    };
+    sync();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', sync);
+      return () => window.removeEventListener('resize', sync);
+    }
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [layersOpen, setLayersOpen] = useState(false);
   const layersOpenRef = useRef(layersOpen);
   layersOpenRef.current = layersOpen;
@@ -539,6 +560,24 @@ export function AtlasThreeWorkstation({
   const lastAutoScrolledPlaceRef = useRef<string | null>(null);
   const [zoomActiveMapId, setZoomActiveMapId] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const toggleLayersDrawer = useCallback(() => {
+    setLayersOpen((prev) => {
+      const next = !prev;
+      if (next && stageSize.w > 0 && stageSize.w < 896) {
+        setToolsOpen(false);
+      }
+      return next;
+    });
+  }, [stageSize.w]);
+  const toggleToolsDrawer = useCallback(() => {
+    setToolsOpen((prev) => {
+      const next = !prev;
+      if (next && stageSize.w > 0 && stageSize.w < 896) {
+        setLayersOpen(false);
+      }
+      return next;
+    });
+  }, [stageSize.w]);
   const [navSearch, setNavSearch] = useState('');
   const [tool, setTool] = useState<AtlasThreeToolId>('hand');
   const [cameraMode, setCameraMode] = useState<AtlasThreeCameraMode>('diorama-oblique');
@@ -3332,7 +3371,7 @@ export function AtlasThreeWorkstation({
 
   return (
     <div
-      className="relative h-full min-h-0 w-full min-w-0 overflow-hidden bg-[#10252f]"
+      className="@container/atlas-stage relative h-full min-h-0 w-full min-w-0 overflow-hidden bg-[#10252f]"
       data-atlas-three-workstation
       data-atlas-ready={ready ? 'true' : undefined}
       data-atlas-surface-ready={ready ? 'true' : undefined}
@@ -3385,22 +3424,57 @@ export function AtlasThreeWorkstation({
 
         if (visibleEntries.length === 0) return null;
 
-        const placed = visibleEntries.map(({ pin, pres }) => ({
-          pin,
-          pres,
-          locked: Boolean(pres.locked),
-          x: pin.left,
-          y: pin.top - (pres.tier === 1 ? 22 : pres.tier === 2 ? 16 : 12),
-          w:
-            pres.tier === 1
-              ? Math.max(122, pin.label.length * 7.8 + 50)
+        const placed = visibleEntries.map(({ pin, pres }) => {
+          const scaleFactor = Number.isFinite(pres.scale) ? Math.max(0.5, pres.scale) : 1;
+          const rawW = !pres.showText
+            ? 44
+            : pres.tier === 1
+              ? Math.min(220, Math.max(122, pin.label.length * 7.8 + 50))
               : pres.tier === 2
-                ? Math.max(106, pin.label.length * 7 + 44)
-                : Math.max(92, pin.label.length * 6.4 + 34),
-          h: pres.tier === 1 ? 38 : pres.tier === 2 ? 32 : 28,
-        }));
+                ? Math.min(220, Math.max(106, pin.label.length * 7 + 44))
+                : Math.min(220, Math.max(92, pin.label.length * 6.4 + 34));
+          const rawH = !pres.showText ? 44 : pres.tier === 1 ? 38 : pres.tier === 2 ? 32 : 28;
+          return {
+            pin,
+            pres,
+            locked: Boolean(pres.locked),
+            x: pin.left,
+            y: pin.top - (pres.tier === 1 ? 22 : pres.tier === 2 ? 16 : 12),
+            w: rawW * scaleFactor,
+            h: rawH * scaleFactor,
+          };
+        });
 
+        const stageW = stageSize.w;
+        const stageH = stageSize.h;
+        const topClear = stageW > 0 && stageW < 896 ? 116 : 68;
+        const botClear = stageW > 0 && stageW < 640 ? 118 : 78;
+        const clampPlaced = (entry: (typeof placed)[number]): void => {
+          if (stageW > 48) {
+            if (!Number.isFinite(entry.x)) entry.x = stageW * 0.5;
+            if (entry.w >= stageW - 24) {
+              entry.x = stageW * 0.5;
+            } else {
+              const minX = 12 + entry.w * 0.5;
+              const maxX = stageW - 12 - entry.w * 0.5;
+              entry.x = Math.min(maxX, Math.max(minX, entry.x));
+            }
+          }
+          if (stageH > topClear + botClear + 16) {
+            if (!Number.isFinite(entry.y)) entry.y = stageH * 0.5;
+            if (entry.h >= stageH - topClear - botClear) {
+              entry.y = (topClear + (stageH - botClear)) * 0.5;
+            } else {
+              const minY = topClear + entry.h * 0.5;
+              const maxY = stageH - botClear - entry.h * 0.5;
+              entry.y = Math.min(maxY, Math.max(minY, entry.y));
+            }
+          }
+        };
+
+        for (const entry of placed) clampPlaced(entry);
         for (let iter = 0; iter < 12; iter += 1) {
+          let moved = false;
           for (let i = 0; i < placed.length; i += 1) {
             for (let j = i + 1; j < placed.length; j += 1) {
               const a = placed[i]!;
@@ -3410,6 +3484,7 @@ export function AtlasThreeWorkstation({
               const overlapX = (a.w + b.w) * 0.5 + 8 - Math.abs(dx);
               const overlapY = (a.h + b.h) * 0.5 + 6 - Math.abs(dy);
               if (overlapX > 0 && overlapY > 0) {
+                moved = true;
                 const aFixed = a.locked && !b.locked;
                 const bFixed = b.locked && !a.locked;
                 if (overlapY <= overlapX) {
@@ -3435,10 +3510,14 @@ export function AtlasThreeWorkstation({
                     b.x += dir * push;
                   }
                 }
+                clampPlaced(a);
+                clampPlaced(b);
               }
             }
           }
+          if (!moved) break;
         }
+        for (const entry of placed) clampPlaced(entry);
 
         return (
           <>
@@ -3548,7 +3627,9 @@ export function AtlasThreeWorkstation({
                           aria-hidden
                         />
                       )}
-                      {pres.showText ? <span>{pin.label}</span> : null}
+                      {pres.showText ? (
+                        <span className="max-w-[165px] truncate">{pin.label}</span>
+                      ) : null}
                       {targetMapId && pres.showText && pres.tier !== 1 ? (
                         <CaretRight className="size-3 shrink-0 opacity-60" aria-hidden />
                       ) : null}
@@ -3612,9 +3693,11 @@ export function AtlasThreeWorkstation({
         </div>
       ) : null}
 
+      {/* TOP CHROME ROW: Non-overlapping flex layout keeps Ebenen, Topbar & Werkzeuge separated at every stage width */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[6] flex flex-wrap items-start justify-between gap-2 @[56rem]/atlas-stage:flex-nowrap">
       {/* TOP-LEFT Floating Collapsible `Ebenen` Chip & Frosted-Glass Drawer (leaves bottom-left open for Vollansicht/Golden!) */}
       <div
-        className="pointer-events-none absolute left-3 top-3 z-[6] flex max-h-[calc(100%-8.5rem)] flex-col items-start gap-2 sm:max-h-[calc(100%-5.25rem)]"
+        className="pointer-events-none relative order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[56rem]/atlas-stage:max-w-none @[56rem]/atlas-stage:shrink-0"
         data-atlas-three-layers
       >
         <button
@@ -3623,19 +3706,19 @@ export function AtlasThreeWorkstation({
           aria-label="Ebenen"
           aria-expanded={layersOpen}
           aria-controls={layersOpen ? 'atlas-layers-drawer' : undefined}
-          className={`group pointer-events-auto flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors ${layersOpen
+          className={`group pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-3.5 ${layersOpen
             ? 'border-primary bg-primary text-primary-foreground'
             : 'border-border/90 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
             }`}
-          onClick={() => setLayersOpen((v) => !v)}
+          onClick={toggleLayersDrawer}
         >
-          <Stack className="size-4" aria-hidden />
-          <span>Ebenen</span>
+          <Stack className="size-4 shrink-0" aria-hidden />
+          <span className="shrink-0">Ebenen</span>
           <span
             data-atlas-zoom-level-badge
             data-atlas-zoom-active-map={zoomLayerState.activeMapId ?? ''}
             data-atlas-zoom-depth={zoomLayerState.activeDepth}
-            className={`max-w-[9rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors ${layersOpen
+            className={`hidden max-w-[5.5rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors @[24rem]/atlas-stage:inline @[36rem]/atlas-stage:max-w-[9rem] ${layersOpen
               ? 'bg-primary-foreground/20 text-primary-foreground'
               : 'bg-primary/15 text-primary group-hover:bg-accent-foreground/15 group-hover:text-accent-foreground'
               }`}
@@ -3643,7 +3726,7 @@ export function AtlasThreeWorkstation({
             {zoomLayerState.activeLabelDe}
           </span>
           <CaretDown
-            className={`size-3.5 transition-transform duration-200 ${layersOpen ? 'rotate-180' : ''}`}
+            className={`size-3.5 shrink-0 transition-transform duration-200 ${layersOpen ? 'rotate-180' : ''}`}
             aria-hidden
           />
         </button>
@@ -3651,7 +3734,12 @@ export function AtlasThreeWorkstation({
         {layersOpen ? (
           <aside
             id="atlas-layers-drawer"
-            className="pointer-events-auto flex min-h-0 w-[min(18rem,calc(100%-1.5rem))] max-w-full flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md"
+            className="pointer-events-auto absolute left-0 top-full mt-2 flex min-h-0 w-[min(18rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md"
+            style={
+              stageSize.h > 0
+                ? { maxHeight: Math.max(180, stageSize.h - (stageSize.w < 640 ? 184 : 112)) }
+                : undefined
+            }
             aria-label="Welthierarchie und Ebenen"
           >
             <div className="flex items-center gap-1.5 border-b border-border/80 p-2">
@@ -3823,12 +3911,12 @@ export function AtlasThreeWorkstation({
         ) : null}
       </div>
 
-      {/* TOP-CENTER Minimal Floating Glass Pill (single-row on desktop; yields cleanly when drawer is open on Phone/Tablet!) */}
+      {/* TOP-CENTER Minimal Floating Glass Pill (single-row beside chips when stage >= 56rem; clean row 2 below chips when narrower!) */}
       <div
-        className={`pointer-events-none absolute left-1/2 top-16 z-[6] ${layersOpen || toolsOpen ? 'hidden lg:flex' : 'flex'} max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center sm:top-3 sm:max-w-[calc(100%-15rem)]`}
+        className={`pointer-events-none order-3 ${layersOpen || toolsOpen ? 'hidden @[56rem]/atlas-stage:flex' : 'flex'} w-full min-w-0 items-center justify-center @[56rem]/atlas-stage:order-2 @[56rem]/atlas-stage:w-auto @[56rem]/atlas-stage:flex-1`}
         data-atlas-workstation-topbar
       >
-        <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md lg:flex-nowrap">
+        <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md">
           {isChildDocumentEditMode && onReturnToWorld ? (
             <button
               type="button"
@@ -3911,7 +3999,7 @@ export function AtlasThreeWorkstation({
 
       {/* TOP-RIGHT Floating Collapsible `Werkzeuge` Chip & Frosted-Glass Drawer */}
       <div
-        className="pointer-events-none absolute right-3 top-3 z-[6] flex max-h-[calc(100%-8.5rem)] flex-col items-end gap-2 sm:max-h-[calc(100%-5.25rem)]"
+        className="pointer-events-none relative order-2 flex shrink-0 flex-col items-end @[56rem]/atlas-stage:order-3"
         data-atlas-three-tools
       >
         <button
@@ -3919,16 +4007,16 @@ export function AtlasThreeWorkstation({
           data-atlas-panel-fold="tools"
           aria-expanded={toolsOpen}
           aria-controls={toolsOpen ? 'atlas-tools-drawer' : undefined}
-          className={`pointer-events-auto flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors ${toolsOpen
+          className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-3.5 ${toolsOpen
             ? 'border-primary bg-primary text-primary-foreground'
             : 'border-border/90 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
             }`}
-          onClick={() => setToolsOpen((v) => !v)}
+          onClick={toggleToolsDrawer}
         >
-          <Wrench className="size-4" aria-hidden />
+          <Wrench className="size-4 shrink-0" aria-hidden />
           <span>Werkzeuge</span>
           <CaretDown
-            className={`size-3.5 transition-transform duration-200 ${toolsOpen ? 'rotate-180' : ''}`}
+            className={`size-3.5 shrink-0 transition-transform duration-200 ${toolsOpen ? 'rotate-180' : ''}`}
             aria-hidden
           />
         </button>
@@ -3936,7 +4024,12 @@ export function AtlasThreeWorkstation({
         {toolsOpen ? (
           <aside
             id="atlas-tools-drawer"
-            className="pointer-events-auto flex min-h-0 w-[min(20rem,calc(100%-1.5rem))] max-w-full flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
+            className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
+            style={
+              stageSize.h > 0
+                ? { maxHeight: Math.max(180, stageSize.h - (stageSize.w < 640 ? 184 : 112)) }
+                : undefined
+            }
             aria-label="Kartenwerkzeuge und Inspektor"
           >
             <div className="flex items-center justify-between border-b border-border/80 px-3 py-2">
@@ -5457,6 +5550,7 @@ export function AtlasThreeWorkstation({
             </div>
           </aside>
         ) : null}
+      </div>
       </div>
 
       {/* BOTTOM-CENTER Floating Scale & Navigation Taskbar (clears Phone shell bottom nav via bottom-16 sm:bottom-3!) */}

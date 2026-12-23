@@ -989,6 +989,61 @@ test.describe.serial('Atlas Slice 7 — Quality Gate (Host Browser E2E)', () => 
     await openDornhainAtlas3d(page);
     await ensure3dModeAfterLoad(page);
 
+    const boxesOverlap = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number },
+    ): boolean =>
+      a.x < b.x + b.width - 1 &&
+      a.x + a.width > b.x + 1 &&
+      a.y < b.y + b.height - 1 &&
+      a.y + a.height > b.y + 1;
+
+    const assertTopChromeNonOverlapping = async (label: string, width: number): Promise<void> => {
+      const layersBox = await page.locator('[data-atlas-panel-fold="layers"]').first().boundingBox();
+      const toolsBox = await page.locator('[data-atlas-panel-fold="tools"]').first().boundingBox();
+      const barBox = await page.locator('[data-atlas-workstation-topbar]').first().boundingBox();
+      expect(layersBox, `${label} layers chip box`).not.toBeNull();
+      expect(toolsBox, `${label} tools chip box`).not.toBeNull();
+      expect(barBox, `${label} topbar box`).not.toBeNull();
+      if (layersBox && toolsBox && barBox) {
+        expect(boxesOverlap(layersBox, toolsBox), `${label} Ebenen vs Werkzeuge overlap`).toBe(false);
+        expect(boxesOverlap(layersBox, barBox), `${label} Ebenen vs topbar overlap`).toBe(false);
+        expect(boxesOverlap(toolsBox, barBox), `${label} Werkzeuge vs topbar overlap`).toBe(false);
+        expect(layersBox.x, `${label} layers left edge`).toBeGreaterThanOrEqual(-1);
+        expect(toolsBox.x + toolsBox.width, `${label} tools right edge`).toBeLessThanOrEqual(width + 1);
+        expect(barBox.x, `${label} topbar left edge`).toBeGreaterThanOrEqual(-1);
+        expect(barBox.x + barBox.width, `${label} topbar right edge`).toBeLessThanOrEqual(width + 1);
+      }
+      const pinBoxes = await page.evaluate(() => {
+        const stage = document.querySelector('[data-atlas-three-workstation]');
+        const stageRect = stage?.getBoundingClientRect();
+        if (!stageRect) return [];
+        return [...document.querySelectorAll('[data-atlas-3d-pin]')]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0)
+          .map((r) => ({ left: r.left - stageRect.left, right: r.right - stageRect.left, stageW: stageRect.width }));
+      });
+      for (const pb of pinBoxes) {
+        expect(pb.left, `${label} pin label clipped left edge`).toBeGreaterThanOrEqual(-2);
+        expect(pb.right, `${label} pin label clipped right edge`).toBeLessThanOrEqual(pb.stageW + 2);
+      }
+    };
+
+    // H04-R18 desktop regression: sidebar user pill must not overlap settings gear, nor Ebenen vs topbar.
+    await ensureDrawersCollapsed(page);
+    await waitRaf(page, 6);
+    const desktopUserPill = await page.locator('[data-shell-user-pill="desktop"]').first().boundingBox();
+    const desktopGear = await page.locator('aside button[title="Einstellungen"]').first().boundingBox();
+    expect(desktopUserPill, 'desktop user pill box').not.toBeNull();
+    expect(desktopGear, 'desktop settings gear box').not.toBeNull();
+    if (desktopUserPill && desktopGear) {
+      expect(
+        boxesOverlap(desktopUserPill, desktopGear),
+        'H04-R18: desktop sidebar user pill overlaps settings gear',
+      ).toBe(false);
+    }
+    await assertTopChromeNonOverlapping('desktop-1280', 1280);
+
     const viewports = [
       { label: 'phone', width: 390, height: 844 },
       { label: 'tablet', width: 768, height: 1024 },
@@ -998,6 +1053,7 @@ test.describe.serial('Atlas Slice 7 — Quality Gate (Host Browser E2E)', () => 
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await waitRaf(page, 8);
       await ensureDrawersCollapsed(page);
+      await assertTopChromeNonOverlapping(vp.label, vp.width);
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -1094,6 +1150,7 @@ test.describe.serial('Atlas Slice 7 — Quality Gate (Host Browser E2E)', () => 
     // AU-CONTENT-WIDTH: verify narrow main-pane band recalculates without overflow
     await page.setViewportSize({ width: 540, height: 800 });
     await waitRaf(page, 6);
+    await assertTopChromeNonOverlapping('narrow-540', 540);
     const workbenchBand = await page
       .locator('[data-world-atlas-workbench]')
       .first()
