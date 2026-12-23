@@ -3947,6 +3947,14 @@ function checkAibertoAib06ToolsRead() {
   });
 }
 
+function checkAibertoAib07WritePilot() {
+  console.log('Aiberto AIB-07 write pilot (#1130): proposals + confirm + audit + SCN-014/015/016...');
+  execFileSync(process.execPath, ['scripts/aiberto-aib-07-write-pilot.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkPowersEssencesValidation() {
   console.log('Powers/essences validation (#25): deterministic §12 power model audit...');
   execFileSync(process.execPath, ['scripts/validate-powers-essences-ranks.mjs'], {
@@ -4676,6 +4684,7 @@ checkAibertoAib03PhaseAQa();
 checkAibertoAib04AskHost();
 checkAibertoAib05ChatUi();
 checkAibertoAib06ToolsRead();
+checkAibertoAib07WritePilot();
 function checkSwsSharedWorldSpace() {
   console.log('SWS + SCM (Shared World Space & Spatial Containment Model): transforms, write guards, ownership, calibrated world, scene plan, multi-map/input/3D undo, SCM-01..08...');
   for (const script of [

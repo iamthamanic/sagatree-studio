@@ -16,6 +16,7 @@ import {
   type InventoryResult,
   type InventoryStateRecord,
   type InventoryWorldLookup,
+  type PutOwnedInventoryOptions,
 } from './internal/inventory-infra-store.ts';
 
 export {
@@ -61,6 +62,7 @@ export {
   type InventoryResult,
   type InventoryStateRecord,
   type InventoryWorldLookup,
+  type PutOwnedInventoryOptions,
 };
 
 export type InventoryPorts = {
@@ -73,6 +75,7 @@ export type InventoryPorts = {
     actorId: string,
     characterId: string,
     inventory: unknown,
+    options?: PutOwnedInventoryOptions,
   ) => InventoryResult<InventoryStateRecord>;
   readonly listCatalog: (
     actorIdOrIds: string | readonly string[],
@@ -150,8 +153,8 @@ export function createInventoryPorts(input?: CreateInventoryPortsInput): Invento
   return {
     moduleId: 'inventory',
     getOwnedInventory: (actorId, characterId) => store.getOwnedInventory(actorId, characterId),
-    putOwnedInventory: (actorId, characterId, inventory) =>
-      store.putOwnedInventory(actorId, characterId, inventory),
+    putOwnedInventory: (actorId, characterId, inventory, options) =>
+      store.putOwnedInventory(actorId, characterId, inventory, options),
     listCatalog: (actorIdOrIds, options) => store.listCatalog(actorIdOrIds, options),
     createDefinition: (actorId, draft) => store.createDefinition(actorId, draft),
     updateDefinition: (actorIdOrIds, definitionId, draft) =>

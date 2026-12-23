@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `8270a786450099c573dfe8448c884ee37dce06b38b23336a2bedb7ffb282b5c4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `53d5021a763e63d32755f87c15ef0c412bafd53ef005990afff60e89c09ca826`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -307,19 +307,98 @@ export async function streamAibertoAsk(
 }
 ```
 
-### src/infrastructure/ai/aiberto-tools-service.ts:10
+### src/infrastructure/ai/aiberto-tools-service.ts:11
 
 ```ts
 export type AibertoToolCapability = {
   readonly id: string;
-  readonly kind: 'read' | 'nav';
+  readonly kind: 'read' | 'nav' | 'write';
   readonly labelDe: string;
   readonly descriptionDe: string;
   readonly argsSchema: Readonly<Record<string, string>>;
 };
 ```
 
-### src/infrastructure/ai/aiberto-tools-service.ts:18
+### src/infrastructure/ai/aiberto-tools-service.ts:19
+
+```ts
+export type AibertoWriteProposal = {
+  readonly proposalId: string;
+  readonly toolId: string;
+  readonly argsHash: string;
+  readonly expectedRevision: string;
+  readonly nonce: string;
+  readonly summaryDe: string;
+  readonly preview: Record<string, unknown>;
+  readonly status: 'pending';
+  readonly expiresAt: string;
+  readonly createdAt: string;
+};
+```
+
+### src/infrastructure/ai/aiberto-tools-service.ts:32
+
+```ts
+export type AibertoToolProposeResult =
+  | {
+      readonly status: 'proposed';
+      readonly proposal: AibertoWriteProposal;
+    }
+  | {
+      readonly status: 'disabled';
+      readonly code: string;
+      readonly message: string;
+    }
+  | {
+      readonly status: 'error';
+      readonly code: string;
+      readonly message: string;
+      readonly toolId?: string;
+    };
+```
+
+### src/infrastructure/ai/aiberto-tools-service.ts:49
+
+```ts
+export type AibertoToolConfirmResult =
+  | {
+      readonly status: 'ok';
+      readonly idempotentReplay: boolean;
+      readonly proposalId: string;
+      readonly toolId: string;
+      readonly data: unknown;
+    }
+  | {
+      readonly status: 'disabled';
+      readonly code: string;
+      readonly message: string;
+    }
+  | {
+      readonly status: 'error';
+      readonly code: string;
+      readonly message: string;
+      readonly proposalId?: string;
+      readonly toolId?: string;
+    };
+```
+
+### src/infrastructure/ai/aiberto-tools-service.ts:70
+
+```ts
+export type AibertoToolDismissResult =
+  | {
+      readonly status: 'ok';
+      readonly proposalId: string;
+      readonly proposalStatus: 'dismissed';
+    }
+  | {
+      readonly status: 'error';
+      readonly code: string;
+      readonly message: string;
+    };
+```
+
+### src/infrastructure/ai/aiberto-tools-service.ts:82
 
 ```ts
 export type AibertoClientNavigateAction = {
@@ -328,7 +407,7 @@ export type AibertoClientNavigateAction = {
 };
 ```
 
-### src/infrastructure/ai/aiberto-tools-service.ts:23
+### src/infrastructure/ai/aiberto-tools-service.ts:87
 
 ```ts
 export type AibertoToolsCapabilitiesResult =
@@ -352,7 +431,7 @@ export type AibertoToolsCapabilitiesResult =
     };
 ```
 
-### src/infrastructure/ai/aiberto-tools-service.ts:43
+### src/infrastructure/ai/aiberto-tools-service.ts:107
 
 ```ts
 export type AibertoToolInvokeResult =
@@ -375,7 +454,7 @@ export type AibertoToolInvokeResult =
     };
 ```
 
-### src/infrastructure/ai/aiberto-tools-service.ts:159
+### src/infrastructure/ai/aiberto-tools-service.ts:223
 
 ```ts
 export async function fetchAibertoToolCapabilities(
@@ -408,7 +487,7 @@ export async function fetchAibertoToolCapabilities(
 }
 ```
 
-### src/infrastructure/ai/aiberto-tools-service.ts:188
+### src/infrastructure/ai/aiberto-tools-service.ts:252
 
 ```ts
 export async function invokeAibertoTool(
@@ -443,6 +522,142 @@ export async function invokeAibertoTool(
       code: 'INTERNAL',
       message: 'Tool-Aufruf fehlgeschlagen.',
       toolId,
+    };
+  }
+}
+```
+
+### src/infrastructure/ai/aiberto-tools-service.ts:378
+
+```ts
+export async function proposeAibertoWriteTool(
+  toolId: string,
+  args: Record<string, unknown> = {},
+  env: EnvLike = defaultEnv(),
+  fetchImpl: typeof fetch = fetch,
+): Promise<AibertoToolProposeResult> {
+  const base = toolsBase(env);
+  if (base === null) {
+    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };
+  }
+  try {
+    const response = await fetchImpl(`${base}/api/v1/ai/aiberto-tools/proposals`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ toolId, args }),
+    });
+    const json: unknown = await response.json().catch(() => null);
+    return parsePropose(json);
+  } catch {
+    return {
+      status: 'error',
+      code: 'INTERNAL',
+      message: 'Vorschlags-Anfrage fehlgeschlagen.',
+      toolId,
+    };
+  }
+}
+```
+
+### src/infrastructure/ai/aiberto-tools-service.ts:410
+
+```ts
+export async function confirmAibertoWriteProposal(
+  input: {
+    readonly proposalId: string;
+    readonly nonce: string;
+    readonly argsHash: string;
+    readonly expectedRevision: string;
+    readonly idempotencyKey?: string;
+  },
+  env: EnvLike = defaultEnv(),
+  fetchImpl: typeof fetch = fetch,
+): Promise<AibertoToolConfirmResult> {
+  const base = toolsBase(env);
+  if (base === null) {
+    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };
+  }
+  try {
+    const response = await fetchImpl(
+      `${base}/api/v1/ai/aiberto-tools/proposals/${encodeURIComponent(input.proposalId)}/confirm`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          nonce: input.nonce,
+          argsHash: input.argsHash,
+          expectedRevision: input.expectedRevision,
+          ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+        }),
+      },
+    );
+    const json: unknown = await response.json().catch(() => null);
+    return parseConfirm(json);
+  } catch {
+    return {
+      status: 'error',
+      code: 'INTERNAL',
+      message: 'Bestätigungs-Anfrage fehlgeschlagen.',
+      proposalId: input.proposalId,
+    };
+  }
+}
+```
+
+### src/infrastructure/ai/aiberto-tools-service.ts:455
+
+```ts
+export async function dismissAibertoWriteProposal(
+  proposalId: string,
+  env: EnvLike = defaultEnv(),
+  fetchImpl: typeof fetch = fetch,
+): Promise<AibertoToolDismissResult> {
+  const base = toolsBase(env);
+  if (base === null) {
+    return { status: 'error', code: 'NOT_CONFIGURED', message: 'Host nicht erreichbar.' };
+  }
+  try {
+    const response = await fetchImpl(
+      `${base}/api/v1/ai/aiberto-tools/proposals/${encodeURIComponent(proposalId)}/dismiss`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      },
+    );
+    const json: unknown = await response.json().catch(() => null);
+    if (isRecord(json) && json.status === 'ok' && typeof json.proposalId === 'string') {
+      return {
+        status: 'ok',
+        proposalId: json.proposalId,
+        proposalStatus: 'dismissed',
+      };
+    }
+    return {
+      status: 'error',
+      code: isRecord(json) && typeof json.code === 'string' ? json.code : 'INTERNAL',
+      message:
+        isRecord(json) && typeof json.message === 'string'
+          ? json.message
+          : 'Verwerfen fehlgeschlagen.',
+    };
+  } catch {
+    return {
+      status: 'error',
+      code: 'INTERNAL',
+      message: 'Verwerfen-Anfrage fehlgeschlagen.',
     };
   }
 }
@@ -592,7 +807,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/ai-providers/ollama-settings.ts` | `f3cbc6de1a3822b21cf3edf08f6debb19ea27299b46f54dbd1bfac0eaf83150c` |
 | `src/infrastructure/ai/ai-provider-credentials-service.ts` | `49d6db899a06bae33be29f9899024be8a56c61b2fa7ec1087203c2fe5c294dbf` |
 | `src/infrastructure/ai/aiberto-ask-service.ts` | `c70d02b82d012089fa26299ace355ca5edbb73f967c8c462fb4864e46f5f0441` |
-| `src/infrastructure/ai/aiberto-tools-service.ts` | `e466ae827b15233b575789e500cb9a0cc29121d242cf96924bec6d6d3d8ca640` |
+| `src/infrastructure/ai/aiberto-tools-service.ts` | `7bfd9b2d1acbfa51c45075e6eb4e27e02b6d5b08b40e04c7fe5f9f5db1c74244` |
 | `src/infrastructure/ai/host-ai-invoke.ts` | `1d85a9e6c3aad0022c11202a5e829f35eb40a9b503f3eced462d028169fb81db` |
 | `src/infrastructure/ai/ollama-settings-service.ts` | `aaf53b0f3004f001018518dade230a67f923c98897413476c9635f7d0aae1116` |
 | `src/infrastructure/host/host-library-http.ts` | `c56b88c60d6c9491fc7b6e6e1143ac4985ffdab5dff16afef8a54bce79629a07` |

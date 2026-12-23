@@ -269,7 +269,12 @@ export type CharacterPorts = {
     inventoryJson: string,
     schemaVersion: number,
     updatedAt: string,
-    revalidateUnderLock: () => CharacterInventoryColumnsResult<true>,
+    revalidateUnderLock: (
+      locked: CharacterInventoryColumnsRecord,
+    ) => CharacterInventoryColumnsResult<true>,
+    afterUpdateUnderLock?: (
+      written: CharacterInventoryColumnsRecord,
+    ) => CharacterInventoryColumnsResult<true>,
   ) => CharacterInventoryColumnsResult<CharacterInventoryColumnsRecord>;
 };
 
@@ -383,6 +388,7 @@ export function createCharacterPorts(db?: HostDatabase): CharacterPorts {
       schemaVersion,
       updatedAt,
       revalidateUnderLock,
+      afterUpdateUnderLock,
     ) =>
       inventoryColumns.putOwned(
         actorId,
@@ -391,6 +397,7 @@ export function createCharacterPorts(db?: HostDatabase): CharacterPorts {
         schemaVersion,
         updatedAt,
         revalidateUnderLock,
+        afterUpdateUnderLock,
       ),
   };
 }

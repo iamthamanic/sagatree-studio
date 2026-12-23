@@ -72,9 +72,16 @@ export class CharacterInventoryColumnsStore {
     inventoryJson: string,
     schemaVersion: number,
     updatedAt: string,
-    revalidateUnderLock: () => CharacterInventoryColumnsResult<true>,
+    revalidateUnderLock: (locked: CharacterInventoryColumnsRecord) => CharacterInventoryColumnsResult<true>,
+    afterUpdateUnderLock?: (written: CharacterInventoryColumnsRecord) => CharacterInventoryColumnsResult<true>,
   ): CharacterInventoryColumnsResult<CharacterInventoryColumnsRecord> {
     let inTx = false;
+    const writtenRecord: CharacterInventoryColumnsRecord = {
+      characterId,
+      schemaVersion,
+      inventoryJson,
+      updatedAt,
+    };
     try {
       this.#db.exec('BEGIN IMMEDIATE');
       inTx = true;
@@ -100,7 +107,12 @@ export class CharacterInventoryColumnsStore {
         }
         return { ok: false, error: 'not-found' };
       }
-      const recheck = revalidateUnderLock();
+      const recheck = revalidateUnderLock({
+        characterId: locked.id,
+        schemaVersion: Number(locked.inventory_schema_version) || 0,
+        inventoryJson: locked.inventory_json,
+        updatedAt: locked.updated_at ?? locked.created_at,
+      });
       if (!recheck.ok) {
         this.#db.exec('ROLLBACK');
         inTx = false;
@@ -118,6 +130,14 @@ export class CharacterInventoryColumnsStore {
         inTx = false;
         return { ok: false, error: 'not-found' };
       }
+      if (afterUpdateUnderLock) {
+        const after = afterUpdateUnderLock(writtenRecord);
+        if (!after.ok) {
+          this.#db.exec('ROLLBACK');
+          inTx = false;
+          return after;
+        }
+      }
       this.#db.exec('COMMIT');
       inTx = false;
     } catch {
@@ -130,8 +150,7 @@ export class CharacterInventoryColumnsStore {
       }
       return { ok: false, error: 'update-failed' };
     }
-    const next = this.getOwned(actorId, characterId);
-    if (!next.ok || !next.value) return { ok: false, error: 'not-found' };
-    return { ok: true, value: next.value };
+    // Return exact committed record — never re-read outside the transaction.
+    return { ok: true, value: writtenRecord };
   }
 }

@@ -66,6 +66,8 @@ export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.fr
   saga_definition_versions: 'saga',
   user_ai_provider_credentials: 'ai',
   ai_provider_credential_rate_limits: 'ai',
+  aiberto_write_proposals: 'ai',
+  aiberto_tool_audit_log: 'ai',
   look_profiles: 'look',
   look_profile_versions: 'look',
   user_profiles: 'user-profile',
