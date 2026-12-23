@@ -5,7 +5,7 @@
  * Reuses PlayerPanel / Program / Knowledge / MediaPlane contracts. Private controls never enter Program.
  * Effective role is resolved from Session membership — URL alone grants no rights.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   MaskHappy,
@@ -16,6 +16,7 @@ import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import type { SagaTreeSkillKey } from '../../domains/rules/sagatree/character-creation';
+import { findPcParticipantByCharacterId } from '../../domains/session/contracts/combat-encounter';
 import {
   buildObsGridParticipants,
   type PlayerCameraDisplayMode,
@@ -29,7 +30,9 @@ import { useSessionKnowledge } from './hooks/useSessionKnowledge';
 import { usePlayerPanel } from './hooks/usePlayerPanel';
 import { useSessionMediaPlane } from './media/useSessionMediaPlane';
 import {
+  CombatActionBar,
   GroupCheckBanner,
+  InitiativeBar,
   PlaytableParticipantTile,
   PlaytablePlayerDock,
   PlaytableRoleBanner,
@@ -59,6 +62,7 @@ export function PlayerLiveScreen({
   const [rollingSkillKey, setRollingSkillKey] = useState<string | null>(null);
   const [quickSkillError, setQuickSkillError] = useState<string | null>(null);
   const [access, setAccess] = useState<LiveSessionAccess | null>(null);
+  const commandErrorRef = useRef<string | null>(null);
 
   const membership = usePlaytableMembership({
     sagaPublicId,
@@ -76,6 +80,7 @@ export function PlayerLiveScreen({
     sessionPublicId,
     characterPublicId,
   });
+  commandErrorRef.current = panel.commandError;
   const knowledge = useSessionKnowledge({
     sagaPublicId,
     sessionPublicId,
@@ -138,6 +143,12 @@ export function PlayerLiveScreen({
 
   const isReadOnly = membership.isLoading || !membership.decision.canUsePlayerControls;
   const showPlayerDock = !membership.isLoading && membership.decision.canUsePlayerControls;
+  const ownEncounterParticipant = useMemo(() => {
+    const enc = panel.model.encounter;
+    const charId = panel.model.characterId ?? membership.assignedCharacterId;
+    if (!enc || enc.status !== 'active' || !charId) return null;
+    return findPcParticipantByCharacterId(enc, charId);
+  }, [panel.model.encounter, panel.model.characterId, membership.assignedCharacterId]);
 
   const handleQuickSkillRoll = async (skillKey: SagaTreeSkillKey): Promise<boolean> => {
     if (isReadOnly || !panel.model.canAttemptCheck) return false;
@@ -148,7 +159,7 @@ export function PlayerLiveScreen({
       if (ok) {
         setTab('play');
       } else {
-        setQuickSkillError(panel.commandError || 'Fertigkeitswurf konnte nicht gesendet werden.');
+        setQuickSkillError(commandErrorRef.current || 'Fertigkeitswurf konnte nicht gesendet werden.');
       }
       return ok;
     } catch (err) {
@@ -301,6 +312,31 @@ export function PlayerLiveScreen({
           errorDetail={panel.commandError}
           onAnswerGroupCheck={panel.answerGroupCheck}
         />
+      ) : null}
+
+      {/* Active Encounter Initiative & Combat Action Bar (MP-U03 / #1362) */}
+      {panel.model.encounter?.status === 'active' ? (
+        <div className="w-full min-w-0 space-y-2" data-player-combat-strip="v1">
+          <InitiativeBar
+            encounter={panel.model.encounter}
+            role={isReadOnly ? 'spectator' : 'player'}
+            selfCharacterId={panel.model.characterId ?? membership.assignedCharacterId}
+            rulesetKey={panel.rulesetKey}
+          />
+          {!isReadOnly && ownEncounterParticipant ? (
+            <CombatActionBar
+              encounter={panel.model.encounter}
+              participant={ownEncounterParticipant}
+              rulesetKey={panel.rulesetKey}
+              readOnly={isReadOnly}
+              disabled={!panel.model.canAttemptCheck}
+              errorDetail={panel.commandError}
+              onSpendAction={panel.spendAction}
+              onAttackRoll={(skill) => panel.requestCheck(skill)}
+              onDamageRoll={(formula, label) => panel.rollFormula({ formula, label })}
+            />
+          ) : null}
+        </div>
       ) : null}
 
       {/* 2x2 OBS Grid: 3 participant tiles + 1 "Live Bild vom Geschehen" stage tile */}

@@ -2,7 +2,8 @@
  * useCombatEncounter — Runtime-backed combat encounter read/mutate (#300).
  * Location: src/app/session/hooks/useCombatEncounter.ts
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { RulesetKey } from '../../../domains/rules/kernel';
 import {
   parseCombatCommandInput,
   parseConditionCommandInput,
@@ -34,17 +35,24 @@ export interface UseCombatEncounterResult {
 export function useCombatEncounter(input: {
   sagaPublicId: string;
   sessionPublicId: string;
+  enabled?: boolean;
 }): UseCombatEncounterResult {
+  const enabled = input.enabled !== false;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
-  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [commandError, setCommandError] = useState<string | null>(null);
+  const [isBootstrapping, setIsBootstrapping] = useState(enabled);
   const [isBusy, setIsBusy] = useState(false);
+  const inFlightRef = useRef(false);
+  const sessionGenRef = useRef(0);
 
-  const runtime = useSessionRuntime(sessionId);
+  const runtime = useSessionRuntime(enabled ? sessionId : null);
 
   useEffect(() => {
+    const gen = ++sessionGenRef.current;
     let cancelled = false;
-    if (!input.sagaPublicId || !input.sessionPublicId) {
+    setCommandError(null);
+    if (!enabled || !input.sagaPublicId || !input.sessionPublicId) {
       setIsBootstrapping(false);
       setBootstrapError(null);
       setSessionId(null);
@@ -60,11 +68,11 @@ export function useCombatEncounter(input: {
           input.sagaPublicId,
           input.sessionPublicId,
         );
-        if (cancelled) return;
+        if (cancelled || gen !== sessionGenRef.current) return;
         setSessionId(session.id);
         setIsBootstrapping(false);
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || gen !== sessionGenRef.current) return;
         setBootstrapError(
           err instanceof Error ? err.message : 'Kampf konnte nicht geladen werden',
         );
@@ -76,16 +84,23 @@ export function useCombatEncounter(input: {
     return () => {
       cancelled = true;
     };
-  }, [input.sagaPublicId, input.sessionPublicId]);
+  }, [enabled, input.sagaPublicId, input.sessionPublicId]);
 
   const shared = runtime.state?.gameplay.shared ?? {};
-  const encounter = readEncounterState(shared);
+  const rulesetKey: RulesetKey =
+    typeof shared.rulesetKey === 'string' && shared.rulesetKey.trim()
+      ? (shared.rulesetKey.trim() as RulesetKey)
+      : 'sagatree-core';
+  const encounter = readEncounterState(shared, rulesetKey);
   const combatActive = runtime.state?.gameplay.combatActive === true;
 
   const runCombat = async (command: CombatCommandInput): Promise<boolean> => {
+    if (!enabled || inFlightRef.current) return false;
+    const gen = sessionGenRef.current;
+    inFlightRef.current = true;
     try {
       setIsBusy(true);
-      setBootstrapError(null);
+      setCommandError(null);
       const parsed = parseCombatCommandInput({ ...command } as unknown as Record<string, unknown>);
       const payload: Record<string, unknown> = { action: parsed.action };
       if (parsed.action === 'start') {
@@ -93,6 +108,7 @@ export function useCombatEncounter(input: {
           kind: p.kind,
           refId: p.refId,
           name: p.name ?? null,
+          ...(p.kind === 'npc' && p.hidden === true ? { hidden: true } : {}),
         }));
       }
       if (parsed.action === 'spendAction') {
@@ -106,17 +122,23 @@ export function useCombatEncounter(input: {
       });
       return next !== null;
     } catch (err) {
-      setBootstrapError(err instanceof Error ? err.message : 'Kampfbefehl fehlgeschlagen');
+      if (gen === sessionGenRef.current) {
+        setCommandError(err instanceof Error ? err.message : 'Kampfbefehl fehlgeschlagen');
+      }
       return false;
     } finally {
-      setIsBusy(false);
+      inFlightRef.current = false;
+      if (gen === sessionGenRef.current) setIsBusy(false);
     }
   };
 
   const applyDamage = async (command: DamageCommandInput): Promise<boolean> => {
+    if (!enabled || inFlightRef.current) return false;
+    const gen = sessionGenRef.current;
+    inFlightRef.current = true;
     try {
       setIsBusy(true);
-      setBootstrapError(null);
+      setCommandError(null);
       const parsed = parseDamageCommandInput({ ...command });
       const next = await runtime.applyCommand({
         kind: 'damage',
@@ -129,17 +151,23 @@ export function useCombatEncounter(input: {
       });
       return next !== null;
     } catch (err) {
-      setBootstrapError(err instanceof Error ? err.message : 'Schaden fehlgeschlagen');
+      if (gen === sessionGenRef.current) {
+        setCommandError(err instanceof Error ? err.message : 'Schaden fehlgeschlagen');
+      }
       return false;
     } finally {
-      setIsBusy(false);
+      inFlightRef.current = false;
+      if (gen === sessionGenRef.current) setIsBusy(false);
     }
   };
 
   const applyCondition = async (command: ConditionCommandInput): Promise<boolean> => {
+    if (!enabled || inFlightRef.current) return false;
+    const gen = sessionGenRef.current;
+    inFlightRef.current = true;
     try {
       setIsBusy(true);
-      setBootstrapError(null);
+      setCommandError(null);
       const parsed = parseConditionCommandInput({ ...command });
       const next = await runtime.applyCommand({
         kind: 'condition',
@@ -152,10 +180,13 @@ export function useCombatEncounter(input: {
       });
       return next !== null;
     } catch (err) {
-      setBootstrapError(err instanceof Error ? err.message : 'Zustand fehlgeschlagen');
+      if (gen === sessionGenRef.current) {
+        setCommandError(err instanceof Error ? err.message : 'Zustand fehlgeschlagen');
+      }
       return false;
     } finally {
-      setIsBusy(false);
+      inFlightRef.current = false;
+      if (gen === sessionGenRef.current) setIsBusy(false);
     }
   };
 
@@ -164,7 +195,7 @@ export function useCombatEncounter(input: {
     combatActive,
     roster: runtime.state?.roster ?? [],
     isLoading: isBootstrapping || runtime.isLoading,
-    error: bootstrapError ?? runtime.error,
+    error: commandError ?? bootstrapError ?? runtime.commandError ?? runtime.error,
     isBusy,
     sessionId,
     resync: runtime.resync,

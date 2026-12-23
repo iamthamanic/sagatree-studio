@@ -44,13 +44,17 @@ import type {
   StageSlotOverride,
 } from '../../domains/session/contracts/playtable-shell';
 import type { RulesetKey } from '../../domains/rules/kernel';
+import type { NpcCreatureInstance } from '../../domains/npc-creature';
+import { currentEncounterActor } from '../../domains/session/contracts/combat-encounter';
 import {
   readActiveGroupCheck,
   readRollFeed,
 } from '../../domains/session/contracts/shared-rolls';
+import { listNpcCreatureInstances } from '../../infrastructure/npc-creature/npc-creature-service';
 import {
   DiceConsole,
   GmGroupCheckPromptCard,
+  InitiativeBar,
   PlaytableGmCarousel,
   PlaytableGmOverlayControls,
   PlaytableGmRecordingCard,
@@ -100,6 +104,7 @@ export function GamemasterLiveScreen({
   const [worldFactsSearch, setWorldFactsSearch] = useState<string>('');
   const [gmDiceDrawer, setGmDiceDrawer] = useState<'none' | 'group-check' | 'secret-roll'>('none');
   const [gmSecretRollMode, setGmSecretRollMode] = useState<boolean>(true);
+  const [gmNpcInstances, setGmNpcInstances] = useState<NpcCreatureInstance[]>([]);
   const [mobileSection, setMobileSection] = useState<'dice' | 'nav' | 'actions'>('dice');
   const groupCheckTriggerRef = useRef<HTMLButtonElement | null>(null);
   const secretRollTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -131,13 +136,21 @@ export function GamemasterLiveScreen({
           ? { role: 'player', capabilities: [], characterId: viewAsCharacterId }
           : { role: 'gamemaster', capabilities: [], characterId: null },
   });
-  const combat = useCombatEncounter({ sagaPublicId, sessionPublicId });
   const canUseGmControls = !membership.isLoading && membership.decision.canUseGmControls;
+  const combat = useCombatEncounter({
+    sagaPublicId,
+    sessionPublicId,
+    enabled: canUseGmControls,
+  });
   const runtimeSessionId = membership.sessionId;
   const runtime = useSessionRuntime(canUseGmControls ? runtimeSessionId : null);
   const gmAccess = useMemo(
-    () => ({ role: 'gamemaster' as const, capabilities: [] as const, characterId: null }),
-    [],
+    () => ({
+      role: canUseGmControls ? ('gamemaster' as const) : ('viewer' as const),
+      capabilities: [] as const,
+      characterId: null,
+    }),
+    [canUseGmControls],
   );
   const adventure = useAdventureRuntime({
     sessionId: canUseGmControls ? runtimeSessionId : null,
@@ -157,6 +170,35 @@ export function GamemasterLiveScreen({
     }, 1000);
     return () => clearInterval(timer);
   }, [automaticMode, canUseGmControls]);
+
+  useEffect(() => {
+    setSelectedEntityId(null);
+    setFocusEntityLabel(null);
+  }, [runtimeSessionId]);
+
+  useEffect(() => {
+    if (!canUseGmControls || !activeProjectId) {
+      setGmNpcInstances([]);
+      return;
+    }
+    let cancelled = false;
+    void listNpcCreatureInstances(activeProjectId)
+      .then((rows) => {
+        if (!cancelled) {
+          setGmNpcInstances(
+            rows.filter(
+              (inst) => !runtimeSessionId || !inst.sessionId || inst.sessionId === runtimeSessionId,
+            ),
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setGmNpcInstances([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canUseGmControls, activeProjectId, runtimeSessionId]);
 
   const handleOverlayChange = (option: GmOverlayOption) => {
     setActiveOverlay(option);
@@ -350,6 +392,8 @@ export function GamemasterLiveScreen({
     return next !== null;
   };
 
+  const gmDiceError = runtime.commandError ?? runtime.error;
+
   const leftNav = (
     <div className="flex h-full min-h-0 flex-col p-2" data-gm-live-navigator="v1">
       <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Abenteuer</p>
@@ -442,11 +486,14 @@ export function GamemasterLiveScreen({
             <GmActionPalette
               access={gmAccess}
               isBusy={runtime.isLoading}
+              errorDetail={gmDiceError}
+              roster={combat.roster}
+              npcInstances={gmNpcInstances}
               onExecute={async (command) => {
                 const next = await runtime.applyCommand({
                   kind: command.kind,
                   payload: command.payload,
-                  idempotencyKey: `gm-world:${command.actionId}:${Date.now()}`,
+                  idempotencyKey: makeGmRollKey(`gm-world:${command.actionId}`),
                 });
                 return next !== null;
               }}
@@ -456,8 +503,6 @@ export function GamemasterLiveScreen({
       </Tabs>
     </div>
   );
-
-  const gmDiceError = runtime.commandError ?? runtime.error;
 
   const rightRail = (
     <div
@@ -605,7 +650,7 @@ export function GamemasterLiveScreen({
 
   const actionRail = (
     <div
-      className="max-h-[40vh] overflow-y-auto border-t border-border p-2 md:max-h-none"
+      className="max-h-[40vh] overflow-y-auto border-t border-border p-2 md:max-h-[38vh]"
       data-gm-live-action-rail="v1"
     >
       <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">
@@ -615,11 +660,14 @@ export function GamemasterLiveScreen({
         <GmActionPalette
           access={gmAccess}
           isBusy={runtime.isLoading}
+          errorDetail={gmDiceError}
+          roster={combat.roster}
+          npcInstances={gmNpcInstances}
           onExecute={async (command) => {
             const next = await runtime.applyCommand({
               kind: command.kind,
               payload: command.payload,
-              idempotencyKey: `gm-action:${command.actionId}:${Date.now()}`,
+              idempotencyKey: makeGmRollKey(`gm-action:${command.actionId}`),
             });
             return next !== null;
           }}
@@ -634,6 +682,13 @@ export function GamemasterLiveScreen({
         error={combat.error}
         sessionId={combat.sessionId ?? runtimeSessionId}
         access={gmAccess}
+        rulesetKey={activeRulesetKey}
+        instances={gmNpcInstances}
+        selectedEntityId={selectedEntityId}
+        onSelectEntity={(participant) => {
+          setSelectedEntityId(participant.id);
+          setFocusEntityLabel(participant.name);
+        }}
         onStart={async (participants) => combat.runCombat({ action: 'start', participants })}
         onEnd={async () => combat.runCombat({ action: 'end' })}
         onNextTurn={async () => combat.runCombat({ action: 'nextTurn' })}
@@ -691,6 +746,23 @@ export function GamemasterLiveScreen({
         </div>
       </section>
 
+      {/* Active Encounter Initiative Bar (MP-U03 / #1362) */}
+      {combat.encounter?.status === 'active' ? (
+        <InitiativeBar
+          encounter={combat.encounter}
+          role="gm"
+          rulesetKey={activeRulesetKey}
+          selectedParticipantId={selectedEntityId}
+          isBusy={combat.isBusy || combat.isLoading}
+          errorDetail={combat.error}
+          onSelectParticipant={(participant) => {
+            setSelectedEntityId(participant.id);
+            setFocusEntityLabel(participant.name);
+          }}
+          onNextTurn={async () => combat.runCombat({ action: 'nextTurn' })}
+        />
+      ) : null}
+
       {/* Bottom-left & Center split: Large "Live Bild vom Geschehen" + Spieler/Encounter Carousel */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-12">
         <div className="flex min-h-0 min-w-0 flex-col xl:col-span-7">
@@ -723,11 +795,20 @@ export function GamemasterLiveScreen({
           <PlaytableGmCarousel
             players={webcamParticipants}
             encounterParticipants={combat.encounter?.participants ?? []}
+            currentTurnParticipantId={
+              combat.encounter ? (currentEncounterActor(combat.encounter)?.id ?? null) : null
+            }
             selectedEntityId={selectedEntityId}
+            rulesetKey={activeRulesetKey}
+            combatBusy={combat.isBusy || combat.isLoading}
+            errorDetail={combat.error}
             onSelectEntity={(id, label) => {
               setSelectedEntityId(id);
               setFocusEntityLabel(label);
             }}
+            onQuickDamage={async (participantId, amount, mode) =>
+              combat.applyDamage({ participantId, amount, mode })
+            }
           />
         </div>
       </div>
