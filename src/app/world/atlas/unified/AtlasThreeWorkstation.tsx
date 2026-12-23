@@ -28,7 +28,10 @@ import {
   ArrowUUpLeft,
   CaretDown,
   CaretRight,
+  Cloud,
   CloudFog,
+  CloudLightning,
+  CloudRain,
   Copy,
   Cube,
   Cursor,
@@ -57,6 +60,7 @@ import {
   Wrench,
 } from '@phosphor-icons/react';
 import {
+  ATLAS_ATMOSPHERE_BUDGETS,
   ATLAS_BIOME_BRUSHES,
   ATLAS_PREFAB_CATALOG,
   ATLAS_PREFAB_CATEGORIES,
@@ -73,7 +77,10 @@ import {
   canConformRoadsToHeightfield,
   createAtlasPrefabObject,
   createAtlasToken,
+  defaultAtlasAtmosphereState,
   getAtlasPrefabById,
+  normalizeAtlasAtmosphere,
+  resolveAtlasAtmosphereBudgetTier,
   resolveAtlasPrefabFootprint2d,
   resolveAtlasPrefabInstanceParams,
   searchAtlasPrefabs,
@@ -103,8 +110,12 @@ import {
   snapAtlasWorldPoint,
   switchWorldCameraProjection,
   worldToLocal,
+  type AtlasAtmosphereState,
+  type AtlasFogPreset,
   type AtlasGeometryLodTier,
   type AtlasTerrainBiomeId,
+  type AtlasTimeOfDayProfile,
+  type AtlasWeatherPreset,
   type AtlasWorldFocusIntent,
   type AtlasZoomLayerState,
   type SpatialBounds2D,
@@ -307,6 +318,8 @@ export type AtlasThreeWorkstationProps = {
   readonly onUndo: () => void;
   readonly onRedo: () => void;
   readonly onCommitDoc: (next: UnifiedCanvasDoc, recordHistory: boolean) => void;
+  /** Atomic unmasked atmosphere updater (avoids persisting LOD-masked display `layers`). */
+  readonly onCommitAtmosphere?: (atmosphere: AtlasAtmosphereState) => void;
   /** SWS-08: batched 3D edit history hooks (atlas-edit-history parity with 2D). */
   readonly onBeginEditBatch?: () => void;
   readonly onCommitEditBatch?: () => void;
@@ -471,6 +484,7 @@ export function AtlasThreeWorkstation({
   onUndo,
   onRedo,
   onCommitDoc,
+  onCommitAtmosphere,
   onBeginEditBatch,
   onCommitEditBatch,
   onCancelEditBatch,
@@ -581,7 +595,43 @@ export function AtlasThreeWorkstation({
   const [navSearch, setNavSearch] = useState('');
   const [tool, setTool] = useState<AtlasThreeToolId>('hand');
   const [cameraMode, setCameraMode] = useState<AtlasThreeCameraMode>('diorama-oblique');
-  const [lightingMode, setLightingMode] = useState<AtlasThreeLightingMode>('day');
+  const [lightingMode, setLightingMode] = useState<AtlasThreeLightingMode>(
+    doc.atmosphere?.timeOfDay ?? 'day',
+  );
+  useEffect(() => {
+    setLightingMode(doc.atmosphere?.timeOfDay ?? 'day');
+  }, [doc.atmosphere?.timeOfDay, mapKey]);
+  const effectiveAtmosphere = useMemo<AtlasAtmosphereState>(
+    () =>
+      normalizeAtlasAtmosphere({
+        ...(doc.atmosphere ?? defaultAtlasAtmosphereState()),
+        timeOfDay: doc.atmosphere?.timeOfDay ?? lightingMode,
+      }),
+    [doc.atmosphere, lightingMode],
+  );
+  const latestAtmosphereRef = useRef<AtlasAtmosphereState>(effectiveAtmosphere);
+  latestAtmosphereRef.current = effectiveAtmosphere;
+  const atmosphereBudget = useMemo(
+    () => ATLAS_ATMOSPHERE_BUDGETS[resolveAtlasAtmosphereBudgetTier(graphicsPresetId)],
+    [graphicsPresetId],
+  );
+  const updateAtmosphere = useCallback(
+    (patch: Partial<Omit<AtlasAtmosphereState, 'authority'>>) => {
+      if (!canEdit) return;
+      const next = normalizeAtlasAtmosphere({
+        ...latestAtmosphereRef.current,
+        ...patch,
+      });
+      latestAtmosphereRef.current = next;
+      setLightingMode(next.timeOfDay);
+      if (onCommitAtmosphere) {
+        onCommitAtmosphere(next);
+      } else {
+        onCommitDoc({ ...doc, atmosphere: next }, true);
+      }
+    },
+    [canEdit, doc, onCommitAtmosphere, onCommitDoc],
+  );
   const [styleMode, setStyleMode] = useState<AtlasThreeStyleMode>('pbr');
   const [showGrid, setShowGrid] = useState(false);
   const [snapEnabled, setSnapEnabled] = useState(false);
@@ -1184,6 +1234,7 @@ export function AtlasThreeWorkstation({
             pitchRad: number;
             yawRad: number;
             fogExpDensity: number;
+            atmosphere: ReturnType<AtlasThreeRuntime['getAtmosphereStats']> | null;
             shadowHalf: number;
             visibleGroundSpanWu: number;
             snapEnabled: boolean;
@@ -1504,6 +1555,7 @@ export function AtlasThreeWorkstation({
             pitchRad: stats.pitchRad,
             yawRad: stats.yawRad,
             fogExpDensity: stats.fogExpDensity,
+            atmosphere: rt?.getAtmosphereStats() ?? null,
             shadowHalf: stats.shadowHalf,
             visibleGroundSpanWu: stats.visibleGroundSpanWu,
             snapEnabled: snapEnabledRef.current,
@@ -1884,7 +1936,8 @@ export function AtlasThreeWorkstation({
       activeFloorLevel,
       // Hand tool = play/explore: hide path/border wire clutter.
       hideRoads: activeTool === 'hand' || !canEdit,
-      lightingMode,
+      lightingMode: effectiveAtmosphere.timeOfDay,
+      atmosphere: effectiveAtmosphere,
       styleMode,
       showGrid,
       pins: mapPins,
@@ -1902,7 +1955,7 @@ export function AtlasThreeWorkstation({
     mapKey,
     hideRoofs,
     activeFloorLevel,
-    lightingMode,
+    effectiveAtmosphere,
     styleMode,
     showGrid,
     mapPins,
@@ -5329,35 +5382,119 @@ export function AtlasThreeWorkstation({
                 </div>
               ) : null}
 
-              {/* Darstellung & Atmosphäre (V17 Style Switch + Time of Day + Roof Cutaway) */}
-              <div className="space-y-2.5 border-t border-border/80 pt-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Darstellung &amp; Atmosphäre
-                </p>
+              {/* Darstellung & Atmosphäre (ATL4-L01 Time of Day, Fog, Rain & Budgets) */}
+              <div className="space-y-2.5 border-t border-border/80 pt-3" data-atlas-atmosphere-panel>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Darstellung &amp; Atmosphäre
+                  </p>
+                  <span
+                    data-atlas-atmosphere-budget={atmosphereBudget.tier}
+                    className="rounded border border-border/80 bg-background/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                  >
+                    {atmosphereBudget.tier.toUpperCase()} · {atmosphereBudget.maxRainParticles}
+                  </span>
+                </div>
                 {look === 'outdoor' ? (
-                  <div className="grid grid-cols-3 gap-1" role="group" aria-label="Lichtstimmung">
-                    {(
-                      [
-                        { id: 'day', label: 'Tag', Icon: Sun },
-                        { id: 'evening', label: 'Abend', Icon: SunHorizon },
-                        { id: 'night', label: 'Nacht', Icon: Moon },
-                      ] as const
-                    ).map(({ id, label, Icon }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={lightingMode === id}
-                        className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors ${lightingMode === id
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
-                          }`}
-                        onClick={() => setLightingMode(id)}
-                      >
-                        <Icon className="size-3.5" aria-hidden />
-                        <span>{label}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    <div className="grid grid-cols-3 gap-1" role="group" aria-label="Lichtstimmung">
+                      {(
+                        [
+                          { id: 'day', label: 'Tag', Icon: Sun },
+                          { id: 'evening', label: 'Abend', Icon: SunHorizon },
+                          { id: 'night', label: 'Nacht', Icon: Moon },
+                        ] as const satisfies readonly {
+                          readonly id: AtlasTimeOfDayProfile;
+                          readonly label: string;
+                          readonly Icon: typeof Sun;
+                        }[]
+                      ).map(({ id, label, Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={!canEdit}
+                          data-atlas-lighting-mode={id}
+                          aria-pressed={effectiveAtmosphere.timeOfDay === id}
+                          className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.timeOfDay === id
+                            ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                            : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                            }`}
+                          onClick={() => updateAtmosphere({ timeOfDay: id })}
+                        >
+                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1" role="group" aria-label="Nebelprofil">
+                      {(
+                        [
+                          { id: 'none', label: 'Klar', Icon: Sun },
+                          { id: 'mist', label: 'Nebel', Icon: CloudFog },
+                          { id: 'dense', label: 'Dicht', Icon: Cloud },
+                        ] as const satisfies readonly {
+                          readonly id: AtlasFogPreset;
+                          readonly label: string;
+                          readonly Icon: typeof CloudFog;
+                        }[]
+                      ).map(({ id, label, Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={!canEdit}
+                          data-atlas-fog-preset={id}
+                          aria-pressed={effectiveAtmosphere.fogPreset === id}
+                          className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.fogPreset === id
+                            ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                            : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                            }`}
+                          onClick={() =>
+                            updateAtmosphere({
+                              fogPreset: id,
+                              fogDensity: id === 'dense' ? 0.85 : id === 'mist' ? 0.45 : 0,
+                            })
+                          }
+                        >
+                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1" role="group" aria-label="Wetter">
+                      {(
+                        [
+                          { id: 'clear', label: 'Trocken', Icon: Sun },
+                          { id: 'rain', label: 'Regen', Icon: CloudRain },
+                          { id: 'storm', label: 'Sturm', Icon: CloudLightning },
+                        ] as const satisfies readonly {
+                          readonly id: AtlasWeatherPreset;
+                          readonly label: string;
+                          readonly Icon: typeof CloudRain;
+                        }[]
+                      ).map(({ id, label, Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={!canEdit}
+                          data-atlas-weather-preset={id}
+                          aria-pressed={effectiveAtmosphere.weather === id}
+                          className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.weather === id
+                            ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                            : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                            }`}
+                          onClick={() =>
+                            updateAtmosphere({
+                              weather: id,
+                              rainIntensity: id === 'storm' ? 0.9 : id === 'rain' ? 0.55 : 0,
+                            })
+                          }
+                        >
+                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
                 ) : null}
                 <div className="grid grid-cols-3 gap-1" role="group" aria-label="Darstellungsstil">
                   {(
