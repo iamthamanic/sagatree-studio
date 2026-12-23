@@ -3,8 +3,11 @@
  * Location: src/app/character/avatar/AvatarMorphEditorPanels.tsx
  *
  * Does not invent morph rules; uses AVATAR_MORPH_PARAM_META + validateAvatarMorphInput.
+ * CE-02: Only renders active sliders for targets actually observed on the loaded 3D mesh
+ * (`presentMorphTargetNames`). Unsupported morph groups stay collapsed with honest copy.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CaretDown, CaretRight, Info } from '@phosphor-icons/react';
 import {
   AVATAR_MORPH_BODY_META,
   AVATAR_MORPH_FACE_META,
@@ -21,12 +24,23 @@ import {
 } from '../../../domains/character/avatar';
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
 import { Slider } from '../../../shared/ui/slider';
 
 interface AvatarMorphEditorPanelsProps {
   morph: SagaTreeAvatarMorphStateV1;
   onMorphChange: (next: SagaTreeAvatarMorphStateV1) => void;
   capabilities: readonly AvatarMorphCapabilityFlag[];
+  /** Unique morph target names observed by rig-analyzer on the loaded 3D model. */
+  presentMorphTargetNames?: readonly string[];
+  /** True when no 3D model is loaded or the model failed to load (avoids infinite analyzing copy). */
+  analysisUnavailable?: boolean;
   disabled?: boolean;
 }
 
@@ -45,14 +59,15 @@ function MorphSliderRow({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={`morph-${meta.key}`}>{meta.labelDe}</Label>
-        <button
+        <Button
           type="button"
-          className="btn btn-ghost btn-xs min-h-11 px-3"
+          variant="ghost"
+          className="min-h-11 px-3 text-xs"
           disabled={disabled || value === meta.default}
           onClick={() => onChange(meta.default)}
         >
           Reset
-        </button>
+        </Button>
       </div>
       <Slider
         id={`morph-${meta.key}`}
@@ -73,37 +88,194 @@ function MorphSliderRow({
   );
 }
 
+function UnsupportedMorphDisclosure({
+  testId,
+  labelDe,
+  items,
+}: {
+  testId: string;
+  labelDe: string;
+  items: readonly AvatarMorphParamMeta[];
+}) {
+  const [open, setOpen] = useState(false);
+  if (items.length === 0) return null;
+  const panelId = `${testId}-panel`;
+
+  return (
+    <div
+      className="rounded-lg border border-border bg-muted/20"
+      data-testid={testId}
+      data-open={open ? 'true' : 'false'}
+    >
+      <button
+        type="button"
+        className="flex min-h-11 w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left text-xs text-foreground/85 transition-colors hover:border-accent/40 hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden>
+          {open ? <CaretDown className="h-4 w-4" /> : <CaretRight className="h-4 w-4" />}
+        </span>
+        <span className="min-w-0 flex-1 break-words">
+          <span className="font-medium">{labelDe}</span>
+          <span className="ml-1 text-muted-foreground">
+            ({items.length} Regler) — vom geladenen 3D-Modell nicht unterstützt
+          </span>
+        </span>
+      </button>
+      {open ? (
+        <div
+          id={panelId}
+          className="space-y-2 border-t border-border px-3 py-2.5 text-xs text-muted-foreground"
+        >
+          <p>
+            Das aktuell geladene 3D-Modell enthält keine Blendshapes für diese Parameter. Werte
+            bleiben am Charakterbogen gespeichert, zeigen an diesem Modell aber keine sichtbare
+            Verformung.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {items.map((item) => (
+              <span
+                key={item.key}
+                className="rounded border border-border bg-background/60 px-2 py-0.5 text-foreground/75"
+              >
+                {item.labelDe}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function AvatarMorphEditorPanels({
   morph,
   onMorphChange,
   capabilities,
+  presentMorphTargetNames,
+  analysisUnavailable = false,
   disabled = false,
 }: AvatarMorphEditorPanelsProps) {
   const [speciesId, setSpeciesId] = useState<BaseBodySpeciesId>('human');
   const [pendingSpecies, setPendingSpecies] = useState<BaseBodySpeciesId | null>(null);
   const debounceRef = useRef<number | null>(null);
+  const pendingCommitRef = useRef<SagaTreeAvatarMorphStateV1 | null>(null);
+  const draftRef = useRef(morph);
+  const onMorphChangeRef = useRef(onMorphChange);
+  onMorphChangeRef.current = onMorphChange;
   const [draft, setDraft] = useState(morph);
 
   useEffect(() => {
+    if (debounceRef.current != null) {
+      window.clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    pendingCommitRef.current = null;
+    draftRef.current = morph;
     setDraft(morph);
   }, [morph]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current != null) {
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+      if (pendingCommitRef.current) {
+        const pending = pendingCommitRef.current;
+        pendingCommitRef.current = null;
+        onMorphChangeRef.current(validateAvatarMorphInput(pending).state);
+      }
+    };
+  }, []);
 
   const bodyEnabled = capabilities.includes('morph-body-v1');
   const faceEnabled = capabilities.includes('morph-face-v1');
 
+  const morphAnalysisReady = presentMorphTargetNames !== undefined;
+  const targetSet = useMemo(
+    () => (presentMorphTargetNames ? new Set(presentMorphTargetNames) : null),
+    [presentMorphTargetNames],
+  );
+
+  const supportedBodyMeta = useMemo(
+    () =>
+      bodyEnabled && targetSet
+        ? AVATAR_MORPH_BODY_META.filter((meta) => targetSet.has(`sd_body_${meta.key}`))
+        : [],
+    [bodyEnabled, targetSet],
+  );
+  const unsupportedBodyMeta = useMemo(
+    () =>
+      bodyEnabled && targetSet
+        ? AVATAR_MORPH_BODY_META.filter((meta) => !targetSet.has(`sd_body_${meta.key}`))
+        : [],
+    [bodyEnabled, targetSet],
+  );
+  const supportedFaceMeta = useMemo(
+    () =>
+      faceEnabled && targetSet
+        ? AVATAR_MORPH_FACE_META.filter((meta) => targetSet.has(`sd_face_${meta.key}`))
+        : [],
+    [faceEnabled, targetSet],
+  );
+  const unsupportedFaceMeta = useMemo(
+    () =>
+      faceEnabled && targetSet
+        ? AVATAR_MORPH_FACE_META.filter((meta) => !targetSet.has(`sd_face_${meta.key}`))
+        : [],
+    [faceEnabled, targetSet],
+  );
+
   const publish = (next: SagaTreeAvatarMorphStateV1) => {
+    draftRef.current = next;
+    pendingCommitRef.current = next;
     setDraft(next);
     if (debounceRef.current != null) window.clearTimeout(debounceRef.current);
     debounceRef.current = window.setTimeout(() => {
-      onMorphChange(validateAvatarMorphInput(next).state);
+      debounceRef.current = null;
+      const toCommit = pendingCommitRef.current ?? next;
+      pendingCommitRef.current = null;
+      onMorphChangeRef.current(validateAvatarMorphInput(toCommit).state);
     }, 50);
   };
 
   const setBody = (key: AvatarMorphBodyKey, value: number) => {
-    publish({ ...draft, body: { ...draft.body, [key]: value } });
+    const current = draftRef.current;
+    publish({ ...current, body: { ...current.body, [key]: value } });
   };
   const setFace = (key: AvatarMorphFaceKey, value: number) => {
-    publish({ ...draft, face: { ...draft.face, [key]: value } });
+    const current = draftRef.current;
+    publish({ ...current, face: { ...current.face, [key]: value } });
+  };
+
+  const totalMorphCount =
+    (bodyEnabled ? AVATAR_MORPH_BODY_META.length : 0) +
+    (faceEnabled ? AVATAR_MORPH_FACE_META.length : 0);
+  const supportedMorphCount = supportedBodyMeta.length + supportedFaceMeta.length;
+
+  const resetSupportedBody = () => {
+    const defaults = createDefaultAvatarMorphState().body;
+    const current = draftRef.current;
+    const nextBody = { ...current.body };
+    for (const meta of supportedBodyMeta) {
+      const key = meta.key as AvatarMorphBodyKey;
+      nextBody[key] = defaults[key];
+    }
+    publish({ ...current, body: nextBody });
+  };
+
+  const resetSupportedFace = () => {
+    const defaults = createDefaultAvatarMorphState().face;
+    const current = draftRef.current;
+    const nextFace = { ...current.face };
+    for (const meta of supportedFaceMeta) {
+      const key = meta.key as AvatarMorphFaceKey;
+      nextFace[key] = defaults[key];
+    }
+    publish({ ...current, face: nextFace });
   };
 
   if (!bodyEnabled && !faceEnabled) {
@@ -122,22 +294,29 @@ export function AvatarMorphEditorPanels({
     <div className="space-y-6" data-testid="avatar-morph-editor">
       <section className="space-y-3 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="form-control min-w-[12rem] flex-1">
-            <span className="label-text">Species-Preset</span>
-            <select
-              className="select select-bordered min-h-11"
+          <div className="min-w-0 flex-1 basis-48 space-y-1.5">
+            <Label htmlFor="avatar-morph-species-select">Species-Preset</Label>
+            <Select
               value={speciesId}
               disabled={disabled}
-              onChange={(event) => setSpeciesId(event.target.value as BaseBodySpeciesId)}
-              data-testid="avatar-morph-species"
+              onValueChange={(value) => setSpeciesId(value as BaseBodySpeciesId)}
             >
-              {BASE_BODY_SPECIES_PRESETS.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.labelDe}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger
+                id="avatar-morph-species-select"
+                className="w-full"
+                data-testid="avatar-morph-species"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BASE_BODY_SPECIES_PRESETS.map((preset) => (
+                  <SelectItem key={preset.id} value={preset.id}>
+                    {preset.labelDe}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <Button
             type="button"
             variant="outline"
@@ -149,6 +328,19 @@ export function AvatarMorphEditorPanels({
             Preset anwenden…
           </Button>
         </div>
+        {morphAnalysisReady && supportedMorphCount === 0 ? (
+          <p
+            className="flex items-start gap-2 rounded-md border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-foreground/85"
+            data-testid="avatar-morph-preset-no-visible-effect"
+          >
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 break-words">
+              Dieses 3D-Modell enthält keine Körper-/Gesichts-Blendshapes. Ein Species-Preset
+              speichert Werte und Farben am Charakterbogen, verändert die 3D-Form dieses Modells
+              jedoch nicht.
+            </span>
+          </p>
+        ) : null}
         {pendingSpecies ? (
           <div
             className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 sm:flex-row sm:items-center"
@@ -156,7 +348,11 @@ export function AvatarMorphEditorPanels({
             aria-label="Species-Preset bestätigen"
           >
             <p className="flex-1 text-sm">
-              Preset überschreibt Morph-Werte. Eigene Werte behalten?
+              Preset überschreibt Morph-Werte
+              {morphAnalysisReady
+                ? ` (${supportedMorphCount} von ${totalMorphCount} Morphs auf diesem Modell sichtbar)`
+                : ''}
+              . Eigene Werte behalten?
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -182,73 +378,104 @@ export function AvatarMorphEditorPanels({
         ) : null}
       </section>
 
+      {!morphAnalysisReady ? (
+        <div
+          className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground/85"
+          role="status"
+          data-testid={analysisUnavailable ? 'avatar-morph-unavailable' : 'avatar-morph-analyzing'}
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 break-words">
+            {analysisUnavailable
+              ? 'Aktuell ist kein 3D-Modell geladen — Morph-Targets konnten nicht geprüft werden. Werte am Charakterbogen bleiben erhalten.'
+              : 'Modell-Morph-Targets werden geprüft … Aktive Regler erscheinen erst nach abgeschlossener Rig-Analyse.'}
+          </span>
+        </div>
+      ) : null}
+
       {bodyEnabled ? (
-        <section className="space-y-4" aria-labelledby="morph-body-heading">
-          <div className="flex items-center justify-between gap-2">
-            <h3 id="morph-body-heading" className="font-medium">
+        <section className="space-y-3" aria-labelledby="morph-body-heading">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="morph-body-heading" className="min-w-0 font-medium">
               Körper
             </h3>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11"
-              disabled={disabled}
-              onClick={() =>
-                publish({
-                  ...draft,
-                  body: createDefaultAvatarMorphState().body,
-                })
-              }
-            >
-              Körper reset
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {AVATAR_MORPH_BODY_META.map((meta) => (
-              <MorphSliderRow
-                key={meta.key}
-                meta={meta}
-                value={draft.body[meta.key as AvatarMorphBodyKey]}
+            {supportedBodyMeta.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11"
                 disabled={disabled}
-                onChange={(value) => setBody(meta.key as AvatarMorphBodyKey, value)}
-              />
-            ))}
+                onClick={resetSupportedBody}
+              >
+                Körper reset
+              </Button>
+            ) : null}
           </div>
+          {supportedBodyMeta.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {supportedBodyMeta.map((meta) => (
+                <MorphSliderRow
+                  key={meta.key}
+                  meta={meta}
+                  value={draft.body[meta.key as AvatarMorphBodyKey]}
+                  disabled={disabled}
+                  onChange={(value) => setBody(meta.key as AvatarMorphBodyKey, value)}
+                />
+              ))}
+            </div>
+          ) : null}
+          {morphAnalysisReady ? (
+            <UnsupportedMorphDisclosure
+              testId="avatar-morph-body-unsupported"
+              labelDe={
+                supportedBodyMeta.length > 0 ? 'Weitere Körper-Morphs' : 'Körper-Morphs'
+              }
+              items={unsupportedBodyMeta}
+            />
+          ) : null}
         </section>
       ) : null}
 
       {faceEnabled ? (
-        <section className="space-y-4" aria-labelledby="morph-face-heading">
-          <div className="flex items-center justify-between gap-2">
-            <h3 id="morph-face-heading" className="font-medium">
+        <section className="space-y-3" aria-labelledby="morph-face-heading">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="morph-face-heading" className="min-w-0 font-medium">
               Gesicht
             </h3>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11"
-              disabled={disabled}
-              onClick={() =>
-                publish({
-                  ...draft,
-                  face: createDefaultAvatarMorphState().face,
-                })
-              }
-            >
-              Gesicht reset
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {AVATAR_MORPH_FACE_META.map((meta) => (
-              <MorphSliderRow
-                key={meta.key}
-                meta={meta}
-                value={draft.face[meta.key as AvatarMorphFaceKey]}
+            {supportedFaceMeta.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11"
                 disabled={disabled}
-                onChange={(value) => setFace(meta.key as AvatarMorphFaceKey, value)}
-              />
-            ))}
+                onClick={resetSupportedFace}
+              >
+                Gesicht reset
+              </Button>
+            ) : null}
           </div>
+          {supportedFaceMeta.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {supportedFaceMeta.map((meta) => (
+                <MorphSliderRow
+                  key={meta.key}
+                  meta={meta}
+                  value={draft.face[meta.key as AvatarMorphFaceKey]}
+                  disabled={disabled}
+                  onChange={(value) => setFace(meta.key as AvatarMorphFaceKey, value)}
+                />
+              ))}
+            </div>
+          ) : null}
+          {morphAnalysisReady ? (
+            <UnsupportedMorphDisclosure
+              testId="avatar-morph-face-unsupported"
+              labelDe={
+                supportedFaceMeta.length > 0 ? 'Weitere Gesichts-Morphs' : 'Gesichts-Morphs'
+              }
+              items={unsupportedFaceMeta}
+            />
+          ) : null}
         </section>
       ) : null}
 
@@ -269,15 +496,16 @@ export function AvatarMorphEditorPanels({
               <input
                 type="color"
                 className="h-11 w-16 cursor-pointer rounded border border-border bg-transparent"
-                value={draft.colors[key]}
+                value={draft.colors[key].toLowerCase()}
                 disabled={disabled}
                 aria-label={label}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const current = draftRef.current;
                   publish({
-                    ...draft,
-                    colors: { ...draft.colors, [key]: event.target.value.toUpperCase() },
-                  })
-                }
+                    ...current,
+                    colors: { ...current.colors, [key]: event.target.value.toUpperCase() },
+                  });
+                }}
               />
             </label>
           ))}

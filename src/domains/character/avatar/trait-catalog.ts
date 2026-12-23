@@ -109,7 +109,7 @@ export const AVATAR_TRAIT_SECTIONS: readonly AvatarTraitSection[] = [
   {
     id: 'features',
     title: 'Haare & Merkmale',
-    description: 'Gesicht, Ohren und Frisur — live in der Vorschau.',
+    description: 'Gesicht, Ohren und Frisur — Auswahl am Charakterbogen.',
     groups: ['head', 'ears', 'hair'],
   },
   {
