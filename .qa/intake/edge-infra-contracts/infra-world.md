@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0e6fe9e09f6cb0237b02c439a3bfed6231fe19b37c14db54f7654a2f11a0d689`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `39fa04b5e9186a2a4c8c5b2b891900a94b1df10038604140da783acbc6fbd1aa`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -11795,7 +11795,23 @@ export type HostWorldReadPort = {
 };
 ```
 
-### src/infrastructure/world/world-atlas-service.ts:34
+### src/infrastructure/world/world-atlas-service.ts:29
+
+```ts
+export class AtlasRevisionConflictError extends Error {
+  readonly currentRevision: number | null;
+  readonly serverMap: WorldAtlasMapVm | null;
+
+  constructor(currentRevision: number | null, serverMap: WorldAtlasMapVm | null) {
+    super('Die Karte wurde inzwischen geändert. Bitte neu laden und erneut speichern.');
+    this.name = 'AtlasRevisionConflictError';
+    this.currentRevision = currentRevision;
+    this.serverMap = serverMap;
+  }
+}
+```
+
+### src/infrastructure/world/world-atlas-service.ts:80
 
 ```ts
 export type UpsertWorldAtlasMapInput = {
@@ -11814,7 +11830,7 @@ export type UpsertWorldAtlasMapInput = {
 };
 ```
 
-### src/infrastructure/world/world-atlas-service.ts:143
+### src/infrastructure/world/world-atlas-service.ts:223
 
 ```ts
 export const worldAtlasService = new WorldAtlasService();
@@ -11982,6 +11998,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-biome-brush.ts` | `5b0da11f3ec357024366775f378bf76272492fdb2eebc47f118645bf85a82536` |
 | `src/domains/world/atlas/atlas-building-interior.ts` | `6c01b810f71c79fb7b093b35c94afa9a27d59516084deae47c4289c1b23873fb` |
 | `src/domains/world/atlas/atlas-canonical-features.ts` | `a7e2b9471c960d3839e39f93fe1f6b332f5822620ef589ba4e1a0805dda6c3bd` |
+| `src/domains/world/atlas/atlas-collab-merge.ts` | `af3ad0103f0aae6c1f2c83d934b3b017181400b7b2d82a3c663ae69098734adc` |
 | `src/domains/world/atlas/atlas-continuous-zoom.ts` | `e91303c0fee7b8365286f5c50a8dc6d2cbaa9213ab2e5e829999829942991ca0` |
 | `src/domains/world/atlas/atlas-default-world.ts` | `7b4be4f5ffbf0e069a190633baa436ff795c4f62e25889f3d4e58e70a4e62ce6` |
 | `src/domains/world/atlas/atlas-diorama-look.ts` | `a0c2f5ea6af2faabed685d4eff4035dad43b1e82f3d6b2a67e017ddcddf99ea6` |
@@ -12033,7 +12050,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `c1d42f6a11d8c8d98700df2f4fd39839ee5518df9ba2ea31590fc5b1afd7564e` |
+| `src/domains/world/atlas/index.ts` | `90c299101b2fa85d610c12e15016cd6b7ed954379d2fcff149a09fb3ee8400e5` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `9c333c3913df9bfa49e44a1d2e600af67ac5f250f9f09418131275559e17b115` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `67078f0f8c2d109f3864a7929293afc8e69d9615b45bb767ec5e4b096c659c00` |
@@ -12077,7 +12094,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/places/world-place.types.ts` | `32081a2c16516c68393e879ebc4e888441ca4e5009b20404158c6b25d09f4ef0` |
 | `src/domains/world/worldModuleRegistry.ts` | `9683d27ea65c7a22456245c0e2e706168285f61e229f6ea181e0fb6a65064cc0` |
 | `src/infrastructure/host/host-library-http.ts` | `c56b88c60d6c9491fc7b6e6e1143ac4985ffdab5dff16afef8a54bce79629a07` |
-| `src/infrastructure/host/host-world-http.ts` | `4e5b1a2d336b907aec8ef7f58505f4605eef1674d15ed6ce4a109d47f352b6bd` |
+| `src/infrastructure/host/host-world-http.ts` | `8c06e55d8e7b9a2b39ec565ad40af0e9d830cc879170aa861347711093a80b89` |
 | `src/infrastructure/media/optimizer/engines/audio/index.ts` | `7585190a705085692bff0896e08b4d78f791895b47e24d57deeaaa10bb669d4e` |
 | `src/infrastructure/media/optimizer/engines/image/image.worker.ts` | `d34793b4de682556d9306194cfbcd05fdafdf215da25393f955d2669c7499276` |
 | `src/infrastructure/media/optimizer/engines/image/index.ts` | `4944001b7e0f7784d487da2e60d06d845aa564e9ddd7516ff50633af1591a322` |
@@ -12112,7 +12129,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/host-world-adapter.ts` | `8fbaad8d6d4ec9cc42070444441fae94fb20af020cdada2125a705877ea4e1f1` |
 | `src/infrastructure/world/host-world-ports.contract.ts` | `9d11c1085646775f6c6eb5bdc29baa7ed40af0245354589bd767d4f80da1d582` |
 | `src/infrastructure/world/host-world-read.contract.ts` | `271a052d5f621ddf7f3344eaa55e3a58579c5cf629fe76a4827393d0d1c7a05c` |
-| `src/infrastructure/world/world-atlas-service.ts` | `63cdb7aea8402a51c8bf6480e325fd15d951c33c28aa1a7923340251878c5c1d` |
+| `src/infrastructure/world/world-atlas-service.ts` | `a1be2052ca23dc305eb9c9ab9624576616bad01dade6b5c407d767f402fb3455` |
 | `src/infrastructure/world/world-map-service.ts` | `d99faed233ee5c66d96d08397c0e292113a44e43efb51f4b30b7cc6a21a91103` |
 | `src/infrastructure/world/world-place-service.ts` | `5fe2e68dd3949fb193547aa9ee498c15fc0e3f368bf546156a39086e805312bb` |
 | `src/infrastructure/world/world-profile-service.ts` | `10935d830086c8f9972b9f9f982e7ba8203609facd408020c634df4400032610` |
