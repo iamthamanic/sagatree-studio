@@ -77,7 +77,7 @@ try {
   const kindPayload = {
     presence: { userId: GM.actorId, isOnline: true, characterId: 'CH-1' },
     status: { status: 'active' },
-    roll: { dice: '1d20' },
+    roll: { intent: 'dice-formula', formula: '1d20' },
     damage: { amount: 1 },
     condition: { name: 'prone' },
     scene: { sceneId: 'sc-1' },

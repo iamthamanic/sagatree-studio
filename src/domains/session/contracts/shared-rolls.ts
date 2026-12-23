@@ -30,12 +30,119 @@ export const FORGED_ROLL_RESULT_KEYS = [
   'attributeValue',
   'skillRank',
   'experienceBonus',
+  'specialization',
   'driveSpent',
   'driveRemaining',
   'authoritative',
+  'critKind',
+  'redacted',
+  'isSecret',
+  'rng',
+  'seed',
+  'rulesetKey',
+  'ruleset_key',
+  'gmOnlyDetails',
+  'gmOnlyTarget',
 ] as const;
 
+export const MAX_ROLL_FEED_ENTRIES = 50 as const;
+
 export type RollMode = Exclude<RulesetProbeMode, 'safety'>;
+
+export type RollCritKind = 'nat20' | 'nat1' | null;
+
+export interface CheckInput {
+  readonly rulesetKey: RulesetKey;
+  readonly skill: string;
+  readonly mode: RollMode;
+  readonly useDrive?: boolean;
+  readonly characterPublicId?: string | null;
+  readonly characterId?: string | null;
+  readonly promptId?: string | null;
+  readonly target?: number | null;
+  readonly gmOnly?: boolean;
+}
+
+export interface CheckResult {
+  readonly rulesetKey: RulesetKey;
+  readonly skill: string;
+  readonly mode: RollMode;
+  readonly target: number;
+  readonly natural: number | null;
+  readonly naturals: readonly number[];
+  readonly flatBonus: number;
+  readonly total: number;
+  readonly grade: RulesetProbeGrade;
+  readonly critKind: RollCritKind;
+  readonly useDrive: boolean;
+  readonly driveSpent: number;
+  readonly characterPublicId: string | null;
+  readonly actorUserId: string | null;
+  readonly authoritative: true;
+}
+
+export type SharedRollFeedEntryKind =
+  | 'check'
+  | 'dice'
+  | 'damage'
+  | 'group-check-prompt'
+  | 'secret-hint';
+
+export interface SharedRollFeedEntry {
+  readonly id: string;
+  readonly revision: number;
+  readonly createdAt: string;
+  readonly actorUserId: string | null;
+  readonly kind: SharedRollFeedEntryKind;
+  readonly rulesetKey: RulesetKey | null;
+  readonly skill: string | null;
+  readonly skillLabel: string | null;
+  readonly formula: string | null;
+  readonly mode: RollMode | null;
+  readonly target: number | null;
+  readonly natural: number | null;
+  readonly naturals: readonly number[];
+  readonly keptRolls?: readonly number[];
+  readonly flatBonus: number | null;
+  readonly total: number | null;
+  readonly grade: RulesetProbeGrade | null;
+  readonly critKind: RollCritKind;
+  readonly useDrive: boolean;
+  readonly driveSpent: number;
+  readonly characterPublicId: string | null;
+  readonly characterName: string | null;
+  readonly promptId: string | null;
+  readonly followUpToRollId?: string | null;
+  readonly note: string | null;
+  readonly label: string | null;
+  readonly isSecret: boolean;
+  readonly redacted: boolean;
+  readonly authoritative: true;
+}
+
+export interface GroupCheckPrompt {
+  readonly id: string;
+  readonly skill: string;
+  readonly skillLabel: string;
+  readonly rulesetKey: RulesetKey;
+  readonly mode: RollMode;
+  readonly note: string | null;
+  /** Only present for GM or after resolution on individual feed entries. */
+  readonly target: number | null;
+  readonly createdAt: string;
+  readonly createdByUserId: string | null;
+  readonly responses: Readonly<
+    Record<
+      string,
+      {
+        readonly rollId: string;
+        readonly total: number;
+        readonly grade: RulesetProbeGrade;
+        readonly characterName: string | null;
+      }
+    >
+  >;
+}
 
 export interface SharedRollCommandInput {
   skill: string;
@@ -51,6 +158,7 @@ export interface SharedRollCommandInput {
 
 export interface SharedRollResultView {
   skill: string;
+  rulesetKey?: RulesetKey | null;
   mode: RollMode;
   target: number;
   natural: number | null;
@@ -58,6 +166,7 @@ export interface SharedRollResultView {
   flatBonus: number;
   total: number;
   grade: RulesetProbeGrade;
+  critKind?: RollCritKind;
   useDrive: boolean;
   driveSpent: number;
   characterPublicId: string | null;
@@ -185,6 +294,19 @@ export function readLastSharedRoll(
     driveSpent: typeof row.driveSpent === 'number' && Number.isFinite(row.driveSpent) ? row.driveSpent : 0,
     characterPublicId: typeof row.characterPublicId === 'string' ? row.characterPublicId : null,
     actorUserId: typeof row.actorUserId === 'string' ? row.actorUserId : null,
+    ...(typeof row.rulesetKey === 'string' && row.rulesetKey.trim()
+      ? { rulesetKey: row.rulesetKey.trim() }
+      : {}),
+    ...('critKind' in row
+      ? {
+          critKind:
+            row.critKind === 'nat20' && row.natural === 20
+              ? ('nat20' as const)
+              : row.critKind === 'nat1' && row.natural === 1
+                ? ('nat1' as const)
+                : null,
+        }
+      : {}),
     authoritative: true,
   };
 }
@@ -204,4 +326,234 @@ export function isProbeModeAllowedForSession(
 ): value is RollMode {
   const ruleset = registry.get(rulesetKey);
   return ruleset.dice.isProbeMode(value) && value !== 'safety';
+}
+
+const GENERIC_SECRET_ROLL_LABEL = 'Verdeckter Wurf der Spielleitung';
+
+export function redactSecretRollEntry(entry: SharedRollFeedEntry): SharedRollFeedEntry {
+  if (!entry.isSecret && entry.kind !== 'secret-hint') return entry;
+  return {
+    id: entry.id,
+    revision: entry.revision,
+    createdAt: entry.createdAt,
+    actorUserId: entry.actorUserId,
+    kind: 'secret-hint',
+    rulesetKey: null,
+    skill: null,
+    skillLabel: null,
+    formula: null,
+    mode: null,
+    target: null,
+    natural: null,
+    naturals: [],
+    keptRolls: [],
+    flatBonus: null,
+    total: null,
+    grade: null,
+    critKind: null,
+    useDrive: false,
+    driveSpent: 0,
+    characterPublicId: null,
+    characterName: null,
+    promptId: null,
+    followUpToRollId: null,
+    note: null,
+    label: GENERIC_SECRET_ROLL_LABEL,
+    isSecret: true,
+    redacted: true,
+    authoritative: true,
+  };
+}
+
+export function readRollFeed(
+  shared: Record<string, unknown>,
+  rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+  options?: { readonly allowUnredactedSecrets?: boolean },
+): readonly SharedRollFeedEntry[] {
+  const allowUnredactedSecrets = options?.allowUnredactedSecrets === true;
+  const raw = shared.rollFeed;
+  if (!Array.isArray(raw)) return [];
+  const out: SharedRollFeedEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const row = item as Record<string, unknown>;
+    if (row.authoritative !== true) continue;
+    const id = typeof row.id === 'string' ? row.id : '';
+    if (!id) continue;
+    const isSecret = row.isSecret === true || row.kind === 'secret-hint';
+    if (isSecret && (!allowUnredactedSecrets || row.redacted === true)) {
+      out.push({
+        id,
+        revision: typeof row.revision === 'number' && Number.isFinite(row.revision) ? row.revision : 0,
+        createdAt: typeof row.createdAt === 'string' ? row.createdAt : '',
+        actorUserId: typeof row.actorUserId === 'string' ? row.actorUserId : null,
+        kind: 'secret-hint',
+        rulesetKey: null,
+        skill: null,
+        skillLabel: null,
+        formula: null,
+        mode: null,
+        target: null,
+        natural: null,
+        naturals: [],
+        keptRolls: [],
+        flatBonus: null,
+        total: null,
+        grade: null,
+        critKind: null,
+        useDrive: false,
+        driveSpent: 0,
+        characterPublicId: null,
+        characterName: null,
+        promptId: null,
+        followUpToRollId: null,
+        note: null,
+        label: GENERIC_SECRET_ROLL_LABEL,
+        isSecret: true,
+        redacted: true,
+        authoritative: true,
+      });
+      continue;
+    }
+    const kindRaw = typeof row.kind === 'string' ? row.kind : 'check';
+    const kind: SharedRollFeedEntryKind =
+      kindRaw === 'check' ||
+      kindRaw === 'dice' ||
+      kindRaw === 'damage' ||
+      kindRaw === 'group-check-prompt' ||
+      kindRaw === 'secret-hint'
+        ? kindRaw
+        : 'check';
+    const rowRulesetKey =
+      typeof row.rulesetKey === 'string' && row.rulesetKey.trim()
+        ? row.rulesetKey.trim()
+        : null;
+    const entryRuleset = registry.find(rowRulesetKey ?? rulesetKey);
+    const mode = typeof row.mode === 'string' && isRollMode(row.mode) ? row.mode : null;
+    const grade =
+      typeof row.grade === 'string' && entryRuleset?.dice.isProbeGrade(row.grade)
+        ? row.grade
+        : null;
+    const natural =
+      typeof row.natural === 'number' && Number.isFinite(row.natural) ? row.natural : null;
+    const critKind: RollCritKind =
+      row.critKind === 'nat20' && natural === 20
+        ? 'nat20'
+        : row.critKind === 'nat1' && natural === 1
+          ? 'nat1'
+          : null;
+    const naturals = Array.isArray(row.naturals)
+      ? row.naturals.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+      : [];
+    const keptRolls = Array.isArray(row.keptRolls)
+      ? row.keptRolls.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+      : [];
+    out.push({
+      id,
+      revision: typeof row.revision === 'number' && Number.isFinite(row.revision) ? row.revision : 0,
+      createdAt: typeof row.createdAt === 'string' ? row.createdAt : '',
+      actorUserId: typeof row.actorUserId === 'string' ? row.actorUserId : null,
+      kind,
+      rulesetKey: rowRulesetKey,
+      skill: typeof row.skill === 'string' ? row.skill : null,
+      skillLabel: typeof row.skillLabel === 'string' ? row.skillLabel : null,
+      formula: typeof row.formula === 'string' ? row.formula : null,
+      mode,
+      target: typeof row.target === 'number' && Number.isFinite(row.target) ? row.target : null,
+      natural,
+      naturals,
+      keptRolls,
+      flatBonus:
+        typeof row.flatBonus === 'number' && Number.isFinite(row.flatBonus) ? row.flatBonus : null,
+      total: typeof row.total === 'number' && Number.isFinite(row.total) ? row.total : null,
+      grade,
+      critKind,
+      useDrive: row.useDrive === true,
+      driveSpent:
+        typeof row.driveSpent === 'number' && Number.isFinite(row.driveSpent) ? row.driveSpent : 0,
+      characterPublicId:
+        typeof row.characterPublicId === 'string' ? row.characterPublicId : null,
+      characterName: typeof row.characterName === 'string' ? row.characterName : null,
+      promptId: typeof row.promptId === 'string' ? row.promptId : null,
+      followUpToRollId:
+        typeof row.followUpToRollId === 'string' ? row.followUpToRollId : null,
+      note: typeof row.note === 'string' ? row.note : null,
+      label: typeof row.label === 'string' ? row.label : null,
+      isSecret,
+      redacted: false,
+      authoritative: true,
+    });
+  }
+  return out;
+}
+
+export function readActiveGroupCheck(
+  shared: Record<string, unknown>,
+  rulesetKey: RulesetKey = DEFAULT_SESSION_RULESET_KEY,
+  registry: RulesetRegistry = defaultRulesetRegistry,
+  options?: { readonly includeGmTarget?: boolean },
+): GroupCheckPrompt | null {
+  const raw = shared.groupCheck;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const id = typeof row.id === 'string' ? row.id : '';
+  const skill = typeof row.skill === 'string' ? row.skill : '';
+  if (!id || !skill) return null;
+  const rowRulesetKey =
+    typeof row.rulesetKey === 'string' && row.rulesetKey.trim()
+      ? row.rulesetKey.trim()
+      : DEFAULT_SESSION_RULESET_KEY;
+  const ruleset = registry.find(rowRulesetKey) ?? registry.find(rulesetKey);
+  const mode: RollMode = typeof row.mode === 'string' && isRollMode(row.mode) ? row.mode : 'normal';
+  const target =
+    typeof row.target === 'number' && Number.isFinite(row.target)
+      ? row.target
+      : options?.includeGmTarget === true &&
+          typeof row.gmOnlyTarget === 'number' &&
+          Number.isFinite(row.gmOnlyTarget)
+        ? row.gmOnlyTarget
+        : null;
+  const responses: Record<
+    string,
+    {
+      rollId: string;
+      total: number;
+      grade: RulesetProbeGrade;
+      characterName: string | null;
+    }
+  > = {};
+  if (row.responses && typeof row.responses === 'object' && !Array.isArray(row.responses)) {
+    for (const [key, val] of Object.entries(row.responses as Record<string, unknown>)) {
+      if (!val || typeof val !== 'object' || Array.isArray(val)) continue;
+      const r = val as Record<string, unknown>;
+      if (
+        typeof r.rollId !== 'string' ||
+        typeof r.total !== 'number' ||
+        !Number.isFinite(r.total) ||
+        typeof r.grade !== 'string' ||
+        !ruleset?.dice.isProbeGrade(r.grade)
+      ) {
+        continue;
+      }
+      responses[key] = {
+        rollId: r.rollId,
+        total: r.total,
+        grade: r.grade,
+        characterName: typeof r.characterName === 'string' ? r.characterName : null,
+      };
+    }
+  }
+  return {
+    id,
+    skill,
+    skillLabel: typeof row.skillLabel === 'string' ? row.skillLabel : skill,
+    rulesetKey: rowRulesetKey,
+    mode,
+    note: typeof row.note === 'string' ? row.note : null,
+    target,
+    createdAt: typeof row.createdAt === 'string' ? row.createdAt : '',
+    createdByUserId: typeof row.createdByUserId === 'string' ? row.createdByUserId : null,
+    responses,
+  };
 }

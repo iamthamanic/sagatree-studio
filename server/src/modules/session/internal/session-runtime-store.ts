@@ -20,6 +20,11 @@ import {
   type SessionRuntimeState,
 } from './session-runtime-domain.ts';
 import { canonicalJson, digest } from './canonical.ts';
+import type { RngFunction, RulesetRegistry } from '../../rulesets/kernel.ts';
+import {
+  resolveRollCommand,
+  validatePresenceCharacterBinding,
+} from './session-roll-resolver.ts';
 
 export type { SessionRuntimeState };
 
@@ -54,7 +59,11 @@ export type ApplyCommandFailure = {
     | 'STALE_REVISION'
     | 'IDEMPOTENCY_MISMATCH'
     | 'DATABASE_BUSY'
-    | 'SESSION_NOT_FOUND';
+    | 'SESSION_NOT_FOUND'
+    | 'CHARACTER_NOT_FOUND'
+    | 'RULESET_MISMATCH'
+    | 'UNSUPPORTED_RULESET'
+    | 'NO_DRIVE';
   readonly expected?: number;
   readonly actual?: number;
 };
@@ -83,7 +92,11 @@ export type SessionRuntimeStore = {
     readonly readers?: readonly string[];
     readonly initial?: Partial<Pick<SessionRuntimeState, 'status' | 'roster' | 'gameplay'>>;
   }) => void;
-  readonly applyCommand: (actorUserId: string, command: ApplyCommandInput) => ApplyCommandResult;
+  readonly applyCommand: (
+    actorUserId: string,
+    command: ApplyCommandInput,
+    actorIds?: readonly string[],
+  ) => ApplyCommandResult;
   readonly readSnapshot: (
     actorUserId: string,
     sessionId: string,
@@ -120,9 +133,32 @@ export type SessionRuntimeStore = {
     actorUserId: string,
     sessionId: string,
   ) =>
-    | { ok: true; canWrite: boolean }
+    | { ok: true; canWrite: boolean; role?: 'gm' | 'player' | 'spectator' }
     | { ok: false; error: 'UNAUTHENTICATED' | 'FORBIDDEN' };
 };
+
+function resolveSessionProjectRole(
+  db: HostDatabase,
+  sessionId: string,
+  actorUserId: string,
+  canWrite: boolean,
+): 'gm' | 'player' | 'spectator' {
+  if (canWrite) return 'gm';
+  const row = db
+    .prepare(
+      `SELECT pm.role
+         FROM play_sessions ps
+         JOIN project_members pm
+           ON pm.project_id = ps.project_id
+          AND pm.user_id = ?
+          AND pm.active = 1
+        WHERE ps.session_id = ?`,
+    )
+    .get(actorUserId, sessionId) as { role: string } | undefined;
+  if (row?.role === 'gm') return 'gm';
+  if (row?.role === 'spectator') return 'spectator';
+  return 'player';
+}
 
 function failure(
   error: ApplyCommandFailure['error'],
@@ -177,11 +213,23 @@ function applyOp(
     return { ...previous, status: nextStatus, updatedAt };
   }
   if (kind === 'presence') {
-    const userId = typeof payload.userId === 'string' ? payload.userId : '';
-    if (!userId) throw new Error('INVALID_OPERATION');
+    const rawUserId = typeof payload.userId === 'string' ? payload.userId.trim() : '';
+    if (!rawUserId) throw new Error('INVALID_OPERATION');
+    const prior = previous.roster.find((row) => row.userId === rawUserId);
+    const hasCharacterId = Object.prototype.hasOwnProperty.call(payload, 'characterId');
+    let characterId: string | null = prior?.characterId ?? null;
+    if (hasCharacterId) {
+      if (payload.characterId === null || payload.characterId === undefined) {
+        characterId = null;
+      } else if (typeof payload.characterId === 'string') {
+        characterId = payload.characterId.trim() || null;
+      } else {
+        throw new Error('INVALID_OPERATION');
+      }
+    }
     const entry: SessionPresenceEntry = {
-      userId,
-      characterId: typeof payload.characterId === 'string' ? payload.characterId : null,
+      userId: rawUserId,
+      characterId,
       isOnline: payload.isOnline === true,
       joinedAt:
         typeof payload.joinedAt === 'string' && payload.joinedAt
@@ -213,7 +261,11 @@ function applyOp(
 
 export function createSessionRuntimeStore(
   db: HostDatabase,
-  options: { readonly onCommitted?: SessionCommittedPublisher } = {},
+  options: {
+    readonly onCommitted?: SessionCommittedPublisher;
+    readonly rng?: RngFunction;
+    readonly registry?: RulesetRegistry;
+  } = {},
 ): SessionRuntimeStore {
   return {
     seedSession(input) {
@@ -252,8 +304,10 @@ export function createSessionRuntimeStore(
       }
     },
 
-    applyCommand(actorUserId, command): ApplyCommandResult {
+    applyCommand(actorUserId, command, actorIdsArg): ApplyCommandResult {
       if (!actorUserId) return failure('UNAUTHENTICATED');
+      const actorIdList =
+        Array.isArray(actorIdsArg) && actorIdsArg.length > 0 ? actorIdsArg : [actorUserId];
       if (!command || typeof command.sessionId !== 'string' || !command.sessionId.trim()) {
         return failure('INVALID_COMMAND');
       }
@@ -290,22 +344,49 @@ export function createSessionRuntimeStore(
         inTransaction = true;
 
         const writeAccess = memberCanWrite(db, sessionId, actorUserId);
-        // Presence: any session member (including can_write=0) may update own presence.
-        // All other commands remain GM/writer-only.
+        // Presence & Roll: session members may update own presence; only GM and players
+        // (never spectators) may submit roll commands. GM-only options are enforced inside resolveRollCommand.
         const presenceAllowed = kind === 'presence' && writeAccess !== null;
-        if (writeAccess === null || (!writeAccess && !presenceAllowed)) {
+        const memberRole =
+          writeAccess !== null
+            ? resolveSessionProjectRole(db, sessionId, actorUserId, writeAccess)
+            : null;
+        const rollAllowed = kind === 'roll' && writeAccess !== null && memberRole !== 'spectator';
+        if (writeAccess === null || (!writeAccess && !presenceAllowed && !rollAllowed)) {
           db.exec('ROLLBACK');
           inTransaction = false;
           return failure('FORBIDDEN');
         }
-        // Readers may only mutate their own roster entry — never forge another userId.
-        if (kind === 'presence' && writeAccess === false) {
-          const claimed =
+        // Normalize presence userId + characterId once so validation, applyOp, and session_players match.
+        let presenceTargetUserId: string | null = null;
+        let presenceHasCharId = false;
+        let presenceCharId: string | null = null;
+        if (kind === 'presence') {
+          presenceTargetUserId =
             typeof payload.userId === 'string' ? payload.userId.trim() : '';
-          if (!claimed || claimed !== actorUserId) {
+          if (!presenceTargetUserId) {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure('INVALID_OPERATION');
+          }
+          // Readers may only mutate their own roster entry — never forge another userId.
+          if (writeAccess === false && presenceTargetUserId !== actorUserId) {
             db.exec('ROLLBACK');
             inTransaction = false;
             return failure('FORBIDDEN');
+          }
+          presenceHasCharId = Object.prototype.hasOwnProperty.call(payload, 'characterId');
+          if (presenceHasCharId) {
+            const rawChar = payload.characterId;
+            if (rawChar === null || rawChar === undefined) {
+              presenceCharId = null;
+            } else if (typeof rawChar === 'string') {
+              presenceCharId = rawChar.trim() || null;
+            } else {
+              db.exec('ROLLBACK');
+              inTransaction = false;
+              return failure('INVALID_OPERATION');
+            }
           }
         }
 
@@ -318,16 +399,34 @@ export function createSessionRuntimeStore(
           | undefined;
 
         if (existing) {
+          const projRow = db
+            .prepare('SELECT project_id FROM session_runtime WHERE session_id = ?')
+            .get(sessionId) as { project_id: string } | undefined;
           db.exec('ROLLBACK');
           inTransaction = false;
           if (existing.actor_user_id !== actorUserId || existing.payload_hash !== payloadHash) {
             return failure('IDEMPOTENCY_MISMATCH');
           }
           const prior = JSON.parse(existing.result_json) as SessionRuntimeState;
-          const projRow = db
-            .prepare('SELECT project_id FROM session_runtime WHERE session_id = ?')
-            .get(sessionId) as { project_id: string } | undefined;
           return { ok: true, committed: false, snapshot: prior, projectId: projRow?.project_id };
+        }
+
+        // Pre-existing High security fix: validate presence characterId ownership/PC/sheet/ruleset
+        // AFTER idempotency lookup so retries succeed even if character state later changed.
+        if (kind === 'presence' && presenceHasCharId && presenceCharId && presenceTargetUserId) {
+          const targetOwnerIds =
+            presenceTargetUserId === actorUserId ? actorIdList : [presenceTargetUserId];
+          const bindingCheck = validatePresenceCharacterBinding(
+            db,
+            sessionId,
+            targetOwnerIds,
+            presenceCharId,
+          );
+          if (!bindingCheck.ok) {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure(bindingCheck.error);
+          }
         }
 
         const current = db
@@ -367,38 +466,86 @@ export function createSessionRuntimeStore(
 
         const updatedAt = new Date().toISOString();
         let next: SessionRuntimeState;
-        try {
-          next = applyOp(previous, kind, payload, updatedAt);
-        } catch {
-          db.exec('ROLLBACK');
-          inTransaction = false;
-          return failure('INVALID_OPERATION');
+        let eventPayload: Record<string, unknown> = payload;
+
+        if (kind === 'roll') {
+          if (previous.status === 'completed') {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure('INVALID_OPERATION');
+          }
+          const rollOutcome = resolveRollCommand({
+            db,
+            sessionId,
+            actorUserId,
+            actorIds: actorIdList,
+            writeAccess: writeAccess === true,
+            revisionAfter: current.revision + 1,
+            updatedAt,
+            previousShared: previous.gameplay.shared,
+            rawPayload: payload,
+            rng: options.rng,
+            registry: options.registry,
+          });
+          if (!rollOutcome.ok) {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure(rollOutcome.error);
+          }
+          next = {
+            ...previous,
+            revision: current.revision + 1,
+            gameplay: {
+              ...previous.gameplay,
+              shared: rollOutcome.nextShared,
+            },
+            updatedAt,
+          };
+          eventPayload = rollOutcome.eventPayload;
+        } else {
+          try {
+            next = applyOp(previous, kind, payload, updatedAt);
+          } catch {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure('INVALID_OPERATION');
+          }
+          next = { ...next, revision: current.revision + 1, updatedAt };
         }
-        next = { ...next, revision: current.revision + 1, updatedAt };
 
         // Keep session_players in lockstep with roster so join/leave rebuilds
         // (#rosterFromPlayers) cannot resurrect a stale is_online / character_id.
         // Only UPDATE existing player rows (join/invite create them); skip if absent
         // so isolated runtime seeds without play_sessions FKs still work.
-        if (kind === 'presence') {
-          const targetUserId =
-            typeof payload.userId === 'string' && payload.userId.trim()
-              ? payload.userId.trim()
-              : actorUserId;
-          const entry = next.roster.find((r) => r.userId === targetUserId);
+        if (kind === 'presence' && presenceTargetUserId) {
+          const entry = next.roster.find((r) => r.userId === presenceTargetUserId);
           if (entry) {
-            db.prepare(
-              `UPDATE session_players
-                 SET is_online = ?, character_id = COALESCE(?, character_id),
-                     left_at = CASE WHEN ? = 1 THEN NULL ELSE left_at END
-               WHERE session_id = ? AND user_id = ?`,
-            ).run(
-              entry.isOnline ? 1 : 0,
-              entry.characterId,
-              entry.isOnline ? 1 : 0,
-              sessionId,
-              targetUserId,
-            );
+            if (presenceHasCharId) {
+              db.prepare(
+                `UPDATE session_players
+                    SET is_online = ?, character_id = ?,
+                        left_at = CASE WHEN ? = 1 THEN NULL ELSE left_at END
+                  WHERE session_id = ? AND user_id = ?`,
+              ).run(
+                entry.isOnline ? 1 : 0,
+                entry.characterId,
+                entry.isOnline ? 1 : 0,
+                sessionId,
+                presenceTargetUserId,
+              );
+            } else {
+              db.prepare(
+                `UPDATE session_players
+                    SET is_online = ?,
+                        left_at = CASE WHEN ? = 1 THEN NULL ELSE left_at END
+                  WHERE session_id = ? AND user_id = ?`,
+              ).run(
+                entry.isOnline ? 1 : 0,
+                entry.isOnline ? 1 : 0,
+                sessionId,
+                presenceTargetUserId,
+              );
+            }
           }
         }
 
@@ -434,7 +581,7 @@ export function createSessionRuntimeStore(
           next.revision,
           actorUserId,
           idempotencyKey,
-          canonicalJson({ kind, payload, stateHash: digest(stateJson) }),
+          canonicalJson({ kind, payload: eventPayload, stateHash: digest(stateJson) }),
         );
 
         db.prepare(
@@ -453,7 +600,7 @@ export function createSessionRuntimeStore(
             actorUserId,
             idempotencyKey,
             kind,
-            payload,
+            payload: eventPayload,
             snapshot: next,
           });
         } catch {
@@ -571,7 +718,12 @@ export function createSessionRuntimeStore(
         )
         .get(sessionId, actorUserId) as { can_write: number } | undefined;
       if (!row) return { ok: false, error: 'FORBIDDEN' };
-      return { ok: true, canWrite: row.can_write === 1 };
+      const canWrite = row.can_write === 1;
+      return {
+        ok: true,
+        canWrite,
+        role: resolveSessionProjectRole(db, sessionId, actorUserId, canWrite),
+      };
     },
   };
 }

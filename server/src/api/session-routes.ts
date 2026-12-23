@@ -134,6 +134,9 @@ function infraStatus(error: string): number {
     error === 'INVALID_IDEMPOTENCY_KEY' ||
     error === 'RULESET_MISMATCH' ||
     error.startsWith('RULESET_MISMATCH:') ||
+    error === 'UNSUPPORTED_RULESET' ||
+    error === 'NO_DRIVE' ||
+    error === 'CHARACTER_NOT_FOUND' ||
     error === 'INVALID_RULESET_KEY' ||
     error.startsWith('INVALID_RULESET_KEY:') ||
     error === 'UNKNOWN_RULESET' ||
