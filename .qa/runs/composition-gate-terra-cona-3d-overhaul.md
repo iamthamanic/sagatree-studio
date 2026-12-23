@@ -1,7 +1,7 @@
 # Composition Gate — terra-cona-3d-overhaul
 
 - Feature slug: `terra-cona-3d-overhaul`
-- HEAD_SHA: afcc64ed5672871d38be403f5ec99517c6a7cabb
+- HEAD_SHA: 7af98fedcdbf18672522a15a6cdacda46f0c05f9
 - BASE_SHA: 0ebff31093f6eac43d0191da0b3849bb35a1bcc9
 - Date: 2026-12-23
 - Verdict: CLEAR
