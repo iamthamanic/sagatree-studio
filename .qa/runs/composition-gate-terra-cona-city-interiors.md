@@ -1,8 +1,8 @@
 # Composition Gate — terra-cona-city-interiors
 
 - Feature slug: `terra-cona-city-interiors`
-- HEAD_SHA: ca04fe14113b7d06e886f5f4a78d7e373acf9a91
-- BASE_SHA: 64385bb9246612d70b0e1f5f3441f84a9ad0a533
+- HEAD_SHA: 37217b9ccd45951db3d062f4cc65f6492a74e985
+- BASE_SHA: 79bba02ceb97cee8a7027b67d9929193d0f4171d
 - HOP_DIGEST: 539ad8f86aa8ff2be49dd72e3cbae8b721587a5496792183784f8f9cc2492717
 - Date: 2026-12-23
 - Verdict: CLEAR
