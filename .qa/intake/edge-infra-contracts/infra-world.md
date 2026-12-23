@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `32ea7d81a165453d994c24d2cb2c1bb05a11f457614fbe65dcc2ba015ea4d7b2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1c8dbd2d4e116cca69e4ddc2c4452ada9d670d642373ea0cedfe4df11ce531fb`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4660,19 +4660,19 @@ export function emitAtlasPrefabGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:86
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:95
 
 ```ts
 export type AtlasThreeLightingMode = 'day' | 'evening' | 'night';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:87
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:96
 
 ```ts
 export type AtlasThreeStyleMode = 'pbr' | 'illustrated' | 'cel';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:89
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:98
 
 ```ts
 export type AtlasThreeProjectedPin = {
@@ -4687,7 +4687,7 @@ export type AtlasThreeProjectedPin = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:100
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:109
 
 ```ts
 export type AtlasThreeRuntimeConfig = {
@@ -4701,7 +4701,7 @@ export type AtlasThreeRuntimeConfig = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:487
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:496
 
 ```ts
 export class AtlasThreeRuntime {
@@ -4712,7 +4712,8 @@ export class AtlasThreeRuntime {
   private readonly nearDetailGroup = new THREE.Group();
   private readonly multiMap: AtlasThreeMultiMapGraph;
   private worldMaps: readonly AtlasWorldSceneMapInput[] = [];
-  private readonly terraCona = new AtlasThreeTerraConaLayer();
+  private terraCona: AtlasThreeTerraConaLayer | null = null;
+  private terraConaLoad: Promise<void> | null = null;
   private terraConaEnabled = false;
   private terraConaSettlementCapital: string | null = null;
   private terraConaSyncAt = 0;
@@ -5141,7 +5142,6 @@ export class AtlasThreeRuntime {
     );
     this.multiMap.worldTerrain.setPresetId(this.presetId);
     this.scene.add(this.multiMap.rootGroup);
-    this.scene.add(this.terraCona.group);
     config.canvas.addEventListener('webglcontextlost', this.onContextLostListener);
     config.canvas.addEventListener('webglcontextrestored', this.onContextRestoredListener);
 
@@ -5357,11 +5357,28 @@ export class AtlasThreeRuntime {
     if (this.disposed) return;
     this.terraConaEnabled = Boolean(input.enabled);
     this.terraConaSettlementCapital = input.settlementCapital ?? null;
+    if (this.terraConaEnabled) this.ensureTerraConaLayer();
     this.renderDirty = true;
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
-    return this.terraCona.getStats();
+    return this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
+  }
+
+  /** Dornhain and other non-Terra-Cona maps must not pay Meshopt/GLTF setup on mount. */
+  private ensureTerraConaLayer(): void {
+    if (this.disposed || this.terraCona || this.terraConaLoad) return;
+    this.terraConaLoad = import('./atlas-three-terra-cona')
+      .then(({ AtlasThreeTerraConaLayer }) => {
+        if (this.disposed || this.terraCona) return;
+        const layer = new AtlasThreeTerraConaLayer();
+        this.terraCona = layer;
+        this.scene.add(layer.group);
+        this.renderDirty = true;
+      })
+      .finally(() => {
+        this.terraConaLoad = null;
+      });
   }
 
   setWorldSceneGraph(input: {
@@ -7081,24 +7098,28 @@ export class AtlasThreeRuntime {
       this.syncCameraAndLighting(w, h, (now - this.startTime) * 0.001);
       if (this.terraConaEnabled && now - this.terraConaSyncAt > 80) {
         this.terraConaSyncAt = now;
-        void this.terraCona.sync({
-          enabled: true,
-          mapScale: this.mapScale,
-          span: this.view.span,
-          cameraX: this.view.x,
-          cameraZ: this.view.z,
-          presetId: this.presetId,
-          settlementCapital: this.terraConaSettlementCapital,
-          sampleGroundY: (x, z) => {
-            if (this.worldMaps.length > 0) {
-              return this.multiMap.worldTerrain.sampleElevation(x, z);
-            }
-            return 0;
-          },
-        }).then(() => {
-          this.renderDirty = true;
-        });
-      } else if (!this.terraConaEnabled && this.terraCona.getStats().enabled) {
+        if (!this.terraCona) {
+          this.ensureTerraConaLayer();
+        } else {
+          void this.terraCona.sync({
+            enabled: true,
+            mapScale: this.mapScale,
+            span: this.view.span,
+            cameraX: this.view.x,
+            cameraZ: this.view.z,
+            presetId: this.presetId,
+            settlementCapital: this.terraConaSettlementCapital,
+            sampleGroundY: (x, z) => {
+              if (this.worldMaps.length > 0) {
+                return this.multiMap.worldTerrain.sampleElevation(x, z);
+              }
+              return 0;
+            },
+          }).then(() => {
+            this.renderDirty = true;
+          });
+        }
+      } else if (!this.terraConaEnabled && this.terraCona?.getStats().enabled) {
         void this.terraCona.sync({
           enabled: false,
           mapScale: this.mapScale,
@@ -7132,7 +7153,8 @@ export class AtlasThreeRuntime {
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
     this.multiMap.dispose();
-    this.terraCona.dispose();
+    this.terraCona?.dispose();
+    this.terraCona = null;
     this.clearRoot();
     this.materialKit.dispose();
     this.envMap.dispose();
@@ -8520,7 +8542,7 @@ export function buildAtlasScatterGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:37
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:36
 
 ```ts
 export type AtlasThreeTerraConaStats = {
@@ -8533,7 +8555,7 @@ export type AtlasThreeTerraConaStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:46
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:45
 
 ```ts
 export type AtlasThreeTerraConaSyncInput = {
@@ -8548,12 +8570,13 @@ export type AtlasThreeTerraConaSyncInput = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:95
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:94
 
 ```ts
 export class AtlasThreeTerraConaLayer {
   readonly group = new THREE.Group();
-  private readonly loader = new GLTFLoader();
+  private loader: GLTFLoader | null = null;
+  private loaderLoad: Promise<GLTFLoader> | null = null;
   private readonly textureLoader = new THREE.TextureLoader();
   private readonly cache = new Map<string, LoadedAsset>();
   private readonly inflight = new Map<string, Promise<LoadedAsset | null>>();
@@ -8570,8 +8593,23 @@ export class AtlasThreeTerraConaLayer {
 
   constructor() {
     this.group.name = 'atlas3:terra-cona';
-    this.loader.setMeshoptDecoder(MeshoptDecoder);
-    this.loader.crossOrigin = 'anonymous';
+  }
+
+  private ensureLoader(): Promise<GLTFLoader> {
+    if (this.loader) return Promise.resolve(this.loader);
+    if (!this.loaderLoad) {
+      this.loaderLoad = Promise.all([
+        import('three/addons/loaders/GLTFLoader.js'),
+        import('three/addons/libs/meshopt_decoder.module.js'),
+      ]).then(([gltf, meshopt]) => {
+        const loader = new gltf.GLTFLoader();
+        loader.setMeshoptDecoder(meshopt.MeshoptDecoder);
+        loader.crossOrigin = 'anonymous';
+        this.loader = loader;
+        return loader;
+      });
+    }
+    return this.loaderLoad;
   }
 
   getStats(): AtlasThreeTerraConaStats {
@@ -8801,8 +8839,8 @@ export class AtlasThreeTerraConaLayer {
     const def = TERRA_CONA_ASSET_BY_ID.get(assetId);
     if (!def) return null;
     const url = lod === 'game' ? def.gameUrl : def.lod1Url;
-    const task = this.loader
-      .loadAsync(url)
+    const task = this.ensureLoader()
+      .then((loader) => loader.loadAsync(url))
       .then((gltf) => {
         const parts: LoadedAssetPart[] = [];
         gltf.scene.updateWorldMatrix(true, true);
@@ -11167,9 +11205,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `410e114ccfd3edaf27f1b09a370fee0a99810dc2fd01a4303c0d9ea89d8aa31f` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `c207d65fa1ed2cf272ff5d1240e2f1639ed5df5e12f3e32187c724f6fd679154` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `e27d0e7ed28f99b0132bf52e56d5c5714bd0c492756950688e654145f731f98a` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `5ea4037f6fdcb93634966f182b750227d2bd4d32194901d668e90cc929438212` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `f999bfe8e7447e22d4b74c8a8c7ffb76a20cbb225713d28629af0d9597e4e5a8` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `248818410c9e1101b260c095a936c0417482b0f4c2d4f627367fa598b06be18a` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

@@ -74,10 +74,19 @@ import {
   AtlasThreeMaterialKit,
   type AtlasThreeMaterialKitStats,
 } from './atlas-three-material-kit';
-import {
+import type {
   AtlasThreeTerraConaLayer,
-  type AtlasThreeTerraConaStats,
+  AtlasThreeTerraConaStats,
 } from './atlas-three-terra-cona';
+
+const EMPTY_TERRA_CONA_STATS: AtlasThreeTerraConaStats = {
+  enabled: false,
+  lod: 'hidden',
+  visibleCities: 0,
+  instanceCount: 0,
+  loadedAssets: 0,
+  mapReady: false,
+};
 
 const SURFACE_SPEC_BY_KEY: ReadonlyMap<string, AtlasThreeSurfaceSpec> = new Map(
   Object.entries(ATLAS_THREE_SURFACES),
@@ -492,7 +501,8 @@ export class AtlasThreeRuntime {
   private readonly nearDetailGroup = new THREE.Group();
   private readonly multiMap: AtlasThreeMultiMapGraph;
   private worldMaps: readonly AtlasWorldSceneMapInput[] = [];
-  private readonly terraCona = new AtlasThreeTerraConaLayer();
+  private terraCona: AtlasThreeTerraConaLayer | null = null;
+  private terraConaLoad: Promise<void> | null = null;
   private terraConaEnabled = false;
   private terraConaSettlementCapital: string | null = null;
   private terraConaSyncAt = 0;
@@ -921,7 +931,6 @@ export class AtlasThreeRuntime {
     );
     this.multiMap.worldTerrain.setPresetId(this.presetId);
     this.scene.add(this.multiMap.rootGroup);
-    this.scene.add(this.terraCona.group);
     config.canvas.addEventListener('webglcontextlost', this.onContextLostListener);
     config.canvas.addEventListener('webglcontextrestored', this.onContextRestoredListener);
 
@@ -1137,11 +1146,28 @@ export class AtlasThreeRuntime {
     if (this.disposed) return;
     this.terraConaEnabled = Boolean(input.enabled);
     this.terraConaSettlementCapital = input.settlementCapital ?? null;
+    if (this.terraConaEnabled) this.ensureTerraConaLayer();
     this.renderDirty = true;
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
-    return this.terraCona.getStats();
+    return this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
+  }
+
+  /** Dornhain and other non-Terra-Cona maps must not pay Meshopt/GLTF setup on mount. */
+  private ensureTerraConaLayer(): void {
+    if (this.disposed || this.terraCona || this.terraConaLoad) return;
+    this.terraConaLoad = import('./atlas-three-terra-cona')
+      .then(({ AtlasThreeTerraConaLayer }) => {
+        if (this.disposed || this.terraCona) return;
+        const layer = new AtlasThreeTerraConaLayer();
+        this.terraCona = layer;
+        this.scene.add(layer.group);
+        this.renderDirty = true;
+      })
+      .finally(() => {
+        this.terraConaLoad = null;
+      });
   }
 
   setWorldSceneGraph(input: {
@@ -2861,24 +2887,28 @@ export class AtlasThreeRuntime {
       this.syncCameraAndLighting(w, h, (now - this.startTime) * 0.001);
       if (this.terraConaEnabled && now - this.terraConaSyncAt > 80) {
         this.terraConaSyncAt = now;
-        void this.terraCona.sync({
-          enabled: true,
-          mapScale: this.mapScale,
-          span: this.view.span,
-          cameraX: this.view.x,
-          cameraZ: this.view.z,
-          presetId: this.presetId,
-          settlementCapital: this.terraConaSettlementCapital,
-          sampleGroundY: (x, z) => {
-            if (this.worldMaps.length > 0) {
-              return this.multiMap.worldTerrain.sampleElevation(x, z);
-            }
-            return 0;
-          },
-        }).then(() => {
-          this.renderDirty = true;
-        });
-      } else if (!this.terraConaEnabled && this.terraCona.getStats().enabled) {
+        if (!this.terraCona) {
+          this.ensureTerraConaLayer();
+        } else {
+          void this.terraCona.sync({
+            enabled: true,
+            mapScale: this.mapScale,
+            span: this.view.span,
+            cameraX: this.view.x,
+            cameraZ: this.view.z,
+            presetId: this.presetId,
+            settlementCapital: this.terraConaSettlementCapital,
+            sampleGroundY: (x, z) => {
+              if (this.worldMaps.length > 0) {
+                return this.multiMap.worldTerrain.sampleElevation(x, z);
+              }
+              return 0;
+            },
+          }).then(() => {
+            this.renderDirty = true;
+          });
+        }
+      } else if (!this.terraConaEnabled && this.terraCona?.getStats().enabled) {
         void this.terraCona.sync({
           enabled: false,
           mapScale: this.mapScale,
@@ -2912,7 +2942,8 @@ export class AtlasThreeRuntime {
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
     this.multiMap.dispose();
-    this.terraCona.dispose();
+    this.terraCona?.dispose();
+    this.terraCona = null;
     this.clearRoot();
     this.materialKit.dispose();
     this.envMap.dispose();

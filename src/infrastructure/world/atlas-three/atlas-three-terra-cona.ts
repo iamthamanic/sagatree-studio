@@ -6,8 +6,7 @@
  * nearby capital as InstancedMesh fabric from a deterministic organic blueprint.
  */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
@@ -94,7 +93,8 @@ function mergeParts(parts: readonly LoadedAssetPart[]): LoadedAssetPart[] {
 
 export class AtlasThreeTerraConaLayer {
   readonly group = new THREE.Group();
-  private readonly loader = new GLTFLoader();
+  private loader: GLTFLoader | null = null;
+  private loaderLoad: Promise<GLTFLoader> | null = null;
   private readonly textureLoader = new THREE.TextureLoader();
   private readonly cache = new Map<string, LoadedAsset>();
   private readonly inflight = new Map<string, Promise<LoadedAsset | null>>();
@@ -111,8 +111,23 @@ export class AtlasThreeTerraConaLayer {
 
   constructor() {
     this.group.name = 'atlas3:terra-cona';
-    this.loader.setMeshoptDecoder(MeshoptDecoder);
-    this.loader.crossOrigin = 'anonymous';
+  }
+
+  private ensureLoader(): Promise<GLTFLoader> {
+    if (this.loader) return Promise.resolve(this.loader);
+    if (!this.loaderLoad) {
+      this.loaderLoad = Promise.all([
+        import('three/addons/loaders/GLTFLoader.js'),
+        import('three/addons/libs/meshopt_decoder.module.js'),
+      ]).then(([gltf, meshopt]) => {
+        const loader = new gltf.GLTFLoader();
+        loader.setMeshoptDecoder(meshopt.MeshoptDecoder);
+        loader.crossOrigin = 'anonymous';
+        this.loader = loader;
+        return loader;
+      });
+    }
+    return this.loaderLoad;
   }
 
   getStats(): AtlasThreeTerraConaStats {
@@ -342,8 +357,8 @@ export class AtlasThreeTerraConaLayer {
     const def = TERRA_CONA_ASSET_BY_ID.get(assetId);
     if (!def) return null;
     const url = lod === 'game' ? def.gameUrl : def.lod1Url;
-    const task = this.loader
-      .loadAsync(url)
+    const task = this.ensureLoader()
+      .then((loader) => loader.loadAsync(url))
       .then((gltf) => {
         const parts: LoadedAssetPart[] = [];
         gltf.scene.updateWorldMatrix(true, true);
