@@ -667,6 +667,14 @@ function checkTerraConaCanonicalWorld() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/terra-cona-s2-maps-hierarchy.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkRpcSessionRuntime() {
