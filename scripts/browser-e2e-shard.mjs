@@ -19,32 +19,35 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * Estimated spec weights in seconds from measured CI runs (run 50908380944).
+ * Estimated spec weights in seconds from measured CI runs (run 51314896394, plus
+ * headroom for retries on heavy WebGL specs).
  * Unlisted / newly added specs are still automatically discovered from
  * Playwright `--list` and weighted by `Math.max(10, testCount * 12)`.
  */
 export const SPEC_WEIGHT_SECONDS = Object.freeze({
-  'atlas-slice7-quality-gate.spec.ts': 360,
+  'atlas-world-zoom-journey.spec.ts': 420,
+  'atlas-slice7-quality-gate.spec.ts': 380,
   'scm-spatial-containment.spec.ts': 340,
-  'atl3-c01-satellite-view.spec.ts': 330,
-  'atl3-d01-scene-content-density.spec.ts': 240,
-  'atlas-slice3-terrain-biomes.spec.ts': 220,
+  'atl3-d01-scene-content-density.spec.ts': 290,
+  'character-editor.spec.ts': 240,
+  'atl3-c01-satellite-view.spec.ts': 230,
+  'atlas-slice3-terrain-biomes.spec.ts': 210,
+  'sws-vertical-slice.spec.ts': 185,
   'atl3-m01-procedural-pbr.spec.ts': 180,
-  'sws-vertical-slice.spec.ts': 170,
-  'atlas-slice1-settlement-interior.spec.ts': 150,
-  'atl3-v01-visual-contract.spec.ts': 150,
-  'atl2-g05-gate-g.spec.ts': 150,
-  'atlas-slice6-world-zoom-streaming.spec.ts': 130,
+  'atlas-slice1-settlement-interior.spec.ts': 160,
+  'validate-character-editor-rules-ux.spec.ts': 160,
+  'atlas-slice6-world-zoom-streaming.spec.ts': 150,
+  'atl2-g05-gate-g.spec.ts': 140,
   'atlas-slice2-authoring-lod.spec.ts': 130,
   'atl2-h03-golden-journey.spec.ts': 130,
-  'atlas-world-zoom-journey.spec.ts': 120,
+  'atl3-v01-visual-contract.spec.ts': 120,
   'atlas-slice4-prefabs.spec.ts': 110,
-  'atlas-slice5-play-fog.spec.ts': 90,
-  'validate-character-editor-rules-ux.spec.ts': 90,
-  'atl2-g04-golden-visual.spec.ts': 90,
+  'atl3-r01b-three-poc.spec.ts': 105,
+  'atl2-g04-golden-visual.spec.ts': 95,
+  'terra-cona-product-acceptance.spec.ts': 90,
   'liveact-face-setup-e2e.spec.ts': 90,
   'golden-mobile-journeys.spec.ts': 90,
-  'atl3-r01b-three-poc.spec.ts': 80,
+  'atlas-slice5-play-fog.spec.ts': 60,
   'adaptive-ui-quality.spec.ts': 60,
   'perf-interaction-probe.spec.ts': 60,
   'liveact-face-fidelity.spec.ts': 55,
