@@ -30,6 +30,10 @@ import {
   isSheetGameplayAction,
   resolveSheetCommand,
 } from './session-sheet-resolver.ts';
+import {
+  isBoardSceneAction,
+  resolveBoardCommand,
+} from './session-board-resolver.ts';
 
 export type { SessionRuntimeState };
 
@@ -265,6 +269,7 @@ function applyOp(
       delete incomingShared.resourcesByCharacter;
       delete incomingShared.driveByCharacter;
       delete incomingShared.sceneVisible;
+      delete incomingShared.board;
     }
     const gameplay: SessionGameplayState = {
       sceneId:
@@ -386,9 +391,20 @@ export function createSessionRuntimeStore(
           writeAccess !== null &&
           memberRole === 'player' &&
           isSheetGameplayAction(payload);
+        const boardMoveAllowed =
+          kind === 'scene' &&
+          writeAccess !== null &&
+          memberRole === 'player' &&
+          isBoardSceneAction(payload) &&
+          payload.boardAction === 'moveToken';
         if (
           writeAccess === null ||
-          (!writeAccess && !presenceAllowed && !rollAllowed && !combatSpendAllowed && !sheetAllowed)
+          (!writeAccess &&
+            !presenceAllowed &&
+            !rollAllowed &&
+            !combatSpendAllowed &&
+            !sheetAllowed &&
+            !boardMoveAllowed)
         ) {
           db.exec('ROLLBACK');
           inTransaction = false;
@@ -610,6 +626,39 @@ export function createSessionRuntimeStore(
             updatedAt,
           };
           eventPayload = sheetOutcome.eventPayload;
+        } else if (kind === 'scene' && isBoardSceneAction(payload)) {
+          if (previous.status === 'completed') {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure('INVALID_OPERATION');
+          }
+          const boardOutcome = resolveBoardCommand({
+            db,
+            sessionId,
+            actorUserId,
+            actorIds: actorIdList,
+            writeAccess: writeAccess === true,
+            memberRole: memberRole ?? (writeAccess ? 'gm' : 'spectator'),
+            roster: previous.roster,
+            previousShared: previous.gameplay.shared,
+            payload,
+            updatedAt,
+          });
+          if (!boardOutcome.ok) {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure(boardOutcome.error);
+          }
+          next = {
+            ...previous,
+            revision: current.revision + 1,
+            gameplay: {
+              ...previous.gameplay,
+              shared: boardOutcome.nextShared,
+            },
+            updatedAt,
+          };
+          eventPayload = boardOutcome.eventPayload;
         } else {
           try {
             next = applyOp(previous, kind, payload, updatedAt);
