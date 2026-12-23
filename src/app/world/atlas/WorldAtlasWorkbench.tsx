@@ -331,6 +331,8 @@ export function WorldAtlasWorkbench({
       if (virtualBuildingMetaRef.current) {
         virtualBuildingDocRef.current = null;
         virtualBuildingMetaRef.current = null;
+        transitioningBuildingSavedRef.current = null;
+        setTransitioningBuildingMapId(null);
         setVirtualBuilding(null);
         setVirtualSaveError(null);
       }
@@ -1382,6 +1384,8 @@ export function WorldAtlasWorkbench({
   } | null>(null);
   const virtualPersistInflightRef = useRef(false);
   const virtualEnterSessionIdRef = useRef(0);
+  const [transitioningBuildingMapId, setTransitioningBuildingMapId] = useState<string | null>(null);
+  const transitioningBuildingSavedRef = useRef<WorldAtlasMapVm | null>(null);
   const [cityReturnSnapshot, setCityReturnSnapshot] = useState<{
     readonly mapId: string;
     readonly centerX: number;
@@ -1439,6 +1443,8 @@ export function WorldAtlasWorkbench({
       const key = terraConaBuildingKey(ref);
       const existing = persistedBuildingMapByKey.get(key);
       virtualEnterSessionIdRef.current += 1;
+      transitioningBuildingSavedRef.current = null;
+      setTransitioningBuildingMapId(null);
       if (existing) {
         virtualBuildingDocRef.current = null;
         virtualBuildingMetaRef.current = null;
@@ -1481,26 +1487,51 @@ export function WorldAtlasWorkbench({
     setVirtualBuilding((prev) => (prev ? { ...prev, saving: true } : prev));
     try {
       let lastSentDoc = latestDoc;
-      let saved = await editor.upsertBuildingInteriorMap({
-        worldProfileId,
-        mapId: null,
-        parentMapId: meta.returnMapId,
-        kind: 'scene',
-        title: meta.title,
-        sortOrder: null,
-        bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
-        layers: { type: 'FeatureCollection', features: [] },
-        basemapStoragePath: null,
-        azgaarMapStoragePath: null,
-        generatorMeta: {
-          engine: 'unified_canvas',
-          auenwelt: false,
-          terraConaBuildingKey: meta.key,
-          terraConaBuilding: meta.ref,
-          unifiedCanvas: lastSentDoc,
-        },
-        expectedRevision: null,
-      });
+      const existingTransition = transitioningBuildingSavedRef.current;
+      let saved = existingTransition
+        ? await editor.upsertBuildingInteriorMap({
+            worldProfileId,
+            mapId: existingTransition.id,
+            parentMapId: existingTransition.parentMapId,
+            kind: existingTransition.kind === 'legacy_tiles' ? 'scene' : existingTransition.kind,
+            title: existingTransition.title,
+            sortOrder: existingTransition.sortOrder,
+            bounds: existingTransition.bounds,
+            layers: existingTransition.layers,
+            basemapStoragePath: existingTransition.basemapStoragePath,
+            azgaarMapStoragePath: existingTransition.azgaarMapStoragePath,
+            generatorMeta: {
+              ...existingTransition.generatorMeta,
+              unifiedCanvas: lastSentDoc,
+            },
+            expectedRevision: existingTransition.revision,
+          })
+        : await editor.upsertBuildingInteriorMap({
+            worldProfileId,
+            mapId: null,
+            parentMapId: meta.returnMapId,
+            kind: 'scene',
+            title: meta.title,
+            sortOrder: null,
+            bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+            layers: { type: 'FeatureCollection', features: [] },
+            basemapStoragePath: null,
+            azgaarMapStoragePath: null,
+            generatorMeta: {
+              engine: 'unified_canvas',
+              auenwelt: false,
+              terraConaBuildingKey: meta.key,
+              terraConaBuilding: meta.ref,
+              unifiedCanvas: lastSentDoc,
+            },
+            expectedRevision: null,
+          });
+      if (
+        virtualEnterSessionIdRef.current === sessionId &&
+        virtualBuildingMetaRef.current?.key === meta.key
+      ) {
+        transitioningBuildingSavedRef.current = saved;
+      }
       // Flush all concurrent GM edits that landed while saves were in flight via CAS.
       while (
         virtualBuildingDocRef.current &&
@@ -1526,6 +1557,7 @@ export function WorldAtlasWorkbench({
           },
           expectedRevision: saved.revision,
         });
+        transitioningBuildingSavedRef.current = saved;
       }
       try {
         await editor.reloadList();
@@ -1536,10 +1568,15 @@ export function WorldAtlasWorkbench({
         virtualEnterSessionIdRef.current === sessionId &&
         virtualBuildingMetaRef.current?.key === meta.key
       ) {
-        virtualBuildingDocRef.current = null;
-        virtualBuildingMetaRef.current = null;
-        setVirtualBuilding(null);
-        editor.setActiveMapId(saved.id);
+        // Keep virtualBuilding mounted until editor.map?.id === saved.id so terraConaEnabled
+        // does not flash true for 1 frame and detach [data-terra-cona-back-to-city].
+        transitioningBuildingSavedRef.current = saved;
+        setTransitioningBuildingMapId(saved.id);
+        setVirtualBuilding((prev) => (prev ? { ...prev, saving: false } : prev));
+        if (!editor.setActiveMapId(saved.id)) {
+          transitioningBuildingSavedRef.current = null;
+          setTransitioningBuildingMapId(null);
+        }
       }
     } catch (err) {
       if (virtualEnterSessionIdRef.current === sessionId) {
@@ -1566,6 +1603,16 @@ export function WorldAtlasWorkbench({
   const isPersistedBuildingActive =
     !virtualBuilding && isValidTerraConaBuildingKey(editor.map?.generatorMeta?.terraConaBuildingKey);
 
+  useEffect(() => {
+    if (!transitioningBuildingMapId) return;
+    if (editor.map?.id !== transitioningBuildingMapId) return;
+    virtualBuildingDocRef.current = null;
+    virtualBuildingMetaRef.current = null;
+    transitioningBuildingSavedRef.current = null;
+    setVirtualBuilding(null);
+    setTransitioningBuildingMapId(null);
+  }, [editor.map?.id, transitioningBuildingMapId]);
+
   const handleBackToTerraConaCity = useCallback(() => {
     const targetMapId =
       cityReturnSnapshot?.mapId ??
@@ -1574,6 +1621,8 @@ export function WorldAtlasWorkbench({
     virtualEnterSessionIdRef.current += 1;
     virtualBuildingDocRef.current = null;
     virtualBuildingMetaRef.current = null;
+    transitioningBuildingSavedRef.current = null;
+    setTransitioningBuildingMapId(null);
     setVirtualBuilding(null);
     setVirtualSaveError(null);
     if (cityReturnSnapshot && targetMapId === cityReturnSnapshot.mapId) {
