@@ -135,17 +135,117 @@ function argsSchemaToJsonSchema(
       schema = { type: 'string', maxLength: 200 };
     } else if (toolId === 'rulebook.search' && key === 'limit') {
       schema = { type: 'integer', minimum: 1, maximum: 20 };
+    } else if (toolId.startsWith('atlas.') && (key === 'worldProfileId' || key === 'mapId')) {
+      schema = { type: 'string', minLength: 1, maxLength: 120 };
+    } else if (toolId.startsWith('atlas.') && key === 'sagaPublicId') {
+      schema = { type: 'string', maxLength: 64 };
+    } else if (toolId === 'atlas.upsert_map_metadata' && key === 'kind') {
+      schema = { type: 'string', enum: ['world', 'region', 'settlement', 'scene', 'legacy_tiles'] };
+    } else if (toolId === 'atlas.upsert_map_metadata' && key === 'sortOrder') {
+      schema = { type: 'integer', minimum: -10000, maximum: 10000 };
+    } else if (toolId === 'atlas.upsert_map_metadata' && key === 'title') {
+      schema = { type: 'string', minLength: 1, maxLength: 120 };
+    } else if (toolId === 'atlas.update_fog_of_war' && key === 'revealedZones') {
+      const commonZoneProps = {
+        id: { type: 'string', minLength: 1, maxLength: 100 },
+        x: { type: 'number', minimum: -1_000_000, maximum: 1_000_000 },
+        y: { type: 'number', minimum: -1_000_000, maximum: 1_000_000 },
+        floorLevel: { type: 'integer', minimum: -5, maximum: 10 },
+      };
+      schema = {
+        type: 'array',
+        maxItems: 200,
+        items: {
+          oneOf: [
+            {
+              type: 'object',
+              required: ['id', 'shape', 'x', 'y', 'radius'],
+              properties: {
+                ...commonZoneProps,
+                shape: { const: 'circle' },
+                radius: { type: 'number', exclusiveMinimum: 0, maximum: 20_000 },
+              },
+              additionalProperties: false,
+            },
+            {
+              type: 'object',
+              required: ['id', 'shape', 'x', 'y', 'w', 'h'],
+              properties: {
+                ...commonZoneProps,
+                shape: { const: 'rect' },
+                w: { type: 'number', exclusiveMinimum: 0, maximum: 40_000 },
+                h: { type: 'number', exclusiveMinimum: 0, maximum: 40_000 },
+              },
+              additionalProperties: false,
+            },
+            {
+              type: 'object',
+              required: ['id', 'shape', 'x', 'y', 'points'],
+              properties: {
+                ...commonZoneProps,
+                shape: { const: 'polygon' },
+                points: {
+                  type: 'array',
+                  minItems: 3,
+                  maxItems: 64,
+                  items: {
+                    type: 'array',
+                    minItems: 2,
+                    maxItems: 2,
+                    items: { type: 'number', minimum: -1_000_000, maximum: 1_000_000 },
+                  },
+                },
+              },
+              additionalProperties: false,
+            },
+          ],
+        },
+      };
+    } else if (toolId === 'atlas.upsert_building_override' && key === 'buildingId') {
+      schema = { type: 'string', minLength: 1, maxLength: 96, pattern: '^[a-zA-Z0-9:_-]{1,96}$' };
+    } else if (toolId === 'atlas.upsert_building_override' && (key === 'x' || key === 'z')) {
+      schema = { type: 'number', minimum: 0, maximum: 1000 };
+    } else if (toolId === 'atlas.upsert_building_override' && key === 'scale') {
+      schema = { type: 'number', minimum: 0.35, maximum: 3.5 };
+    } else if (toolId === 'atlas.upsert_building_override' && key === 'customName') {
+      schema = { type: 'string', minLength: 1, maxLength: 80 };
+    } else if (toolId === 'atlas.upsert_building_override' && key === 'assetId') {
+      schema = { type: 'string', minLength: 1, maxLength: 64, pattern: '^[a-z0-9-]+$' };
+    } else if (toolId === 'atlas.add_pin_or_poi' && key === 'pinId') {
+      schema = { type: 'string', minLength: 1, maxLength: 100 };
+    } else if (toolId === 'atlas.add_pin_or_poi' && (key === 'x' || key === 'y')) {
+      schema = { type: 'number', minimum: -1_000_000, maximum: 1_000_000 };
+    } else if (toolId === 'atlas.add_pin_or_poi' && key === 'name') {
+      schema = { type: 'string', minLength: 1, maxLength: 120 };
+    } else if (toolId === 'atlas.add_pin_or_poi' && key === 'category') {
+      schema = { type: 'string', minLength: 1, maxLength: 60 };
+    } else if (toolId === 'atlas.add_pin_or_poi' && key === 'description') {
+      schema = { type: 'string', maxLength: 500 };
     }
     properties[key] = schema;
     if (!optional) required.push(key);
   }
+  const anyOf =
+    toolId === 'world.get'
+      ? [{ required: ['worldId'] }, { required: ['publicId'] }]
+      : toolId === 'atlas.upsert_map_metadata'
+        ? [{ required: ['title'] }, { required: ['kind'] }, { required: ['sortOrder'] }]
+        : toolId === 'atlas.upsert_building_override'
+          ? [
+              { required: ['deleted'] },
+              { required: ['x'] },
+              { required: ['z'] },
+              { required: ['rotationRad'] },
+              { required: ['scale'] },
+              { required: ['assetId'] },
+              { required: ['customName'] },
+            ]
+          : null;
   return {
     type: 'object',
     properties,
     ...(required.length > 0 ? { required } : {}),
-    ...(toolId === 'world.get'
-      ? { anyOf: [{ required: ['worldId'] }, { required: ['publicId'] }] }
-      : {}),
+    ...(anyOf ? { anyOf } : {}),
     additionalProperties: false,
   };
 }

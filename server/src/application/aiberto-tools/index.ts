@@ -51,6 +51,15 @@ import {
   type AibertoToolProposeResult,
   type AibertoWriteProposalPublicDto,
 } from './write-handlers.ts';
+import {
+  ATLAS_READ_TOOL_IDS,
+  ATLAS_WRITE_TOOL_IDS,
+  dispatchAtlasReadTool,
+  hasForbiddenKeyRecursive,
+  isAtlasWriteToolId,
+} from './atlas-tools.ts';
+
+export { ATLAS_READ_TOOL_IDS, ATLAS_WRITE_TOOL_IDS, isAtlasWriteToolId };
 
 export {
   AIBERTO_TOOL_IDS,
@@ -463,6 +472,15 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
           toolId,
         };
       }
+      if (hasForbiddenKeyRecursive(input.args)) {
+        return {
+          status: 'error',
+          code: 'INVALID_ARGS',
+          message: 'Ungültige reservierte Schlüssel in den Argumenten.',
+          httpStatus: 400,
+          toolId,
+        };
+      }
       const encoded = JSON.stringify(input.args);
       if (Buffer.byteLength(encoded, 'utf8') > AIBERTO_TOOLS_MAX_ARGS_BYTES) {
         return {
@@ -787,6 +805,24 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
           },
         };
       }
+      case 'atlas.list_maps':
+      case 'atlas.get_map':
+      case 'atlas.list_places': {
+        return dispatchAtlasReadTool(deps.world, toolId, actor, args);
+      }
+      case 'atlas.upsert_map_metadata':
+      case 'atlas.update_fog_of_war':
+      case 'atlas.upsert_building_override':
+      case 'atlas.add_pin_or_poi': {
+        return {
+          status: 'error',
+          code: 'CONFIRMATION_REQUIRED',
+          message:
+            'Schreib-Tools erfordern einen Vorschlag und eine explizite Bestätigung.',
+          httpStatus: 409,
+          toolId,
+        };
+      }
       case 'session.get_state': {
         if (typeof args.sessionId !== 'string' || !args.sessionId.trim()) {
           return {
@@ -896,6 +932,7 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
     authorize: deps.authorize,
     character: deps.character,
     inventory: deps.inventory,
+    world: deps.world,
     proposalStore,
     rateLimitStore: store,
     budgetPerMinute: budget,
