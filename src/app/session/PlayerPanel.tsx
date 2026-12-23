@@ -4,17 +4,18 @@
  *
  * Read-first character + runtime state. Session play surface only (no full sheet editor).
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { SagaTreeSkillKey } from '../../domains/rules/sagatree/character-creation';
 import type { ProbeGrade } from '../../domains/rules/sagatree/probe';
 import { playerPanelCheckSkillOptions } from '../../domains/session/contracts/player-panel';
 import type { RollMode } from '../../domains/session/contracts/shared-rolls';
 import { Button } from '../../shared/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../shared/ui/select';
-import { usePlayerPanel } from './hooks/usePlayerPanel';
+import { usePlayerPanel, type UsePlayerPanelResult } from './hooks/usePlayerPanel';
 import { PlayerPanelStatusBanner } from './PlayerPanelStatusBanner';
 import { SharedScenePresentationView } from './SharedScenePresentationView';
 import { LiveInventoryControls } from './LiveInventoryControls';
+import { DiceConsole, GroupCheckBanner, RollFeed } from './playtable';
 
 type PlayerPanelProps = {
   sagaPublicId: string;
@@ -23,6 +24,10 @@ type PlayerPanelProps = {
   onNavigateHome: () => void;
   /** `rail` omits duplicate scene chrome when embedded in Player Live V2 stage. */
   embedMode?: 'standalone' | 'rail';
+  /** Reuse parent hook instance to avoid opening a second SSE runtime stream. */
+  externalPanel?: UsePlayerPanelResult;
+  /** Hide inline GroupCheckBanner when parent screen renders it on the main stage. */
+  hideGroupCheckBanner?: boolean;
 };
 
 function gradeLabelDe(grade: ProbeGrade): string {
@@ -44,12 +49,28 @@ export function PlayerPanel({
   characterPublicId,
   onNavigateHome,
   embedMode = 'standalone',
+  externalPanel,
+  hideGroupCheckBanner = false,
 }: PlayerPanelProps) {
-  const { model, sessionId, resync, requestCheck } = usePlayerPanel({
+  const internalPanel = usePlayerPanel({
     sagaPublicId,
     sessionPublicId,
     characterPublicId,
+    enabled: !externalPanel,
   });
+  const panel = externalPanel ?? internalPanel;
+  const {
+    model,
+    sessionId,
+    selfUserId,
+    rollFeed,
+    activeGroupCheck,
+    commandError,
+    resync,
+    requestCheck,
+    rollFormula,
+    answerGroupCheck,
+  } = panel;
   const isRail = embedMode === 'rail';
   const skillOptions = playerPanelCheckSkillOptions(model);
   const [selectedSkill, setSelectedSkill] = useState<string>('');
@@ -57,6 +78,24 @@ export function PlayerPanel({
   const [useDrive, setUseDrive] = useState(false);
   const [checkBusy, setCheckBusy] = useState(false);
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
+
+  const lastCheckEntry = useMemo(() => {
+    for (let i = rollFeed.length - 1; i >= 0; i -= 1) {
+      const entry = rollFeed[i];
+      if (entry.kind !== 'check' || entry.redacted || entry.isSecret) continue;
+      const isOwn =
+        (selfUserId !== null && entry.actorUserId === selfUserId) ||
+        (model.characterPublicId !== null &&
+          entry.characterPublicId !== null &&
+          entry.characterPublicId.toUpperCase() === model.characterPublicId.toUpperCase());
+      if (isOwn) return entry;
+    }
+    return null;
+  }, [rollFeed, selfUserId, model.characterPublicId]);
+
+  const hideLastRollTarget = Boolean(
+    activeGroupCheck && model.lastRoll && model.lastRoll.skill === activeGroupCheck.skill,
+  );
 
   const effectiveSkill =
     selectedSkill ||
@@ -324,13 +363,52 @@ export function PlayerPanel({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {model.lastRoll.skill} · {modeLabelDe(model.lastRoll.mode)} · Summe{' '}
-                  {model.lastRoll.total} gegen {model.lastRoll.target}
+                  {model.lastRoll.total}
+                  {!hideLastRollTarget ? ` gegen ${model.lastRoll.target}` : ''}
                   {model.lastRoll.natural !== null ? ` · W20 ${model.lastRoll.natural}` : ''}
                   {model.lastRoll.driveSpent > 0 ? ' · Drive ausgegeben' : ''}
                 </p>
               </div>
             ) : null}
           </section>
+
+          {!hideGroupCheckBanner && activeGroupCheck ? (
+            <GroupCheckBanner
+              key={activeGroupCheck.id}
+              prompt={activeGroupCheck}
+              characterPublicId={model.characterPublicId}
+              characterId={model.characterId}
+              selfUserId={selfUserId}
+              driveAvailable={model.drive}
+              canRoll={model.canAttemptCheck}
+              errorDetail={commandError}
+              onAnswerGroupCheck={answerGroupCheck}
+            />
+          ) : null}
+
+          <DiceConsole
+            disabled={!model.canAttemptCheck}
+            compact={isRail}
+            errorDetail={commandError}
+            lastCheckRollId={lastCheckEntry?.id ?? null}
+            lastCheckLabel={lastCheckEntry?.skillLabel ?? lastCheckEntry?.skill ?? null}
+            onRollFormula={rollFormula}
+          />
+
+          <RollFeed
+            entries={rollFeed}
+            role="player"
+            activeGroupCheckId={activeGroupCheck?.id ?? null}
+            disabled={!model.canAttemptCheck}
+            onFollowUpDamage={(rollId, dmgFormula) =>
+              rollFormula({
+                formula: dmgFormula,
+                mode: 'normal',
+                label: 'Schaden',
+                followUpToRollId: rollId,
+              })
+            }
+          />
 
           <section aria-label="Zustände" className="space-y-2">
             <h2 className="text-sm font-medium text-foreground">Zustände</h2>

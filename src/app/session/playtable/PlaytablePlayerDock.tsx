@@ -5,6 +5,7 @@
 import * as React from 'react';
 import {
   Backpack,
+  CircleNotch,
   Coins,
   DiceSix,
   IdentificationCard,
@@ -13,6 +14,7 @@ import {
   Sword,
   UserCircle,
 } from '@phosphor-icons/react';
+import type { SagaTreeSkillKey } from '../../../domains/rules/sagatree/character-creation';
 import type {
   PlayerPanelModel,
   PlayerPanelSkillLine,
@@ -49,6 +51,9 @@ type PlaytablePlayerDockProps = {
   readonly knowledgeSlot: React.ReactNode;
   readonly rosterSlot: React.ReactNode;
   readonly readOnly?: boolean;
+  readonly canRoll?: boolean;
+  readonly rollingSkillKey?: string | null;
+  readonly onQuickSkillRoll?: (skillKey: SagaTreeSkillKey) => Promise<boolean>;
 };
 
 export function PlaytablePlayerDock({
@@ -59,6 +64,9 @@ export function PlaytablePlayerDock({
   knowledgeSlot,
   rosterSlot,
   readOnly = false,
+  canRoll = false,
+  rollingSkillKey = null,
+  onQuickSkillRoll,
 }: PlaytablePlayerDockProps) {
   const [sheetModalOpen, setSheetModalOpen] = React.useState(false);
 
@@ -246,20 +254,47 @@ export function PlaytablePlayerDock({
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-2" data-player-skills-grid="v1">
-              {skills.map((skill) => (
-                <div
-                  key={skill.key}
-                  className="flex flex-col justify-between gap-1.5 rounded-lg border border-border bg-background p-2.5 shadow-xs transition-colors hover:border-primary/50"
-                >
-                  <div className="flex items-start justify-between gap-1">
-                    <Sword className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
-                    <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold">
-                      Rang {skill.rank}
-                    </Badge>
+              {skills.map((skill) =>
+                onQuickSkillRoll && !readOnly ? (
+                  <button
+                    key={skill.key}
+                    type="button"
+                    disabled={!canRoll || rollingSkillKey === skill.key}
+                    aria-busy={rollingSkillKey === skill.key || undefined}
+                    data-quick-skill-roll={skill.key}
+                    aria-label={`${skill.label} (Rang ${skill.rank}) würfeln`}
+                    onClick={() => {
+                      void onQuickSkillRoll(skill.key);
+                    }}
+                    className="flex min-h-11 flex-col justify-between gap-1.5 rounded-lg border border-border bg-background p-2.5 text-left shadow-xs transition-colors hover:border-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <div className="flex w-full items-start justify-between gap-1">
+                      {rollingSkillKey === skill.key ? (
+                        <CircleNotch className="h-4 w-4 shrink-0 animate-spin text-primary" weight="regular" aria-hidden="true" />
+                      ) : (
+                        <Sword className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
+                      )}
+                      <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold tabular-nums">
+                        Rang {skill.rank}
+                      </Badge>
+                    </div>
+                    <span className="w-full truncate text-xs font-semibold text-foreground">{skill.label}</span>
+                  </button>
+                ) : (
+                  <div
+                    key={skill.key}
+                    className="flex flex-col justify-between gap-1.5 rounded-lg border border-border bg-background p-2.5 shadow-xs transition-colors hover:border-primary/50"
+                  >
+                    <div className="flex items-start justify-between gap-1">
+                      <Sword className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
+                      <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold">
+                        Rang {skill.rank}
+                      </Badge>
+                    </div>
+                    <p className="truncate text-xs font-semibold text-foreground">{skill.label}</p>
                   </div>
-                  <p className="truncate text-xs font-semibold text-foreground">{skill.label}</p>
-                </div>
-              ))}
+                ),
+              )}
             </div>
           )}
         </TabsContent>

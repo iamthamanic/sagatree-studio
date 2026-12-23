@@ -12,8 +12,11 @@ import {
 import { projectService } from '../../../infrastructure/project/project-service';
 import { useSessionRuntime } from './useSessionRuntime';
 
+const EMPTY_SHARED: Record<string, unknown> = Object.freeze({});
+
 export type UseProgramPresentationResult = {
   readModel: ProgramPresentationReadModel | null;
+  shared: Record<string, unknown>;
   isLoading: boolean;
   error: string | null;
   isSwitching: boolean;
@@ -68,7 +71,7 @@ export function useProgramPresentation(input: {
     };
   }, [input.sagaPublicId, input.sessionPublicId]);
 
-  const shared = runtime.state?.gameplay.shared ?? {};
+  const shared = runtime.state?.gameplay.shared ?? EMPTY_SHARED;
   const readModel =
     runtime.state || !isBootstrapping
       ? buildProgramPresentationReadModel(shared)
@@ -106,6 +109,7 @@ export function useProgramPresentation(input: {
 
   return {
     readModel,
+    shared,
     isLoading: isBootstrapping || runtime.isLoading,
     error: bootstrapError ?? runtime.error,
     isSwitching,
