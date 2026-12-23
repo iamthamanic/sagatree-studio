@@ -4750,8 +4750,21 @@ function checkMpU02DiceUi() {
   );
 }
 
+function checkMpU03CombatUi() {
+  console.log('MP-U03 (#1362): initiative bar, combat action bar, GM start picker, zero client RNG/hex...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-u03-combat-ui.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
+checkMpU03CombatUi();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();

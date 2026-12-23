@@ -11,3 +11,5 @@ export * from './DiceConsole';
 export * from './RollFeed';
 export * from './GroupCheckBanner';
 export * from './GmGroupCheckPromptCard';
+export * from './InitiativeBar';
+export * from './CombatActionBar';

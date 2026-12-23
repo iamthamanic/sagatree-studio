@@ -4,10 +4,15 @@
  *
  * Also hosts DeathLifecycleControls (#373) for selected PC participants.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { CaretRight, Eye } from '@phosphor-icons/react';
+import { defaultRulesetRegistry, type RulesetKey } from '../../domains/rules/kernel';
 import type { NpcCreatureInstance } from '../../domains/npc-creature';
 import {
   currentEncounterActor,
+  getCombatActionSlots,
+  isEncounterActionSlot,
+  resolveConditionLabel,
   type EncounterActionSlot,
   type EncounterParticipant,
   type EncounterState,
@@ -15,7 +20,9 @@ import {
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import type { SessionPresenceEntry } from '../../domains/session/contracts/session-runtime';
 import { listNpcCreatureInstances } from '../../infrastructure/npc-creature/npc-creature-service';
+import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
+import { Checkbox } from '../../shared/ui/checkbox';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
 import { DeathLifecycleControls } from './DeathLifecycleControls';
@@ -29,7 +36,12 @@ type CombatEncounterGmPanelProps = {
   error: string | null;
   sessionId?: string | null;
   access?: LiveSessionAccess | null;
-  onStart: (participants: Array<{ kind: 'pc' | 'npc'; refId: string; name?: string }>) => Promise<boolean>;
+  rulesetKey?: RulesetKey;
+  /** Optional lifted NPC instance list (avoids duplicate fetches when mounted with GmActionPalette). */
+  instances?: readonly NpcCreatureInstance[];
+  selectedEntityId?: string | null;
+  onSelectEntity?: (participant: EncounterParticipant) => void;
+  onStart: (participants: Array<{ kind: 'pc' | 'npc'; refId: string; name?: string; hidden?: boolean }>) => Promise<boolean>;
   onEnd: () => Promise<boolean>;
   onNextTurn: () => Promise<boolean>;
   onDamage: (participantId: string, amount: number, mode: 'damage' | 'heal') => Promise<boolean>;
@@ -46,6 +58,10 @@ export function CombatEncounterGmPanel({
   error,
   sessionId = null,
   access = null,
+  rulesetKey = 'sagatree-core',
+  instances: externalInstances,
+  selectedEntityId = null,
+  onSelectEntity,
   onStart,
   onEnd,
   onNextTurn,
@@ -53,42 +69,75 @@ export function CombatEncounterGmPanel({
   onCondition,
   onSpendAction,
 }: CombatEncounterGmPanelProps) {
-  const [instances, setInstances] = useState<NpcCreatureInstance[]>([]);
+  const idPrefix = useId();
+  const [localInstances, setLocalInstances] = useState<NpcCreatureInstance[]>([]);
   const [selectedPcs, setSelectedPcs] = useState<Record<string, boolean>>({});
   const [selectedNpcs, setSelectedNpcs] = useState<Record<string, boolean>>({});
+  const [hiddenNpcs, setHiddenNpcs] = useState<Record<string, boolean>>({});
   const [targetId, setTargetId] = useState('');
   const [amount, setAmount] = useState('5');
   const [condition, setCondition] = useState('');
   const [message, setMessage] = useState<string | null>(null);
 
+  const instances = externalInstances ?? localInstances;
+  const resolvedRulesetKey: RulesetKey = useMemo(
+    () => (defaultRulesetRegistry.find(rulesetKey) ? rulesetKey : 'sagatree-core'),
+    [rulesetKey],
+  );
+  const actionSlots = useMemo(() => getCombatActionSlots(resolvedRulesetKey), [resolvedRulesetKey]);
+  const conditionPresets = useMemo(
+    () => defaultRulesetRegistry.get(resolvedRulesetKey).combat.conditions,
+    [resolvedRulesetKey],
+  );
+
   useEffect(() => {
+    if (externalInstances !== undefined) return;
     let cancelled = false;
     if (!projectId) {
-      setInstances([]);
+      setLocalInstances([]);
       return;
     }
     void listNpcCreatureInstances(projectId)
       .then((rows) => {
         if (!cancelled) {
-          setInstances(
+          setLocalInstances(
             rows.filter((inst) => !sessionId || !inst.sessionId || inst.sessionId === sessionId),
           );
         }
       })
       .catch(() => {
-        if (!cancelled) setInstances([]);
+        if (!cancelled) setLocalInstances([]);
       });
     return () => {
       cancelled = true;
     };
+  }, [externalInstances, projectId, sessionId]);
+
+  useEffect(() => {
+    setSelectedPcs({});
+    setSelectedNpcs({});
+    setHiddenNpcs({});
+    setTargetId('');
+    setMessage(null);
   }, [projectId, sessionId]);
 
   useEffect(() => {
-    if (encounter?.status === 'active' && encounter.participants.length > 0) {
-      const first = encounter.participants[0];
-      if (first && !targetId) setTargetId(first.id);
+    if (encounter?.status !== 'active' || encounter.participants.length === 0) {
+      setTargetId('');
+      return;
     }
-  }, [encounter, targetId]);
+    if (
+      selectedEntityId &&
+      encounter.participants.some((p) => p.id === selectedEntityId) &&
+      targetId !== selectedEntityId
+    ) {
+      setTargetId(selectedEntityId);
+      return;
+    }
+    if (!targetId || !encounter.participants.some((p) => p.id === targetId)) {
+      setTargetId(encounter.participants[0]?.id ?? '');
+    }
+  }, [encounter, selectedEntityId, targetId]);
 
   const actor = encounter ? currentEncounterActor(encounter) : null;
   const active = encounter?.status === 'active';
@@ -98,12 +147,27 @@ export function CombatEncounterGmPanel({
   };
 
   const toggleNpc = (instanceId: string) => {
-    setSelectedNpcs((prev) => ({ ...prev, [instanceId]: !prev[instanceId] }));
+    setSelectedNpcs((prev) => {
+      const nextChecked = !prev[instanceId];
+      if (!nextChecked) {
+        setHiddenNpcs((hPrev) => {
+          if (!hPrev[instanceId]) return hPrev;
+          const next = { ...hPrev };
+          delete next[instanceId];
+          return next;
+        });
+      }
+      return { ...prev, [instanceId]: nextChecked };
+    });
+  };
+
+  const toggleNpcHidden = (instanceId: string) => {
+    setHiddenNpcs((prev) => ({ ...prev, [instanceId]: !prev[instanceId] }));
   };
 
   const startEncounter = async () => {
     setMessage(null);
-    const participants: Array<{ kind: 'pc' | 'npc'; refId: string; name?: string }> = [];
+    const participants: Array<{ kind: 'pc' | 'npc'; refId: string; name?: string; hidden?: boolean }> = [];
     for (const entry of roster) {
       if (entry.characterId && selectedPcs[entry.characterId]) {
         participants.push({ kind: 'pc', refId: entry.characterId });
@@ -115,6 +179,7 @@ export function CombatEncounterGmPanel({
           kind: 'npc',
           refId: instance.id,
           name: instance.displayName,
+          ...(hiddenNpcs[instance.id] ? { hidden: true } : {}),
         });
       }
     }
@@ -122,8 +187,17 @@ export function CombatEncounterGmPanel({
       setMessage('Wähle mindestens einen PC oder eine NPC-Instanz.');
       return;
     }
-    const ok = await onStart(participants);
-    setMessage(ok ? 'Encounter gestartet.' : 'Encounter konnte nicht gestartet werden.');
+    try {
+      const ok = await onStart(participants);
+      setMessage(ok ? 'Encounter gestartet.' : 'Encounter konnte nicht gestartet werden.');
+      if (ok) {
+        setSelectedPcs({});
+        setSelectedNpcs({});
+        setHiddenNpcs({});
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Encounter konnte nicht gestartet werden.');
+    }
   };
 
   const runDamage = async (mode: 'damage' | 'heal') => {
@@ -132,13 +206,22 @@ export function CombatEncounterGmPanel({
       setMessage('Ziel wählen.');
       return;
     }
-    const n = Number.parseInt(amount, 10);
-    if (!Number.isFinite(n) || n < 0) {
-      setMessage('Ungültiger Betrag.');
+    const raw = amount.trim();
+    if (!/^\d+$/.test(raw)) {
+      setMessage('Ungültiger Betrag (0–9999).');
       return;
     }
-    const ok = await onDamage(targetId, n, mode);
-    setMessage(ok ? (mode === 'heal' ? 'Heilung angewendet.' : 'Schaden angewendet.') : 'Aktion fehlgeschlagen.');
+    const n = Number.parseInt(raw, 10);
+    if (!Number.isFinite(n) || n < 0 || n > 9999) {
+      setMessage('Ungültiger Betrag (0–9999).');
+      return;
+    }
+    try {
+      const ok = await onDamage(targetId, n, mode);
+      setMessage(ok ? (mode === 'heal' ? 'Heilung angewendet.' : 'Schaden angewendet.') : 'Aktion fehlgeschlagen.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Aktion fehlgeschlagen.');
+    }
   };
 
   const runCondition = async (op: 'add' | 'remove') => {
@@ -147,12 +230,26 @@ export function CombatEncounterGmPanel({
       setMessage('Ziel und Zustand angeben.');
       return;
     }
-    const ok = await onCondition(targetId, op, condition.trim());
-    setMessage(ok ? 'Zustand aktualisiert.' : 'Zustand fehlgeschlagen.');
+    try {
+      const ok = await onCondition(targetId, op, condition.trim());
+      setMessage(ok ? 'Zustand aktualisiert.' : 'Zustand fehlgeschlagen.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Zustand fehlgeschlagen.');
+    }
+  };
+
+  const runSimpleAction = async (fn: () => Promise<boolean>, okMsg: string, errMsg: string) => {
+    setMessage(null);
+    try {
+      const ok = await fn();
+      setMessage(ok ? okMsg : errMsg);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : errMsg);
+    }
   };
 
   return (
-    <div className="space-y-4" data-combat-encounter-gm="v1">
+    <div className="w-full min-w-0 space-y-4" data-combat-encounter-gm="v1">
       <div>
         <h4 className="mb-1 text-sm md:text-base">Kampf & Encounter</h4>
         <p className="mb-3 text-xs text-muted-foreground">
@@ -171,21 +268,26 @@ export function CombatEncounterGmPanel({
             ) : (
               roster
                 .filter((r) => r.characterId)
-                .map((r) => (
-                  <label
-                    key={r.userId}
-                    className="flex items-center gap-2 text-xs"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(r.characterId && selectedPcs[r.characterId])}
-                      onChange={() => r.characterId && togglePc(r.characterId)}
-                      disabled={isBusy}
-                      data-combat-select-pc={r.characterId ?? undefined}
-                    />
-                    <span className="truncate">{r.characterId}</span>
-                  </label>
-                ))
+                .map((r) => {
+                  const charId = r.characterId as string;
+                  const checkboxId = `${idPrefix}-pc-${r.userId}`;
+                  return (
+                    <Label
+                      key={r.userId}
+                      htmlFor={checkboxId}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-normal"
+                    >
+                      <Checkbox
+                        id={checkboxId}
+                        checked={Boolean(selectedPcs[charId])}
+                        onCheckedChange={() => togglePc(charId)}
+                        disabled={isBusy}
+                        data-combat-select-pc={charId}
+                      />
+                      <span className="truncate">{charId}</span>
+                    </Label>
+                  );
+                })
             )}
           </div>
           <div className="space-y-2">
@@ -195,25 +297,49 @@ export function CombatEncounterGmPanel({
                 Keine Instanzen — zuerst unter NPCs spawnen.
               </p>
             ) : (
-              instances.map((instance) => (
-                <label key={instance.id} className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(selectedNpcs[instance.id])}
-                    onChange={() => toggleNpc(instance.id)}
-                    disabled={isBusy}
-                    data-combat-select-npc={instance.id}
-                  />
-                  <span className="truncate">
-                    {instance.displayName} ({instance.runtime.currentHp}/{instance.snapshot.maxHealth} TP)
-                  </span>
-                </label>
-              ))
+              instances.map((instance) => {
+                const pickId = `${idPrefix}-npc-${instance.id}`;
+                const hideId = `${idPrefix}-hide-${instance.id}`;
+                return (
+                  <div key={instance.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <Label
+                      htmlFor={pickId}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 font-normal"
+                    >
+                      <Checkbox
+                        id={pickId}
+                        checked={Boolean(selectedNpcs[instance.id])}
+                        onCheckedChange={() => toggleNpc(instance.id)}
+                        disabled={isBusy}
+                        data-combat-select-npc={instance.id}
+                      />
+                      <span className="truncate">
+                        {instance.displayName} ({instance.runtime.currentHp}/{instance.snapshot.maxHealth} TP)
+                      </span>
+                    </Label>
+                    <Label
+                      htmlFor={hideId}
+                      className="flex min-h-11 cursor-pointer items-center gap-1.5 font-normal text-muted-foreground"
+                    >
+                      <Checkbox
+                        id={hideId}
+                        checked={Boolean(hiddenNpcs[instance.id])}
+                        onCheckedChange={() => toggleNpcHidden(instance.id)}
+                        disabled={isBusy || !selectedNpcs[instance.id]}
+                        data-combat-hide-npc={instance.id}
+                      />
+                      <Eye className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+                      <span>Verdeckt</span>
+                    </Label>
+                  </div>
+                );
+              })
             )}
           </div>
           <Button
             type="button"
             size="sm"
+            className="min-h-11"
             onClick={() => void startEncounter()}
             disabled={isBusy || !projectId}
             data-combat-start
@@ -224,7 +350,7 @@ export function CombatEncounterGmPanel({
       ) : (
         <div className="space-y-3">
           <div
-            className="rounded-md border border-cyan-500/40 bg-cyan-500/5 p-3 text-xs"
+            className="rounded-md border border-primary/40 bg-primary/10 p-3 text-xs"
             data-combat-active-banner
           >
             <p className="font-medium">
@@ -239,9 +365,13 @@ export function CombatEncounterGmPanel({
               <ParticipantRow
                 key={p.id}
                 participant={p}
+                rulesetKey={resolvedRulesetKey}
                 isCurrent={index === (encounter?.currentTurnIndex ?? -1)}
                 selected={targetId === p.id}
-                onSelect={() => setTargetId(p.id)}
+                onSelect={() => {
+                  setTargetId(p.id);
+                  onSelectEntity?.(p);
+                }}
               />
             ))}
           </div>
@@ -251,8 +381,9 @@ export function CombatEncounterGmPanel({
               type="button"
               size="sm"
               variant="outline"
+              className="min-h-11"
               disabled={isBusy}
-              onClick={() => void onNextTurn().then((ok) => setMessage(ok ? 'Nächster Zug.' : 'Zug fehlgeschlagen.'))}
+              onClick={() => void runSimpleAction(onNextTurn, 'Nächster Zug.', 'Zug fehlgeschlagen.')}
               data-combat-next-turn
             >
               Nächster Zug
@@ -261,8 +392,9 @@ export function CombatEncounterGmPanel({
               type="button"
               size="sm"
               variant="destructive"
+              className="min-h-11"
               disabled={isBusy}
-              onClick={() => void onEnd().then((ok) => setMessage(ok ? 'Encounter beendet.' : 'Beenden fehlgeschlagen.'))}
+              onClick={() => void runSimpleAction(onEnd, 'Encounter beendet.', 'Beenden fehlgeschlagen.')}
               data-combat-end
             >
               Encounter beenden
@@ -274,6 +406,10 @@ export function CombatEncounterGmPanel({
               <Label htmlFor="combat-amount" className="text-xs">Schaden / Heilung</Label>
               <Input
                 id="combat-amount"
+                type="number"
+                min={0}
+                max={9999}
+                className="min-h-11 tabular-nums"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 disabled={isBusy}
@@ -285,6 +421,7 @@ export function CombatEncounterGmPanel({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="min-h-11"
                 disabled={isBusy || !targetId}
                 onClick={() => void runDamage('damage')}
                 data-combat-damage
@@ -295,6 +432,7 @@ export function CombatEncounterGmPanel({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="min-h-11"
                 disabled={isBusy || !targetId}
                 onClick={() => void runDamage('heal')}
                 data-combat-heal
@@ -309,6 +447,7 @@ export function CombatEncounterGmPanel({
               <Label htmlFor="combat-condition" className="text-xs">Zustand</Label>
               <Input
                 id="combat-condition"
+                className="min-h-11"
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
                 placeholder="z. B. verwundet"
@@ -321,6 +460,7 @@ export function CombatEncounterGmPanel({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="min-h-11"
                 disabled={isBusy || !targetId}
                 onClick={() => void runCondition('add')}
                 data-combat-condition-add
@@ -331,6 +471,7 @@ export function CombatEncounterGmPanel({
                 type="button"
                 size="sm"
                 variant="ghost"
+                className="min-h-11"
                 disabled={isBusy || !targetId}
                 onClick={() => void runCondition('remove')}
                 data-combat-condition-remove
@@ -340,35 +481,55 @@ export function CombatEncounterGmPanel({
             </div>
           </div>
 
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Bekannte Zustände">
+            {conditionPresets.map((preset) => (
+              <Button
+                key={preset.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isBusy || !targetId}
+                onClick={() => setCondition(preset.id)}
+                className="min-h-11 text-xs"
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+
           {actor ? (
             <div className="flex flex-wrap gap-2">
-              {(['main', 'move', 'free', 'reaction'] as const).map((slot) => (
-                <Button
-                  key={slot}
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={isBusy || actor.actions[slot] < 1}
-                  onClick={() =>
-                    void onSpendAction(actor.id, slot).then((ok) =>
-                      setMessage(ok ? `${slot} verbraucht.` : 'Aktion fehlgeschlagen.'),
-                    )
-                  }
-                  data-combat-spend={slot}
-                >
-                  {slot} ({actor.actions[slot]})
-                </Button>
-              ))}
+              {actionSlots.map((slotSpec) => {
+                if (!isEncounterActionSlot(slotSpec.id, resolvedRulesetKey)) return null;
+                const slot = slotSpec.id;
+                return (
+                  <Button
+                    key={slot}
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11 text-xs"
+                    disabled={isBusy || actor.actions[slot] < 1}
+                    onClick={() =>
+                      void runSimpleAction(
+                        () => onSpendAction(actor.id, slot),
+                        `${slotSpec.label} verbraucht.`,
+                        'Aktion fehlgeschlagen.',
+                      )
+                    }
+                    data-combat-spend={slot}
+                  >
+                    {slotSpec.label} ({actor.actions[slot]})
+                  </Button>
+                );
+              })}
             </div>
           ) : null}
 
           {(() => {
             const selected =
               encounter?.participants.find((p) => p.id === targetId) ?? null;
-            const lifeCharacterId =
-              selected?.kind === 'pc'
-                ? selected.refId
-                : roster.find((r) => r.characterId)?.characterId ?? null;
+            const lifeCharacterId = selected?.kind === 'pc' ? selected.refId : null;
             return (
               <div data-death-lifecycle-slot="v1" className="pt-2">
                 <DeathLifecycleControls
@@ -405,7 +566,7 @@ export function CombatEncounterGmPanel({
         </p>
       ) : null}
       {message ? (
-        <p className="text-xs text-muted-foreground" data-combat-message>
+        <p className="text-xs text-muted-foreground" role="status" aria-live="polite" data-combat-message>
           {message}
         </p>
       ) : null}
@@ -415,39 +576,52 @@ export function CombatEncounterGmPanel({
 
 function ParticipantRow({
   participant,
+  rulesetKey,
   isCurrent,
   selected,
   onSelect,
 }: {
   participant: EncounterParticipant;
+  rulesetKey: RulesetKey;
   isCurrent: boolean;
   selected: boolean;
   onSelect: () => void;
 }) {
+  const condLabels = participant.conditions.map((c) => resolveConditionLabel(c, rulesetKey));
   return (
     <button
       type="button"
       onClick={onSelect}
-      className={`flex w-full items-center justify-between rounded-md border px-2 py-1.5 text-left text-xs ${
-        selected ? 'border-cyan-500 bg-cyan-500/10' : 'border-border/60'
-      } ${isCurrent ? 'ring-1 ring-cyan-400' : ''}`}
+      aria-pressed={selected}
+      aria-current={isCurrent ? 'step' : undefined}
+      className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors hover:border-accent hover:bg-accent/10 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+        selected ? 'border-primary bg-primary/10' : 'border-border/60'
+      } ${isCurrent ? 'ring-1 ring-primary' : ''} ${participant.hidden ? 'border-dashed' : ''}`}
       data-combat-participant={participant.id}
       data-combat-current={isCurrent ? 'true' : 'false'}
     >
-      <span className="truncate font-medium">
-        {isCurrent ? '▶ ' : ''}
-        {participant.name}
-        <span className="ml-1 text-muted-foreground">
-          ({participant.kind === 'pc' ? 'PC' : 'NPC'} · Init {participant.initiative})
+      <span className="flex min-w-0 items-center gap-1.5 font-medium">
+        {isCurrent ? (
+          <CaretRight className="h-3.5 w-3.5 shrink-0 text-primary" weight="bold" aria-hidden="true" />
+        ) : null}
+        <span className="truncate" title={participant.name}>
+          {participant.name}
+          <span className="ml-1 text-muted-foreground">
+            ({participant.kind === 'pc' ? 'PC' : 'NPC'} · Init {participant.initiative})
+          </span>
         </span>
+        {participant.hidden ? (
+          <Badge variant="outline" className="shrink-0 gap-1 border-primary/50 text-xs text-foreground">
+            <Eye className="h-3.5 w-3.5 shrink-0" weight="regular" aria-hidden="true" />
+            <span>Verdeckt</span>
+          </Badge>
+        ) : null}
       </span>
       <span className="shrink-0 tabular-nums">
         {participant.hpRedacted
           ? (participant.hpStage ?? 'Unbekannt')
           : `${participant.hpCurrent}/${participant.hpMax} TP`}
-        {participant.conditions.length > 0
-          ? ` · ${participant.conditions.join(', ')}`
-          : ''}
+        {condLabels.length > 0 ? ` · ${condLabels.join(', ')}` : ''}
       </span>
     </button>
   );
