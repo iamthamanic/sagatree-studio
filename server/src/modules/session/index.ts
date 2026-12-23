@@ -19,6 +19,12 @@ export {
 import type { Actor } from '../identity/index.ts';
 import type { HostDatabase } from '../../persistence/open-database.ts';
 import type { ProjectPorts } from '../project/index.ts';
+import type { RngFunction, RulesetRegistry } from '../rulesets/kernel.ts';
+export {
+  FORGED_ROLL_RESULT_KEYS,
+  MAX_ROLL_FEED_ENTRIES,
+  projectRollDataForRole,
+} from './internal/session-roll-resolver.ts';
 import {
   createSessionRuntimeStore,
   type ApplyCommandInput,
@@ -250,8 +256,14 @@ export function createSessionPorts(deps: {
   readonly db: HostDatabase;
   readonly onCommitted?: SessionCommittedPublisher;
   readonly project?: ProjectPorts;
+  readonly rng?: RngFunction;
+  readonly registry?: RulesetRegistry;
 }): SessionPorts {
-  const store = createSessionRuntimeStore(deps.db, { onCommitted: deps.onCommitted });
+  const store = createSessionRuntimeStore(deps.db, {
+    onCommitted: deps.onCommitted,
+    rng: deps.rng,
+    registry: deps.registry,
+  });
   const invites = createSessionInviteStore(deps.db);
   const lifecycleStore = deps.project
     ? new SessionLifecycleStore(deps.db, deps.project)
@@ -364,7 +376,7 @@ export function createSessionPorts(deps: {
     commands: {
       apply(actor, command): ApplyCommandResult {
         if (!actor?.actorId) return { ok: false, error: 'UNAUTHENTICATED' };
-        return store.applyCommand(actor.actorId, command);
+        return store.applyCommand(actor.actorId, command, actorIds(actor));
       },
     },
     queries: {

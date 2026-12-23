@@ -5,6 +5,7 @@
  * Bridges nested session module ports to the FE HostSessionPorts shape without
  * importing the Vite package. No HTTP activation.
  */
+import { randomUUID } from 'node:crypto';
 import type { Actor } from '../identity/index.ts';
 import type { PermissionsPorts } from '../permissions/index.ts';
 import {
@@ -17,6 +18,7 @@ import type {
   InviteResolveOk,
 } from './internal/session-access-store.ts';
 import type { ApplyCommandInput, ApplyCommandResult } from './internal/session-runtime-store.ts';
+import { projectRollDataForRole } from './internal/session-roll-resolver.ts';
 
 export const SESSION_INFRA_PORTS_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 
@@ -54,7 +56,7 @@ export function projectRuntimeSnapshotForRole(
   const revision = typeof snapshot.revision === 'number' ? snapshot.revision : 0;
   const filterEnabled = options?.filterEnabled !== false;
   const shouldProtectIds = actor.role !== 'gm' && filterEnabled;
-  const idMarker = `__runtimeSnapshotId_${Math.random().toString(36).slice(2)}`;
+  const idMarker = `__runtimeSnapshotId_${randomUUID()}`;
 
   // projectSessionSnapshot applies object-reveal visibility checks to any nested
   // object carrying a string `id`. For flat runtime snapshots (e.g. encounter
@@ -108,10 +110,12 @@ export function projectRuntimeSnapshotForRole(
     actor,
     options,
   );
-  return (shouldProtectIds ? unwrapIds(projected.shared) : projected.shared) as Record<
-    string,
-    unknown
-  >;
+  const rawResult = shouldProtectIds ? unwrapIds(projected.shared) : projected.shared;
+  if (!rawResult || typeof rawResult !== 'object' || Array.isArray(rawResult)) {
+    return {};
+  }
+  const normalized = rawResult as Record<string, unknown>;
+  return filterEnabled ? projectRollDataForRole(normalized, actor.role) : normalized;
 }
 
 export type SessionPortsForInfra = {
