@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `c797c49976d3aff7df3f13bba12bac9df3c1a988e26427bf5c02f97842ae0c0f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0e6fe9e09f6cb0237b02c439a3bfed6231fe19b37c14db54f7654a2f11a0d689`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -10127,12 +10127,18 @@ float atlasFbm3(vec2 p) {
   float wy = vAtlasWorldPos.y;
   float slopeAmt = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
 
+  ${!enableDetailShader && terraCona ? `if (uTerraConaActive > 0.5 && uTerraConaMapReady > 0.5) {
+    // Lightweight Terra Cona path for lite preset (no fbm/noise loops).
+    vec2 tcUv = vec2(clamp(wp.x / 1000.0, 0.0, 1.0), clamp(1.0 - wp.y / 1000.0, 0.0, 1.0));
+    vec3 v8 = texture2D(uTerraConaMap, tcUv).rgb;
+    float blueDominance = v8.b - max(v8.r, v8.g * 0.90);
+    float shoreHalo = smoothstep(-0.01, 0.14, blueDominance) * (1.0 - smoothstep(0.6, 2.8, wy));
+    diffuseColor.rgb = mix(v8, vec3(0.68, 0.61, 0.43), clamp(shoreHalo * 0.92, 0.0, 1.0));
+  }` : enableDetailShader ? `
   // Tri-scale world-space procedural variation: macro biome (90 wu), mid meadow (11 wu), micro blade/pebble (0.8 wu)
   float macro = atlasVNoise(wp * 0.011 + vec2(3.7, -2.1)) * 0.62 + atlasVNoise(wp * 0.029) * 0.38;
   float mid = atlasVNoise(wp * 0.095 + vec2(-5.2, 8.4)) * 0.6 + atlasVNoise(wp * 0.24) * 0.4;
   float micro = atlasVNoise(wp * 1.15) * 0.55 + atlasVNoise(wp * 2.85 + vec2(1.9, 4.3)) * 0.45;
-  float fine = atlasVNoise(wp * 5.8 + vec2(-3.1, 7.2));
-
   ${terraCona ? `if (uTerraConaActive > 0.5 && uTerraConaMapReady > 0.5) {
     // Single authoritative Terra Cona terrain: v8 albedo far away -> Google-Maps PBR crossfade up close!
     vec2 tcUv = vec2(clamp(wp.x / 1000.0, 0.0, 1.0), clamp(1.0 - wp.y / 1000.0, 0.0, 1.0));
@@ -10165,6 +10171,7 @@ float atlasFbm3(vec2 p) {
       diffuseColor.rgb = macroLit;
     } else {
       // High-resolution world-space procedural PBR surfaces (sharp even at 20-35 wu!)
+      float fine = atlasVNoise(wp * 5.8 + vec2(-3.1, 7.2));
       float fbmMed = atlasFbm3(wp * 0.24);
       float fbmFine = atlasFbm3(wp * 1.55 + vec2(9.1, -4.4));
       float fbmMacro = atlasFbm3(wp * 0.042 + vec2(-7.3, 5.1));
@@ -10211,7 +10218,8 @@ float atlasFbm3(vec2 p) {
       vec3 harmonizedPbr = mix(pbrGround, pbrGround * clamp(v8Clean / max(0.06, v8Lum), vec3(0.55), vec3(1.55)), 0.46);
       diffuseColor.rgb = mix(macroLit, harmonizedPbr * (0.86 + 0.28 * (fine - 0.5)), effectiveBlend);
     }
-  } else ` : ''}{
+  } else` : ''}
+  {
     // Warm sunlit meadow vs rich forest soil variation (breaks flat green plastic look at ALL spans)
     vec3 warmEarth = vec3(0.56, 0.49, 0.34);
     vec3 sunGrass = vec3(0.60, 0.72, 0.38);
@@ -10234,7 +10242,7 @@ float atlasFbm3(vec2 p) {
     // Multi-scale crisp luminance grain (stays readable from planet zoom down to tavern close-up!)
     float grain = (macro - 0.5) * 0.14 + (mid - 0.5) * 0.14 + (micro - 0.5) * 0.16;
     diffuseColor.rgb *= clamp(1.0 + grain, 0.74, 1.24);
-  }
+  }` : ''}
 }`,
         )
         .replace(
@@ -10312,7 +10320,7 @@ if (atlasFallbackCount > 0 &&
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:584
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:592
 
 ```ts
 export class AtlasThreeWorldTerrain {
@@ -10427,7 +10435,11 @@ export class AtlasThreeWorldTerrain {
 
   /** Activate or disable the unified Terra Cona v8 albedo + close-range PBR crossfade shader. */
   setTerraConaEnabled(enabled: boolean, onTextureReady?: () => void): void {
+    const prevActive = this.terraConaUniforms.active.value > 0.5;
     this.terraConaUniforms.active.value = enabled ? 1 : 0;
+    if (prevActive !== enabled) {
+      this.invalidateMaterial();
+    }
     if (!enabled) {
       this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
       return;
@@ -10709,7 +10721,7 @@ export class AtlasThreeWorldTerrain {
         base,
         undefined,
         this.presetId,
-        this.terraConaUniforms,
+        this.terraConaUniforms.active.value > 0.5 ? this.terraConaUniforms : undefined,
       );
       if (this.enhancedMaterial !== base) {
         this.cloneRegistry?.register(base, this.enhancedMaterial);
@@ -10944,7 +10956,7 @@ export class AtlasThreeWorldTerrain {
           baseTerrainMaterial,
           fallbackMask,
           this.presetId,
-          this.terraConaUniforms,
+          this.terraConaUniforms.active.value > 0.5 ? this.terraConaUniforms : undefined,
         );
       }
       const mesh = new THREE.Mesh(geometry, chunkMaterial);
@@ -12093,7 +12105,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `73efef288c63d3ea4b7f62bbe451b2ba3eda93f4067ba8c651bc581ae48ad9a6` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `93c0d277e444031dcae6e2fac7f3b3026549a42e6de48e78955e376e60737b04` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `e117b55c555491a19887f4f9d32afd86239b645903f40eccf7b9570b8a17341c` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `1d5efc7feb57fdc57b6ab82c08aedd5b5659bbdd3131afd91bfc942760275746` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |
