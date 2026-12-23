@@ -153,6 +153,7 @@ import {
   terraConaTileScreenPx,
   type TerraConaTileLayerSpec,
 } from '../../../../domains/world/auenwelt';
+import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import type { WorldNodeKind } from '../../../../domains/world/hierarchy';
 import {
   atlasFitCamera,
@@ -276,6 +277,9 @@ export type UnifiedAtlasEditorProps = {
   readonly basemapUrl?: string | null;
   readonly terraConaEnabled?: boolean;
   readonly terraConaSettlementCapital?: string | null;
+  readonly persistedTerraConaBuildingKeys?: ReadonlySet<string>;
+  readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly onBackToTerraConaCity?: () => void;
   /**
    * Optional hi-res Azgaar tile grid (A1–M21). Drawn over the overview PNG when zoomed in.
    * Tile PNGs are local/gitignored; missing tiles fall back to overview.
@@ -352,7 +356,7 @@ export type UnifiedAtlasEditorProps = {
   }) => void;
   readonly onLocateCancel?: () => void;
   /** ATL2-E03: restore session camera when remounting after breadcrumb/back. */
-  readonly navRestoreView?: AtlasNavCameraView | null;
+  readonly navRestoreView?: (AtlasNavCameraView & { readonly forceRestore?: boolean }) | null;
   /** ATL2-E03: fly-to focus after enter-child (parent-space rect). */
   readonly navPendingFocus?: {
     readonly x: number;
@@ -519,6 +523,9 @@ export function UnifiedAtlasEditor({
   basemapUrl = null,
   terraConaEnabled = false,
   terraConaSettlementCapital = null,
+  persistedTerraConaBuildingKeys,
+  onEnterTerraConaBuilding,
+  onBackToTerraConaCity,
   basemapTileLayer = null,
   atlasLabels = null,
   mapPins = null,
@@ -3760,6 +3767,9 @@ export function UnifiedAtlasEditor({
                 (typeof basemapUrl === 'string' && basemapUrl.includes('terra-cona'))
               }
               terraConaSettlementCapital={terraConaSettlementCapital}
+              persistedTerraConaBuildingKeys={persistedTerraConaBuildingKeys}
+              onEnterTerraConaBuilding={onEnterTerraConaBuilding}
+              onBackToTerraConaCity={onBackToTerraConaCity}
               metersPerUnit={metersPerUnit}
               graphicsPresetId={graphicsPresetId}
               dungeonThemeKey={
