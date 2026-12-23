@@ -38,6 +38,8 @@ export type InventoryStateRecord = {
   readonly schemaVersion: number;
   readonly inventory: Readonly<Record<string, unknown>>;
   readonly updatedAt: string;
+  /** True when stored inventory_json could not be parsed cleanly as a JSON object. */
+  readonly inventoryParseError?: boolean;
 };
 
 export type InventoryDefinitionRecord = {
@@ -93,17 +95,40 @@ export type InventoryCharacterColumns = {
     inventoryJson: string,
     schemaVersion: number,
     updatedAt: string,
-    revalidateUnderLock: () => CharacterColumnsResult<true>,
+    revalidateUnderLock: (locked: CharacterColumnsRecord) => CharacterColumnsResult<true>,
+    afterUpdateUnderLock?: (written: CharacterColumnsRecord) => CharacterColumnsResult<true>,
   ) => CharacterColumnsResult<CharacterColumnsRecord>;
+};
+
+export type PutOwnedInventoryOptions = {
+  readonly expectedRevision?: string;
+  readonly computeRevision?: (row: {
+    readonly schemaVersion: number;
+    readonly inventoryJson: string;
+    readonly updatedAt: string;
+  }) => string;
+  readonly afterUpdateUnderLock?: (written: {
+    readonly characterId: string;
+    readonly schemaVersion: number;
+    readonly inventoryJson: string;
+    readonly updatedAt: string;
+  }) => CharacterColumnsResult<true>;
 };
 
 function nowIso(): string {
   return new Date().toISOString();
 }
 
+const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function asObject(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  return { ...(value as Record<string, unknown>) };
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (FORBIDDEN_OBJECT_KEYS.has(key)) continue;
+    out[key] = (value as Record<string, unknown>)[key];
+  }
+  return out;
 }
 
 /**
@@ -116,6 +141,22 @@ function parseJson(raw: string | null | undefined): Record<string, unknown> {
     return asObject(parsed);
   } catch {
     return {};
+  }
+}
+
+function parseJsonStrict(raw: string | null | undefined): {
+  readonly ok: boolean;
+  readonly value: Record<string, unknown>;
+} {
+  const text = raw === null || raw === undefined || raw.trim() === '' ? '{}' : raw;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, value: {} };
+    }
+    return { ok: true, value: asObject(parsed) };
+  } catch {
+    return { ok: false, value: {} };
   }
 }
 
@@ -261,13 +302,15 @@ export class InventoryInfraStore {
     const row = this.#character.getOwned(actorId, characterId);
     if (!row.ok) return row;
     if (!row.value) return { ok: true, value: null };
+    const parsed = parseJsonStrict(row.value.inventoryJson);
     return {
       ok: true,
       value: {
         characterId: row.value.characterId,
         schemaVersion: row.value.schemaVersion,
-        inventory: parseJson(row.value.inventoryJson),
+        inventory: parsed.value,
         updatedAt: row.value.updatedAt,
+        ...(parsed.ok ? {} : { inventoryParseError: true }),
       },
     };
   }
@@ -281,6 +324,7 @@ export class InventoryInfraStore {
     actorId: string,
     characterId: string,
     inventory: unknown,
+    options?: PutOwnedInventoryOptions,
   ): InventoryResult<InventoryStateRecord> {
     if (!isHostInventoryV2State(inventory)) {
       return { ok: false, error: 'invalid-inventory' };
@@ -303,13 +347,25 @@ export class InventoryInfraStore {
       JSON.stringify(body),
       INVENTORY_COLUMN_SCHEMA_VERSION,
       updatedAt,
-      () => {
+      (locked) => {
+        // Optimistic concurrency under characters write lock (SCN-015 / TOCTOU).
+        if (options?.expectedRevision !== undefined && options?.computeRevision) {
+          const currentRevision = options.computeRevision({
+            schemaVersion: locked.schemaVersion,
+            inventoryJson: locked.inventoryJson,
+            updatedAt: locked.updatedAt,
+          });
+          if (currentRevision !== options.expectedRevision) {
+            return { ok: false, error: 'stale-revision' };
+          }
+        }
         // Re-check under characters write lock (TOCTOU vs archive / ACL revoke).
         if (!definitionsVisible()) {
           return { ok: false, error: 'definition-not-visible' };
         }
         return { ok: true, value: true as const };
       },
+      options?.afterUpdateUnderLock,
     );
     if (!written.ok) return written;
     return {

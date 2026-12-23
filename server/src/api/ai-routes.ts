@@ -900,24 +900,22 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
       );
     });
 
-    app.post('/api/v1/ai/aiberto-tools/invoke', async (c) => {
-      const tools = deps.aibertoTools;
-      if (!tools) {
-        return c.json(
-          { status: 'error', message: 'Aiberto-Tools sind vorübergehend nicht verfügbar.' },
-          503,
-        );
-      }
+    const readToolsJsonBody = async (
+      c: Context,
+    ): Promise<
+      { ok: true; body: JsonBody } | { ok: false; status: number; message: string }
+    > => {
       if (!contentTypeIsJson(c)) {
-        return c.json(
-          { status: 'error', message: 'Content-Type application/json erforderlich.' },
-          415,
-        );
+        return {
+          ok: false,
+          status: 415,
+          message: 'Content-Type application/json erforderlich.',
+        };
       }
       const contentLengthHeader = c.req.header('content-length') ?? null;
       const headerSize = checkAibertoToolsBodySize(contentLengthHeader);
       if (!headerSize.ok) {
-        return c.json({ status: 'error', message: headerSize.message }, headerSize.status);
+        return { ok: false, status: headerSize.status, message: headerSize.message };
       }
       let rawText = '';
       try {
@@ -933,14 +931,12 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
               total += value.byteLength;
               if (total > AIBERTO_TOOLS_MAX_REQUEST_BYTES) {
                 await reader.cancel().catch(() => undefined);
-                return c.json(
-                  {
-                    status: 'error',
-                    message:
-                      'Request-Body ist zu groß. Bitte kürze die Tool-Argumente und versuche es erneut.',
-                  },
-                  413,
-                );
+                return {
+                  ok: false,
+                  status: 413,
+                  message:
+                    'Request-Body ist zu groß. Bitte kürze die Tool-Argumente und versuche es erneut.',
+                };
               }
               chunks.push(value);
             }
@@ -948,25 +944,37 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
           rawText = Buffer.concat(chunks.map((u) => Buffer.from(u))).toString('utf8');
         }
       } catch {
-        return c.json({ status: 'error', message: 'Ungültiger Request-Body.' }, 400);
+        return { ok: false, status: 400, message: 'Ungültiger Request-Body.' };
       }
       const decodedSize = checkAibertoToolsBodySize(null, Buffer.byteLength(rawText, 'utf8'));
       if (!decodedSize.ok) {
-        return c.json({ status: 'error', message: decodedSize.message }, decodedSize.status);
+        return { ok: false, status: decodedSize.status, message: decodedSize.message };
       }
-      let body: JsonBody = {};
-      if (rawText.trim().length > 0) {
-        try {
-          const parsed: unknown = JSON.parse(rawText);
-          if (!isRecord(parsed)) {
-            return c.json({ status: 'error', message: 'Ungültiger Request-Body.' }, 400);
-          }
-          body = parsed;
-        } catch {
-          return c.json({ status: 'error', message: 'Ungültiger Request-Body.' }, 400);
+      if (!rawText.trim()) return { ok: true, body: {} };
+      try {
+        const parsed: unknown = JSON.parse(rawText);
+        if (!isRecord(parsed)) {
+          return { ok: false, status: 400, message: 'Ungültiger Request-Body.' };
         }
+        return { ok: true, body: parsed };
+      } catch {
+        return { ok: false, status: 400, message: 'Ungültiger Request-Body.' };
       }
-      const actorResult = await resolveActor(deps, c.req.raw.headers, body);
+    };
+
+    app.post('/api/v1/ai/aiberto-tools/invoke', async (c) => {
+      const tools = deps.aibertoTools;
+      if (!tools) {
+        return c.json(
+          { status: 'error', message: 'Aiberto-Tools sind vorübergehend nicht verfügbar.' },
+          503,
+        );
+      }
+      const parsed = await readToolsJsonBody(c);
+      if (!parsed.ok) {
+        return c.json({ status: 'error', message: parsed.message }, parsed.status);
+      }
+      const actorResult = await resolveActor(deps, c.req.raw.headers, parsed.body);
       if (!actorResult.ok) {
         return c.json(
           { status: 'error', message: 'Nicht angemeldet.', code: actorResult.error },
@@ -974,8 +982,8 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
         );
       }
       const result = await tools.invoke(actorResult.actor, {
-        toolId: body.toolId,
-        args: body.args,
+        toolId: parsed.body.toolId,
+        args: parsed.body.args,
       });
       if (result.status === 'ok') return c.json(result, 200);
       if (result.status === 'disabled') return c.json(result, 503);
@@ -985,6 +993,118 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
           code: result.code,
           message: result.message,
           ...(result.toolId ? { toolId: result.toolId } : {}),
+        },
+        result.httpStatus,
+      );
+    });
+
+    // AIB-07: Propose a reversible write action (never mutates directly).
+    app.post('/api/v1/ai/aiberto-tools/proposals', async (c) => {
+      const tools = deps.aibertoTools;
+      if (!tools) {
+        return c.json(
+          { status: 'error', message: 'Aiberto-Tools sind vorübergehend nicht verfügbar.' },
+          503,
+        );
+      }
+      const parsed = await readToolsJsonBody(c);
+      if (!parsed.ok) {
+        return c.json({ status: 'error', message: parsed.message }, parsed.status);
+      }
+      const actorResult = await resolveActor(deps, c.req.raw.headers, parsed.body);
+      if (!actorResult.ok) {
+        return c.json(
+          { status: 'error', message: 'Nicht angemeldet.', code: actorResult.error },
+          actorResult.status,
+        );
+      }
+      const result = await tools.propose(actorResult.actor, {
+        toolId: parsed.body.toolId,
+        args: parsed.body.args,
+      });
+      if (result.status === 'proposed') return c.json(result, 201);
+      if (result.status === 'disabled') return c.json(result, 503);
+      return c.json(
+        {
+          status: 'error' as const,
+          code: result.code,
+          message: result.message,
+          ...(result.toolId ? { toolId: result.toolId } : {}),
+        },
+        result.httpStatus,
+      );
+    });
+
+    // AIB-07: Explicitly confirm a pending proposal (actor, nonce, argsHash, revision, CSRF, idempotency).
+    app.post('/api/v1/ai/aiberto-tools/proposals/:proposalId/confirm', async (c) => {
+      const tools = deps.aibertoTools;
+      if (!tools) {
+        return c.json(
+          { status: 'error', message: 'Aiberto-Tools sind vorübergehend nicht verfügbar.' },
+          503,
+        );
+      }
+      const parsed = await readToolsJsonBody(c);
+      if (!parsed.ok) {
+        return c.json({ status: 'error', message: parsed.message }, parsed.status);
+      }
+      const actorResult = await resolveActor(deps, c.req.raw.headers, parsed.body);
+      if (!actorResult.ok) {
+        return c.json(
+          { status: 'error', message: 'Nicht angemeldet.', code: actorResult.error },
+          actorResult.status,
+        );
+      }
+      const result = await tools.confirmProposal(actorResult.actor, {
+        proposalId: c.req.param('proposalId'),
+        nonce: parsed.body.nonce,
+        argsHash: parsed.body.argsHash,
+        expectedRevision: parsed.body.expectedRevision,
+        idempotencyKey: parsed.body.idempotencyKey,
+      });
+      if (result.status === 'ok') return c.json(result, 200);
+      if (result.status === 'disabled') return c.json(result, 503);
+      return c.json(
+        {
+          status: 'error' as const,
+          code: result.code,
+          message: result.message,
+          ...(result.proposalId ? { proposalId: result.proposalId } : {}),
+          ...(result.toolId ? { toolId: result.toolId } : {}),
+        },
+        result.httpStatus,
+      );
+    });
+
+    // AIB-07: Dismiss a pending proposal without mutating state.
+    app.post('/api/v1/ai/aiberto-tools/proposals/:proposalId/dismiss', async (c) => {
+      const tools = deps.aibertoTools;
+      if (!tools) {
+        return c.json(
+          { status: 'error', message: 'Aiberto-Tools sind vorübergehend nicht verfügbar.' },
+          503,
+        );
+      }
+      const parsed = await readToolsJsonBody(c);
+      if (!parsed.ok) {
+        return c.json({ status: 'error', message: parsed.message }, parsed.status);
+      }
+      const actorResult = await resolveActor(deps, c.req.raw.headers, parsed.body);
+      if (!actorResult.ok) {
+        return c.json(
+          { status: 'error', message: 'Nicht angemeldet.', code: actorResult.error },
+          actorResult.status,
+        );
+      }
+      const result = await tools.dismissProposal(actorResult.actor, {
+        proposalId: c.req.param('proposalId'),
+      });
+      if (result.status === 'ok') return c.json(result, 200);
+      return c.json(
+        {
+          status: 'error' as const,
+          code: result.code,
+          message: result.message,
         },
         result.httpStatus,
       );

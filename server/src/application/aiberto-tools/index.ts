@@ -1,10 +1,12 @@
 /**
- * aiberto-tools — Host Read/Nav tool registry + dispatcher (AIB-06 / #1129).
+ * aiberto-tools — Host Read/Nav/Write tool registry + dispatcher (AIB-06 / #1129 + AIB-07 / #1130).
  * Location: server/src/application/aiberto-tools/index.ts
  *
  * Reuses existing ports (character owned, inventory, world, session, rulebook).
- * No write tools. No second AI provider stack. Flag AIBERTO_TOOLS_READ_ENABLED default off.
+ * Write tools NEVER execute directly via invoke(); they require proposal -> explicit confirm
+ * plus AIBERTO_TOOLS_WRITE_ENABLED and AIBERTO_TOOLS_WRITE_ALLOWLIST (both default off).
  */
+import type { HostDatabase } from '../../persistence/open-database.ts';
 import type { Actor } from '../../modules/identity/index.ts';
 import {
   actorIdsForGovernance,
@@ -25,12 +27,30 @@ import {
   getAibertoToolDef,
   isAibertoToolId,
   listAibertoToolCapabilities,
+  listAibertoToolCapabilitiesFiltered,
   type AibertoToolId,
 } from './registry.ts';
 import {
   resolveNavigateAllowlist,
   type AibertoClientNavigateAction,
 } from './navigate-allowlist.ts';
+import {
+  AIBERTO_AUDIT_RETENTION_DAYS,
+  AIBERTO_PROPOSAL_TTL_MS,
+  createSqliteAibertoWriteProposalStore,
+  isAibertoToolsWriteEnabled,
+  isWriteToolAllowed,
+  resolveAibertoWriteAllowlist,
+  type AibertoToolAuditRecord,
+  type AibertoWriteProposalStore,
+} from './write-proposals.ts';
+import {
+  createAibertoWriteHandlers,
+  type AibertoToolConfirmResult,
+  type AibertoToolDismissResult,
+  type AibertoToolProposeResult,
+  type AibertoWriteProposalPublicDto,
+} from './write-handlers.ts';
 
 export {
   AIBERTO_TOOL_IDS,
@@ -38,13 +58,25 @@ export {
   getAibertoToolDef,
   isAibertoToolId,
   listAibertoToolCapabilities,
+  listAibertoToolCapabilitiesFiltered,
   type AibertoToolDef,
   type AibertoToolId,
+  type AibertoToolKind,
 } from './registry.ts';
 export {
   resolveNavigateAllowlist,
   type AibertoClientNavigateAction,
 } from './navigate-allowlist.ts';
+export {
+  AIBERTO_AUDIT_RETENTION_DAYS,
+  AIBERTO_PROPOSAL_TTL_MS,
+  isAibertoToolsWriteEnabled,
+  isWriteToolAllowed,
+  resolveAibertoWriteAllowlist,
+  type AibertoToolAuditRecord,
+  type AibertoWriteProposalRecord,
+  type AibertoWriteProposalStore,
+} from './write-proposals.ts';
 
 export const AIBERTO_TOOLS_MAX_ARGS_BYTES = 8_000;
 /** Whole invoke JSON body (toolId + args + wrapper) — enforced at HTTP boundary. */
@@ -108,7 +140,7 @@ function stripElevatedArgs(args: Record<string, unknown>): Record<string, unknow
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(args)) {
     const lower = key.toLowerCase();
-    // Client must never supply elevated identity / role claims for auth.
+    // Client must never supply elevated identity / role / auto-confirm claims.
     if (
       lower === 'owneruserid' ||
       lower === 'owner_user_id' ||
@@ -117,7 +149,13 @@ function stripElevatedArgs(args: Record<string, unknown>): Record<string, unknow
       lower === 'actor_id' ||
       lower === 'canwrite' ||
       lower === 'isgm' ||
-      lower === 'gm'
+      lower === 'gm' ||
+      lower === 'origin' ||
+      lower === 'autoconfirm' ||
+      lower === 'auto_confirm' ||
+      lower === 'skipconfirm' ||
+      lower === 'skip_confirm' ||
+      lower === 'confirmed'
     ) {
       continue;
     }
@@ -166,11 +204,26 @@ export type AibertoToolErrorCode =
   | 'FLAG_DISABLED'
   | 'AUTH_DENIED'
   | 'TOOL_UNKNOWN'
+  | 'TOOL_NOT_ALLOWLISTED'
   | 'INVALID_ARGS'
+  | 'INVALID_CONFIRMATION'
+  | 'CONFIRMATION_REQUIRED'
+  | 'PROPOSAL_EXPIRED'
+  | 'PROPOSAL_ALREADY_CONSUMED'
+  | 'PROPOSAL_NOT_PENDING'
+  | 'STALE_REVISION'
+  | 'INVENTORY_FULL'
   | 'BUDGET_EXCEEDED'
   | 'NOT_FOUND'
   | 'FORBIDDEN'
   | 'INTERNAL';
+
+export type {
+  AibertoToolConfirmResult,
+  AibertoToolDismissResult,
+  AibertoToolProposeResult,
+  AibertoWriteProposalPublicDto,
+};
 
 export type AibertoToolInvokeResult =
   | {
@@ -221,6 +274,9 @@ export type AibertoToolsDeps = {
   readonly inventory: InventoryPorts;
   readonly world: WorldPorts;
   readonly session: SessionPorts | null;
+  readonly db?: HostDatabase;
+  readonly proposalStore?: AibertoWriteProposalStore;
+  readonly now?: () => Date;
   readonly rateLimitStore?: AibertoRateLimitStore;
   readonly budgetPerMinute?: number;
   readonly loadRulebook?: () => Promise<RulebookHostApi>;
@@ -232,6 +288,28 @@ export type AibertoToolsUseCases = {
     actor: Actor,
     input: { readonly toolId: unknown; readonly args?: unknown },
   ) => Promise<AibertoToolInvokeResult>;
+  readonly propose: (
+    actor: Actor,
+    input: { readonly toolId: unknown; readonly args?: unknown },
+  ) => Promise<AibertoToolProposeResult>;
+  readonly confirmProposal: (
+    actor: Actor,
+    input: {
+      readonly proposalId: unknown;
+      readonly nonce: unknown;
+      readonly argsHash: unknown;
+      readonly expectedRevision: unknown;
+      readonly idempotencyKey?: unknown;
+    },
+  ) => Promise<AibertoToolConfirmResult>;
+  readonly dismissProposal: (
+    actor: Actor,
+    input: { readonly proposalId: unknown },
+  ) => Promise<AibertoToolDismissResult>;
+  readonly listAuditForActor: (
+    actor: Actor,
+    limit?: number,
+  ) => readonly AibertoToolAuditRecord[];
 };
 
 export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoToolsUseCases {
@@ -240,6 +318,9 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
     deps.envGet('AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE'),
   );
   const loadRulebook = deps.loadRulebook ?? loadRulebookHostApi;
+  const nowFn = deps.now ?? (() => new Date());
+  const proposalStore: AibertoWriteProposalStore | null =
+    deps.proposalStore ?? (deps.db ? createSqliteAibertoWriteProposalStore(deps.db) : null);
 
   function capabilities(actor: Actor): AibertoToolsCapabilitiesResult {
     if (!isAibertoToolsReadEnabled(deps.envGet)) {
@@ -274,7 +355,10 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
       status: 'ok',
       enabled: true,
       note: 'capabilities ≠ Rechte — jeder Aufruf wird erneut autorisiert.',
-      tools: listAibertoToolCapabilities(),
+      tools: listAibertoToolCapabilitiesFiltered({
+        includeWrite: isAibertoToolsWriteEnabled(deps.envGet),
+        writeAllowlist: resolveAibertoWriteAllowlist(deps.envGet),
+      }),
     };
   }
 
@@ -318,7 +402,8 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
       };
     }
     const toolIdRaw = input.toolId.trim();
-    if (!isAibertoToolId(toolIdRaw) || !getAibertoToolDef(toolIdRaw)) {
+    const toolDef = isAibertoToolId(toolIdRaw) ? getAibertoToolDef(toolIdRaw) : null;
+    if (!toolDef) {
       return {
         status: 'error',
         code: 'TOOL_UNKNOWN',
@@ -327,7 +412,18 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         toolId: toolIdRaw,
       };
     }
-    const toolId = toolIdRaw;
+    const toolId = toolDef.id;
+    // Write tools NEVER mutate directly through invoke() — require proposal + confirm (SCN-014).
+    if (toolDef.kind === 'write') {
+      return {
+        status: 'error',
+        code: 'CONFIRMATION_REQUIRED',
+        message:
+          'Schreib-Tools erfordern einen Vorschlag und eine explizite Bestätigung.',
+        httpStatus: 409,
+        toolId,
+      };
+    }
 
     let args: Record<string, unknown> = {};
     if (input.args !== undefined && input.args !== null) {
@@ -504,6 +600,7 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         for (const ownerId of ownerIds) {
           const result = deps.character.getOwnedCharacter(ownerId, characterId);
           if (!result.ok) {
+            if (result.error === 'not-authorized') continue;
             return {
               status: 'error',
               code: 'INTERNAL',
@@ -545,6 +642,7 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
         for (const ownerId of ownerIds) {
           const owned = deps.character.getOwnedCharacter(ownerId, characterId);
           if (!owned.ok) {
+            if (owned.error === 'not-authorized') continue;
             return {
               status: 'error',
               code: 'INTERNAL',
@@ -591,6 +689,16 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
                 }
               : null,
           },
+        };
+      }
+      case 'inventory.add': {
+        return {
+          status: 'error',
+          code: 'CONFIRMATION_REQUIRED',
+          message:
+            'Schreib-Tools erfordern einen Vorschlag und eine explizite Bestätigung.',
+          httpStatus: 409,
+          toolId,
         };
       }
       case 'world.get': {
@@ -756,5 +864,26 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
     }
   }
 
-  return { capabilities, invoke };
+  const writeHandlers = createAibertoWriteHandlers({
+    envGet: deps.envGet,
+    authorize: deps.authorize,
+    character: deps.character,
+    inventory: deps.inventory,
+    proposalStore,
+    rateLimitStore: store,
+    budgetPerMinute: budget,
+    rateWindowSeconds: AIBERTO_TOOLS_RATE_WINDOW_SECONDS,
+    maxArgsBytes: AIBERTO_TOOLS_MAX_ARGS_BYTES,
+    now: nowFn,
+    stripElevatedArgs,
+  });
+
+  return {
+    capabilities,
+    invoke,
+    propose: writeHandlers.propose,
+    confirmProposal: writeHandlers.confirmProposal,
+    dismissProposal: writeHandlers.dismissProposal,
+    listAuditForActor: writeHandlers.listAuditForActor,
+  };
 }
