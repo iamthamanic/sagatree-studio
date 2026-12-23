@@ -1,8 +1,8 @@
 # Composition Gate — atl2-p01-reference-map-layer
 
 - Feature slug: atl2-p01-reference-map-layer
-- HEAD_SHA: d7eac2f631b87a44a729ee2bb6e695fec3140964
-- BASE_SHA: 79bba02ceb97cee8a7027b67d9929193d0f4171d
+- HEAD_SHA: f69450da02ea5ae820bc46fcd9310bb51a87c163
+- BASE_SHA: 1ac07163fd02878160890f752ea1190609965191
 - HOP_DIGEST: cc9482594c37c42b4295203080abffc2f56b390aa5157f87ae1ce439f96baa73
 - Date: 2026-12-23
 - Verdict: CLEAR
