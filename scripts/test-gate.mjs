@@ -657,6 +657,11 @@ function checkTerraConaCanonicalWorld() {
   execFileSync(
     process.execPath,
     ['--test', 'scripts/terra-cona-city-interiors.self-test.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+  execFileSync(
+    process.execPath,
+    ['--test', 'scripts/terra-cona-world-editor.self-test.mjs'],
     {
       cwd: root,
       stdio: 'inherit',

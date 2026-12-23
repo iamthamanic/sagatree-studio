@@ -12,6 +12,11 @@ import {
   type AtlasAtmosphereState,
 } from './atlas-atmosphere';
 import {
+  parseTerraConaBuildingEdits,
+  serializeTerraConaBuildingEdits,
+  type TerraConaBuildingEditsState,
+} from './terra-cona-building-edits';
+import {
   parseAtlasReferenceImage,
   serializeAtlasReferenceImage,
   type AtlasReferenceImageLayer,
@@ -212,6 +217,8 @@ export type UnifiedCanvasDoc = {
   readonly fogOfWar?: AtlasFogOfWarState;
   /** Optional non-canonical atmospheric/lighting presentation state (ATL4-L01 / #1317). */
   readonly atmosphere?: AtlasAtmosphereState;
+  /** Optional persistent GM overrides, tombstones & custom Meshopt buildings on Terra Cona. */
+  readonly terraConaEdits?: TerraConaBuildingEditsState;
   /** Optional non-canonical reference image underlay (ATL2-P01 / #1238). Never WorldCanon. */
   readonly referenceImage?: AtlasReferenceImageLayer;
   /**
@@ -534,6 +541,10 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
   /* Invalid optional atmosphere is dropped (non-canonical presentation) without wiping the map. */
   const atmosphere =
     docRaw.atmosphere == null ? undefined : (parseAtlasAtmosphere(docRaw.atmosphere) ?? undefined);
+  const terraConaEdits =
+    docRaw.terraConaEdits == null
+      ? undefined
+      : (parseTerraConaBuildingEdits(docRaw.terraConaEdits) ?? undefined);
   /* Invalid optional reference image is dropped without wiping the map (ATL2-P01 / #1238). */
   const referenceImage =
     docRaw.referenceImage == null
@@ -557,6 +568,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     ...(tokens ? { tokens } : {}),
     ...(fogOfWar ? { fogOfWar } : {}),
     ...(atmosphere ? { atmosphere } : {}),
+    ...(terraConaEdits ? { terraConaEdits } : {}),
     ...(referenceImage ? { referenceImage } : {}),
     ...(heightfield ? { heightfield } : {}),
     demoSeed: docRaw.demoSeed === false ? false : true,
@@ -660,6 +672,12 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       : {}),
     ...(doc.fogOfWar ? { fogOfWar: serializeAtlasFogOfWarState(doc.fogOfWar) } : {}),
     ...(doc.atmosphere ? { atmosphere: serializeAtlasAtmosphere(doc.atmosphere) } : {}),
+    ...(doc.terraConaEdits
+      ? (() => {
+          const valid = serializeTerraConaBuildingEdits(doc.terraConaEdits);
+          return valid ? { terraConaEdits: valid } : {};
+        })()
+      : {}),
     ...(doc.referenceImage
       ? (() => {
           const validRef = parseAtlasReferenceImage(doc.referenceImage);

@@ -1216,6 +1216,30 @@ export {
 } from './atlas-satellite-view';
 
 export {
+  TERRA_CONA_ASSET_ID_RE,
+  TERRA_CONA_BUILDING_ID_RE,
+  TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS,
+  TERRA_CONA_EDITS_MAX_OVERRIDES,
+  addTerraConaCustomBuilding,
+  emptyTerraConaBuildingEdits,
+  fingerprintTerraConaBuildingEdits,
+  isTerraConaBuildingEditsEmpty,
+  isValidTerraConaAssetId,
+  isValidTerraConaBuildingId,
+  markTerraConaBuildingDeleted,
+  parseTerraConaBuildingEdits,
+  parseTerraConaBuildingOverride,
+  parseTerraConaCustomBuilding,
+  restoreTerraConaBuilding,
+  serializeTerraConaBuildingEdits,
+  updateTerraConaCustomBuilding,
+  upsertTerraConaBuildingOverride,
+  type TerraConaBuildingEditsState,
+  type TerraConaBuildingOverride,
+  type TerraConaCustomBuilding,
+} from './terra-cona-building-edits';
+
+export {
   ATLAS_COLLAB_MAX_PRESENCE_PER_MAP,
   ATLAS_COLLAB_PRESENCE_HEARTBEAT_MS,
   ATLAS_COLLAB_PRESENCE_TTL_MS,

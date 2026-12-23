@@ -540,12 +540,15 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     : undefined;
 
   const sanitizedAtmosphere = sanitizeAtmosphereForParty(doc.atmosphere);
+  const sanitizedTerraConaEdits = sanitizeTerraConaEditsForParty(doc.terraConaEdits);
   const {
     atmosphere: _droppedAtmosphere,
+    terraConaEdits: _droppedTerraConaEdits,
     referenceImage: rawRefImage,
     ...docWithoutAtmosphere
   } = doc;
   void _droppedAtmosphere;
+  void _droppedTerraConaEdits;
   // ATL2-P01 (#1238): reference images are GM-only unless explicitly revealed (`playerVisible: true`).
   const visibleReferenceImage = sanitizeReferenceImageForParty(rawRefImage);
 
@@ -560,6 +563,7 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     ...(doc.tokens !== undefined ? { tokens: filterList('tokens') } : {}),
     ...(sanitizedFog ? { fogOfWar: sanitizedFog } : {}),
     ...(sanitizedAtmosphere !== undefined ? { atmosphere: sanitizedAtmosphere } : {}),
+    ...(sanitizedTerraConaEdits !== undefined ? { terraConaEdits: sanitizedTerraConaEdits } : {}),
     ...(visibleReferenceImage ? { referenceImage: visibleReferenceImage } : {}),
   };
 }
@@ -632,6 +636,94 @@ function sanitizeReferenceImageForParty(raw: unknown): Record<string, unknown> |
     opacity: clamp(row.opacity, 0.45, 0, 1),
     sourceKind,
   };
+}
+
+const PARTY_TC_RESERVED_KEYS: ReadonlySet<string> = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'toString',
+  'valueOf',
+  'hasOwnProperty',
+]);
+const PARTY_TC_OVERRIDE_KEYS: ReadonlySet<string> = new Set([
+  'id',
+  'deleted',
+  'x',
+  'z',
+  'rotationRad',
+  'scale',
+  'assetId',
+  'customName',
+]);
+const PARTY_TC_CUSTOM_KEYS: ReadonlySet<string> = new Set([
+  'id',
+  'assetId',
+  'x',
+  'z',
+  'rotationRad',
+  'scale',
+  'capital',
+  'realm',
+  'landmark',
+  'customName',
+]);
+const PARTY_TC_ROOT_KEYS: ReadonlySet<string> = new Set(['overrides', 'customBuildings']);
+
+function isValidPartyTcFieldValue(field: string, value: unknown): boolean {
+  if (field === 'deleted' || field === 'landmark') return typeof value === 'boolean';
+  if (field === 'x' || field === 'z' || field === 'rotationRad' || field === 'scale') {
+    return isFiniteNum(value);
+  }
+  return typeof value === 'string';
+}
+
+function sanitizeTerraConaEditsForParty(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const overrides: Record<string, unknown> = {};
+  if (r.overrides && typeof r.overrides === 'object' && !Array.isArray(r.overrides)) {
+    for (const [k, v] of Object.entries(r.overrides as Record<string, unknown>)) {
+      if (PARTY_TC_RESERVED_KEYS.has(k)) continue;
+      if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+      const o = v as Record<string, unknown>;
+      const clean: Record<string, unknown> = {};
+      let hasData = false;
+      for (const field of PARTY_TC_OVERRIDE_KEYS) {
+        if (field === 'id') continue;
+        if (o[field] !== undefined && isValidPartyTcFieldValue(field, o[field])) {
+          clean[field] = o[field];
+          hasData = true;
+        }
+      }
+      // Drop empty no-op overrides (e.g. GM-note-only) so players don't learn which buildings were annotated.
+      if (!hasData) continue;
+      clean.id = typeof o.id === 'string' && o.id === k ? o.id : k;
+      overrides[k] = clean;
+    }
+  }
+  const customBuildings: unknown[] = [];
+  if (Array.isArray(r.customBuildings)) {
+    for (const item of r.customBuildings) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const b = item as Record<string, unknown>;
+      const clean: Record<string, unknown> = {};
+      for (const field of PARTY_TC_CUSTOM_KEYS) {
+        if (b[field] !== undefined && isValidPartyTcFieldValue(field, b[field])) {
+          clean[field] = b[field];
+        }
+      }
+      if (
+        typeof clean.id === 'string' &&
+        !PARTY_TC_RESERVED_KEYS.has(clean.id) &&
+        typeof clean.assetId === 'string'
+      ) {
+        customBuildings.push(clean);
+      }
+    }
+  }
+  if (Object.keys(overrides).length === 0 && customBuildings.length === 0) return undefined;
+  return { overrides, customBuildings };
 }
 
 const PARTY_ATMOSPHERE_KEYS: ReadonlySet<string> = new Set([
@@ -739,6 +831,40 @@ export function partyPayloadLeaksSecrets(payload: {
   if (m.settlement !== undefined) return true;
   const canvas = m.unifiedCanvas;
   if (canvas && typeof canvas === 'object' && !Array.isArray(canvas)) {
+    const rawTcEdits = (canvas as Record<string, unknown>).terraConaEdits;
+    if (rawTcEdits !== undefined) {
+      if (!rawTcEdits || typeof rawTcEdits !== 'object' || Array.isArray(rawTcEdits)) return true;
+      const tc = rawTcEdits as Record<string, unknown>;
+      for (const key of Object.keys(tc)) {
+        if (!PARTY_TC_ROOT_KEYS.has(key)) return true;
+      }
+      if (tc.overrides !== undefined) {
+        if (!tc.overrides || typeof tc.overrides !== 'object' || Array.isArray(tc.overrides)) {
+          return true;
+        }
+        for (const [ok, v] of Object.entries(tc.overrides as Record<string, unknown>)) {
+          if (PARTY_TC_RESERVED_KEYS.has(ok)) return true;
+          if (!v || typeof v !== 'object' || Array.isArray(v)) return true;
+          const rec = v as Record<string, unknown>;
+          for (const fk of Object.keys(rec)) {
+            if (!PARTY_TC_OVERRIDE_KEYS.has(fk)) return true;
+            if (!isValidPartyTcFieldValue(fk, rec[fk])) return true;
+          }
+          if (rec.id !== undefined && rec.id !== ok) return true;
+        }
+      }
+      if (tc.customBuildings !== undefined) {
+        if (!Array.isArray(tc.customBuildings)) return true;
+        for (const item of tc.customBuildings) {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+          const rec = item as Record<string, unknown>;
+          for (const fk of Object.keys(rec)) {
+            if (!PARTY_TC_CUSTOM_KEYS.has(fk)) return true;
+            if (!isValidPartyTcFieldValue(fk, rec[fk])) return true;
+          }
+        }
+      }
+    }
     const rawRef = (canvas as Record<string, unknown>).referenceImage;
     if (rawRef !== undefined) {
       if (!rawRef || typeof rawRef !== 'object' || Array.isArray(rawRef)) return true;
