@@ -11,6 +11,7 @@ import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
 import type { PermissionsPorts } from '../modules/permissions/index.ts';
 import {
   projectRuntimeSnapshotForRole,
+  sanitizeCharacterSheetForPlayer,
   type SessionInfraPorts,
 } from '../modules/session/index.ts';
 import {
@@ -38,6 +39,8 @@ export type SessionHttpDeps = {
   readonly look?: import('../modules/look/index.ts').LookProfilePorts | null;
   /** CUT-03 — clear temporary NPC controllers on session end. */
   readonly npcCreature?: import('../modules/npc-creature/index.ts').NpcCreaturePorts | null;
+  /** MP-U04 (#1363) — role-projected character sheets for session playtable. */
+  readonly character?: import('../modules/character/index.ts').CharacterPorts | null;
   /** CUT-05 — session outcome promote via saga-infra ports. */
   readonly sagaInfra?: import('../application/saga-infra/index.ts').SagaInfraPorts | null;
   /** CUT-14 — AI session-recap generate (optional until activation). */
@@ -975,6 +978,142 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       projectRouteRuntimeSnapshot(actorResult.actor, sessionId, snap.value),
       200,
     );
+  });
+
+  /**
+   * MP-U04 (#1363) — Role-projected in-game character sheets for Playtable.
+   * - Spectator: 200 `{ role: 'spectator', sheets: [] }` (never receives PC sheets or notes).
+   * - Player: ONLY own assigned session PC, recursively stripped of GM-only secret keys.
+   * - GM: all session PCs (optional `?characterId=` filter) WITH session `gmNotes`.
+   */
+  app.get('/api/v1/sessions/:sessionId/character-sheets', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const sessionId = c.req.param('sessionId');
+    const actorResult = await resolveSessionActor(deps, c.req.raw.headers, true);
+    if (!actorResult.ok) {
+      return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const snap = infra.getSessionRuntimeSnapshot(actorResult.actor, sessionId);
+    if (!snap.ok) {
+      return c.json({ error: snap.error }, infraStatus(snap.error));
+    }
+    const rawSnap = snap.value;
+    const projectId =
+      typeof rawSnap.projectId === 'string' && rawSnap.projectId.trim()
+        ? rawSnap.projectId.trim()
+        : undefined;
+    const role = resolveRouteProjectionRole(actorResult.actor, sessionId, projectId);
+    if (role === 'spectator') {
+      return c.json({ role: 'spectator', sheets: [] }, 200);
+    }
+    if (!deps.character?.getCharactersByIds) {
+      return c.json({ error: 'store-unavailable' }, 503);
+    }
+    const roster = Array.isArray(rawSnap.roster)
+      ? (rawSnap.roster as Array<{ userId?: unknown; characterId?: unknown }>)
+      : [];
+    const requestedCharId = c.req.query('characterId')?.trim() || null;
+
+    const actorIdSet = new Set([
+      actorResult.actor.actorId,
+      ...(actorResult.actor.linkedSoloActorIds ?? []),
+    ]);
+
+    if (role === 'player') {
+      const ownEntry = roster.find(
+        (r) =>
+          typeof r.userId === 'string' &&
+          actorIdSet.has(r.userId) &&
+          typeof r.characterId === 'string' &&
+          r.characterId.trim().length > 0,
+      );
+      const assignedCharId = ownEntry && typeof ownEntry.characterId === 'string'
+        ? ownEntry.characterId.trim()
+        : null;
+      // Non-GM session member without an assigned PC is a spectator (no character sheets).
+      if (!assignedCharId) {
+        if (requestedCharId) {
+          return c.json({ error: 'FORBIDDEN' }, 403);
+        }
+        return c.json({ role: 'spectator', sheets: [] }, 200);
+      }
+      if (requestedCharId && requestedCharId !== assignedCharId) {
+        return c.json({ error: 'FORBIDDEN' }, 403);
+      }
+      const loaded = deps.character.getCharactersByIds([assignedCharId]);
+      if (!loaded.ok) return c.json({ error: loaded.error }, 503);
+      const gameplay = asRecord(rawSnap.gameplay);
+      const shared = asRecord(gameplay.shared);
+      const resMap = asRecord(shared.resourcesByCharacter);
+      const driveMap = asRecord(shared.driveByCharacter);
+      const sheets = loaded.value.map((rec) => {
+        const res = Object.hasOwn(resMap, rec.id) ? asRecord(resMap[rec.id]) : {};
+        const liveDrive = Object.hasOwn(driveMap, rec.id) ? driveMap[rec.id] : res.drive;
+        return {
+          id: rec.id,
+          publicId: rec.publicId,
+          name: rec.name,
+          description: rec.description,
+          level: rec.level,
+          sheetStatus: rec.sheetStatus,
+          sheet: sanitizeCharacterSheetForPlayer(rec.sheet),
+          resources: {
+            tempHp: typeof res.tempHp === 'number' && Number.isFinite(res.tempHp) ? Math.max(0, Math.min(999, Math.floor(res.tempHp))) : 0,
+            drive: typeof liveDrive === 'number' && Number.isFinite(liveDrive) ? Math.max(0, Math.min(5, Math.floor(liveDrive))) : null,
+            driveMax: typeof res.driveMax === 'number' && Number.isFinite(res.driveMax) ? Math.max(1, Math.min(5, Math.floor(res.driveMax))) : 3,
+            lastRest: typeof res.lastRest === 'string' ? res.lastRest : null,
+          },
+        };
+      });
+      return c.json({ role: 'player', sheets }, 200);
+    }
+
+    // GM role: all PCs in session roster (or filtered to a single session PC).
+    const sessionCharIds = [
+      ...new Set(
+        roster
+          .map((r) => (typeof r.characterId === 'string' ? r.characterId.trim() : ''))
+          .filter(Boolean),
+      ),
+    ];
+    if (requestedCharId && !sessionCharIds.includes(requestedCharId)) {
+      return c.json({ error: 'NOT_FOUND' }, 404);
+    }
+    const targetIds = requestedCharId ? [requestedCharId] : sessionCharIds;
+    const loaded = deps.character.getCharactersByIds(targetIds);
+    if (!loaded.ok) return c.json({ error: loaded.error }, 503);
+    if (requestedCharId && loaded.value.length === 0) {
+      return c.json({ error: 'NOT_FOUND' }, 404);
+    }
+    const gameplay = asRecord(rawSnap.gameplay);
+    const shared = asRecord(gameplay.shared);
+    const notesMap = asRecord(shared.gmNotesByCharacter);
+    const resMap = asRecord(shared.resourcesByCharacter);
+    const driveMap = asRecord(shared.driveByCharacter);
+    const sheets = loaded.value.map((rec) => {
+      const res = Object.hasOwn(resMap, rec.id) ? asRecord(resMap[rec.id]) : {};
+      const liveDrive = Object.hasOwn(driveMap, rec.id) ? driveMap[rec.id] : res.drive;
+      const sessionNote = Object.hasOwn(notesMap, rec.id) && typeof notesMap[rec.id] === 'string'
+        ? notesMap[rec.id]
+        : '';
+      return {
+        id: rec.id,
+        publicId: rec.publicId,
+        name: rec.name,
+        description: rec.description,
+        level: rec.level,
+        sheetStatus: rec.sheetStatus,
+        sheet: rec.sheet,
+        gmNotes: sessionNote,
+        resources: {
+          tempHp: typeof res.tempHp === 'number' && Number.isFinite(res.tempHp) ? Math.max(0, Math.min(999, Math.floor(res.tempHp))) : 0,
+          drive: typeof liveDrive === 'number' && Number.isFinite(liveDrive) ? Math.max(0, Math.min(5, Math.floor(liveDrive))) : null,
+          driveMax: typeof res.driveMax === 'number' && Number.isFinite(res.driveMax) ? Math.max(1, Math.min(5, Math.floor(res.driveMax))) : 3,
+          lastRest: typeof res.lastRest === 'string' ? res.lastRest : null,
+        },
+      };
+    });
+    return c.json({ role: 'gm', sheets }, 200);
   });
 
   app.post('/api/v1/sessions/:sessionId/runtime/commands', async (c) => {

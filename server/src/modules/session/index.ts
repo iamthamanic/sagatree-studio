@@ -30,6 +30,11 @@ export {
   projectCombatDataForRole,
   resolveHpStage,
 } from './internal/session-combat-resolver.ts';
+export {
+  GM_SECRET_SHEET_KEYS,
+  projectSheetDataForRole,
+  sanitizeCharacterSheetForPlayer,
+} from './internal/session-sheet-resolver.ts';
 import {
   createSessionRuntimeStore,
   type ApplyCommandInput,

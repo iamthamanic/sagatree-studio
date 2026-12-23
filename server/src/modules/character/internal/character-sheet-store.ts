@@ -90,12 +90,15 @@ export function isCompleteSheetPayload(
   if (!Number.isFinite(level) || level < 1 || level > 20) return false;
   if (!stringField(sheet, ['class', 'archetype', 'className'])) return false;
   if (!stringField(sheet, ['race', 'species'])) return false;
+  const isPlainObj = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const hasProfile =
-    sheet.sagatree_profile != null ||
-    sheet.sagadrive_profile != null ||
-    sheet.profile != null;
-  const hasAttributes = sheet.attributes != null && typeof sheet.attributes === 'object';
-  const hasSkills = sheet.skills != null && typeof sheet.skills === 'object';
+    isPlainObj(sheet.sagatreeProfile) ||
+    isPlainObj(sheet.sagaTreeProfile) ||
+    isPlainObj(sheet.sagatree_profile) ||
+    isPlainObj(sheet.sagadrive_profile) ||
+    isPlainObj(sheet.profile);
+  const hasAttributes = isPlainObj(sheet.attributes);
+  const hasSkills = isPlainObj(sheet.skills);
   return Boolean(hasProfile && hasAttributes && hasSkills);
 }
 
@@ -185,6 +188,23 @@ export class CharacterSheetStore {
     if (!any) return { ok: true, value: null };
     if (any.owner_user_id !== actorId) return { ok: false, error: 'not-authorized' };
     return { ok: true, value: mapRow(any) };
+  }
+
+  /**
+   * Internal read by explicit ID list (MP-U04 / #1363).
+   * Callers MUST authorize session membership & apply role projection before returning to clients.
+   */
+  getByIds(characterIds: readonly string[]): CharacterSheetResult<readonly CharacterSheetRecord[]> {
+    const clean = [...new Set(characterIds.map((id) => (typeof id === 'string' ? id.trim() : '')).filter(Boolean))].slice(0, 32);
+    if (clean.length === 0) return { ok: true, value: [] };
+    const placeholders = clean.map(() => '?').join(',');
+    const rows = this.#db
+      .prepare(
+        `SELECT * FROM characters
+         WHERE id IN (${placeholders}) AND deleted_at IS NULL AND character_type = 'pc'`,
+      )
+      .all(...clean) as CharacterRow[];
+    return { ok: true, value: rows.map(mapRow) };
   }
 
   createOwned(actorId: string, draft: CharacterSheetDraft): CharacterSheetResult<CharacterSheetRecord> {

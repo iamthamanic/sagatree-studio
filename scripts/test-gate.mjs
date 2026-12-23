@@ -4787,9 +4787,22 @@ function checkMpU03CombatUi() {
   );
 }
 
+function checkMpU04CharacterSheet() {
+  console.log('MP-U04 (#1363): full character sheet overlay, role projection, zero client RNG/hex...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-u04-character-sheet.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
+checkMpU04CharacterSheet();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();

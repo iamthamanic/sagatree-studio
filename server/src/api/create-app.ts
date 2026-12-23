@@ -516,6 +516,7 @@ export function createHostApi(deps: HostApiDeps): Hono {
     hostMode: deps.hostMode,
     sessionInfra: deps.sessionInfra,
     permissions: deps.permissions,
+    character: deps.character,
     look: deps.look,
     npcCreature: deps.npcCreature,
     sagaInfra: deps.sagaInfra,

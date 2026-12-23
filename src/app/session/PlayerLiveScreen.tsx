@@ -30,7 +30,12 @@ import { useSessionKnowledge } from './hooks/useSessionKnowledge';
 import { usePlayerPanel } from './hooks/usePlayerPanel';
 import { useSessionMediaPlane } from './media/useSessionMediaPlane';
 import {
+  listSessionCharacterSheets,
+  type SessionCharacterSheetEntry,
+} from '../../infrastructure/session/session-character-sheets';
+import {
   CombatActionBar,
+  FullCharacterSheetOverlay,
   GroupCheckBanner,
   InitiativeBar,
   PlaytableParticipantTile,
@@ -62,6 +67,8 @@ export function PlayerLiveScreen({
   const [rollingSkillKey, setRollingSkillKey] = useState<string | null>(null);
   const [quickSkillError, setQuickSkillError] = useState<string | null>(null);
   const [access, setAccess] = useState<LiveSessionAccess | null>(null);
+  const [fullSheetOpen, setFullSheetOpen] = useState(false);
+  const [ownSheetEntry, setOwnSheetEntry] = useState<SessionCharacterSheetEntry | null>(null);
   const commandErrorRef = useRef<string | null>(null);
 
   const membership = usePlaytableMembership({
@@ -143,6 +150,26 @@ export function PlayerLiveScreen({
 
   const isReadOnly = membership.isLoading || !membership.decision.canUsePlayerControls;
   const showPlayerDock = !membership.isLoading && membership.decision.canUsePlayerControls;
+
+  useEffect(() => {
+    setOwnSheetEntry(null);
+    setFullSheetOpen(false);
+  }, [panel.sessionId, characterPublicId, isReadOnly]);
+
+  useEffect(() => {
+    if (!fullSheetOpen || isReadOnly || !panel.sessionId) return;
+    const controller = new AbortController();
+    void listSessionCharacterSheets(panel.sessionId, { signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) setOwnSheetEntry(res.sheets[0] ?? null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOwnSheetEntry(null);
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [fullSheetOpen, isReadOnly, panel.sessionId, panel.model.characterId]);
   const ownEncounterParticipant = useMemo(() => {
     const enc = panel.model.encounter;
     const charId = panel.model.characterId ?? membership.assignedCharacterId;
@@ -181,6 +208,7 @@ export function PlayerLiveScreen({
       canRoll={panel.model.canAttemptCheck && !isReadOnly}
       rollingSkillKey={rollingSkillKey}
       onQuickSkillRoll={handleQuickSkillRoll}
+      onOpenFullSheet={() => setFullSheetOpen(true)}
       playPanelSlot={
         <PlayerPanel
           sagaPublicId={sagaPublicId}
@@ -464,6 +492,33 @@ export function PlayerLiveScreen({
           ) : undefined
         }
       />
+      {!isReadOnly && fullSheetOpen && ownSheetEntry ? (
+        <FullCharacterSheetOverlay
+          open={fullSheetOpen}
+          onOpenChange={setFullSheetOpen}
+          role="player"
+          characterId={ownSheetEntry.id}
+          publicId={ownSheetEntry.publicId}
+          name={ownSheetEntry.name}
+          level={ownSheetEntry.level}
+          portraitUrl={panel.model.portraitUrl}
+          sheet={ownSheetEntry.sheet}
+          resources={panel.sheetResources}
+          encounterHp={
+            ownEncounterParticipant && !ownEncounterParticipant.hpRedacted
+              ? {
+                  hpCurrent: ownEncounterParticipant.hpCurrent,
+                  hpMax: ownEncounterParticipant.hpMax,
+                }
+              : null
+          }
+          disabled={!panel.model.canAttemptCheck}
+          errorDetail={panel.commandError}
+          onRollCheck={(skill) => panel.requestCheck(skill)}
+          onRollFormula={(rollInput) => panel.rollFormula(rollInput)}
+          onSheetAction={(action, extra) => panel.runSheetAction(action, extra)}
+        />
+      ) : null}
     </div>
   );
 }
