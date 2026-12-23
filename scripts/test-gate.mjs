@@ -1395,6 +1395,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-r05-session-ruleset-binding.self-test');
+  console.log('MP-R03 (#1358): server-authoritative rolls + rollFeed + secret projection self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-r03-server-rolls-and-feed.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-r03-server-rolls-and-feed.self-test');
 }
 
 function checkFeHost03WorldHttp() {

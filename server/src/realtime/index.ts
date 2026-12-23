@@ -8,10 +8,11 @@
  * Outbound payloads pass through MIG-024 projections before fan-out.
  */
 import type { Actor } from '../modules/identity/index.ts';
-import type {
-  SessionCommittedPublication,
-  SessionPorts,
-  SessionRuntimeState,
+import {
+  projectRuntimeSnapshotForRole,
+  type SessionCommittedPublication,
+  type SessionPorts,
+  type SessionRuntimeState,
 } from '../modules/session/index.ts';
 import {
   projectSessionSnapshot,
@@ -104,22 +105,52 @@ function projectRuntimeSnapshot(
   actor: ProjectionActor,
   events: readonly Record<string, unknown>[],
 ): SessionProjection {
-  return projectSessionSnapshot(
+  const shared = projectRuntimeSnapshotForRole(
     {
-      revision: snapshot.revision,
-      objects: [],
-      shared: {
-        sessionId: snapshot.sessionId,
-        status: snapshot.status,
-        roster: snapshot.roster,
-        gameplay: snapshot.gameplay,
-        updatedAt: snapshot.updatedAt,
-        gmNotes: (snapshot.gameplay as { gmNotes?: string } | undefined)?.gmNotes,
-      },
-      events,
+      sessionId: snapshot.sessionId,
+      status: snapshot.status,
+      roster: snapshot.roster,
+      gameplay: snapshot.gameplay,
+      updatedAt: snapshot.updatedAt,
+      gmNotes: (snapshot.gameplay as { gmNotes?: string } | undefined)?.gmNotes,
     },
     actor,
   );
+  const correlationKey = `__rtEvtKey_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  const eventByKey = new Map<string, Record<string, unknown>>();
+  const rawEvents = events.map((ev, index) => {
+    const key = typeof ev.id === 'string' && ev.id ? `${ev.id}#${index}` : `#${index}`;
+    eventByKey.set(key, ev);
+    return { ...ev, payload: undefined, [correlationKey]: key };
+  });
+  const projected = projectSessionSnapshot(
+    {
+      revision: snapshot.revision,
+      objects: [],
+      shared: {},
+      events: rawEvents,
+    },
+    actor,
+  );
+  const projectedEvents = projected.events.map((ev) => {
+    const key = ev[correlationKey];
+    const cleanEv: Record<string, unknown> = { ...ev };
+    delete cleanEv[correlationKey];
+    const source = typeof key === 'string' ? eventByKey.get(key) : undefined;
+    const rawPayload = source?.payload;
+    if (rawPayload && typeof rawPayload === 'object' && !Array.isArray(rawPayload)) {
+      return {
+        ...cleanEv,
+        payload: projectRuntimeSnapshotForRole(rawPayload as Record<string, unknown>, actor),
+      };
+    }
+    return cleanEv;
+  });
+  return {
+    ...projected,
+    shared,
+    events: projectedEvents,
+  };
 }
 
 /**
@@ -151,8 +182,10 @@ export function createRealtimeSessionRooms(deps: {
   function authoritativeRole(actor: Actor, sessionId: string): ProjectionRole | null {
     const membership = deps.session.store.resolveMembership(actor.actorId, sessionId);
     if (!membership.ok) return null;
-    // Writers are GM-equivalent for projection; readers are players. Spectators are not
-    // session_members — they never join via this path without a future explicit grant table.
+    if ('role' in membership && membership.role) {
+      return membership.role;
+    }
+    // Fallback for stores that only return canWrite.
     return membership.canWrite ? 'gm' : 'player';
   }
 
@@ -207,8 +240,9 @@ export function createRealtimeSessionRooms(deps: {
     const trailing = since.events
       .filter((event) => event.revision > tipRevision)
       .map((event) => ({
-        id: `EV-${event.revision}`,
+        id: `EV-${event.revision}-${event.eventSequence}`,
         revision: event.revision,
+        eventSequence: event.eventSequence,
         kind: event.kind,
         actorUserId: event.actorUserId,
         payload: event.payload,
@@ -266,31 +300,36 @@ export function createRealtimeSessionRooms(deps: {
         if (occupant.role !== role) {
           room.occupants.set(occupant.actorId, { actorId: occupant.actorId, role });
         }
-        const projectionActor: ProjectionActor = {
-          actorId: occupant.actorId,
-          role,
-          revealedObjectIds: [],
-        };
-        const projected = projectRuntimeSnapshot(event.snapshot, projectionActor, [
-          {
-            id: `EV-${event.revision}`,
+        try {
+          const projectionActor: ProjectionActor = {
+            actorId: occupant.actorId,
+            role,
+            revealedObjectIds: [],
+          };
+          const projected = projectRuntimeSnapshot(event.snapshot, projectionActor, [
+            {
+              id: `EV-${event.revision}-${event.eventSequence}`,
+              revision: event.revision,
+              eventSequence: event.eventSequence,
+              kind: event.kind,
+              actorUserId: event.actorUserId,
+              payload: event.payload,
+            },
+          ]);
+          deps.onFanout?.({
+            sessionId: event.sessionId,
+            roomId: room.roomId,
+            actorId: occupant.actorId,
             revision: event.revision,
             kind: event.kind,
+            projection: projected,
             actorUserId: event.actorUserId,
             payload: event.payload,
-          },
-        ]);
-        deps.onFanout?.({
-          sessionId: event.sessionId,
-          roomId: room.roomId,
-          actorId: occupant.actorId,
-          revision: event.revision,
-          kind: event.kind,
-          projection: projected,
-          actorUserId: event.actorUserId,
-          payload: event.payload,
-          snapshot: event.snapshot,
-        });
+            snapshot: event.snapshot,
+          });
+        } catch {
+          // Isolate per-occupant fan-out errors so remaining occupants still receive updates.
+        }
       }
       if (room.occupants.size === 0) rooms.delete(event.sessionId);
     },
