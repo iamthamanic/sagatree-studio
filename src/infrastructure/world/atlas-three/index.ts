@@ -122,3 +122,8 @@ export {
   type AtlasThreeSurfaceDescriptor,
   type AtlasThreeSurfaceMaterialInput,
 } from './atlas-three-material-kit';
+
+export {
+  AtlasThreeReferenceImageLayer,
+  type AtlasThreeReferenceImageSyncInput,
+} from './atlas-three-reference-image';

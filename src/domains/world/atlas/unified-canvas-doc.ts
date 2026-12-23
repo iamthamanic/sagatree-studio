@@ -17,6 +17,11 @@ import {
   type TerraConaBuildingEditsState,
 } from './terra-cona-building-edits';
 import {
+  parseAtlasReferenceImage,
+  serializeAtlasReferenceImage,
+  type AtlasReferenceImageLayer,
+} from './atlas-reference-image';
+import {
   parseAtlasHeightfield,
   serializeAtlasHeightfield,
   type AtlasHeightfield,
@@ -214,6 +219,8 @@ export type UnifiedCanvasDoc = {
   readonly atmosphere?: AtlasAtmosphereState;
   /** Optional persistent GM overrides, tombstones & custom Meshopt buildings on Terra Cona. */
   readonly terraConaEdits?: TerraConaBuildingEditsState;
+  /** Optional non-canonical reference image underlay (ATL2-P01 / #1238). Never WorldCanon. */
+  readonly referenceImage?: AtlasReferenceImageLayer;
   /**
    * Optional heightfield chunk (ATL2-D04). Absent on legacy maps — parsers keep
    * polygons/strokes untouched when missing or invalid.
@@ -538,6 +545,11 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     docRaw.terraConaEdits == null
       ? undefined
       : (parseTerraConaBuildingEdits(docRaw.terraConaEdits) ?? undefined);
+  /* Invalid optional reference image is dropped without wiping the map (ATL2-P01 / #1238). */
+  const referenceImage =
+    docRaw.referenceImage == null
+      ? undefined
+      : (parseAtlasReferenceImage(docRaw.referenceImage) ?? undefined);
 
   const heightfield =
     docRaw.heightfield == null ? null : parseAtlasHeightfield(docRaw.heightfield);
@@ -557,6 +569,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     ...(fogOfWar ? { fogOfWar } : {}),
     ...(atmosphere ? { atmosphere } : {}),
     ...(terraConaEdits ? { terraConaEdits } : {}),
+    ...(referenceImage ? { referenceImage } : {}),
     ...(heightfield ? { heightfield } : {}),
     demoSeed: docRaw.demoSeed === false ? false : true,
   };
@@ -663,6 +676,12 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       ? (() => {
           const valid = serializeTerraConaBuildingEdits(doc.terraConaEdits);
           return valid ? { terraConaEdits: valid } : {};
+        })()
+      : {}),
+    ...(doc.referenceImage
+      ? (() => {
+          const validRef = parseAtlasReferenceImage(doc.referenceImage);
+          return validRef ? { referenceImage: serializeAtlasReferenceImage(validRef) } : {};
         })()
       : {}),
     ...(doc.heightfield

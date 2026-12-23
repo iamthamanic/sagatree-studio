@@ -369,6 +369,8 @@ export type AtlasThreeWorkstationProps = {
   readonly onWebglMountError?: (message: string | null) => void;
   readonly forcedTopDown?: boolean;
   readonly toolsSlot?: ReactNode;
+  readonly referenceImageUrl?: string | null;
+  readonly referenceImageSlot?: ReactNode;
   readonly topBarExtra?: ReactNode;
   readonly spatialContainment?: AtlasSpatialContainmentAdapter | null;
   readonly isChildDocumentEditMode?: boolean;
@@ -526,6 +528,8 @@ export function AtlasThreeWorkstation({
   onWebglMountError,
   forcedTopDown = false,
   toolsSlot = null,
+  referenceImageUrl = null,
+  referenceImageSlot = null,
   topBarExtra = null,
   spatialContainment = null,
   isChildDocumentEditMode = false,
@@ -2244,6 +2248,10 @@ export function AtlasThreeWorkstation({
       settlementCapital: terraConaSettlementCapital,
       buildingEdits: doc.terraConaEdits ?? null,
     });
+    runtimeRef.current?.setReferenceImagePresentation({
+      layer: doc.referenceImage,
+      resolvedUrl: referenceImageUrl ?? null,
+    });
   }, [
     doc,
     mapScale,
@@ -2257,6 +2265,7 @@ export function AtlasThreeWorkstation({
     mapPins,
     selectedId,
     isPlayerView,
+    referenceImageUrl,
     worldId,
     resolvedOwnerId,
     sagaPublicId,
@@ -6146,6 +6155,9 @@ export function AtlasThreeWorkstation({
               {/* Dungeon-Generator cleanly nested inside Werkzeuge */}
               {toolsSlot ? (
                 <div data-atlas-tools-dungeon-section>{toolsSlot}</div>
+              ) : null}
+              {referenceImageSlot ? (
+                <div className="mt-3 border-t border-border pt-3">{referenceImageSlot}</div>
               ) : null}
             </div>
           </aside>
