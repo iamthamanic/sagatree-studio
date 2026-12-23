@@ -936,8 +936,11 @@ export {
   SPECIES_TEMPLATE_MODEL_PUBLIC_BASE,
   isBaseBodySpeciesId,
   listSpeciesTemplateModelPaths,
+  resolveSpeciesTemplateModel,
   resolveSpeciesTemplateModelUrl,
   type SpeciesTemplateMeshQuality,
+  type SpeciesTemplateModelRepresentation,
+  type SpeciesTemplateModelResolutionV1,
 } from './species-template-models-v1';
 export {
   LIVEACT_GOLDEN_REFERENCE_AVATAR_ID,

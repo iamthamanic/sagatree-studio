@@ -20,6 +20,7 @@ import { useMediaOptimizeIntake } from '../../media';
 import type { MediaIntakeStatus } from '../../media';
 import type { AvatarPortraitCaptureHandle } from '../avatar/AvatarCanvas';
 import type { MeshyAvatarJobUiState } from '../avatar/AvatarMeshyPanel';
+import { isAvatarDevToolsEnabled } from '../avatar/avatar-dev-tools-flag';
 import { useAvatarComposition } from '../avatar/useAvatarComposition';
 import { useAvatarEditorSurfaces } from '../avatar/useAvatarEditorSurfaces';
 import type {
@@ -41,7 +42,9 @@ import {
   applySpeciesTemplateIngress,
   buildGenerateEditorSeed,
   createDefaultAvatarMorphState,
+  createSpeciesTemplateV1,
   evaluateAvatarSourceSwitch,
+  isBaseBodySpeciesId,
   isCanonicalBodyFamilyId,
   listLiveActHumanMeshVariantOptions,
   LIVEACT_GOLDEN_REFERENCE_AVATAR_ID,
@@ -52,6 +55,7 @@ import {
   readFaceAnchorsFromAvatar,
   resolveAvatarSource,
   resolveLiveActHumanMeshVariantModelUrl,
+  resolveSpeciesTemplateModel,
   resolveSpeciesTemplateModelUrl,
   runModularGenerateFlow,
   SAGA_HUMAN_CANONICAL_V1_ID,
@@ -68,6 +72,13 @@ import {
 } from '../../../domains/character/use-cases/avatar-presets';
 import type { CharacterAppearanceDto, CharacterGenderReading } from '../../../domains/character';
 import { characterService } from '../../../infrastructure/character/character-service';
+
+type PendingModelLoadFeedback = {
+  kind: 'success' | 'message';
+  successTitle: string;
+  successDescription?: string;
+  errorTitle: string;
+};
 
 type ImportCompositionState = {
   anatomy: AvatarV2Anatomy;
@@ -131,6 +142,8 @@ export type CharacterAvatarEditorApi = {
   selectedTemplateSpeciesId: BaseBodySpeciesId | null;
   humanMeshVariant: LiveActHumanMeshVariantId;
   setHumanMeshVariant: (next: LiveActHumanMeshVariantId) => void;
+  /** Subtle notice when the selected species renders the shared human preview fallback. */
+  speciesFallbackNoticeDe: string | null;
   /** Avatar DTO safe for character save (strips comparison mesh URL: Reference / Canonical). */
   avatarForPersist: ReturnType<typeof createCharacterStudioAvatar>;
   applyImportOriginalKeep: (seed: ImportOriginalKeepSeedV1) => void;
@@ -157,6 +170,7 @@ export type CharacterAvatarEditorApi = {
   handleImageUpload: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
   handleGeneratePortrait: () => Promise<void>;
   handleAvatarRuntimeReady: () => void;
+  handleAvatarRuntimeError: (errorMessage: string) => void;
   requestAutoPortraitAfterModel: () => void;
   handleRemoveImage: (event: MouseEvent) => void;
 };
@@ -214,10 +228,17 @@ export function useCharacterAvatarEditor({
   const avatarCanvasRef = useRef<HTMLCanvasElement>(null);
   const portraitCaptureRef = useRef<AvatarPortraitCaptureHandle | null>(null);
   const pendingAutoPortraitRef = useRef(false);
+  const pendingModelLoadFeedbackRef = useRef<PendingModelLoadFeedback | null>(null);
 
   const selectedTemplateSpeciesId = useMemo((): BaseBodySpeciesId | null => {
     return parseSpeciesTemplatePersistenceId(speciesTemplateId);
   }, [speciesTemplateId]);
+
+  const effectiveTemplateSpeciesId = useMemo((): BaseBodySpeciesId | null => {
+    if (selectedTemplateSpeciesId) return selectedTemplateSpeciesId;
+    const normalizedRace = characterRace.trim().toLowerCase();
+    return isBaseBodySpeciesId(normalizedRace) ? normalizedRace : null;
+  }, [characterRace, selectedTemplateSpeciesId]);
 
   const comparisonModelUrl =
     avatarSource === 'sagatree' && selectedTemplateSpeciesId === 'human'
@@ -226,16 +247,35 @@ export function useCharacterAvatarEditor({
   const useComparisonMesh = comparisonModelUrl !== null;
   const comparisonFaceAnchorsManifest = comparisonFaceAnchorsByVariant[humanMeshVariant] ?? null;
 
-  const currentAvatar = useMemo(() => {
-    // Editor critical path: light preview mesh (canonical). Never put face3 HQ on first paint.
-    const templatePreviewUrl =
+  const templatePreviewResolution = useMemo(
+    () =>
       avatarSource === 'sagatree'
-        ? resolveSpeciesTemplateModelUrl({
-            speciesId: selectedTemplateSpeciesId,
+        ? resolveSpeciesTemplateModel({
+            speciesId: effectiveTemplateSpeciesId,
             genderReading,
             quality: 'preview',
           })
-        : undefined;
+        : undefined,
+    [avatarSource, effectiveTemplateSpeciesId, genderReading],
+  );
+
+  const speciesFallbackNoticeDe = useMemo(() => {
+    if (avatarSource !== 'sagatree' || useComparisonMesh) return null;
+    if (importedModelUrl && !selectedTemplateSpeciesId) return null;
+    if (templatePreviewResolution?.representation !== 'fallback-human-preview') return null;
+    const speciesLabelDe = createSpeciesTemplateV1(templatePreviewResolution.speciesId).labelDe;
+    return `Eigenes 3D-Modell für ${speciesLabelDe} folgt — Basis-Vorschau aktiv`;
+  }, [
+    avatarSource,
+    importedModelUrl,
+    selectedTemplateSpeciesId,
+    templatePreviewResolution,
+    useComparisonMesh,
+  ]);
+
+  const currentAvatar = useMemo(() => {
+    // Editor critical path: light preview mesh (canonical). Never put face3 HQ on first paint.
+    const templatePreviewUrl = templatePreviewResolution?.url;
     // Comparison mesh: session anchors or none → runtime loads the asset sidecar face-anchors.json.
     const activeFaceAnchors = useComparisonMesh
       ? comparisonFaceAnchorsManifest
@@ -319,7 +359,6 @@ export function useCharacterAvatarEditor({
     comparisonModelUrl,
     ears,
     faceAnchorsManifest,
-    genderReading,
     hairColor,
     hairStyle,
     headStyle,
@@ -330,33 +369,52 @@ export function useCharacterAvatarEditor({
     skinTone,
     speciesTemplateId,
     starterWardrobeIds,
+    templatePreviewResolution,
     useComparisonMesh,
   ]);
 
   const avatarForPersist = useMemo(() => {
-    // Always persist fidelity (face3) for SagaTree templates — never the light preview URL.
+    // Persist ONLY true species-native fidelity (face3) URLs — never pin the temporary
+    // human-preview-lod-v1 fallback onto diverse/unset human or non-human characters.
+    const previewLodUrl = resolveSpeciesTemplateModelUrl({
+      speciesId: 'human',
+      genderReading: 'diverse',
+      quality: 'preview',
+    });
     const fidelitySpeciesId =
       selectedTemplateSpeciesId ??
       (useComparisonMesh && avatarSource === 'sagatree' ? ('human' as const) : null);
-    const fidelityUrl =
+    const fidelityResolution =
       avatarSource === 'sagatree'
-        ? resolveSpeciesTemplateModelUrl({
+        ? resolveSpeciesTemplateModel({
             speciesId: fidelitySpeciesId,
             genderReading,
             quality: 'fidelity',
           })
         : undefined;
+    const fidelityUrl =
+      fidelityResolution?.representation === 'species-native' &&
+      fidelityResolution.url !== previewLodUrl
+        ? fidelityResolution.url
+        : undefined;
+    const currentIsPreviewFallback =
+      avatarSource === 'sagatree' &&
+      !importedModelUrl &&
+      currentAvatar.model_url === previewLodUrl;
     if (useComparisonMesh) {
       // Comparison meshes are session-only: persist the SagaTree mesh + its own anchors, never theirs.
       const { face_anchors: _comparisonAnchors, ...rest } = currentAvatar;
       return {
         ...rest,
-        model_url: fidelityUrl ?? currentAvatar.model_url,
+        model_url: fidelityUrl ?? undefined,
         ...(faceAnchorsManifest ? { face_anchors: faceAnchorsManifest } : {}),
       };
     }
     if (fidelityUrl && currentAvatar.model_url !== fidelityUrl) {
       return { ...currentAvatar, model_url: fidelityUrl };
+    }
+    if (currentIsPreviewFallback && !fidelityUrl) {
+      return { ...currentAvatar, model_url: undefined };
     }
     return currentAvatar;
   }, [
@@ -364,22 +422,40 @@ export function useCharacterAvatarEditor({
     currentAvatar,
     faceAnchorsManifest,
     genderReading,
+    importedModelUrl,
     selectedTemplateSpeciesId,
     useComparisonMesh,
   ]);
 
   const setHumanMeshVariantSafe = (next: LiveActHumanMeshVariantId) => {
+    if (next === humanMeshVariant) return;
+    if (
+      next !== 'sagatree-human' &&
+      (!isAvatarDevToolsEnabled() ||
+        avatarSource !== 'sagatree' ||
+        selectedTemplateSpeciesId !== 'human')
+    ) {
+      return;
+    }
     setHumanMeshVariant(next);
     if (next === LIVEACT_GOLDEN_REFERENCE_AVATAR_ID) {
-      toast.message('Reference VRM geladen', {
-        description:
+      pendingModelLoadFeedbackRef.current = {
+        kind: 'message',
+        successTitle: 'Reference VRM geladen',
+        successDescription:
           'Diagnose-Avatar mit automatischen Face-Punkten. Dein SagaTree-Face-Mapping bleibt erhalten.',
-      });
+        errorTitle: 'Reference VRM konnte nicht geladen werden',
+      };
     } else if (next === SAGA_HUMAN_CANONICAL_V1_ID) {
-      toast.message('Saga Human Canonical V1 geladen', {
-        description:
+      pendingModelLoadFeedbackRef.current = {
+        kind: 'message',
+        successTitle: 'Saga Human Canonical V1 geladen',
+        successDescription:
           'PoC-Kandidat mit automatischen Face-Punkten. Dein SagaTree-Face-Mapping bleibt erhalten.',
-      });
+        errorTitle: 'Saga Human Canonical V1 konnte nicht geladen werden',
+      };
+    } else {
+      pendingModelLoadFeedbackRef.current = null;
     }
   };
 
@@ -388,6 +464,7 @@ export function useCharacterAvatarEditor({
   };
 
   const applyImportOriginalKeep = (seed: ImportOriginalKeepSeedV1) => {
+    pendingModelLoadFeedbackRef.current = null;
     setImportedModelUrl(seed.modelUrl);
     setAvatarSource('import');
     setSpeciesTemplateId(null);
@@ -426,6 +503,7 @@ export function useCharacterAvatarEditor({
       return;
     }
     // Converted artifact uses canonical body — clear external mesh URL.
+    pendingModelLoadFeedbackRef.current = null;
     setImportedModelUrl(undefined);
     setAvatarSource('sagatree');
     setFaceAnchorsManifest(null);
@@ -456,6 +534,12 @@ export function useCharacterAvatarEditor({
 
   const applySpeciesTemplate = (speciesId: BaseBodySpeciesId) => {
     const seed = applySpeciesTemplateIngress(speciesId);
+    const nextModelUrl = resolveSpeciesTemplateModelUrl({
+      speciesId,
+      genderReading,
+      quality: 'preview',
+    });
+    const willReloadModel = nextModelUrl !== currentAvatar.model_url;
     onCharacterRaceChange(speciesId);
     setAvatarSource('sagatree');
     setImportedModelUrl(undefined);
@@ -478,16 +562,37 @@ export function useCharacterAvatarEditor({
     setBodySize([morphToLegacySlider(seed.morphState.body.build)]);
     setHeight([morphToLegacySlider(seed.morphState.body.height)]);
     setSagaTreeDirty(true);
-    if (seed.warningsDe.length > 0) {
-      toast.message('Vorlage geladen — einige Kleidungsstücke fehlen', {
-        description: seed.warningsDe[0],
-      });
+    if (willReloadModel) {
+      pendingModelLoadFeedbackRef.current =
+        seed.warningsDe.length > 0
+          ? {
+              kind: 'message',
+              successTitle: 'Vorlage geladen — einige Kleidungsstücke fehlen',
+              successDescription: seed.warningsDe[0],
+              errorTitle: `Vorlage „${seed.labelDe}“ konnte nicht geladen werden`,
+            }
+          : {
+              kind: 'success',
+              successTitle: `Vorlage „${seed.labelDe}“ geladen`,
+              errorTitle: `Vorlage „${seed.labelDe}“ konnte nicht geladen werden`,
+            };
     } else {
-      toast.success(`Vorlage „${seed.labelDe}“ geladen`);
+      pendingModelLoadFeedbackRef.current = null;
+      if (seed.warningsDe.length > 0) {
+        toast.message('Vorlage übernommen — einige Kleidungsstücke fehlen', {
+          description: seed.warningsDe[0],
+        });
+      }
     }
   };
 
   const applyAppearancePreset = (race: string) => {
+    const normalizedRace = race.trim().toLowerCase();
+    if (selectedTemplateSpeciesId && selectedTemplateSpeciesId !== normalizedRace) {
+      setSpeciesTemplateId(null);
+      setHumanMeshVariant('sagatree-human');
+    }
+    pendingModelLoadFeedbackRef.current = null;
     const preset = getAvatarRacePreset(race);
     // The race preset only swaps the mesh when no explicit model URL / canonical family pins it.
     if (!currentAvatar.model_url && !isCanonicalBodyFamilyId(currentAvatar.body_family)) {
@@ -532,6 +637,7 @@ export function useCharacterAvatarEditor({
       const ok = window.confirm(decision.messageDe ?? 'Avatar-Quelle wechseln?');
       if (!ok) return;
     }
+    pendingModelLoadFeedbackRef.current = null;
     setAvatarSource(next);
     setModularGenerateResult(null);
     setFaceAnchorsManifest(null);
@@ -547,6 +653,7 @@ export function useCharacterAvatarEditor({
     modelUrl: string;
     productMode: GenerateProductModeId;
   }) => {
+    pendingModelLoadFeedbackRef.current = null;
     const modular = runModularGenerateFlow({
       productMode,
       modelUrl,
@@ -694,6 +801,7 @@ export function useCharacterAvatarEditor({
     appearance: CharacterAppearanceDto,
     portraitUrlRaw: string | undefined,
   ) => {
+    pendingModelLoadFeedbackRef.current = null;
     setPortraitUrl(portraitUrlRaw ? (normalizeSafeUrl(portraitUrlRaw) ?? '') : '');
     setBodySize([appearance.body_size ?? 50]);
     setHeight([appearance.height ?? 50]);
@@ -901,9 +1009,39 @@ export function useCharacterAvatarEditor({
   };
 
   const handleAvatarRuntimeReady = () => {
+    const pendingFeedback = pendingModelLoadFeedbackRef.current;
+    if (pendingFeedback) {
+      pendingModelLoadFeedbackRef.current = null;
+      if (pendingFeedback.kind === 'success') {
+        toast.success(
+          pendingFeedback.successTitle,
+          pendingFeedback.successDescription
+            ? { description: pendingFeedback.successDescription }
+            : undefined,
+        );
+      } else {
+        toast.message(
+          pendingFeedback.successTitle,
+          pendingFeedback.successDescription
+            ? { description: pendingFeedback.successDescription }
+            : undefined,
+        );
+      }
+    }
     if (!pendingAutoPortraitRef.current) return;
     pendingAutoPortraitRef.current = false;
     void captureAndUploadPortrait('Portrait automatisch erzeugt');
+  };
+
+  const handleAvatarRuntimeError = (errorMessage: string) => {
+    pendingAutoPortraitRef.current = false;
+    const pendingFeedback = pendingModelLoadFeedbackRef.current;
+    if (pendingFeedback) {
+      pendingModelLoadFeedbackRef.current = null;
+      toast.error(pendingFeedback.errorTitle, {
+        description: errorMessage,
+      });
+    }
   };
 
   const handleRemoveImage = (event: MouseEvent) => {
@@ -959,6 +1097,7 @@ export function useCharacterAvatarEditor({
     selectedTemplateSpeciesId,
     humanMeshVariant,
     setHumanMeshVariant: setHumanMeshVariantSafe,
+    speciesFallbackNoticeDe,
     applyImportOriginalKeep,
     applyBodyConversion,
     applySpeciesTemplate,
@@ -976,6 +1115,7 @@ export function useCharacterAvatarEditor({
     handleImageUpload,
     handleGeneratePortrait,
     handleAvatarRuntimeReady,
+    handleAvatarRuntimeError,
     requestAutoPortraitAfterModel,
     handleRemoveImage,
   };

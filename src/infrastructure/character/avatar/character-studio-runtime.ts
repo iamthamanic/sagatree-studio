@@ -162,6 +162,108 @@ function getVrm(gltfUserData: unknown): VRM | undefined {
   return candidate instanceof VRM ? candidate : undefined;
 }
 
+class AvatarModelPrecheckError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AvatarModelPrecheckError';
+  }
+}
+
+function looksLikeHtmlPrefix(text: string): boolean {
+  const trimmed = text.trimStart().toLowerCase();
+  return trimmed.startsWith('<!doctype html') || trimmed.startsWith('<html');
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    (error instanceof DOMException && error.name === 'AbortError') ||
+    (error instanceof Error && error.name === 'AbortError')
+  );
+}
+
+/**
+ * Prevent Vite/SPA fallback HTML (`<!DOCTYPE html>`) from reaching GLTFLoader.
+ * Falls back from HEAD to a ranged GET on 400/403/405/501 (presigned GET-only URLs / CDNs).
+ * Network/CORS errors fall through so GLTFLoader handles them as before.
+ */
+async function assertAvatarModelResponseIsNotHtml(
+  safeUrl: string,
+  needsCredentials: boolean,
+  signal: AbortSignal,
+): Promise<void> {
+  if (typeof fetch !== 'function') return;
+  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;
+
+  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';
+  let response: Response;
+  let usedRangeGet = false;
+  try {
+    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });
+    if (
+      response.status === 400 ||
+      response.status === 403 ||
+      response.status === 405 ||
+      response.status === 501
+    ) {
+      usedRangeGet = true;
+      response = await fetch(safeUrl, {
+        method: 'GET',
+        credentials,
+        headers: { Range: 'bytes=0-63' },
+        signal,
+      });
+    }
+  } catch (error) {
+    if (isAbortError(error) || signal.aborted) {
+      throw error;
+    }
+    return;
+  }
+
+  if (signal.aborted) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new DOMException('Aborted', 'AbortError');
+  }
+
+  if (!response.ok && response.status !== 416) {
+    void response.body?.cancel().catch(() => undefined);
+    if (response.status === 404 || response.status === 410) {
+      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');
+    }
+    throw new AvatarModelPrecheckError(
+      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,
+    );
+  }
+
+  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new AvatarModelPrecheckError(
+      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',
+    );
+  }
+
+  if (usedRangeGet && response.ok) {
+    try {
+      const sample = await response.text();
+      if (looksLikeHtmlPrefix(sample)) {
+        throw new AvatarModelPrecheckError(
+          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',
+        );
+      }
+    } catch (error) {
+      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {
+        throw error;
+      }
+    }
+  } else {
+    void response.body?.cancel().catch(() => undefined);
+  }
+}
+
 export class CharacterStudioRuntime {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -209,6 +311,7 @@ export class CharacterStudioRuntime {
   private readonly liveActRigDebug: LiveActRigDebugController;
   private readonly liveActCharacterFaceDebug: LiveActCharacterFaceDebugController;
   private faceAnchorManifestLoadToken = 0;
+  private loadAbortController: AbortController | null = null;
   /** Model URL whose anchors are bound; null until the current model is ready. */
   private faceAnchorsModelUrl: string | null = null;
   /** Last bound `avatar.face_anchors` reference — hydration can change it without a model reload. */
@@ -317,6 +420,9 @@ export class CharacterStudioRuntime {
     if (this.disposed) return;
 
     const version = ++this.loadVersion;
+    this.loadAbortController?.abort();
+    const abortController = new AbortController();
+    this.loadAbortController = abortController;
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
     // Anchors of the incoming model must not be bound onto the outgoing mesh mid-load.
@@ -336,8 +442,18 @@ export class CharacterStudioRuntime {
 
     try {
       // Host AssetPorts URLs need the Better Auth cookie on cross-origin absolute hosts.
-      this.loader.setWithCredentials(/\/api\/v1\/assets\//.test(safeUrl));
+      const needsCredentials = /\/api\/v1\/assets\//.test(safeUrl);
+      await assertAvatarModelResponseIsNotHtml(safeUrl, needsCredentials, abortController.signal);
+      if (this.disposed || version !== this.loadVersion || abortController.signal.aborted) return;
+
+      this.loader.setWithCredentials(needsCredentials);
       const gltf = await this.loader.loadAsync(safeUrl);
+      if (this.disposed || version !== this.loadVersion || abortController.signal.aborted) {
+        const staleVrm = getVrm(gltf.userData as unknown);
+        VRMUtils.deepDispose(staleVrm?.scene ?? gltf.scene);
+        return;
+      }
+
       const vrm = getVrm(gltf.userData as unknown);
       if (vrm) {
         VRMUtils.removeUnnecessaryVertices(gltf.scene);
@@ -350,7 +466,7 @@ export class CharacterStudioRuntime {
       prepareModel(root);
       centerModel(root);
 
-      if (this.disposed || version !== this.loadVersion) {
+      if (this.disposed || version !== this.loadVersion || abortController.signal.aborted) {
         VRMUtils.deepDispose(root);
         return;
       }
@@ -383,7 +499,11 @@ export class CharacterStudioRuntime {
         message: vrm ? `${manifest.displayName} · VRM` : `${manifest.displayName} · glTF`,
       });
     } catch (error) {
-      if (this.disposed || version !== this.loadVersion) return;
+      if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;
+      if (error instanceof AvatarModelPrecheckError) {
+        this.onStateChange({ status: 'error', message: error.message });
+        return;
+      }
       const detail = error instanceof Error ? error.message : 'Unbekannter Ladefehler';
       this.onStateChange({ status: 'error', message: `3D-Modell konnte nicht geladen werden: ${detail}` });
     }
@@ -1458,6 +1578,8 @@ export class CharacterStudioRuntime {
     if (this.disposed) return;
     this.disposed = true;
     this.loadVersion += 1;
+    this.loadAbortController?.abort();
+    this.loadAbortController = null;
     this.renderer.setAnimationLoop(null);
     this.controls.dispose();
     this.animationRuntime.dispose();
