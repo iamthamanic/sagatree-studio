@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a4581a2db21cee5132b9cd6e64591318fa00f821afa3d567993ed64f8f0241b4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6d3e55fa7eb35321f80d154fa1a280be48304f08dfd5fe6e13013c307189d76a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -11330,16 +11330,6 @@ float atlasVNoise(vec2 p) {
     mix(atlasHash2(i + vec2(0.0, 1.0)), atlasHash2(i + vec2(1.0, 1.0)), u.x),
     u.y
   );
-}
-float atlasFbm3(vec2 p) {
-  float v = 0.0;
-  float a = 0.52;
-  for (int i = 0; i < 3; i++) {
-    v += atlasVNoise(p) * a;
-    p = p * 2.07 + vec2(4.3, -2.9);
-    a *= 0.48;
-  }
-  return v;
 }`,
         )
         .replace(
@@ -11367,19 +11357,16 @@ float atlasFbm3(vec2 p) {
   float micro = atlasVNoise(wp * 1.15) * 0.55 + atlasVNoise(wp * 2.85 + vec2(1.9, 4.3)) * 0.45;
   ${terraCona ? `if (uTerraConaActive > 0.5) {
     // Pure 3D PBR Terra Cona terrain driven by exact LINEAR vertex biome colors (ZERO grass map tint!)
+    // Reuses precomputed macro/mid/micro octaves (zero fragment loops — crisp & fast on SwiftShader + mobile!).
     if (wy <= -0.05) {
       diffuseColor.rgb = vec3(0.02, 0.10, 0.16) * (0.88 + 0.16 * macro);
     } else {
-      float fine = atlasVNoise(wp * 5.2 + vec2(-3.1, 7.2));
-      float fbmMed = atlasFbm3(wp * 0.18);
-      float fbmFine = atlasFbm3(wp * 1.35 + vec2(9.1, -4.4));
-      float fbmMacro = atlasFbm3(wp * 0.032 + vec2(-7.3, 5.1));
+      float fine = atlasVNoise(wp * 4.6 + vec2(-3.1, 7.2));
+      float fbmMed = mid;
+      float fbmFine = micro;
+      float fbmMacro = macro;
 
       // Exact linear-space biome classification from raw vertex color (sRGB->linear converted by Three.js)
-      // gras:  [0.20, 0.39, 0.10]  lum=0.30   wald:   [0.05, 0.15, 0.047] lum=0.11
-      // sumpf: [0.09, 0.13, 0.06]  lum=0.11   fels:   [0.22, 0.24, 0.22]  lum=0.23
-      // schnee:[0.79, 0.86, 0.90]  lum=0.84   sand:   [0.66, 0.53, 0.28]  lum=0.54
-      // erde:  [0.26, 0.16, 0.07]  lum=0.18
       vec3 vCol = vAtlasVertColor;
       float vLum = dot(vCol, vec3(0.299, 0.587, 0.114));
       float vChroma = max(vCol.r, max(vCol.g, vCol.b)) - min(vCol.r, min(vCol.g, vCol.b));
@@ -11414,8 +11401,7 @@ float atlasFbm3(vec2 p) {
       vec3 beachSand = vec3(0.62, 0.53, 0.34) * (0.88 + 0.20 * micro);
 
       // Triplanar-style subtle stone strata for vertical bay cliffs & steep peaks
-      vec2 cliffUv = vec2((wp.x + wp.y) * 0.14, wy * 0.42);
-      float cliffFbm = atlasFbm3(cliffUv);
+      float cliffFbm = atlasVNoise(vec2((wp.x + wp.y) * 0.14, wy * 0.42));
       float strata = 0.84 + 0.18 * sin(wy * 0.95 + cliffFbm * 4.8);
       vec3 alpineRock = vec3(0.26, 0.27, 0.275) * strata * (0.80 + 0.38 * fbmFine);
       vec3 darkBasalt = vec3(0.09, 0.082, 0.078) * strata * (0.78 + 0.40 * fbmFine);
@@ -11546,13 +11532,13 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v5`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v6`;
   mat.needsUpdate = true;
   return mat;
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:612
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:598
 
 ```ts
 export class AtlasThreeWorldTerrain {
@@ -13263,7 +13249,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-operation-history.ts` | `9fd5eb052fad1dfb786d4b313541d9fb734b94fbf2949ddf468c159f175419b6` |
 | `src/domains/world/atlas/atlas-world-scene-plan.ts` | `71090a13e16ce1f772b8005ec5ad2254d528c5480d9d37e9ad6c58967cc52c6b` |
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
-| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `47107bbf6c6e526e686fcdd6be33654523f0bb36d98df84ce70f72ff768d5ba2` |
+| `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `76e0e0124122d7d33d5baa6bfc93b6d1648d4b2b8924e909cc7283cbf79c1f6f` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `d6e09e61fa5aa20f743e89ab1f8f2bf5b404fa7fb293dd76277222fc55b54cbb` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
@@ -13349,7 +13335,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `4fe522e172fd147f983f4bb0fad2a30ea33997ad5d9ca7d692468caed88a2363` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `559745ef04f68ef7860c71149e0a5a69bd2a4e7560d76c81d8ea5ef922e1dec8` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `564bb1d220158bdd86325c5abc24a3ee9b52ad4260e3257a518c447a7390a1f8` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `257c820bd858b16f2a814f93776228fd03f677b7003d9d2c5dfe48fc8def0a83` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |

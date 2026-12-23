@@ -432,10 +432,7 @@ export function sampleWorldBiomeBlend(
     const stz = tz * tz * (3 - 2 * tz);
     const lookup = (x: number, z: number) => {
       const code = source.baseRelief!.sampleBiomeCode(x, z);
-      return (
-        ATLAS_TERRAIN_BIOME_PALETTE.find((item) => item.code === code) ??
-        ATLAS_TERRAIN_BIOME_PALETTE[1]!
-      );
+      return ATLAS_TERRAIN_BIOME_PALETTE[code] ?? ATLAS_TERRAIN_BIOME_PALETTE[1]!;
     };
     const b00 = lookup(c0 * cell, r0 * cell);
     const b10 = lookup((c0 + 1) * cell, r0 * cell);

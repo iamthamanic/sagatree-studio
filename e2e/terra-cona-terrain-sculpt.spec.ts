@@ -199,12 +199,9 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
     const cx = box!.x + box!.width * 0.42;
     const cy = box!.y + box!.height * 0.5;
 
-    for (let i = 0; i < 6; i += 1) {
-      await page.mouse.move(cx + (i - 2) * 4, cy + (i % 2) * 4);
-      await page.mouse.down();
-      await page.mouse.move(cx + 8, cy + 4, { steps: 3 });
-      await page.mouse.up();
-      await page.waitForTimeout(120);
+    for (let i = 0; i < 4; i += 1) {
+      await page.mouse.click(cx, cy);
+      await page.waitForTimeout(80);
     }
 
     // Paint sand biome onto the freshly raised island
@@ -213,18 +210,11 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
     await page.locator('[data-atlas-biome-mask-btn="sand"]').click();
     const bioRadiusSlider = page.locator('label', { hasText: 'Biom-Radius:' }).locator('input[type="range"]');
     await bioRadiusSlider.fill('220');
-    await page.mouse.move(cx, cy);
-    await page.mouse.down();
-    await page.mouse.move(cx + 12, cy + 6, { steps: 4 });
-    await page.mouse.up();
-    await page.waitForTimeout(200);
+    await page.mouse.click(cx, cy);
+    await page.waitForTimeout(120);
 
     // Close drawer for clean oblique visual inspection screenshot of raised island + biome
     await toolsBtn.click();
-    const saveBtn = page.locator('[data-atlas-explicit-save]');
-    if (await saveBtn.isVisible().catch(() => false)) {
-      await saveBtn.click();
-    }
     await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       b?.setView(

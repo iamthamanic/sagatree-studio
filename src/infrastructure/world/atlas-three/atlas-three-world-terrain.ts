@@ -388,16 +388,6 @@ float atlasVNoise(vec2 p) {
     mix(atlasHash2(i + vec2(0.0, 1.0)), atlasHash2(i + vec2(1.0, 1.0)), u.x),
     u.y
   );
-}
-float atlasFbm3(vec2 p) {
-  float v = 0.0;
-  float a = 0.52;
-  for (int i = 0; i < 3; i++) {
-    v += atlasVNoise(p) * a;
-    p = p * 2.07 + vec2(4.3, -2.9);
-    a *= 0.48;
-  }
-  return v;
 }`,
         )
         .replace(
@@ -425,19 +415,16 @@ float atlasFbm3(vec2 p) {
   float micro = atlasVNoise(wp * 1.15) * 0.55 + atlasVNoise(wp * 2.85 + vec2(1.9, 4.3)) * 0.45;
   ${terraCona ? `if (uTerraConaActive > 0.5) {
     // Pure 3D PBR Terra Cona terrain driven by exact LINEAR vertex biome colors (ZERO grass map tint!)
+    // Reuses precomputed macro/mid/micro octaves (zero fragment loops — crisp & fast on SwiftShader + mobile!).
     if (wy <= -0.05) {
       diffuseColor.rgb = vec3(0.02, 0.10, 0.16) * (0.88 + 0.16 * macro);
     } else {
-      float fine = atlasVNoise(wp * 5.2 + vec2(-3.1, 7.2));
-      float fbmMed = atlasFbm3(wp * 0.18);
-      float fbmFine = atlasFbm3(wp * 1.35 + vec2(9.1, -4.4));
-      float fbmMacro = atlasFbm3(wp * 0.032 + vec2(-7.3, 5.1));
+      float fine = atlasVNoise(wp * 4.6 + vec2(-3.1, 7.2));
+      float fbmMed = mid;
+      float fbmFine = micro;
+      float fbmMacro = macro;
 
       // Exact linear-space biome classification from raw vertex color (sRGB->linear converted by Three.js)
-      // gras:  [0.20, 0.39, 0.10]  lum=0.30   wald:   [0.05, 0.15, 0.047] lum=0.11
-      // sumpf: [0.09, 0.13, 0.06]  lum=0.11   fels:   [0.22, 0.24, 0.22]  lum=0.23
-      // schnee:[0.79, 0.86, 0.90]  lum=0.84   sand:   [0.66, 0.53, 0.28]  lum=0.54
-      // erde:  [0.26, 0.16, 0.07]  lum=0.18
       vec3 vCol = vAtlasVertColor;
       float vLum = dot(vCol, vec3(0.299, 0.587, 0.114));
       float vChroma = max(vCol.r, max(vCol.g, vCol.b)) - min(vCol.r, min(vCol.g, vCol.b));
@@ -472,8 +459,7 @@ float atlasFbm3(vec2 p) {
       vec3 beachSand = vec3(0.62, 0.53, 0.34) * (0.88 + 0.20 * micro);
 
       // Triplanar-style subtle stone strata for vertical bay cliffs & steep peaks
-      vec2 cliffUv = vec2((wp.x + wp.y) * 0.14, wy * 0.42);
-      float cliffFbm = atlasFbm3(cliffUv);
+      float cliffFbm = atlasVNoise(vec2((wp.x + wp.y) * 0.14, wy * 0.42));
       float strata = 0.84 + 0.18 * sin(wy * 0.95 + cliffFbm * 4.8);
       vec3 alpineRock = vec3(0.26, 0.27, 0.275) * strata * (0.80 + 0.38 * fbmFine);
       vec3 darkBasalt = vec3(0.09, 0.082, 0.078) * strata * (0.78 + 0.40 * fbmFine);
@@ -604,7 +590,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v5`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v6`;
   mat.needsUpdate = true;
   return mat;
 }
