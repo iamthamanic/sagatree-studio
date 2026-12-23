@@ -23,7 +23,10 @@ import {
   type UnifiedCanvasDoc,
   type WebglRuntimeState,
 } from '../../../../domains/world/atlas';
-import type { AtlasThreeWorldMapSource } from '../../../../infrastructure/world/atlas-three';
+import type {
+  AtlasThreeWorldMapSource,
+  TerraConaBuildingPickHit,
+} from '../../../../infrastructure/world/atlas-three';
 import type { WorldNodeKind } from '../../../../domains/world/hierarchy';
 import type { AtlasWebglNavTree } from '../../../../domains/world/places';
 import { mountAtlasPrototype3d } from './prototype3d/atlas-prototype-runtime.mjs';
@@ -115,6 +118,9 @@ export type AtlasNative3dEditorProps = {
   readonly mapPins?: readonly AtlasMapPin[] | null;
   readonly terraConaEnabled?: boolean;
   readonly terraConaSettlementCapital?: string | null;
+  readonly persistedTerraConaBuildingKeys?: ReadonlySet<string>;
+  readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly onBackToTerraConaCity?: () => void;
   /** Explicit physical calibration (`metersPerUnit`) for the active map/world, or null if uncalibrated. */
   readonly metersPerUnit?: number | null;
   /** ATL2-D01 graphics quality preset (default balanced). */
@@ -443,6 +449,9 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     mapPins = null,
     terraConaEnabled = false,
     terraConaSettlementCapital = null,
+    persistedTerraConaBuildingKeys,
+    onEnterTerraConaBuilding,
+    onBackToTerraConaCity,
     metersPerUnit = null,
     graphicsPresetId = 'balanced',
     navRestoreView = null,
@@ -512,6 +521,9 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           mapPins={mapPins ?? []}
           terraConaEnabled={terraConaEnabled}
           terraConaSettlementCapital={terraConaSettlementCapital}
+          persistedTerraConaBuildingKeys={persistedTerraConaBuildingKeys}
+          onEnterTerraConaBuilding={onEnterTerraConaBuilding}
+          onBackToTerraConaCity={onBackToTerraConaCity}
           metersPerUnit={metersPerUnit}
           navRestoreView={navRestoreView}
           canUndo={canUndo}

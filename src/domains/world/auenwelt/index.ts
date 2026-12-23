@@ -118,6 +118,18 @@ export {
 } from './terra-cona-cartography-lod';
 
 export {
+  TERRA_CONA_BUILDING_KEY_MAX_LENGTH,
+  TERRA_CONA_BUILDING_KEY_PREFIX,
+  TERRA_CONA_BUILDING_KEY_RE,
+  buildTerraConaBuildingInteriorDoc,
+  isValidTerraConaBuildingKey,
+  terraConaBuildingKey,
+  terraConaBuildingShortLabel,
+  type TerraConaBuildingInteriorSpec,
+  type TerraConaBuildingRef,
+} from './terra-cona-building-interior';
+
+export {
   TERRA_CONA_RELIEF_CELL_SIZE,
   TERRA_CONA_RELIEF_GRID_SIZE,
   TERRA_CONA_RELIEF_REVISION_KEY,

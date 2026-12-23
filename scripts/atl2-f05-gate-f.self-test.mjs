@@ -91,7 +91,10 @@ assert.ok(editorSrc.includes('dungeonLookDoc'));
 assert.ok(editorSrc.includes('dungeonThemeKey'));
 assert.ok(editorSrc.includes('Ungültiger Seed'));
 assert.ok(editorSrc.includes('onDungeonMetaChange?.({ ...meta, manualDirty: true })'));
-assert.ok(workbenchSrc.includes('onDungeonMetaChange={editor.updateDungeonMeta}'));
+assert.match(
+  workbenchSrc,
+  /onDungeonMetaChange=\{(?:virtualBuilding \? undefined : )?editor\.updateDungeonMeta\}/,
+);
 assert.ok(hookSrc.includes('mergeDungeonMetaIntoGeneratorMeta(generatorMeta, dungeonMeta)'));
 assert.ok(hookSrc.includes('extractDungeonMetaFromGeneratorMeta(next.generatorMeta)'));
 assert.ok(hookSrc.includes('extractDungeonMetaFromGeneratorMeta(vm.generatorMeta)'));
