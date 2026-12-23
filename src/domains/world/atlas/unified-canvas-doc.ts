@@ -12,6 +12,11 @@ import {
   type AtlasAtmosphereState,
 } from './atlas-atmosphere';
 import {
+  parseAtlasReferenceImage,
+  serializeAtlasReferenceImage,
+  type AtlasReferenceImageLayer,
+} from './atlas-reference-image';
+import {
   parseAtlasHeightfield,
   serializeAtlasHeightfield,
   type AtlasHeightfield,
@@ -207,6 +212,8 @@ export type UnifiedCanvasDoc = {
   readonly fogOfWar?: AtlasFogOfWarState;
   /** Optional non-canonical atmospheric/lighting presentation state (ATL4-L01 / #1317). */
   readonly atmosphere?: AtlasAtmosphereState;
+  /** Optional non-canonical reference image underlay (ATL2-P01 / #1238). Never WorldCanon. */
+  readonly referenceImage?: AtlasReferenceImageLayer;
   /**
    * Optional heightfield chunk (ATL2-D04). Absent on legacy maps — parsers keep
    * polygons/strokes untouched when missing or invalid.
@@ -527,6 +534,11 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
   /* Invalid optional atmosphere is dropped (non-canonical presentation) without wiping the map. */
   const atmosphere =
     docRaw.atmosphere == null ? undefined : (parseAtlasAtmosphere(docRaw.atmosphere) ?? undefined);
+  /* Invalid optional reference image is dropped without wiping the map (ATL2-P01 / #1238). */
+  const referenceImage =
+    docRaw.referenceImage == null
+      ? undefined
+      : (parseAtlasReferenceImage(docRaw.referenceImage) ?? undefined);
 
   const heightfield =
     docRaw.heightfield == null ? null : parseAtlasHeightfield(docRaw.heightfield);
@@ -545,6 +557,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     ...(tokens ? { tokens } : {}),
     ...(fogOfWar ? { fogOfWar } : {}),
     ...(atmosphere ? { atmosphere } : {}),
+    ...(referenceImage ? { referenceImage } : {}),
     ...(heightfield ? { heightfield } : {}),
     demoSeed: docRaw.demoSeed === false ? false : true,
   };
@@ -647,6 +660,12 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       : {}),
     ...(doc.fogOfWar ? { fogOfWar: serializeAtlasFogOfWarState(doc.fogOfWar) } : {}),
     ...(doc.atmosphere ? { atmosphere: serializeAtlasAtmosphere(doc.atmosphere) } : {}),
+    ...(doc.referenceImage
+      ? (() => {
+          const validRef = parseAtlasReferenceImage(doc.referenceImage);
+          return validRef ? { referenceImage: serializeAtlasReferenceImage(validRef) } : {};
+        })()
+      : {}),
     ...(doc.heightfield
       ? { heightfield: serializeAtlasHeightfield(doc.heightfield) }
       : {}),

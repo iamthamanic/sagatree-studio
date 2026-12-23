@@ -7332,7 +7332,7 @@
       },
       {
         "path": "src/infrastructure/world/world-atlas-service.ts",
-        "sha256": "63cdb7aea8402a51c8bf6480e325fd15d951c33c28aa1a7923340251878c5c1d"
+        "sha256": "91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954"
       }
     ],
     "reviewedBaselineSha": "d771925542dda2df4f8796ca5de1a7d02045f212727b8db5901fc54b83b04df6"
@@ -7490,7 +7490,7 @@
       },
       {
         "path": "src/infrastructure/world/world-atlas-service.ts",
-        "sha256": "63cdb7aea8402a51c8bf6480e325fd15d951c33c28aa1a7923340251878c5c1d"
+        "sha256": "91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954"
       }
     ],
     "reviewedBaselineSha": "9f2c4c5725c0781a87e543cb6036e45154a230ea930193c365397079e6a6dab9"
@@ -7653,7 +7653,7 @@
       },
       {
         "path": "src/infrastructure/world/world-atlas-service.ts",
-        "sha256": "63cdb7aea8402a51c8bf6480e325fd15d951c33c28aa1a7923340251878c5c1d"
+        "sha256": "91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954"
       }
     ],
     "reviewedBaselineSha": "f82aefffe99d979b40aa9076e73b7bd7519cf6e05b7e07c8dd0f70e23974f16e"
@@ -7774,7 +7774,7 @@
       },
       {
         "path": "src/infrastructure/world/world-atlas-service.ts",
-        "sha256": "63cdb7aea8402a51c8bf6480e325fd15d951c33c28aa1a7923340251878c5c1d"
+        "sha256": "91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954"
       }
     ],
     "reviewedBaselineSha": "f82aefffe99d979b40aa9076e73b7bd7519cf6e05b7e07c8dd0f70e23974f16e"

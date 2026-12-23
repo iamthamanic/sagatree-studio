@@ -20,6 +20,7 @@ import {
   UploadSimple
 } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
+import { AtlasReferenceImagePanel } from './AtlasReferenceImagePanel';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import {
@@ -165,6 +166,37 @@ export function WorldAtlasWorkbench({
     playerView: effectivePlayerView,
     sagaPublicId,
   });
+  const [resolvedReferenceImage, setResolvedReferenceImage] = useState<{
+    readonly path: string;
+    readonly url: string;
+  } | null>(null);
+  const activeRefLayer = editor.canvasDoc.referenceImage;
+  const activeRefPath = activeRefLayer?.storagePath?.trim() ?? '';
+  const activeRefAllowed =
+    Boolean(activeRefPath) && (!effectivePlayerView || activeRefLayer?.playerVisible === true);
+  useEffect(() => {
+    if (!activeRefAllowed) {
+      setResolvedReferenceImage(null);
+      return;
+    }
+    let cancelled = false;
+    setResolvedReferenceImage(null);
+    void worldAtlasService
+      .createSignedUrl(activeRefPath)
+      .then((url) => {
+        if (!cancelled) setResolvedReferenceImage({ path: activeRefPath, url });
+      })
+      .catch(() => {
+        if (!cancelled) setResolvedReferenceImage(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeRefAllowed, activeRefPath]);
+  const resolvedReferenceImageUrl =
+    activeRefAllowed && resolvedReferenceImage?.path === activeRefPath
+      ? resolvedReferenceImage.url
+      : null;
   const fileRef = useRef<HTMLInputElement>(null);
   const [childTitle, setChildTitle] = useState('Detailkarte');
   const [hierarchyOpen, setHierarchyOpen] = useState(false);
@@ -2046,6 +2078,29 @@ export function WorldAtlasWorkbench({
               settlementMeta={editor.settlementMeta}
               onSettlementMetaChange={editor.updateSettlementMeta}
               mapTitle={editor.map?.title ?? null}
+              referenceImageUrl={resolvedReferenceImageUrl}
+              referenceImageSlot={
+                editingAllowed && !effectivePlayerView && worldProfileId ? (
+                  <AtlasReferenceImagePanel
+                    layer={editor.canvasDoc.referenceImage}
+                    mapId={editor.map?.id ?? null}
+                    canEdit={editingAllowed}
+                    onUpload={(file) =>
+                      worldAtlasService.uploadReferenceImageFile(worldProfileId, file)
+                    }
+                    onChange={(nextRef) => {
+                      const latest = editor.getLatestCanvasDoc();
+                      if (!nextRef) {
+                        const { referenceImage: _removed, ...rest } = latest;
+                        void _removed;
+                        editor.updateCanvasDoc(rest);
+                      } else {
+                        editor.updateCanvasDoc({ ...latest, referenceImage: nextRef });
+                      }
+                    }}
+                  />
+                ) : null
+              }
               locateSession={
                 locateSession
                   ? { childTitle: locateSession.childTitle }

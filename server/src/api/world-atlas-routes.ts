@@ -26,7 +26,9 @@ export type WorldAtlasHttpDeps = {
 
 const MAP_PIN_PURPOSE = 'map-pin';
 const AZGAAR_PURPOSE = 'azgaar';
+const REFERENCE_IMAGE_PURPOSE = 'reference-image';
 const MAP_PIN_MAX_BYTES = 5 * 1024 * 1024;
+const REFERENCE_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const AZGAAR_MAX_BYTES = DEFAULT_ASSET_MAX_BYTES;
 const MAP_PIN_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const AZGAAR_MIME = new Set([
@@ -176,7 +178,11 @@ function sniffRasterMime(bytes: Uint8Array): string | null {
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
     bytes[2] === 0x4e &&
-    bytes[3] === 0x47
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
   ) {
     return 'image/png';
   }
@@ -249,6 +255,14 @@ async function readWorldAssetBytes(c: {
   if (!contentTypeHeader.includes('multipart/form-data')) {
     return { ok: false, status: 400, error: 'invalid-multipart' };
   }
+  const contentLengthRaw = c.req.header('content-length');
+  if (contentLengthRaw !== undefined) {
+    const contentLength = Number.parseInt(contentLengthRaw, 10);
+    // Hard ceiling slightly above max Azgaar payload (16 MB) to guard multipart buffering.
+    if (Number.isFinite(contentLength) && contentLength > AZGAAR_MAX_BYTES + 1024 * 1024) {
+      return { ok: false, status: 413, error: 'bytes-too-large' };
+    }
+  }
   let body: Record<string, unknown>;
   try {
     body = await c.req.parseBody();
@@ -266,7 +280,11 @@ async function readWorldAssetBytes(c: {
     typeof body.purpose === 'string' && body.purpose.trim().length > 0
       ? body.purpose.trim()
       : '';
-  if (purpose !== MAP_PIN_PURPOSE && purpose !== AZGAAR_PURPOSE) {
+  if (
+    purpose !== MAP_PIN_PURPOSE &&
+    purpose !== AZGAAR_PURPOSE &&
+    purpose !== REFERENCE_IMAGE_PURPOSE
+  ) {
     return { ok: false, status: 400, error: 'invalid-purpose' };
   }
   const declared =
@@ -320,8 +338,10 @@ export function mountWorldAtlasHttpRoutes(app: Hono, deps: WorldAtlasHttpDeps): 
     }
 
     let contentType: string;
-    if (parsed.purpose === MAP_PIN_PURPOSE) {
-      if (parsed.bytes.byteLength > MAP_PIN_MAX_BYTES) {
+    if (parsed.purpose === MAP_PIN_PURPOSE || parsed.purpose === REFERENCE_IMAGE_PURPOSE) {
+      const maxBytes =
+        parsed.purpose === REFERENCE_IMAGE_PURPOSE ? REFERENCE_IMAGE_MAX_BYTES : MAP_PIN_MAX_BYTES;
+      if (parsed.bytes.byteLength > maxBytes) {
         return c.json({ error: 'bytes-too-large' }, 413);
       }
       const sniffed = sniffRasterMime(parsed.bytes);
@@ -330,7 +350,6 @@ export function mountWorldAtlasHttpRoutes(app: Hono, deps: WorldAtlasHttpDeps): 
       }
       if (
         parsed.contentType !== 'application/octet-stream' &&
-        MAP_PIN_MIME.has(parsed.contentType) &&
         parsed.contentType !== sniffed
       ) {
         return c.json({ error: 'content-type-mismatch' }, 400);
