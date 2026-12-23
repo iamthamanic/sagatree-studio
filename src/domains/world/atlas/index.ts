@@ -1215,5 +1215,21 @@ export {
   type AtlasSatelliteSpanResolution,
 } from './atlas-satellite-view';
 
+export {
+  ATLAS_COLLAB_MAX_PRESENCE_PER_MAP,
+  ATLAS_COLLAB_PRESENCE_HEARTBEAT_MS,
+  ATLAS_COLLAB_PRESENCE_TTL_MS,
+  atlasCollabCollectionLabelDe,
+  atlasCollabConflictKindLabelDe,
+  mergeUnifiedCanvasDocs3Way,
+  resolveAtlasCollabConflicts,
+  type AtlasCollabCollectionKey,
+  type AtlasCollabConflictItem,
+  type AtlasCollabConflictKind,
+  type AtlasCollabConflictResolution,
+  type AtlasCollabMergeResult,
+  type AtlasCollabPresenceEntry,
+} from './atlas-collab-merge';
+
 
 

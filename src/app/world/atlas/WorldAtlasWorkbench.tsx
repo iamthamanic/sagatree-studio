@@ -17,8 +17,10 @@ import {
   MapTrifold as MapIcon,
   Plus,
   FloppyDisk,
-  UploadSimple
+  UploadSimple,
+  Users,
 } from '@phosphor-icons/react';
+import { AtlasCollabConflictDialog } from './AtlasCollabConflictDialog';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
@@ -1496,7 +1498,19 @@ export function WorldAtlasWorkbench({
             {gmPlayerPreview ? 'Spieleransicht' : 'Vollansicht'}
           </Button>
         ) : null}
-        {editingAllowed && goldenRootEligible ? (
+        {editingAllowed && !effectivePlayerView && editor.activePresence.length > 1 ? (
+        <span
+          data-atlas-collab-presence
+          className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/60 bg-card/95 px-3 text-xs font-semibold text-primary shadow-lg backdrop-blur-md"
+          role="status"
+          aria-live="polite"
+          aria-label={`${editor.activePresence.length} aktive Editoren: ${editor.activePresence.map((p) => p.displayName).join(', ')}`}
+        >
+          <Users className="size-4 shrink-0" aria-hidden />
+          {editor.activePresence.length} aktiv
+        </span>
+      ) : null}
+      {editingAllowed && goldenRootEligible ? (
           <Button
             type="button"
             variant="outline"
@@ -1715,6 +1729,17 @@ export function WorldAtlasWorkbench({
               </SheetContent>
             </Sheet>
           ) : null}
+          {editingAllowed && !effectivePlayerView && editor.activePresence.length > 1 ? (
+            <span
+              data-atlas-collab-presence
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/15 px-2.5 text-xs font-semibold text-primary"
+              title={`Aktive Bearbeiter: ${editor.activePresence.map((p) => p.displayName).join(', ')}`}
+              role="status"
+            >
+              <Users className="size-3.5" aria-hidden />
+              {editor.activePresence.length} GMs aktiv
+            </span>
+          ) : null}
           {showPlayerPreviewToggle ? (
             <Button
               type="button"
@@ -1800,7 +1825,10 @@ export function WorldAtlasWorkbench({
         </div>
       ) : null}
 
-      {editingAllowed && editor.persistStatus === 'conflict' && !atlasBooting ? (
+      {editingAllowed &&
+      editor.persistStatus === 'conflict' &&
+      !editor.collabConflict &&
+      !atlasBooting ? (
         <div
           className="absolute bottom-4 left-4 z-[5] max-w-md rounded-lg border border-amber-500/50 bg-card/95 p-3 shadow-lg"
           role="alert"
@@ -2488,6 +2516,21 @@ export function WorldAtlasWorkbench({
         onCloseReparent={() => setWebglReparentPlaceId(null)}
         onReparented={() => setPlaceNavTick((t) => t + 1)}
       />
+
+      {editingAllowed && !effectivePlayerView && editor.collabConflict ? (
+        <AtlasCollabConflictDialog
+          serverRevision={editor.collabConflict.serverMap.revision}
+          localBaseRevision={editor.collabConflict.localBaseRevision}
+          mergeResult={editor.collabConflict.mergeResult}
+          saving={editor.saving}
+          onResolve={(choices) => {
+            void editor.resolveCollabConflict(choices);
+          }}
+          onReloadServer={() => {
+            void editor.reloadFromCollabConflict();
+          }}
+        />
+      ) : null}
 
       {editingAllowed && goldenRootEligible ? (
         <AtlasGoldenResetDialog

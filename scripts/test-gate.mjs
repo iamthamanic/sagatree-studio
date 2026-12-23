@@ -4704,6 +4704,14 @@ function checkSwsSharedWorldSpace() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['--test', 'scripts/atl4-c01-collab-worldbuilding.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
   execFileSync(process.execPath, ['--test', 'scripts/atl2-h04-release-acceptance.self-test.mjs'], {
     cwd: root,
     stdio: 'inherit',

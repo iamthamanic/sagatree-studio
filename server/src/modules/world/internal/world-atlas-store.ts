@@ -65,6 +65,15 @@ export type WorldAtlasMapVm = WorldAtlasMapSummary & {
   readonly generatorMeta: Record<string, unknown>;
 };
 
+export type WorldAtlasUpsertConflict = {
+  readonly currentRevision: number;
+  readonly currentMap: WorldAtlasMapVm;
+};
+
+export type WorldAtlasUpsertResult =
+  | { readonly ok: true; readonly value: WorldAtlasMapVm }
+  | { readonly ok: false; readonly error: string; readonly conflict?: WorldAtlasUpsertConflict };
+
 export type UpsertWorldAtlasMapInput = {
   readonly worldProfileId: string;
   readonly mapId: string | null;
@@ -172,6 +181,13 @@ export class WorldAtlasStore {
     const row = this.#db.prepare(`SELECT 1 AS ok FROM worlds WHERE id = ?`).get(worldId) as
       | { ok: number }
       | undefined;
+    return Boolean(row);
+  }
+
+  mapBelongsToWorld(worldId: string, mapId: string): boolean {
+    const row = this.#db
+      .prepare(`SELECT 1 AS ok FROM world_atlas_maps WHERE id = ? AND world_profile_id = ? LIMIT 1`)
+      .get(mapId, worldId) as { ok: number } | undefined;
     return Boolean(row);
   }
 
@@ -391,7 +407,7 @@ export class WorldAtlasStore {
   upsertMap(
     actorIds: readonly string[],
     input: UpsertWorldAtlasMapInput,
-  ): { ok: true; value: WorldAtlasMapVm } | { ok: false; error: string } {
+  ): WorldAtlasUpsertResult {
     const worldId = input.worldProfileId.trim();
     if (!worldId) return { ok: false, error: '22023' };
     if (!this.worldExists(worldId) || !this.canEditWorld(actorIds, worldId)) {
@@ -502,7 +518,12 @@ export class WorldAtlasStore {
       }
       if (existing.revision !== expected) {
         this.#db.exec('ROLLBACK');
-        return { ok: false, error: '40001' };
+        const fresh = this.#loadRow(mapId);
+        const conflict =
+          fresh && fresh.world_profile_id === worldId
+            ? { currentRevision: fresh.revision, currentMap: this.#toVm(fresh, false, []) }
+            : undefined;
+        return { ok: false, error: '40001', ...(conflict ? { conflict } : {}) };
       }
 
       // ATL2-E01: primary-linked maps keep their hierarchy parent_map_id (no silent reparent).
@@ -576,8 +597,13 @@ export class WorldAtlasStore {
           expected,
         );
       if (update.changes !== 1) {
+        const latest = this.#loadRow(mapId);
+        const conflict =
+          latest && latest.world_profile_id === worldId
+            ? { currentRevision: latest.revision, currentMap: this.#toVm(latest, false, []) }
+            : undefined;
         this.#db.exec('ROLLBACK');
-        return { ok: false, error: '40001' };
+        return { ok: false, error: '40001', ...(conflict ? { conflict } : {}) };
       }
       this.#db.exec('COMMIT');
       const updated = this.#loadRow(mapId);
