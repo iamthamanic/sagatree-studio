@@ -4712,6 +4712,14 @@ function checkSwsSharedWorldSpace() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['--test', 'scripts/atl2-p01-reference-map-layer.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
   execFileSync(process.execPath, ['--test', 'scripts/atl2-h04-release-acceptance.self-test.mjs'], {
     cwd: root,
     stdio: 'inherit',

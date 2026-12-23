@@ -34,6 +34,7 @@ import {
   type AtlasGraphicsPresetId,
   type AtlasMapPin,
   type AtlasMapScale,
+  type AtlasReferenceImageLayer,
   type AtlasScatterKind,
   type AtlasStreamingPresetBudget,
   type AtlasWorldCameraState,
@@ -46,6 +47,7 @@ import {
   type AtlasThreeMultiMapStats,
   type AtlasThreeWorldMapSource,
 } from './atlas-three-multimap';
+import { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
 import {
   autoAtlasThreePitchForSpan,
   buildAtlasThreeCameraRig,
@@ -605,6 +607,13 @@ export class AtlasThreeRuntime {
   private readonly sceneBg = new THREE.Color('#98bec3');
   private readonly sceneFog = new THREE.FogExp2('#98bec3', 0.0012);
   private readonly rainSystem: AtlasThreeRainSystem;
+  private readonly referenceImageLayer = new AtlasThreeReferenceImageLayer({
+    onReady: () => {
+      this.renderDirty = true;
+    },
+  });
+  private referenceImageState: AtlasReferenceImageLayer | null = null;
+  private referenceImageUrl: string | null = null;
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
   private pins: readonly AtlasMapPin[] = [];
@@ -928,6 +937,7 @@ export class AtlasThreeRuntime {
       ev.preventDefault();
       this.contextLost = true;
       this.rainSystem.handleContextLost();
+      this.referenceImageLayer.handleContextLost();
       this.onContextLostChange?.(true);
     };
     this.onContextRestoredListener = () => {
@@ -942,6 +952,7 @@ export class AtlasThreeRuntime {
       this.materialKit.handleContextRestored();
       this.multiMap.worldTerrain.handleContextRestored();
       this.terraCona?.handleContextRestored();
+      this.referenceImageLayer.handleContextRestored();
       this.lastAtmosphereSpec = null;
       this.lastAtmosphereKey = '';
       this.sceneKey = '';
@@ -949,6 +960,7 @@ export class AtlasThreeRuntime {
       this.onContextLostChange?.(false);
     };
     this.rainSystem = new AtlasThreeRainSystem(this.scene);
+    this.scene.add(this.referenceImageLayer.group);
     this.multiMap = new AtlasThreeMultiMapGraph(
       (key, seedOverride) => this.getMaterial(key, seedOverride),
       this.waterMat,
@@ -1189,6 +1201,23 @@ export class AtlasThreeRuntime {
     this.terraConaSettlementCapital = input.settlementCapital ?? null;
     this.applyTerraConaWorldOverride();
     if (this.terraConaEnabled) this.ensureTerraConaLayer();
+    this.renderDirty = true;
+  }
+
+  setReferenceImagePresentation(input: {
+    readonly layer: AtlasReferenceImageLayer | null | undefined;
+    readonly resolvedUrl: string | null;
+  }): void {
+    if (this.disposed) return;
+    this.referenceImageState = input.layer ?? null;
+    this.referenceImageUrl = input.resolvedUrl;
+    if (this.contextLost) return;
+    this.referenceImageLayer.sync({
+      layer: this.referenceImageState,
+      resolvedUrl: this.referenceImageUrl,
+      isPlayerView: this.isPlayerView,
+      isSatelliteTopDown: this.view.mode === 'ortho-topdown',
+    });
     this.renderDirty = true;
   }
 
@@ -2792,6 +2821,12 @@ export class AtlasThreeRuntime {
 
     // Seed-driven GPU rain streaks (strictly 0 indoors, on clear weather, or low/lite budget)
     this.rainSystem.sync(atmSpec);
+    this.referenceImageLayer.sync({
+      layer: this.referenceImageState,
+      resolvedUrl: this.referenceImageUrl,
+      isPlayerView: this.isPlayerView,
+      isSatelliteTopDown: this.view.mode === 'ortho-topdown',
+    });
     if (atmSpec.enableAnimatedRain && atmSpec.rainParticleCount > 0) {
       this.rainSystem.update(elapsedSec, at, this.view.span, atmSpec);
       this.renderDirty = true;
@@ -3145,6 +3180,8 @@ export class AtlasThreeRuntime {
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
     this.rainSystem.dispose();
+    this.referenceImageLayer.dispose();
+    this.scene.remove(this.referenceImageLayer.group);
     this.multiMap.dispose();
     if (this.terraCona) {
       this.scene.remove(this.terraCona.group);

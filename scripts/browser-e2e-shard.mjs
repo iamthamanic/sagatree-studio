@@ -55,6 +55,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'liveact-personal-calibration-v2.spec.ts': 55,
   'liveact-viewport-smoke.spec.ts': 55,
   'atl4-l01-atmosphere.spec.ts': 100,
+  'atl2-p01-reference-map-layer.spec.ts': 80,
 });
 
 export function parseShardSpec(raw) {

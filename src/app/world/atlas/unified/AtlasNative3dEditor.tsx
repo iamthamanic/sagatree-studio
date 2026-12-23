@@ -146,6 +146,8 @@ export type AtlasNative3dEditorProps = {
   readonly onWebglMountError?: (message: string | null) => void;
   /** Optional React content portaled cleanly inside the collapsible Werkzeuge (#inspector) drawer. */
   readonly toolsSlot?: ReactNode;
+  readonly referenceImageUrl?: string | null;
+  readonly referenceImageSlot?: ReactNode;
   /** Canonical UnifiedCanvasDoc driving the productive Three.js PBR Workstation (ADR-ST-11). */
   readonly doc?: UnifiedCanvasDoc | null;
   readonly activeFloorLevel?: number | null;
@@ -458,6 +460,8 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onNavViewChange,
     onWebglMountError,
     toolsSlot = null,
+    referenceImageUrl = null,
+    referenceImageSlot = null,
     doc = null,
     activeFloorLevel = null,
     floors = [],
@@ -547,6 +551,8 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
             onWebglMountError?.(msg);
           }}
           toolsSlot={toolsSlot}
+          referenceImageUrl={referenceImageUrl}
+          referenceImageSlot={referenceImageSlot}
           forcedTopDown={forcedTopDown}
           topBarExtra={topBarExtra}
           spatialContainment={spatialContainment}

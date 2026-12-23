@@ -101,7 +101,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/world/world-atlas-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `63cdb7aea8402a51c8bf6480e325fd15d951c33c28aa1a7923340251878c5c1d`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -113,6 +113,7 @@ Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-A
 import {
   parseWorldAtlasMapList,
   parseWorldAtlasMapVm,
+  validateReferenceImageFile,
   type WorldAtlasFeatureCollection,
   type WorldAtlasMapKind,
   type WorldAtlasMapSummary,
@@ -223,7 +224,7 @@ class WorldAtlasService {
 
   /**
    * CUT-10b (#1161): Azgaar .map/.zip via world-scoped host assets (world.edit).
-   * Returns owner-scoped storageP
+   *
 ```
 
 ## Konkrete Abnahmekriterien
@@ -266,4 +267,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/103_atlas_worldbuilder_create_with_maps.sql](../../../archive/supabase-legacy/supabase/migrations/103_atlas_worldbuilder_create_with_maps.sql) | `84afa7b42fab766cf5114c65aefd433b856a173e1065f7e34f4fc10875ee784d` |
 | [archive/supabase-legacy/supabase/migrations/105_atlas_worldbuilder_player_projection.sql](../../../archive/supabase-legacy/supabase/migrations/105_atlas_worldbuilder_player_projection.sql) | `8ab33d4d6ace74d129350524607e5e3e9ceab4a4c1d06c9d59b867be4899eacf` |
 | [archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql](../../../archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql) | `4d4fe56b87341147a6324fd8b5a37de9b149dbc391f81c8046c9b8fa018bb26b` |
-| [src/infrastructure/world/world-atlas-service.ts](../../../src/infrastructure/world/world-atlas-service.ts) | `63cdb7aea8402a51c8bf6480e325fd15d951c33c28aa1a7923340251878c5c1d` |
+| [src/infrastructure/world/world-atlas-service.ts](../../../src/infrastructure/world/world-atlas-service.ts) | `91822c0c7ba923c494ff08c13a752a165c640abebbbb82bfc3e6d3b6762ab954` |
