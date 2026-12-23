@@ -21,6 +21,8 @@ import {
   hydrateCanvasFromLegacyWebgl,
   independentPrimaryBounds,
   ATLAS_AUTOSAVE_DEBOUNCE_MS,
+  ATLAS_COLLAB_PRESENCE_HEARTBEAT_MS,
+  ATLAS_REVISION_CONFLICT_DE,
   decideAtlasAutosave,
   isAtlasRevisionConflictMessage,
   isDornhainGoldenRootMap,
@@ -29,10 +31,12 @@ import {
   mergeDungeonMetaIntoGeneratorMeta,
   mergeMapFrameIntoGeneratorMeta,
   mergeSettlementMetaIntoGeneratorMeta,
+  mergeUnifiedCanvasDocs3Way,
   mergeUnifiedCanvasIntoGeneratorMeta,
   normalizeDornhainWorldLayerTitle,
   planDornhainGoldenReset,
   reduceAtlasPersistStatus,
+  resolveAtlasCollabConflicts,
   shouldUpgradeDornhainUnifiedToWorld,
   unlocatedChildMapGeneratorMeta,
   atlasLodFallbackActiveMapId,
@@ -50,6 +54,9 @@ import {
   putAtlasMapCacheEntry,
   shouldApplyAtlasMapLoad,
   LOD_LOAD_FAILED_DE,
+  type AtlasCollabConflictResolution,
+  type AtlasCollabMergeResult,
+  type AtlasCollabPresenceEntry,
   type AtlasMapCacheStore,
   type AtlasMapLoadSession,
   type AtlasPersistStatus,
@@ -67,8 +74,19 @@ import {
 import { useAuth } from '../../../lib/auth-context';
 import { API_AUTH_REQUIRED_DE } from '../../../lib/authenticatedUser';
 import { isHostLibraryEnabled } from '../../../infrastructure/host/host-library-http';
-import { worldAtlasService } from '../../../infrastructure/world/world-atlas-service';
+import {
+  AtlasRevisionConflictError,
+  worldAtlasService,
+} from '../../../infrastructure/world/world-atlas-service';
 import { worldPlaceService } from '../../../infrastructure/world/world-place-service';
+
+export type AtlasCollabConflictState = {
+  readonly serverMap: WorldAtlasMapVm;
+  readonly localBaseRevision: number;
+  readonly baseDoc: UnifiedCanvasDoc;
+  readonly localDoc: UnifiedCanvasDoc;
+  readonly mergeResult: AtlasCollabMergeResult;
+};
 
 export type UseWorldAtlasEditorOptions = {
   readonly worldProfileId: string | null;
@@ -107,6 +125,16 @@ export function useWorldAtlasEditor({
   const [dirtyCanvas, setDirtyCanvas] = useState(false);
   const [dungeonMeta, setDungeonMeta] = useState<DungeonGeneratorMeta | null>(null);
   const [settlementMeta, setSettlementMeta] = useState<SettlementGeneratorMeta | null>(null);
+  const [collabConflict, setCollabConflict] = useState<AtlasCollabConflictState | null>(null);
+  const collabConflictRef = useRef<AtlasCollabConflictState | null>(null);
+  collabConflictRef.current = collabConflict;
+  const [activePresence, setActivePresence] = useState<readonly AtlasCollabPresenceEntry[]>([]);
+  const baseCanvasDocRef = useRef<UnifiedCanvasDoc>(emptyUnifiedCanvasDoc(true));
+  const presenceClientIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `atlas-${Math.random().toString(36).slice(2, 10)}`,
+  );
   /**
    * Bumps only when map content is replaced from outside the editor (load, reload, reset,
    * import). Own autosaves keep it stable so editors are not remounted mid-session.
@@ -257,6 +285,7 @@ export function useWorldAtlasEditor({
       const worldDoc =
         extractUnifiedCanvasFromGeneratorMeta(worldMeta) ?? emptyUnifiedCanvasDoc(false);
       setMap({ ...vm, title: nextTitle, generatorMeta: { ...vm.generatorMeta, ...worldMeta } });
+      baseCanvasDocRef.current = worldDoc;
       setCanvasDoc(worldDoc);
       setWebglRuntime(extractWebglRuntimeFromGeneratorMeta(worldMeta));
       setDirtyCanvas(true);
@@ -264,6 +293,7 @@ export function useWorldAtlasEditor({
     } else if (titleChanged) {
       const hydrated = hydrateCanvasFromLegacyWebgl(vm.generatorMeta, true);
       setMap({ ...vm, title: nextTitle });
+      baseCanvasDocRef.current = hydrated.canvas;
       setCanvasDoc(hydrated.canvas);
       setWebglRuntime(hydrated.runtime);
       setDirtyCanvas(true);
@@ -271,6 +301,7 @@ export function useWorldAtlasEditor({
     } else {
       const hydrated = hydrateCanvasFromLegacyWebgl(vm.generatorMeta, true);
       setMap(vm);
+      baseCanvasDocRef.current = hydrated.canvas;
       setCanvasDoc(hydrated.canvas);
       setWebglRuntime(hydrated.runtime);
       if (hydrated.migrated) {
@@ -305,6 +336,8 @@ export function useWorldAtlasEditor({
     const id = activeMapId;
     if (!id) {
       setMap(null);
+      setCollabConflict(null);
+      baseCanvasDocRef.current = emptyUnifiedCanvasDoc(true);
       setDirtyLayers(null);
       setCanvasDoc(emptyUnifiedCanvasDoc(true));
       setWebglRuntime(null);
@@ -532,6 +565,17 @@ export function useWorldAtlasEditor({
     [noteLocalEdit],
   );
 
+  const invalidateMapLodCache = useCallback((mapId: string) => {
+    const scope = cacheScopeKeyRef.current;
+    delete prefetchedVmRef.current[`${scope}::${mapId}`];
+    setMapCache((prev) => invalidateAtlasMapCache(prev, mapId));
+    setLodSession((prev) => {
+      const nextSession = bumpAtlasMapCacheEpoch(prev);
+      lodSessionRef.current = nextSession;
+      return nextSession;
+    });
+  }, []);
+
   const reloadActiveMap = useCallback(async () => {
     const id = activeMapId?.trim();
     if (!id) return;
@@ -539,13 +583,20 @@ export function useWorldAtlasEditor({
     setError(null);
     try {
       const next = await worldAtlasService.getMap(id, playerView, sagaPublicId);
+      if (activeMapIdRef.current !== id) return;
+      invalidateMapLodCache(id);
       setMap(next);
-      const hydrated = hydrateCanvasFromLegacyWebgl(next.generatorMeta, false);
+      setCollabConflict(null);
+      const hydrated = hydrateCanvasFromLegacyWebgl(next.generatorMeta, true);
+      baseCanvasDocRef.current = hydrated.canvas;
+      canvasDocRef.current = hydrated.canvas;
       setCanvasDoc(hydrated.canvas);
       setWebglRuntime(hydrated.runtime);
       setDungeonMeta(extractDungeonMetaFromGeneratorMeta(next.generatorMeta));
       setSettlementMeta(extractSettlementGeneratorMeta(next.generatorMeta));
+      dirtyCanvasRef.current = hydrated.migrated;
       setDirtyCanvas(hydrated.migrated);
+      pendingOpsRef.current = 0;
       setDirtyLayers(null);
       bumpContentEpoch();
       bumpPersist({ type: hydrated.migrated ? 'edit' : 'reload' });
@@ -601,17 +652,21 @@ export function useWorldAtlasEditor({
           generatorMeta,
           expectedRevision: currentMap.revision,
         });
+        if (activeMapIdRef.current !== currentMap.id) return;
         mapRef.current = next;
         setMap(next);
+        setCollabConflict(null);
         // Edits made while the request was in flight stay dirty for the next autosave.
         const editedDuringSave =
           canvasDocRef.current !== sentDoc ||
           webglRuntimeRef.current !== sentRuntime ||
           dungeonMetaRef.current !== dungeonMeta ||
-          settlementMetaRef.current !== settlementMeta;
+          settlementMetaRef.current !== settlementMeta ||
+          dirtyLayersRef.current !== sentLayers;
         if (!editedDuringSave) {
           const parsed = extractUnifiedCanvasFromGeneratorMeta(next.generatorMeta);
           const resolvedDoc = parsed ?? sentDoc;
+          baseCanvasDocRef.current = resolvedDoc;
           canvasDocRef.current = resolvedDoc;
           setCanvasDoc(resolvedDoc);
           setWebglRuntime(extractWebglRuntimeFromGeneratorMeta(next.generatorMeta));
@@ -619,23 +674,139 @@ export function useWorldAtlasEditor({
           setSettlementMeta(extractSettlementGeneratorMeta(next.generatorMeta));
           dirtyCanvasRef.current = false;
           setDirtyCanvas(false);
-        }
-        if (!editedDuringSave) {
+          if (sentLayers !== null) setDirtyLayers(null);
           pendingOpsRef.current = 0;
+        } else {
+          baseCanvasDocRef.current =
+            extractUnifiedCanvasFromGeneratorMeta(next.generatorMeta) ?? sentDoc;
         }
         bumpPersist({ type: 'save_ok' });
-        // ATL2-E04: saved content invalidates soft LOD cache for this map.
-        setMapCache((prev) => invalidateAtlasMapCache(prev, currentMap.id));
-        setLodSession((prev) => {
-          const nextSession = bumpAtlasMapCacheEpoch(prev);
-          lodSessionRef.current = nextSession;
-          return nextSession;
-        });
+        invalidateMapLodCache(currentMap.id);
         if (editedDuringSave) {
           noteLocalEdit();
         }
         await reloadList();
       } catch (err) {
+        if (activeMapIdRef.current !== currentMap.id) return;
+        if (!playerView && err instanceof AtlasRevisionConflictError && err.serverMap) {
+          const remoteMap = err.serverMap;
+          const remoteDoc =
+            extractUnifiedCanvasFromGeneratorMeta(remoteMap.generatorMeta) ??
+            emptyUnifiedCanvasDoc(false);
+          const mergeResult = mergeUnifiedCanvasDocs3Way(
+            baseCanvasDocRef.current,
+            sentDoc,
+            remoteDoc,
+          );
+          if (mergeResult.conflicts.length === 0) {
+            try {
+              let mergedMeta = mergeCanonicalAtlasGeometryForPersist(
+                remoteMap.generatorMeta,
+                mergeResult.merged,
+                sentRuntime,
+              );
+              if (dungeonMeta) {
+                mergedMeta = mergeDungeonMetaIntoGeneratorMeta(mergedMeta, dungeonMeta);
+              }
+              if (settlementMeta) {
+                mergedMeta = mergeSettlementMetaIntoGeneratorMeta(mergedMeta, settlementMeta);
+              } else if (SETTLEMENT_META_KEY in mergedMeta) {
+                const nextMeta = { ...mergedMeta };
+                delete nextMeta[SETTLEMENT_META_KEY];
+                mergedMeta = nextMeta;
+              }
+              const retried = await worldAtlasService.upsertMap({
+                worldProfileId: remoteMap.worldProfileId,
+                mapId: remoteMap.id,
+                parentMapId: remoteMap.parentMapId,
+                kind: remoteMap.kind === 'legacy_tiles' ? 'world' : remoteMap.kind,
+                title: remoteMap.title,
+                sortOrder: remoteMap.sortOrder,
+                bounds: remoteMap.bounds,
+                layers: sentLayers ?? remoteMap.layers,
+                basemapStoragePath: remoteMap.basemapStoragePath,
+                azgaarMapStoragePath: remoteMap.azgaarMapStoragePath,
+                generatorMeta: mergedMeta,
+                expectedRevision: remoteMap.revision,
+              });
+              if (activeMapIdRef.current !== currentMap.id) return;
+              const resolvedDoc =
+                extractUnifiedCanvasFromGeneratorMeta(retried.generatorMeta) ?? mergeResult.merged;
+              mapRef.current = retried;
+              setMap(retried);
+              baseCanvasDocRef.current = resolvedDoc;
+              setCollabConflict(null);
+              invalidateMapLodCache(currentMap.id);
+              const editedDuringRetry =
+                canvasDocRef.current !== sentDoc ||
+                webglRuntimeRef.current !== sentRuntime ||
+                dungeonMetaRef.current !== dungeonMeta ||
+                settlementMetaRef.current !== settlementMeta ||
+                dirtyLayersRef.current !== sentLayers;
+              if (!editedDuringRetry) {
+                canvasDocRef.current = resolvedDoc;
+                setCanvasDoc(resolvedDoc);
+                dirtyCanvasRef.current = false;
+                setDirtyCanvas(false);
+                if (sentLayers !== null) setDirtyLayers(null);
+                pendingOpsRef.current = 0;
+                bumpContentEpoch();
+              } else {
+                noteLocalEdit();
+              }
+              bumpPersist({ type: 'save_ok' });
+              await reloadList();
+              return;
+            } catch (retryErr) {
+              if (activeMapIdRef.current !== currentMap.id) return;
+              if (retryErr instanceof AtlasRevisionConflictError && retryErr.serverMap) {
+                const retryRemoteDoc =
+                  extractUnifiedCanvasFromGeneratorMeta(retryErr.serverMap.generatorMeta) ??
+                  emptyUnifiedCanvasDoc(false);
+                const latestLocalDoc =
+                  canvasDocRef.current !== sentDoc ? canvasDocRef.current : sentDoc;
+                const retryMerge = mergeUnifiedCanvasDocs3Way(
+                  baseCanvasDocRef.current,
+                  latestLocalDoc,
+                  retryRemoteDoc,
+                );
+                setCollabConflict({
+                  serverMap: retryErr.serverMap,
+                  localBaseRevision: currentMap.revision,
+                  baseDoc: baseCanvasDocRef.current,
+                  localDoc: latestLocalDoc,
+                  mergeResult: retryMerge,
+                });
+                setError(ATLAS_REVISION_CONFLICT_DE);
+                bumpPersist({ type: 'save_fail', conflict: true });
+                throw retryErr;
+              }
+              const retryMsg =
+                retryErr instanceof Error ? retryErr.message : 'Speichern fehlgeschlagen.';
+              setError(retryMsg);
+              bumpPersist({
+                type: 'save_fail',
+                conflict: isAtlasRevisionConflictMessage(retryMsg),
+              });
+              throw retryErr;
+            }
+          }
+          const latestLocalDoc = canvasDocRef.current !== sentDoc ? canvasDocRef.current : sentDoc;
+          const activeMerge =
+            latestLocalDoc !== sentDoc
+              ? mergeUnifiedCanvasDocs3Way(baseCanvasDocRef.current, latestLocalDoc, remoteDoc)
+              : mergeResult;
+          setCollabConflict({
+            serverMap: remoteMap,
+            localBaseRevision: currentMap.revision,
+            baseDoc: baseCanvasDocRef.current,
+            localDoc: latestLocalDoc,
+            mergeResult: activeMerge,
+          });
+          setError(ATLAS_REVISION_CONFLICT_DE);
+          bumpPersist({ type: 'save_fail', conflict: true });
+          throw err;
+        }
         const message = err instanceof Error ? err.message : 'Speichern fehlgeschlagen.';
         const conflict = isAtlasRevisionConflictMessage(message);
         setError(message);
@@ -887,6 +1058,7 @@ export function useWorldAtlasEditor({
       }
       setActiveMapId(nextId);
       if (nextId !== activeMapId) {
+        setCollabConflict(null);
         setDirtyCanvas(false);
         bumpPersist({ type: 'reload' });
       }
@@ -1163,6 +1335,10 @@ export function useWorldAtlasEditor({
           pendingOpsRef.current = 0;
         }
         bumpPersist({ type: 'save_ok' });
+        const nextDoc = extractUnifiedCanvasFromGeneratorMeta(saved.generatorMeta);
+        if (nextDoc && activeMapIdRef.current === saved.id) {
+          baseCanvasDocRef.current = nextDoc;
+        }
         if (editedDuringSave) {
           noteLocalEdit();
         }
@@ -1184,6 +1360,151 @@ export function useWorldAtlasEditor({
     });
   }, []);
 
+  /** ATL4-C01 — ephemeral owner/GM-only TTL presence heartbeat on the active map. */
+  const presenceMapId = canEdit && !playerView && worldProfileId ? (map?.id ?? null) : null;
+  useEffect(() => {
+    if (!presenceMapId || !worldProfileId || !canEdit || playerView || !isHostLibraryEnabled()) {
+      setActivePresence([]);
+      return;
+    }
+    let cancelled = false;
+    const clientId = presenceClientIdRef.current;
+    const sendBeat = async () => {
+      try {
+        const list = await worldAtlasService.heartbeatPresence({
+          worldProfileId,
+          mapId: presenceMapId,
+          clientId,
+          displayName: 'GM',
+          activeTool: 'edit',
+          selectedEntityId: null,
+        });
+        if (!cancelled) setActivePresence(list);
+      } catch {
+        // Ephemeral presence must never interrupt authoring or poison editor.error.
+      }
+    };
+    void sendBeat();
+    const timer = window.setInterval(() => {
+      void sendBeat();
+    }, ATLAS_COLLAB_PRESENCE_HEARTBEAT_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [presenceMapId, worldProfileId, canEdit, playerView]);
+
+  const resolveCollabConflict = useCallback(
+    async (choices: Readonly<Record<string, AtlasCollabConflictResolution>>) => {
+      if (!canEdit || playerView) return;
+      await runSerializedPersist(async () => {
+        const current = collabConflictRef.current;
+        if (!current) return;
+        const sentDoc = canvasDocRef.current;
+        const sentRuntime = webglRuntimeRef.current;
+        const sentDungeonMeta = dungeonMetaRef.current;
+        const sentSettlementMeta = settlementMetaRef.current;
+        const sentLayers = dirtyLayersRef.current;
+        const resolvedDoc = resolveAtlasCollabConflicts(current.mergeResult, choices);
+        let generatorMeta = mergeCanonicalAtlasGeometryForPersist(
+          current.serverMap.generatorMeta,
+          resolvedDoc,
+          sentRuntime,
+        );
+        if (sentDungeonMeta) {
+          generatorMeta = mergeDungeonMetaIntoGeneratorMeta(generatorMeta, sentDungeonMeta);
+        }
+        if (sentSettlementMeta) {
+          generatorMeta = mergeSettlementMetaIntoGeneratorMeta(generatorMeta, sentSettlementMeta);
+        } else if (SETTLEMENT_META_KEY in generatorMeta) {
+          const nextMeta = { ...generatorMeta };
+          delete nextMeta[SETTLEMENT_META_KEY];
+          generatorMeta = nextMeta;
+        }
+        try {
+          const saved = await worldAtlasService.upsertMap({
+            worldProfileId: current.serverMap.worldProfileId,
+            mapId: current.serverMap.id,
+            parentMapId: current.serverMap.parentMapId,
+            kind: current.serverMap.kind === 'legacy_tiles' ? 'world' : current.serverMap.kind,
+            title: current.serverMap.title,
+            sortOrder: current.serverMap.sortOrder,
+            bounds: current.serverMap.bounds,
+            layers: sentLayers ?? current.serverMap.layers,
+            basemapStoragePath: current.serverMap.basemapStoragePath,
+            azgaarMapStoragePath: current.serverMap.azgaarMapStoragePath,
+            generatorMeta,
+            expectedRevision: current.serverMap.revision,
+          });
+          if (activeMapIdRef.current !== current.serverMap.id) return;
+          const nextDoc =
+            extractUnifiedCanvasFromGeneratorMeta(saved.generatorMeta) ?? resolvedDoc;
+          mapRef.current = saved;
+          setMap(saved);
+          baseCanvasDocRef.current = nextDoc;
+          setCollabConflict(null);
+          invalidateMapLodCache(current.serverMap.id);
+          const editedDuringResolve =
+            canvasDocRef.current !== sentDoc ||
+            webglRuntimeRef.current !== sentRuntime ||
+            dungeonMetaRef.current !== sentDungeonMeta ||
+            settlementMetaRef.current !== sentSettlementMeta ||
+            dirtyLayersRef.current !== sentLayers;
+          if (!editedDuringResolve) {
+            canvasDocRef.current = nextDoc;
+            setCanvasDoc(nextDoc);
+            dirtyCanvasRef.current = false;
+            setDirtyCanvas(false);
+            if (sentLayers !== null) setDirtyLayers(null);
+            pendingOpsRef.current = 0;
+            bumpContentEpoch();
+          } else {
+            noteLocalEdit();
+          }
+          setError(null);
+          bumpPersist({ type: 'save_ok' });
+          await reloadList();
+        } catch (err) {
+          if (activeMapIdRef.current !== current.serverMap.id) return;
+          if (err instanceof AtlasRevisionConflictError && err.serverMap) {
+            const currentServerDoc =
+              extractUnifiedCanvasFromGeneratorMeta(current.serverMap.generatorMeta) ??
+              emptyUnifiedCanvasDoc(false);
+            const nextRemoteDoc =
+              extractUnifiedCanvasFromGeneratorMeta(err.serverMap.generatorMeta) ??
+              emptyUnifiedCanvasDoc(false);
+            setCollabConflict({
+              serverMap: err.serverMap,
+              localBaseRevision: current.serverMap.revision,
+              baseDoc: currentServerDoc,
+              localDoc: resolvedDoc,
+              mergeResult: mergeUnifiedCanvasDocs3Way(currentServerDoc, resolvedDoc, nextRemoteDoc),
+            });
+            setError(ATLAS_REVISION_CONFLICT_DE);
+            bumpPersist({ type: 'save_fail', conflict: true });
+            return;
+          }
+          setError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.');
+          bumpPersist({ type: 'save_fail', conflict: false });
+        }
+      });
+    },
+    [
+      canEdit,
+      playerView,
+      runSerializedPersist,
+      invalidateMapLodCache,
+      noteLocalEdit,
+      bumpContentEpoch,
+      bumpPersist,
+      reloadList,
+    ],
+  );
+
+  const reloadFromCollabConflict = useCallback(async () => {
+    await reloadActiveMap();
+  }, [reloadActiveMap]);
+
   /** Single canonical app writer hook for lazy on-demand Terra Cona building interiors. */
   const upsertBuildingInteriorMap = useCallback(
     async (input: Parameters<typeof worldAtlasService.upsertMap>[0]) => {
@@ -1191,7 +1512,6 @@ export function useWorldAtlasEditor({
     },
     [],
   );
-
   return {
     summaries,
     activeMapId,
@@ -1236,5 +1556,9 @@ export function useWorldAtlasEditor({
     prefetchChildMap,
     persistMapMeta,
     isScopeSynced: loadedScopeKey === cacheScopeKey,
+    collabConflict,
+    activePresence,
+    resolveCollabConflict,
+    reloadFromCollabConflict,
   };
 }

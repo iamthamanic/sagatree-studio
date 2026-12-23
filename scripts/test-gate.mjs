@@ -4714,6 +4714,10 @@ function checkSwsSharedWorldSpace() {
   );
   execFileSync(
     process.execPath,
+    ['--test', 'scripts/atl4-c01-collab-worldbuilding.self-test.mjs'],
+  );
+  execFileSync(
+    process.execPath,
     ['--test', 'scripts/atl2-p01-reference-map-layer.self-test.mjs'],
     {
       cwd: root,
