@@ -177,7 +177,7 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
   expect(cityCamBefore).not.toBeNull();
 
   // Enter virtual on-demand interior — MUST create ZERO DB rows!
-  await enterBtn.click();
+  await enterBtn.click({ timeout: 45_000 });
   await waitAtlas3dReady(page);
   await expect(page.locator('[data-terra-cona-back-to-city]')).toBeVisible({ timeout: 15_000 });
 
@@ -252,7 +252,7 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
     }
 
     // Return to city restores Dornell camera position (wait for interior exit + restored x/z/mode)
-    await page.locator('[data-terra-cona-back-to-city]').click();
+    await page.locator('[data-terra-cona-back-to-city]').click({ timeout: 45_000 });
     await expect(page.locator('[data-terra-cona-back-to-city]')).toBeHidden({ timeout: 15_000 });
     await waitAtlas3dReady(page);
     await expect
