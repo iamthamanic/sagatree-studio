@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ec8e5b523cfdf76b4b370aaf9057d9387259f4a7fb6bd844102a80c4638256a6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `96c8018ec4489985e684f75270e0fc4a622779e32044c63c6340f7f0f88e4696`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4891,19 +4891,207 @@ export function emitAtlasPrefabGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:110
+### src/infrastructure/world/atlas-three/atlas-three-reference-image.ts:16
+
+```ts
+export type AtlasThreeReferenceImageSyncInput = {
+  readonly layer: AtlasReferenceImageLayer | null | undefined;
+  readonly resolvedUrl: string | null;
+  readonly isPlayerView: boolean;
+  readonly isSatelliteTopDown: boolean;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-reference-image.ts:23
+
+```ts
+export class AtlasThreeReferenceImageLayer {
+  readonly group = new THREE.Group();
+  private readonly loader = new THREE.TextureLoader();
+  private readonly onReady: (() => void) | undefined;
+  private mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
+  private texture: THREE.Texture | null = null;
+  private loadedUrl: string | null = null;
+  private loadingUrl: string | null = null;
+  private failedUrl: string | null = null;
+  private latestLayer: AtlasReferenceImageLayer | null = null;
+  private loadSeq = 0;
+  private contextLost = false;
+  private disposed = false;
+  private disposedCount = 0;
+  private maxAnisotropy = 1;
+
+  constructor(options?: { readonly onReady?: () => void; readonly maxAnisotropy?: number }) {
+    this.group.name = 'atlas3:reference-image-non-canonical';
+    this.onReady = options?.onReady;
+    this.maxAnisotropy = Math.max(1, Math.min(8, options?.maxAnisotropy ?? 1));
+    this.loader.setCrossOrigin('use-credentials');
+  }
+
+  getDisposedCount(): number {
+    return this.disposedCount;
+  }
+
+  private clearMesh(): void {
+    if (this.mesh) {
+      this.group.remove(this.mesh);
+      this.mesh.geometry.dispose();
+      this.mesh.material.dispose();
+      this.mesh = null;
+      this.disposedCount += 1;
+    }
+    if (this.texture) {
+      this.texture.dispose();
+      this.texture = null;
+      this.loadedUrl = null;
+      this.disposedCount += 1;
+    }
+  }
+
+  sync(input: AtlasThreeReferenceImageSyncInput): void {
+    if (this.disposed) return;
+    const visible = shouldRenderReferenceImageLayer({
+      layer: input.layer,
+      isPlayerView: input.isPlayerView,
+      isSatelliteTopDown: input.isSatelliteTopDown,
+    });
+    if (!visible || !input.layer || !input.resolvedUrl) {
+      this.group.visible = false;
+      this.loadSeq += 1;
+      this.loadingUrl = null;
+      this.latestLayer = null;
+      this.clearMesh();
+      return;
+    }
+
+    const layer = input.layer;
+    const url = input.resolvedUrl;
+    this.latestLayer = layer;
+    this.group.visible = true;
+
+    if (this.contextLost) return;
+
+    if (this.loadedUrl === url && this.texture) {
+      this.applyTransform(layer, this.texture);
+      return;
+    }
+    // Avoid infinite retry storms on permanently failing / 403 / 404 URLs.
+    if (this.failedUrl === url) {
+      return;
+    }
+    if (this.loadingUrl === url) {
+      return;
+    }
+
+    // URL changed: clear previous texture so texture A is never stretched with B's transform.
+    this.failedUrl = null;
+    this.clearMesh();
+    this.loadSeq += 1;
+    const seq = this.loadSeq;
+    this.loadingUrl = url;
+    this.loader.load(
+      url,
+      (tex) => {
+        if (this.disposed || this.contextLost || seq !== this.loadSeq) {
+          tex.dispose();
+          return;
+        }
+        this.loadingUrl = null;
+        this.failedUrl = null;
+        this.clearMesh();
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = this.maxAnisotropy;
+        tex.needsUpdate = true;
+        this.texture = tex;
+        this.loadedUrl = url;
+        this.applyTransform(this.latestLayer ?? layer, tex);
+        this.onReady?.();
+      },
+      undefined,
+      () => {
+        if (seq === this.loadSeq) {
+          this.loadingUrl = null;
+          this.failedUrl = url;
+          this.clearMesh();
+        }
+      },
+    );
+  }
+
+  private applyTransform(layer: AtlasReferenceImageLayer, tex: THREE.Texture | null): void {
+    if (!this.mesh) {
+      const geo = new THREE.PlaneGeometry(1, 1);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: layer.opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = 'atlas3:reference-image-plane';
+      mesh.renderOrder = -2;
+      mesh.raycast = () => undefined; // Strictly non-pickable reference layer.
+      this.mesh = mesh;
+      this.group.add(mesh);
+    } else if (tex && this.mesh.material.map !== tex) {
+      this.mesh.material.map = tex;
+      this.mesh.material.needsUpdate = true;
+    }
+
+    const img = tex?.image as { width?: number; height?: number } | undefined;
+    const aspect =
+      img && typeof img.width === 'number' && typeof img.height === 'number' && img.height > 0
+        ? img.width / img.height
+        : 1;
+    const baseSize = 600 * layer.scale;
+    const width = aspect >= 1 ? baseSize : baseSize * aspect;
+    const depth = aspect >= 1 ? baseSize / aspect : baseSize;
+
+    this.mesh.position.set(layer.x, 0.05, layer.y);
+    this.mesh.rotation.set(0, -(layer.rotationDeg * Math.PI) / 180, 0);
+    this.mesh.scale.set(width, 1, depth);
+    this.mesh.material.opacity = layer.opacity;
+  }
+
+  handleContextLost(): void {
+    this.contextLost = true;
+    this.loadSeq += 1;
+    this.loadingUrl = null;
+    this.failedUrl = null;
+    this.clearMesh();
+  }
+
+  handleContextRestored(): void {
+    this.contextLost = false;
+    this.failedUrl = null;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.loadSeq += 1;
+    this.loadingUrl = null;
+    this.failedUrl = null;
+    this.latestLayer = null;
+    this.clearMesh();
+  }
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:112
 
 ```ts
 export type AtlasThreeLightingMode = 'day' | 'evening' | 'night';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:111
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:113
 
 ```ts
 export type AtlasThreeStyleMode = 'pbr' | 'illustrated' | 'cel';
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:113
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:115
 
 ```ts
 export type AtlasThreeProjectedPin = {
@@ -4918,7 +5106,7 @@ export type AtlasThreeProjectedPin = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:124
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:126
 
 ```ts
 export type AtlasThreeRuntimeConfig = {
@@ -4932,7 +5120,7 @@ export type AtlasThreeRuntimeConfig = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:512
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:514
 
 ```ts
 export class AtlasThreeRuntime {
@@ -5031,6 +5219,13 @@ export class AtlasThreeRuntime {
   private readonly sceneBg = new THREE.Color('#98bec3');
   private readonly sceneFog = new THREE.FogExp2('#98bec3', 0.0012);
   private readonly rainSystem: AtlasThreeRainSystem;
+  private readonly referenceImageLayer = new AtlasThreeReferenceImageLayer({
+    onReady: () => {
+      this.renderDirty = true;
+    },
+  });
+  private referenceImageState: AtlasReferenceImageLayer | null = null;
+  private referenceImageUrl: string | null = null;
   private styleMode: AtlasThreeStyleMode = 'pbr';
   private showGrid = false;
   private pins: readonly AtlasMapPin[] = [];
@@ -5354,6 +5549,7 @@ export class AtlasThreeRuntime {
       ev.preventDefault();
       this.contextLost = true;
       this.rainSystem.handleContextLost();
+      this.referenceImageLayer.handleContextLost();
       this.onContextLostChange?.(true);
     };
     this.onContextRestoredListener = () => {
@@ -5368,6 +5564,7 @@ export class AtlasThreeRuntime {
       this.materialKit.handleContextRestored();
       this.multiMap.worldTerrain.handleContextRestored();
       this.terraCona?.handleContextRestored();
+      this.referenceImageLayer.handleContextRestored();
       this.lastAtmosphereSpec = null;
       this.lastAtmosphereKey = '';
       this.sceneKey = '';
@@ -5375,6 +5572,7 @@ export class AtlasThreeRuntime {
       this.onContextLostChange?.(false);
     };
     this.rainSystem = new AtlasThreeRainSystem(this.scene);
+    this.scene.add(this.referenceImageLayer.group);
     this.multiMap = new AtlasThreeMultiMapGraph(
       (key, seedOverride) => this.getMaterial(key, seedOverride),
       this.waterMat,
@@ -5615,6 +5813,23 @@ export class AtlasThreeRuntime {
     this.terraConaSettlementCapital = input.settlementCapital ?? null;
     this.applyTerraConaWorldOverride();
     if (this.terraConaEnabled) this.ensureTerraConaLayer();
+    this.renderDirty = true;
+  }
+
+  setReferenceImagePresentation(input: {
+    readonly layer: AtlasReferenceImageLayer | null | undefined;
+    readonly resolvedUrl: string | null;
+  }): void {
+    if (this.disposed) return;
+    this.referenceImageState = input.layer ?? null;
+    this.referenceImageUrl = input.resolvedUrl;
+    if (this.contextLost) return;
+    this.referenceImageLayer.sync({
+      layer: this.referenceImageState,
+      resolvedUrl: this.referenceImageUrl,
+      isPlayerView: this.isPlayerView,
+      isSatelliteTopDown: this.view.mode === 'ortho-topdown',
+    });
     this.renderDirty = true;
   }
 
@@ -7218,6 +7433,12 @@ export class AtlasThreeRuntime {
 
     // Seed-driven GPU rain streaks (strictly 0 indoors, on clear weather, or low/lite budget)
     this.rainSystem.sync(atmSpec);
+    this.referenceImageLayer.sync({
+      layer: this.referenceImageState,
+      resolvedUrl: this.referenceImageUrl,
+      isPlayerView: this.isPlayerView,
+      isSatelliteTopDown: this.view.mode === 'ortho-topdown',
+    });
     if (atmSpec.enableAnimatedRain && atmSpec.rainParticleCount > 0) {
       this.rainSystem.update(elapsedSec, at, this.view.span, atmSpec);
       this.renderDirty = true;
@@ -7571,6 +7792,8 @@ export class AtlasThreeRuntime {
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
     this.rainSystem.dispose();
+    this.referenceImageLayer.dispose();
+    this.scene.remove(this.referenceImageLayer.group);
     this.multiMap.dispose();
     if (this.terraCona) {
       this.scene.remove(this.terraCona.group);
@@ -12075,7 +12298,7 @@ export type HostWorldReadPort = {
 };
 ```
 
-### src/infrastructure/world/world-atlas-service.ts:29
+### src/infrastructure/world/world-atlas-service.ts:30
 
 ```ts
 export class AtlasRevisionConflictError extends Error {
@@ -12091,7 +12314,7 @@ export class AtlasRevisionConflictError extends Error {
 }
 ```
 
-### src/infrastructure/world/world-atlas-service.ts:80
+### src/infrastructure/world/world-atlas-service.ts:81
 
 ```ts
 export type UpsertWorldAtlasMapInput = {
@@ -12110,7 +12333,7 @@ export type UpsertWorldAtlasMapInput = {
 };
 ```
 
-### src/infrastructure/world/world-atlas-service.ts:223
+### src/infrastructure/world/world-atlas-service.ts:238
 
 ```ts
 export const worldAtlasService = new WorldAtlasService();
@@ -12301,6 +12524,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-product-camera.ts` | `6d65226fe7e6594079b61df81ec39a226d5b79788327ef95609dc70f9980d179` |
 | `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `51d5cfa2be31a0f240788edee7d2cc9d9bf0686aedb25b89ced16a89f019e6dd` |
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
+| `src/domains/world/atlas/atlas-reference-image.ts` | `684a6e2491c184b1c51bd636020fae1573eb851af6f6158e5cc249d8b406c060` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
 | `src/domains/world/atlas/atlas-satellite-view.ts` | `f8572f23f1eae38c11c2dd7a0102ffc29ef870fe7e0db05a355350cd3eeb3efc` |
@@ -12330,13 +12554,13 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `90c299101b2fa85d610c12e15016cd6b7ed954379d2fcff149a09fb3ee8400e5` |
+| `src/domains/world/atlas/index.ts` | `70eb7eb933cd9bc4e3045a9ee5e551689b946a39078458a0ad2164827a8246c1` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `9c333c3913df9bfa49e44a1d2e600af67ac5f250f9f09418131275559e17b115` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `67078f0f8c2d109f3864a7929293afc8e69d9615b45bb767ec5e4b096c659c00` |
+| `src/domains/world/atlas/party-map-projection.ts` | `6aba309511fbf7b16f20db1152d95aa2309b511678d1efe1fbb13e9172568b5e` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
-| `src/domains/world/atlas/unified-canvas-doc.ts` | `9b9e23c9950d5fc8c21d29d41fd9d43784f42debe558c85e44acf120d5ba4261` |
+| `src/domains/world/atlas/unified-canvas-doc.ts` | `ac481d8f53c34a21e462e1515f4d57d1d0ae35d0540870878822fe1b0f13f2cd` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
@@ -12375,7 +12599,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/places/world-place.types.ts` | `32081a2c16516c68393e879ebc4e888441ca4e5009b20404158c6b25d09f4ef0` |
 | `src/domains/world/worldModuleRegistry.ts` | `9683d27ea65c7a22456245c0e2e706168285f61e229f6ea181e0fb6a65064cc0` |
 | `src/infrastructure/host/host-library-http.ts` | `c56b88c60d6c9491fc7b6e6e1143ac4985ffdab5dff16afef8a54bce79629a07` |
-| `src/infrastructure/host/host-world-http.ts` | `8c06e55d8e7b9a2b39ec565ad40af0e9d830cc879170aa861347711093a80b89` |
+| `src/infrastructure/host/host-world-http.ts` | `64693e172df2bddb0b1971d5532158c343ef96a9efdae7f29b56aa939ceea34a` |
 | `src/infrastructure/media/optimizer/engines/audio/index.ts` | `7585190a705085692bff0896e08b4d78f791895b47e24d57deeaaa10bb669d4e` |
 | `src/infrastructure/media/optimizer/engines/image/image.worker.ts` | `d34793b4de682556d9306194cfbcd05fdafdf215da25393f955d2669c7499276` |
 | `src/infrastructure/media/optimizer/engines/image/index.ts` | `4944001b7e0f7784d487da2e60d06d845aa564e9ddd7516ff50633af1591a322` |
@@ -12399,18 +12623,19 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `a55fdcee8ee200a84fe3deb86552abbd4e79d1ce8f36138b1df35e1f35ae2ded` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `c38ef7f88bd1c404bf5198b481e2bd76210886e592033ecfb631bae242a6d4a9` |
+| `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7ba3965a9fd5ff88686ac5b9b526664be87ea3030458ddc68682e045438224df` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `fab062fec19fc4e9c1510a132c0b35f3adf90d646758747ee5437574944107cf` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `e117b55c555491a19887f4f9d32afd86239b645903f40eccf7b9570b8a17341c` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
-| `src/infrastructure/world/atlas-three/index.ts` | `bcbd9d668de86c68814b4d13216c2dca9741ce9aeb5e306ecd3b5d5c7e0022a8` |
+| `src/infrastructure/world/atlas-three/index.ts` | `257c820bd858b16f2a814f93776228fd03f677b7003d9d2c5dfe48fc8def0a83` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |
 | `src/infrastructure/world/host-world-adapter.ts` | `8fbaad8d6d4ec9cc42070444441fae94fb20af020cdada2125a705877ea4e1f1` |
 | `src/infrastructure/world/host-world-ports.contract.ts` | `9d11c1085646775f6c6eb5bdc29baa7ed40af0245354589bd767d4f80da1d582` |
 | `src/infrastructure/world/host-world-read.contract.ts` | `271a052d5f621ddf7f3344eaa55e3a58579c5cf629fe76a4827393d0d1c7a05c` |
-| `src/infrastructure/world/world-atlas-service.ts` | `a1be2052ca23dc305eb9c9ab9624576616bad01dade6b5c407d767f402fb3455` |
+| `src/infrastructure/world/world-atlas-service.ts` | `e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727` |
 | `src/infrastructure/world/world-map-service.ts` | `d99faed233ee5c66d96d08397c0e292113a44e43efb51f4b30b7cc6a21a91103` |
 | `src/infrastructure/world/world-place-service.ts` | `5fe2e68dd3949fb193547aa9ee498c15fc0e3f368bf546156a39086e805312bb` |
 | `src/infrastructure/world/world-profile-service.ts` | `10935d830086c8f9972b9f9f982e7ba8203609facd408020c634df4400032610` |

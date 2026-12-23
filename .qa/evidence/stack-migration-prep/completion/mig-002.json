@@ -4,7 +4,7 @@
   "localId": "MIG-002",
   "result": "PASS",
   "githubClosed": true,
-  "mergeRef": "PR #860 → main (after #782)",
+  "mergeRef": "PR #860 \u2192 main (after #782)",
   "note": "Inventories regenerated after VS-08 focus poll + feature mesh projection harden; edge inventory sha256 refreshed. Re-pinned for Auenwelt #1332 project-service RPC/edge inventory refresh. Re-pinned for Terra Cona #1333 atlas source closure (label hierarchy, terrain chunks, three runtime/scene). Re-pinned for lorekeeper/Aiberto branch: infra-ai source fingerprint refresh (LLM providers + Codex finding fixes). Re-pinned for Terra Cona #1343 product-default source fingerprints (project-service, host-project-http, hostAuthBridge). Re-pinned for Terra Cona v8 world-map + Meshopt capital city atlas integration. Re-pinned for Terra Cona lazy Meshopt runtime load. Re-pinned for ATL4-L01 #1317 dynamic atmosphere/fog/rain/lighting profiles. Re-pinned for Terra Cona 3D overhaul (unified relief heightfield, Google-Maps PBR crossfade, structured dry-land capitals, Float32 Meshopt dequantization).",
   "checks": [
     {
@@ -17,13 +17,13 @@
       "command": "rpc inventory 57",
       "result": "PASS",
       "evidenceFile": ".qa/intake/rpc-contracts/inventory.json",
-      "sha256": "b75ffa56bb09cf7504de73c3ad9908b153da831677dfbf8ca5e7af056f7799c3"
+      "sha256": "c985a501f261964158e52e7b113f947f03ec511a2fd7eaf30e14594d65f26e85"
     },
     {
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "5132f4b8cd037230a4c6a70e0bb3c3412886fe5674cfefc78a65e1322bc86ab3"
+      "sha256": "b0a1bceefb03fdb62a88ddb09bc6b7d7dabe81e588b121e7297c41eb3b7e39d9"
     }
   ],
   "testedCommit": "c1ddf1555872df2578a987d9dd3230e068d2d94d"

@@ -102,7 +102,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/world/world-atlas-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `a1be2052ca23dc305eb9c9ab9624576616bad01dade6b5c407d767f402fb3455`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -114,6 +114,7 @@ Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-A
 import {
   parseWorldAtlasMapList,
   parseWorldAtlasMapVm,
+  validateReferenceImageFile,
   type AtlasCollabPresenceEntry,
   type WorldAtlasFeatureCollection,
   type WorldAtlasMapKind,
@@ -229,8 +230,7 @@ class WorldAtlasService {
     assertHost();
     const id = mapId.trim();
     if (!id) throw new Error('Karten-ID fehlt');
-    const data = await fetchHostWorldAtlasMap(id, playerView, sagaPublicId);
-    re
+    const data = await fetchHostWorldAtlasMap(id, pla
 ```
 
 ## Beobachteter isolierter HTTP-Transport
@@ -297,4 +297,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/103_atlas_worldbuilder_create_with_maps.sql](../../../archive/supabase-legacy/supabase/migrations/103_atlas_worldbuilder_create_with_maps.sql) | `84afa7b42fab766cf5114c65aefd433b856a173e1065f7e34f4fc10875ee784d` |
 | [archive/supabase-legacy/supabase/migrations/105_atlas_worldbuilder_player_projection.sql](../../../archive/supabase-legacy/supabase/migrations/105_atlas_worldbuilder_player_projection.sql) | `8ab33d4d6ace74d129350524607e5e3e9ceab4a4c1d06c9d59b867be4899eacf` |
 | [archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql](../../../archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql) | `4d4fe56b87341147a6324fd8b5a37de9b149dbc391f81c8046c9b8fa018bb26b` |
-| [src/infrastructure/world/world-atlas-service.ts](../../../src/infrastructure/world/world-atlas-service.ts) | `a1be2052ca23dc305eb9c9ab9624576616bad01dade6b5c407d767f402fb3455` |
+| [src/infrastructure/world/world-atlas-service.ts](../../../src/infrastructure/world/world-atlas-service.ts) | `e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727` |

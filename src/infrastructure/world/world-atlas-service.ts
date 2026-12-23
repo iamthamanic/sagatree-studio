@@ -5,6 +5,7 @@
 import {
   parseWorldAtlasMapList,
   parseWorldAtlasMapVm,
+  validateReferenceImageFile,
   type AtlasCollabPresenceEntry,
   type WorldAtlasFeatureCollection,
   type WorldAtlasMapKind,
@@ -206,6 +207,20 @@ class WorldAtlasService {
       throw new Error('Azgaar-Datei ist zu groß. Maximum 16 MB');
     }
     const published = await publishHostWorldAsset(id, file, 'azgaar');
+    return published.storagePath;
+  }
+
+  /**
+   * ATL2-P01 (#1238): Upload an optional non-canonical reference map image (PNG/JPEG/WebP, <= 10 MB)
+   * via the owner-scoped Host world asset store (`world.edit`).
+   */
+  async uploadReferenceImageFile(worldProfileId: string, file: File): Promise<string> {
+    assertHost();
+    const id = worldProfileId.trim();
+    if (!id) throw new Error('Weltprofil fehlt');
+    const valid = validateReferenceImageFile(file);
+    if (valid.ok === false) throw new Error(valid.reasonDe);
+    const published = await publishHostWorldAsset(id, file, 'reference-image');
     return published.storagePath;
   }
 
