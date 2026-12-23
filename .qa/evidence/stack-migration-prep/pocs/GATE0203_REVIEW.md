@@ -117,7 +117,7 @@ R01 ist ein konkret reproduzierter offener Fehler des kombinierten Kandidaten ge
 
 ## Konsultierte Primärquellen
 
-- [Better Auth: Bearer-Plugin](https://better-auth.com/docs/plugins/bearer) sowie die gepinnten `better-auth`-1.7.12-Implementierungen für Sign-in, Session, JWT und Bearer.
+- [Better Auth: Bearer-Plugin](https://better-auth.com/docs/plugins/bearer) sowie die gepinnten `better-auth`-1.7.16-Implementierungen für Sign-in, Session, JWT und Bearer.
 - [Colyseus: Reconnection](https://docs.colyseus.io/room/reconnection) sowie `MatchMaker.mjs`, `Room.mjs` und `Client.mjs` der gepinnten Versionen.
 - [Colyseus: WebSocket-Transport / beforeUpgrade](https://docs.colyseus.io/server/transport/ws) sowie die installierte Transportimplementierung.
 
