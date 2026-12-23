@@ -114,9 +114,9 @@ export function PlaytableParticipantTile({
         {/* Top-right mic badge */}
         <div className="absolute right-2 top-2 rounded-md border border-border bg-card/85 p-1 text-foreground">
           {participant.micActive ? (
-            <Microphone className="h-3.5 w-3.5 text-primary" weight="fill" aria-label="Mikrofon aktiv" />
+            <Microphone className="h-3.5 w-3.5 text-primary" weight="fill" role="img" aria-label="Mikrofon aktiv" />
           ) : (
-            <MicrophoneSlash className="h-3.5 w-3.5 text-muted-foreground" weight="regular" aria-label="Mikrofon stumm" />
+            <MicrophoneSlash className="h-3.5 w-3.5 text-muted-foreground" weight="regular" role="img" aria-label="Mikrofon stumm" />
           )}
         </div>
 
@@ -172,6 +172,7 @@ export function PlaytableParticipantTile({
       <button
         type="button"
         onClick={onSelect}
+        aria-pressed={selected}
         data-participant-tile={participant.id}
         data-participant-tile-mode={mode}
         className={cn(baseClass, 'min-h-11 cursor-pointer hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}

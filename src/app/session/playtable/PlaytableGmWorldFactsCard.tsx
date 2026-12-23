@@ -32,7 +32,7 @@ export function PlaytableGmWorldFactsCard({
       className="flex min-h-0 flex-col gap-2.5 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm"
     >
       <div className="flex items-center gap-2">
-        <BookOpenText className="h-4 w-4 text-primary" weight="duotone" aria-hidden="true" />
+        <BookOpenText className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
         <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
           Fakten zur Welt
         </h3>
@@ -57,41 +57,44 @@ export function PlaytableGmWorldFactsCard({
       </div>
 
       {/* Quick actions: Create Charakter / Create Item */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 gap-1.5 text-xs"
+          className="min-h-11 min-w-[8.5rem] flex-1 gap-1.5 text-xs"
           data-gm-create-character="true"
+          aria-pressed={quickActionNotice === 'character'}
           onClick={() =>
             setQuickActionNotice((prev) => (prev === 'character' ? null : 'character'))
           }
         >
-          <UserPlus className="h-4 w-4 text-primary" weight="duotone" aria-hidden="true" />
+          <UserPlus className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
           <span>Create Charakter</span>
         </Button>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 gap-1.5 text-xs"
+          className="min-h-11 min-w-[8.5rem] flex-1 gap-1.5 text-xs"
           data-gm-create-item="true"
+          aria-pressed={quickActionNotice === 'item'}
           onClick={() => setQuickActionNotice((prev) => (prev === 'item' ? null : 'item'))}
         >
-          <Cube className="h-4 w-4 text-accent" weight="duotone" aria-hidden="true" />
+          <Cube className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
           <span>Create Item</span>
         </Button>
       </div>
 
       {quickActionNotice ? (
         <div
+          role="status"
           className="rounded-lg border border-primary/35 bg-primary/10 px-2.5 py-2 text-xs text-foreground"
           data-gm-quick-action-slot={quickActionNotice}
         >
           {quickActionNotice === 'character'
-            ? 'Charakter-Erstellung im Spieltisch-Kontext (MP-U04/Creator-Anbindung).'
-            : 'Item-Erstellung im Spieltisch-Kontext (Inventar-/Creator-Anbindung).'}
+            ? 'Charakter-Erstellung im Spieltisch-Kontext.'
+            : 'Item-Erstellung im Spieltisch-Kontext.'}
         </div>
       ) : null}
 

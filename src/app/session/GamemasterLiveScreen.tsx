@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
+import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { useAuth } from '../../lib/auth-context';
@@ -36,7 +37,6 @@ import { useSessionKnowledge } from './hooks/useSessionKnowledge';
 import { useSessionRuntime } from './hooks/useSessionRuntime';
 import { useSharedScenePresentation } from './hooks/useSharedScenePresentation';
 import { useSessionMediaPlane } from './media/useSessionMediaPlane';
-import { projectService } from '../../infrastructure/project/project-service';
 import type {
   GmOverlayOption,
   PlaytableParticipantTileModel,
@@ -60,6 +60,10 @@ type GamemasterLiveScreenProps = {
 };
 
 type NavTab = 'scenes' | 'npcs' | 'knowledge' | 'items' | 'world';
+const NAV_TABS: readonly NavTab[] = ['scenes', 'npcs', 'knowledge', 'items', 'world'] as const;
+function isNavTab(value: string): value is NavTab {
+  return (NAV_TABS as readonly string[]).includes(value);
+}
 type ViewAsMode = 'gm' | 'player';
 
 const DEFAULT_OVERLAY_COUNTDOWN_SECONDS = 10;
@@ -96,7 +100,7 @@ export function GamemasterLiveScreen({
   const gmProjects = projects.filter(
     (project) => user !== null && project.gmUserId === user.id,
   );
-  const activeProjectId = membership.projectId ?? gmProjects[0]?.id ?? null;
+  const activeProjectId = membership.projectId;
 
   const sharedScene = useSharedScenePresentation({ sagaPublicId, sessionPublicId });
   const program = useProgramPresentation({ sagaPublicId, sessionPublicId });
@@ -111,44 +115,31 @@ export function GamemasterLiveScreen({
           : { role: 'gamemaster', capabilities: [], characterId: null },
   });
   const combat = useCombatEncounter({ sagaPublicId, sessionPublicId });
-  const [runtimeSessionId, setRuntimeSessionId] = useState<string | null>(null);
+  const canUseGmControls = !membership.isLoading && membership.decision.canUseGmControls;
+  const runtimeSessionId = membership.sessionId;
   const runtime = useSessionRuntime(runtimeSessionId);
-  const gmAccess = { role: 'gamemaster' as const, capabilities: [] as const, characterId: null };
-  const adventure = useAdventureRuntime({ sessionId: runtimeSessionId, access: gmAccess });
+  const gmAccess = useMemo(
+    () => ({ role: 'gamemaster' as const, capabilities: [] as const, characterId: null }),
+    [],
+  );
+  const adventure = useAdventureRuntime({
+    sessionId: canUseGmControls ? runtimeSessionId : null,
+    access: gmAccess,
+  });
   const partyLocationRef = upgradeAdventureRuntimeV1toV2(adventure.state).partyLocationRef;
-  const activeProject = projects.find((p) => p.publicId === sagaPublicId) ?? gmProjects[0] ?? null;
+  const normalizedSagaId = sagaPublicId.trim().toUpperCase();
+  const activeProject =
+    projects.find((p) => (p.publicId ?? '').trim().toUpperCase() === normalizedSagaId) ?? null;
   const worldProfileId = activeProject?.worldProfileId ?? null;
-
-  useEffect(() => {
-    if (membership.sessionId) {
-      setRuntimeSessionId(membership.sessionId);
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        const { session } = await projectService.getSessionByPublicIds(
-          sagaPublicId,
-          sessionPublicId,
-        );
-        if (!cancelled) setRuntimeSessionId(session.id);
-      } catch {
-        if (!cancelled) setRuntimeSessionId(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [sagaPublicId, sessionPublicId, membership.sessionId]);
 
   // Countdown tick for GM Einblendungsoptionen
   useEffect(() => {
-    if (!automaticMode || countdownSeconds <= 0) return;
+    if (!automaticMode || !canUseGmControls) return;
     const timer = setInterval(() => {
       setCountdownSeconds((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [automaticMode, countdownSeconds]);
+  }, [automaticMode, canUseGmControls]);
 
   const handleOverlayChange = (option: GmOverlayOption) => {
     setActiveOverlay(option);
@@ -209,12 +200,26 @@ export function GamemasterLiveScreen({
         isOnline: entry.isOnline,
         isSelf: false,
         isSpeaking: false,
-        micActive: published.includes('microphone') || entry.isOnline,
+        micActive: published.includes('microphone'),
         cameraActive: published.includes('camera'),
         isPlaceholder: false,
       };
     });
   }, [combat.roster, mediaPlane.presence]);
+
+  const filteredWorldFactsProjection = useMemo(() => {
+    if (!knowledge.projection) return null;
+    const query = worldFactsSearch.trim().toLowerCase();
+    if (!query) return knowledge.projection;
+    return {
+      ...knowledge.projection,
+      facts: knowledge.projection.facts.filter((fact) => {
+        const title = fact.title.toLowerCase();
+        const body = (fact.body ?? '').toLowerCase();
+        return title.includes(query) || body.includes(query);
+      }),
+    };
+  }, [knowledge.projection, worldFactsSearch]);
 
   const recordingParticipants = useMemo(
     () =>
@@ -226,15 +231,14 @@ export function GamemasterLiveScreen({
     [webcamParticipants],
   );
 
-  // Membership-based gating: URL alone NEVER unlocks GM Regie-Docks
-  const canUseGmControls = !membership.isLoading && membership.decision.canUseGmControls;
-
   const leftNav = (
     <div className="flex h-full min-h-0 flex-col p-2" data-gm-live-navigator="v1">
-      <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Adventure</p>
+      <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Abenteuer</p>
       <Tabs
         value={navTab}
-        onValueChange={(value) => setNavTab(value as NavTab)}
+        onValueChange={(value) => {
+          if (isNavTab(value)) setNavTab(value);
+        }}
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 lg:grid-cols-1">
@@ -274,10 +278,10 @@ export function GamemasterLiveScreen({
           />
           <KnowledgeFeed projection={knowledge.projection} />
         </TabsContent>
-        <TabsContent value="items" className="mt-2 p-2 text-sm text-muted-foreground">
-          Item-Steuerung über generische GM Actions und Inventar-Steuerung.
+        <TabsContent value="items" className="mt-2 min-h-0 flex-1 overflow-y-auto p-2 text-sm text-muted-foreground">
+          Item-Steuerung über GM-Aktionen und Inventar-Verwaltung.
           <div data-gm-generic-action-slot="items" className="mt-2 min-h-11 rounded-md border border-dashed border-border p-2 text-xs">
-            Action extension point
+            Keine Schnellaktion ausgewählt.
           </div>
         </TabsContent>
         <TabsContent value="world" className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
@@ -348,8 +352,12 @@ export function GamemasterLiveScreen({
               </p>
             ) : null}
             <KnowledgeFeed
-              projection={knowledge.projection}
-              emptyLabel="Noch keine Weltfakten freigegeben."
+              projection={filteredWorldFactsProjection}
+              emptyLabel={
+                worldFactsSearch.trim()
+                  ? 'Keine Weltfakten passen zur Suche.'
+                  : 'Noch keine Weltfakten freigegeben.'
+              }
             />
           </div>
         }
@@ -358,12 +366,13 @@ export function GamemasterLiveScreen({
       {/* View-as-Player toggle */}
       <div className="space-y-2 rounded-xl border border-border bg-card p-3" data-gm-view-as-player="v1">
         <Label className="text-xs font-semibold">Ansicht</Label>
-        <div className="flex gap-2">
+        <div className="flex gap-2" role="group" aria-label="Vorschau-Rolle">
           <Button
             type="button"
             size="sm"
             className="min-h-11 flex-1"
             variant={viewAs === 'gm' ? 'default' : 'outline'}
+            aria-pressed={viewAs === 'gm'}
             onClick={() => setViewAs('gm')}
           >
             GM
@@ -373,6 +382,7 @@ export function GamemasterLiveScreen({
             size="sm"
             className="min-h-11 flex-1"
             variant={viewAs === 'player' ? 'default' : 'outline'}
+            aria-pressed={viewAs === 'player'}
             onClick={() => setViewAs('player')}
           >
             View-as-Player
@@ -383,12 +393,12 @@ export function GamemasterLiveScreen({
             <Label htmlFor="view-as-character" className="text-xs">
               Character ID (Read Projection)
             </Label>
-            <input
+            <Input
               id="view-as-character"
-              className="min-h-11 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+              className="min-h-11 w-full min-w-0 text-xs"
               value={viewAsCharacterId}
               onChange={(e) => setViewAsCharacterId(e.target.value.trim())}
-              placeholder="character uuid"
+              placeholder="Charakter-ID"
               data-gm-view-as-character
             />
             <p className="text-[10px] text-muted-foreground">
@@ -504,7 +514,7 @@ export function GamemasterLiveScreen({
 
       {/* Bottom-left & Center split: Large "Live Bild vom Geschehen" + Spieler/Encounter Carousel */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-12">
-        <div className="flex min-h-0 flex-col xl:col-span-7">
+        <div className="flex min-h-0 min-w-0 flex-col xl:col-span-7">
           <PlaytableStageSlot
             className="min-h-0 flex-1"
             readModel={program.readModel}
@@ -530,7 +540,7 @@ export function GamemasterLiveScreen({
             }
           />
         </div>
-        <div className="flex min-h-0 flex-col gap-3 xl:col-span-5">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 xl:col-span-5">
           <PlaytableGmCarousel
             players={webcamParticipants}
             encounterParticipants={combat.encounter?.participants ?? []}
@@ -567,12 +577,32 @@ export function GamemasterLiveScreen({
         </div>
       ) : !canUseGmControls ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <PlaytableRoleBanner
-            message={
-              membership.decision.roleMismatchBanner ??
-              'Kein GM-Zugriff: Deine Session-Mitgliedschaft erlaubt keine GM-Regie-Steuerung.'
-            }
-          />
+          {membership.error ? (
+            <div
+              role="alert"
+              data-playtable-membership-error="true"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground sm:px-4"
+            >
+              <span>{membership.error}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="min-h-11 px-3 text-xs"
+                data-playtable-membership-retry="true"
+                onClick={membership.retry}
+              >
+                Erneut versuchen
+              </Button>
+            </div>
+          ) : (
+            <PlaytableRoleBanner
+              message={
+                membership.decision.roleMismatchBanner ??
+                'Kein GM-Zugriff: Deine Session-Mitgliedschaft erlaubt keine GM-Regie-Steuerung.'
+              }
+            />
+          )}
           <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-4">
             <PlaytableStageSlot
               className="min-h-0 flex-1"

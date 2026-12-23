@@ -2,7 +2,7 @@
  * PlaytableGmCarousel — Clickable Spieler + Encounter Charakter carousel for GM desk (MP-U01 / #1360).
  * Location: src/app/session/playtable/PlaytableGmCarousel.tsx
  */
-import { CaretLeft, CaretRight, ShieldChevron, Sword, User } from '@phosphor-icons/react';
+import { ShieldChevron, Sword, User } from '@phosphor-icons/react';
 import type { EncounterParticipant } from '../../../domains/session/contracts/combat-encounter';
 import type { PlaytableParticipantTileModel } from '../../../domains/session/contracts/playtable-shell';
 import { Avatar, AvatarFallback, AvatarImage } from '../../../shared/ui/avatar';
@@ -33,17 +33,13 @@ export function PlaytableGmCarousel({
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <User className="h-4 w-4 text-primary" weight="duotone" aria-hidden="true" />
+            <User className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
               Spieler
             </h3>
             <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
               {players.length}
             </Badge>
-          </div>
-          <div className="flex items-center gap-1 text-muted-foreground" aria-hidden="true">
-            <CaretLeft className="h-3.5 w-3.5" />
-            <CaretRight className="h-3.5 w-3.5" />
           </div>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -54,6 +50,7 @@ export function PlaytableGmCarousel({
                 key={player.id}
                 type="button"
                 variant="outline"
+                aria-pressed={active}
                 onClick={() => onSelectEntity(player.id, player.characterName)}
                 data-gm-carousel-player={player.id}
                 className={cn(
@@ -85,7 +82,7 @@ export function PlaytableGmCarousel({
       <div className="space-y-1.5 border-t border-border pt-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Sword className="h-4 w-4 text-accent" weight="duotone" aria-hidden="true" />
+            <Sword className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
               Encounter Charakter
             </h3>
@@ -107,22 +104,23 @@ export function PlaytableGmCarousel({
                   key={participant.id}
                   type="button"
                   variant="outline"
+                  aria-pressed={active}
                   onClick={() => onSelectEntity(participant.id, participant.name)}
                   data-gm-carousel-encounter={participant.id}
                   className={cn(
                     'h-auto min-h-11 min-w-[9.5rem] shrink-0 justify-start gap-2 rounded-lg p-2 text-left',
-                    active && 'border-accent bg-accent/15',
+                    active && 'border-primary bg-primary/10',
                   )}
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-foreground">
-                    <ShieldChevron className="h-4 w-4 text-accent" weight="duotone" aria-hidden="true" />
+                    <ShieldChevron className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-foreground">
                       {participant.name}
                     </p>
                     <p className="truncate text-[10px] text-muted-foreground">
-                      {participant.kind.toUpperCase()} · HP {participant.hpCurrent}/{participant.hpMax}
+                      {participant.kind.toUpperCase()} · TP {participant.hpCurrent}/{participant.hpMax}
                     </p>
                   </div>
                 </Button>

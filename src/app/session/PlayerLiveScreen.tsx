@@ -79,6 +79,10 @@ export function PlayerLiveScreen({
   });
 
   useEffect(() => {
+    if (membership.isLoading) {
+      setAccess(null);
+      return;
+    }
     const characterId = panel.model.characterId ?? membership.assignedCharacterId;
     if (!characterId || !membership.decision.canUsePlayerControls) {
       setAccess(
@@ -94,6 +98,7 @@ export function PlayerLiveScreen({
       characterId,
     });
   }, [
+    membership.isLoading,
     panel.model.characterId,
     membership.assignedCharacterId,
     membership.decision.canUsePlayerControls,
@@ -119,7 +124,7 @@ export function PlayerLiveScreen({
         isOnline: entry.isOnline,
         isSelf: entry.isSelf,
         isSpeaking: false,
-        micActive: published.includes('microphone') || entry.isOnline,
+        micActive: published.includes('microphone'),
         cameraActive: published.includes('camera'),
         isPlaceholder: false,
       };
@@ -127,7 +132,8 @@ export function PlayerLiveScreen({
     return buildObsGridParticipants(mapped);
   }, [panel.model.roster, panel.model.characterName, mediaPlane.presence]);
 
-  const isReadOnly = !membership.isLoading && !membership.decision.canUsePlayerControls;
+  const isReadOnly = membership.isLoading || !membership.decision.canUsePlayerControls;
+  const showPlayerDock = !membership.isLoading && membership.decision.canUsePlayerControls;
 
   const dockElement = (
     <PlaytablePlayerDock
@@ -201,7 +207,7 @@ export function PlayerLiveScreen({
       {/* Top OBS mode bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2">
         <div className="flex items-center gap-2">
-          <UsersThree className="h-4 w-4 text-primary" weight="duotone" aria-hidden="true" />
+          <UsersThree className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
           <span className="text-xs font-semibold text-foreground">Spieltisch · 2×2 OBS-Ansicht</span>
           <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
             Media: {mediaPlane.status.health}
@@ -221,9 +227,10 @@ export function PlayerLiveScreen({
             variant={cameraMode === 'player' ? 'default' : 'outline'}
             className="min-h-11 gap-1.5 px-2.5 text-xs"
             data-player-mode="player"
+            aria-pressed={cameraMode === 'player'}
             onClick={() => setCameraMode('player')}
           >
-            <Camera className="h-4 w-4" weight={cameraMode === 'player' ? 'fill' : 'regular'} aria-hidden="true" />
+            <Camera className="h-4 w-4" weight="regular" aria-hidden="true" />
             <span>Spielermodus</span>
           </Button>
           <Button
@@ -232,9 +239,10 @@ export function PlayerLiveScreen({
             variant={cameraMode === 'character' ? 'default' : 'outline'}
             className="min-h-11 gap-1.5 px-2.5 text-xs"
             data-player-mode="character"
+            aria-pressed={cameraMode === 'character'}
             onClick={() => setCameraMode('character')}
           >
-            <MaskHappy className="h-4 w-4" weight={cameraMode === 'character' ? 'fill' : 'regular'} aria-hidden="true" />
+            <MaskHappy className="h-4 w-4" weight="regular" aria-hidden="true" />
             <span>Charaktermodus</span>
           </Button>
         </div>
@@ -242,7 +250,7 @@ export function PlayerLiveScreen({
 
       {/* 2x2 OBS Grid: 3 participant tiles + 1 "Live Bild vom Geschehen" stage tile */}
       <div
-        className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2"
+        className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 md:grid-cols-2"
         data-obs-grid="2x2"
       >
         {obsParticipants.map((participant) => (
@@ -280,12 +288,13 @@ export function PlayerLiveScreen({
           {characterPublicId ? ` · ${characterPublicId}` : ''}
         </span>
         {phone ? (
-          <div className="flex items-center gap-1" data-player-mobile-switcher="v1">
+          <div className="flex items-center gap-1" data-player-mobile-switcher="v1" role="group" aria-label="Mobile Spieltisch-Aufteilung">
             <Button
               type="button"
               size="sm"
               variant={mobileSection === 'table' ? 'default' : 'outline'}
               className="min-h-11 px-2.5 text-xs"
+              aria-pressed={mobileSection === 'table'}
               onClick={() => setMobileSection('table')}
             >
               Spieltisch
@@ -295,6 +304,7 @@ export function PlayerLiveScreen({
               size="sm"
               variant={mobileSection === 'dock' ? 'default' : 'outline'}
               className="min-h-11 px-2.5 text-xs"
+              aria-pressed={mobileSection === 'dock'}
               onClick={() => setMobileSection('dock')}
             >
               Charakter & Docks
@@ -303,24 +313,62 @@ export function PlayerLiveScreen({
         ) : null}
       </div>
 
-      {!membership.isLoading && membership.decision.roleMismatchBanner ? (
+      {!membership.isLoading && membership.error ? (
+        <div
+          role="alert"
+          data-playtable-membership-error="true"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground sm:px-4"
+        >
+          <span>{membership.error}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-11 px-3 text-xs"
+            data-playtable-membership-retry="true"
+            onClick={membership.retry}
+          >
+            Erneut versuchen
+          </Button>
+        </div>
+      ) : !membership.isLoading && membership.decision.roleMismatchBanner ? (
         <PlaytableRoleBanner message={membership.decision.roleMismatchBanner} />
       ) : null}
 
       <AdaptiveLiveStage
         className="min-h-0 flex-1"
-        stage={phone && mobileSection === 'dock' ? dockElement : stageElement}
+        stageClassName="min-h-0 flex-1"
+        stage={
+          membership.isLoading ? (
+            <div
+              className="flex h-full min-h-0 flex-col items-center justify-center p-6 text-sm text-muted-foreground"
+              data-playtable-membership-loading="true"
+              role="status"
+            >
+              Session-Mitgliedschaft wird geprüft…
+            </div>
+          ) : (
+            stageElement
+          )
+        }
         rightRail={
-          phone ? undefined : (
+          phone || !showPlayerDock ? undefined : (
             <div className="flex h-full min-h-0 flex-col" data-player-live-rail="desktop">
               {dockElement}
             </div>
           )
         }
         bottomRail={
-          phone ? (
-            <div className="max-h-[45vh] overflow-hidden" data-player-live-rail="mobile">
-              {mobileSection === 'table' ? dockElement : null}
+          phone && showPlayerDock ? (
+            <div
+              className={
+                mobileSection === 'dock'
+                  ? 'h-[58vh] overflow-y-auto'
+                  : 'max-h-[38vh] overflow-y-auto'
+              }
+              data-player-live-rail="mobile"
+            >
+              {dockElement}
             </div>
           ) : undefined
         }

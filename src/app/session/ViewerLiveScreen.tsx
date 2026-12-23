@@ -5,7 +5,7 @@
  * Not a player without character. No gameplay mutations, no private knowledge, no GM docks.
  */
 import { Eye } from '@phosphor-icons/react';
-import { AdaptiveLiveStage } from '../../shared/ui/adaptive';
+import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
 import { KnowledgeFeed } from './knowledge/KnowledgeFeed';
@@ -25,12 +25,41 @@ export function ViewerLiveScreen({
   sessionPublicId,
   onNavigateHome,
 }: ViewerLiveScreenProps) {
+  const band = useAdaptiveBand();
+  const phone = band === 'phone';
   const program = useProgramPresentation({ sagaPublicId, sessionPublicId });
   const knowledge = useSessionKnowledge({
     sagaPublicId,
     sessionPublicId,
     access: { role: 'viewer', capabilities: [], characterId: null },
   });
+
+  const viewerAside = (
+    <aside className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3" data-viewer-context="v1">
+      <div className="rounded-xl border border-border bg-card p-3">
+        <h2 className="text-sm font-semibold text-foreground">Zuschauer-Ansicht</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Program-Ansicht — keine Checks, kein Inventar, keine GM-Aktionen.
+        </p>
+      </div>
+      <div className="rounded-xl border border-border bg-card p-3">
+        <h3 className="mb-1.5 text-sm font-semibold text-foreground">Öffentlicher Kontext</h3>
+        {knowledge.error ? (
+          <p className="text-xs text-destructive" role="alert">
+            {knowledge.error}
+          </p>
+        ) : (
+          <KnowledgeFeed
+            projection={knowledge.projection}
+            emptyLabel="Kein öffentlicher Session-Kontext freigegeben."
+          />
+        )}
+      </div>
+      <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
+        Zurück
+      </Button>
+    </aside>
+  );
 
   return (
     <div
@@ -41,7 +70,7 @@ export function ViewerLiveScreen({
     >
       <div className="flex items-center justify-between gap-2 border-b border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground sm:px-4">
         <span className="flex items-center gap-1.5 truncate">
-          <Eye className="h-4 w-4 shrink-0 text-primary" weight="duotone" aria-hidden="true" />
+          <Eye className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
           <span className="truncate">
             Live Viewer · Program · {sagaPublicId} / {sessionPublicId} — URL gewährt keine Rechte
           </span>
@@ -67,25 +96,9 @@ export function ViewerLiveScreen({
             />
           </div>
         }
-        rightRail={
-          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3" data-viewer-context="v1">
-            <div className="rounded-xl border border-border bg-card p-3">
-              <h2 className="text-sm font-semibold text-foreground">Zuschauer-Ansicht</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Program-Ansicht — keine Checks, kein Inventar, keine GM-Aktionen.
-              </p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-3">
-              <h3 className="mb-1.5 text-sm font-semibold text-foreground">Öffentlicher Kontext</h3>
-              <KnowledgeFeed
-                projection={knowledge.projection}
-                emptyLabel="Kein öffentlicher Session-Kontext freigegeben."
-              />
-            </div>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
-              Zurück
-            </Button>
-          </aside>
+        rightRail={phone ? undefined : viewerAside}
+        bottomRail={
+          phone ? <div className="max-h-[40vh] overflow-y-auto">{viewerAside}</div> : undefined
         }
       />
     </div>

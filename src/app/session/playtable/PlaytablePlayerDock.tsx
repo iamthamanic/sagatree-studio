@@ -13,7 +13,10 @@ import {
   Sword,
   UserCircle,
 } from '@phosphor-icons/react';
-import type { PlayerPanelModel } from '../../../domains/session/contracts/player-panel';
+import type {
+  PlayerPanelModel,
+  PlayerPanelSkillLine,
+} from '../../../domains/session/contracts/player-panel';
 import {
   buildInventoryGridSlots,
   INVENTORY_GRID_COLS,
@@ -26,6 +29,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui/tab
 
 export type PlaytablePlayerDockTab = 'play' | 'skills' | 'inventory' | 'knowledge' | 'roster';
 
+const PLAYTABLE_PLAYER_DOCK_TABS: readonly PlaytablePlayerDockTab[] = [
+  'play',
+  'skills',
+  'inventory',
+  'knowledge',
+  'roster',
+] as const;
+
+function isPlaytablePlayerDockTab(value: string): value is PlaytablePlayerDockTab {
+  return (PLAYTABLE_PLAYER_DOCK_TABS as readonly string[]).includes(value);
+}
+
 type PlaytablePlayerDockProps = {
   readonly model: PlayerPanelModel;
   readonly activeTab: PlaytablePlayerDockTab;
@@ -35,13 +50,6 @@ type PlaytablePlayerDockProps = {
   readonly rosterSlot: React.ReactNode;
   readonly readOnly?: boolean;
 };
-
-const FALLBACK_SKILLS = [
-  { key: 'perception', label: 'Wahrnehmung', rank: 2 },
-  { key: 'athletics', label: 'Athletik', rank: 1 },
-  { key: 'stealth', label: 'Heimlichkeit', rank: 1 },
-  { key: 'persuasion', label: 'Überreden', rank: 2 },
-] as const;
 
 export function PlaytablePlayerDock({
   model,
@@ -54,7 +62,7 @@ export function PlaytablePlayerDock({
 }: PlaytablePlayerDockProps) {
   const [sheetModalOpen, setSheetModalOpen] = React.useState(false);
 
-  const skills = model.skills.length > 0 ? model.skills : FALLBACK_SKILLS;
+  const skills: readonly PlayerPanelSkillLine[] = model.skills;
   const inventorySlots = buildInventoryGridSlots(model.inventory);
   const compactStats = [
     { key: 'hp', label: 'TP', value: `${model.hpCurrent}/${model.hpMax}` },
@@ -98,12 +106,14 @@ export function PlaytablePlayerDock({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 shrink-0 gap-1.5 text-xs"
+            className="min-h-11 min-w-11 shrink-0 gap-1.5 text-xs"
+            aria-label="Voll-Bogen öffnen"
             data-full-character-sheet-trigger="mp-u04"
+            aria-expanded={sheetModalOpen}
             onClick={() => setSheetModalOpen((prev) => !prev)}
           >
-            <IdentificationCard className="h-4 w-4 text-primary" weight="duotone" aria-hidden="true" />
-            <span className="hidden sm:inline">Voll-Bogen</span>
+            <IdentificationCard className="h-4 w-4" weight="regular" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Voll-Bogen</span>
           </Button>
         </div>
 
@@ -130,12 +140,12 @@ export function PlaytablePlayerDock({
             data-full-character-sheet-slot="mp-u04"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-foreground">Voll-Charakterbogen (MP-U04 Slot)</span>
+              <span className="font-semibold text-foreground">Voll-Charakterbogen</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs"
+                className="min-h-11 px-3 text-xs"
                 onClick={() => setSheetModalOpen(false)}
               >
                 Schließen
@@ -151,55 +161,69 @@ export function PlaytablePlayerDock({
       {/* Dock Tabs: Würfel & Feed (play) / Skills / Inventar / Wissen / Roster */}
       <Tabs
         value={activeTab}
-        onValueChange={(value) => onTabChange(value as PlaytablePlayerDockTab)}
+        onValueChange={(value) => {
+          if (isPlaytablePlayerDockTab(value)) {
+            onTabChange(value);
+          }
+        }}
         className="flex min-h-0 flex-1 flex-col"
         data-player-live-private-tabs="v1"
       >
-        <TabsList className="mx-2 mt-2 grid h-auto w-auto grid-cols-5 gap-1 p-1">
+        <TabsList className="mx-2 mt-2 flex h-auto w-auto flex-wrap gap-1 p-1">
           <TabsTrigger
             value="play"
-            className="min-h-11 gap-1 px-1.5 text-xs"
+            aria-label="Würfel"
+            title="Würfel"
+            className="min-h-11 min-w-11 flex-1 gap-1 px-1.5 text-xs"
             data-player-live-tab="play"
             data-player-dock-tab="dice-feed"
           >
-            <DiceSix className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
-            <span className="hidden xl:inline">Würfel</span>
+            <DiceSix className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+            <span className="sr-only">Würfel</span>
           </TabsTrigger>
           <TabsTrigger
             value="skills"
-            className="min-h-11 gap-1 px-1.5 text-xs"
+            aria-label="Skills"
+            title="Skills"
+            className="min-h-11 min-w-11 flex-1 gap-1 px-1.5 text-xs"
             data-player-dock-tab="skills"
           >
-            <Sparkle className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
-            <span className="hidden xl:inline">Skills</span>
+            <Sparkle className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+            <span className="sr-only">Skills</span>
           </TabsTrigger>
           <TabsTrigger
             value="inventory"
-            className="min-h-11 gap-1 px-1.5 text-xs"
+            aria-label="Inventar"
+            title="Inventar"
+            className="min-h-11 min-w-11 flex-1 gap-1 px-1.5 text-xs"
             data-player-dock-tab="inventory"
           >
-            <Backpack className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
-            <span className="hidden xl:inline">Inventar</span>
+            <Backpack className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+            <span className="sr-only">Inventar</span>
           </TabsTrigger>
           <TabsTrigger
             value="knowledge"
-            className="min-h-11 gap-1 px-1.5 text-xs"
+            aria-label="Wissen"
+            title="Wissen"
+            className="min-h-11 min-w-11 flex-1 gap-1 px-1.5 text-xs"
             data-player-live-tab="knowledge"
           >
-            <Shield className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
-            <span className="hidden xl:inline">Wissen</span>
+            <Shield className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+            <span className="sr-only">Wissen</span>
           </TabsTrigger>
           <TabsTrigger
             value="roster"
-            className="min-h-11 gap-1 px-1.5 text-xs"
+            aria-label="Tisch"
+            title="Tisch"
+            className="min-h-11 min-w-11 flex-1 gap-1 px-1.5 text-xs"
             data-player-live-tab="roster"
           >
-            <UserCircle className="h-4 w-4 shrink-0" weight="duotone" aria-hidden="true" />
-            <span className="hidden xl:inline">Tisch</span>
+            <UserCircle className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+            <span className="sr-only">Tisch</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="play" className="mt-0 min-h-0 flex-1 overflow-hidden">
+        <TabsContent value="play" className="mt-0 min-h-0 flex-1 overflow-y-auto">
           {readOnly ? (
             <div className="p-3 text-xs text-muted-foreground">
               Würfelkonsole & Feed im Lesemodus gesperrt.
@@ -216,22 +240,28 @@ export function PlaytablePlayerDock({
               {skills.length} aktiv
             </Badge>
           </div>
-          <div className="grid grid-cols-2 gap-2" data-player-skills-grid="v1">
-            {skills.map((skill) => (
-              <div
-                key={skill.key}
-                className="flex flex-col justify-between gap-1.5 rounded-lg border border-border bg-background p-2.5 shadow-xs transition-colors hover:border-primary/50"
-              >
-                <div className="flex items-start justify-between gap-1">
-                  <Sword className="h-4 w-4 shrink-0 text-primary" weight="duotone" aria-hidden="true" />
-                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold">
-                    Rang {skill.rank}
-                  </Badge>
+          {skills.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+              Noch keine Fertigkeiten für diesen Charakter geladen.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2" data-player-skills-grid="v1">
+              {skills.map((skill) => (
+                <div
+                  key={skill.key}
+                  className="flex flex-col justify-between gap-1.5 rounded-lg border border-border bg-background p-2.5 shadow-xs transition-colors hover:border-primary/50"
+                >
+                  <div className="flex items-start justify-between gap-1">
+                    <Sword className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
+                    <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold">
+                      Rang {skill.rank}
+                    </Badge>
+                  </div>
+                  <p className="truncate text-xs font-semibold text-foreground">{skill.label}</p>
                 </div>
-                <p className="truncate text-xs font-semibold text-foreground">{skill.label}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="inventory" className="mt-0 min-h-0 flex-1 overflow-y-auto p-3">
@@ -239,7 +269,12 @@ export function PlaytablePlayerDock({
             <div>
               <h2 className="text-sm font-semibold text-foreground">Inventar</h2>
               <p className="text-[11px] text-muted-foreground">
-                {INVENTORY_GRID_COLS}×{INVENTORY_GRID_ROWS} RPG-Raster ({model.inventory.length}/{inventorySlots.length} belegt)
+                {INVENTORY_GRID_COLS}×{INVENTORY_GRID_ROWS} RPG-Raster (
+                {Math.min(model.inventory.length, inventorySlots.length)}/{inventorySlots.length} belegt
+                {model.inventory.length > inventorySlots.length
+                  ? ` · +${model.inventory.length - inventorySlots.length} weitere`
+                  : ''}
+                )
               </p>
             </div>
             <div
@@ -252,6 +287,7 @@ export function PlaytablePlayerDock({
           </div>
 
           <div
+            role="region"
             className="grid grid-cols-6 gap-1.5"
             data-inventory-grid="6x4"
             aria-label="6 mal 4 Inventar-Raster"

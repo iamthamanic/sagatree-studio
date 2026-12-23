@@ -43,23 +43,26 @@ export function PlaytableGmOverlayControls({
     <div className="space-y-2.5" data-gm-overlay-controls="v1">
       {/* Row 1: Automatic Mode + Countdown */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-h-11 items-center gap-2">
           <Switch
             id="gm-automatic-mode"
             checked={automaticMode}
             onCheckedChange={onAutomaticModeChange}
             data-gm-automatic-mode-toggle="true"
           />
-          <Label htmlFor="gm-automatic-mode" className="cursor-pointer text-xs font-semibold text-foreground">
+          <Label
+            htmlFor="gm-automatic-mode"
+            className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-foreground"
+          >
             Automatic Mode {automaticMode ? 'ON' : 'OFF'}
           </Label>
         </div>
         <Badge
           variant="outline"
-          className="gap-1 border-accent/45 bg-accent/15 text-xs font-semibold text-foreground"
+          className="gap-1 border-primary/40 bg-primary/10 text-xs font-semibold text-foreground"
           data-gm-overlay-countdown="true"
         >
-          <ClockCountdown className="h-3.5 w-3.5 text-accent" weight="fill" aria-hidden="true" />
+          <ClockCountdown className="h-3.5 w-3.5 text-primary" weight="regular" aria-hidden="true" />
           <span>Countdown: {countdownSeconds}s</span>
         </Badge>
       </div>
@@ -83,10 +86,11 @@ export function PlaytableGmOverlayControls({
                 size="sm"
                 variant={active ? 'default' : 'outline'}
                 className="min-h-11 gap-1.5 px-2.5 text-xs"
+                aria-pressed={active}
                 data-gm-overlay-option={option.id}
                 onClick={() => onOverlayChange(option.id)}
               >
-                <Icon className="h-3.5 w-3.5" weight={active ? 'fill' : 'regular'} aria-hidden="true" />
+                <Icon className="h-4 w-4" weight="regular" aria-hidden="true" />
                 <span>{option.label}</span>
               </Button>
             );
@@ -94,8 +98,8 @@ export function PlaytableGmOverlayControls({
         </div>
 
         {/* Stage slot preview mode (Auto / 2D-Brett / Atlas-Platzhalter) */}
-        <div className="flex items-center gap-1" data-gm-stage-slot-selector="v1">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" weight="regular" aria-hidden="true" />
+        <div className="flex items-center gap-1" data-gm-stage-slot-selector="v1" role="group" aria-label="Bühnen-Modus">
+          <SlidersHorizontal className="h-4 w-4 text-muted-foreground" weight="regular" aria-hidden="true" />
           {(
             [
               ['auto', 'Szene'],
@@ -107,8 +111,9 @@ export function PlaytableGmOverlayControls({
               key={id}
               type="button"
               size="sm"
-              variant={stageOverride === id ? 'secondary' : 'ghost'}
-              className="h-8 px-2 text-[11px]"
+              variant={stageOverride === id ? 'default' : 'ghost'}
+              className="min-h-11 px-2.5 text-xs"
+              aria-pressed={stageOverride === id}
               data-gm-stage-override={id}
               onClick={() => onStageOverrideChange(id)}
             >

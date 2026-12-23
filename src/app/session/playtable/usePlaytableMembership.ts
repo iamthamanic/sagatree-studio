@@ -4,7 +4,7 @@
  *
  * URL alone never grants Gamemaster or Player controls.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../lib/auth-context';
 import { projectService } from '../../../infrastructure/project/project-service';
 import { sessionService } from '../../../infrastructure/session/session-service';
@@ -22,6 +22,82 @@ export type PlaytableMembershipState = {
   readonly projectId: string | null;
   readonly assignedCharacterId: string | null;
   readonly error: string | null;
+  readonly retry: () => void;
+};
+
+type ResolvedMembership = {
+  readonly sessionId: string;
+  readonly projectId: string;
+  readonly role: SessionRole | null;
+  readonly assignedCharacterId: string | null;
+};
+
+const inflightLookups = new Map<string, Promise<ResolvedMembership>>();
+
+function fetchMembershipDeduped(
+  sagaPublicId: string,
+  sessionPublicId: string,
+  userId: string,
+  bypassCache: boolean,
+): Promise<ResolvedMembership> {
+  const key = `${userId}::${sagaPublicId.trim().toUpperCase()}::${sessionPublicId.trim().toUpperCase()}`;
+  if (!bypassCache) {
+    const existing = inflightLookups.get(key);
+    if (existing) return existing;
+  }
+
+  const task = (async (): Promise<ResolvedMembership> => {
+    const { session, project } = await projectService.getSessionByPublicIds(
+      sagaPublicId,
+      sessionPublicId,
+    );
+    const detail = await sessionService.getSessionById(session.id);
+    const selfPlayer = detail.players.find((p) => p.userId === userId);
+    const isGm = detail.gmUserId === userId || project.gmUserId === userId;
+
+    let role: SessionRole | null = null;
+    if (isGm) {
+      role = 'gamemaster';
+    } else if (selfPlayer) {
+      role = 'player';
+    }
+
+    return {
+      sessionId: session.id,
+      projectId: project.id,
+      role,
+      assignedCharacterId: selfPlayer?.characterId ?? null,
+    };
+  })().finally(() => {
+    if (inflightLookups.get(key) === task) {
+      inflightLookups.delete(key);
+    }
+  });
+
+  inflightLookups.set(key, task);
+  return task;
+}
+
+type MembershipSnapshot = {
+  readonly resolvedKey: string | null;
+  readonly isLoading: boolean;
+  readonly sessionId: string | null;
+  readonly projectId: string | null;
+  readonly membershipRole: SessionRole | null;
+  readonly hasMembership: boolean;
+  readonly assignedCharacterId: string | null;
+  readonly error: string | null;
+};
+
+const EMPTY_SNAPSHOT: MembershipSnapshot = {
+  resolvedKey: null,
+  isLoading: true,
+  sessionId: null,
+  projectId: null,
+  membershipRole: null,
+  hasMembership: false,
+  assignedCharacterId: null,
+  error: null,
 };
 
 export function usePlaytableMembership(input: {
@@ -29,93 +105,102 @@ export function usePlaytableMembership(input: {
   readonly sessionPublicId: string;
   readonly requestedView: PlaytableViewId;
 }): PlaytableMembershipState {
-  const { user } = useAuth();
-  const [isLoading, setIsLoading] = useState(true);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [projectId, setProjectId] = useState<string | null>(null);
-  const [membershipRole, setMembershipRole] = useState<SessionRole | null>(null);
-  const [hasMembership, setHasMembership] = useState(false);
-  const [assignedCharacterId, setAssignedCharacterId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
+  const currentKey = `${userId ?? ''}::${input.sagaPublicId.trim().toUpperCase()}::${input.sessionPublicId.trim().toUpperCase()}`;
+  const [reloadKey, setReloadKey] = useState(0);
+  const [snapshot, setSnapshot] = useState<MembershipSnapshot>(EMPTY_SNAPSHOT);
+
+  const retry = useCallback(() => {
+    setReloadKey((prev) => prev + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    if (!user) {
-      setIsLoading(false);
-      setHasMembership(false);
-      setMembershipRole(null);
-      setSessionId(null);
-      setProjectId(null);
-      setAssignedCharacterId(null);
-      setError(null);
+    if (authLoading) {
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
+    if (!userId || !input.sagaPublicId.trim() || !input.sessionPublicId.trim()) {
+      setSnapshot({
+        resolvedKey: currentKey,
+        isLoading: false,
+        sessionId: null,
+        projectId: null,
+        membershipRole: null,
+        hasMembership: false,
+        assignedCharacterId: null,
+        error: null,
+      });
+      return;
+    }
+
+    setSnapshot({ ...EMPTY_SNAPSHOT });
 
     void (async () => {
       try {
-        const { session, project } = await projectService.getSessionByPublicIds(
+        const resolved = await fetchMembershipDeduped(
           input.sagaPublicId,
           input.sessionPublicId,
+          userId,
+          reloadKey > 0,
         );
-        const detail = await sessionService.getSessionById(session.id);
         if (cancelled) return;
 
-        const selfPlayer = detail.players.find((p) => p.userId === user.id);
-        const isGm = detail.gmUserId === user.id || project.gmUserId === user.id;
-
-        let role: SessionRole | null = null;
-        if (isGm) {
-          role = 'gamemaster';
-        } else if (selfPlayer) {
-          role = 'player';
-        } else {
-          role = null;
-        }
-
-        setSessionId(session.id);
-        setProjectId(project.id);
-        setMembershipRole(role);
-        setHasMembership(role !== null);
-        setAssignedCharacterId(selfPlayer?.characterId ?? null);
-        setIsLoading(false);
+        setSnapshot({
+          resolvedKey: currentKey,
+          isLoading: false,
+          sessionId: resolved.sessionId,
+          projectId: resolved.projectId,
+          membershipRole: resolved.role,
+          hasMembership: resolved.role !== null,
+          assignedCharacterId: resolved.assignedCharacterId,
+          error: null,
+        });
       } catch (err) {
         if (cancelled) return;
-        setHasMembership(false);
-        setMembershipRole(null);
-        setSessionId(null);
-        setProjectId(null);
-        setAssignedCharacterId(null);
-        setError(err instanceof Error ? err.message : 'Mitgliedschaft konnte nicht geprüft werden.');
-        setIsLoading(false);
+        setSnapshot({
+          resolvedKey: currentKey,
+          isLoading: false,
+          sessionId: null,
+          projectId: null,
+          membershipRole: null,
+          hasMembership: false,
+          assignedCharacterId: null,
+          error: err instanceof Error ? err.message : 'Mitgliedschaft konnte nicht geprüft werden.',
+        });
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [input.sagaPublicId, input.sessionPublicId, user]);
+  }, [authLoading, currentKey, input.sagaPublicId, input.sessionPublicId, userId, reloadKey]);
+
+  const isStaleOrLoading = authLoading || snapshot.isLoading || snapshot.resolvedKey !== currentKey;
+  const effectiveMembershipRole = isStaleOrLoading ? null : snapshot.membershipRole;
+  const effectiveHasMembership = isStaleOrLoading ? false : snapshot.hasMembership;
+  const effectiveAssignedCharacterId = isStaleOrLoading ? null : snapshot.assignedCharacterId;
 
   const decision = useMemo(
     () =>
       resolvePlaytableShellAccess({
         requestedView: input.requestedView,
-        membershipRole,
-        hasMembership,
-        characterId: assignedCharacterId,
+        membershipRole: effectiveMembershipRole,
+        hasMembership: effectiveHasMembership,
+        characterId: effectiveAssignedCharacterId,
       }),
-    [input.requestedView, membershipRole, hasMembership, assignedCharacterId],
+    [input.requestedView, effectiveMembershipRole, effectiveHasMembership, effectiveAssignedCharacterId],
   );
 
   return {
     decision,
-    isLoading,
-    sessionId,
-    projectId,
-    assignedCharacterId,
-    error,
+    isLoading: isStaleOrLoading,
+    sessionId: isStaleOrLoading ? null : snapshot.sessionId,
+    projectId: isStaleOrLoading ? null : snapshot.projectId,
+    assignedCharacterId: effectiveAssignedCharacterId,
+    error: isStaleOrLoading ? null : snapshot.error,
+    retry,
   };
 }

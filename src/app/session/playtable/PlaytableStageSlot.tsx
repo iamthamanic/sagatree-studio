@@ -48,6 +48,7 @@ export function PlaytableStageSlot({
   });
 
   const activeFocus = focusLabel?.trim() || resolved.label;
+  const isStageLive = readModel?.status === 'live' && resolved.kind === 'scene-image';
 
   return (
     <section
@@ -64,12 +65,13 @@ export function PlaytableStageSlot({
       <div className="flex items-center justify-between gap-2 border-b border-border bg-card/95 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Badge
-            variant="destructive"
+            variant={isStageLive ? 'destructive' : 'outline'}
             className="shrink-0 gap-1 px-2 py-0.5 text-[11px] font-semibold tracking-wide"
             data-stage-live-badge="true"
+            data-stage-is-live={isStageLive ? 'true' : 'false'}
           >
-            <Broadcast className="h-3.5 w-3.5" weight="fill" aria-hidden="true" />
-            <span>LIVE ●</span>
+            <Broadcast className="h-3.5 w-3.5" weight="regular" aria-hidden="true" />
+            <span>{isStageLive ? 'LIVE' : resolved.kind === 'atlas-placeholder' ? 'VORSCHAU' : 'BEREIT'}</span>
           </Badge>
           <span
             className="truncate text-sm font-semibold text-foreground"
@@ -117,15 +119,15 @@ export function PlaytableStageSlot({
             className="flex h-full min-h-[11rem] flex-col items-center justify-center gap-3 p-4 text-center"
             data-stage-atlas-placeholder="v1"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-accent/45 bg-accent/15 text-accent-foreground">
-              <MapTrifold className="h-6 w-6 text-accent" weight="duotone" aria-hidden="true" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-primary/35 bg-primary/10 text-primary">
+              <MapTrifold className="h-6 w-6" weight="duotone" aria-hidden="true" />
             </div>
             <div className="max-w-md space-y-1">
               <p className="text-base font-semibold text-foreground">{resolved.label}</p>
               <p className="text-xs text-muted-foreground">{resolved.subtitle}</p>
               <p className="inline-flex items-center justify-center gap-1.5 pt-1 text-[11px] font-medium text-primary">
                 <Compass className="h-3.5 w-3.5" weight="regular" aria-hidden="true" />
-                <span>sceneRef.kind: {resolved.sceneRefKind ?? 'world-location'}</span>
+                <span>Welt-Standort-Vorschau</span>
               </p>
             </div>
           </div>

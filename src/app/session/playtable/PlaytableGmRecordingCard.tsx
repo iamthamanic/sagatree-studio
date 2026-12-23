@@ -28,15 +28,15 @@ export function PlaytableGmRecordingCard({
   mediaHealth,
 }: PlaytableGmRecordingCardProps) {
   const [isRecording, setIsRecording] = React.useState(false);
-  const [mutedByIndex, setMutedByIndex] = React.useState<Record<number, boolean>>({});
+  const [mutedById, setMutedById] = React.useState<Record<string, boolean>>({});
 
   const channels: readonly RecordingMicChannel[] = React.useMemo(
-    () => buildRecordingMicChannels({ participants, mutedByIndex }),
-    [participants, mutedByIndex],
+    () => buildRecordingMicChannels({ participants, mutedById }),
+    [participants, mutedById],
   );
 
-  const toggleMute = (index: number) => {
-    setMutedByIndex((prev) => ({ ...prev, [index]: !prev[index] }));
+  const toggleMute = (channelKey: string) => {
+    setMutedById((prev) => ({ ...prev, [channelKey]: !prev[channelKey] }));
   };
 
   return (
@@ -47,7 +47,7 @@ export function PlaytableGmRecordingCard({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Waveform className="h-4 w-4 text-primary" weight="duotone" aria-hidden="true" />
+          <Waveform className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
           <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
             Recordingübersicht
           </h3>
@@ -56,13 +56,14 @@ export function PlaytableGmRecordingCard({
           type="button"
           size="sm"
           variant={isRecording ? 'destructive' : 'outline'}
-          className="h-8 gap-1.5 px-2.5 text-xs font-semibold"
+          className="min-h-11 gap-1.5 px-3 text-xs font-semibold"
           data-gm-rec-indicator="true"
           data-gm-rec-active={isRecording ? 'true' : 'false'}
+          aria-pressed={isRecording}
           onClick={() => setIsRecording((prev) => !prev)}
         >
-          <RecordIcon className="h-3.5 w-3.5" weight="fill" aria-hidden="true" />
-          <span>● REC</span>
+          <RecordIcon className="h-4 w-4" weight="regular" aria-hidden="true" />
+          <span>REC</span>
         </Button>
       </div>
 
@@ -75,9 +76,11 @@ export function PlaytableGmRecordingCard({
 
       {/* 4 Mic VU-Meters */}
       <div className="space-y-2" data-gm-vu-meters="4">
-        {channels.map((ch) => (
+        {channels.map((ch) => {
+          const channelKey = ch.participantId ?? `slot-${ch.index}`;
+          return (
           <div
-            key={ch.index}
+            key={channelKey}
             data-gm-vu-meter={String(ch.index)}
             className="flex items-center gap-2"
           >
@@ -85,14 +88,15 @@ export function PlaytableGmRecordingCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={() => toggleMute(ch.index)}
+              className="min-h-11 min-w-11 shrink-0"
+              aria-pressed={ch.muted}
+              onClick={() => toggleMute(channelKey)}
               aria-label={`${ch.channelCode} ${ch.muted ? 'entstummen' : 'stummschalten'}`}
             >
               {ch.muted ? (
                 <MicrophoneSlash className="h-4 w-4 text-muted-foreground" weight="regular" aria-hidden="true" />
               ) : (
-                <Microphone className="h-4 w-4 text-primary" weight="fill" aria-hidden="true" />
+                <Microphone className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
               )}
             </Button>
             <div className="min-w-0 flex-1 space-y-1">
@@ -115,14 +119,15 @@ export function PlaytableGmRecordingCard({
                 <div
                   className={cn(
                     'h-full rounded-full transition-all',
-                    ch.muted ? 'bg-muted-foreground/30' : ch.active ? 'bg-primary' : 'bg-accent/70',
+                    ch.muted ? 'bg-muted-foreground/30' : ch.active ? 'bg-primary' : 'bg-muted-foreground/40',
                   )}
                   style={{ width: `${ch.levelPercent}%` }}
                 />
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

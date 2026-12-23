@@ -208,7 +208,7 @@ function publicSessionDto(
     typeof raw.rulesetDisplayName === 'string' && raw.rulesetDisplayName.trim() !== ''
       ? raw.rulesetDisplayName.trim()
       : fallbackDisplayName;
-  return {
+  const dto: Record<string, unknown> = {
     sessionId: raw.sessionId,
     projectId: raw.projectId,
     publicId: raw.publicId,
@@ -223,6 +223,23 @@ function publicSessionDto(
     endedAt: raw.endedAt,
     gmUserId: typeof raw.gmUserId === 'string' ? raw.gmUserId : '',
   };
+  if (Array.isArray(raw.players)) {
+    dto.players = raw.players
+      .filter((entry): entry is Record<string, unknown> => entry !== null && typeof entry === 'object' && !Array.isArray(entry))
+      .map((entry) => ({
+        id:
+          typeof entry.id === 'string'
+            ? entry.id
+            : `${String(raw.sessionId ?? '')}:${String(entry.userId ?? '')}`,
+        sessionId: typeof entry.sessionId === 'string' ? entry.sessionId : String(raw.sessionId ?? ''),
+        userId: typeof entry.userId === 'string' ? entry.userId : '',
+        characterId: typeof entry.characterId === 'string' ? entry.characterId : null,
+        isOnline: entry.isOnline === true,
+        joinedAt: typeof entry.joinedAt === 'string' ? entry.joinedAt : null,
+      }))
+      .filter((entry) => entry.userId.length > 0);
+  }
+  return dto;
 }
 
 /**
@@ -292,7 +309,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const got = infra.getPlaySession(actorResult.actor.actorId, sessionId);
+    const got = infra.getPlaySession(actorResult.actor, sessionId);
     if (!got.ok) {
       return c.json({ error: got.error }, infraStatus(got.error));
     }

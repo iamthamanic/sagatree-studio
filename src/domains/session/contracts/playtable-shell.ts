@@ -12,12 +12,12 @@ import {
   parseSessionRole,
   type SessionCapability,
   type SessionRole,
-} from './live-session-access';
+} from './live-session-access.ts';
 import type {
   SceneRef,
   SceneRefKind,
   SharedScenePresentation,
-} from './shared-scene-presentation';
+} from './shared-scene-presentation.ts';
 
 export type PlaytableViewId = 'gamemaster' | 'player' | 'viewer' | 'lobby';
 
@@ -232,7 +232,7 @@ export function resolveStageSlotKind(input: {
       kind: 'board-2d',
       sceneRefKind: refKind,
       label: input.scene?.title ?? '2D-Brett',
-      subtitle: 'Taktischer 2D-Brett-Slot bereit für MP-U05.',
+      subtitle: 'Taktisches 2D-Brett für Figuren und Raumpositionen.',
       badge: '2D-BRETT',
       isAtlasPlaceholder: false,
     };
@@ -243,7 +243,7 @@ export function resolveStageSlotKind(input: {
       kind: 'atlas-placeholder',
       sceneRefKind: refKind ?? 'world-location',
       label: input.scene?.locationLabel ?? input.scene?.title ?? 'Welt-Standort',
-      subtitle: 'Atlas-Bühnen-Platzhalter — vollständig entkoppelt vom Session-Bundle.',
+      subtitle: 'Kartenansicht für diesen Welt-Standort wird als Vorschau angezeigt.',
       badge: 'ATLAS',
       isAtlasPlaceholder: true,
     };
@@ -373,6 +373,7 @@ export const RECORDING_MIC_CHANNEL_COUNT = 4 as const;
 
 export type RecordingMicChannel = {
   readonly index: number;
+  readonly participantId: string | null;
   readonly channelCode: string;
   readonly label: string;
   readonly levelPercent: number;
@@ -382,18 +383,24 @@ export type RecordingMicChannel = {
 
 export function buildRecordingMicChannels(input: {
   readonly participants: readonly { readonly id: string; readonly name: string; readonly micActive: boolean }[];
+  readonly mutedById?: Readonly<Record<string, boolean>>;
   readonly mutedByIndex?: Readonly<Record<number, boolean>>;
 }): readonly RecordingMicChannel[] {
   const channels: RecordingMicChannel[] = [];
   for (let i = 0; i < RECORDING_MIC_CHANNEL_COUNT; i += 1) {
     const p = input.participants[i];
-    const muted = input.mutedByIndex?.[i] === true;
+    const muteKey = p?.id ?? `slot-${i}`;
+    const muted =
+      input.mutedById?.[muteKey] === true ||
+      (p?.id !== undefined && input.mutedById?.[p.id] === true) ||
+      (input.mutedById === undefined && input.mutedByIndex?.[i] === true);
     const active = Boolean(p?.micActive) && !muted;
     channels.push({
       index: i,
+      participantId: p?.id ?? null,
       channelCode: `MIC ${i + 1}`,
       label: p?.name ?? `Kanal ${i + 1}`,
-      levelPercent: muted ? 0 : active ? 62 - i * 8 : p ? 18 : 6,
+      levelPercent: muted ? 0 : active ? 62 - i * 8 : 0,
       active,
       muted,
     });
