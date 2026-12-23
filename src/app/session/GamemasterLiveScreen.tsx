@@ -52,7 +52,12 @@ import {
 } from '../../domains/session/contracts/shared-rolls';
 import { listNpcCreatureInstances } from '../../infrastructure/npc-creature/npc-creature-service';
 import {
+  listSessionCharacterSheets,
+  type SessionCharacterSheetEntry,
+} from '../../infrastructure/session/session-character-sheets';
+import {
   DiceConsole,
+  FullCharacterSheetOverlay,
   GmGroupCheckPromptCard,
   InitiativeBar,
   PlaytableGmCarousel,
@@ -105,6 +110,8 @@ export function GamemasterLiveScreen({
   const [gmDiceDrawer, setGmDiceDrawer] = useState<'none' | 'group-check' | 'secret-roll'>('none');
   const [gmSecretRollMode, setGmSecretRollMode] = useState<boolean>(true);
   const [gmNpcInstances, setGmNpcInstances] = useState<NpcCreatureInstance[]>([]);
+  const [gmSheets, setGmSheets] = useState<readonly SessionCharacterSheetEntry[]>([]);
+  const [gmOpenSheetCharacterId, setGmOpenSheetCharacterId] = useState<string | null>(null);
   const [mobileSection, setMobileSection] = useState<'dice' | 'nav' | 'actions'>('dice');
   const groupCheckTriggerRef = useRef<HTMLButtonElement | null>(null);
   const secretRollTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -174,7 +181,24 @@ export function GamemasterLiveScreen({
   useEffect(() => {
     setSelectedEntityId(null);
     setFocusEntityLabel(null);
+    setGmSheets([]);
+    setGmOpenSheetCharacterId(null);
   }, [runtimeSessionId]);
+
+  useEffect(() => {
+    if (!canUseGmControls || !runtimeSessionId) return;
+    const controller = new AbortController();
+    void listSessionCharacterSheets(runtimeSessionId, { signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) setGmSheets(res.sheets);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setGmSheets([]);
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [canUseGmControls, runtimeSessionId, combat.roster.length]);
 
   useEffect(() => {
     if (!canUseGmControls || !activeProjectId) {
@@ -729,6 +753,23 @@ export function GamemasterLiveScreen({
               }))}
           />
         </div>
+        {gmSheets.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5" data-gm-character-sheets-bar="v1">
+            {gmSheets.map((entry) => (
+              <Button
+                key={entry.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                className="min-h-11 gap-1.5 text-xs"
+                data-gm-open-sheet={entry.id}
+                onClick={() => setGmOpenSheetCharacterId(entry.id)}
+              >
+                <span>Bogen: {entry.name}</span>
+              </Button>
+            ))}
+          </div>
+        ) : null}
         <div className="flex gap-2.5 overflow-x-auto pb-1">
           {webcamParticipants.map((participant) => (
             <PlaytableParticipantTile
@@ -809,6 +850,7 @@ export function GamemasterLiveScreen({
             onQuickDamage={async (participantId, amount, mode) =>
               combat.applyDamage({ participantId, amount, mode })
             }
+            onOpenCharacterSheet={(charId) => setGmOpenSheetCharacterId(charId)}
           />
         </div>
       </div>
@@ -1023,6 +1065,93 @@ export function GamemasterLiveScreen({
           }
         />
       )}
+
+      {canUseGmControls && gmOpenSheetCharacterId ? (() => {
+        const entry = gmSheets.find((s) => s.id === gmOpenSheetCharacterId) ?? null;
+        if (!entry) return null;
+        const notesMap =
+          sharedGameplay?.gmNotesByCharacter && typeof sharedGameplay.gmNotesByCharacter === 'object' && !Array.isArray(sharedGameplay.gmNotesByCharacter)
+            ? (sharedGameplay.gmNotesByCharacter as Record<string, unknown>)
+            : {};
+        const liveNote =
+          Object.hasOwn(notesMap, entry.id) && typeof notesMap[entry.id] === 'string'
+            ? (notesMap[entry.id] as string)
+            : (entry.gmNotes ?? '');
+        const resMap =
+          sharedGameplay?.resourcesByCharacter && typeof sharedGameplay.resourcesByCharacter === 'object' && !Array.isArray(sharedGameplay.resourcesByCharacter)
+            ? (sharedGameplay.resourcesByCharacter as Record<string, unknown>)
+            : {};
+        const driveMap =
+          sharedGameplay?.driveByCharacter && typeof sharedGameplay.driveByCharacter === 'object' && !Array.isArray(sharedGameplay.driveByCharacter)
+            ? (sharedGameplay.driveByCharacter as Record<string, unknown>)
+            : {};
+        const liveResRaw = Object.hasOwn(resMap, entry.id) ? resMap[entry.id] : null;
+        const liveRes =
+          liveResRaw && typeof liveResRaw === 'object' && !Array.isArray(liveResRaw)
+            ? (liveResRaw as Record<string, unknown>)
+            : {};
+        const liveDrive = Object.hasOwn(driveMap, entry.id) ? driveMap[entry.id] : liveRes.drive;
+        const encounterPc =
+          combat.encounter?.status === 'active'
+            ? (combat.encounter.participants.find((p) => p.kind === 'pc' && p.refId === entry.id) ?? null)
+            : null;
+        const encounterNpcs =
+          combat.encounter?.status === 'active'
+            ? combat.encounter.participants.filter((p) => p.kind === 'npc')
+            : [];
+        return (
+          <FullCharacterSheetOverlay
+            open
+            onOpenChange={(nextOpen) => {
+              if (!nextOpen) setGmOpenSheetCharacterId(null);
+            }}
+            role="gm"
+            characterId={entry.id}
+            publicId={entry.publicId}
+            name={entry.name}
+            level={entry.level}
+            sheet={entry.sheet}
+            resources={{
+              tempHp: typeof liveRes.tempHp === 'number' ? liveRes.tempHp : entry.resources.tempHp,
+              drive: typeof liveDrive === 'number' ? liveDrive : entry.resources.drive,
+              driveMax: typeof liveRes.driveMax === 'number' ? liveRes.driveMax : entry.resources.driveMax,
+              lastRest: typeof liveRes.lastRest === 'string' ? liveRes.lastRest : entry.resources.lastRest,
+            }}
+            encounterHp={
+              encounterPc && !encounterPc.hpRedacted
+                ? { hpCurrent: encounterPc.hpCurrent, hpMax: encounterPc.hpMax }
+                : null
+            }
+            gmNotes={liveNote}
+            sceneVisible={sharedGameplay?.sceneVisible !== false}
+            encounterNpcs={encounterNpcs}
+            errorDetail={gmDiceError ?? combat.error}
+            onRollFormula={handleGmRollFormula}
+            onSheetAction={async (action, extra) => {
+              const next = await runtime.applyCommand({
+                kind: 'gameplay',
+                payload: { ...extra, sheetAction: action },
+                idempotencyKey: makeGmRollKey(`gm-sheet:${action}`),
+              });
+              return next !== null;
+            }}
+            onDamage={
+              encounterPc
+                ? async (amount, mode) =>
+                    combat.applyDamage({ participantId: encounterPc.id, amount, mode })
+                : undefined
+            }
+            onToggleNpcHidden={async (participantId, hidden) => {
+              const next = await runtime.applyCommand({
+                kind: 'combat',
+                payload: { action: 'setHidden', participantId, hidden },
+                idempotencyKey: makeGmRollKey('gm-npc-hidden'),
+              });
+              return next !== null;
+            }}
+          />
+        );
+      })() : null}
     </div>
   );
 }

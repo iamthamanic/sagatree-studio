@@ -20,6 +20,7 @@ import type {
 import type { ApplyCommandInput, ApplyCommandResult } from './internal/session-runtime-store.ts';
 import { projectRollDataForRole } from './internal/session-roll-resolver.ts';
 import { projectCombatDataForRole } from './internal/session-combat-resolver.ts';
+import { projectSheetDataForRole } from './internal/session-sheet-resolver.ts';
 
 export const SESSION_INFRA_PORTS_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 
@@ -121,7 +122,10 @@ export function projectRuntimeSnapshotForRole(
   }
   const normalized = rawResult as Record<string, unknown>;
   if (!filterEnabled) return normalized;
-  return projectCombatDataForRole(projectRollDataForRole(normalized, actor.role), actor.role);
+  return projectSheetDataForRole(
+    projectCombatDataForRole(projectRollDataForRole(normalized, actor.role), actor.role),
+    actor.role,
+  );
 }
 
 export type SessionPortsForInfra = {

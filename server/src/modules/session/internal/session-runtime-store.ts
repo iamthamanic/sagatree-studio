@@ -26,6 +26,10 @@ import {
   validatePresenceCharacterBinding,
 } from './session-roll-resolver.ts';
 import { resolveCombatCommand } from './session-combat-resolver.ts';
+import {
+  isSheetGameplayAction,
+  resolveSheetCommand,
+} from './session-sheet-resolver.ts';
 
 export type { SessionRuntimeState };
 
@@ -253,10 +257,14 @@ function applyOp(
         ? { ...(payload.shared as Record<string, unknown>) }
         : null;
     if (incomingShared) {
-      // Combat state must go exclusively through resolveCombatCommand (never blind-merged).
+      // Combat & sheet authoritative state must never be blind-merged via scene/gameplay.
       delete incomingShared.encounter;
       delete incomingShared.hpByCharacter;
       delete incomingShared.conditionsByCharacter;
+      delete incomingShared.gmNotesByCharacter;
+      delete incomingShared.resourcesByCharacter;
+      delete incomingShared.driveByCharacter;
+      delete incomingShared.sceneVisible;
     }
     const gameplay: SessionGameplayState = {
       sceneId:
@@ -373,9 +381,14 @@ export function createSessionRuntimeStore(
           memberRole !== 'spectator' &&
           typeof payload.action === 'string' &&
           payload.action.trim() === 'spendAction';
+        const sheetAllowed =
+          kind === 'gameplay' &&
+          writeAccess !== null &&
+          memberRole === 'player' &&
+          isSheetGameplayAction(payload);
         if (
           writeAccess === null ||
-          (!writeAccess && !presenceAllowed && !rollAllowed && !combatSpendAllowed)
+          (!writeAccess && !presenceAllowed && !rollAllowed && !combatSpendAllowed && !sheetAllowed)
         ) {
           db.exec('ROLLBACK');
           inTransaction = false;
@@ -564,6 +577,39 @@ export function createSessionRuntimeStore(
             updatedAt,
           };
           eventPayload = combatOutcome.eventPayload;
+        } else if (kind === 'gameplay' && isSheetGameplayAction(payload)) {
+          if (previous.status === 'completed') {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure('INVALID_OPERATION');
+          }
+          const sheetOutcome = resolveSheetCommand({
+            db,
+            sessionId,
+            actorIds: actorIdList,
+            writeAccess: writeAccess === true,
+            memberRole: memberRole ?? (writeAccess ? 'gm' : 'spectator'),
+            roster: previous.roster,
+            previousShared: previous.gameplay.shared,
+            combatActive: previous.gameplay.combatActive,
+            payload,
+            updatedAt,
+          });
+          if (!sheetOutcome.ok) {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure(sheetOutcome.error);
+          }
+          next = {
+            ...previous,
+            revision: current.revision + 1,
+            gameplay: {
+              ...previous.gameplay,
+              shared: sheetOutcome.nextShared,
+            },
+            updatedAt,
+          };
+          eventPayload = sheetOutcome.eventPayload;
         } else {
           try {
             next = applyOp(previous, kind, payload, updatedAt);

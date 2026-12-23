@@ -364,7 +364,7 @@ export function mountLibraryHttpRoutes(app: Hono, deps: LibraryHttpDeps): void {
             raceLabel,
             attributes: record.attributes,
             skills: record.skills,
-            sagatreeProfile: record.sagatree_profile,
+            sagatreeProfile: record.sagatreeProfile ?? record.sagatree_profile,
             notes: record.notes,
             appearance: record.appearance,
             inventory: record.inventory,

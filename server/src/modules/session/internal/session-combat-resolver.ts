@@ -524,7 +524,8 @@ export function resolveCombatCommand(input: {
     actionRaw !== 'nextTurn' &&
     actionRaw !== 'spendAction' &&
     actionRaw !== 'damage' &&
-    actionRaw !== 'condition'
+    actionRaw !== 'condition' &&
+    actionRaw !== 'setHidden'
   ) {
     return { ok: false, error: 'INVALID_OPERATION' };
   }
@@ -791,6 +792,40 @@ export function resolveCombatCommand(input: {
         action: 'end',
         round: typeof encounter.round === 'number' ? encounter.round : 0,
         authoritative: true,
+      },
+    };
+  }
+
+  // 2b) SET HIDDEN ON NPC PARTICIPANT (GM only, MP-U04 / #1363)
+  if (actionRaw === 'setHidden') {
+    const participantId =
+      typeof sanitized.participantId === 'string' ? sanitized.participantId.trim() : '';
+    if (!participantId || typeof sanitized.hidden !== 'boolean') {
+      return { ok: false, error: 'INVALID_OPERATION' };
+    }
+    const targetIdx = participants.findIndex((p) => p.id === participantId);
+    if (targetIdx < 0) return { ok: false, error: 'INVALID_OPERATION' };
+    const target = participants[targetIdx]!;
+    if (target.kind !== 'npc') return { ok: false, error: 'INVALID_OPERATION' };
+    const nextHidden = sanitized.hidden;
+    const nextParticipants = participants.map((p, i) =>
+      i === targetIdx ? { ...p, hidden: nextHidden } : p,
+    );
+    const nextEncounter: Record<string, unknown> = {
+      ...encounter,
+      participants: nextParticipants,
+      authoritative: true,
+    };
+    return {
+      ok: true,
+      nextShared: { ...previousShared, encounter: nextEncounter },
+      nextCombatActive: true,
+      eventPayload: {
+        action: 'setHidden',
+        redacted: true,
+        gmOnly: true,
+        authoritative: true,
+        gmOnlyDetails: { participantId: target.id, hidden: nextHidden },
       },
     };
   }

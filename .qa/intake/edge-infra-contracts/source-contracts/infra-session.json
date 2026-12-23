@@ -44,6 +44,10 @@
       "sha256": "ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225"
     },
     {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "sha256": "991757fabefaa8c229949a7f97f82c6abb7d332b0ac1265f089df2ec96c680cd"
+    },
+    {
       "path": "src/infrastructure/session/session-lobby-channel.ts",
       "sha256": "1dec5e7d1f3eb0a53a91b28c458db30bf2f3e4200c27aeafa811139fbf1890ed"
     },
@@ -794,6 +798,26 @@
     {
       "kind": "fetch",
       "name": null,
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 56,
+      "endLine": 62,
+      "resolution": "dynamic-expression",
+      "expression": "fetch(url, {\n    method: 'GET',\n    credentials: 'include',\n    cache: 'no-store',\n    signal: options?.signal,\n    headers: { Accept: 'application/json' },\n  })",
+      "chain": "fetch(url, {\n    method: 'GET',\n    credentials: 'include',\n    cache: 'no-store',\n    signal: options?.signal,\n    headers: { Accept: 'application/json' },\n  })",
+      "arguments": [
+        "url",
+        "{\n    method: 'GET',\n    credentials: 'include',\n    cache: 'no-store',\n    signal: options?.signal,\n    headers: { Accept: 'application/json' },\n  }"
+      ],
+      "enclosingOperation": {
+        "path": "src/infrastructure/session/session-character-sheets.ts",
+        "line": 40,
+        "endLine": 82,
+        "text": "export async function listSessionCharacterSheets(\n  sessionId: string,\n  options?: { readonly characterId?: string | null; readonly signal?: AbortSignal },\n): Promise<SessionCharacterSheetsResponse> {\n  const base = getHostAuthBaseUrl();\n  if (base === null) {\n    throw new Error('Host-Auth nicht konfiguriert.');\n  }\n  const cleanSessionId = sessionId.trim();\n  if (!cleanSessionId) {\n    throw new Error('Session-ID fehlt.');\n  }\n  const qs = options?.characterId\n    ? `?characterId=${encodeURIComponent(options.characterId.trim())}`\n    : '';\n  const url = `${base}/api/v1/sessions/${encodeURIComponent(cleanSessionId)}/character-sheets${qs}`;\n  const res = await fetch(url, {\n    method: 'GET',\n    credentials: 'include',\n    cache: 'no-store',\n    signal: options?.signal,\n    headers: { Accept: 'application/json' },\n  });\n  if (!res.ok) {\n    let errText = `HTTP ${res.status}`;\n    try {\n      const json = (await res.json()) as { error?: unknown };\n      if (typeof json.error === 'string' && json.error.trim()) {\n        errText = json.error.trim();\n      }\n    } catch {\n      /* ignore parse failure */\n    }\n    throw new Error(errText);\n  }\n  const data = (await res.json()) as Partial<SessionCharacterSheetsResponse>;\n  const role: SessionSheetRole =\n    data.role === 'gm' || data.role === 'player' || data.role === 'spectator'\n      ? data.role\n      : 'spectator';\n  const sheets = Array.isArray(data.sheets) ? data.sheets : [];\n  return { role, sheets };\n}"
+      }
+    },
+    {
+      "kind": "fetch",
+      "name": null,
       "path": "src/infrastructure/session/session-lobby-channel.ts",
       "line": 64,
       "endLine": 69,
@@ -992,6 +1016,14 @@
       "module": "./memory-media-plane-adapter",
       "resolvedPath": "src/infrastructure/session/media/memory-media-plane-adapter.ts",
       "expression": "import { MemoryMediaPlaneAdapter } from './memory-media-plane-adapter';"
+    },
+    {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 10,
+      "endLine": 10,
+      "module": "../../lib/hostAuthBridge",
+      "resolvedPath": "src/lib/hostAuthBridge.ts",
+      "expression": "import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';"
     },
     {
       "path": "src/infrastructure/session/session-lobby-channel.ts",
@@ -1308,6 +1340,36 @@
       "line": 32,
       "endLine": 211,
       "text": "export class SessionMediaPlane {\n  private adapter: MediaPlaneAdapter;\n  private status: MediaPlaneStatus = degradedMediaStatus(\n    'media_service_unavailable',\n    'Media plane noch nicht verbunden.',\n  );\n  private access: LiveSessionAccess | null = null;\n  private readonly tokenFetcher: typeof fetchSessionMediaToken;\n\n  constructor(options: SessionMediaPlaneOptions = {}) {\n    this.tokenFetcher = options.tokenFetcher ?? fetchSessionMediaToken;\n    if (options.adapter) {\n      this.adapter = options.adapter;\n    } else if (options.preferMemory === true) {\n      this.adapter = new MemoryMediaPlaneAdapter();\n    } else {\n      this.adapter = new LiveKitMediaPlaneAdapter();\n    }\n  }\n\n  getStatus(): MediaPlaneStatus {\n    return this.status;\n  }\n\n  getPresence(): MediaPresenceSnapshot {\n    return this.adapter.getPresence();\n  }\n\n  /**\n   * Connect using membership-derived token. Media outage → degraded, no throw to UI callers\n   * unless `throwOnUnavailable` (tests).\n   */\n  async connect(input: {\n    sessionId: string;\n    access: LiveSessionAccess;\n    identity: string;\n    throwOnUnavailable?: boolean;\n  }): Promise<MediaPlaneStatus> {\n    this.access = input.access;\n    if (!canSubscribeMedia(input.access)) {\n      this.status = degradedMediaStatus(\n        'permission_denied',\n        'Keine Media-Berechtigung für diese Rolle.',\n      );\n      return this.status;\n    }\n\n    const tokenResult = await this.tokenFetcher({ sessionId: input.sessionId });\n    if (tokenResult.ok === false) {\n      this.status = degradedMediaStatus(\n        tokenResult.reason === 'forbidden' || tokenResult.reason === 'unauthorized'\n          ? 'permission_denied'\n          : 'media_service_unavailable',\n        tokenResult.message,\n      );\n      if (input.throwOnUnavailable) {\n        throw new Error(tokenResult.message);\n      }\n      return this.status;\n    }\n\n    try {\n      await this.adapter.connect({\n        sessionId: input.sessionId,\n        access: input.access,\n        identity: input.identity,\n        token: tokenResult.token,\n        url: tokenResult.url,\n      });\n      this.status = readyMediaStatus();\n      return this.status;\n    } catch (error) {\n      this.status = degradedMediaStatus(\n        'media_service_unavailable',\n        error instanceof Error\n          ? error.message\n          : 'Media-Verbindung fehlgeschlagen.',\n      );\n      if (input.throwOnUnavailable) throw error;\n      return this.status;\n    }\n  }\n\n  async disconnect(): Promise<void> {\n    await this.adapter.disconnect();\n    this.status = degradedMediaStatus(\n      'media_service_unavailable',\n      'Media plane getrennt.',\n    );\n    this.access = null;\n  }\n\n  /**\n   * Publish only intents allowed by current access. Explicit gesture expected by UI.\n   */\n  async publish(intents: readonly MediaPublishIntent[]): Promise<MediaPlaneStatus> {\n    if (!this.access) {\n      this.status = degradedMediaStatus(\n        'permission_denied',\n        'Media plane nicht verbunden.',\n      );\n      return this.status;\n    }\n    if (this.status.health !== 'ready' && this.status.health !== 'reconnecting') {\n      return this.status;\n    }\n    const allowed = filterPublishIntentsForAccess(this.access, intents);\n    if (allowed.length === 0) {\n      this.status = degradedMediaStatus(\n        'permission_denied',\n        'Publish für diese Rolle nicht erlaubt.',\n      );\n      return this.status;\n    }\n    try {\n      await this.adapter.publish(allowed);\n      this.status = readyMediaStatus();\n    } catch (error) {\n      this.status = degradedMediaStatus(\n        'network',\n        error instanceof Error ? error.message : 'Publish fehlgeschlagen.',\n      );\n    }\n    return this.status;\n  }\n\n  async unpublish(kinds: readonly MediaTrackKind[]): Promise<void> {\n    await this.adapter.unpublish(kinds);\n  }\n\n  /**\n   * Publish ephemeral LiveAct network JSON when access allows liveact-data (#364).\n   */\n  async publishLiveActData(payload: string): Promise<boolean> {\n    if (!this.access || !canPublishTrack(this.access, 'liveact-data')) {\n      return false;\n    }\n    if (this.status.health !== 'ready' && this.status.health !== 'reconnecting') {\n      return false;\n    }\n    if (typeof this.adapter.publishData !== 'function') {\n      return false;\n    }\n    try {\n      await this.adapter.publishData('liveact-data', payload);\n      return true;\n    } catch {\n      return false;\n    }\n  }\n\n  subscribeLiveActData(handler: MediaPlaneDataHandler): () => void {\n    if (typeof this.adapter.subscribeData !== 'function') {\n      return () => undefined;\n    }\n    return this.adapter.subscribeData(handler);\n  }\n\n  /**\n   * Apply role downgrade: drop forbidden tracks and refresh status.\n   */\n  async applyAccessDowngrade(access: LiveSessionAccess): Promise<MediaPlaneStatus> {\n    this.access = access;\n    const presence = this.adapter.getPresence();\n    const local = presence.participants.find((p) => p.identity === presence.localIdentity);\n    const published = local?.published ?? [];\n    const forbidden = published.filter((kind) => !canPublishTrack(access, kind));\n    if (forbidden.length > 0) {\n      await this.adapter.unpublish(forbidden);\n      this.status = degradedMediaStatus(\n        'role_downgrade',\n        'Publish-Rechte entzogen — Tracks entfernt.',\n      );\n      if (this.adapter.getHealth() === 'ready') {\n        this.status = readyMediaStatus();\n      }\n    }\n    return this.status;\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 12,
+      "endLine": 12,
+      "text": "export type SessionSheetRole = 'gm' | 'player' | 'spectator';"
+    },
+    {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 14,
+      "endLine": 19,
+      "text": "export interface SessionSheetResources {\n  readonly tempHp: number;\n  readonly drive: number | null;\n  readonly driveMax: number;\n  readonly lastRest: string | null;\n}"
+    },
+    {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 21,
+      "endLine": 33,
+      "text": "export interface SessionCharacterSheetEntry {\n  readonly id: string;\n  readonly publicId: string | null;\n  readonly name: string;\n  readonly description: string;\n  readonly level: number;\n  readonly sheetStatus: string;\n  readonly portraitStoragePath: string | null;\n  readonly sheet: Record<string, unknown>;\n  /** Present ONLY in GM projections. */\n  readonly gmNotes?: string;\n  readonly resources: SessionSheetResources;\n}"
+    },
+    {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 35,
+      "endLine": 38,
+      "text": "export interface SessionCharacterSheetsResponse {\n  readonly role: SessionSheetRole;\n  readonly sheets: readonly SessionCharacterSheetEntry[];\n}"
+    },
+    {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 40,
+      "endLine": 82,
+      "text": "export async function listSessionCharacterSheets(\n  sessionId: string,\n  options?: { readonly characterId?: string | null; readonly signal?: AbortSignal },\n): Promise<SessionCharacterSheetsResponse> {\n  const base = getHostAuthBaseUrl();\n  if (base === null) {\n    throw new Error('Host-Auth nicht konfiguriert.');\n  }\n  const cleanSessionId = sessionId.trim();\n  if (!cleanSessionId) {\n    throw new Error('Session-ID fehlt.');\n  }\n  const qs = options?.characterId\n    ? `?characterId=${encodeURIComponent(options.characterId.trim())}`\n    : '';\n  const url = `${base}/api/v1/sessions/${encodeURIComponent(cleanSessionId)}/character-sheets${qs}`;\n  const res = await fetch(url, {\n    method: 'GET',\n    credentials: 'include',\n    cache: 'no-store',\n    signal: options?.signal,\n    headers: { Accept: 'application/json' },\n  });\n  if (!res.ok) {\n    let errText = `HTTP ${res.status}`;\n    try {\n      const json = (await res.json()) as { error?: unknown };\n      if (typeof json.error === 'string' && json.error.trim()) {\n        errText = json.error.trim();\n      }\n    } catch {\n      /* ignore parse failure */\n    }\n    throw new Error(errText);\n  }\n  const data = (await res.json()) as Partial<SessionCharacterSheetsResponse>;\n  const role: SessionSheetRole =\n    data.role === 'gm' || data.role === 'player' || data.role === 'spectator'\n      ? data.role\n      : 'spectator';\n  const sheets = Array.isArray(data.sheets) ? data.sheets : [];\n  return { role, sheets };\n}"
     },
     {
       "path": "src/infrastructure/session/session-lobby-channel.ts",
@@ -1791,6 +1853,13 @@
       "endLine": 198,
       "name": "callback",
       "text": "(kind) => !canPublishTrack(access, kind)"
+    },
+    {
+      "path": "src/infrastructure/session/session-character-sheets.ts",
+      "line": 40,
+      "endLine": 82,
+      "name": "listSessionCharacterSheets",
+      "text": "export async function listSessionCharacterSheets(\n  sessionId: string,\n  options?: { readonly characterId?: string | null; readonly signal?: AbortSignal },\n): Promise<SessionCharacterSheetsResponse> {\n  const base = getHostAuthBaseUrl();\n  if (base === null) {\n    throw new Error('Host-Auth nicht konfiguriert.');\n  }\n  const cleanSessionId = sessionId.trim();\n  if (!cleanSessionId) {\n    throw new Error('Session-ID fehlt.');\n  }\n  const qs = options?.characterId\n    ? `?characterId=${encodeURIComponent(options.characterId.trim())}`\n    : '';\n  const url = `${base}/api/v1/sessions/${encodeURIComponent(cleanSessionId)}/character-sheets${qs}`;\n  const res = await fetch(url, {\n    method: 'GET',\n    credentials: 'include',\n    cache: 'no-store',\n    signal: options?.signal,\n    headers: { Accept: 'application/json' },\n  });\n  if (!res.ok) {\n    let errText = `HTTP ${res.status}`;\n    try {\n      const json = (await res.json()) as { error?: unknown };\n      if (typeof json.error === 'string' && json.error.trim()) {\n        errText = json.error.trim();\n      }\n    } catch {\n      /* ignore parse failure */\n    }\n    throw new Error(errText);\n  }\n  const data = (await res.json()) as Partial<SessionCharacterSheetsResponse>;\n  const role: SessionSheetRole =\n    data.role === 'gm' || data.role === 'player' || data.role === 'spectator'\n      ? data.role\n      : 'spectator';\n  const sheets = Array.isArray(data.sheets) ? data.sheets : [];\n  return { role, sheets };\n}"
     },
     {
       "path": "src/infrastructure/session/session-lobby-channel.ts",

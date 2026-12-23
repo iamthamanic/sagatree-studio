@@ -125,7 +125,7 @@ function readSkillRankFromSheet(sheet: Record<string, unknown>, skillKey: string
 }
 
 function readInitialDrive(sheet: Record<string, unknown>): number {
-  for (const key of ['sagatree_profile', 'sagadrive_profile', 'profile'] as const) {
+  for (const key of ['sagatreeProfile', 'sagaTreeProfile', 'sagatree_profile', 'sagadrive_profile', 'profile'] as const) {
     const prof = isPlainRecord(sheet[key]) ? sheet[key] : null;
     if (prof && typeof prof.drive === 'number' && Number.isFinite(prof.drive)) {
       return Math.max(0, Math.min(5, Math.floor(prof.drive)));
@@ -138,14 +138,14 @@ function readInitialDrive(sheet: Record<string, unknown>): number {
 }
 
 function readExperienceBonus(sheet: Record<string, unknown>, level: number): number {
-  for (const key of ['sagatree_profile', 'sagadrive_profile', 'profile'] as const) {
+  for (const key of ['sagatreeProfile', 'sagaTreeProfile', 'sagatree_profile', 'sagadrive_profile', 'profile'] as const) {
     const prof = isPlainRecord(sheet[key]) ? sheet[key] : null;
     if (
       prof &&
       typeof prof.experienceBonus === 'number' &&
       Number.isFinite(prof.experienceBonus)
     ) {
-      return Math.max(0, Math.trunc(prof.experienceBonus));
+      return Math.max(0, Math.min(7, Math.trunc(prof.experienceBonus)));
     }
   }
   return Math.max(0, Math.floor((Math.max(1, level) - 1) / 3));

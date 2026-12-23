@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `4183071b66eda179a4eebe48762c0de0e4eebf39c51cb801725cdcaba0c815dc`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `8419b3a809886da8c9a723ed885abc8661a52248f29e032352ddaafcbccf533a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -24,7 +24,7 @@ Storage buckets (0): none.
 
 Edge invokes (0): none.
 
-Realtime call sites: 0. Direct fetch sites: 2. Explicit auth/helper sites: 1.
+Realtime call sites: 0. Direct fetch sites: 3. Explicit auth/helper sites: 1.
 
 ## Complete implementation dependencies
 
@@ -150,6 +150,22 @@ this.room.off('dataReceived', this.dataListener)
 ```
 
 Enclosing operation: `src/infrastructure/session/media/livekit-media-plane-adapter.ts:184`; complete request/default/result/error logic is in the declarations below and the snapshot.
+### fetch: url
+
+`src/infrastructure/session/session-character-sheets.ts:56` — dynamic-expression.
+
+Exact call/query chain:
+```ts
+fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+    signal: options?.signal,
+    headers: { Accept: 'application/json' },
+  })
+```
+
+Enclosing operation: `src/infrastructure/session/session-character-sheets.ts:40`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: streamUrl
 
 `src/infrastructure/session/session-lobby-channel.ts:64` — dynamic-expression.
@@ -1046,6 +1062,98 @@ export class SessionMediaPlane {
 }
 ```
 
+### src/infrastructure/session/session-character-sheets.ts:12
+
+```ts
+export type SessionSheetRole = 'gm' | 'player' | 'spectator';
+```
+
+### src/infrastructure/session/session-character-sheets.ts:14
+
+```ts
+export interface SessionSheetResources {
+  readonly tempHp: number;
+  readonly drive: number | null;
+  readonly driveMax: number;
+  readonly lastRest: string | null;
+}
+```
+
+### src/infrastructure/session/session-character-sheets.ts:21
+
+```ts
+export interface SessionCharacterSheetEntry {
+  readonly id: string;
+  readonly publicId: string | null;
+  readonly name: string;
+  readonly description: string;
+  readonly level: number;
+  readonly sheetStatus: string;
+  readonly portraitStoragePath: string | null;
+  readonly sheet: Record<string, unknown>;
+  /** Present ONLY in GM projections. */
+  readonly gmNotes?: string;
+  readonly resources: SessionSheetResources;
+}
+```
+
+### src/infrastructure/session/session-character-sheets.ts:35
+
+```ts
+export interface SessionCharacterSheetsResponse {
+  readonly role: SessionSheetRole;
+  readonly sheets: readonly SessionCharacterSheetEntry[];
+}
+```
+
+### src/infrastructure/session/session-character-sheets.ts:40
+
+```ts
+export async function listSessionCharacterSheets(
+  sessionId: string,
+  options?: { readonly characterId?: string | null; readonly signal?: AbortSignal },
+): Promise<SessionCharacterSheetsResponse> {
+  const base = getHostAuthBaseUrl();
+  if (base === null) {
+    throw new Error('Host-Auth nicht konfiguriert.');
+  }
+  const cleanSessionId = sessionId.trim();
+  if (!cleanSessionId) {
+    throw new Error('Session-ID fehlt.');
+  }
+  const qs = options?.characterId
+    ? `?characterId=${encodeURIComponent(options.characterId.trim())}`
+    : '';
+  const url = `${base}/api/v1/sessions/${encodeURIComponent(cleanSessionId)}/character-sheets${qs}`;
+  const res = await fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+    signal: options?.signal,
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    let errText = `HTTP ${res.status}`;
+    try {
+      const json = (await res.json()) as { error?: unknown };
+      if (typeof json.error === 'string' && json.error.trim()) {
+        errText = json.error.trim();
+      }
+    } catch {
+      /* ignore parse failure */
+    }
+    throw new Error(errText);
+  }
+  const data = (await res.json()) as Partial<SessionCharacterSheetsResponse>;
+  const role: SessionSheetRole =
+    data.role === 'gm' || data.role === 'player' || data.role === 'spectator'
+      ? data.role
+      : 'spectator';
+  const sheets = Array.isArray(data.sheets) ? data.sheets : [];
+  return { role, sheets };
+}
+```
+
 ### src/infrastructure/session/session-lobby-channel.ts:13
 
 ```ts
@@ -1435,6 +1543,7 @@ async function openRuntimeStream(
 | `src/infrastructure/session/media/memory-media-plane-adapter.ts` | `31fc7cee75c49c1e3af09b784e4a8dad3446bbe5ae5ddd6f7b2c9aee142dc5be` |
 | `src/infrastructure/session/media/memory-media-plane-bus.ts` | `1616d229067f513a12c67319aec28649e3a0afdf77779f9071b595dc024ff193` |
 | `src/infrastructure/session/media/session-media-plane.ts` | `ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225` |
+| `src/infrastructure/session/session-character-sheets.ts` | `991757fabefaa8c229949a7f97f82c6abb7d332b0ac1265f089df2ec96c680cd` |
 | `src/infrastructure/session/session-lobby-channel.ts` | `1dec5e7d1f3eb0a53a91b28c458db30bf2f3e4200c27aeafa811139fbf1890ed` |
 | `src/infrastructure/session/session-recap-ai-service.ts` | `b0161e496d5de5ecc1a850a5eb908611396b03b69860fd6e9d93be2f92822960` |
 | `src/infrastructure/session/session-recap-service.ts` | `0fb9b8f81980a70e42c578ed1274ad43b6098f2cac6c6cf89cbba5bd0ab934fc` |

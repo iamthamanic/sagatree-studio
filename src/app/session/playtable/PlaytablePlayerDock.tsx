@@ -54,6 +54,7 @@ type PlaytablePlayerDockProps = {
   readonly canRoll?: boolean;
   readonly rollingSkillKey?: string | null;
   readonly onQuickSkillRoll?: (skillKey: SagaTreeSkillKey) => Promise<boolean>;
+  readonly onOpenFullSheet?: () => void;
 };
 
 export function PlaytablePlayerDock({
@@ -67,6 +68,7 @@ export function PlaytablePlayerDock({
   canRoll = false,
   rollingSkillKey = null,
   onQuickSkillRoll,
+  onOpenFullSheet,
 }: PlaytablePlayerDockProps) {
   const [sheetModalOpen, setSheetModalOpen] = React.useState(false);
 
@@ -116,9 +118,16 @@ export function PlaytablePlayerDock({
             size="sm"
             className="min-h-11 min-w-11 shrink-0 gap-1.5 text-xs"
             aria-label="Voll-Bogen öffnen"
+            aria-haspopup="dialog"
             data-full-character-sheet-trigger="mp-u04"
-            aria-expanded={sheetModalOpen}
-            onClick={() => setSheetModalOpen((prev) => !prev)}
+            aria-expanded={onOpenFullSheet ? undefined : sheetModalOpen}
+            onClick={() => {
+              if (onOpenFullSheet) {
+                onOpenFullSheet();
+              } else {
+                setSheetModalOpen((prev) => !prev);
+              }
+            }}
           >
             <IdentificationCard className="h-4 w-4" weight="regular" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">Voll-Bogen</span>

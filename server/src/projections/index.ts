@@ -27,6 +27,9 @@ const SECRET_KEYS = new Set([
   'secret',
   'gmNotes',
   'gm_notes',
+  'gmNotesByCharacter',
+  'hiddenNotes',
+  'hidden_notes',
   'hiddenFromPlayers',
   '__gmOnly',
 ]);

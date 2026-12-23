@@ -13,3 +13,4 @@ export * from './GroupCheckBanner';
 export * from './GmGroupCheckPromptCard';
 export * from './InitiativeBar';
 export * from './CombatActionBar';
+export * from './FullCharacterSheetOverlay';

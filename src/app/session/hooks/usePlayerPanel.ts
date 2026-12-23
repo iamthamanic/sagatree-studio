@@ -48,6 +48,22 @@ export interface AnswerGroupCheckInput {
   useDrive?: boolean;
 }
 
+export interface SheetActionResources {
+  readonly tempHp: number;
+  readonly drive: number | null;
+  readonly driveMax: number;
+  readonly lastRest: string | null;
+}
+
+export type PlayerSheetActionKind =
+  | 'shortRest'
+  | 'longRest'
+  | 'resetResources'
+  | 'setTempHp'
+  | 'setDrive'
+  | 'setGmNote'
+  | 'setSceneVisible';
+
 export interface UsePlayerPanelResult {
   model: PlayerPanelModel;
   sessionId: string | null;
@@ -55,6 +71,8 @@ export interface UsePlayerPanelResult {
   rulesetKey: RulesetKey;
   rollFeed: readonly SharedRollFeedEntry[];
   activeGroupCheck: GroupCheckPrompt | null;
+  sheetResources: SheetActionResources;
+  sceneVisible: boolean;
   /** Transient command error (does not lock out player controls). */
   commandError: string | null;
   runtimeError: string | null;
@@ -64,6 +82,7 @@ export interface UsePlayerPanelResult {
   rollFormula: (input: RollFormulaInput) => Promise<boolean>;
   answerGroupCheck: (input: AnswerGroupCheckInput) => Promise<boolean>;
   spendAction: (participantId: string, slot: EncounterActionSlot) => Promise<boolean>;
+  runSheetAction: (action: PlayerSheetActionKind, extra?: Record<string, unknown>) => Promise<boolean>;
 }
 
 function makeRollIdempotencyKey(prefix: string): string {
@@ -271,6 +290,58 @@ export function usePlayerPanel(input: {
     }
   };
 
+  const sheetResources = useMemo<SheetActionResources>(() => {
+    const resMap =
+      shared?.resourcesByCharacter && typeof shared.resourcesByCharacter === 'object' && !Array.isArray(shared.resourcesByCharacter)
+        ? (shared.resourcesByCharacter as Record<string, unknown>)
+        : {};
+    const driveMap =
+      shared?.driveByCharacter && typeof shared.driveByCharacter === 'object' && !Array.isArray(shared.driveByCharacter)
+        ? (shared.driveByCharacter as Record<string, unknown>)
+        : {};
+    const entryRaw = character?.id && Object.hasOwn(resMap, character.id) ? resMap[character.id] : null;
+    const entry =
+      entryRaw && typeof entryRaw === 'object' && !Array.isArray(entryRaw)
+        ? (entryRaw as Record<string, unknown>)
+        : {};
+    const liveDrive = character?.id && Object.hasOwn(driveMap, character.id) ? driveMap[character.id] : entry.drive;
+    return {
+      tempHp: typeof entry.tempHp === 'number' && Number.isFinite(entry.tempHp) ? entry.tempHp : 0,
+      drive: typeof liveDrive === 'number' && Number.isFinite(liveDrive) ? liveDrive : null,
+      driveMax:
+        typeof entry.driveMax === 'number' && Number.isFinite(entry.driveMax) && entry.driveMax >= 1
+          ? entry.driveMax
+          : 3,
+      lastRest: typeof entry.lastRest === 'string' ? entry.lastRest : null,
+    };
+  }, [shared, character?.id]);
+
+  const sceneVisible = shared?.sceneVisible !== false;
+
+  const runSheetAction = async (
+    action: PlayerSheetActionKind,
+    extra: Record<string, unknown> = {},
+  ): Promise<boolean> => {
+    if (!model.canAttemptCheck || mutationInFlightRef.current) return false;
+    if (action === 'setGmNote' || action === 'setSceneVisible') return false;
+    if (!character?.id) return false;
+    mutationInFlightRef.current = true;
+    try {
+      const next = await runtime.applyCommand({
+        kind: 'gameplay',
+        payload: {
+          ...extra,
+          sheetAction: action,
+          characterId: character.id,
+        },
+        idempotencyKey: makeRollIdempotencyKey(`player-sheet:${action}`),
+      });
+      return next !== null;
+    } finally {
+      mutationInFlightRef.current = false;
+    }
+  };
+
   return {
     model,
     sessionId,
@@ -278,6 +349,8 @@ export function usePlayerPanel(input: {
     rulesetKey,
     rollFeed,
     activeGroupCheck,
+    sheetResources,
+    sceneVisible,
     commandError: runtime.commandError,
     runtimeError: runtime.error,
     isBootstrapping,
@@ -286,5 +359,6 @@ export function usePlayerPanel(input: {
     rollFormula,
     answerGroupCheck,
     spendAction,
+    runSheetAction,
   };
 }

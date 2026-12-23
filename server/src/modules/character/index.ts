@@ -148,6 +148,10 @@ export type CharacterPorts = {
     actorId: string,
     characterId: string,
   ) => CharacterSheetResult<CharacterSheetRecord | null>;
+  /** Internal multi-ID PC read for authorized server-side session sheet projection (MP-U04 / #1363). */
+  readonly getCharactersByIds: (
+    characterIds: readonly string[],
+  ) => CharacterSheetResult<readonly CharacterSheetRecord[]>;
   readonly createOwnedCharacter: (
     actorId: string,
     draft: CharacterSheetDraft,
@@ -288,6 +292,7 @@ export function createCharacterPorts(db?: HostDatabase): CharacterPorts {
       },
       listOwnedCharacters: () => unavailableSheet(),
       getOwnedCharacter: () => unavailableSheet(),
+      getCharactersByIds: () => unavailableSheet(),
       createOwnedCharacter: () => unavailableSheet(),
       updateOwnedCharacter: () => unavailableSheet(),
       deleteOwnedCharacter: () => unavailableSheet(),
@@ -334,6 +339,7 @@ export function createCharacterPorts(db?: HostDatabase): CharacterPorts {
     seedPcForTests: (input) => membership.seedPcForTests(input),
     listOwnedCharacters: (actorId) => sheets.listOwned(actorId),
     getOwnedCharacter: (actorId, characterId) => sheets.getOwned(actorId, characterId),
+    getCharactersByIds: (characterIds) => sheets.getByIds(characterIds),
     createOwnedCharacter: (actorId, draft) => sheets.createOwned(actorId, draft),
     updateOwnedCharacter: (actorId, characterId, draft) =>
       sheets.updateOwned(actorId, characterId, draft),

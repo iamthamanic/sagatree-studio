@@ -7,6 +7,7 @@ import {
   CircleNotch,
   Eye,
   FirstAid,
+  IdentificationCard,
   ShieldChevron,
   Sword,
   User,
@@ -34,6 +35,7 @@ type PlaytableGmCarouselProps = {
   readonly errorDetail?: string | null;
   readonly onSelectEntity: (id: string, label: string) => void;
   readonly onQuickDamage?: (participantId: string, amount: number, mode: 'damage' | 'heal') => Promise<boolean>;
+  readonly onOpenCharacterSheet?: (characterId: string) => void;
 };
 
 export function PlaytableGmCarousel({
@@ -46,6 +48,7 @@ export function PlaytableGmCarousel({
   errorDetail = null,
   onSelectEntity,
   onQuickDamage,
+  onOpenCharacterSheet,
 }: PlaytableGmCarouselProps) {
   const amountInputId = React.useId();
   const [quickAmount, setQuickAmount] = React.useState('5');
@@ -238,9 +241,26 @@ export function PlaytableGmCarousel({
                 className="space-y-2 rounded-lg border border-border bg-muted/30 p-2"
                 data-gm-carousel-quick-controls="v1"
               >
-                <span className="block truncate text-xs font-medium text-foreground" title={selectedParticipant.name}>
-                  Fokus: {selectedParticipant.name}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs font-medium text-foreground" title={selectedParticipant.name}>
+                    Fokus: {selectedParticipant.name}
+                  </span>
+                  {selectedParticipant.kind === 'pc' && onOpenCharacterSheet ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11 shrink-0 gap-1.5 text-xs"
+                      aria-haspopup="dialog"
+                      aria-label={`Voll-Bogen von ${selectedParticipant.name} öffnen`}
+                      data-gm-carousel-open-sheet={selectedParticipant.refId}
+                      onClick={() => onOpenCharacterSheet(selectedParticipant.refId)}
+                    >
+                      <IdentificationCard className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+                      <span>Voll-Bogen</span>
+                    </Button>
+                  ) : null}
+                </div>
                 <div className="flex flex-wrap items-end gap-1.5">
                   <div className="space-y-1">
                     <Label htmlFor={amountInputId} className="text-xs">
