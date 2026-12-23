@@ -3734,10 +3734,15 @@ export function AtlasThreeWorkstation({
         {layersOpen ? (
           <aside
             id="atlas-layers-drawer"
-            className="pointer-events-auto absolute left-0 top-full mt-2 flex min-h-0 w-[min(18rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md"
+            className="pointer-events-auto absolute left-0 top-full mt-2 flex min-h-0 w-[min(18rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md lg:mt-[4.25rem] @[56rem]/atlas-stage:mt-2"
             style={
               stageSize.h > 0
-                ? { maxHeight: Math.max(180, stageSize.h - (stageSize.w < 640 ? 184 : 112)) }
+                ? {
+                    maxHeight: Math.max(
+                      180,
+                      stageSize.h - (stageSize.w < 640 ? 184 : stageSize.w < 896 ? 172 : 112),
+                    ),
+                  }
                 : undefined
             }
             aria-label="Welthierarchie und Ebenen"
@@ -3913,7 +3918,7 @@ export function AtlasThreeWorkstation({
 
       {/* TOP-CENTER Minimal Floating Glass Pill (single-row beside chips when stage >= 56rem; clean row 2 below chips when narrower!) */}
       <div
-        className={`pointer-events-none order-3 ${layersOpen || toolsOpen ? 'hidden @[56rem]/atlas-stage:flex' : 'flex'} w-full min-w-0 items-center justify-center @[56rem]/atlas-stage:order-2 @[56rem]/atlas-stage:w-auto @[56rem]/atlas-stage:flex-1`}
+        className={`pointer-events-none order-3 ${layersOpen || toolsOpen ? 'hidden lg:flex' : 'flex'} w-full min-w-0 items-center justify-center @[56rem]/atlas-stage:order-2 @[56rem]/atlas-stage:w-auto @[56rem]/atlas-stage:flex-1`}
         data-atlas-workstation-topbar
       >
         <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md">
@@ -4024,10 +4029,15 @@ export function AtlasThreeWorkstation({
         {toolsOpen ? (
           <aside
             id="atlas-tools-drawer"
-            className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
+            className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md lg:mt-[4.25rem] @[56rem]/atlas-stage:mt-2"
             style={
               stageSize.h > 0
-                ? { maxHeight: Math.max(180, stageSize.h - (stageSize.w < 640 ? 184 : 112)) }
+                ? {
+                    maxHeight: Math.max(
+                      180,
+                      stageSize.h - (stageSize.w < 640 ? 184 : stageSize.w < 896 ? 172 : 112),
+                    ),
+                  }
                 : undefined
             }
             aria-label="Kartenwerkzeuge und Inspektor"
