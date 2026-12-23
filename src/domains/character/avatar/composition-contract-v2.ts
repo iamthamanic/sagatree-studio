@@ -13,6 +13,7 @@ import {
   type AvatarSource,
 } from './avatar-source';
 import type { AvatarRigCapabilityFlag } from './rig-contract';
+import { SPECIES_TEMPLATE_MODEL_PUBLIC_BASE } from './species-template-models-v1';
 
 export const AVATAR_V2_COMPOSITION_CONTRACT_VERSION =
   'SagaTreeAvatarCompositionV2' as const;
@@ -203,14 +204,18 @@ export function compositionFromCharacterAvatarDto(
     capabilities: bag.capabilities,
   });
 
-  // SagaTree catalog presets without external model → assume humanoid modular baseline,
+  // SagaTree catalog presets without an external model (either unset or pointing to a
+  // first-party species template preview/fidelity asset) → humanoid modular baseline,
   // still without inventing capability flags from source alone.
   let anatomy = parsed.anatomy;
   let modularity = parsed.modularity;
   let bodyCompatibility = parsed.bodyCompatibility;
+  const isFirstPartySpeciesTemplateModel =
+    typeof avatar.model_url === 'string' &&
+    avatar.model_url.startsWith(`${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/`);
   if (
     source === 'sagatree' &&
-    !avatar.model_url &&
+    (!avatar.model_url || isFirstPartySpeciesTemplateModel) &&
     anatomy === 'unknown' &&
     modularity === 'limited'
   ) {

@@ -3,6 +3,8 @@
  * Location: src/app/character/avatar/AvatarCanvas.tsx
  */
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react';
+import { ArrowClockwise } from '@phosphor-icons/react';
+import { Button } from '../../../shared/ui/button';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import type {
   AvatarAnimationActionId,
@@ -34,6 +36,8 @@ interface AvatarCanvasProps {
   captureApiRef?: MutableRefObject<AvatarPortraitCaptureHandle | null>;
   /** Fires when the 3D model reaches ready (after load). Used for auto-portrait. */
   onRuntimeReady?: () => void;
+  /** Fires when the 3D runtime fails to load the active model. */
+  onRuntimeError?: (message: string) => void;
   className?: string;
   /**
    * editor = full preview controls; live = compact chrome only (Session/Player #244 / #334 LiveAct).
@@ -80,6 +84,7 @@ export function AvatarCanvas({
   canvasRef,
   captureApiRef,
   onRuntimeReady,
+  onRuntimeError,
   className,
   controlMode = 'editor',
   enableFaceTracking: _enableFaceTracking = false,
@@ -95,9 +100,12 @@ export function AvatarCanvas({
   const runtimeRef = useRef<CharacterStudioRuntime>();
   const onRuntimeReadyRef = useRef(onRuntimeReady);
   onRuntimeReadyRef.current = onRuntimeReady;
+  const onRuntimeErrorRef = useRef(onRuntimeError);
+  onRuntimeErrorRef.current = onRuntimeError;
   const initialCameraFrameRef = useRef(initialCameraFrame);
   initialCameraFrameRef.current = initialCameraFrame;
   const [runtimeState, setRuntimeState] = useState<AvatarRuntimeState>(initialState);
+  const [reloadAttempt, setReloadAttempt] = useState(0);
   const [rigAnalysis, setRigAnalysis] = useState<AvatarRigAnalysisResult | null>(null);
   const [styleNotice, setStyleNotice] = useState<string | null>(null);
   const [animationSupport, setAnimationSupport] = useState<AvatarAnimationSupportResult | null>(null);
@@ -110,6 +118,10 @@ export function AvatarCanvas({
   const [activeFrame, setActiveFrame] = useState<AvatarCameraFrameId | null>(initialCameraFrame);
   const [mtoonStyleEnabled, setMtoonStyleEnabled] = useState(true);
   const manifest = getAvatarAssetManifest(avatar.preset);
+  const manifestRef = useRef(manifest);
+  manifestRef.current = manifest;
+  const avatarRef = useRef(avatar);
+  avatarRef.current = avatar;
   const modelUrl = resolveAvatarModelUrl(avatar);
   const showEditorControls = controlMode === 'editor';
   const showMtoonToggle = showEditorControls && !hideMtoonToggle;
@@ -140,6 +152,8 @@ export function AvatarCanvas({
           setInspectMode(runtimeRef.current?.isInspectMode() ?? true);
         }
         onRuntimeReadyRef.current?.();
+      } else if (state.status === 'error') {
+        onRuntimeErrorRef.current?.(state.message);
       }
     };
 
@@ -191,23 +205,25 @@ export function AvatarCanvas({
     if (!runtime) return;
 
     if (!modelUrl) {
+      const missingMessage = 'Für dieses Avatar-Preset ist noch kein sicheres VRM/GLB-Modell hinterlegt.';
       setRuntimeState({
         status: 'error',
-        message: 'Für dieses Avatar-Preset ist noch kein sicheres VRM/GLB-Modell hinterlegt.',
+        message: missingMessage,
       });
       setRigAnalysis(null);
       setAnimationSupport(null);
       setActiveAnimation(null);
       setFacialAvailability(null);
       setActiveFacialKey(null);
+      onRuntimeErrorRef.current?.(missingMessage);
       return;
     }
 
-    void runtime.loadModel(modelUrl, avatar, manifest);
+    void runtime.loadModel(modelUrl, avatarRef.current, manifestRef.current);
     setInspectMode(false);
     setActiveFrame(initialCameraFrameRef.current);
     setMtoonStyleEnabled(true);
-  }, [manifest, modelUrl]);
+  }, [modelUrl, reloadAttempt]);
 
   useEffect(() => {
     runtimeRef.current?.applyAppearance(avatar, manifest);
@@ -255,22 +271,30 @@ export function AvatarCanvas({
           />
         ) : null}
 
-        {runtimeState.status !== 'ready' && (
+        {runtimeState.status === 'loading' && (
           <div className="pointer-events-none absolute left-3 top-3 z-[1] flex items-center gap-2 rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 text-[11px] text-slate-200 backdrop-blur-sm">
-            <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                runtimeState.status === 'error' ? 'bg-red-400' : 'animate-pulse bg-amber-400'
-              }`}
-            />
+            <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-amber-400" />
             <span>{runtimeState.message}</span>
           </div>
         )}
 
         {runtimeState.status === 'error' && (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[1] rounded-lg border border-red-400/30 bg-slate-950/85 p-3 text-center text-xs text-slate-200 backdrop-blur">
-            Die 3D-Runtime ist aktiv, aber das Modell konnte nicht geladen werden. Hinterlege ein selbst gehostetes Asset über
-            <code className="mx-1 text-red-200">VITE_AVATAR_ASSET_BASE_URL</code>
-            oder speichere eine gültige VRM/GLB-URL am Avatar.
+          <div
+            className="pointer-events-auto absolute inset-x-3 bottom-3 z-[5] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-lg border border-red-400/70 bg-slate-950/92 p-3 text-center text-xs text-slate-100 backdrop-blur"
+            data-testid="avatar-canvas-error"
+            role="alert"
+          >
+            <p className="break-words">{runtimeState.message}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2 min-h-[44px] border-slate-600 bg-slate-900/90 text-slate-100 hover:border-amber-400/70 hover:bg-slate-800 hover:text-amber-300"
+              data-testid="avatar-canvas-retry"
+              onClick={() => setReloadAttempt((attempt) => attempt + 1)}
+            >
+              <ArrowClockwise className="mr-1.5 h-4 w-4" aria-hidden />
+              Erneut laden
+            </Button>
           </div>
         )}
 

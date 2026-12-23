@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle,
+  Info,
   Question,
   Eye,
   FloppyDisk,
@@ -11,6 +12,7 @@ import {
 import { toast } from 'sonner@2.0.3';
 import type { CharacterStudioRuntime } from '../../../infrastructure/character/avatar/character-studio-runtime';
 import { CharacterLookSelector } from '../../look';
+import { isAvatarDevToolsEnabled } from '../avatar/avatar-dev-tools-flag';
 import { AvatarSurfaceViewer } from '../avatar/AvatarSurfaceViewer';
 import { AvatarImportPanel } from '../avatar/AvatarImportPanel';
 import { AvatarMeshyPanel } from '../avatar/AvatarMeshyPanel';
@@ -378,6 +380,7 @@ export function CharacterEditor() {
     selectedTemplateSpeciesId,
     humanMeshVariant,
     setHumanMeshVariant,
+    speciesFallbackNoticeDe,
     applyImportOriginalKeep,
     applyBodyConversion,
     applySpeciesTemplate,
@@ -393,6 +396,7 @@ export function CharacterEditor() {
     handleImageUpload,
     handleGeneratePortrait,
     handleAvatarRuntimeReady,
+    handleAvatarRuntimeError,
     handleRemoveImage,
   } = useCharacterAvatarEditor({
     characterRace,
@@ -400,6 +404,8 @@ export function CharacterEditor() {
     onCharacterRaceChange: setCharacterRace,
     genderReading,
   });
+
+  const showAvatarDevTools = useMemo(() => isAvatarDevToolsEnabled(), []);
 
   const {
     inventory,
@@ -1430,11 +1436,22 @@ export function CharacterEditor() {
                     setLookRuntimeReady(true);
                     handleAvatarRuntimeReady();
                   }}
+                  onRuntimeError={handleAvatarRuntimeError}
                   onFaceAnchorsCommitted={commitFaceAnchors}
                   size="lg"
                   className="w-full border-0"
                 />
               )}
+              {speciesFallbackNoticeDe ? (
+                <div
+                  className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground/85"
+                  role="status"
+                  data-testid="avatar-species-fallback-badge"
+                >
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0 break-words">{speciesFallbackNoticeDe}</span>
+                </div>
+              ) : null}
               <AvatarSourceSelector
                 value={avatarSource}
                 capabilitySummary={sourceCapabilitySummary}
@@ -1448,11 +1465,14 @@ export function CharacterEditor() {
                   disabled={saving}
                   warningsDe={templateWarningsDe}
                   humanMeshSlot={
-                    <HumanLiveActMeshVariantSelect
-                      value={humanMeshVariant}
-                      onChange={setHumanMeshVariant}
-                      disabled={saving}
-                    />
+                    showAvatarDevTools ? (
+                      <HumanLiveActMeshVariantSelect
+                        value={humanMeshVariant}
+                        onChange={setHumanMeshVariant}
+                        disabled={saving}
+                        devToolsEnabled={showAvatarDevTools}
+                      />
+                    ) : null
                   }
                 />
               ) : null}
@@ -1479,7 +1499,7 @@ export function CharacterEditor() {
                   detailDe={modularGenerateResult.detailDe}
                 />
               ) : null}
-              {import.meta.env.DEV ? <BaseBodyMorphFixture /> : null}
+              {showAvatarDevTools ? <BaseBodyMorphFixture /> : null}
               {showIdentityPills ? (
                 <IdentityPreviewPills
                   essenceKey={essenceProfile}
