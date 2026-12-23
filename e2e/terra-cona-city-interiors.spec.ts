@@ -219,33 +219,57 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
   expect(createdMap).toBeDefined();
 
   try {
+    // Verify GM view contains secret dungeon floor -2 and trapdoor before redaction check
+    const gmRes = await page.request.get(
+      `/api/v1/worlds/atlas/maps/${encodeURIComponent(createdMap!.id)}?playerView=false`,
+      { headers: { Origin: origin } },
+    );
+    expect(gmRes.status(), 'GM GET of persisted building map returns 200').toBe(200);
+    const gmText = await gmRes.text();
+    const gmJson = JSON.parse(gmText) as {
+      generatorMeta?: { unifiedCanvas?: { floors?: Array<{ level?: number; secret?: boolean }> } };
+    };
+    const gmFloors = gmJson.generatorMeta?.unifiedCanvas?.floors ?? [];
+    expect(gmFloors.some((f) => f.level === -2 && f.secret === true)).toBe(true);
+    expect(gmText).toContain('ug2-stair-base');
+
     // Player redaction negative check on the persisted building map API (canonical single-map route)
     const playerRes = await page.request.get(
       `/api/v1/worlds/atlas/maps/${encodeURIComponent(createdMap!.id)}?playerView=true&sagaPublicId=${encodeURIComponent(saga.projectPublicId)}`,
       { headers: { Origin: origin } },
     );
     if (playerRes.ok()) {
-      const pJson = (await playerRes.json()) as {
+      const pText = await playerRes.text();
+      const pJson = JSON.parse(pText) as {
         generatorMeta?: { unifiedCanvas?: { floors?: Array<{ level?: number; secret?: boolean }> } };
       };
       const pFloors = pJson.generatorMeta?.unifiedCanvas?.floors ?? [];
       expect(pFloors.some((f) => f.level === -2 || f.secret === true)).toBe(false);
+      expect(pText).not.toContain('ug2-stair-base');
     } else {
-      // Unrevealed party map fails closed (403/404)
+      // Unrevealed party map fails closed (403/404) — 200 redaction path is proven in self-test
       expect([403, 404]).toContain(playerRes.status());
     }
 
-    // Return to city restores Dornell camera position
+    // Return to city restores Dornell camera position (wait for interior exit + restored x/z/mode)
     await page.locator('[data-terra-cona-back-to-city]').click();
+    await expect(page.locator('[data-terra-cona-back-to-city]')).toBeHidden({ timeout: 15_000 });
     await waitAtlas3dReady(page);
     await expect
       .poll(
-        () => page.evaluate(() => (window as TerraAtlasWindow).__sagatreeAtlas?.getState().camera ?? null),
-        { timeout: 15_000 },
+        () =>
+          page.evaluate((before) => {
+            const cam = (window as TerraAtlasWindow).__sagatreeAtlas?.getState().camera ?? null;
+            if (!cam) return false;
+            return (
+              cam.mode === before.mode &&
+              Math.abs(cam.x - before.x) < 15 &&
+              Math.abs(cam.z - before.z) < 15
+            );
+          }, cityCamBefore!),
+        { timeout: 15_000, message: 'return to city restores exact Dornell camera position' },
       )
-      .toMatchObject({
-        mode: cityCamBefore!.mode,
-      });
+      .toBe(true);
     const cityCamAfter = await page.evaluate(
       () => (window as TerraAtlasWindow).__sagatreeAtlas?.getState().camera ?? null,
     );
@@ -285,22 +309,41 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
     }, projected!.buildingId);
     await page.waitForTimeout(450);
 
-    // Verify phone viewport (390x844) touch target >= 44px and zero horizontal overflow
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(300);
-    const phoneBox = await canvas.boundingBox();
-    expect(phoneBox).not.toBeNull();
-    const phoneProj = await page.evaluate((targetId) => {
+    // Click the projected building on the desktop canvas after reload (verifies WebGL raycast + persisted state)
+    const reloadBox = await canvas.boundingBox();
+    expect(reloadBox).not.toBeNull();
+    const reloadProj = await page.evaluate((targetId) => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       return b?.projectTerraConaBuildingToScreen(targetId) ?? null;
     }, projected!.buildingId);
-    expect(phoneProj?.visible).toBe(true);
-    await page.mouse.click(phoneBox!.x + phoneProj!.px, phoneBox!.y + phoneProj!.py);
+    expect(reloadProj?.visible).toBe(true);
+    await page.mouse.click(reloadBox!.x + reloadProj!.px, reloadBox!.y + reloadProj!.py);
+    await expect(card).toBeVisible({ timeout: 10_000 });
+    await expect(card).toContainText('Gespeichert');
+
+    // Verify phone viewport (390x844) touch target >= 44px, card non-overlap and zero horizontal overflow
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
     await expect(card).toBeVisible({ timeout: 10_000 });
     await expect(card).toContainText('Gespeichert');
     const phoneEnterBox = await enterBtn.boundingBox();
     expect(phoneEnterBox!.height).toBeGreaterThanOrEqual(44);
     expect(phoneEnterBox!.width).toBeGreaterThanOrEqual(44);
+    const cardBox = await card.boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(cardBox!.y).toBeGreaterThanOrEqual(0);
+    expect(cardBox!.x).toBeGreaterThanOrEqual(0);
+    expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(391);
+    const taskbar = page.locator('[data-atlas-bottom-taskbar]');
+    if (await taskbar.isVisible()) {
+      const taskbarBox = await taskbar.boundingBox();
+      if (taskbarBox) {
+        expect(
+          cardBox!.y + cardBox!.height <= taskbarBox.y + 1,
+          `building card bottom (${cardBox!.y + cardBox!.height}) must not overlap taskbar top (${taskbarBox.y})`,
+        ).toBe(true);
+      }
+    }
     const phoneOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );
@@ -314,13 +357,13 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
       mapsBefore.length + 1,
     );
   } finally {
-    // Clean up test map so subsequent tests see pristine state
+    // Clean up test map via canonical world-scoped DELETE route so subsequent tests see pristine state
     if (createdMap?.id) {
       const delRes = await page.request.delete(
-        `/api/v1/worlds/atlas/maps/${encodeURIComponent(createdMap.id)}`,
+        `/api/v1/worlds/${encodeURIComponent(saga.worldId)}/atlas/maps/${encodeURIComponent(createdMap.id)}`,
         { headers: { Origin: origin } },
       );
-      expect([200, 204, 404]).toContain(delRes.status());
+      expect([200, 204], await delRes.text()).toContain(delRes.status());
     }
   }
 

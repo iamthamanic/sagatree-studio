@@ -323,6 +323,7 @@ export type AtlasThreeWorkstationProps = {
     readonly centerY: number;
     readonly span: number;
     readonly mode: AtlasThreeCameraMode;
+    readonly forceRestore?: boolean;
   } | null;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
@@ -2049,12 +2050,12 @@ export function AtlasThreeWorkstation({
       navRestoreView.span === 530 &&
       navRestoreView.mode === 'ortho-topdown';
     if (
-      !isChildDocumentEditModeRef.current &&
+      (!isChildDocumentEditModeRef.current || navRestoreView?.forceRestore === true) &&
       navRestoreView &&
       !isDefaultUnseenNavView &&
       Number.isFinite(navRestoreView.centerX) &&
       Number.isFinite(navRestoreView.centerY) &&
-      navRestoreView.span >= 4 &&
+      navRestoreView.span >= 0.08 &&
       navRestoreView.span < 1200 &&
       !arrivalDir &&
       mapScale !== 'interior'
@@ -2066,7 +2067,10 @@ export function AtlasThreeWorkstation({
             ? 'ortho-topdown'
             : 'diorama-oblique';
       setCameraMode(targetMode);
-      const clampedSpan = Math.min(navRestoreView.span, defaultSpanForScale(mapScale) * 1.35);
+      const clampedSpan =
+        navRestoreView.forceRestore === true
+          ? Math.max(0.08, Math.min(navRestoreView.span, 1200))
+          : Math.min(navRestoreView.span, defaultSpanForScale(mapScale) * 1.35);
       rt.setView(
         {
           mode: targetMode,
@@ -2085,6 +2089,42 @@ export function AtlasThreeWorkstation({
     rt.setView({ mode: 'diorama-oblique' }, false);
     rt.frameContentBounds({ animateFrom: arrivalDir ?? 'in' });
   }, [mapKey, mapScale]);
+
+  // Explicit same-city return restore (e.g. exiting a Terra Cona building interior back to Dornell).
+  useEffect(() => {
+    const rt = runtimeRef.current;
+    if (!rt || !navRestoreView || navRestoreView.forceRestore !== true || mapScale === 'interior') {
+      return;
+    }
+    if (
+      !Number.isFinite(navRestoreView.centerX) ||
+      !Number.isFinite(navRestoreView.centerY) ||
+      !Number.isFinite(navRestoreView.span) ||
+      navRestoreView.span < 0.08 ||
+      navRestoreView.span >= 1200
+    ) {
+      return;
+    }
+    const targetMode: AtlasThreeCameraMode =
+      navRestoreView.mode === 'perspective'
+        ? 'perspective'
+        : navRestoreView.mode === 'ortho-topdown'
+          ? 'ortho-topdown'
+          : 'diorama-oblique';
+    const clampedSpan = Math.max(0.08, Math.min(navRestoreView.span, 1200));
+    setCameraMode(targetMode);
+    rt.setView(
+      {
+        mode: targetMode,
+        x: navRestoreView.centerX,
+        z: navRestoreView.centerY,
+        span: clampedSpan,
+        yawRad: sharedWorldCamera?.yawRad ?? rt.getTargetView().yawRad,
+        pitchRad: autoAtlasThreePitchForSpan(targetMode, clampedSpan),
+      },
+      false,
+    );
+  }, [navRestoreView, mapScale, sharedWorldCamera?.yawRad]);
 
   // Keyboard shortcuts (W/E/T/Q, G=Grid, Cmd/Ctrl+Z, Escape, Delete)
   useEffect(() => {

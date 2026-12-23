@@ -355,7 +355,7 @@ export type UnifiedAtlasEditorProps = {
   }) => void;
   readonly onLocateCancel?: () => void;
   /** ATL2-E03: restore session camera when remounting after breadcrumb/back. */
-  readonly navRestoreView?: AtlasNavCameraView | null;
+  readonly navRestoreView?: (AtlasNavCameraView & { readonly forceRestore?: boolean }) | null;
   /** ATL2-E03: fly-to focus after enter-child (parent-space rect). */
   readonly navPendingFocus?: {
     readonly x: number;

@@ -1447,7 +1447,7 @@ export function WorldAtlasWorkbench({
     setVirtualBuilding((prev) => (prev ? { ...prev, saving: true } : prev));
     try {
       let lastSentDoc = latestDoc;
-      let saved = await worldAtlasService.upsertMap({
+      let saved = await editor.upsertBuildingInteriorMap({
         worldProfileId,
         mapId: null,
         parentMapId: meta.returnMapId,
@@ -1475,7 +1475,7 @@ export function WorldAtlasWorkbench({
         virtualBuildingMetaRef.current?.key === meta.key
       ) {
         lastSentDoc = virtualBuildingDocRef.current;
-        saved = await worldAtlasService.upsertMap({
+        saved = await editor.upsertBuildingInteriorMap({
           worldProfileId,
           mapId: saved.id,
           parentMapId: saved.parentMapId,
@@ -1557,11 +1557,14 @@ export function WorldAtlasWorkbench({
 
   useEffect(() => {
     if (!pendingCityRestore || virtualBuilding) return;
-    if (editor.activeMapId === pendingCityRestore.mapId) {
+    if (
+      editor.activeMapId === pendingCityRestore.mapId &&
+      editor.map?.id === pendingCityRestore.mapId
+    ) {
       const timer = window.setTimeout(() => setPendingCityRestore(null), 1200);
       return () => window.clearTimeout(timer);
     }
-  }, [editor.activeMapId, pendingCityRestore, virtualBuilding]);
+  }, [editor.activeMapId, editor.map?.id, pendingCityRestore, virtualBuilding]);
 
   // Keep WebGL nav highlight in sync with the active primary map's true shallowest owner
   // (never drift to a child landmark like Whisper Road / Marktplatz sharing the same map!).
@@ -2378,8 +2381,11 @@ export function WorldAtlasWorkbench({
                 }
               }}
               navRestoreView={
-                !virtualBuilding && pendingCityRestore && editor.activeMapId === pendingCityRestore.mapId
-                  ? pendingCityRestore
+                !virtualBuilding &&
+                pendingCityRestore &&
+                editor.activeMapId === pendingCityRestore.mapId &&
+                editor.map?.id === pendingCityRestore.mapId
+                  ? { ...pendingCityRestore, forceRestore: true }
                   : editor.activeMapId && hierarchyNav
                     ? peekRestoredCamera(hierarchyNav, editor.activeMapId)
                     : null
