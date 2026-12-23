@@ -333,6 +333,7 @@ export function WorldAtlasWorkbench({
         virtualBuildingMetaRef.current = null;
         transitioningBuildingSavedRef.current = null;
         setTransitioningBuildingMapId(null);
+        setAdoptedBuildingTransition(null);
         setVirtualBuilding(null);
         setVirtualSaveError(null);
       }
@@ -1386,6 +1387,10 @@ export function WorldAtlasWorkbench({
   const virtualEnterSessionIdRef = useRef(0);
   const [transitioningBuildingMapId, setTransitioningBuildingMapId] = useState<string | null>(null);
   const transitioningBuildingSavedRef = useRef<WorldAtlasMapVm | null>(null);
+  const [adoptedBuildingTransition, setAdoptedBuildingTransition] = useState<{
+    readonly key: string;
+    readonly baseEpoch: number;
+  } | null>(null);
   const [cityReturnSnapshot, setCityReturnSnapshot] = useState<{
     readonly mapId: string;
     readonly centerX: number;
@@ -1445,6 +1450,7 @@ export function WorldAtlasWorkbench({
       virtualEnterSessionIdRef.current += 1;
       transitioningBuildingSavedRef.current = null;
       setTransitioningBuildingMapId(null);
+      setAdoptedBuildingTransition(null);
       if (existing) {
         virtualBuildingDocRef.current = null;
         virtualBuildingMetaRef.current = null;
@@ -1606,12 +1612,16 @@ export function WorldAtlasWorkbench({
   useEffect(() => {
     if (!transitioningBuildingMapId) return;
     if (editor.map?.id !== transitioningBuildingMapId) return;
+    const adoptedKey = virtualBuildingMetaRef.current?.key ?? null;
     virtualBuildingDocRef.current = null;
     virtualBuildingMetaRef.current = null;
     transitioningBuildingSavedRef.current = null;
+    if (adoptedKey) {
+      setAdoptedBuildingTransition({ key: adoptedKey, baseEpoch: editor.contentEpoch });
+    }
     setVirtualBuilding(null);
     setTransitioningBuildingMapId(null);
-  }, [editor.map?.id, transitioningBuildingMapId]);
+  }, [editor.map?.id, editor.contentEpoch, transitioningBuildingMapId]);
 
   const handleBackToTerraConaCity = useCallback(() => {
     const targetMapId =
@@ -1623,6 +1633,7 @@ export function WorldAtlasWorkbench({
     virtualBuildingMetaRef.current = null;
     transitioningBuildingSavedRef.current = null;
     setTransitioningBuildingMapId(null);
+    setAdoptedBuildingTransition(null);
     setVirtualBuilding(null);
     setVirtualSaveError(null);
     if (cityReturnSnapshot && targetMapId === cityReturnSnapshot.mapId) {
@@ -1637,6 +1648,23 @@ export function WorldAtlasWorkbench({
 
   const activeTerraConaBackHandler =
     virtualBuilding || isPersistedBuildingActive ? handleBackToTerraConaCity : undefined;
+
+  const persistedMapBuildingKey = isValidTerraConaBuildingKey(
+    editor.map?.generatorMeta?.terraConaBuildingKey,
+  )
+    ? editor.map.generatorMeta.terraConaBuildingKey
+    : null;
+  const adoptedBuildingEpoch =
+    !virtualBuilding &&
+    persistedMapBuildingKey &&
+    adoptedBuildingTransition?.key === persistedMapBuildingKey
+      ? Math.max(0, editor.contentEpoch - adoptedBuildingTransition.baseEpoch)
+      : null;
+  const unifiedEditorInstanceKey = virtualBuilding
+    ? `tc-building:${virtualBuilding.key}:0:${effectivePlayerView ? 'p' : 'gm'}`
+    : adoptedBuildingEpoch !== null && persistedMapBuildingKey
+      ? `tc-building:${persistedMapBuildingKey}:${adoptedBuildingEpoch}:${effectivePlayerView ? 'p' : 'gm'}`
+      : `${editor.map?.id ?? 'none'}:${editor.contentEpoch}:${effectivePlayerView ? 'p' : 'gm'}`;
 
   useEffect(() => {
     if (!pendingCityRestore || virtualBuilding) return;
@@ -2376,8 +2404,8 @@ export function WorldAtlasWorkbench({
                 </div>
               ) : null}
               <UnifiedAtlasEditor
-              key={`${virtualBuilding ? `virtual:${virtualBuilding.key}` : `${editor.map.id}:${editor.contentEpoch}`}:${effectivePlayerView ? 'p' : 'gm'}`}
-              mapKey={`${virtualBuilding ? `virtual:${virtualBuilding.key}` : `${editor.map.id}:${editor.contentEpoch}`}:${effectivePlayerView ? 'p' : 'gm'}`}
+              key={unifiedEditorInstanceKey}
+              mapKey={unifiedEditorInstanceKey}
               doc={
                 virtualBuilding
                   ? effectivePlayerView
