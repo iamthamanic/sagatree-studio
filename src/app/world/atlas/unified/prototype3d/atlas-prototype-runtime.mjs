@@ -1614,10 +1614,16 @@ varying vec3 vCol;varying vec2 vUV;varying float vFogDepth;varying vec3 vWorld;v
     function productDeleteSelected(){if(!allowMutation('select'))return;const id=productSelectedPropId;if(!id||!state.props.some(o=>o&&o.id===id)){productSelectedPropId=null;return;}snapshot();state.props=state.props.filter(o=>!o||o.id!==id);productSelectedPropId=null;productAfterEdit('Objekt entfernt');}
     function productPinVisible(pin){if(mapScale!=='world')return true;const s=cameraState.span;if(pin.kind==='building')return s<140;if(pin.kind==='room')return s<45;return true;}
     /** DB place labels anchored on this map; click opens the place via goTo → onNavSelect. */
+    let lastPinLayoutSig='';
     function updateProductPins(){
       const host=$('mapLabels');if(!host)return;
+      const layoutSig=`${Math.round(cameraState.x*2)}:${Math.round(cameraState.z*2)}:${Math.round(cameraState.span*4)}:${Math.round(yawAngle*100)}:${Math.round(tiltAngle*100)}:${cameraMode}:${stageWidth}x${stageHeight}:${selectedExternalId||''}:${mapPins.length}`;
+      if(layoutSig===lastPinLayoutSig)return;
+      lastPinLayoutSig=layoutSig;
       const want=new Set(mapPins.map(p=>p.id)),stackAt=new Map(),existing=new Map();
       host.querySelectorAll('[data-map-pin]').forEach(el=>{if(want.has(el.dataset.mapPin))existing.set(el.dataset.mapPin,el);else el.remove();});
+      const kindPriority=k=>k==='world'?0:k==='continent'?1:k==='region'||k==='land'?2:k==='city'||k==='ort'?3:k==='building'||k==='dungeon'?4:5;
+      const entries=[];
       for(const pin of mapPins){
         let el=existing.get(pin.id);
         if(!el){el=document.createElement('button');el.type='button';el.className='map-label is-place-pin';el.dataset.mapPin=pin.id;el.dataset.focus=pin.id;host.appendChild(el);existing.set(pin.id,el);}
@@ -1626,8 +1632,61 @@ varying vec3 vCol;varying vec2 vUV;varying float vFogDepth;varying vec3 vWorld;v
         if(!productPinVisible(pin)){el.classList.add('hidden');continue;}
         const key=`${Math.round(pin.x)}:${Math.round(pin.y)}`,stack=stackAt.get(key)||0;stackAt.set(key,stack+1);el.classList.toggle('is-stacked',stack>0);
         const p=point3dToScreen(pin.x,pin.y,.35);
-        if(!(p.x>-60&&p.y>-30&&p.x<stageWidth+60&&p.y<stageHeight+30)){el.classList.add('hidden');continue;}
-        el.classList.remove('hidden');el.style.left=p.x+'px';el.style.top=(p.y-18-stack*28)+'px';
+        if(!p.visible||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!(p.x>-60&&p.y>-30&&p.x<stageWidth+60&&p.y<stageHeight+30)){el.classList.add('hidden');continue;}
+        const w=Math.max(76,Math.min(220,String(pin.label||'').length*7.2+24));
+        const h=26;
+        entries.push({pin,el,selected,stack,priority:selected?-1:kindPriority(pin.kind),sortName:String(pin.label||''),x:p.x,y:p.y-18-stack*28,w,h});
+      }
+      entries.sort((a,b)=>a.priority-b.priority||(a.stack-b.stack)||(a.sortName<b.sortName?-1:a.sortName>b.sortName?1:0));
+      const MAX_COLLISION_PINS=60;
+      const active=entries.slice(0,MAX_COLLISION_PINS);
+      for(let k=MAX_COLLISION_PINS;k<entries.length;k+=1)entries[k].el.classList.add('hidden');
+      const padX=8,topClear=stageWidth<896?112:56,botClear=stageWidth<640?112:64;
+      const clampEntry=e=>{
+        if(!Number.isFinite(e.x))e.x=stageWidth*0.5;
+        if(!Number.isFinite(e.y))e.y=stageHeight*0.5;
+        if(e.w>=stageWidth-padX*2)e.x=stageWidth*0.5;
+        else{const minX=padX+e.w*0.5,maxX=stageWidth-padX-e.w*0.5;e.x=clamp(e.x,minX,maxX);}
+        if(e.h>=stageHeight-topClear-botClear)e.y=(topClear+(stageHeight-botClear))*0.5;
+        else{const minY=topClear+e.h*0.5,maxY=stageHeight-botClear-e.h*0.5;e.y=clamp(e.y,minY,maxY);}
+      };
+      for(const e of active)clampEntry(e);
+      for(let iter=0;iter<8;iter+=1){
+        let moved=false;
+        for(let i=0;i<active.length;i+=1){
+          for(let j=i+1;j<active.length;j+=1){
+            const a=active[i],b=active[j];
+            const dx=b.x-a.x,dy=b.y-a.y;
+            const ox=(a.w+b.w)*0.5+6-Math.abs(dx);
+            const oy=(a.h+b.h)*0.5+4-Math.abs(dy);
+            if(ox>0&&oy>0){
+              moved=true;
+              if(oy<=ox){
+                const dir=dy>=0?1:-1;
+                if(a.selected&&!b.selected)b.y+=dir*oy*1.04;
+                else{const push=oy*0.52;a.y-=dir*push;b.y+=dir*push;}
+              }else{
+                const dir=dx>=0?1:-1;
+                if(a.selected&&!b.selected)b.x+=dir*ox*1.04;
+                else{const push=ox*0.52;a.x-=dir*push;b.x+=dir*push;}
+              }
+              clampEntry(a);clampEntry(b);
+            }
+          }
+        }
+        if(!moved)break;
+      }
+      const overviewCull=Number.isFinite(cameraState.span)&&cameraState.span>=220;
+      const kept=[];
+      for(const e of active){
+        const overlaps=overviewCull&&!e.selected&&kept.some(k=>Math.abs(e.x-k.x)<(e.w+k.w)*0.5+2&&Math.abs(e.y-k.y)<(e.h+k.h)*0.5+2);
+        if(overlaps){e.el.classList.add('hidden');continue;}
+        kept.push(e);
+        e.el.classList.remove('hidden');
+        const nextLeft=Math.round(e.x)+'px',nextTop=Math.round(e.y)+'px',nextZ=e.selected?'6':'5';
+        if(e.el.style.left!==nextLeft)e.el.style.left=nextLeft;
+        if(e.el.style.top!==nextTop)e.el.style.top=nextTop;
+        if(e.el.style.zIndex!==nextZ)e.el.style.zIndex=nextZ;
       }
     }
     function updateProductLevelChrome(){
@@ -1884,7 +1943,7 @@ varying vec3 vCol;varying vec2 vUV;varying float vFogDepth;varying vec3 vWorld;v
     stage.addEventListener('pointermove',e=>{if(!orbit)return;const dx=e.clientX-orbit.x,dy=e.clientY-orbit.y;orbit.x=e.clientX;orbit.y=e.clientY;yawAngle+=dx*.006;syncYawDialUi();drawFrame();},true);
     stage.addEventListener('pointerup',()=>{orbit=null;},true);stage.addEventListener('pointercancel',()=>{orbit=null;},true);
     stage.addEventListener('contextmenu',e=>e.preventDefault());
-    let __resizeTimer=null;const __onStageResize=()=>{if(__resizeTimer)clearTimeout(__resizeTimer);__resizeTimer=setTimeout(()=>{__resizeTimer=null;syncRendererSize();},50);};if('ResizeObserver' in window)new ResizeObserver(__onStageResize).observe(stage);else window.addEventListener('resize',__onStageResize);
+    let __resizeTimer=null,__resizeObserver=null,__runtimeDisposed=false;const __onStageResize=()=>{if(__resizeTimer)clearTimeout(__resizeTimer);__resizeTimer=setTimeout(()=>{__resizeTimer=null;if(__runtimeDisposed)return;syncRendererSize();},50);};if('ResizeObserver' in window){__resizeObserver=new ResizeObserver(__onStageResize);__resizeObserver.observe(stage);}else window.addEventListener('resize',__onStageResize);
     renderNavigation();renderLayers();renderTools();renderPalette();syncControls();
     if(productMap){updateInspector();updateStats();}
     /* ATL2-D03 — hydrate camera presentation extras from seed (not geometry SoT). */
@@ -1979,6 +2038,9 @@ varying vec3 vCol;varying vec2 vUV;varying float vFogDepth;varying vec3 vWorld;v
       }
     };
     disposeRuntime = function __disposeAtlasPrototype() {
+      __runtimeDisposed = true;
+      try { if (__resizeTimer) { clearTimeout(__resizeTimer); __resizeTimer = null; } } catch (e) {}
+      try { if (__resizeObserver) { __resizeObserver.disconnect(); __resizeObserver = null; } else { window.removeEventListener('resize', __onStageResize); } } catch (e) {}
       try { if (typeof renderLoop !== 'undefined' && renderLoop) cancelAnimationFrame(renderLoop); } catch (e) {}
       try { if (typeof animID !== 'undefined' && animID) cancelAnimationFrame(animID); } catch (e) {}
       try {
