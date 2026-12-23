@@ -113,6 +113,8 @@ export type AtlasNative3dEditorProps = {
   readonly mapScale?: AtlasMapScale;
   /** Persisted place labels anchored on the active map. */
   readonly mapPins?: readonly AtlasMapPin[] | null;
+  readonly terraConaEnabled?: boolean;
+  readonly terraConaSettlementCapital?: string | null;
   /** Explicit physical calibration (`metersPerUnit`) for the active map/world, or null if uncalibrated. */
   readonly metersPerUnit?: number | null;
   /** ATL2-D01 graphics quality preset (default balanced). */
@@ -438,6 +440,8 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     previewLocked = false,
     mapScale = 'world',
     mapPins = null,
+    terraConaEnabled = false,
+    terraConaSettlementCapital = null,
     metersPerUnit = null,
     graphicsPresetId = 'balanced',
     navRestoreView = null,
@@ -504,6 +508,8 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           externalNav={externalNav}
           activePlaceId={activePlaceId}
           mapPins={mapPins ?? []}
+          terraConaEnabled={terraConaEnabled}
+          terraConaSettlementCapital={terraConaSettlementCapital}
           metersPerUnit={metersPerUnit}
           navRestoreView={navRestoreView}
           canUndo={canUndo}

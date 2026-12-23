@@ -1,0 +1,1307 @@
+{
+  "generatedAt": "2026-12-23T00:44:36.242Z",
+  "directory": "/workspace/terra-cona-assets/wave-2b-latam-tropics",
+  "assetCount": 15,
+  "totals": {
+    "rawBytes": 835195124,
+    "rawMB": 796.5,
+    "gameBytes": 5418628,
+    "gameMB": 5.17,
+    "lod1Bytes": 4101900,
+    "lod1MB": 3.91,
+    "overallCompressionRatio": 154.13,
+    "sizeReductionPercent": 99.35
+  },
+  "assets": [
+    {
+      "safeId": "p4-la-colonial-house-ochre",
+      "rawBytes": 101634564,
+      "rawTriangles": 2958184,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-colonial-house-ochre.glb",
+      "gameBytes": 810912,
+      "lod0Triangles": 46000,
+      "lod0Vertices": 48445,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 66664
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 21248
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13788
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.7648286254580895,
+          0,
+          -0.7344338584989268
+        ],
+        "max": [
+          0.7648286254580895,
+          1.9006590247154236,
+          0.7344338584989268
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-colonial-house-ochre.glb",
+      "lod1Bytes": 724120,
+      "lod1Triangles": 45708,
+      "lod1Vertices": 48153,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 15250
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3660
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 558
+        }
+      ],
+      "compressionRatioGame": 125.33
+    },
+    {
+      "safeId": "p4-la-colonial-house-teal",
+      "rawBytes": 71413996,
+      "rawTriangles": 2050110,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-colonial-house-teal.glb",
+      "gameBytes": 370928,
+      "lod0Triangles": 13970,
+      "lod0Vertices": 18693,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 58874
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15654
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11070
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6046793802226107,
+          0,
+          -0.5387227872298636
+        ],
+        "max": [
+          0.6046793802226107,
+          1.8991209864616394,
+          0.5387227872298636
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-colonial-house-teal.glb",
+      "lod1Bytes": 298092,
+      "lod1Triangles": 13670,
+      "lod1Vertices": 18399,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 14118
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 2450
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 668
+        }
+      ],
+      "compressionRatioGame": 192.53
+    },
+    {
+      "safeId": "p4-la-colonial-house-terracotta",
+      "rawBytes": 72135516,
+      "rawTriangles": 1999070,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-colonial-house-terracotta.glb",
+      "gameBytes": 472040,
+      "lod0Triangles": 15762,
+      "lod0Vertices": 21971,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 82874
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 32128
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 24058
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6123317808952411,
+          0,
+          -0.6146514391238432
+        ],
+        "max": [
+          0.6123317808952411,
+          1.9002060294151306,
+          0.6146514391238432
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-colonial-house-terracotta.glb",
+      "lod1Bytes": 358768,
+      "lod1Triangles": 15540,
+      "lod1Vertices": 21747,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 20934
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 6732
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1502
+        }
+      ],
+      "compressionRatioGame": 152.82
+    },
+    {
+      "safeId": "p4-la-hill-citadel",
+      "rawBytes": 59450656,
+      "rawTriangles": 1599106,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-hill-citadel.glb",
+      "gameBytes": 335804,
+      "lod0Triangles": 11670,
+      "lod0Vertices": 16197,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 60234
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15076
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11224
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9507665038108826,
+          -0.000048747577872987335,
+          -0.947168522717937
+        ],
+        "max": [
+          0.9507665038108826,
+          0.7509427576448591,
+          0.947168522717937
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-hill-citadel.glb",
+      "lod1Bytes": 258440,
+      "lod1Triangles": 11310,
+      "lod1Vertices": 15871,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 11738
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 2210
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 376
+        }
+      ],
+      "compressionRatioGame": 177.04
+    },
+    {
+      "safeId": "p4-la-hillside-house-a",
+      "rawBytes": 69254456,
+      "rawTriangles": 1906006,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-hillside-house-a.glb",
+      "gameBytes": 412056,
+      "lod0Triangles": 13210,
+      "lod0Vertices": 18781,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 82010
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 21744
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20688
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9509249925613403,
+          -0.000044659507261179954,
+          -0.6270236942436085
+        ],
+        "max": [
+          0.9509249925613403,
+          1.69587363375424,
+          0.6270236942436085
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-hillside-house-a.glb",
+      "lod1Bytes": 302664,
+      "lod1Triangles": 12826,
+      "lod1Vertices": 18408,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 16928
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 2978
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 616
+        }
+      ],
+      "compressionRatioGame": 168.07
+    },
+    {
+      "safeId": "p4-la-hillside-house-b",
+      "rawBytes": 120416936,
+      "rawTriangles": 3464388,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-hillside-house-b.glb",
+      "gameBytes": 787376,
+      "lod0Triangles": 32654,
+      "lod0Vertices": 43723,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 86812
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 28040
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 17300
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9117488329468107,
+          0,
+          -0.8842667848836784
+        ],
+        "max": [
+          0.9117488329468107,
+          1.899798035621643,
+          0.8842667848836784
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-hillside-house-b.glb",
+      "lod1Bytes": 671824,
+      "lod1Triangles": 32226,
+      "lod1Vertices": 43286,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 18484
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4032
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 664
+        }
+      ],
+      "compressionRatioGame": 152.93
+    },
+    {
+      "safeId": "p4-la-lagoon-causeway",
+      "rawBytes": 40870116,
+      "rawTriangles": 1003630,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-lagoon-causeway.glb",
+      "gameBytes": 271672,
+      "lod0Triangles": 7642,
+      "lod0Vertices": 10718,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 69318
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20922
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15786
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.949735015630722,
+          0.000046693539184350374,
+          -0.4294632931486071
+        ],
+        "max": [
+          0.949735015630722,
+          0.686921305203873,
+          0.4294632931486071
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-lagoon-causeway.glb",
+      "lod1Bytes": 181576,
+      "lod1Triangles": 7462,
+      "lod1Vertices": 10556,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 14446
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3246
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 564
+        }
+      ],
+      "compressionRatioGame": 150.44
+    },
+    {
+      "safeId": "p4-la-plaza-church",
+      "rawBytes": 31711200,
+      "rawTriangles": 768666,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-plaza-church.glb",
+      "gameBytes": 205608,
+      "lod0Triangles": 6000,
+      "lod0Vertices": 7848,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 50178
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18194
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 14232
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.546348712034802,
+          0,
+          -0.6411086945700813
+        ],
+        "max": [
+          0.546348712034802,
+          1.9002450108528137,
+          0.6411086945700813
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-plaza-church.glb",
+      "lod1Bytes": 120008,
+      "lod1Triangles": 4464,
+      "lod1Vertices": 6484,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 12920
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 3882
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 804
+        }
+      ],
+      "compressionRatioGame": 154.23
+    },
+    {
+      "safeId": "p4-la-stepped-pyramid",
+      "rawBytes": 38734952,
+      "rawTriangles": 921358,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-stepped-pyramid.glb",
+      "gameBytes": 281436,
+      "lod0Triangles": 8502,
+      "lod0Vertices": 12196,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 59488
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18596
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 14674
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9343261997327634,
+          -0.0000041540637423231885,
+          -0.949864000082016
+        ],
+        "max": [
+          0.9343261997327634,
+          1.3750911768451144,
+          0.949864000082016
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-stepped-pyramid.glb",
+      "lod1Bytes": 201016,
+      "lod1Triangles": 8324,
+      "lod1Vertices": 12010,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 11646
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 2862
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 598
+        }
+      ],
+      "compressionRatioGame": 137.63
+    },
+    {
+      "safeId": "p5-af-adobe-palace",
+      "rawBytes": 32469252,
+      "rawTriangles": 803154,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-adobe-palace.glb",
+      "gameBytes": 224256,
+      "lod0Triangles": 6848,
+      "lod0Vertices": 9735,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48650
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11480
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 12720
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9508560001850128,
+          0.000025960592295537488,
+          -0.8873630674049351
+        ],
+        "max": [
+          0.9508560001850128,
+          1.479922023626302,
+          0.8873630674049351
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-adobe-palace.glb",
+      "lod1Bytes": 162368,
+      "lod1Triangles": 6620,
+      "lod1Vertices": 9510,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 11804
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1962
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 564
+        }
+      ],
+      "compressionRatioGame": 144.79
+    },
+    {
+      "safeId": "p5-af-compound-wide",
+      "rawBytes": 18209104,
+      "rawTriangles": 427464,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-compound-wide.glb",
+      "gameBytes": 123708,
+      "lod0Triangles": 6000,
+      "lod0Vertices": 5265,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25732
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 8924
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 6240
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9510985016822815,
+          0.000034678709766367,
+          -0.8814358409554076
+        ],
+        "max": [
+          0.9510985016822815,
+          0.6911463253376274,
+          0.8814358409554076
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-compound-wide.glb",
+      "lod1Bytes": 39740,
+      "lod1Triangles": 1500,
+      "lod1Vertices": 1814,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 6106
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1982
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 290
+        }
+      ],
+      "compressionRatioGame": 147.19
+    },
+    {
+      "safeId": "p5-af-market-terrace",
+      "rawBytes": 65283412,
+      "rawTriangles": 1800234,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-market-terrace.glb",
+      "gameBytes": 384796,
+      "lod0Triangles": 12660,
+      "lod0Vertices": 17296,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 74238
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25856
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 17910
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.8839176621941893,
+          -0.00003920875826912695,
+          -0.949275016784668
+        ],
+        "max": [
+          0.8839176621941893,
+          1.477396238673125,
+          0.949275016784668
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-market-terrace.glb",
+      "lod1Bytes": 279420,
+      "lod1Triangles": 12022,
+      "lod1Vertices": 16731,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 16110
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4502
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 718
+        }
+      ],
+      "compressionRatioGame": 169.66
+    },
+    {
+      "safeId": "p5-af-tower-house-a",
+      "rawBytes": 36516200,
+      "rawTriangles": 910296,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-tower-house-a.glb",
+      "gameBytes": 232676,
+      "lod0Triangles": 7100,
+      "lod0Vertices": 10021,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48840
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 16630
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 12470
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.5536758201084521,
+          0,
+          -0.5536758201084521
+        ],
+        "max": [
+          0.5536758201084521,
+          1.9007119536399841,
+          0.5536758201084521
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-tower-house-a.glb",
+      "lod1Bytes": 169232,
+      "lod1Triangles": 7068,
+      "lod1Vertices": 9995,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 12164
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 2210
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 578
+        }
+      ],
+      "compressionRatioGame": 156.94
+    },
+    {
+      "safeId": "p5-af-tower-house-b",
+      "rawBytes": 15863716,
+      "rawTriangles": 331306,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-tower-house-b.glb",
+      "gameBytes": 127040,
+      "lod0Triangles": 6000,
+      "lod0Vertices": 4764,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 33736
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 8672
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 7044
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.8940506639075526,
+          0,
+          -0.8856947790720706
+        ],
+        "max": [
+          0.8940506639075526,
+          1.9013699889183044,
+          0.8856947790720706
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-tower-house-b.glb",
+      "lod1Bytes": 38872,
+      "lod1Triangles": 1500,
+      "lod1Vertices": 1604,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 8034
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 1958
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 404
+        }
+      ],
+      "compressionRatioGame": 124.87
+    },
+    {
+      "safeId": "p5-af-tropical-pier",
+      "rawBytes": 61231048,
+      "rawTriangles": 1631994,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-tropical-pier.glb",
+      "gameBytes": 378320,
+      "lod0Triangles": 13724,
+      "lod0Vertices": 18540,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 64772
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18026
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13642
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9475460052490234,
+          0.00004739274685261474,
+          -0.7330924033041778
+        ],
+        "max": [
+          0.9475460052490234,
+          1.2008256245642435,
+          0.7330924033041778
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-tropical-pier.glb",
+      "lod1Bytes": 295760,
+      "lod1Triangles": 13518,
+      "lod1Vertices": 18358,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 13382
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 2740
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 546
+        }
+      ],
+      "compressionRatioGame": 161.85
+    }
+  ]
+}

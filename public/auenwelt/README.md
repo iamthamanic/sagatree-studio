@@ -1,8 +1,10 @@
 # Auenwelt / Terra Cona public assets
 
-- `terra-cona-basemap.png` — committed overview (~1024×528) for far zoom / first paint.
-- `terra-cona-tiles/` — **local only**, gitignored. Symlink to the Azgaar hi-res pack
-  (273 tiles A1–M21, ~525MB):
+- `terra-cona-world-map-v8-unlabeled.jpg` — finalized clean Terra Cona world surface.
+- `terra-cona-world-map-final-labeled.jpg` — labeled reference (23 realms, 23 capitals, 15 geography names).
+- `terra-cona-basemap.png` — overview fallback generated from the unlabeled v8 map.
+- `terra-cona-3d/game/` + `terra-cona-3d/lod1/` — 54 Meshopt modular building/landmark GLBs.
+- `terra-cona-tiles/` — **legacy Azgaar hi-res pack, local only**, gitignored. The v8 painted map no longer uses these tiles.
 
 ```bash
 node scripts/auenwelt-link-terra-cona-tiles.mjs \

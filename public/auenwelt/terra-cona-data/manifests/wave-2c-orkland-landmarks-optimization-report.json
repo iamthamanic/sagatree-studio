@@ -1,0 +1,791 @@
+{
+  "generatedAt": "2026-12-23T00:00:30.858Z",
+  "directory": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks",
+  "assetCount": 9,
+  "totals": {
+    "rawBytes": 620267980,
+    "rawMB": 591.53,
+    "gameBytes": 3685904,
+    "gameMB": 3.52,
+    "lod1Bytes": 2831164,
+    "lod1MB": 2.7,
+    "overallCompressionRatio": 168.28,
+    "sizeReductionPercent": 99.41
+  },
+  "assets": [
+    {
+      "safeId": "p7-lm-dornell-gate",
+      "rawBytes": 47082984,
+      "rawTriangles": 1262300,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-dornell-gate.glb",
+      "gameBytes": 286340,
+      "lod0Triangles": 9830,
+      "lod0Vertices": 13494,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 42068
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25348
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 10912
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9092775495370962,
+          0,
+          -0.39747688352787
+        ],
+        "max": [
+          0.9092775495370962,
+          1.8819630146026611,
+          0.39747688352787
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-dornell-gate.glb",
+      "lod1Bytes": 219848,
+      "lod1Triangles": 9594,
+      "lod1Vertices": 13244,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 9918
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 5208
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 632
+        }
+      ],
+      "compressionRatioGame": 164.43
+    },
+    {
+      "safeId": "p7-lm-elven-spire",
+      "rawBytes": 112076500,
+      "rawTriangles": 3318600,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-elven-spire.glb",
+      "gameBytes": 596104,
+      "lod0Triangles": 23450,
+      "lod0Vertices": 30592,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 78728
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 37674
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 21790
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.47601567783903465,
+          0,
+          -0.4798474908329822
+        ],
+        "max": [
+          0.47601567783903465,
+          1.902379035949707,
+          0.4798474908329822
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-elven-spire.glb",
+      "lod1Bytes": 480972,
+      "lod1Triangles": 23178,
+      "lod1Vertices": 30334,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 18356
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 7674
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 866
+        }
+      ],
+      "compressionRatioGame": 188.02
+    },
+    {
+      "safeId": "p7-lm-gaudi-cathedral",
+      "rawBytes": 55859288,
+      "rawTriangles": 1459748,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-gaudi-cathedral.glb",
+      "gameBytes": 299652,
+      "lod0Triangles": 7800,
+      "lod0Vertices": 11028,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 76240
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 34186
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15804
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.7619804016708923,
+          0,
+          -0.7023451360529254
+        ],
+        "max": [
+          0.7619804016708923,
+          1.8999210000038147,
+          0.7023451360529254
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-gaudi-cathedral.glb",
+      "lod1Bytes": 192204,
+      "lod1Triangles": 7412,
+      "lod1Vertices": 10642,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 16420
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 7558
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 520
+        }
+      ],
+      "compressionRatioGame": 186.41
+    },
+    {
+      "safeId": "p7-lm-marble-duomo",
+      "rawBytes": 131792208,
+      "rawTriangles": 3895038,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-marble-duomo.glb",
+      "gameBytes": 770964,
+      "lod0Triangles": 33106,
+      "lod0Vertices": 43193,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 79014
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 29718
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20828
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.8058822175117416,
+          0,
+          -0.7903285380572814
+        ],
+        "max": [
+          0.8058822175117416,
+          1.8875830173492432,
+          0.7903285380572814
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-marble-duomo.glb",
+      "lod1Bytes": 656684,
+      "lod1Triangles": 32734,
+      "lod1Vertices": 42838,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 15458
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4584
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 642
+        }
+      ],
+      "compressionRatioGame": 170.94
+    },
+    {
+      "safeId": "p7-lm-portabell-harbor-crane",
+      "rawBytes": 48709108,
+      "rawTriangles": 1216742,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-portabell-harbor-crane.glb",
+      "gameBytes": 326228,
+      "lod0Triangles": 9304,
+      "lod0Vertices": 13041,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 77584
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 27428
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19860
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.6187400563896043,
+          0,
+          -0.7891879476149584
+        ],
+        "max": [
+          0.6187400563896043,
+          1.9006520509719849,
+          0.7891879476149584
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-portabell-harbor-crane.glb",
+      "lod1Bytes": 218680,
+      "lod1Triangles": 8986,
+      "lod1Vertices": 12766,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 16118
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 4634
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 684
+        }
+      ],
+      "compressionRatioGame": 149.31
+    },
+    {
+      "safeId": "p7-ork-basalt-citadel",
+      "rawBytes": 55712292,
+      "rawTriangles": 1446824,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-basalt-citadel.glb",
+      "gameBytes": 295992,
+      "lod0Triangles": 9068,
+      "lod0Vertices": 12460,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 56302
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 32540
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11642
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9467689990997314,
+          -0.00003862224361683708,
+          -0.8458712255819769
+        ],
+        "max": [
+          0.9467689990997314,
+          1.832937596662257,
+          0.8458712255819769
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-basalt-citadel.glb",
+      "lod1Bytes": 205156,
+      "lod1Triangles": 8414,
+      "lod1Vertices": 11905,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 11538
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 6322
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 352
+        }
+      ],
+      "compressionRatioGame": 188.22
+    },
+    {
+      "safeId": "p7-ork-foundry-forge",
+      "rawBytes": 51667028,
+      "rawTriangles": 1358442,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-foundry-forge.glb",
+      "gameBytes": 337452,
+      "lod0Triangles": 12102,
+      "lod0Vertices": 15851,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 49880
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 35230
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 9982
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.848179646517813,
+          0,
+          -0.7192809031195362
+        ],
+        "max": [
+          0.848179646517813,
+          1.845990002155304,
+          0.7192809031195362
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-foundry-forge.glb",
+      "lod1Bytes": 256520,
+      "lod1Triangles": 11758,
+      "lod1Vertices": 15540,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 10506
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 7998
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 324
+        }
+      ],
+      "compressionRatioGame": 153.11
+    },
+    {
+      "safeId": "p7-ork-spiked-gate",
+      "rawBytes": 45846024,
+      "rawTriangles": 1194736,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-spiked-gate.glb",
+      "gameBytes": 305236,
+      "lod0Triangles": 11168,
+      "lod0Vertices": 14679,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 43752
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 29304
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 8110
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9513420164585114,
+          -0.000021333629627195982,
+          -0.8244073780736543
+        ],
+        "max": [
+          0.9513420164585114,
+          1.236691350872059,
+          0.8244073780736543
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-spiked-gate.glb",
+      "lod1Bytes": 232628,
+      "lod1Triangles": 10732,
+      "lod1Vertices": 14276,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 8718
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 5670
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 286
+        }
+      ],
+      "compressionRatioGame": 150.2
+    },
+    {
+      "safeId": "p7-ork-warhall-grand",
+      "rawBytes": 71522548,
+      "rawTriangles": 1955690,
+      "lod0TexSize": 512,
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-warhall-grand.glb",
+      "gameBytes": 467936,
+      "lod0Triangles": 16978,
+      "lod0Vertices": 23867,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 58494
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 36310
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 9954
+        }
+      ],
+      "lod0Bounds": {
+        "min": [
+          -0.9513375163078308,
+          -0.000004272921046766243,
+          -0.9512213826958056
+        ],
+        "max": [
+          0.9513375163078308,
+          1.4780862741303058,
+          0.9512213826958056
+        ]
+      },
+      "lod1TexSize": 256,
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-warhall-grand.glb",
+      "lod1Bytes": 368472,
+      "lod1Triangles": 16106,
+      "lod1Vertices": 23000,
+      "lod1Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 11144
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 6622
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            256,
+            256
+          ],
+          "bytes": 298
+        }
+      ],
+      "compressionRatioGame": 152.85
+    }
+  ]
+}

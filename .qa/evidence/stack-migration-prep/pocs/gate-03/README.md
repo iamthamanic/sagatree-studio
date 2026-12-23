@@ -14,7 +14,7 @@ The [report](report.json) contains per-variant assertions, exact dependencies an
 | 4 | A caught HTTP 500 leaves the same room/seat connected and another WS command succeeds |
 | 5 | Exact source sizes and one policy/business implementation, with auth/session/HTTP/realtime layout notes |
 
-A uses actual Colyseus createRouter/createEndpoint; B uses actual Hono 4.13.13 / Node adapter 2.1.5 while preserving Colyseus matchmaking/realtime. Both run real Better Auth 1.7.12 and Colyseus core 0.18.20 with one shared application implementation. Each candidate is one process.
+A uses actual Colyseus createRouter/createEndpoint; B uses actual Hono 4.13.13 / Node adapter 2.1.5 while preserving Colyseus matchmaking/realtime. Both run real Better Auth 1.7.16 and Colyseus core 0.18.20 with one shared application implementation. Each candidate is one process.
 
 ## Actual overlapping load
 

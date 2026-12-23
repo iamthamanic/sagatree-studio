@@ -628,6 +628,26 @@ function checkAuenweltProvision() {
   );
 }
 
+function checkTerraConaCanonicalWorld() {
+  console.log('Terra Cona canonical world: 23 realms, 15 geography features, 54 GLB assets...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/terra-cona-canonical-world.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/terra-cona-cartography-lod.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkRpcSessionRuntime() {
   console.log('RPC-SESSION-RUNTIME (#867): apply/snapshot/presence facades...');
   execFileSync(
@@ -4413,6 +4433,7 @@ checkRpcSagaAuthoring();
 checkRpcSagaVersionRead();
 checkRpcSagaProvision();
 checkAuenweltProvision();
+checkTerraConaCanonicalWorld();
 checkRpcSessionRuntime();
 checkRpcWorldMap();
 checkRpcAtlasMaps();

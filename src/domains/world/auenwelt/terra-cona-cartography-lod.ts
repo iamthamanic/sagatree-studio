@@ -13,7 +13,7 @@
 
 export type TerraConaCartographyTier = 'out' | 'mid' | 'in';
 
-export type TerraConaLabelKind = 'state' | 'province' | 'capital' | 'burg';
+export type TerraConaLabelKind = 'state' | 'province' | 'capital' | 'burg' | 'geography';
 
 export type TerraConaLabelPresentation = {
   readonly opacity: number;
@@ -128,6 +128,9 @@ export function normalizeTerraConaLabelKind(kind: string | null | undefined): Te
   if (k === 'state') return 'state';
   if (k === 'province') return 'province';
   if (k === 'capital') return 'capital';
+  if (k === 'geography' || k === 'see' || k === 'fluss' || k === 'gebirge' || k === 'vulkan') {
+    return 'geography';
+  }
   return 'burg';
 }
 
@@ -159,6 +162,11 @@ export function computeTerraConaLabelPresentation(input: {
 
   if (kind === 'capital') {
     const opacity = Math.round(fadeInBySpan(span, L.capitalFadeStart, L.capitalFadeFull) * 1000) / 1000;
+    return { opacity, visible: opacity > 0.04, showText: opacity > 0.16 };
+  }
+
+  if (kind === 'geography') {
+    const opacity = Math.round(fadeInBySpan(span, L.provinceFadeStart, L.provinceFadeFull) * 1000) / 1000;
     return { opacity, visible: opacity > 0.04, showText: opacity > 0.16 };
   }
 

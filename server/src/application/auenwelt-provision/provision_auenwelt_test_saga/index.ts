@@ -319,7 +319,7 @@ function buildMapGeneratorMeta(input: {
     unifiedCanvas: input.canvas,
     ...(terra
       ? {
-          basemapPublicUrl: terra.basemapPublicUrl ?? '/auenwelt/terra-cona-basemap.png',
+          basemapPublicUrl: terra.basemapPublicUrl ?? '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg',
           ...(terra.basemapTileLayer ? { basemapTileLayer: terra.basemapTileLayer } : {}),
           atlasLabels: terra.atlasLabels ?? [],
           terraCona: {
@@ -400,6 +400,13 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
     if (expectsDenseAtlasLabels) {
       const labels = meta.atlasLabels;
       if (!Array.isArray(labels) || labels.length < 50) return true;
+      const basemap = typeof meta.basemapPublicUrl === 'string' ? meta.basemapPublicUrl : '';
+      if (!basemap.includes('terra-cona-world-map-v8-unlabeled') && !basemap.includes('terra-cona-basemap.png')) {
+        return true;
+      }
+      if (basemap.includes('terra-cona-basemap.png') && meta.canvasRevision !== AUENWELT_CANVAS_REVISION) {
+        return true;
+      }
     }
     // Integrations-Spike: world/continent Terra Cona canvases must carry heightfield.
     if (

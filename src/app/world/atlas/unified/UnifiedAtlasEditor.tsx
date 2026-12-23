@@ -273,6 +273,8 @@ export type UnifiedAtlasEditorProps = {
    * fidelity under vector overlays — Draufsicht only.
    */
   readonly basemapUrl?: string | null;
+  readonly terraConaEnabled?: boolean;
+  readonly terraConaSettlementCapital?: string | null;
   /**
    * Optional hi-res Azgaar tile grid (A1–M21). Drawn over the overview PNG when zoomed in.
    * Tile PNGs are local/gitignored; missing tiles fall back to overview.
@@ -511,6 +513,8 @@ export function UnifiedAtlasEditor({
   mapSketchStatus = null,
   mapScale = 'world',
   basemapUrl = null,
+  terraConaEnabled = false,
+  terraConaSettlementCapital = null,
   basemapTileLayer = null,
   atlasLabels = null,
   mapPins = null,
@@ -1703,6 +1707,7 @@ export function UnifiedAtlasEditor({
         const isState = kind === 'state';
         const isProvince = kind === 'province';
         const isCapital = kind === 'capital';
+        const isGeography = kind === 'geography';
         const presentation = computeTerraConaLabelPresentation({
           kind,
           span,
@@ -1710,7 +1715,7 @@ export function UnifiedAtlasEditor({
         });
         if (!presentation.visible || !presentation.showText) continue;
         const fontPx =
-          (isState ? 14 : isProvince ? 11 : isCapital ? 10 : 9) / Math.max(0.35, scale);
+          (isState ? 14 : isProvince || isGeography ? 11 : isCapital ? 10 : 9) / Math.max(0.35, scale);
         ctx.save();
         ctx.globalAlpha = presentation.opacity;
         ctx.font = `${isState ? 700 : 600} ${fontPx}px "Darker Grotesque", system-ui, sans-serif`;
@@ -1724,7 +1729,9 @@ export function UnifiedAtlasEditor({
             ? '#e2e8f0'
             : isCapital
               ? '#fef3c7'
-              : '#fde68a';
+              : isGeography
+                ? '#bae6fd'
+                : '#fde68a';
         ctx.strokeText(label.text, label.x, label.y);
         ctx.fillText(label.text, label.x, label.y);
         ctx.restore();
@@ -3643,6 +3650,11 @@ export function UnifiedAtlasEditor({
               mapSketchStatus={mapSketchStatus ?? null}
               mapScale={mapScale}
               mapPins={mapPins}
+              terraConaEnabled={
+                terraConaEnabled ||
+                (typeof basemapUrl === 'string' && basemapUrl.includes('terra-cona'))
+              }
+              terraConaSettlementCapital={terraConaSettlementCapital}
               metersPerUnit={metersPerUnit}
               graphicsPresetId={graphicsPresetId}
               dungeonThemeKey={

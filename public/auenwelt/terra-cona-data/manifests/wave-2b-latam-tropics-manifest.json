@@ -1,0 +1,866 @@
+{
+  "block": "wave-2b-latam-tropics",
+  "description": "Wave 2B Terra Cona Assets (15 models): Pack 4 (Lateinamerika / Sumpf & Hochland, 9 models) + Pack 5 (Westafrika / Tropen, 6 models) in Meshy 7.1 + Meshy 7 PBR",
+  "createdAt": "2026-12-22T23:12:47.793Z",
+  "creditsSpent": {
+    "conceptImages": 162,
+    "models3d": 450,
+    "total": 612
+  },
+  "assets": [
+    {
+      "safeId": "p4-la-stepped-pyramid",
+      "pack": "pack-4",
+      "tier": "hero",
+      "prompt": "Monumental Aztec-fantasy carved sandstone stepped sun pyramid with five grand terraced levels, wide central stone staircase flanked by balustrades, twin ornate summit temple shrines, and subtle green moss accents in the crevices. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a007-a668-74b7-9f91-f730e63ba093",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a007-a668-74b7-9f91-f730e63ba093_0.png?Expires=1798240399&Signature=Dg2f~ErGHp386Z-iHQaSEZpPkd1lGkIneuN2k~hbFxP0Ru0cFdhAMOpWEWULnSjR-J0-iaqXyA6TvlxRfB7SH4VSQGGHBxfK5HCg4qYLcTfL7r0AUdoDtuzA4gtptBfLX5mQHJi4tzdZwr2PSXrowGDH~7DEdCXTLV8MCrIea~sjvWNgz5ur8qCEJOKMU0pbZ9yRkni9I~cACAh7uXiXuHXf~oU3a07W5OCGWnY0X8f0MkC-e-BT2eawaKxPDMfoyRM5Lh5z1XOdAJ9jz8dP9rIxsP0cbtkwThMCsD~7s0gYBrycAnQCY5NkqZcNjaSuv5fPjCka0rrO7okP77SDZw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a00d-0cf2-77f2-8bce-69775b75ae44",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-stepped-pyramid.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-stepped-pyramid.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-stepped-pyramid.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-stepped-pyramid.glb",
+      "rawBytes": 38734952,
+      "gameBytes": 281436,
+      "lod1Bytes": 201016,
+      "lod0Triangles": 8502,
+      "lod1Triangles": 8324,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 59488
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18596
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 14674
+        }
+      ],
+      "compressionRatioGame": 137.63
+    },
+    {
+      "safeId": "p4-la-colonial-house-ochre",
+      "pack": "pack-4",
+      "tier": "standard",
+      "prompt": "Two-story warm golden-ochre stucco Latin American colonial townhouse with red terracotta clay tile roof, carved stone door frame, dark wooden shuttered windows, and small wrought-iron Juliet balcony. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a007-db76-7043-b066-59bb273e0b68",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a007-db76-7043-b066-59bb273e0b68_0.png?Expires=1798240412&Signature=nQyc7EcFLlB~crEJvF4DX0Qxl0MBba2ux4bTRjop4Iwut9ley92VzTnpCksT9pFMtIyUqm3UxDkF0YgHY9d9Zih4uB9fhDZkd5pWAdb3fiiMM4RYTioUkpsbxQgmEXhzH~x0xpnESzx8xP~WCaiKXe-AOdrC-Ptij8ur2N2gvmdOX-CP4Alzq7LyHq4QLAZan8vGI5xI3JuJlEw2LEp0qewMoYSJBogmI8OgEtueyThATYMHfd9LcWQj06qpM0FAOK4kzeyAoodYQpiSUgKK0Ky4oC8HwgFEEHUqH93nl9A0qLNnASgRl9kaRXb4a1xBTw4Tl2egA4QthCYkS0cgZw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a00d-131a-7552-9e0e-82907e0d6a5c",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-colonial-house-ochre.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-colonial-house-ochre.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-colonial-house-ochre.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-colonial-house-ochre.glb",
+      "rawBytes": 101634564,
+      "gameBytes": 810912,
+      "lod1Bytes": 724120,
+      "lod0Triangles": 46000,
+      "lod1Triangles": 45708,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 66664
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 21248
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13788
+        }
+      ],
+      "compressionRatioGame": 125.33
+    },
+    {
+      "safeId": "p4-la-colonial-house-teal",
+      "pack": "pack-4",
+      "tier": "standard",
+      "prompt": "Vibrant turquoise-teal painted colonial corner house with whitewashed stone quoins, carved sandstone arched doorway, curved wooden upper balcony, and red terracotta tile roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a008-5e54-7581-b4f1-ee23dd9080e7",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a008-5e54-7581-b4f1-ee23dd9080e7_0.png?Expires=1798240445&Signature=QW-ASgSSb0ENQ6f3EXf7FDbuUsNhXhbds0e9~6pJlSKKzOTrnxRVxhvnXzLEXHhQS07VaWZj2xMISxP0ukMLwIl-qMAzQU1Rn-7R47fHBOzTi6U6q~oG96-pz7SCmxta65y5kAWc2Xn-8M0B0lJHGAHALcI7SDi3D63nd4exWHwiEUiK4MffjXcHtaaYCEL32yLju~WW6clBwUtDLh~2rx6I1ENzKcHTIM77GO~jP0GbEPXPxL5fPalfXiUItGGVLJFxzcc-UuehC4aUnKs-oN36CZ52-JXIh9WA6Rsrh3XVM2-WfJfELKY7togvZoVnSzhCU8PwcwIYr48xsIDsKg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a00d-19b0-7400-8138-876151706a3d",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-colonial-house-teal.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-colonial-house-teal.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-colonial-house-teal.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-colonial-house-teal.glb",
+      "rawBytes": 71413996,
+      "gameBytes": 370928,
+      "lod1Bytes": 298092,
+      "lod0Triangles": 13970,
+      "lod1Triangles": 13670,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 58874
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15654
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11070
+        }
+      ],
+      "compressionRatioGame": 192.53
+    },
+    {
+      "safeId": "p4-la-colonial-house-terracotta",
+      "pack": "pack-4",
+      "tier": "standard",
+      "prompt": "Terracotta-red two-story stepped baroque colonial townhouse with ornate curved white-trimmed parapet facade, arched ground-floor merchant shopfront, wooden shutters, and clay tile roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a008-60a9-7398-877d-b04b17f64ba8",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a008-60a9-7398-877d-b04b17f64ba8_0.png?Expires=1798240446&Signature=HUam4u0KdvnLUZfkudTECevLAdZND0It8TjMCkPl7NhNxQ-Zo1062n9L-WYb2Vq8ozVr0pVXCmACWpgX-iKcEC4CogB4eJ8Spe1Q0-woez~vkGE-qLo0xAX0MH8TFKpt0QTLEXktLochK1e-S102JsrmxbtsEqiP-3m7TzwiP6qvVSBHz9No~MD40eSLyvVldD1HsHS1iZMuZc380Y0JSX0e3h5tfM6Xw-ObwB0Yu0zL2kHR9bwWS6V159WEgPTaR5~zUGyhEeiiRHVT4vl05exPmnl4kifcBAylyMOkYxyIr5ob1SxyrRBke0gJq3WpWq-f1BUB5S~6j6yLgVnYdA__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a00e-737c-739d-85c4-733687583bbb",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-colonial-house-terracotta.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-colonial-house-terracotta.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-colonial-house-terracotta.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-colonial-house-terracotta.glb",
+      "rawBytes": 72135516,
+      "gameBytes": 472040,
+      "lod1Bytes": 358768,
+      "lod0Triangles": 15762,
+      "lod1Triangles": 15540,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 82874
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 32128
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 24058
+        }
+      ],
+      "compressionRatioGame": 152.82
+    },
+    {
+      "safeId": "p4-la-lagoon-causeway",
+      "pack": "pack-4",
+      "tier": "standard",
+      "prompt": "Modular Mesoamerican carved sandstone swamp and lagoon causeway bridge segment with low arched stone spans, feathered-serpent head carved stone balustrade posts, and small bronze lantern braziers. Stylized fantasy RPG strategy game 3D asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp geometry, clean silhouette, three-quarter isometric view, isolated single object on a plain solid white background, solid closed base, no water plane, no ground plane, no people, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a009-6b49-77d6-aebb-16995c696643",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-6b49-77d6-aebb-16995c696643_0.png?Expires=1798240515&Signature=JKB9q~jUtQ7PMPrOW-TW59XFQakua8CkdWmukq3YsMTdRExFHBStGwSOXTRcxeQnkF7PJ6vz7lp4tZJbAf5YRPmGHuCSxdg3wnebueNAVTHKBmXEIw25cYiPcKEEeVeayRW-BL1eLS4Hd0HuibmRTkknLw54Vw4gcwecNlYx4KaoOHzAhrOAKMTDjX6uZ6LCwTjjSXlxftyT7~0HX8-Vs7gOIMdhB99LFWD~TYTgGx~dhcGGnjOHbvrrd-BtT6apG3CQyme3qtiIQOTAWNjo1T1U1s6MYfC5Ohhx5IpIgTjqQzBMnUTIKtl37UyhZEPeUseE3qAOuhxm~vO9VX6wmQ__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a012-304a-725d-8d8d-25fc6601ccec",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-lagoon-causeway.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-lagoon-causeway.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-lagoon-causeway.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-lagoon-causeway.glb",
+      "rawBytes": 40870116,
+      "gameBytes": 271672,
+      "lod1Bytes": 181576,
+      "lod0Triangles": 7642,
+      "lod1Triangles": 7462,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 69318
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20922
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15786
+        }
+      ],
+      "compressionRatioGame": 150.44
+    },
+    {
+      "safeId": "p4-la-hillside-house-a",
+      "pack": "pack-4",
+      "tier": "standard",
+      "prompt": "Stepped Andean-colonial highland house built on a heavy sloped stone retaining wall foundation, colorful warm peach and cream plaster walls, exterior stone steps, and layered red terracotta tile roofs. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a008-66ad-7794-a920-8040bba401ca",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a008-66ad-7794-a920-8040bba401ca_0.png?Expires=1798240449&Signature=FLgTfqTtL0ZE9EZIf3YOZP0FR1zdxBM4YNkN6eox7R5ptTuRGmgtiCtcLG9xzY6xocVK84TGzaHfeZ2SUdxXKhBv1JyR7RIHV5GQ5FBnrOHx6I3IjCZ~uRcixS23QGMK4f8BXPmRdxFRUMPpWIoC65qivwiY17WCiyRlrtTcIsG0MLxITz0ILKqUa9Wv6Xfm-EXWQxFrSh~~nb5-prc1hLEIJwgS0m0hJE0Dvv7pt~p1bzT~2tzAuTzJZQRBTesM0mz5EHAsvrnJqYiKlFkPQnf5H6VQWcxGQxlZwaBhjW1Jdoa8MS2otm4wI9hv~HBJ-4ptvrzEGkFei0KsQ10-Gw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a012-3627-75a7-8ebd-c85fa162e8ab",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-hillside-house-a.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-hillside-house-a.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-hillside-house-a.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-hillside-house-a.glb",
+      "rawBytes": 69254456,
+      "gameBytes": 412056,
+      "lod1Bytes": 302664,
+      "lod0Triangles": 13210,
+      "lod1Triangles": 12826,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 82010
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 21744
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20688
+        }
+      ],
+      "compressionRatioGame": 168.07
+    },
+    {
+      "safeId": "p4-la-hillside-house-b",
+      "pack": "pack-4",
+      "tier": "standard",
+      "prompt": "Double-tiered colonial highland hillside residence on a solid terraced stone base, with a carved dark timber upper veranda balcony, exterior stone staircase, warm whitewashed stucco walls, and red clay tile roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a009-6db7-76ca-83a7-fceda64bbb54",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-6db7-76ca-83a7-fceda64bbb54_0.png?Expires=1798240517&Signature=FWh0EjWgkgRKICXZSdEiH6Fd6Hr2POP5QPsIN8awRlcf9gX6240f5I6HMVlt1IA4QzFFcIMecZY~aGKa2MpYJ-~06~wt40qg2kBjYh9BKWSiu1b7j8W4WHIavQgoJViHHmw8J3jCI-yAlXTFNCZnJe75HkoaVlyk-JP89vq8HL5-0hemqz1YasXauMZVvKVn9Nh3UFpsV~M~yREKP9ymXTRfTnBmZXyapcK2c8600RS5oBjn9Htal8v0M82heIPdxb-JPnEkJGBHyjsYg-ttETmwH72P63DI1flPPADA-8BeJgv4q7nkrJI487hwInmahKfexKAnhSan30BAZSdlFg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a012-3be4-718c-8d44-581a4dd32647",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-hillside-house-b.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-hillside-house-b.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-hillside-house-b.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-hillside-house-b.glb",
+      "rawBytes": 120416936,
+      "gameBytes": 787376,
+      "lod1Bytes": 671824,
+      "lod0Triangles": 32654,
+      "lod1Triangles": 32226,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 86812
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 28040
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 17300
+        }
+      ],
+      "compressionRatioGame": 152.93
+    },
+    {
+      "safeId": "p4-la-hill-citadel",
+      "pack": "pack-4",
+      "tier": "hero",
+      "prompt": "Fortified Andean-colonial highland stone mountain citadel fortress on a solid rocky stone bastion base, thick weathered ashlar ramparts, square corner watchtowers, arched gatehouse, and terracotta-tiled barracks inside. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a009-71cf-764c-808d-3c2abee75e98",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-71cf-764c-808d-3c2abee75e98_0.png?Expires=1798240516&Signature=UEa0wVHOCIlCzSQ0YBT9EUSvpz693vPE78IPRrHRWpjaC9G-BuVmuAyJi78p~TC8akurQjaUdadEaspoSf6HHhfg~Qs0YS-PH6V7xNWUaRlIPKjEREmqupSMPA00~TvSMomT83XalHnWyq-Xzkk~MyThthzy8LOcki6hrZPCIdgljBHVsetSlRD~Jqk40nbMJEzrwuT2x38IZPDlCzJ0lBPvyZIpJcoAMClzux0BDCTfiJ7WohWHLCDwGFSTsGx82KOMKBHhZEBi6Qw7ETFfiMnl-a4mAgegVpjLgYTSsjkT2UMEcmww3ietwUPJ-zN90tz2bz5KFpiW-o-0dp1Oqw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a013-b488-77d6-97ac-94d7f9cf7eaf",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-hill-citadel.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-hill-citadel.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-hill-citadel.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-hill-citadel.glb",
+      "rawBytes": 59450656,
+      "gameBytes": 335804,
+      "lod1Bytes": 258440,
+      "lod0Triangles": 11670,
+      "lod1Triangles": 11310,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 60234
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15076
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11224
+        }
+      ],
+      "compressionRatioGame": 177.04
+    },
+    {
+      "safeId": "p4-la-plaza-church",
+      "pack": "pack-4",
+      "tier": "standard",
+      "prompt": "Compact whitewashed Latin American colonial plaza chapel with warm sandstone trim, arched wooden double doors, traditional three-bell espadaña bell gable, and a colorful glazed ceramic-tiled cupola dome. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a009-7574-7690-9ce0-597d4ac6dd20",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-7574-7690-9ce0-597d4ac6dd20_0.png?Expires=1798240517&Signature=FY9FyOPLb3fD10Apa3NsEXXdbKOPdkB6hIIBvsrG6ltKvhvX4R-LlF0XLhhLfwfCzvedG-1GmV~6UEwYvSkzJ623DkQKgrFHCmNVSZo6RrPXkV5MWT5hNh9FLUgOE2vlMCpeOhmjZrWRkYQhuTOeqEb7i2ekztMUIwxXznP9JII3P4r2QkBzq19LhiTQtEJHmtujqpnpUhO8IR7oWCkG0H9U4jz8sK9lybSTiptN7~dbE-DX~TuoxJ9XAt3DggwlTTxbnruIYFHzKmerNTBnM6dobnrTDokjMWL2fvyOEjnjdza64I4hxmgpe76cd480UI5sLjDhOoLR2RWwFUM5MQ__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a033-3e37-734b-9418-a5086a155689",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p4-la-plaza-church.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p4-la-plaza-church.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p4-la-plaza-church.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p4-la-plaza-church.glb",
+      "rawBytes": 31711200,
+      "gameBytes": 205608,
+      "lod1Bytes": 120008,
+      "lod0Triangles": 6000,
+      "lod1Triangles": 4464,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 50178
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18194
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 14232
+        }
+      ],
+      "compressionRatioGame": 154.23
+    },
+    {
+      "safeId": "p5-af-adobe-palace",
+      "pack": "pack-5",
+      "tier": "hero",
+      "prompt": "Grand Sudano-Sahelian West African golden-ochre earthen adobe palace with tapered buttressed walls, projecting wooden toron timber beams, carved geometric frieze reliefs, and crenelated pinnacle towers. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a009-cda3-77df-9ead-da387347a8b3",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-cda3-77df-9ead-da387347a8b3_0.png?Expires=1798240540&Signature=iUQEXIIpyDCJBHU18irdmZJcGVPgXpCztyVTzM1xEMSgV6pyla54oVGIzmf-e~axv6MHhDVse242EXZuGcbwLrwophcMpXvq1dW8CfdqfT~o4sB98LT7JfPXTWz7tNKXreGqhPAD95R3caF7KS1qTjWfi3~6ZTbv3k5YKpxZuwJpGds-4P1aht8z7hp41tgXsg-Zh~4v36KSM~r4Le9f7pBD4vdfbeNpL7oNqUJuS3ACHY7fMrm4m8iWMEgXPWmomb5tOh93Tpl0SBdqt5-r9Upvv6eLiF1S9kHB0TxZbL-90NSU61wcdHZrh3vDwyGUcE-9QOuQL6nUrG8P70Z2WQ__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a033-44d8-7198-9ddd-042d0544a960",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p5-af-adobe-palace.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p5-af-adobe-palace.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-adobe-palace.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-adobe-palace.glb",
+      "rawBytes": 32469252,
+      "gameBytes": 224256,
+      "lod1Bytes": 162368,
+      "lod0Triangles": 6848,
+      "lod1Triangles": 6620,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48650
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11480
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 12720
+        }
+      ],
+      "compressionRatioGame": 144.79
+    },
+    {
+      "safeId": "p5-af-tower-house-a",
+      "pack": "pack-5",
+      "tier": "standard",
+      "prompt": "Tall tapered golden-ochre West African mudbrick and sandstone residential tower house with recessed geometric lattice windows, projecting dark wooden roof beams, and crenelated roof parapet. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a009-d480-71af-89ea-cf9bc21c7bc9",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-d480-71af-89ea-cf9bc21c7bc9_0.png?Expires=1798240541&Signature=Lkca9tLqGp99CBNASTwpZXWtBPS6l5-u9o3bEwlBJyZduvYBgsjfgFjGxRIBx4EtKMCEDjAnnjme~rT17yhte4lV8ppNyFXubpxTSmDV0Oji2qwcOX8mRtGoM6mvfoeQY~p4blXiPKnrc6f82s6uxC4l22jcBSwmszv4GdQp-yvYnzjHLNJEVbz9JBNh9nTRnR8JPyagKK4-UQ4WsVTjYywtoJYc4C0mUv0c6tTOhwcS8ZBrytL8tdzQRIKajnAg2X04AKb1c2-abMa22ak8ime11T6UoN5DLurrlNdB4zLebGsidflBSQebHOrkdxckTWpXh4EnpDera8liR84xeg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a033-4b9a-701d-9cb9-1b66583bb4fe",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p5-af-tower-house-a.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p5-af-tower-house-a.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-tower-house-a.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-tower-house-a.glb",
+      "rawBytes": 36516200,
+      "gameBytes": 232676,
+      "lod1Bytes": 169232,
+      "lod0Triangles": 7100,
+      "lod1Triangles": 7068,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 48840
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 16630
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 12470
+        }
+      ],
+      "compressionRatioGame": 156.94
+    },
+    {
+      "safeId": "p5-af-tower-house-b",
+      "pack": "pack-5",
+      "tier": "standard",
+      "prompt": "Medium stepped golden-ochre and warm terracotta West African courtyard house with flat rooftop terrace, colorful woven shade canopy cloth on wooden poles, and carved doorway. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a009-dbc7-710b-a064-4e4398e9a4c1",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a009-dbc7-710b-a064-4e4398e9a4c1_0.png?Expires=1798240544&Signature=LhdtwDW1BhiqShW8eNTpuCDUvwfzVSrxMAKtYPuqtvi3j8k8k5CK~Rbsdg~WgQXK8QvoTr1Vmrwp1KFsIXvYPcno2l~zRNdK9YB77VfJUVcmZWaKfHFpAvsveqFKQq0X2h24CJQiTLUVT5LNkK4n2T9mR3~wuwImncPMkvhXPfjysZ7-~0zTd5Q1g96e4s7rnC9XxFZhpnwJ9441kp3ABmvWwfMsJLrWthr7mjCZOTzlF66NMdvSC32ZJ-omWfy4sHetkVoDxjbPQ7M1CmRxf2T7PVK-eJvvH~ae5H3InKYT2veiOon8t79eXR8X0HbyUuUmjTcuAeiWVH2MJhXE0g__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a03e-b86f-729a-a455-3059fe193bcf",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p5-af-tower-house-b.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p5-af-tower-house-b.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-tower-house-b.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-tower-house-b.glb",
+      "rawBytes": 15863716,
+      "gameBytes": 127040,
+      "lod1Bytes": 38872,
+      "lod0Triangles": 6000,
+      "lod1Triangles": 1500,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 33736
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 8672
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 7044
+        }
+      ],
+      "compressionRatioGame": 124.87
+    },
+    {
+      "safeId": "p5-af-compound-wide",
+      "pack": "pack-5",
+      "tier": "standard",
+      "prompt": "Wide L-shaped West African merchant compound built of warm ochre-sandstone adobe with a painted terracotta geometric frieze, arched main wooden doorway, flat roof parapets, and enclosed inner courtyard wall. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a00a-0cdb-7213-a101-e24bce14e4a4",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a00a-0cdb-7213-a101-e24bce14e4a4_0.png?Expires=1798240556&Signature=Dhr7lqTM6WJggKkjVUdp6OcUMTDB0clvN1SrO1sD4ZD5g8PvSyNNX2gO4TRJ0NYGlAqDLnlItjWF64t63YmfRSTIJUSOBg8vmfwi3Vpg5VLzp9knrWE54QjMOe-OeudstoXPU1AOlhhL85XlHIVBkxlHSkBki~5lZFhN489C-K76jKdwjFxbI5j12DtpGuOkQ5gjO2FuPi-ZPfNCRoL2EHoWFoEx1FNQ83693powRhzIB8gSdJdFIBbZevlaQmNgIfCTPtGKvL8w2ki~Qld1yHEq1UCOz~tQSQuDiXYzmCT6bHT2vZ6HxR6QzC~wtkIa-0F7CPEPaT8ecNtJsG3CKw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a03e-c1a3-73ff-b631-2820dcbe56b5",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p5-af-compound-wide.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p5-af-compound-wide.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-compound-wide.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-compound-wide.glb",
+      "rawBytes": 18209104,
+      "gameBytes": 123708,
+      "lod1Bytes": 39740,
+      "lod0Triangles": 6000,
+      "lod1Triangles": 1500,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25732
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 8924
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 6240
+        }
+      ],
+      "compressionRatioGame": 147.19
+    },
+    {
+      "safeId": "p5-af-market-terrace",
+      "pack": "pack-5",
+      "tier": "standard",
+      "prompt": "Stepped hillside West African open-air trade market terrace built on a solid ochre-stone base with wide stone steps, colorful crimson-indigo-and-gold woven fabric canopies, spice baskets, and large terracotta pottery jars. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric front view, isolated single structure on a plain solid white background, flat solid closed bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a00a-57e0-737a-a834-ab84e05edcab",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a00a-57e0-737a-a834-ab84e05edcab_0.png?Expires=1798240576&Signature=aYJdpiJngKH~9FNaJxCE3UFSfnJ6OCtb8NaHcQ85i9ruD53bsvfij1acZBc~PO4BDCruKjh6VaMhwyqi48qxPbkCgGMnuNInaObHneYoHHM2JCfUApBXkzcaghurawtdq9WuvcVTcbFR1AJ48~PIysBrdV21-phvsQh4yEn-rZI-WA4BcDRtEo8aPAbIYT4kTk731bWhw33qKA46PN1DLTzXQoSzy4yoLH7qw84zAC4nnMw~dKtYWBwsBSFkaUYFDhXGaYLjX4eTPv0Cl-Tk3Nasya1ahiNrTpYd-qwonpbWsc3DjI8pxxchglEDopm~XC82EYjYxixp0JIpBR1d0w__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a03e-cada-762c-8fa8-316af2215dc7",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p5-af-market-terrace.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p5-af-market-terrace.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-market-terrace.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-market-terrace.glb",
+      "rawBytes": 65283412,
+      "gameBytes": 384796,
+      "lod1Bytes": 279420,
+      "lod0Triangles": 12660,
+      "lod1Triangles": 12022,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 74238
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25856
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 17910
+        }
+      ],
+      "compressionRatioGame": 169.66
+    },
+    {
+      "safeId": "p5-af-tropical-pier",
+      "pack": "pack-5",
+      "tier": "standard",
+      "prompt": "Heavy weathered timber and golden sandstone tropical harbor quay pier on solid stone pilings, featuring a colorful striped woven market canopy, wooden cargo crates, rope barrels, and sturdy mooring posts. Stylized fantasy RPG strategy game 3D asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp geometry, clean silhouette, three-quarter isometric view, isolated single object on a plain solid white background, solid closed base, no water plane, no ground plane, no people, no text, no watermark.",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "conceptModel": "nano-banana-pro",
+      "conceptTaskId": "01a2a00a-5a15-7689-abdd-2a93c25445be",
+      "conceptImageUrl": "https://assets.meshy.ai/66286441-dec2-45b9-88dd-71bbf9fe9431/uploads/image_01a2a00a-5a15-7689-abdd-2a93c25445be_0.png?Expires=1798240578&Signature=kC9gdVXo29hjFIFV196rHVFXScqHlaW3tsJvbmgyFgDic-cVu-9faT-FoLVmMvabwqWUrQIutwZCcDlCBlsKsQUdrJMCBzIRPkW7HNb~OjV9X1G9Kf1NGENCBdFrMN3JF28R6RKWYugnX0RY2vP3LgS8XRCHp1esAAKr5wZ7hKWhiQdb09pb3x99mkPNl6Lf4lwh0Clyuxi5ZpNX~PWfKPvMUqEKpfkR52iY-Z1oAXiq3DebUlr6DORz90LiCALG7JwD2fV1y3AGd9ZbfsRXIlP0Ry08fri1M3kqcegGwt6zcfzrIIvm~R8rOryBINXUUFH5qS-JlhvVqzeP9t29Ww__&Key-Pair-Id=K1VGYTHIYLM9UM",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a03e-d4cd-718b-8dc1-98069bf9178f",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "conceptFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/concepts/p5-af-tropical-pier.png",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/raw-glb/p5-af-tropical-pier.glb",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/game-glb/p5-af-tropical-pier.glb",
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2b-latam-tropics/lod1-glb/p5-af-tropical-pier.glb",
+      "rawBytes": 61231048,
+      "gameBytes": 378320,
+      "lod1Bytes": 295760,
+      "lod0Triangles": 13724,
+      "lod1Triangles": 13518,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 64772
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 18026
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 13642
+        }
+      ],
+      "compressionRatioGame": 161.85
+    }
+  ],
+  "droppedBeforeScopeChange": [
+    {
+      "safeId": "p4-la-baroque-cathedral",
+      "conceptTaskId": "01a2a007-a8b7-760c-9fbc-298e70e7f00d",
+      "credits": 9
+    },
+    {
+      "safeId": "p4-la-palace-courtyard",
+      "conceptTaskId": "01a2a007-d924-73d2-b928-daa5e8d11ec6",
+      "credits": 9
+    },
+    {
+      "safeId": "p4-la-colonial-row-tall",
+      "conceptTaskId": "01a2a008-62cf-703b-801c-71b5f566d8a4",
+      "credits": 9
+    }
+  ],
+  "optimizationTotals": {
+    "rawBytes": 835195124,
+    "rawMB": 796.5,
+    "gameBytes": 5418628,
+    "gameMB": 5.17,
+    "lod1Bytes": 4101900,
+    "lod1MB": 3.91,
+    "overallCompressionRatio": 154.13,
+    "sizeReductionPercent": 99.35
+  },
+  "completedAt": "2026-12-23T00:45:23.878Z",
+  "lineupImage": "/workspace/terra-cona-assets/wave-2b-latam-tropics/wave-2b-lineup.png"
+}

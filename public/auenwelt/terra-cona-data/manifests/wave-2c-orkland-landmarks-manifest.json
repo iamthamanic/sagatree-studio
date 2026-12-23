@@ -1,0 +1,518 @@
+{
+  "block": "wave-2c-orkland-landmarks",
+  "description": "Wave 2C Terra Cona Assets (Scoped to 9 Models): Pack 7A Orkland Biton Axa (4) + Pack 7B Signature Capital Landmarks (5) in Meshy 7.1 + Meshy 7 PBR",
+  "createdAt": "2026-12-23T00:01:13.792Z",
+  "creditsSpent": {
+    "conceptImagesDelivered9": 81,
+    "models3dDelivered9": 270,
+    "totalDelivered9": 351,
+    "notePreScopeChangeT2I": "3 extra T2I concept drafts (27 credits) were started before the mid-run scope reduction from 18 to 9 and were NOT converted to 3D."
+  },
+  "totals": {
+    "rawBytes": 620267980,
+    "rawMB": 591.53,
+    "gameBytes": 3685904,
+    "gameMB": 3.52,
+    "lod1Bytes": 2831164,
+    "lod1MB": 2.7,
+    "overallCompressionRatio": 168.28,
+    "sizeReductionPercent": 99.41
+  },
+  "assets": [
+    {
+      "safeId": "p7-ork-basalt-citadel",
+      "pack": "pack-7a-orkland",
+      "city": "Biton Axa",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Imposing jagged dark-basalt Orcish warlord citadel, tiered volcanic stone keep reinforced with heavy riveted iron bands, curved iron spikes and battlements along upper ramparts, narrow slit windows, and glowing orange ember braziers on the main terrace. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, hand-painted PBR textures, dark volcanic basalt and riveted iron palette, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a007-e196-72c2-80f0-a2f943a7793c",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a00c-fa30-75e6-b6cc-096ee58f114f",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-ork-basalt-citadel.glb",
+      "rawBytes": 55712292,
+      "rawTriangles": 1446824,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-ork-basalt-citadel.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-basalt-citadel.glb",
+      "gameBytes": 295992,
+      "lod0Triangles": 9068,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 56302
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 32540
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 11642
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-basalt-citadel.glb",
+      "lod1Bytes": 205156,
+      "lod1Triangles": 8414,
+      "compressionRatioGame": 188.22
+    },
+    {
+      "safeId": "p7-ork-warhall-grand",
+      "pack": "pack-7a-orkland",
+      "city": "Biton Axa",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Massive asymmetric timber-and-dark-basalt Orcish great war-hall, steeply pitched dark-slate roof with horned curved iron ridge ornaments, bone and iron war trophies flanking the entrance, heavy iron-bound double doors, and rugged stone buttresses. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, hand-painted PBR textures, dark volcanic basalt and riveted iron palette, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a007-e3d3-737e-8373-9de5f252eccc",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a00d-00a3-7463-825b-d7e712a45ca2",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-ork-warhall-grand.glb",
+      "rawBytes": 71522548,
+      "rawTriangles": 1955690,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-ork-warhall-grand.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-warhall-grand.glb",
+      "gameBytes": 467936,
+      "lod0Triangles": 16978,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 58494
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 36310
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 9954
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-warhall-grand.glb",
+      "lod1Bytes": 368472,
+      "lod1Triangles": 16106,
+      "compressionRatioGame": 152.85
+    },
+    {
+      "safeId": "p7-ork-foundry-forge",
+      "pack": "pack-7a-orkland",
+      "city": "Biton Axa",
+      "tier": "standard",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Industrial-brutalist Orcish volcanic-iron forge and smelter, rugged dark-basalt foundry hall with a towering stone chimney stack, glowing orange molten slag trough, heavy timber-and-iron lifting crane, and iron-plated roof. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, hand-painted PBR textures, dark volcanic basalt and riveted iron palette, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a007-e658-7713-81af-72a990264e90",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a00d-0645-76fa-9846-9e241458f12f",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-ork-foundry-forge.glb",
+      "rawBytes": 51667028,
+      "rawTriangles": 1358442,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-ork-foundry-forge.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-foundry-forge.glb",
+      "gameBytes": 337452,
+      "lod0Triangles": 12102,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 49880
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 35230
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 9982
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-foundry-forge.glb",
+      "lod1Bytes": 256520,
+      "lod1Triangles": 11758,
+      "compressionRatioGame": 153.11
+    },
+    {
+      "safeId": "p7-ork-spiked-gate",
+      "pack": "pack-7a-orkland",
+      "city": "Biton Axa",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Massive Orcish fortress gatehouse flanked by twin jagged dark-basalt towers, iron-spiked timber palisade wings, heavy chained iron portcullis archway, and glowing iron fire braziers atop the battlements. Stylized fantasy RPG strategy game 3D building asset, Anno and Civilization diorama aesthetic, hand-painted PBR textures, dark volcanic basalt and riveted iron palette, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a009-cb64-76d7-8a38-8d6b4f8f7a65",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a012-091c-73f6-a103-6eaee85dbba5",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-ork-spiked-gate.glb",
+      "rawBytes": 45846024,
+      "rawTriangles": 1194736,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-ork-spiked-gate.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-ork-spiked-gate.glb",
+      "gameBytes": 305236,
+      "lod0Triangles": 11168,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 43752
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 29304
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 8110
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-ork-spiked-gate.glb",
+      "lod1Bytes": 232628,
+      "lod1Triangles": 10732,
+      "compressionRatioGame": 150.2
+    },
+    {
+      "safeId": "p7-lm-gaudi-cathedral",
+      "pack": "pack-7b-landmarks",
+      "city": "Margheritano",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Whimsical Mediterranean Catalan-modernist fantasy cathedral, warm sculpted sandstone facade with organic undulating curved stone spires, intricate ceramic mosaic domes in vibrant cobalt blue and gold tiles, and grand arched portal. Stylized fantasy RPG strategy game 3D landmark asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a009-d23b-7130-8881-3befd0b0fda2",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a012-0f9e-73d8-9b7f-10c781837395",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-lm-gaudi-cathedral.glb",
+      "rawBytes": 55859288,
+      "rawTriangles": 1459748,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-lm-gaudi-cathedral.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-gaudi-cathedral.glb",
+      "gameBytes": 299652,
+      "lod0Triangles": 7800,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 76240
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 34186
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 15804
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-gaudi-cathedral.glb",
+      "lod1Bytes": 192204,
+      "lod1Triangles": 7412,
+      "compressionRatioGame": 186.41
+    },
+    {
+      "safeId": "p7-lm-marble-duomo",
+      "pack": "pack-7b-landmarks",
+      "city": "Misani",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Soaring luminous white-marble Milanese-gothic fantasy cathedral, bristling with dozens of delicate carved pinnacles, slender flying buttresses, pointed gothic rose window facade, and a tall ornate central spire. Stylized fantasy RPG strategy game 3D landmark asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a009-d694-73cf-b1aa-9c61aaee1aff",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a012-164c-772e-ab4b-00374687bf34",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-lm-marble-duomo.glb",
+      "rawBytes": 131792208,
+      "rawTriangles": 3895038,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-lm-marble-duomo.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-marble-duomo.glb",
+      "gameBytes": 770964,
+      "lod0Triangles": 33106,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 79014
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 29718
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 20828
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-marble-duomo.glb",
+      "lod1Bytes": 656684,
+      "lod1Triangles": 32734,
+      "compressionRatioGame": 170.94
+    },
+    {
+      "safeId": "p7-lm-elven-spire",
+      "pack": "pack-7b-landmarks",
+      "city": "Palier",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Luminous pale-ivory limestone Elven-Parisian grand palace spire, slender fluted towers with ornate filigree arches, gleaming golden-leaf domes, dark slate mansard accents, and hanging garden terraces with trimmed greenery. Stylized fantasy RPG strategy game 3D landmark asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a00a-49fb-77a5-bf75-bb03d6dc2f53",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a020-9ce9-75dc-8d0c-a01dd0e075fb",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-lm-elven-spire.glb",
+      "rawBytes": 112076500,
+      "rawTriangles": 3318600,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-lm-elven-spire.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-elven-spire.glb",
+      "gameBytes": 596104,
+      "lod0Triangles": 23450,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 78728
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 37674
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 21790
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-elven-spire.glb",
+      "lod1Bytes": 480972,
+      "lod1Triangles": 23178,
+      "compressionRatioGame": 188.02
+    },
+    {
+      "safeId": "p7-lm-dornell-gate",
+      "pack": "pack-7b-landmarks",
+      "city": "Dornell",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Monumental Berlin-inspired neoclassical pale-limestone triumphal gate, grand fluted Doric columns framing wide central and side passageways, sculpted attic frieze, and a regal bronze quadriga chariot statue crowning the top. Stylized fantasy RPG strategy game 3D landmark asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a00a-4eb1-70f6-88fb-b07601cefe14",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a020-a503-776f-8e84-9acaa98a2f7a",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-lm-dornell-gate.glb",
+      "rawBytes": 47082984,
+      "rawTriangles": 1262300,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-lm-dornell-gate.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-dornell-gate.glb",
+      "gameBytes": 286340,
+      "lod0Triangles": 9830,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 42068
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 25348
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 10912
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-dornell-gate.glb",
+      "lod1Bytes": 219848,
+      "lod1Triangles": 9594,
+      "compressionRatioGame": 164.43
+    },
+    {
+      "safeId": "p7-lm-portabell-harbor-crane",
+      "pack": "pack-7b-landmarks",
+      "city": "Portabell",
+      "tier": "hero",
+      "ai_model": "meshy-7.1",
+      "texture_model": "meshy-7",
+      "enable_pbr": true,
+      "prompt": "Grand Mediterranean warm-sandstone and heavy-timber port quay tower, featuring a classic wooden treadmill harbor crane extending over the stone pier, a cylindrical stone lighthouse beacon lantern on top, and an arched terracotta-roofed customs house. Stylized fantasy RPG strategy game 3D landmark asset, Anno and Civilization diorama aesthetic, warm sunlit hand-painted PBR textures, crisp architectural geometry, clean silhouette, three-quarter isometric view, isolated single structure on a plain neutral light gray studio background, closed solid flat bottom base resting on ground, no ground plane, no grass, no people, no vehicles, no text, no watermark.",
+      "conceptTaskId": "01a2a00a-52e7-7762-a108-941bccd28090",
+      "conceptCredits": 9,
+      "modelTaskId": "01a2a020-ab08-75af-8546-e4c0e48df576",
+      "modelCredits": 30,
+      "status": "SUCCEEDED",
+      "rawGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/raw-glb/p7-lm-portabell-harbor-crane.glb",
+      "rawBytes": 48709108,
+      "rawTriangles": 1216742,
+      "conceptFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/concepts/p7-lm-portabell-harbor-crane.png",
+      "gameGlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/game-glb/p7-lm-portabell-harbor-crane.glb",
+      "gameBytes": 326228,
+      "lod0Triangles": 9304,
+      "lod0Textures": [
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 77584
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 27428
+        },
+        {
+          "name": "(unnamed)",
+          "mimeType": "image/webp",
+          "size": [
+            512,
+            512
+          ],
+          "bytes": 19860
+        }
+      ],
+      "lod1GlbFile": "/workspace/terra-cona-assets/wave-2c-orkland-landmarks/lod1-glb/p7-lm-portabell-harbor-crane.glb",
+      "lod1Bytes": 218680,
+      "lod1Triangles": 8986,
+      "compressionRatioGame": 149.31
+    }
+  ]
+}
