@@ -1,14 +1,21 @@
 /**
- * usePlayerPanel — Loads session runtime + character for Player Panel V1 (#298/#299).
+ * usePlayerPanel — Loads session runtime + character for Player Panel V1 (#298/#299, #1361).
  * Location: src/app/session/hooks/usePlayerPanel.ts
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   buildPlayerPanelModel,
   type PlayerPanelModel,
 } from '../../../domains/session/contracts/player-panel';
+import type { RulesetKey } from '../../../domains/rules/kernel';
 import type { SagaTreeSkillKey } from '../../../domains/rules/sagatree/character-creation';
-import type { RollMode } from '../../../domains/session/contracts/shared-rolls';
+import {
+  readActiveGroupCheck,
+  readRollFeed,
+  type GroupCheckPrompt,
+  type RollMode,
+  type SharedRollFeedEntry,
+} from '../../../domains/session/contracts/shared-rolls';
 import type { CharacterVm } from '../../../domains/character';
 import { assertUrlCharacterMatchesMembership } from '../../../domains/session/contracts/player-character-assignment';
 import { characterService } from '../../../infrastructure/character/character-service';
@@ -22,28 +29,68 @@ export interface RequestCheckOptions {
   useDrive?: boolean;
 }
 
+export interface RollFormulaInput {
+  formula: string;
+  mode?: RollMode;
+  label?: string;
+  followUpToRollId?: string | null;
+}
+
+export interface AnswerGroupCheckInput {
+  promptId: string;
+  skill: string;
+  mode?: RollMode;
+  useDrive?: boolean;
+}
+
 export interface UsePlayerPanelResult {
   model: PlayerPanelModel;
   sessionId: string | null;
+  selfUserId: string | null;
+  rulesetKey: RulesetKey;
+  rollFeed: readonly SharedRollFeedEntry[];
+  activeGroupCheck: GroupCheckPrompt | null;
+  /** Transient command error (does not lock out player controls). */
+  commandError: string | null;
+  runtimeError: string | null;
   isBootstrapping: boolean;
   resync: () => Promise<void>;
   requestCheck: (skill: SagaTreeSkillKey, options?: RequestCheckOptions) => Promise<boolean>;
+  rollFormula: (input: RollFormulaInput) => Promise<boolean>;
+  answerGroupCheck: (input: AnswerGroupCheckInput) => Promise<boolean>;
+}
+
+function makeRollIdempotencyKey(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}:${crypto.randomUUID()}`;
+  }
+  return `${prefix}:${Date.now()}:${performance.now()}`;
 }
 
 export function usePlayerPanel(input: {
   sagaPublicId: string;
   sessionPublicId: string;
   characterPublicId: string | null;
+  /** Set false when caller passes an external hook instance to avoid duplicate SSE streams. */
+  enabled?: boolean;
 }): UsePlayerPanelResult {
+  const enabled = input.enabled !== false;
   const { user } = useAuth();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [character, setCharacter] = useState<CharacterVm | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
-  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isBootstrapping, setIsBootstrapping] = useState(enabled);
 
-  const runtime = useSessionRuntime(sessionId);
+  const runtime = useSessionRuntime(enabled && input.characterPublicId ? sessionId : null);
 
   useEffect(() => {
+    if (!enabled) {
+      setIsBootstrapping(false);
+      setBootstrapError(null);
+      setSessionId(null);
+      setCharacter(null);
+      return;
+    }
     let cancelled = false;
     setIsBootstrapping(true);
     setBootstrapError(null);
@@ -96,7 +143,7 @@ export function usePlayerPanel(input: {
     return () => {
       cancelled = true;
     };
-  }, [input.sagaPublicId, input.sessionPublicId, input.characterPublicId, user?.id]);
+  }, [enabled, input.sagaPublicId, input.sessionPublicId, input.characterPublicId, user?.id]);
 
   const errorMessage = bootstrapError ?? runtime.error;
   const model = buildPlayerPanelModel({
@@ -107,6 +154,28 @@ export function usePlayerPanel(input: {
     errorMessage,
     characterPublicId: input.characterPublicId,
   });
+
+  const shared = runtime.state?.gameplay.shared;
+  const rulesetKey: RulesetKey =
+    typeof shared?.rulesetKey === 'string' && shared.rulesetKey.trim()
+      ? (shared.rulesetKey.trim() as RulesetKey)
+      : 'sagatree-core';
+
+  const rollFeed = useMemo(
+    () =>
+      readRollFeed(shared ?? {}, rulesetKey, undefined, {
+        allowUnredactedSecrets: false,
+      }),
+    [shared, rulesetKey],
+  );
+
+  const activeGroupCheck = useMemo(
+    () =>
+      readActiveGroupCheck(shared ?? {}, rulesetKey, undefined, {
+        includeGmTarget: false,
+      }),
+    [shared, rulesetKey],
+  );
 
   const requestCheck = async (
     skill: SagaTreeSkillKey,
@@ -125,7 +194,47 @@ export function usePlayerPanel(input: {
         mode,
         useDrive,
       },
-      idempotencyKey: `player-check:${input.characterPublicId ?? 'none'}:${skill}:${mode}:${useDrive}:${Date.now()}`,
+      idempotencyKey: makeRollIdempotencyKey(`player-check:${input.characterPublicId ?? 'none'}:${skill}`),
+    });
+    return next !== null;
+  };
+
+  const rollFormula = async (rollInput: RollFormulaInput): Promise<boolean> => {
+    if (!model.canAttemptCheck) return false;
+    const formula = rollInput.formula.trim();
+    if (!formula) return false;
+    const mode = rollInput.mode ?? 'normal';
+    const payload: Record<string, unknown> = {
+      intent: 'dice-formula',
+      formula,
+      mode,
+    };
+    if (rollInput.label) payload.label = rollInput.label;
+    if (rollInput.followUpToRollId) payload.followUpToRollId = rollInput.followUpToRollId;
+    const next = await runtime.applyCommand({
+      kind: 'roll',
+      payload,
+      idempotencyKey: makeRollIdempotencyKey(`player-dice:${input.characterPublicId ?? 'none'}`),
+    });
+    return next !== null;
+  };
+
+  const answerGroupCheck = async (answerInput: AnswerGroupCheckInput): Promise<boolean> => {
+    if (!model.canAttemptCheck) return false;
+    const mode = answerInput.mode ?? 'normal';
+    const useDrive = answerInput.useDrive === true;
+    const next = await runtime.applyCommand({
+      kind: 'roll',
+      payload: {
+        intent: 'standard-check',
+        promptId: answerInput.promptId,
+        skill: answerInput.skill,
+        characterPublicId: input.characterPublicId,
+        characterId: character?.id ?? null,
+        mode,
+        useDrive,
+      },
+      idempotencyKey: makeRollIdempotencyKey(`player-group-check:${answerInput.promptId}`),
     });
     return next !== null;
   };
@@ -133,8 +242,16 @@ export function usePlayerPanel(input: {
   return {
     model,
     sessionId,
+    selfUserId: user?.id ?? null,
+    rulesetKey,
+    rollFeed,
+    activeGroupCheck,
+    commandError: runtime.commandError,
+    runtimeError: runtime.error,
     isBootstrapping,
     resync: runtime.resync,
     requestCheck,
+    rollFormula,
+    answerGroupCheck,
   };
 }

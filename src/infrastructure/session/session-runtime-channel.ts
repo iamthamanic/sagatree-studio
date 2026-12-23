@@ -1,6 +1,9 @@
 /**
- * session-runtime-channel — Role-filtered SSE adapter with polling fallback for SessionRuntimeState (CUT-20 / MP-A02 #1355).
+ * session-runtime-channel — Multiplexed role-filtered SSE adapter with polling fallback (CUT-20 / MP-A02 #1355 / MP-U02 #1361).
  * Location: src/infrastructure/session/session-runtime-channel.ts
+ *
+ * Maintains AT MOST ONE `/runtime/stream` SSE connection per `sessionId` per browser tab,
+ * preventing HTTP/1.1 6-connection origin exhaustion across multi-hook LiveScreens.
  */
 import type { SessionRuntimeState } from '../../domains/session/contracts/session-runtime';
 import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';
@@ -120,46 +123,89 @@ async function openRuntimeStream(
   return response;
 }
 
-/**
- * Load authoritative snapshot, then subscribe to role-filtered host SSE stream
- * with automatic Last-Event-ID resync and HTTP polling fallback on stream errors.
- */
-export async function subscribeSessionRuntime(
-  sessionId: string,
-  onChange: SessionRuntimeListener,
-): Promise<SessionRuntimeSubscription> {
-  assertHost();
-  let current: SessionRuntimeState | null = await sessionRuntimeService.getSnapshot(sessionId);
-  onChange(current);
+type SessionRuntimeHub = {
+  readonly sessionId: string;
+  readonly listeners: Set<SessionRuntimeListener>;
+  readonly abort: AbortController;
+  current: SessionRuntimeState | null;
+  lastEventId: string | null;
+  pollTimer: ReturnType<typeof setInterval> | null;
+  reader: ReadableStreamDefaultReader<Uint8Array> | null;
+  disposed: boolean;
+  initPromise: Promise<SessionRuntimeState>;
+  applyState: (next: SessionRuntimeState) => void;
+  refresh: () => Promise<SessionRuntimeState>;
+  dispose: () => Promise<void>;
+};
 
-  let disposed = false;
-  let lastEventId: string | null = String(current.revision);
-  let pollTimer: ReturnType<typeof setInterval> | null = null;
-  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+const activeHubs = new Map<string, SessionRuntimeHub>();
+
+function createRuntimeHub(sessionId: string): SessionRuntimeHub {
+  const listeners = new Set<SessionRuntimeListener>();
   const abort = new AbortController();
 
-  const applyState = (next: SessionRuntimeState) => {
-    if (disposed) return;
-    if (current && next.revision < current.revision) return;
-    current = next;
-    lastEventId = String(next.revision);
-    onChange(next);
+  const hub: SessionRuntimeHub = {
+    sessionId,
+    listeners,
+    abort,
+    current: null,
+    lastEventId: null,
+    pollTimer: null,
+    reader: null,
+    disposed: false,
+    initPromise: Promise.resolve(null as unknown as SessionRuntimeState),
+    applyState(next: SessionRuntimeState) {
+      if (hub.disposed) return;
+      if (hub.current && next.revision < hub.current.revision) return;
+      hub.current = next;
+      hub.lastEventId = String(next.revision);
+      for (const listener of [...hub.listeners]) {
+        try {
+          listener(next);
+        } catch {
+          /* isolate individual subscriber errors */
+        }
+      }
+    },
+    async refresh() {
+      const next = await sessionRuntimeService.getSnapshot(sessionId);
+      hub.applyState(next);
+      return next;
+    },
+    async dispose() {
+      if (hub.disposed) return;
+      hub.disposed = true;
+      if (activeHubs.get(sessionId) === hub) {
+        activeHubs.delete(sessionId);
+      }
+      if (hub.pollTimer !== null) {
+        clearInterval(hub.pollTimer);
+        hub.pollTimer = null;
+      }
+      hub.abort.abort();
+      try {
+        await hub.reader?.cancel();
+      } catch {
+        /* ignore */
+      }
+      hub.reader = null;
+    },
   };
 
   const stopPollingFallback = () => {
-    if (pollTimer !== null) {
-      clearInterval(pollTimer);
-      pollTimer = null;
+    if (hub.pollTimer !== null) {
+      clearInterval(hub.pollTimer);
+      hub.pollTimer = null;
     }
   };
 
   const startPollingFallback = () => {
-    if (disposed || pollTimer !== null) return;
-    pollTimer = setInterval(() => {
+    if (hub.disposed || hub.pollTimer !== null) return;
+    hub.pollTimer = setInterval(() => {
       void sessionRuntimeService
         .getSnapshot(sessionId)
         .then((next) => {
-          applyState(next);
+          hub.applyState(next);
         })
         .catch(() => {
           /* keep last good snapshot */
@@ -167,65 +213,61 @@ export async function subscribeSessionRuntime(
     }, HOST_RUNTIME_POLL_MS);
   };
 
-  const refresh = async (): Promise<SessionRuntimeState> => {
-    const next = await sessionRuntimeService.getSnapshot(sessionId);
-    applyState(next);
-    return next;
-  };
-
-  const base = getHostAuthBaseUrl();
-  if (base === null || typeof fetch !== 'function' || typeof ReadableStream === 'undefined') {
-    startPollingFallback();
-  } else {
+  const startTransport = () => {
+    if (hub.disposed || hub.abort.signal.aborted) return;
+    const base = getHostAuthBaseUrl();
+    if (base === null || typeof fetch !== 'function' || typeof ReadableStream === 'undefined') {
+      startPollingFallback();
+      return;
+    }
     const streamUrl = `${base}/api/v1/sessions/${encodeURIComponent(sessionId)}/runtime/stream`;
 
     const pump = async () => {
       let delayMs = SSE_RECONNECT_INITIAL_MS;
-      while (!disposed && !abort.signal.aborted) {
+      while (!hub.disposed && !hub.abort.signal.aborted) {
         try {
-          const response = await openRuntimeStream(streamUrl, lastEventId, abort.signal);
+          const response = await openRuntimeStream(streamUrl, hub.lastEventId, hub.abort.signal);
           stopPollingFallback();
-          reader = response.body!.getReader();
+          hub.reader = response.body!.getReader();
           const decoder = new TextDecoder();
           let pending = '';
           delayMs = SSE_RECONNECT_INITIAL_MS;
 
-          while (!disposed) {
-            const { done, value } = await reader.read();
+          while (!hub.disposed) {
+            const { done, value } = await hub.reader.read();
             if (done) break;
             pending += decoder.decode(value, { stream: true });
             pending = parseSseRuntimeChunk(pending, (frame) => {
-              if (disposed) return;
+              if (hub.disposed) return;
               if (frame.id !== null) {
-                lastEventId = frame.id;
+                hub.lastEventId = frame.id;
               }
               if (frame.snapshot) {
-                applyState(frame.snapshot);
+                hub.applyState(frame.snapshot);
               }
             });
           }
         } catch (err) {
-          if (disposed || abort.signal.aborted) return;
+          if (hub.disposed || hub.abort.signal.aborted) return;
           if (err instanceof RuntimeStreamAuthError) {
-            // Membership revoked (401/403): terminate stream and do not poll.
             stopPollingFallback();
             return;
           }
           startPollingFallback();
         } finally {
           try {
-            await reader?.cancel();
+            await hub.reader?.cancel();
           } catch {
             /* ignore */
           }
-          reader = null;
+          hub.reader = null;
         }
 
-        if (disposed || abort.signal.aborted) return;
+        if (hub.disposed || hub.abort.signal.aborted) return;
         startPollingFallback();
         await new Promise<void>((resolve) => {
           const timer = setTimeout(resolve, delayMs);
-          abort.signal.addEventListener(
+          hub.abort.signal.addEventListener(
             'abort',
             () => {
               clearTimeout(timer);
@@ -239,19 +281,74 @@ export async function subscribeSessionRuntime(
     };
 
     void pump();
+  };
+
+  hub.initPromise = sessionRuntimeService
+    .getSnapshot(sessionId)
+    .then((initial) => {
+      hub.applyState(initial);
+      startTransport();
+      return initial;
+    })
+    .catch((err) => {
+      if (activeHubs.get(sessionId) === hub) {
+        activeHubs.delete(sessionId);
+      }
+      hub.disposed = true;
+      throw err;
+    });
+
+  activeHubs.set(sessionId, hub);
+  return hub;
+}
+
+/**
+ * Push a freshly committed command snapshot into the shared hub so all local hooks
+ * advance `revision` immediately without waiting for the next SSE frame.
+ */
+export function publishLocalRuntimeSnapshot(sessionId: string, next: SessionRuntimeState): void {
+  const hub = activeHubs.get(sessionId);
+  if (!hub || hub.disposed) return;
+  hub.applyState(next);
+}
+
+/**
+ * Load authoritative snapshot, then subscribe to the shared per-session host SSE stream
+ * with automatic Last-Event-ID resync and HTTP polling fallback on stream errors.
+ */
+export async function subscribeSessionRuntime(
+  sessionId: string,
+  onChange: SessionRuntimeListener,
+): Promise<SessionRuntimeSubscription> {
+  assertHost();
+  let hub = activeHubs.get(sessionId);
+  if (!hub || hub.disposed) {
+    hub = createRuntimeHub(sessionId);
   }
 
+  hub.listeners.add(onChange);
+  try {
+    if (hub.current !== null) {
+      onChange(hub.current);
+    } else {
+      const initial = await hub.initPromise;
+      if (!hub.disposed && hub.listeners.has(onChange)) {
+        onChange(hub.current ?? initial);
+      }
+    }
+  } catch (err) {
+    hub.listeners.delete(onChange);
+    throw err;
+  }
+
+  const boundHub = hub;
   return {
-    getState: () => current,
-    resync: refresh,
+    getState: () => boundHub.current,
+    resync: () => boundHub.refresh(),
     unsubscribe: async () => {
-      disposed = true;
-      stopPollingFallback();
-      abort.abort();
-      try {
-        await reader?.cancel();
-      } catch {
-        /* ignore */
+      boundHub.listeners.delete(onChange);
+      if (boundHub.listeners.size === 0) {
+        await boundHub.dispose();
       }
     },
   };

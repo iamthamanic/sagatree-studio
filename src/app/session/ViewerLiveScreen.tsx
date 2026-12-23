@@ -4,7 +4,13 @@
  *
  * Not a player without character. No gameplay mutations, no private knowledge, no GM docks.
  */
+import { useMemo } from 'react';
 import { Eye } from '@phosphor-icons/react';
+import type { RulesetKey } from '../../domains/rules/kernel';
+import {
+  readActiveGroupCheck,
+  readRollFeed,
+} from '../../domains/session/contracts/shared-rolls';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
@@ -12,7 +18,7 @@ import { KnowledgeFeed } from './knowledge/KnowledgeFeed';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
 import { useProgramPresentation } from './hooks/useProgramPresentation';
 import { useSessionKnowledge } from './hooks/useSessionKnowledge';
-import { PlaytableStageSlot } from './playtable';
+import { PlaytableStageSlot, RollFeed } from './playtable';
 
 type ViewerLiveScreenProps = {
   sagaPublicId: string;
@@ -33,14 +39,48 @@ export function ViewerLiveScreen({
     sessionPublicId,
     access: { role: 'viewer', capabilities: [], characterId: null },
   });
+  const activeRulesetKey: RulesetKey =
+    typeof program.shared.rulesetKey === 'string' && program.shared.rulesetKey.trim()
+      ? (program.shared.rulesetKey.trim() as RulesetKey)
+      : 'sagatree-core';
+  const rollFeed = useMemo(
+    () =>
+      readRollFeed(program.shared, activeRulesetKey, undefined, {
+        allowUnredactedSecrets: false,
+      }),
+    [program.shared, activeRulesetKey],
+  );
+  const activeGroupCheck = useMemo(
+    () =>
+      readActiveGroupCheck(program.shared, activeRulesetKey, undefined, {
+        includeGmTarget: false,
+      }),
+    [program.shared, activeRulesetKey],
+  );
 
   const viewerAside = (
-    <aside className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3" data-viewer-context="v1">
+    <aside
+      className={
+        phone
+          ? 'flex flex-col gap-3 p-3'
+          : 'flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3'
+      }
+      data-viewer-context="v1"
+    >
       <div className="rounded-xl border border-border bg-card p-3">
         <h2 className="text-sm font-semibold text-foreground">Zuschauer-Ansicht</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Program-Ansicht — keine Checks, kein Inventar, keine GM-Aktionen.
         </p>
+      </div>
+      <div data-viewer-roll-feed="v1">
+        <RollFeed
+          entries={rollFeed}
+          role="spectator"
+          activeGroupCheckId={activeGroupCheck?.id ?? null}
+          maxHeightClassName={phone ? 'max-h-none' : 'max-h-72'}
+          emptyLabel="Noch keine öffentlichen Würfe in dieser Session."
+        />
       </div>
       <div className="rounded-xl border border-border bg-card p-3">
         <h3 className="mb-1.5 text-sm font-semibold text-foreground">Öffentlicher Kontext</h3>

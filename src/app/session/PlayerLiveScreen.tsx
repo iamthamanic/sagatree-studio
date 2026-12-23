@@ -15,6 +15,7 @@ import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
+import type { SagaTreeSkillKey } from '../../domains/rules/sagatree/character-creation';
 import {
   buildObsGridParticipants,
   type PlayerCameraDisplayMode,
@@ -28,6 +29,7 @@ import { useSessionKnowledge } from './hooks/useSessionKnowledge';
 import { usePlayerPanel } from './hooks/usePlayerPanel';
 import { useSessionMediaPlane } from './media/useSessionMediaPlane';
 import {
+  GroupCheckBanner,
   PlaytableParticipantTile,
   PlaytablePlayerDock,
   PlaytableRoleBanner,
@@ -54,6 +56,8 @@ export function PlayerLiveScreen({
   const [tab, setTab] = useState<PlaytablePlayerDockTab>('play');
   const [cameraMode, setCameraMode] = useState<PlayerCameraDisplayMode>('player');
   const [mobileSection, setMobileSection] = useState<'table' | 'dock'>('table');
+  const [rollingSkillKey, setRollingSkillKey] = useState<string | null>(null);
+  const [quickSkillError, setQuickSkillError] = useState<string | null>(null);
   const [access, setAccess] = useState<LiveSessionAccess | null>(null);
 
   const membership = usePlaytableMembership({
@@ -135,12 +139,37 @@ export function PlayerLiveScreen({
   const isReadOnly = membership.isLoading || !membership.decision.canUsePlayerControls;
   const showPlayerDock = !membership.isLoading && membership.decision.canUsePlayerControls;
 
+  const handleQuickSkillRoll = async (skillKey: SagaTreeSkillKey): Promise<boolean> => {
+    if (isReadOnly || !panel.model.canAttemptCheck) return false;
+    setRollingSkillKey(skillKey);
+    setQuickSkillError(null);
+    try {
+      const ok = await panel.requestCheck(skillKey, { mode: 'normal', useDrive: false });
+      if (ok) {
+        setTab('play');
+      } else {
+        setQuickSkillError(panel.commandError || 'Fertigkeitswurf konnte nicht gesendet werden.');
+      }
+      return ok;
+    } catch (err) {
+      setQuickSkillError(
+        err instanceof Error ? err.message : 'Fertigkeitswurf konnte nicht gesendet werden.',
+      );
+      return false;
+    } finally {
+      setRollingSkillKey(null);
+    }
+  };
+
   const dockElement = (
     <PlaytablePlayerDock
       model={panel.model}
       activeTab={tab}
       onTabChange={setTab}
       readOnly={isReadOnly}
+      canRoll={panel.model.canAttemptCheck && !isReadOnly}
+      rollingSkillKey={rollingSkillKey}
+      onQuickSkillRoll={handleQuickSkillRoll}
       playPanelSlot={
         <PlayerPanel
           sagaPublicId={sagaPublicId}
@@ -148,6 +177,8 @@ export function PlayerLiveScreen({
           characterPublicId={characterPublicId}
           onNavigateHome={onNavigateHome}
           embedMode="rail"
+          externalPanel={panel}
+          hideGroupCheckBanner
         />
       }
       knowledgeSlot={
@@ -247,6 +278,30 @@ export function PlayerLiveScreen({
           </Button>
         </div>
       </div>
+
+      {quickSkillError ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-foreground"
+        >
+          {quickSkillError}
+        </div>
+      ) : null}
+
+      {/* Active GM Group Check Banner — single authoritative banner on stage */}
+      {!isReadOnly && panel.activeGroupCheck ? (
+        <GroupCheckBanner
+          key={panel.activeGroupCheck.id}
+          prompt={panel.activeGroupCheck}
+          characterPublicId={panel.model.characterPublicId}
+          characterId={panel.model.characterId}
+          selfUserId={panel.selfUserId}
+          driveAvailable={panel.model.drive}
+          canRoll={panel.model.canAttemptCheck}
+          errorDetail={panel.commandError}
+          onAnswerGroupCheck={panel.answerGroupCheck}
+        />
+      ) : null}
 
       {/* 2x2 OBS Grid: 3 participant tiles + 1 "Live Bild vom Geschehen" stage tile */}
       <div

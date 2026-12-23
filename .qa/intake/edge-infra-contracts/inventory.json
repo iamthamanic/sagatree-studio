@@ -36325,7 +36325,7 @@
           },
           {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "sha256": "eca747002ff8c1723469c902fa24f3159eac6671e161940ec175e005d6eb4f7f"
+            "sha256": "ca5c9d3e3c362aac97992db6f4d55e742b41d54365c673f1eb47896f38dd1ecf"
           },
           {
             "path": "src/infrastructure/session/session-runtime-service.ts",
@@ -36357,7 +36357,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-session.json",
-      "sourceContractSha256": "96b7de86f4a6d0e4dbc4529655cfbfb12a91605e67f7781f97dc33018b935953",
+      "sourceContractSha256": "4183071b66eda179a4eebe48762c0de0e4eebf39c51cb801725cdcaba0c815dc",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -36407,8 +36407,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 97,
-          "endLine": 102,
+          "line": 100,
+          "endLine": 105,
           "resolution": "dynamic-expression",
           "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
           "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
@@ -36418,8 +36418,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "line": 88,
-            "endLine": 121,
+            "line": 91,
+            "endLine": 124,
             "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
         }
@@ -36817,8 +36817,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 97,
-          "endLine": 102,
+          "line": 100,
+          "endLine": 105,
           "resolution": "dynamic-expression",
           "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
           "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
@@ -36828,8 +36828,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "line": 88,
-            "endLine": 121,
+            "line": 91,
+            "endLine": 124,
             "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
         }
@@ -37109,45 +37109,33 @@
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 22,
-          "endLine": 26,
+          "line": 25,
+          "endLine": 29,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 44,
-          "endLine": 86,
+          "line": 47,
+          "endLine": 89,
           "name": "parseSseRuntimeChunk"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 88,
-          "endLine": 121,
+          "line": 91,
+          "endLine": 124,
           "name": "openRuntimeStream"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 127,
-          "endLine": 258,
-          "name": "subscribeSessionRuntime"
+          "line": 143,
+          "endLine": 303,
+          "name": "createRuntimeHub"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 141,
-          "endLine": 147,
+          "line": 157,
+          "endLine": 169,
           "name": "applyState"
-        },
-        {
-          "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 149,
-          "endLine": 154,
-          "name": "stopPollingFallback"
-        },
-        {
-          "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 156,
-          "endLine": 168,
-          "name": "startPollingFallback"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
@@ -37157,9 +37145,45 @@
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 182,
-          "endLine": 239,
+          "line": 175,
+          "endLine": 192,
+          "name": "dispose"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 195,
+          "endLine": 200,
+          "name": "stopPollingFallback"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 202,
+          "endLine": 214,
+          "name": "startPollingFallback"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 216,
+          "endLine": 284,
+          "name": "startTransport"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 225,
+          "endLine": 281,
           "name": "pump"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 309,
+          "endLine": 313,
+          "name": "publishLocalRuntimeSnapshot"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 319,
+          "endLine": 355,
+          "name": "subscribeSessionRuntime"
         },
         {
           "path": "src/infrastructure/session/session-runtime-service.ts",
