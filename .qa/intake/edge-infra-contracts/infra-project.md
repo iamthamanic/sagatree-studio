@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-project.json](source-contracts/infra-project.json) (SHA-256 `b5ef6a9e45ed6af36dc7116c59d30702751c939f7c5c85ab811b32d6eafe4f2e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-project.json](source-contracts/infra-project.json) (SHA-256 `cfc5be6d37584070cc506d6fead5964b617516c100a75b1335e543cf2f166770`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -46,14 +46,14 @@ None in the reviewed source.
 
 ### auth-helper: session identity
 
-`src/infrastructure/project/project-service.ts:395` — dynamic-expression.
+`src/infrastructure/project/project-service.ts:396` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 getAuthenticatedUserId()
 ```
 
-Enclosing operation: `src/infrastructure/project/project-service.ts:393`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/project/project-service.ts:394`; complete request/default/result/error logic is in the declarations below and the snapshot.
 
 ## Complete public declarations and facade operation contracts
 
@@ -368,7 +368,7 @@ export const projectMemberService = {
 };
 ```
 
-### src/infrastructure/project/project-service.ts:481
+### src/infrastructure/project/project-service.ts:482
 
 ```ts
 export const projectService = new ProjectService();
@@ -498,7 +498,7 @@ export const sagaPermissionService = {
 
 ## Remaining backend helper operations
 
-### src/infrastructure/project/project-service.ts:393
+### src/infrastructure/project/project-service.ts:394
 
 ```ts
 async leaveProject(projectId: string): Promise<void> {
@@ -520,16 +520,16 @@ async leaveProject(projectId: string): Promise<void> {
 | `src/domains/saga/permissions/lore-timeline.ts` | `f245a4b02ce971d772808ddcdb70944992ba7f8cb0fbc1d012e5f6c93e11b48b` |
 | `src/domains/session/contracts/session-lifecycle.ts` | `c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be` |
 | `src/infrastructure/host/host-library-http.ts` | `c56b88c60d6c9491fc7b6e6e1143ac4985ffdab5dff16afef8a54bce79629a07` |
-| `src/infrastructure/host/host-project-http.ts` | `82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8` |
+| `src/infrastructure/host/host-project-http.ts` | `9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172` |
 | `src/infrastructure/host/host-session-http.ts` | `f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56` |
 | `src/infrastructure/project/host-project-adapter.ts` | `eb2284fe72bf5df691a618f0a2ca81612b6316f400dcefb9e53ee03a39a36f61` |
 | `src/infrastructure/project/host-project-ports.contract.ts` | `535f6293d3585e6f3fd63770ce2b5dd2710f36e8a1f76e284587abe5cc5ffe3f` |
 | `src/infrastructure/project/project-member-service.ts` | `40fc648e091c11dcdcf4535747d9db0cd6dc5da9e475663c3ff60dff9a53e594` |
-| `src/infrastructure/project/project-service.ts` | `006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97` |
+| `src/infrastructure/project/project-service.ts` | `c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21` |
 | `src/infrastructure/project/saga-overview-service.ts` | `29f68ebd797d4fc19e5aaede3860e9bd2984bc7123fb37e4557f4a5ea5407a28` |
 | `src/infrastructure/project/saga-permission-service.ts` | `e177bbfaa085cc5ab6a03f9ba437ba003766443da87b02cfaa2ae2348f9ec6e1` |
 | `src/lib/authenticatedUser.ts` | `5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403` |
-| `src/lib/hostAuthBridge.ts` | `30e513fead7db706b38e29ea0e44fadb745f98d57f5949b8deebd0e788a4d23a` |
+| `src/lib/hostAuthBridge.ts` | `180846142d3bb0ebb3b1f9569f0f864416b6f02c4ee8bd7825441bdcbb574fb0` |
 | `src/lib/localAdmin.ts` | `103feaea892b0582022557ff81cef61105f3d9ed4eb421a20d8b0b415c2de498` |
 | `src/lib/networkTimeout.ts` | `835466d4cd28abcdd579116b13a14e23b50f7308cd1e9aedf114d851f6aef851` |
 

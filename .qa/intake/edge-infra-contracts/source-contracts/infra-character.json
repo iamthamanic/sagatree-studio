@@ -1027,7 +1027,7 @@
     },
     {
       "path": "src/infrastructure/host/host-project-http.ts",
-      "sha256": "82950e58b1a49c7f35332971471ef13ebb99e8d6fea20cf51263d57116fbb7a8"
+      "sha256": "9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172"
     },
     {
       "path": "src/infrastructure/host/host-session-http.ts",
@@ -1147,7 +1147,7 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "sha256": "006ce44c30b28fb43b657ca320b901f803450c7957162edecb1c05f5da26aa97"
+      "sha256": "c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21"
     },
     {
       "path": "src/infrastructure/session/media/livekit-media-plane-adapter.ts",
@@ -1183,7 +1183,7 @@
     },
     {
       "path": "src/lib/hostAuthBridge.ts",
-      "sha256": "30e513fead7db706b38e29ea0e44fadb745f98d57f5949b8deebd0e788a4d23a"
+      "sha256": "180846142d3bb0ebb3b1f9569f0f864416b6f02c4ee8bd7825441bdcbb574fb0"
     },
     {
       "path": "src/lib/localAdmin.ts",

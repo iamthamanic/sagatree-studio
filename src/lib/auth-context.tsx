@@ -34,6 +34,7 @@ import {
   scrubHostAuthJson,
   getHostAuthBaseUrl,
   HOST_AUTH_SESSION_BEARER_KEYS,
+  ensureHostSoloAccountLinked,
   signInHostEmail,
   signOutHost,
   signUpHostEmail,
@@ -68,10 +69,19 @@ interface AuthContextType {
   signOut: () => Promise<void>;
 }
 
-function provisionDornhainDefaultForSession(): void {
-  void projectService.ensureNativeStarterProject().catch((error: unknown) => {
-    console.warn('[auth] dornhain default provision:', error);
-  });
+function provisionTerraConaDefaultForSession(email?: string | null): void {
+  void (async () => {
+    try {
+      await ensureHostSoloAccountLinked(fetch, undefined, { email });
+    } catch (error: unknown) {
+      console.warn('[auth] solo account link before Terra Cona provision:', error);
+    }
+    try {
+      await projectService.provisionAuenweltTestSaga(false);
+    } catch (error: unknown) {
+      console.warn('[auth] terra cona default provision:', error);
+    }
+  })();
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -131,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (actor) {
           applyUser(createHostSessionUser(actor), generation);
           setHasJwtSession(true);
+          provisionTerraConaDefaultForSession(actor.email);
         } else {
           applyUser(null, generation);
           setHasJwtSession(false);
@@ -175,7 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!isLiveGeneration(generation)) return;
       applyUser(createHostSessionUser(actor), generation);
       setHasJwtSession(true);
-      provisionDornhainDefaultForSession();
+      provisionTerraConaDefaultForSession(actor.email);
     } catch (err) {
       const isDemo =
         isLocalAdminShortcut(email, password) || isLocalPlayerShortcut(email, password);
@@ -189,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!isLiveGeneration(generation)) return;
       applyUser(createHostSessionUser(actor), generation);
       setHasJwtSession(true);
-      provisionDornhainDefaultForSession();
+      provisionTerraConaDefaultForSession(actor.email);
     }
   };
 
@@ -221,7 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const generation = bumpAuthGeneration();
       applyUser(createHostSessionUser(actor), generation);
       setHasJwtSession(true);
-      provisionDornhainDefaultForSession();
+      provisionTerraConaDefaultForSession(actor.email);
     }
   };
 

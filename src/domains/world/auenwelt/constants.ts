@@ -1,5 +1,5 @@
 /**
- * auenwelt/constants — Stable package + journey IDs for Auenwelt / Terra Cona test saga.
+ * auenwelt/constants — Stable package + journey IDs for the Terra Cona product saga.
  * Location: src/domains/world/auenwelt/constants.ts
  */
 

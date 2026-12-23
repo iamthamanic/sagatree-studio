@@ -185,7 +185,7 @@ try {
   const chars = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
     .get(O.actorId).n;
-  assert(chars === 4, `native pregens=4 got ${chars}`);
+  assert(chars === 8, `terra cona + dornhain playable PCs=8 got ${chars}`);
   const charNames = db
     .prepare(`SELECT name, sheet_json FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
     .all(O.actorId);
@@ -193,11 +193,16 @@ try {
   assert(charNames.some((c) => c.name === 'Oren Vask'), 'Oren Vask native PC');
   assert(charNames.some((c) => c.name === 'Selin Drae'), 'Selin Drae native PC');
   assert(charNames.some((c) => c.name === 'Nima Holt'), 'Nima Holt native PC');
+  for (const name of ['Brenna Steelsong', 'Kael Softstep', 'Seris Vale', 'Orrin Ashveil']) {
+    assert(charNames.some((c) => c.name === name), `${name} playable in Terra Cona`);
+  }
   for (const row of charNames) {
-    assert(!DORHAIN_COPY_NAMES.includes(row.name), `character must not be Dornhain copy: ${row.name}`);
     const sheet = JSON.parse(row.sheet_json);
-    assert(typeof sheet.nativeSourceId === 'string' && sheet.nativeSourceId.startsWith('tc-ch-'), 'tc-ch native id');
-    assert(!sheet.copiedFrom, 'character sheet has no copiedFrom');
+    if (['Mira Kell', 'Oren Vask', 'Selin Drae', 'Nima Holt'].includes(row.name)) {
+      assert(typeof sheet.nativeSourceId === 'string' && sheet.nativeSourceId.startsWith('tc-ch-'), 'tc-ch native id');
+      assert(!sheet.copiedFrom, 'native character sheet has no copiedFrom');
+    }
+    assert(!['Wirtin Mara', 'Stadtwache Torm', 'Bandit Rusk', 'Banditin Vexa'].includes(row.name), `NPC must not be a playable copy: ${row.name}`);
   }
 
   const loreCount = db
@@ -210,7 +215,16 @@ try {
     .map((r) => r.title);
   assert(loreTitles.includes('Terra Cona'), 'wiki Terra Cona');
   assert(loreTitles.includes('Dornell'), 'wiki Dornell');
+  assert(loreTitles.includes('Valyr'), 'wiki Valyr');
   assert(!loreTitles.includes('Vlonvhel'), 'wiki has no Vlonvhel title');
+  const sagaPayload = JSON.parse(
+    db.prepare(`SELECT payload FROM saga_definition_versions WHERE id = ?`).get(first.value.sagaVersionId)
+      .payload,
+  );
+  assert(Array.isArray(sagaPayload.pregens) && sagaPayload.pregens.length === 8, 'saga pregens=8');
+  for (const name of ['Mira Kell', 'Brenna Steelsong', 'Kael Softstep', 'Seris Vale', 'Orrin Ashveil']) {
+    assert(sagaPayload.pregens.some((p) => p.displayName === name), `saga pregen ${name}`);
+  }
   assert(loreTitles.includes('Herberge zum Glockensteg'), 'wiki Herberge');
   assert(!loreTitles.some((t) => /Dornhain|Brückefurt|Westbogen/i.test(t)), 'wiki has no Dornhain titles');
 
@@ -323,7 +337,7 @@ try {
   const chars2 = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
     .get(O.actorId).n;
-  assert(chars2 === 4, `idempotent chars=4 got ${chars2}`);
+  assert(chars2 === 8, `idempotent chars=8 got ${chars2}`);
   const lore2 = db
     .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)
     .get(O.actorId, first.value.projectId).n;
@@ -556,6 +570,21 @@ try {
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND id = ?`)
     .get(X.actorId, mira.id).n;
   assert(strangerCharsOnOwner === 0, 'stranger does not own Mira Kell');
+  const strangerBrenna = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' AND deleted_at IS NULL`,
+    )
+    .get(X.actorId).n;
+  assert(strangerBrenna === 1, 'stranger gets own Dornhain PC copy');
+  const ownerBrennaId = db
+    .prepare(
+      `SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' AND deleted_at IS NULL`,
+    )
+    .get(O.actorId).id;
+  const strangerBrennaOnOwner = db
+    .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND id = ?`)
+    .get(X.actorId, ownerBrennaId).n;
+  assert(strangerBrennaOnOwner === 0, 'stranger does not own the first owner Brenna id');
   const ownerNpc = db
     .prepare(
       `SELECT COUNT(*) AS n FROM npc_creature_definitions WHERE owner_user_id = ? AND world_profile_id = ?`,
@@ -572,7 +601,23 @@ try {
       `SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' AND deleted_at IS NULL`,
     )
     .get(O.actorId).n;
-  assert(brenna === 1, 'Dornhain golden PC Brenna remains after Terra Cona provision');
+  assert(brenna === 1, 'Dornhain golden PC Brenna stays unique after later Dornhain ensure');
+  const linkedAdmin = provision(
+    {
+      kind: 'remote-account',
+      actorId: 'admin-auenwelt',
+      sessionId: 'sess-admin',
+      email: 'admin@sagatree.local',
+      linkedSoloActorIds: [O.actorId],
+    },
+    { dryRun: false, fixtureDir },
+  );
+  assert(linkedAdmin.ok, `linked admin provision: ${linkedAdmin.ok ? '' : linkedAdmin.error}`);
+  assert(linkedAdmin.value.worldId === first.value.worldId, 'linked solo admin reuses Terra Cona world');
+  const adminOwnedWorlds = db
+    .prepare(`SELECT COUNT(*) AS n FROM worlds WHERE owner_user_id = ?`)
+    .get('admin-auenwelt').n;
+  assert(adminOwnedWorlds === 0, 'linked admin does not create a second Terra Cona catalog');
   const terraWorldStill = db.prepare(`SELECT title FROM worlds WHERE id = ?`).get(first.value.worldId);
   assert(terraWorldStill?.title === 'Terra Cona', 'Terra Cona world intact after Dornhain ensure');
 
