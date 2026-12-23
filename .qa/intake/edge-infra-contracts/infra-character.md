@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `5039cfce3308398807f90213c2ff89576f7c247d00f8c0e5671ce4a09bb0f935`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `b948ea578d782370b9b79903709b991304f5190cb04c3bc5cf0095e3c1b5ac26`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -24,7 +24,7 @@ Storage buckets (0): none.
 
 Edge invokes (0): none.
 
-Realtime call sites: 0. Direct fetch sites: 5. Explicit auth/helper sites: 0.
+Realtime call sites: 0. Direct fetch sites: 7. Explicit auth/helper sites: 0.
 
 ## Complete implementation dependencies
 
@@ -89,16 +89,41 @@ fetch(safeUrl, {
 ```
 
 Enclosing operation: `src/infrastructure/character/avatar/character-studio-manifest.ts:109`; complete request/default/result/error logic is in the declarations below and the snapshot.
+### fetch: safeUrl
+
+`src/infrastructure/character/avatar/character-studio-runtime.ts:201` — dynamic-expression.
+
+Exact call/query chain:
+```ts
+fetch(safeUrl, { method: 'HEAD', credentials, signal })
+```
+
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:189`; complete request/default/result/error logic is in the declarations below and the snapshot.
+### fetch: safeUrl
+
+`src/infrastructure/character/avatar/character-studio-runtime.ts:209` — dynamic-expression.
+
+Exact call/query chain:
+```ts
+fetch(safeUrl, {
+        method: 'GET',
+        credentials,
+        headers: { Range: 'bytes=0-63' },
+        signal,
+      })
+```
+
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:189`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: manifestUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:1367` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:1487` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(manifestUrl)
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:1349`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:1469`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: requestUrl
 
 `src/infrastructure/character/character-lore-service.ts:92` — dynamic-expression.
@@ -2721,7 +2746,7 @@ export type AvatarRuntimeState =
 export type AvatarCameraFrameId = 'full' | 'portrait' | 'face' | 'feet';
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:165
+### src/infrastructure/character/avatar/character-studio-runtime.ts:267
 
 ```ts
 export class CharacterStudioRuntime {
@@ -2771,6 +2796,7 @@ export class CharacterStudioRuntime {
   private readonly liveActRigDebug: LiveActRigDebugController;
   private readonly liveActCharacterFaceDebug: LiveActCharacterFaceDebugController;
   private faceAnchorManifestLoadToken = 0;
+  private loadAbortController: AbortController | null = null;
   /** Model URL whose anchors are bound; null until the current model is ready. */
   private faceAnchorsModelUrl: string | null = null;
   /** Last bound `avatar.face_anchors` reference — hydration can change it without a model reload. */
@@ -2879,6 +2905,9 @@ export class CharacterStudioRuntime {
     if (this.disposed) return;
 
     const version = ++this.loadVersion;
+    this.loadAbortController?.abort();
+    const abortController = new AbortController();
+    this.loadAbortController = abortController;
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
     // Anchors of the incoming model must not be bound onto the outgoing mesh mid-load.
@@ -2898,8 +2927,18 @@ export class CharacterStudioRuntime {
 
     try {
       // Host AssetPorts URLs need the Better Auth cookie on cross-origin absolute hosts.
-      this.loader.setWithCredentials(/\/api\/v1\/assets\//.test(safeUrl));
+      const needsCredentials = /\/api\/v1\/assets\//.test(safeUrl);
+      await assertAvatarModelResponseIsNotHtml(safeUrl, needsCredentials, abortController.signal);
+      if (this.disposed || version !== this.loadVersion || abortController.signal.aborted) return;
+
+      this.loader.setWithCredentials(needsCredentials);
       const gltf = await this.loader.loadAsync(safeUrl);
+      if (this.disposed || version !== this.loadVersion || abortController.signal.aborted) {
+        const staleVrm = getVrm(gltf.userData as unknown);
+        VRMUtils.deepDispose(staleVrm?.scene ?? gltf.scene);
+        return;
+      }
+
       const vrm = getVrm(gltf.userData as unknown);
       if (vrm) {
         VRMUtils.removeUnnecessaryVertices(gltf.scene);
@@ -2912,7 +2951,7 @@ export class CharacterStudioRuntime {
       prepareModel(root);
       centerModel(root);
 
-      if (this.disposed || version !== this.loadVersion) {
+      if (this.disposed || version !== this.loadVersion || abortController.signal.aborted) {
         VRMUtils.deepDispose(root);
         return;
       }
@@ -2945,7 +2984,11 @@ export class CharacterStudioRuntime {
         message: vrm ? `${manifest.displayName} · VRM` : `${manifest.displayName} · glTF`,
       });
     } catch (error) {
-      if (this.disposed || version !== this.loadVersion) return;
+      if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;
+      if (error instanceof AvatarModelPrecheckError) {
+        this.onStateChange({ status: 'error', message: error.message });
+        return;
+      }
       const detail = error instanceof Error ? error.message : 'Unbekannter Ladefehler';
       this.onStateChange({ status: 'error', message: `3D-Modell konnte nicht geladen werden: ${detail}` });
     }
@@ -4020,6 +4063,8 @@ export class CharacterStudioRuntime {
     if (this.disposed) return;
     this.disposed = true;
     this.loadVersion += 1;
+    this.loadAbortController?.abort();
+    this.loadAbortController = null;
     this.renderer.setAnimationLoop(null);
     this.controls.dispose();
     this.animationRuntime.dispose();
@@ -9665,6 +9710,88 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 }
 ```
 
+### src/infrastructure/character/avatar/character-studio-runtime.ts:189
+
+```ts
+async function assertAvatarModelResponseIsNotHtml(
+  safeUrl: string,
+  needsCredentials: boolean,
+  signal: AbortSignal,
+): Promise<void> {
+  if (typeof fetch !== 'function') return;
+  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;
+
+  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';
+  let response: Response;
+  let usedRangeGet = false;
+  try {
+    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });
+    if (
+      response.status === 400 ||
+      response.status === 403 ||
+      response.status === 405 ||
+      response.status === 501
+    ) {
+      usedRangeGet = true;
+      response = await fetch(safeUrl, {
+        method: 'GET',
+        credentials,
+        headers: { Range: 'bytes=0-63' },
+        signal,
+      });
+    }
+  } catch (error) {
+    if (isAbortError(error) || signal.aborted) {
+      throw error;
+    }
+    return;
+  }
+
+  if (signal.aborted) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new DOMException('Aborted', 'AbortError');
+  }
+
+  if (!response.ok && response.status !== 416) {
+    void response.body?.cancel().catch(() => undefined);
+    if (response.status === 404 || response.status === 410) {
+      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');
+    }
+    throw new AvatarModelPrecheckError(
+      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,
+    );
+  }
+
+  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new AvatarModelPrecheckError(
+      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',
+    );
+  }
+
+  if (usedRangeGet && response.ok) {
+    try {
+      const sample = await response.text();
+      if (looksLikeHtmlPrefix(sample)) {
+        throw new AvatarModelPrecheckError(
+          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',
+        );
+      }
+    } catch (error) {
+      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {
+        throw error;
+      }
+    }
+  } else {
+    void response.body?.cancel().catch(() => undefined);
+  }
+}
+```
+
 ### src/infrastructure/character/character-lore-service.ts:71
 
 ```ts
@@ -9734,7 +9861,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/body-profile-contract-v1.ts` | `4db146c3b7effc7146d64574711fea862331c7f8f67d21f4a9421fcb17f672d9` |
 | `src/domains/character/avatar/body-region-mask-v1.ts` | `2f925a51bd534f23ce7c8bef812130a2f8009e233b28a2556db8ab80352e8eb9` |
 | `src/domains/character/avatar/canonical-body-families-v1.ts` | `0640921ac722240e6ac203a057601c6cc006b9bcc5603986f0b2307b7ae5f76f` |
-| `src/domains/character/avatar/composition-contract-v2.ts` | `dbbd97418183b59d37572c36024e7bae9bb89b7ae7eb28e4572191d258304046` |
+| `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
 | `src/domains/character/avatar/content-pack-v1.ts` | `b4a44ed3104126621b1860f96cafd1c90b2c043d816d392d5a44ca8125165816` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
@@ -9759,7 +9886,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/generation/types.ts` | `2ec5ffd3bd6cbbb70fe2073c1352745b18c14c34bb750308094908b71c5ec201` |
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
-| `src/domains/character/avatar/index.ts` | `6bd7b9c2be53a3e29e22784525c7a5039d48b531b2b48f2310cd4562e3842ac6` |
+| `src/domains/character/avatar/index.ts` | `0a5a71889515824e1a06a3dbcf420a3722fbc12bbc8a8786126f9c300b0927e7` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
@@ -9776,7 +9903,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/shared-avatar-surface.ts` | `38389f5af9aa5640c970eea4814a095a88947ae0409f518fba1130df677bf876` |
 | `src/domains/character/avatar/skinned-wearable-plan.ts` | `97d99a7f7b1a026abcd7ac4ca25e656d2101ec6b61ca6cfa398e39bab7ffa028` |
 | `src/domains/character/avatar/species-template-ingress-v1.ts` | `7d23775f3ea96683f6f369e8d06e000d8df1f8811226eddc61642d6f2c5dd3cd` |
-| `src/domains/character/avatar/species-template-models-v1.ts` | `fe09b2a05490e02cd99468e3c42c6a0198d7fee483b11c974dd2800bfa03ea7f` |
+| `src/domains/character/avatar/species-template-models-v1.ts` | `5669a1d6a88922e987fef003886f39597bbf15fc84bf344f3ef15139f7e1ef20` |
 | `src/domains/character/avatar/species-template-pack-v1.ts` | `e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb` |
 | `src/domains/character/avatar/starter-wardrobe-manifest-v1.ts` | `fe01a2e66308f3d3681fa69eb948ea003be0e9e36a67b51c63435b02c18c8f1b` |
 | `src/domains/character/avatar/trait-catalog.ts` | `75eca716c4a9d42e9c9d9ed6326a2d2bbd51942b80b1b172e6ac68fb2f527332` |
@@ -9937,7 +10064,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-import-service.ts` | `4710e74cf60e361730d8e5da3f8b9a3345603303ba06fffb2c43397b9c4ebaed` |
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `1849e8b5418159d2dad700523888ac2a70ea9c99bc4cf240cfae568de042b325` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `a79549282e5ccd8ee3e4dadc2d17b7c1f4eefd81906be6684ecd64f47aa977d8` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
