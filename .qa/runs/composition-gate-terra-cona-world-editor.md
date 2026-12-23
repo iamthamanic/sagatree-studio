@@ -1,8 +1,8 @@
 # Composition Gate — terra-cona-world-editor
 
 - Feature slug: `terra-cona-world-editor`
-- HEAD_SHA: d91a37b4dce5d7bcbd676f2c421374c26984a7a4
-- BASE_SHA: 8e9244bc8d34f96dfd7d655d641475158db24fce
+- HEAD_SHA: 9df8b0d80ebe8c4e668c85583baaf8d01a4dae75
+- BASE_SHA: baacaaa8ea001b353ca55ab32076b2276e655cda
 - HOP_DIGEST: c925192fa28ca204c293e1284a9c88142bf85b7aaf10112d6660fd7b1a4b2dc3
 - Date: 2026-12-23
 - Verdict: CLEAR
