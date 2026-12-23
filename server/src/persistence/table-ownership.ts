@@ -68,6 +68,7 @@ export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.fr
   ai_provider_credential_rate_limits: 'ai',
   aiberto_write_proposals: 'ai',
   aiberto_tool_audit_log: 'ai',
+  mcp_delegation_tokens: 'ai',
   look_profiles: 'look',
   look_profile_versions: 'look',
   user_profiles: 'user-profile',

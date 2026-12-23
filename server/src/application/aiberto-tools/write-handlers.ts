@@ -147,6 +147,10 @@ function sessionMatchesProposal(actor: Actor, proposalSessionId: string | null):
   if (actor.kind !== 'remote-account') return false;
   const currentSessionId = actorSessionId(actor);
   if (!currentSessionId) return false;
+  // Proposals created via MCP (`mcp:<tokenId>`) may be explicitly confirmed/dismissed by the same owner from a real browser session (never via MCP).
+  if (proposalSessionId.startsWith('mcp:')) {
+    return !currentSessionId.startsWith('mcp:');
+  }
   return timingSafeEqualString(currentSessionId, proposalSessionId);
 }
 
