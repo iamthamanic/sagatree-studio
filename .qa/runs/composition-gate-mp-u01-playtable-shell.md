@@ -1,6 +1,6 @@
 # Composition Gate — mp-u01-playtable-shell (#1360 / MP-U01)
 
-- HEAD_SHA: 2adaa2cf329cd8fa6623e90ac9620e9da9043130
+- HEAD_SHA: 09a6078843d1b92310678429c41c9b91f508e347
 - BASE_SHA: 2c1255f440c743b914605fab50363eb00456c346
 - Date: 2026-12-23
 - Verdict: CLEAR
