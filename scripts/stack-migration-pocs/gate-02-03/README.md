@@ -25,7 +25,7 @@ Timing samples are not compared for equality between runs. Historical observatio
 
 | Dependency | Version | Purpose |
 | --- | --- | --- |
-| Better Auth | 1.7.16 | Real email/password login, SQLite sessions, cookie + JWT plugin (opaque bearer disabled), JWKS, logout/revoke |
+| Better Auth | 1.7.31 | Real email/password login, SQLite sessions, cookie + JWT plugin (opaque bearer disabled), JWKS, logout/revoke |
 | Colyseus core / schema | 0.18.20 / 5.0.8 | Actual matchmaking, room lifecycle, HTTP router and synchronized revision |
 | Colyseus SDK / WS transport | 0.18.5 / 0.18.4 | Actual client reservation, WebSocket join, ACK and reconnect |
 | Hono / Node adapter | 4.13.13 / 2.1.5 | HTTP variant B |

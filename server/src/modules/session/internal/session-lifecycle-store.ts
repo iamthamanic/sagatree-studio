@@ -17,6 +17,15 @@ import {
 export type LifecycleError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
 
+export type PlaySessionPlayerRow = {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly userId: string;
+  readonly characterId: string | null;
+  readonly isOnline: boolean;
+  readonly joinedAt: string | null;
+};
+
 export type PlaySessionRow = {
   readonly sessionId: string;
   readonly projectId: string;
@@ -37,6 +46,8 @@ export type PlaySessionRow = {
   readonly lookProfileId?: string | null;
   /** Project GM — populated on read for FE lobby membership checks. */
   readonly gmUserId?: string;
+  /** Active public session players — populated on detail read for membership checks. */
+  readonly players?: readonly PlaySessionPlayerRow[];
 };
 
 function nowIso(): string {
@@ -390,8 +401,35 @@ export class SessionLifecycleStore {
     }
   }
 
+  #readActivePlayers(sessionId: string): readonly PlaySessionPlayerRow[] {
+    const rows = this.#db
+      .prepare(
+        `SELECT session_id AS sessionId, user_id AS userId, character_id AS characterId,
+                is_online AS isOnline
+         FROM session_players
+         WHERE session_id = ?
+           AND left_at IS NULL
+         ORDER BY user_id ASC`,
+      )
+      .all(sessionId) as Array<{
+        sessionId: string;
+        userId: string;
+        characterId: string | null;
+        isOnline: number;
+      }>;
+    return rows.map((p) => ({
+      id: `${p.sessionId}:${p.userId}`,
+      sessionId: p.sessionId,
+      userId: p.userId,
+      characterId: p.characterId ?? null,
+      isOnline: Number(p.isOnline) === 1,
+      joinedAt: null,
+    }));
+  }
+
   /**
    * Membership-checked read for FE getSessionById (GM or active project player).
+   * Non-GM callers never receive GM-only join codes, notes, or raw worldState.
    */
   getPlaySession(
     actorIds: readonly string[],
@@ -404,7 +442,14 @@ export class SessionLifecycleStore {
     if (!this.#isActiveGmOrPlayer(row.projectId, actorIds)) {
       return { ok: false, error: '42501' };
     }
-    return { ok: true, value: row };
+    const isGm = this.#isGm(row.projectId, actorIds);
+    const players = this.#readActivePlayers(sessionId);
+    return {
+      ok: true,
+      value: isGm
+        ? { ...row, players }
+        : { ...row, joinCode: null, notes: null, worldState: '{}', players },
+    };
   }
 
   /**

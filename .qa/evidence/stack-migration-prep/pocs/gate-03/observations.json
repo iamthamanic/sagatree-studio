@@ -3,83 +3,83 @@
   "gate": "GATE-03",
   "status": "PASS",
   "executedStatus": "PASS",
-  "runAt": "2026-12-23T09:28:05.354Z",
+  "runAt": "2026-12-23T09:36:25.635Z",
   "runtime": {
-    "node": "v24.24.0",
-    "os": "linux",
-    "architecture": "x64",
-    "kernel": "6.12.120+",
-    "sqlite": "3.54.1"
+    "node": "v22.22.3",
+    "os": "darwin",
+    "architecture": "arm64",
+    "kernel": "25.3.0",
+    "sqlite": "3.51.3"
   },
   "metrics": {
     "minimalCommands": {
       "samples": 200,
-      "p50Ms": 60.495,
-      "p95Ms": 186.438,
-      "p99Ms": 196.291,
-      "maxMs": 197.801,
-      "elapsedMs": 208.511,
+      "p50Ms": 27.107,
+      "p95Ms": 75.867,
+      "p99Ms": 79.881,
+      "maxMs": 80.354,
+      "elapsedMs": 88.405,
       "errorRate": 0,
-      "operationsPerSecond": 959.182
+      "operationsPerSecond": 2262.314
     },
     "minimalReconnects": {
       "samples": 200,
-      "p50Ms": 656.809,
-      "p95Ms": 698.296,
-      "p99Ms": 711.069,
-      "maxMs": 711.697,
-      "elapsedMs": 728.606,
+      "p50Ms": 210.481,
+      "p95Ms": 329.693,
+      "p99Ms": 337.55,
+      "maxMs": 338.418,
+      "elapsedMs": 344.35,
       "attempts": 200,
       "succeeded": 200,
       "errorRate": 0
     },
     "minimalConcurrentHttp": {
       "samples": 200,
-      "p50Ms": 274.664,
-      "p95Ms": 330.016,
-      "p99Ms": 335.51,
-      "maxMs": 336.769,
+      "p50Ms": 60.987,
+      "p95Ms": 237.177,
+      "p99Ms": 259.94,
+      "maxMs": 265.844,
       "attempts": 200,
       "succeeded": 200,
       "errorRate": 0,
-      "overlapMs": 353.457,
+      "overlapMs": 271.023,
       "httpAcksDuringReconnects": 200,
-      "reconnectsDuringHttp": 1
+      "reconnectsDuringHttp": 163
     },
     "honoCommands": {
       "samples": 200,
-      "p50Ms": 70.205,
-      "p95Ms": 219.038,
-      "p99Ms": 227.667,
-      "maxMs": 229.65,
-      "elapsedMs": 235.488,
+      "p50Ms": 33.543,
+      "p95Ms": 94.241,
+      "p99Ms": 97.869,
+      "maxMs": 98.557,
+      "elapsedMs": 104.089,
       "errorRate": 0,
-      "operationsPerSecond": 849.299
+      "operationsPerSecond": 1921.433
     },
     "honoReconnects": {
       "samples": 200,
-      "p50Ms": 435.234,
-      "p95Ms": 593.653,
-      "p99Ms": 607.96,
-      "maxMs": 609.232,
-      "elapsedMs": 617.849,
+      "p50Ms": 243.47,
+      "p95Ms": 326.401,
+      "p99Ms": 331.971,
+      "maxMs": 332.269,
+      "elapsedMs": 336.641,
       "attempts": 200,
       "succeeded": 200,
       "errorRate": 0
     },
     "honoConcurrentHttp": {
       "samples": 200,
-      "p50Ms": 91.117,
-      "p95Ms": 171.592,
-      "p99Ms": 176.941,
-      "maxMs": 178.15,
+      "p50Ms": 54.915,
+      "p95Ms": 121.552,
+      "p99Ms": 122.157,
+      "maxMs": 123.348,
       "attempts": 200,
       "succeeded": 200,
       "errorRate": 0,
-      "overlapMs": 185.34,
+      "overlapMs": 130.769,
       "httpAcksDuringReconnects": 200,
       "reconnectsDuringHttp": 1
     }
   },
-  "deterministicReportSha256": "24437e76ad57cd138cf32465b6834d46835889d9a95ad5c0c7d16ca17d34f0fd"
+  "deterministicReportSha256": "922962acde27c06ad5fe001fecc223c5dc426d2bc2be3d454022959165144828"
 }
