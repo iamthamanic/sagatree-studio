@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
 """
-Generate deterministic 128x128 3D relief heightfield + land mask from
-public/auenwelt/terra-cona-world-map-v8-unlabeled.jpg.
+Generate deterministic 128x128 3D relief heightfield + canonical biome grid from
+public/auenwelt/terra-cona-world-map-v8-unlabeled.jpg for the expandable
+3400x3400 Terra Cona 3D world (`[-1200..+2200]`).
 
 Outputs:
   - src/domains/world/auenwelt/terra-cona-v8-relief.ts (pure TS domain data + helpers)
   - /tmp/terra-cona-v8-relief-debug.png (optional visual sanity preview)
 
-Byte encoding:
-  - 0..24   : submerged seabed (-12.0 wu .. -0.48 wu, smooth bathymetry via EDT)
+Height byte encoding:
+  - 0..24   : submerged seabed (-12.0 wu .. -0.5 wu, smooth bathymetry via EDT)
   - 25      : exact waterline (0.0 wu)
-  - 26..255 : land elevation (+0.16 wu .. +36.8 wu)
+  - 26..255 : land elevation (+0.22 wu .. +50.6 wu, dramatic alpine peaks & volcanoes)
+
+Biome code encoding (matches `ATLAS_TERRAIN_BIOME_PALETTE`):
+  - 1: gras (lush meadow / steppe)
+  - 2: wald (forest / moss / jungle)
+  - 3: sumpf (swamp / marsh / lagoon)
+  - 4: fels (rock / cliff / volcanic massif)
+  - 5: schnee (alpine snow peaks)
+  - 6: sand (desert / dunes / warm shore)
+  - 7: erde (arid earth / Mediterranean / volcanic ash)
 """
 from __future__ import annotations
 
@@ -27,6 +37,8 @@ WORLD_TS = ROOT / "src/domains/world/auenwelt/terra-cona-canonical-world.ts"
 OUT_TS = ROOT / "src/domains/world/auenwelt/terra-cona-v8-relief.ts"
 GRID = 128
 WATER_BYTE = 25
+LAND_STEP = 0.22  # 230 * 0.22 = +50.6 wu max (+ dramatic peaks & volcanoes)
+SEA_STEP = 0.5
 
 
 def classify_land_mask(rgb: np.ndarray) -> np.ndarray:
@@ -35,32 +47,22 @@ def classify_land_mask(rgb: np.ndarray) -> np.ndarray:
     g = rgb[..., 1].astype(np.float32)
     b = rgb[..., 2].astype(np.float32)
 
-    lum = 0.299 * r + 0.587 * g + 0.114 * b
-    # Deep navy ocean: blue clearly dominates red & green
     deep_ocean = (b > r + 14.0) & (b > g + 4.0)
-    # Bright turquoise coastal halo / shallow sea foam around islands & continents
     cyan_halo = (b > r + 24.0) & (g > r + 14.0) & (b >= g - 12.0)
-    # Very dark blue corners & sea shadows
     dark_blue = (b > 22.0) & (r < 20.0) & (b > g * 1.1)
-    # Medium cyan-blue rivers/lakes inside continents (keep tiny rivers as low land? Only true lakes/seas open to water)
     blue_water = deep_ocean | cyan_halo | dark_blue
-
     land = ~blue_water
 
-    # Remove tiny isolated bright sea-foam specks (1..2 px) that aren't islands
-    labeled, n = ndimage.label(land)
+    labeled, _ = ndimage.label(land)
     sizes = np.bincount(labeled.ravel())
     keep = sizes >= 4
     keep[0] = False
     land = keep[labeled]
 
-    # Force a clean deep-ocean perimeter margin so map edges NEVER clip land as a square!
     land[:2, :] = False
     land[-2:, :] = False
     land[:, :2] = False
     land[:, -2:] = False
-
-    # Close 1px coastline cracks and gently fill inland tiny noise holes (< 4 px)
     land = ndimage.binary_closing(land, structure=np.ones((2, 2)))
     land[:2, :] = False
     land[-2:, :] = False
@@ -70,71 +72,137 @@ def classify_land_mask(rgb: np.ndarray) -> np.ndarray:
 
 
 def build_relief_grid(rgb: np.ndarray, land: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Build smooth continuous elevation in world units [-12..+37] plus byte grid [0..255]."""
+    """Build dramatic continuous elevation in world units [-12..+50.6] plus byte grid [0..255]."""
     r = rgb[..., 0].astype(np.float32) / 255.0
     g = rgb[..., 1].astype(np.float32) / 255.0
     b = rgb[..., 2].astype(np.float32) / 255.0
     lum = 0.299 * r + 0.587 * g + 0.114 * b
 
-    # Distance from shoreline in grid cells (smooth continental slope + coastal bathymetry)
     dist_land = ndimage.distance_transform_edt(land)
     dist_sea = ndimage.distance_transform_edt(~land)
 
-    # Identify mountain & volcano features from painted shading/color cues:
-    # 1) Snow / rocky alpine peaks (bright low-saturation pixels)
     sat = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
-    snow_rock = np.clip((lum - 0.36) * 2.4, 0.0, 1.0) * np.clip((0.30 - sat) * 4.5, 0.0, 1.0)
-    # 2) Dark eastern volcano massif (centered around world x=675, z=360 — low lum, warm brown/charcoal, far inland)
+    snow_rock = np.clip((lum - 0.34) * 2.5, 0.0, 1.0) * np.clip((0.30 - sat) * 4.5, 0.0, 1.0)
+
     yy, xx = np.mgrid[0:GRID, 0:GRID]
     wx = (xx + 0.5) / GRID * 1000.0
     wz = (yy + 0.5) / GRID * 1000.0
+
+    # Dramatic volcanic calderas (eastern Ledir volcano + Warnock/Biton Axa + Shima Bay peak)
     volc_falloff = np.exp(-(((wx - 676.0) / 88.0) ** 2 + ((wz - 365.0) / 68.0) ** 2))
-    volc_crater = np.exp(-(((wx - 672.0) / 16.0) ** 2 + ((wz - 352.0) / 14.0) ** 2))
-    volc_rim = np.exp(-(((np.hypot((wx - 672.0) / 28.0, (wz - 352.0) / 24.0) - 1.0) / 0.42) ** 2))
-    volc_mask = volc_falloff * np.clip((0.46 - lum) * 3.0 + 0.35, 0.0, 1.0)
-    # 3) Local luminance texture / ridgeline sharpness (keeps painted valleys & peaks aligned!)
+    volc_crater = np.exp(-(((wx - 672.0) / 14.0) ** 2 + ((wz - 352.0) / 12.0) ** 2))
+    volc_rim = np.exp(-(((np.hypot((wx - 672.0) / 28.0, (wz - 352.0) / 24.0) - 1.0) / 0.38) ** 2))
+    volc_mask = volc_falloff * np.clip((0.46 - lum) * 3.2 + 0.38, 0.0, 1.0)
+
+    # Secondary alpine ranges (northern Raudanor/Nurgond + southern/central ridges)
+    alp_north = np.exp(-(((wx - 285.0) / 135.0) ** 2 + ((wz - 115.0) / 52.0) ** 2))
+    alp_east = np.exp(-(((wx - 820.0) / 95.0) ** 2 + ((wz - 250.0) / 70.0) ** 2))
+    shima_peak = np.exp(-(((wx - 845.0) / 38.0) ** 2 + ((wz - 525.0) / 34.0) ** 2))
+
     lum_smooth = ndimage.gaussian_filter(lum, sigma=2.4)
-    ridge = np.abs(lum - lum_smooth) * 4.2
-    # Northern Alpalan mountain range boost (matches white peaks on v8 map)
-    alp_range = np.exp(-(((wx - 285.0) / 130.0) ** 2 + ((wz - 115.0) / 48.0) ** 2))
+    ridge = np.abs(lum - lum_smooth) * 4.8
 
-    # Base inland shelf rises smoothly from 0.25 at coast up to ~5.2 inland
-    base_land = 0.25 + 4.5 * (1.0 - np.exp(-dist_land / 4.2))
-    # Mountains rise steeply with snow/rock + ridges + volcano caldera
+    # Lush rolling lowlands (+0.35 -> +6.8 wu) with distinct mountain rises (+20 -> +50 wu)
+    base_land = 0.35 + 5.8 * (1.0 - np.exp(-dist_land / 4.0))
     high_relief = (
-        snow_rock * 24.0
-        + ridge * (12.0 + 18.0 * volc_falloff + 10.0 * alp_range) * np.clip(dist_land / 2.5, 0.0, 1.0)
-        + volc_mask * 19.0
-        + volc_rim * 9.5
-        - volc_crater * 12.5
+        snow_rock * 36.0
+        + ridge * (15.0 + 22.0 * volc_falloff + 14.0 * alp_north + 10.0 * alp_east) * np.clip(dist_land / 2.2, 0.0, 1.0)
+        + volc_mask * 28.0
+        + volc_rim * 14.0
+        - volc_crater * 18.0
+        + alp_north * 14.0 * np.clip(dist_land / 3.0, 0.0, 1.0)
+        + shima_peak * 16.0 * np.clip(dist_land / 2.0, 0.0, 1.0)
     )
-    # Gentle rolling variation from macro luminance
-    macro = (lum_smooth - 0.22) * 5.0 * np.clip(dist_land / 2.5, 0.0, 1.0)
-    land_h = base_land + np.maximum(0.0, high_relief) + np.maximum(-1.2, macro)
+    macro = (lum_smooth - 0.22) * 5.8 * np.clip(dist_land / 2.2, 0.0, 1.0)
+    land_h = base_land + np.maximum(0.0, high_relief) + np.maximum(-1.4, macro)
 
-    # Smooth land slightly so normals are silky and zero pixel stair-steps show
-    land_h_smooth = ndimage.gaussian_filter(np.where(land, land_h, 0.0), sigma=1.15)
-    land_w = ndimage.gaussian_filter(land.astype(np.float32), sigma=1.15)
+    land_h_smooth = ndimage.gaussian_filter(np.where(land, land_h, 0.0), sigma=1.05)
+    land_w = ndimage.gaussian_filter(land.astype(np.float32), sigma=1.05)
     land_h_norm = np.where(land, land_h_smooth / np.maximum(land_w, 1e-4), 0.0)
-    # Taper right at shoreline so land meets water at +0.2..+0.8 wu with gentle beach
-    shore_taper = np.clip(dist_land / 1.85, 0.0, 1.0)
-    land_final = np.clip(0.22 + (land_h_norm - 0.22) * shore_taper, 0.22, 36.8)
+    shore_taper = np.clip(dist_land / 1.75, 0.0, 1.0)
+    land_final = np.clip(0.32 + (land_h_norm - 0.32) * shore_taper, 0.32, 50.6)
 
-    # Smooth bathymetry dropping from -0.2 wu near shore to -12.0 wu deep ocean
     sea_final = -12.0 * (1.0 - np.exp(-dist_sea / 3.2))
     sea_final = np.clip(sea_final, -12.0, -0.25)
 
     elev = np.where(land, land_final, sea_final)
 
-    # Encode to uint8 bytes: WATER_BYTE (25) = 0.0 wu
-    # 0..24 -> -12.0 .. 0.0 wu (0.5 wu/step)
-    # 26..255 -> +0.16 .. +36.8 wu (0.16 wu/step)
-    byte_grid = np.zeros((GRID, GRID), dtype=np.uint8)
-    sea_bytes = np.clip(np.round(WATER_BYTE + elev / 0.5), 0, WATER_BYTE - 1).astype(np.uint8)
-    land_bytes = np.clip(np.round(WATER_BYTE + elev / 0.16), WATER_BYTE + 1, 255).astype(np.uint8)
+    sea_bytes = np.clip(np.round(WATER_BYTE + elev / SEA_STEP), 0, WATER_BYTE - 1).astype(np.uint8)
+    land_bytes = np.clip(np.round(WATER_BYTE + elev / LAND_STEP), WATER_BYTE + 1, 255).astype(np.uint8)
     byte_grid = np.where(land, land_bytes, sea_bytes)
-
     return elev, byte_grid
+
+
+def build_biome_grid(rgb: np.ndarray, land: np.ndarray, elev: np.ndarray, realms: list[tuple[str, str, float, float]]) -> np.ndarray:
+    """
+    Build deterministic canonical 128x128 biome codes (1..7):
+      1=gras, 2=wald, 3=sumpf, 4=fels, 5=schnee, 6=sand, 7=erde
+    Combines painted map color cues with canonical realm biome hints + elevation/slope.
+    """
+    r = rgb[..., 0].astype(np.float32) / 255.0
+    g = rgb[..., 1].astype(np.float32) / 255.0
+    b = rgb[..., 2].astype(np.float32) / 255.0
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+
+    yy, xx = np.mgrid[0:GRID, 0:GRID]
+    wx = (xx + 0.5) / GRID * 1000.0
+    wz = (yy + 0.5) / GRID * 1000.0
+
+    # Nearest realm center in world coordinates for regional biome authenticity
+    style_hint = np.full((GRID, GRID), 1, dtype=np.uint8)
+    if realms:
+        best_d2 = np.full((GRID, GRID), 1e12, dtype=np.float32)
+        for name, style_pack, rx, rz in realms:
+            d2 = (wx - rx) ** 2 + (wz - rz) ** 2
+            closer = d2 < best_d2
+            best_d2 = np.where(closer, d2, best_d2)
+            code = 1
+            if style_pack in ("desert-gulf", "west-africa"):
+                code = 6  # sand
+            elif style_pack in ("orkland",):
+                code = 4  # fels (volcanic basalt)
+            elif name == "Fontana":
+                code = 3  # sumpf (lagoon/swamp)
+            elif style_pack in ("mediterranean",):
+                code = 7  # erde (warm sunlit earth/maquis)
+            elif style_pack in ("euro-canal", "japan-harbor", "elven-paris", "nordic-lakes"):
+                code = 2  # wald (lush forested realms)
+            elif style_pack in ("latam-colonial",):
+                code = 2  # tropical forest
+            style_hint = np.where(closer, code, style_hint)
+
+    biome = np.full((GRID, GRID), 1, dtype=np.uint8)  # default gras
+
+    # Apply regional base first on land
+    biome = np.where(land, style_hint, 6)  # submerged sea floor defaults to sand
+
+    # Override strongly green painted regions to wald / gras
+    is_lush_green = (g > r + 0.03) & (g > b + 0.03)
+    is_deep_forest = is_lush_green & (lum < 0.36)
+    is_bright_meadow = is_lush_green & (lum >= 0.36)
+    biome = np.where(land & is_bright_meadow & (style_hint != 3), 1, biome)
+    biome = np.where(land & is_deep_forest & (style_hint != 3), 2, biome)
+
+    # Warm golden desert / arid pixels
+    is_warm_sand = (r > b + 0.14) & (g > b + 0.06) & (lum > 0.38)
+    biome = np.where(land & is_warm_sand & (style_hint != 2), 6, biome)
+
+    # Eastern volcanic massif around Ledir/Deburis & Warnock (Biton Axa)
+    volc_zone = np.exp(-(((wx - 676.0) / 76.0) ** 2 + ((wz - 365.0) / 58.0) ** 2))
+    biome = np.where(land & (volc_zone > 0.38) & (elev > 8.0), 4, biome)
+    biome = np.where(land & (volc_zone > 0.55) & (elev > 16.0), 7, biome)
+    biton_volc = np.exp(-(((wx - 683.4) / 68.0) ** 2 + ((wz - 581.1) / 56.0) ** 2))
+    biome = np.where(land & (biton_volc > 0.42), 4, biome)
+    biome = np.where(land & (biton_volc > 0.68), 7, biome)
+
+    # Subtle sunlit beach sand right at the shoreline (elev < 1.15 wu)
+    biome = np.where(land & (elev < 1.15) & (style_hint != 3) & (style_hint != 4), 6, biome)
+
+    # Elevation-driven rock cliffs & alpine snow peaks (real 3D relief readability!)
+    biome = np.where(land & (elev >= 22.0), 4, biome)
+    biome = np.where(land & (elev >= 30.0), 5, biome)
+
+    return biome
 
 
 def main() -> None:
@@ -142,18 +210,24 @@ def main() -> None:
     im_small = im.resize((GRID, GRID), Image.Resampling.LANCZOS)
     rgb = np.asarray(im_small)
 
+    src = WORLD_TS.read_text(encoding="utf-8")
+    realm_blocks = re.findall(
+        r"name:\s*'([^']+)'[\s\S]*?stylePack:\s*'([^']+)'[\s\S]*?capitalX:\s*([0-9.]+),\s*capitalY:\s*([0-9.]+),",
+        src,
+    )
+    realms = [(n, sp, float(cx), float(cy)) for n, sp, cx, cy in realm_blocks]
+
     land = classify_land_mask(rgb)
     elev, byte_grid = build_relief_grid(rgb, land)
+    biome_grid = build_biome_grid(rgb, land, elev, realms)
 
     land_frac = float(land.mean())
+    counts = {c: int((biome_grid[land] == c).sum()) for c in range(1, 8)}
     print(
         f"Grid {GRID}x{GRID}: land={land_frac*100:.1f}%, "
-        f"minElev={elev.min():.2f}, maxElev={elev.max():.2f}, "
-        f"corners={[int(byte_grid[0,0]), int(byte_grid[0,-1]), int(byte_grid[-1,0]), int(byte_grid[-1,-1])]}"
+        f"minElev={elev.min():.2f}, maxElev={elev.max():.2f}, biomes={counts}"
     )
 
-    # Check all 23 capitals against the generated mask
-    src = WORLD_TS.read_text(encoding="utf-8")
     caps = re.findall(
         r"capital:\s*'([^']+)'[\s\S]*?capitalX:\s*([0-9.]+),\s*capitalY:\s*([0-9.]+),",
         src,
@@ -164,39 +238,21 @@ def main() -> None:
         gz = max(0, min(GRID - 1, int(float(cy) / 1000.0 * GRID)))
         is_l = bool(land[gz, gx])
         e = float(elev[gz, gx])
+        bc = int(biome_grid[gz, gx])
         flag = "OK " if is_l else "SEA"
-        print(f"  [{flag}] {cap:18s} ({float(cx):5.1f},{float(cy):5.1f}) cell=({gx:3d},{gz:3d}) elev={e:5.2f} byte={int(byte_grid[gz,gx]):3d}")
+        print(f"  [{flag}] {cap:18s} ({float(cx):5.1f},{float(cy):5.1f}) elev={e:5.2f} biome={bc}")
 
-    # Save debug preview image (RGB: blue ocean, green->brown->white land)
-    preview = np.zeros((GRID, GRID, 3), dtype=np.uint8)
-    for y in range(GRID):
-        for x in range(GRID):
-            if not land[y, x]:
-                t = max(0.0, min(1.0, (elev[y, x] + 12.0) / 12.0))
-                preview[y, x] = (int(6 + 20 * t), int(35 + 85 * t), int(70 + 95 * t))
-            else:
-                h = elev[y, x]
-                if h < 1.2:
-                    preview[y, x] = (205, 190, 140)
-                elif h < 8.0:
-                    t = (h - 1.2) / 6.8
-                    preview[y, x] = (int(70 + 60 * t), int(125 + 15 * t), int(48 + 12 * t))
-                elif h < 18.0:
-                    t = (h - 8.0) / 10.0
-                    preview[y, x] = (int(130 - 15 * t), int(115 - 15 * t), int(65 + 45 * t))
-                else:
-                    t = min(1.0, (h - 18.0) / 18.0)
-                    preview[y, x] = (int(115 + 125 * t), int(110 + 130 * t), int(110 + 135 * t))
-    Image.fromarray(preview).resize((640, 360), Image.Resampling.NEAREST).save("/tmp/terra-cona-v8-relief-debug.png")
+    def wrap_b64(data: bytes) -> str:
+        b64 = base64.b64encode(data).decode("ascii")
+        lines = [b64[i : i + 96] for i in range(0, len(b64), 96)]
+        return "\n".join(f"  '{ln}' +" for ln in lines[:-1]) + f"\n  '{lines[-1]}';"
 
-    b64 = base64.b64encode(byte_grid.tobytes()).decode("ascii")
-    # Wrap cleanly for git diff readability
-    lines = [b64[i : i + 96] for i in range(0, len(b64), 96)]
-    b64_literal = "\n".join(f"  '{ln}' +" for ln in lines[:-1]) + f"\n  '{lines[-1]}';"
+    relief_b64 = wrap_b64(byte_grid.tobytes())
+    biome_b64 = wrap_b64(biome_grid.tobytes())
 
     ts = f"""/**
- * terra-cona-v8-relief — Deterministic {GRID}x{GRID} 3D heightfield & land mask
- * generated from `public/auenwelt/terra-cona-world-map-v8-unlabeled.jpg`.
+ * terra-cona-v8-relief — Deterministic {GRID}x{GRID} 3D heightfield, land mask & canonical
+ * biome grid for the expandable 3400x3400 Terra Cona 3D world (`[-1200..+2200]`).
  * Location: src/domains/world/auenwelt/terra-cona-v8-relief.ts
  *
  * Pure domain — no React / Three.js / Host SDKs.
@@ -205,22 +261,39 @@ def main() -> None:
 import {{
   ATLAS_HEIGHTFIELD_FORMAT,
   ATLAS_HEIGHTFIELD_VERSION,
+  emptyAtlasHeightfield,
+  heightfieldContentFingerprint,
+  sampleHeightfield,
   type AtlasHeightfield,
 }} from '../atlas/atlas-heightfield';
 import {{
   ATLAS_WORLD_TERRAIN_CHUNK_FORMAT,
   type AtlasWorldHeightfieldSource,
+  type AtlasWorldTerrainBounds,
 }} from '../atlas/atlas-world-terrain-chunks';
 
 export const TERRA_CONA_RELIEF_GRID_SIZE = {GRID} as const;
 export const TERRA_CONA_RELIEF_WORLD_EXTENT = 1000 as const;
-export const TERRA_CONA_RELIEF_CELL_SIZE = TERRA_CONA_RELIEF_WORLD_EXTENT / TERRA_CONA_RELIEF_GRID_SIZE;
+export const TERRA_CONA_RELIEF_CELL_SIZE = TERRA_CONA_RELIEF_WORLD_EXTENT / (TERRA_CONA_RELIEF_GRID_SIZE - 1);
 export const TERRA_CONA_RELIEF_WATER_LEVEL = 0 as const;
 export const TERRA_CONA_RELIEF_WATER_BYTE = {WATER_BYTE} as const;
-export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-1' as const;
+export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-2' as const;
+
+/** Expandable 3400x3400 world bounds giving Terra Cona wide open 3D ocean for new islands/continents. */
+export const TERRA_CONA_WORLD_BOUNDS: AtlasWorldTerrainBounds = {{
+  minX: -1200,
+  minZ: -1200,
+  maxX: 2200,
+  maxZ: 2200,
+}} as const;
+export const TERRA_CONA_WORLD_SPAN_EXTENT = 3400 as const;
+export const TERRA_CONA_DEFAULT_OCEAN_ELEVATION = -10 as const;
 
 const RELIEF_BYTES_BASE64 =
-{b64_literal}
+{relief_b64}
+
+const BIOME_BYTES_BASE64 =
+{biome_b64}
 
 function decodeBase64(b64: string): Uint8Array {{
   const bin = atob(b64);
@@ -232,15 +305,16 @@ function decodeBase64(b64: string): Uint8Array {{
 }}
 
 let cachedBytes: Uint8Array | null = null;
+let cachedBiomeBytes: Uint8Array | null = null;
 let cachedHeights: number[] | null = null;
-let cachedSource: AtlasWorldHeightfieldSource | null = null;
+let cachedDefaultSource: AtlasWorldHeightfieldSource | null = null;
 
 function byteToElevationWu(byte: number): number {{
   if (byte < TERRA_CONA_RELIEF_WATER_BYTE) {{
-    return (byte - TERRA_CONA_RELIEF_WATER_BYTE) * 0.5;
+    return (byte - TERRA_CONA_RELIEF_WATER_BYTE) * {SEA_STEP};
   }}
   if (byte === TERRA_CONA_RELIEF_WATER_BYTE) return 0;
-  return (byte - TERRA_CONA_RELIEF_WATER_BYTE) * 0.16;
+  return (byte - TERRA_CONA_RELIEF_WATER_BYTE) * {LAND_STEP};
 }}
 
 function reliefBytes(): Uint8Array {{
@@ -248,6 +322,13 @@ function reliefBytes(): Uint8Array {{
     cachedBytes = decodeBase64(RELIEF_BYTES_BASE64);
   }}
   return cachedBytes;
+}}
+
+function biomeBytes(): Uint8Array {{
+  if (!cachedBiomeBytes) {{
+    cachedBiomeBytes = decodeBase64(BIOME_BYTES_BASE64);
+  }}
+  return cachedBiomeBytes;
 }}
 
 export function terraConaReliefHeights(): readonly number[] {{
@@ -262,7 +343,7 @@ export function terraConaReliefHeights(): readonly number[] {{
   return cachedHeights;
 }}
 
-/** Bilinear terrain elevation (world units) matching the exact 3D Terra Cona mesh. */
+/** Bilinear terrain elevation (world units) inside Terra Cona core `[0..1000]` (clamped). */
 export function sampleTerraConaReliefElevation(x: number, z: number): number {{
   if (!Number.isFinite(x) || !Number.isFinite(z)) return -12;
   const max = TERRA_CONA_RELIEF_GRID_SIZE - 1;
@@ -283,6 +364,63 @@ export function sampleTerraConaReliefElevation(x: number, z: number): number {{
   const top = h00 + (h10 - h00) * tx;
   const bot = h01 + (h11 - h01) * tx;
   return top + (bot - top) * tz;
+}}
+
+/** Base elevation across the entire expandable `3400x3400` ocean/continent world (`-10` outside `[0..1000]`). */
+export function sampleTerraConaBaseElevation(x: number, z: number): number {{
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return TERRA_CONA_DEFAULT_OCEAN_ELEVATION;
+  if (x < 0 || x > TERRA_CONA_RELIEF_WORLD_EXTENT || z < 0 || z > TERRA_CONA_RELIEF_WORLD_EXTENT) {{
+    return TERRA_CONA_DEFAULT_OCEAN_ELEVATION;
+  }}
+  const edge = Math.min(
+    x,
+    TERRA_CONA_RELIEF_WORLD_EXTENT - x,
+    z,
+    TERRA_CONA_RELIEF_WORLD_EXTENT - z,
+  );
+  const core = sampleTerraConaReliefElevation(x, z);
+  if (edge >= 24) return core;
+  const t = Math.max(0, Math.min(1, edge / 24));
+  const s = t * t * (3 - 2 * t);
+  return TERRA_CONA_DEFAULT_OCEAN_ELEVATION * (1 - s) + core * s;
+}}
+
+/** Canonical biome code (1..7) across `3400x3400`; newly raised outer-ocean islands default to gras (1). */
+export function sampleTerraConaCanonicalBiomeCode(x: number, z: number): number {{
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return 1;
+  if (x < 0 || x > TERRA_CONA_RELIEF_WORLD_EXTENT || z < 0 || z > TERRA_CONA_RELIEF_WORLD_EXTENT) {{
+    return 1;
+  }}
+  const max = TERRA_CONA_RELIEF_GRID_SIZE - 1;
+  const col = Math.max(0, Math.min(max, Math.round((x / TERRA_CONA_RELIEF_WORLD_EXTENT) * max)));
+  const row = Math.max(0, Math.min(max, Math.round((z / TERRA_CONA_RELIEF_WORLD_EXTENT) * max)));
+  const code = biomeBytes()[row * TERRA_CONA_RELIEF_GRID_SIZE + col] ?? 1;
+  return code >= 1 && code <= 7 ? code : 1;
+}}
+
+/** Empty additive delta heightfield covering the full expandable `3400x3400` Terra Cona world. */
+export function emptyTerraConaDeltaHeightfield(): AtlasHeightfield {{
+  return emptyAtlasHeightfield({{
+    originX: TERRA_CONA_WORLD_BOUNDS.minX,
+    originZ: TERRA_CONA_WORLD_BOUNDS.minZ,
+    cols: TERRA_CONA_RELIEF_GRID_SIZE,
+    rows: TERRA_CONA_RELIEF_GRID_SIZE,
+    cellSize: TERRA_CONA_WORLD_SPAN_EXTENT / (TERRA_CONA_RELIEF_GRID_SIZE - 1),
+    waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
+    deltaMode: true,
+  }});
+}}
+
+/** Combined canonical + user-sculpted elevation at `(x, z)` across the expandable world. */
+export function sampleTerraConaCombinedElevation(
+  userHf: AtlasHeightfield | null | undefined,
+  x: number,
+  z: number,
+): number {{
+  const base = sampleTerraConaBaseElevation(x, z);
+  if (!userHf || userHf.biomeOnly) return base;
+  if (userHf.deltaMode) return base + sampleHeightfield(userHf, x, z);
+  return sampleHeightfield(userHf, x, z);
 }}
 
 /** True when (x, z) and its circular margin sit firmly above the Terra Cona waterline. */
@@ -333,31 +471,43 @@ export function findNearestTerraConaDryLand(
   return {{ x, z, elevation: Math.max(0.25, sampleTerraConaReliefElevation(x, z)) }};
 }}
 
-/** Canonical AtlasWorldHeightfieldSource driving the ONE shared 3D terrain mesh & ocean shoreline. */
-export function buildTerraConaWorldHeightfieldSource(): AtlasWorldHeightfieldSource {{
-  if (cachedSource) return cachedSource;
-  const rootHeightfield: AtlasHeightfield = {{
-    format: ATLAS_HEIGHTFIELD_FORMAT,
-    version: ATLAS_HEIGHTFIELD_VERSION,
-    assetRef: {{ kind: 'inline', version: 1 }},
-    originX: 0,
-    originZ: 0,
-    cellSize: TERRA_CONA_RELIEF_CELL_SIZE,
-    cols: TERRA_CONA_RELIEF_GRID_SIZE,
-    rows: TERRA_CONA_RELIEF_GRID_SIZE,
-    heights: terraConaReliefHeights(),
-    waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
-  }};
-  cachedSource = {{
+/**
+ * Canonical AtlasWorldHeightfieldSource driving the ONE shared 3D terrain mesh & ocean shoreline.
+ * Composes the expandable `3400x3400` ocean, Terra Cona `128x128` relief + biome grid, and any
+ * user-sculpted `deltaMode` heightfield / painted biome masks seamlessly.
+ */
+export function buildTerraConaWorldHeightfieldSource(
+  userHf?: AtlasHeightfield | null,
+): AtlasWorldHeightfieldSource {{
+  const hasUserEdit = Boolean(userHf && (userHf.deltaMode || userHf.biomeMask));
+  if (!hasUserEdit && cachedDefaultSource) return cachedDefaultSource;
+
+  const rootHeightfield = userHf && hasUserEdit ? userHf : emptyTerraConaDeltaHeightfield();
+  const fp = userHf && hasUserEdit ? heightfieldContentFingerprint(userHf) : 'base';
+  const source: AtlasWorldHeightfieldSource = {{
     format: ATLAS_WORLD_TERRAIN_CHUNK_FORMAT,
-    revisionKey: TERRA_CONA_RELIEF_REVISION_KEY,
-    worldBounds: {{ minX: 0, minZ: 0, maxX: TERRA_CONA_RELIEF_WORLD_EXTENT, maxZ: TERRA_CONA_RELIEF_WORLD_EXTENT }},
+    revisionKey: `${{TERRA_CONA_RELIEF_REVISION_KEY}}:${{fp}}`,
+    worldBounds: TERRA_CONA_WORLD_BOUNDS,
     rootHeightfield,
     waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
     detailSeed: 138608,
     overlays: [],
+    baseRelief: {{
+      bounds: {{
+        minX: 0,
+        minZ: 0,
+        maxX: TERRA_CONA_RELIEF_WORLD_EXTENT,
+        maxZ: TERRA_CONA_RELIEF_WORLD_EXTENT,
+      }},
+      sampleElevation: sampleTerraConaBaseElevation,
+      sampleBiomeCode: sampleTerraConaCanonicalBiomeCode,
+      defaultOceanElevation: TERRA_CONA_DEFAULT_OCEAN_ELEVATION,
+    }},
   }};
-  return cachedSource;
+  if (!hasUserEdit) {{
+    cachedDefaultSource = source;
+  }}
+  return source;
 }}
 """
     OUT_TS.write_text(ts, encoding="utf-8")

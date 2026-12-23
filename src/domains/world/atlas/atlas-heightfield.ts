@@ -55,6 +55,11 @@ export type AtlasHeightfield = {
    * elevation — renderers keep procedural or parent relief while sampling biome masks (#1310).
    */
   readonly biomeOnly?: boolean;
+  /**
+   * True when `heights` store additive elevation deltas relative to a canonical base relief
+   * (e.g. Terra Cona `3400×3400` expandable ocean/continent world), rather than absolute Y.
+   */
+  readonly deltaMode?: boolean;
 };
 
 export type AtlasHeightBrushStroke = {
@@ -67,6 +72,8 @@ export type AtlasHeightBrushStroke = {
   readonly targetHeight?: number;
   /** Flat inner plateau fraction (0..0.85, default 0.45) for mode=flatten (#1311). */
   readonly plateauRatio?: number;
+  /** Optional base relief sampler when sculpting a `deltaMode` heightfield. */
+  readonly baseElevationSampler?: (x: number, z: number) => number;
 };
 
 function finite(n: unknown): n is number {
@@ -114,6 +121,7 @@ export function emptyAtlasHeightfield(seed?: Partial<AtlasHeightfield>): AtlasHe
     ...(biomeMask ? { biomeMask } : {}),
     ...(biomeWeights ? { biomeWeights } : {}),
     ...(biomeSeed !== undefined ? { biomeSeed } : {}),
+    ...(seed?.deltaMode ? { deltaMode: true } : {}),
   };
 }
 
@@ -190,7 +198,8 @@ export function parseAtlasHeightfield(raw: unknown): AtlasHeightfield | null {
     ...(biomeMask ? { biomeMask } : {}),
     ...(biomeWeights ? { biomeWeights } : {}),
     ...(biomeSeed !== undefined ? { biomeSeed } : {}),
-    ...(o.biomeOnly === true ? { biomeOnly: true } : {}),
+    ...(o.biomeOnly === true && o.deltaMode !== true ? { biomeOnly: true } : {}),
+    ...(o.deltaMode === true ? { deltaMode: true } : {}),
   };
 }
 
@@ -210,6 +219,7 @@ export function serializeAtlasHeightfield(hf: AtlasHeightfield): AtlasHeightfiel
     ...(hf.biomeWeights ? { biomeWeights: [...hf.biomeWeights] } : {}),
     ...(hf.biomeSeed !== undefined ? { biomeSeed: hf.biomeSeed } : {}),
     ...(hf.biomeOnly ? { biomeOnly: true } : {}),
+    ...(hf.deltaMode ? { deltaMode: true } : {}),
   };
 }
 
@@ -303,30 +313,64 @@ export function applyHeightBrush(
       }
       const i = heightfieldIndex(hf.cols, col, row);
       const cur = next[i] ?? 0;
-      const wasSubmerged = cur < hf.waterLevel;
       let h = cur;
-      if (stroke.mode === 'raise') {
-        h = cur + strength * falloff;
-      } else if (stroke.mode === 'lower') {
-        h = cur - strength * falloff;
-      } else if (stroke.mode === 'flatten') {
-        const target = finite(stroke.targetHeight) ? stroke.targetHeight : 0;
-        h = cur + (target - cur) * Math.min(1, strength * falloff);
-      } else {
-        // smooth — average 3×3 neighborhood
-        let sum = 0;
-        let n = 0;
-        for (let rr = row - 1; rr <= row + 1; rr++) {
-          for (let cc = col - 1; cc <= col + 1; cc++) {
-            if (rr < 0 || cc < 0 || rr >= hf.rows || cc >= hf.cols) continue;
-            sum += next[heightfieldIndex(hf.cols, cc, rr)] ?? 0;
-            n++;
+      if (hf.deltaMode === true) {
+        const sampler = stroke.baseElevationSampler;
+        const baseElev = sampler ? sampler(cx, cz) : 0;
+        if (stroke.mode === 'raise') {
+          h = clampAtlasHeight(cur + strength * falloff);
+        } else if (stroke.mode === 'lower') {
+          h = clampAtlasHeight(cur - strength * falloff);
+        } else if (stroke.mode === 'flatten') {
+          const target = finite(stroke.targetHeight) ? stroke.targetHeight : baseElev + cur;
+          const desiredDelta = clampAtlasHeight(target - baseElev);
+          h = clampAtlasHeight(cur + (desiredDelta - cur) * Math.min(1, strength * falloff));
+        } else {
+          // smooth — average 3×3 neighborhood of combined elevation (reads immutable hf.heights)
+          let sum = 0;
+          let n = 0;
+          for (let rr = row - 1; rr <= row + 1; rr++) {
+            for (let cc = col - 1; cc <= col + 1; cc++) {
+              if (rr < 0 || cc < 0 || rr >= hf.rows || cc >= hf.cols) continue;
+              const ncx = hf.originX + (cc + 0.5) * hf.cellSize;
+              const ncz = hf.originZ + (rr + 0.5) * hf.cellSize;
+              const idx = heightfieldIndex(hf.cols, cc, rr);
+              sum += (sampler ? sampler(ncx, ncz) : 0) + (hf.heights[idx] ?? 0);
+              n++;
+            }
           }
+          const avg = n > 0 ? sum / n : baseElev + cur;
+          const desiredDelta = clampAtlasHeight(avg - baseElev);
+          h = clampAtlasHeight(cur + (desiredDelta - cur) * Math.min(1, strength * falloff));
         }
-        const avg = n > 0 ? sum / n : cur;
-        h = cur + (avg - cur) * Math.min(1, strength * falloff);
+        // Keep JSON payloads compact for 128×128 expandable delta heightfields (<< 1 MB).
+        h = Math.round(h * 100) / 100;
+        if (h === 0) h = 0;
+      } else {
+        const wasSubmerged = cur < hf.waterLevel;
+        if (stroke.mode === 'raise') {
+          h = cur + strength * falloff;
+        } else if (stroke.mode === 'lower') {
+          h = cur - strength * falloff;
+        } else if (stroke.mode === 'flatten') {
+          const target = finite(stroke.targetHeight) ? stroke.targetHeight : 0;
+          h = cur + (target - cur) * Math.min(1, strength * falloff);
+        } else {
+          // smooth — average 3×3 neighborhood
+          let sum = 0;
+          let n = 0;
+          for (let rr = row - 1; rr <= row + 1; rr++) {
+            for (let cc = col - 1; cc <= col + 1; cc++) {
+              if (rr < 0 || cc < 0 || rr >= hf.rows || cc >= hf.cols) continue;
+              sum += next[heightfieldIndex(hf.cols, cc, rr)] ?? 0;
+              n++;
+            }
+          }
+          const avg = n > 0 ? sum / n : cur;
+          h = cur + (avg - cur) * Math.min(1, strength * falloff);
+        }
+        h = applyShoreRule(h, hf.waterLevel, { wasSubmerged });
       }
-      h = applyShoreRule(h, hf.waterLevel, { wasSubmerged });
       if (h !== cur) {
         next[i] = h;
         changed = true;
@@ -431,6 +475,6 @@ export function heightfieldContentFingerprint(hf: AtlasHeightfield | null | unde
     }
     biomeSuffix = `:bm${maskSum}:${weightSum}:${hf.biomeSeed ?? 0}`;
   }
-  const modeSuffix = hf.biomeOnly ? ':biomeOnly' : '';
+  const modeSuffix = `${hf.biomeOnly ? ':biomeOnly' : ''}${hf.deltaMode ? ':delta' : ''}`;
   return `hf:${hf.cols}x${hf.rows}:${hf.cellSize}:${hf.waterLevel}:${hf.assetRef.version}:${sum.toFixed(3)}${modeSuffix}${biomeSuffix}`;
 }

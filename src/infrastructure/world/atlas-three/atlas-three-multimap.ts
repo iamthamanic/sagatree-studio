@@ -464,19 +464,39 @@ export class AtlasThreeMultiMapGraph {
   private incrementalSyncCount = 0;
   private lastTerrainSourceKey = '';
   private terraConaHeightfieldOverride: AtlasWorldHeightfieldSource | null = null;
+  private lastTerraConaUserHf: AtlasHeightfield | null = null;
 
-  setTerraConaHeightfieldOverride(source: AtlasWorldHeightfieldSource | null): void {
+  setTerraConaHeightfieldOverride(
+    source: AtlasWorldHeightfieldSource | null,
+    userHf?: AtlasHeightfield | null,
+  ): void {
+    const nextUserHf = userHf ?? null;
     if (this.terraConaHeightfieldOverride?.revisionKey === source?.revisionKey) return;
+    const stayedInTerraCona = Boolean(this.terraConaHeightfieldOverride && source);
+    const prevUserHf = this.lastTerraConaUserHf;
     this.terraConaHeightfieldOverride = source;
-    this.lastTerrainSourceKey = '';
+    this.lastTerraConaUserHf = source ? nextUserHf : null;
     if (!source) {
+      this.lastTerrainSourceKey = '';
       this.lastSiblingSignature = '';
       this.lastRootId = null;
       this.lastHeightfieldsByMapId.clear();
       this.lastOverlayMetaByMapId.clear();
       this.worldTerrain.invalidateMaterial();
       this.worldTerrain.setSource(null);
+      return;
     }
+    if (stayedInTerraCona && prevUserHf !== nextUserHf) {
+      const dirtyBounds =
+        prevUserHf && nextUserHf
+          ? computeHeightfieldDirtyWorldBounds(prevUserHf, nextUserHf)
+          : null;
+      this.lastTerrainSourceKey = `tc:${source.revisionKey}`;
+      // Live 60 FPS sculpt/biome update: dirty-chunk remesh WITHOUT recompiling shader material!
+      this.worldTerrain.setSource(source, dirtyBounds, { preserveCache: false });
+      return;
+    }
+    this.lastTerrainSourceKey = '';
   }
   private lastSiblingSignature = '';
   private lastRootId: string | null = null;
@@ -516,6 +536,7 @@ export class AtlasThreeMultiMapGraph {
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
     this.terraConaHeightfieldOverride = null;
+    this.lastTerraConaUserHf = null;
     this.lastSiblingSignature = '';
     this.lastRootId = null;
     this.lastHeightfieldsByMapId.clear();
@@ -1543,6 +1564,7 @@ export class AtlasThreeMultiMapGraph {
     this.activeEditorMapId = null;
     this.lastTerrainSourceKey = '';
     this.terraConaHeightfieldOverride = null;
+    this.lastTerraConaUserHf = null;
     this.lastSiblingSignature = '';
     this.lastRootId = null;
     this.lastHeightfieldsByMapId.clear();

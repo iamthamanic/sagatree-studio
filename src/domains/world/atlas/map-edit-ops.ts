@@ -149,6 +149,7 @@ export type MapEditOperation =
         readonly strength: number;
         readonly biome: AtlasTerrainBiomeId;
         readonly seed?: number;
+        readonly defaultHeightfield?: AtlasHeightfield;
       };
     }
   | {

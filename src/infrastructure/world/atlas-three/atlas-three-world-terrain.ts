@@ -38,7 +38,6 @@ import {
   type AtlasWorldTerrainChunkPlanConfig,
 } from '../../../domains/world/atlas';
 import {
-  TERRA_CONA_BASEMAP_URL,
   TERRA_CONA_RELIEF_REVISION_KEY,
 } from '../../../domains/world/auenwelt';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
@@ -150,8 +149,10 @@ export function buildTerrainChunkGeometry(
       const slope = Math.hypot(nx, nz) / ny;
       // Smooth coastline intersection: let sloped bathymetry intersect the ONE opaque ocean plane
       // for natural curved shorelines (no stair-step cliffs). Only keep legacy deep bury far below water.
+      const isTerraCona =
+        Boolean(source.baseRelief) || source.revisionKey.startsWith(TERRA_CONA_RELIEF_REVISION_KEY);
       const submerged = elev < source.waterLevel + 0.05;
-      if (submerged && source.revisionKey !== TERRA_CONA_RELIEF_REVISION_KEY) {
+      if (submerged && !isTerraCona) {
         elev = source.waterLevel - 14;
       }
       const baseCol = submerged
@@ -283,8 +284,8 @@ export function buildTerrainChunkGeometry(
 }
 
 const HEIGHT_TEX_RES = 128;
-const HEIGHT_TEX_MIN = -12;
-const HEIGHT_TEX_MAX = 36;
+const HEIGHT_TEX_MIN = -16;
+const HEIGHT_TEX_MAX = 72;
 const FALLBACK_HEIGHT_TOLERANCE = (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN) / 255 * 1.5;
 
 function sampleFallbackHeight(
@@ -325,7 +326,14 @@ export function enhanceWorldTerrainMaterial(
   const mat = base.clone();
   mat.vertexColors = true;
   const enableDetailShader = resolveAtlasMaterialQualityTier(presetId).enableTerrainDetailShader;
-  mat.roughness = 0.92;
+  if (terraCona) {
+    // Pure 3D procedural PBR terrain: drop grass map/normalMap/roughnessMap so vertex biome
+    // colors stay uncontaminated (no muddy brown/green tint on snow, sand, rock or meadows!).
+    mat.map = null;
+    mat.normalMap = null;
+    mat.roughnessMap = null;
+  }
+  mat.roughness = 0.90;
   mat.metalness = 0.0;
   if (!enableDetailShader && !fallbackMask && !terraCona) {
     return mat;
@@ -333,8 +341,6 @@ export function enhanceWorldTerrainMaterial(
   mat.onBeforeCompile = (shader) => {
     if (terraCona) {
       shader.uniforms.uTerraConaActive = terraCona.active;
-      shader.uniforms.uTerraConaMap = terraCona.map;
-      shader.uniforms.uTerraConaMapReady = terraCona.mapReady;
       shader.uniforms.uTerraConaSpan = terraCona.span;
       shader.uniforms.uTerraConaCityHub = terraCona.cityHub;
     }
@@ -344,14 +350,20 @@ export function enhanceWorldTerrainMaterial(
           '#include <common>',
           `#include <common>
 varying vec3 vAtlasWorldPos;
-varying vec3 vAtlasWorldNormal;`,
+varying vec3 vAtlasWorldNormal;
+varying vec3 vAtlasVertColor;`,
         )
         .replace(
           '#include <worldpos_vertex>',
           `#include <worldpos_vertex>
 vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
 vAtlasWorldPos = atlasWp.xyz;
-vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
+vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+#ifdef USE_COLOR
+vAtlasVertColor = color.rgb;
+#else
+vAtlasVertColor = vec3(1.0);
+#endif`,
         );
 
       shader.fragmentShader = shader.fragmentShader
@@ -360,9 +372,8 @@ vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`,
           `#include <common>
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
+varying vec3 vAtlasVertColor;
 ${terraCona ? `uniform float uTerraConaActive;
-uniform sampler2D uTerraConaMap;
-uniform float uTerraConaMapReady;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;` : ''}
 float atlasHash2(vec2 p) {
@@ -377,16 +388,6 @@ float atlasVNoise(vec2 p) {
     mix(atlasHash2(i + vec2(0.0, 1.0)), atlasHash2(i + vec2(1.0, 1.0)), u.x),
     u.y
   );
-}
-float atlasFbm3(vec2 p) {
-  float v = 0.0;
-  float a = 0.52;
-  for (int i = 0; i < 3; i++) {
-    v += atlasVNoise(p) * a;
-    p = p * 2.07 + vec2(4.3, -2.9);
-    a *= 0.48;
-  }
-  return v;
 }`,
         )
         .replace(
@@ -397,96 +398,101 @@ float atlasFbm3(vec2 p) {
   float wy = vAtlasWorldPos.y;
   float slopeAmt = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
 
-  ${!enableDetailShader && terraCona ? `if (uTerraConaActive > 0.5 && uTerraConaMapReady > 0.5) {
-    // Lightweight Terra Cona path for lite preset (no fbm/noise loops).
-    vec2 tcUv = vec2(clamp(wp.x / 1000.0, 0.0, 1.0), clamp(1.0 - wp.y / 1000.0, 0.0, 1.0));
-    vec3 v8 = texture2D(uTerraConaMap, tcUv).rgb;
-    float blueDominance = v8.b - max(v8.r, v8.g * 0.90);
-    float shoreHalo = smoothstep(-0.01, 0.14, blueDominance) * (1.0 - smoothstep(0.6, 2.8, wy));
-    diffuseColor.rgb = mix(v8, vec3(0.68, 0.61, 0.43), clamp(shoreHalo * 0.92, 0.0, 1.0));
+  ${!enableDetailShader && terraCona ? `if (uTerraConaActive > 0.5) {
+    // Lightweight pure 3D biome PBR path for lite preset (no baked 2D map, no fbm loops).
+    float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
+    float cliffMaskL = smoothstep(0.22, 0.48, slopeAmt);
+    float snowMaskL = smoothstep(31.0, 41.0, wy) * (1.0 - smoothstep(0.24, 0.42, slopeAmt));
+    vec3 colL = vAtlasVertColor;
+    colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
+    colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
+    colL = mix(colL, vec3(0.68, 0.58, 0.38), coastBandL * 0.55 * step(-0.05, wy));
+    diffuseColor.rgb = colL;
   }` : enableDetailShader ? `
   // Tri-scale world-space procedural variation: macro biome (90 wu), mid meadow (11 wu), micro blade/pebble (0.8 wu)
   float macro = atlasVNoise(wp * 0.011 + vec2(3.7, -2.1)) * 0.62 + atlasVNoise(wp * 0.029) * 0.38;
   float mid = atlasVNoise(wp * 0.095 + vec2(-5.2, 8.4)) * 0.6 + atlasVNoise(wp * 0.24) * 0.4;
   float micro = atlasVNoise(wp * 1.15) * 0.55 + atlasVNoise(wp * 2.85 + vec2(1.9, 4.3)) * 0.45;
-  ${terraCona ? `if (uTerraConaActive > 0.5 && uTerraConaMapReady > 0.5) {
-    // Single authoritative Terra Cona terrain: v8 albedo far away -> Google-Maps PBR crossfade up close!
-    vec2 tcUv = vec2(clamp(wp.x / 1000.0, 0.0, 1.0), clamp(1.0 - wp.y / 1000.0, 0.0, 1.0));
-    vec3 v8 = texture2D(uTerraConaMap, tcUv).rgb;
-    float v8Lum = dot(v8, vec3(0.299, 0.587, 0.114));
-    float v8Max = max(v8.r, max(v8.g, v8.b));
-    float v8Min = min(v8.r, min(v8.g, v8.b));
-    float v8Sat = v8Max - v8Min;
-
-    // Strip any painted cyan/navy sea halo right near the coastline -> warm beach sand meeting the ONE 3D ocean.
-    float blueDominance = v8.b - max(v8.r, v8.g * 0.90);
-    float shoreHalo = smoothstep(-0.01, 0.14, blueDominance) * (1.0 - smoothstep(0.6, 2.8, wy));
-    vec3 beachSand = vec3(0.68, 0.61, 0.43) * (0.86 + 0.24 * micro);
-    vec3 v8Clean = mix(v8, beachSand, clamp(shoreHalo * 0.92, 0.0, 1.0));
-    // Deep inland tiny blue pixel cleanup only at very low elevation
-    float lowBlue = smoothstep(0.05, 0.22, blueDominance) * (1.0 - smoothstep(0.4, 2.2, wy));
-    v8Clean = mix(v8Clean, vec3(0.22, 0.30, 0.18), lowBlue * 0.72);
-
-    // Classify biome directly from v8 albedo + elevation + slope (zero mismatch with world map!)
-    float isWarmDesert = smoothstep(0.08, 0.28, v8Clean.r - v8Clean.b) * smoothstep(0.02, 0.18, v8Clean.r - v8Clean.g * 0.96);
-    float isForest = smoothstep(0.02, 0.16, v8Clean.g - max(v8Clean.r * 0.94, v8Clean.b));
-    float isVolcanic = (1.0 - smoothstep(0.04, 0.14, v8Lum)) * smoothstep(4.0, 14.0, wy);
-    float isAlpine = smoothstep(0.32, 0.60, v8Lum) * (1.0 - smoothstep(0.06, 0.24, v8Sat)) * smoothstep(10.0, 22.0, wy);
-    float cliffMask = smoothstep(0.20, 0.46, slopeAmt);
-    // Google-Maps smooth zoom crossfade: painted v8 map (>260 wu) -> crisp procedural PBR (<=42 wu)
-    float closeMix = 1.0 - smoothstep(42.0, 260.0, uTerraConaSpan);
-    vec3 macroLit = v8Clean * (0.94 + 0.12 * (mid - 0.5) + 0.08 * (micro - 0.5));
-    float effectiveBlend = clamp(closeMix * 0.82 + cliffMask * 0.32, 0.0, 0.88);
-    if (effectiveBlend <= 0.005 || wy <= -0.15) {
-      diffuseColor.rgb = macroLit;
+  ${terraCona ? `if (uTerraConaActive > 0.5) {
+    // Pure 3D PBR Terra Cona terrain driven by exact LINEAR vertex biome colors (ZERO grass map tint!)
+    // Reuses precomputed macro/mid/micro octaves (zero fragment loops — crisp & fast on SwiftShader + mobile!).
+    if (wy <= -0.05) {
+      diffuseColor.rgb = vec3(0.02, 0.10, 0.16) * (0.88 + 0.16 * macro);
     } else {
-      // High-resolution world-space procedural PBR surfaces (sharp even at 20-35 wu!)
-      float fine = atlasVNoise(wp * 5.8 + vec2(-3.1, 7.2));
-      float fbmMed = atlasFbm3(wp * 0.24);
-      float fbmFine = atlasFbm3(wp * 1.55 + vec2(9.1, -4.4));
-      float fbmMacro = atlasFbm3(wp * 0.042 + vec2(-7.3, 5.1));
-      // Rich forest / sunlit meadow contrast anchored to painted v8 luminance (never flat lime!)
-      vec3 deepForest = vec3(0.055, 0.115, 0.032);
-      vec3 meadowDark = vec3(0.11, 0.19, 0.055);
-      vec3 meadowSun = vec3(0.24, 0.30, 0.10);
-      vec3 grassBase = mix(meadowDark, meadowSun, smoothstep(0.28, 0.78, fbmMed * 0.65 + fbmMacro * 0.35));
-      vec3 grassBlade = mix(grassBase, vec3(0.32, 0.36, 0.12), smoothstep(0.52, 0.88, micro) * 0.45);
-      vec3 richGrass = mix(grassBlade, deepForest, clamp(isForest * 0.58 + (1.0 - smoothstep(0.06, 0.20, v8Lum)) * 0.45, 0.0, 0.78));
-      vec3 meadowSoil = mix(richGrass, vec3(0.27, 0.21, 0.12), smoothstep(0.62, 0.90, macro) * 0.38);
+      float fine = atlasVNoise(wp * 4.6 + vec2(-3.1, 7.2));
+      float fbmMed = mid;
+      float fbmFine = micro;
+      float fbmMacro = macro;
 
-      float duneWave = 0.5 + 0.5 * sin(wp.x * 0.55 + wp.y * 0.22 + fbmMed * 5.0);
-      vec3 desertPbr = mix(vec3(0.56, 0.40, 0.20), vec3(0.74, 0.57, 0.32), duneWave * 0.55 + fbmFine * 0.45);
+      // Exact linear-space biome classification from raw vertex color (sRGB->linear converted by Three.js)
+      vec3 vCol = vAtlasVertColor;
+      float vLum = dot(vCol, vec3(0.299, 0.587, 0.114));
+      float vChroma = max(vCol.r, max(vCol.g, vCol.b)) - min(vCol.r, min(vCol.g, vCol.b));
 
-      float basaltCrack = smoothstep(0.35, 0.68, abs(fbmFine - 0.5) * 2.4);
-      vec3 basaltPbr = mix(vec3(0.09, 0.08, 0.075), vec3(0.24, 0.19, 0.15), basaltCrack * 0.65 + macro * 0.35);
+      float isForest = smoothstep(0.005, 0.055, vCol.g - max(vCol.r, vCol.b)) * (1.0 - smoothstep(0.14, 0.28, vLum));
+      float isMeadow = smoothstep(0.015, 0.10, vCol.g - max(vCol.r * 0.95, vCol.b)) * smoothstep(0.12, 0.28, vLum);
+      float isSand = smoothstep(0.04, 0.22, vCol.r - vCol.b) * smoothstep(0.20, 0.44, vCol.g) * smoothstep(0.28, 0.50, vLum);
+      float isSoil = smoothstep(0.04, 0.16, vCol.r - vCol.b) * (1.0 - smoothstep(0.20, 0.38, vLum));
+      float isSwamp = smoothstep(0.005, 0.05, vCol.g - vCol.b) * (1.0 - smoothstep(0.09, 0.18, vLum)) * (1.0 - smoothstep(3.0, 10.0, wy));
+      float isPaintedRock = (1.0 - smoothstep(0.03, 0.09, vChroma)) * smoothstep(0.15, 0.22, vLum) * (1.0 - smoothstep(0.30, 0.42, vLum));
+      float isCliff = smoothstep(0.17, 0.38, slopeAmt);
+      float isRock = clamp(max(isCliff + smoothstep(23.0, 32.0, wy) * 0.65, isPaintedRock), 0.0, 1.0);
 
-      float rockStrata = 0.80 + 0.28 * sin(wy * 2.8 + fbmMed * 6.5);
-      vec3 alpineRock = vec3(0.44, 0.44, 0.42) * rockStrata * (0.85 + 0.30 * fbmFine);
-      vec3 snowCap = mix(alpineRock, vec3(0.86, 0.89, 0.92), smoothstep(0.42, 0.72, (1.0 - slopeAmt) * 0.8 + wy / 36.0));
+      // Sharp alpine peaks with noisy ridge breakup (zero smooth white pillows!)
+      float snowNoise = fbmMacro * 0.6 + fbmMed * 0.4;
+      float altSnow = smoothstep(30.0, 42.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.18, 0.34, slopeAmt));
+      float isPaintedSnow = smoothstep(0.58, 0.76, vLum) * (1.0 - smoothstep(0.08, 0.18, vChroma));
+      float isSnow = clamp(max(altSnow, isPaintedSnow), 0.0, 1.0);
 
-      vec3 pbrGround = meadowSoil;
-      pbrGround = mix(pbrGround, desertPbr, clamp(isWarmDesert, 0.0, 1.0));
-      pbrGround = mix(pbrGround, basaltPbr, clamp(isVolcanic, 0.0, 1.0));
-      pbrGround = mix(pbrGround, snowCap, clamp(isAlpine, 0.0, 1.0));
-      // Steep cliff rock strata across all biomes
-      pbrGround = mix(pbrGround, mix(alpineRock, basaltPbr, isVolcanic), cliffMask * 0.74);
-      // Warm sunlit sandy shore right above the waterline
-      float sandBand = 1.0 - smoothstep(0.0, 1.45, wy);
-      pbrGround = mix(pbrGround, beachSand, sandBand * 0.78);
+      // Lush, rich, high-contrast procedural PBR surfaces (linear space)
+      vec3 meadowDark = vec3(0.08, 0.22, 0.045);
+      vec3 meadowSun = vec3(0.22, 0.39, 0.09);
+      vec3 grassPbr = mix(meadowDark, meadowSun, smoothstep(0.22, 0.80, fbmMed * 0.58 + fbmMacro * 0.42));
+      grassPbr = mix(grassPbr, vec3(0.28, 0.44, 0.11), smoothstep(0.56, 0.90, micro) * 0.34);
 
-      // Soft organic packed-earth / meadow transition inside the nearest visible capital hub
-      // (real cobblestone streets & plaza are rendered as dedicated terrain-conforming meshes — ZERO terrain grid!)
+      vec3 forestPbr = mix(vec3(0.032, 0.105, 0.028), vec3(0.085, 0.195, 0.048), fbmMed * 0.62 + fine * 0.38);
+      vec3 soilPbr = mix(vec3(0.18, 0.11, 0.055), vec3(0.32, 0.21, 0.11), fbmMed * 0.55 + fbmFine * 0.45);
+      vec3 swampPbr = mix(vec3(0.06, 0.085, 0.042), vec3(0.12, 0.145, 0.072), fbmMed * 0.6 + micro * 0.4);
+
+      float duneWave = 0.5 + 0.5 * sin(wp.x * 0.32 + wp.y * 0.14 + fbmMacro * 5.8);
+      vec3 sandPbr = mix(vec3(0.50, 0.37, 0.17), vec3(0.72, 0.57, 0.30), duneWave * 0.48 + fbmFine * 0.52);
+      vec3 beachSand = vec3(0.62, 0.53, 0.34) * (0.88 + 0.20 * micro);
+
+      // Triplanar-style subtle stone strata for vertical bay cliffs & steep peaks
+      float cliffFbm = atlasVNoise(vec2((wp.x + wp.y) * 0.14, wy * 0.42));
+      float strata = 0.84 + 0.18 * sin(wy * 0.95 + cliffFbm * 4.8);
+      vec3 alpineRock = vec3(0.26, 0.27, 0.275) * strata * (0.80 + 0.38 * fbmFine);
+      vec3 darkBasalt = vec3(0.09, 0.082, 0.078) * strata * (0.78 + 0.40 * fbmFine);
+      float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
+      vec3 rockPbr = mix(alpineRock, darkBasalt, isDarkVolc * 0.78);
+      vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
+
+      vec3 pbrGround = grassPbr;
+      pbrGround = mix(pbrGround, forestPbr, clamp(isForest * 0.92, 0.0, 0.95));
+      pbrGround = mix(pbrGround, soilPbr, clamp(isSoil * 0.85, 0.0, 0.90));
+      pbrGround = mix(pbrGround, swampPbr, clamp(isSwamp * 0.72, 0.0, 0.78));
+      pbrGround = mix(pbrGround, grassPbr, clamp(isMeadow * 0.75, 0.0, 0.80));
+      pbrGround = mix(pbrGround, sandPbr, clamp(isSand * 0.94, 0.0, 0.96));
+      pbrGround = mix(pbrGround, rockPbr, isRock * 0.92);
+      pbrGround = mix(pbrGround, snowPbr, isSnow * 0.94);
+
+      // Warm damp sandy shore meeting the ONE animated 3D ocean cleanly
+      float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
+      pbrGround = mix(pbrGround, beachSand, sandBand * 0.76);
+
+      // Break up residual biome transitions smoothly in world space
+      pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (fbmFine - 0.5)), 0.18);
+
+      // Soft organic earth transition inside the nearest visible capital hub
       if (uTerraConaCityHub.w > 0.5) {
         float cityDist = length(wp - uTerraConaCityHub.xy);
         float hubR = max(uTerraConaCityHub.z, 0.001);
-        float cityMask = 1.0 - smoothstep(hubR * 0.45, hubR * 1.05, cityDist);
-        vec3 earthCol = mix(vec3(0.28, 0.24, 0.15), vec3(0.20, 0.25, 0.12), smoothstep(0.25, 0.78, fbmMed));
-        pbrGround = mix(pbrGround, earthCol, cityMask * 0.42 * (1.0 - cliffMask));
+        float cityMask = 1.0 - smoothstep(hubR * 0.42, hubR * 1.02, cityDist);
+        vec3 earthCol = mix(vec3(0.20, 0.16, 0.09), vec3(0.11, 0.18, 0.06), smoothstep(0.25, 0.78, fbmMed));
+        pbrGround = mix(pbrGround, earthCol, cityMask * 0.34 * (1.0 - isRock));
       }
 
-      // Gently harmonize PBR tint with painted v8 color while keeping sharp micro detail
-      vec3 harmonizedPbr = mix(pbrGround, pbrGround * clamp(v8Clean / max(0.06, v8Lum), vec3(0.55), vec3(1.55)), 0.46);
-      diffuseColor.rgb = mix(macroLit, harmonizedPbr * (0.86 + 0.28 * (fine - 0.5)), effectiveBlend);
+      diffuseColor.rgb = pbrGround * (0.90 + 0.20 * (fine - 0.5) + 0.12 * (mid - 0.5));
     }
   } else` : ''}
   {
@@ -584,7 +590,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v2`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v6`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -710,34 +716,10 @@ export class AtlasThreeWorldTerrain {
       this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
       return;
     }
-    if (this.terraConaTexture || this.terraConaLoading) return;
-    this.terraConaLoading = true;
-    const token = ++this.terraConaLoadToken;
-    const loader = new THREE.TextureLoader();
-    loader.crossOrigin = 'anonymous';
-    loader.load(
-      TERRA_CONA_BASEMAP_URL,
-      (tex) => {
-        if (token !== this.terraConaLoadToken) {
-          tex.dispose();
-          return;
-        }
-        this.terraConaLoading = false;
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
-        tex.wrapS = THREE.ClampToEdgeWrapping;
-        tex.wrapT = THREE.ClampToEdgeWrapping;
-        this.terraConaTexture = tex;
-        this.terraConaUniforms.map.value = tex;
-        this.terraConaUniforms.mapReady.value = 1;
-        onTextureReady?.();
-      },
-      undefined,
-      (err) => {
-        if (token === this.terraConaLoadToken) this.terraConaLoading = false;
-        console.error('[atlas] Terra Cona terrain albedo load failed', err);
-      },
-    );
+    // Slice 1 renders Terra Cona purely from 3D heightfield + linear biome PBR shader
+    // (no unused 2D basemap JPG download/GPU upload; political map returns in Slice 2 'Karte' mode).
+    this.terraConaUniforms.mapReady.value = 1;
+    onTextureReady?.();
   }
 
   /** Zero-alloc per-frame update of zoom span & nearest visible capital hub for urban PBR blend. */
@@ -936,13 +918,15 @@ export class AtlasThreeWorldTerrain {
     sample: (wx: number, wz: number) => number,
   ): void {
     if (this.heightTex && this.heightTexRevision === revisionKey) return;
-    if (this.heightTex) {
-      this.heightTex.dispose();
-      this.heightTex = null;
-    }
     const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
     const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
-    const data = new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
+    const texExists =
+      this.heightTex &&
+      this.heightTex.image.data instanceof Uint8Array &&
+      this.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
+    const data = texExists
+      ? (this.heightTex!.image.data as Uint8Array)
+      : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
     const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
     for (let r = 0; r < HEIGHT_TEX_RES; r += 1) {
       const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
@@ -957,6 +941,14 @@ export class AtlasThreeWorldTerrain {
         data[off + 2] = byte;
         data[off + 3] = 255;
       }
+    }
+    if (texExists) {
+      this.heightTex!.needsUpdate = true;
+      this.fallbackHeightTexture.value = this.heightTex;
+      this.heightTexRevision = revisionKey;
+      this.heightTexBounds = bounds;
+      this.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+      return;
     }
     const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
     tex.magFilter = THREE.LinearFilter;
@@ -1218,12 +1210,16 @@ export class AtlasThreeWorldTerrain {
           heightTexture: this.fallbackHeightTexture,
           heightBounds: this.fallbackHeightBounds,
         };
-        chunkMaterial = enhanceWorldTerrainMaterial(
+        const enhancedL0 = enhanceWorldTerrainMaterial(
           baseTerrainMaterial,
           fallbackMask,
           this.presetId,
           this.terraConaUniforms.active.value > 0.5 ? this.terraConaUniforms : undefined,
         );
+        if (enhancedL0 !== baseTerrainMaterial) {
+          this.cloneRegistry?.register(baseTerrainMaterial, enhancedL0);
+        }
+        chunkMaterial = enhancedL0;
       }
       const mesh = new THREE.Mesh(geometry, chunkMaterial);
       mesh.castShadow = desc.lodLevel >= 1;
