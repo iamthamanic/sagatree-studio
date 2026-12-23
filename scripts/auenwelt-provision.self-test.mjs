@@ -161,8 +161,8 @@ try {
     `Dornell parentAnchor in state-local coords must be (500,500), got ${JSON.stringify(vAnchor)}`,
   );
   assert(
-    sAnchor && Math.abs(sAnchor.centerX - 610.5) < 0.2 && Math.abs(sAnchor.centerY - 398) < 0.2,
-    `Dornell state anchor in world coords must be ~(610.5,398), got ${JSON.stringify(sAnchor)}`,
+    sAnchor && Math.abs(sAnchor.centerX - 421.7) < 0.2 && Math.abs(sAnchor.centerY - 152.3) < 0.2,
+    `Dornell state anchor in world coords must be ~(421.7,152.3), got ${JSON.stringify(sAnchor)}`,
   );
 
   // Every burg link on a state map and every capital settlement anchor must fit strictly inside 0..1000.

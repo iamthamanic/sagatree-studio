@@ -129,6 +129,7 @@ import {
   type UnifiedCanvasToken,
 } from '../../../../domains/world/atlas';
 import type { AtlasWebglNavNode, AtlasWebglNavTree } from '../../../../domains/world/places';
+import { TerraConaInspectorPanel } from './TerraConaInspectorPanel';
 import {
   AtlasThreeRuntime,
   autoAtlasThreePitchForSpan,
@@ -290,6 +291,9 @@ export type AtlasThreeWorkstationProps = {
   readonly externalNav: AtlasWebglNavTree | null;
   readonly activePlaceId: string | null;
   readonly mapPins: readonly AtlasMapPin[];
+  /** Terra Cona painted world + Meshopt capital cities. */
+  readonly terraConaEnabled?: boolean;
+  readonly terraConaSettlementCapital?: string | null;
   /** Explicit physical calibration (`metersPerUnit`) for the active map/world, or null if uncalibrated. */
   readonly metersPerUnit?: number | null;
   readonly navRestoreView?: {
@@ -458,6 +462,8 @@ export function AtlasThreeWorkstation({
   externalNav,
   activePlaceId,
   mapPins,
+  terraConaEnabled = false,
+  terraConaSettlementCapital = null,
   metersPerUnit = null,
   navRestoreView = null,
   canUndo,
@@ -1447,6 +1453,14 @@ export function AtlasThreeWorkstation({
             activeMapCount: stats.activeMapCount,
             lodTier: stats.lodTier,
             scatterInstances: stats.scatterInstances,
+            terraCona: rt?.getTerraConaStats() ?? {
+              enabled: false,
+              lod: 'hidden',
+              visibleCities: 0,
+              instanceCount: 0,
+              loadedAssets: 0,
+              mapReady: false,
+            },
             cameraMode: stats.cameraMode,
             pitchRad: stats.pitchRad,
             yawRad: stats.yawRad,
@@ -1818,6 +1832,10 @@ export function AtlasThreeWorkstation({
       sagaPublicId,
       isPlayerView,
     });
+    runtimeRef.current?.setTerraConaPresentation({
+      enabled: terraConaEnabled,
+      settlementCapital: terraConaSettlementCapital,
+    });
     runtimeRef.current?.setSceneState({
       doc,
       mapScale,
@@ -1856,6 +1874,8 @@ export function AtlasThreeWorkstation({
     sagaPublicId,
     canEdit,
     activeTool,
+    terraConaEnabled,
+    terraConaSettlementCapital,
   ]);
 
   // Smooth Google-Maps Flyover framing onto exact content center whenever active map changes!
@@ -4520,6 +4540,17 @@ export function AtlasThreeWorkstation({
                     Klick in die 3D-Szene deckt den Bereich für Spieler autoritativ auf.
                   </p>
                 </div>
+              ) : null}
+
+              {terraConaEnabled ? (
+                <TerraConaInspectorPanel
+                  activeLabel={
+                    (activePlaceId
+                      ? mapPins.find((p) => p.id === activePlaceId)?.label
+                      : null) ??
+                    terraConaSettlementCapital
+                  }
+                />
               ) : null}
 
               {/* Selected Token Inspector (#1316) */}

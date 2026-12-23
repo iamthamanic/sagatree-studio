@@ -95,6 +95,11 @@ export {
 } from './atlas-three-runtime';
 
 export {
+  AtlasThreeTerraConaLayer,
+  type AtlasThreeTerraConaStats,
+} from './atlas-three-terra-cona';
+
+export {
   ATLAS_PBR_KINDS,
   AtlasPbrTextureLibrary,
   type AtlasPbrKind,

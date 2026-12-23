@@ -74,6 +74,10 @@ import {
   AtlasThreeMaterialKit,
   type AtlasThreeMaterialKitStats,
 } from './atlas-three-material-kit';
+import {
+  AtlasThreeTerraConaLayer,
+  type AtlasThreeTerraConaStats,
+} from './atlas-three-terra-cona';
 
 const SURFACE_SPEC_BY_KEY: ReadonlyMap<string, AtlasThreeSurfaceSpec> = new Map(
   Object.entries(ATLAS_THREE_SURFACES),
@@ -488,6 +492,10 @@ export class AtlasThreeRuntime {
   private readonly nearDetailGroup = new THREE.Group();
   private readonly multiMap: AtlasThreeMultiMapGraph;
   private worldMaps: readonly AtlasWorldSceneMapInput[] = [];
+  private readonly terraCona = new AtlasThreeTerraConaLayer();
+  private terraConaEnabled = false;
+  private terraConaSettlementCapital: string | null = null;
+  private terraConaSyncAt = 0;
   private worldSources = new Map<string, AtlasThreeWorldMapSource>();
   private worldScenePlan: AtlasWorldScenePlan | null = null;
   private focusTargetMapId: string | null = null;
@@ -913,6 +921,7 @@ export class AtlasThreeRuntime {
     );
     this.multiMap.worldTerrain.setPresetId(this.presetId);
     this.scene.add(this.multiMap.rootGroup);
+    this.scene.add(this.terraCona.group);
     config.canvas.addEventListener('webglcontextlost', this.onContextLostListener);
     config.canvas.addEventListener('webglcontextrestored', this.onContextRestoredListener);
 
@@ -1121,6 +1130,20 @@ export class AtlasThreeRuntime {
    * (SWS-04, Checklist D1–D5). When non-empty, `ensureScene()` mounts/updates
    * map groups at their `ParentSpatialAnchor` transforms without calling `clearRoot()`.
    */
+  setTerraConaPresentation(input: {
+    readonly enabled: boolean;
+    readonly settlementCapital?: string | null;
+  }): void {
+    if (this.disposed) return;
+    this.terraConaEnabled = Boolean(input.enabled);
+    this.terraConaSettlementCapital = input.settlementCapital ?? null;
+    this.renderDirty = true;
+  }
+
+  getTerraConaStats(): AtlasThreeTerraConaStats {
+    return this.terraCona.getStats();
+  }
+
   setWorldSceneGraph(input: {
     readonly maps: readonly AtlasWorldSceneMapInput[];
     readonly sources: readonly AtlasThreeWorldMapSource[];
@@ -2836,6 +2859,36 @@ export class AtlasThreeRuntime {
 
       this.ensureScene(dtSec);
       this.syncCameraAndLighting(w, h, (now - this.startTime) * 0.001);
+      if (this.terraConaEnabled && now - this.terraConaSyncAt > 80) {
+        this.terraConaSyncAt = now;
+        void this.terraCona.sync({
+          enabled: true,
+          mapScale: this.mapScale,
+          span: this.view.span,
+          cameraX: this.view.x,
+          cameraZ: this.view.z,
+          presetId: this.presetId,
+          settlementCapital: this.terraConaSettlementCapital,
+          sampleGroundY: (x, z) => {
+            if (this.worldMaps.length > 0) {
+              return this.multiMap.worldTerrain.sampleElevation(x, z);
+            }
+            return 0;
+          },
+        }).then(() => {
+          this.renderDirty = true;
+        });
+      } else if (!this.terraConaEnabled && this.terraCona.getStats().enabled) {
+        void this.terraCona.sync({
+          enabled: false,
+          mapScale: this.mapScale,
+          span: this.view.span,
+          cameraX: this.view.x,
+          cameraZ: this.view.z,
+          presetId: this.presetId,
+          settlementCapital: null,
+        });
+      }
       this.renderer.render(this.scene, this.camera);
       if (this.lastRenderAtMs > 0) {
         const dt = now - this.lastRenderAtMs;
@@ -2859,6 +2912,7 @@ export class AtlasThreeRuntime {
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
     this.multiMap.dispose();
+    this.terraCona.dispose();
     this.clearRoot();
     this.materialKit.dispose();
     this.envMap.dispose();

@@ -1,0 +1,110 @@
+{
+ "geografie": [
+  {
+   "typ": "See",
+   "vorschlag": "Valyrsee",
+   "final": "Der Edal See",
+   "region": "Valyr",
+   "beschreibung": "Großer nördlicher Binnensee bei Dornell; speist Glastar und Silberlauf."
+  },
+  {
+   "typ": "See",
+   "vorschlag": "Sinorseen",
+   "final": "Die Sinobellen Seenplatte",
+   "region": "Sinor",
+   "beschreibung": "Nordische Seenplatte im Nadelwald direkt bei Trapolis."
+  },
+  {
+   "typ": "See",
+   "vorschlag": "Fontanasee",
+   "final": "Der Mora See",
+   "region": "Fontana",
+   "beschreibung": "Zentrales Sumpf- und Marschbecken rund um Kapontano."
+  },
+  {
+   "typ": "Fluss",
+   "vorschlag": "Aschenstrom",
+   "final": "Der Astrom",
+   "region": "Damakul / Warnock / Osmokan",
+   "beschreibung": "Langer Grenzfluss: entspringt im Norden Damakuls, trennt Warnock und Osmokan und mündet im Nordosten vor Marosan ins Meer."
+  },
+  {
+   "typ": "Fluss",
+   "vorschlag": "Glastar",
+   "final": "Der Glastar",
+   "region": "Valyr / Glastard",
+   "beschreibung": "Fluss vom Valyrsee durch das bewaldete Glastard bis zur Nordküste."
+  },
+  {
+   "typ": "Fluss",
+   "vorschlag": "Silberlauf",
+   "final": "Die Silvesse",
+   "region": "Raudanor / Valyr / Porasiam",
+   "beschreibung": "Fluss vom Valyrsee nach Süden durch die Landenge bei Porasiam (Durgai) in die zentrale Meerenge."
+  },
+  {
+   "typ": "Fluss",
+   "vorschlag": "Elvenach",
+   "final": "Die Elvenach",
+   "region": "Sinor / Elvion",
+   "beschreibung": "Nord-Süd-Fluss durch die grünen Hügel und Fjord-Täler von Elvion."
+  },
+  {
+   "typ": "Fluss",
+   "vorschlag": "Ledirstrom",
+   "final": "Der Zinn",
+   "region": "Warnock / Ledir",
+   "beschreibung": "Küstenfluss entlang des grünen Ledir westlich von Warnock in die zentrale Meerenge."
+  },
+  {
+   "typ": "Fluss",
+   "vorschlag": "Rhimlauf",
+   "final": "Der Katamas",
+   "region": "Damakul / Rhim / Turia",
+   "beschreibung": "Südlicher Fluss zwischen Damakul, Rhim und Turia bis zur Südküste."
+  },
+  {
+   "typ": "Gebirge",
+   "vorschlag": "Raudanor-Beonis-Gebirge",
+   "final": "Das Alpalan Gebirge",
+   "region": "Raudanor / Beonis",
+   "beschreibung": "Hohe graue Alpin- und Felsgebirgskette entlang der Nordwestküste von Raudanor bis zur Hafenbucht von Beonis (Portabell)."
+  },
+  {
+   "typ": "Gebirge",
+   "vorschlag": "Damakul-Turia-Grat",
+   "final": "Das Kulria Gebirge",
+   "region": "Damakul / Rhim / Turia",
+   "beschreibung": "Geschwungene graue Felsgebirgskette (mit Knick nach unten) zwischen Damakul im Norden und Rhim/Turia im Süden."
+  },
+  {
+   "typ": "Vulkan / Gebirge",
+   "vorschlag": "Warnock-Vulkane",
+   "final": "Tomarak Vulkangebirge",
+   "region": "Warnock",
+   "beschreibung": "Dunkles, rauchendes Vulkangebirge im Herzen des Orklands bei Biton Axa."
+  },
+  {
+   "typ": "Gebirge",
+   "vorschlag": "Shadia-Kamm",
+   "final": "Der Dunkelkamm",
+   "region": "Shadia",
+   "beschreibung": "Markanter, zerklüfteter Bergkamm längs über die große Insel Shadia."
+  },
+  {
+   "typ": "Vulkan",
+   "vorschlag": "Marosan-Vulkan",
+   "final": "Der Fusai Vulkan",
+   "region": "Marosan",
+   "beschreibung": "Vulkanischer Gipfel im Norden der langgezogenen Insel Marosan."
+  },
+  {
+   "typ": "Gebirge",
+   "vorschlag": "Nordgrat von Valyr & Glastard",
+   "final": "Der Nordgrat",
+   "region": "Valyr / Glastard",
+   "beschreibung": "Nördliches Küsten- und Hochlandgebirge entlang des Nordrands von Valyr und Glastard."
+  }
+ ],
+ "staedte_csv": "#,Reich (aktuell),Reich (neu),Hauptstadt (aktuell),Hauptstadt (neu),reich neu vorbild ,hauptstadt neu vorbild,land größe \n1,Emirate of Turiyya,Turia,Al Jawf,Al-Dakar,saudi arabien,dubai,mittel \n2,Raudnoran Theocracy,Raudanor,Nurgond,Nurgond,norwegen,münchen,groß\n3,Ologdurbuz Empire,Osmokan,Shulkrag,Shulkrag,mongolai,moskau,klein\n4,Principality of Romica,Romika,Portus,Uson,portugal,rom,mittel bis groß\n5,Shadish Theocracy,Shadia,Whaleholt,Walhaven,madagaskar,prag,groß\n6,Grand Duchy of Leofwinia,Leowin,Canutebury,Chesterbury,großbritanien,canterbury,mittel\n7,Kingdom of Bilad Al Dardar,Damakul,Madinat Al Qasab,Qasab ,libien,abu dabi,groß\n8,Duchy of Elfricia,Elvion,Elfricton,Palier,neuseeland,paris,mittel \n9,Diocese of Beornland,Beonis,Porton,Portabell,chile,madrid,mittel\n10,Kingdom of Margrund,Marosan,Haukmo,Shima Bay,japan,osaka,klein\n11,Grand Duchy of Singnor,Sinor,Draughub,Trapolis,finland,valencia,groß\n12,Kingdom of Posuzg,Porasiam,Durbagoi,Durgai,polen,bagdad,mittel\n13,Kingdom of Horsland,Rossa,Applewater Haven,Adakan,türkei,antalya,mittel\n14,Republic of Ledsland,Ledir,Depbury,Deburis,lettland,sao paulo,klein\n15,Grand Duchy of Rhimuzgar,Rhim,Rukhuputh,Kuputh,nigeria,hamburg,mittel\n16,Principality of Rhauzelyrr,Valyr,Vlonvhel,Dornell,kanada,amsterdam,groß\n17,Glastardh Empire,Glastard,Caras Mith,Misani,frankreich,mailand,groß\n18,Fontanan Theocracy,Fontana,Capontano,Kapontano,usa,mexico city,mittel\n19,Grand Duchy of Warwold,Warnock,Bittertor,Biton Axa,russland,bratislava,mittel\n20,Duchy of Fishland,Kostalan,Lowport,Fis,elfenbeinküste,johannesburg,klein \n21,Principality of Terra Lutei,Terra Lutei,Ad Burgum,Ad Burgum,brasilien,bogota,klein\n22,Duchy of Nimfalas,Nimfalas,Lanthirost,Lanthir,niederlande,wien,mittel\n23,Servanian Theocracy,Servania,Margheritano,Margheritano,sizilien,barcelona,mittel"
+}
