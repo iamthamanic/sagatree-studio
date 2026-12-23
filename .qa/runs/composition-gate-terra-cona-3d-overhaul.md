@@ -1,8 +1,8 @@
 # Composition Gate — terra-cona-3d-overhaul
 
 - Feature slug: `terra-cona-3d-overhaul`
-- HEAD_SHA: 4dd5757fbce6dd25bccd047772dfb19f94ffdbd8
-- BASE_SHA: 5d43500a835911b64c78885cda705cc65e8edf9f
+- HEAD_SHA: afcc64ed5672871d38be403f5ec99517c6a7cabb
+- BASE_SHA: 0ebff31093f6eac43d0191da0b3849bb35a1bcc9
 - Date: 2026-12-23
 - Verdict: CLEAR
 - Acceptance tier: `scripts/terra-cona-canonical-world.self-test.mjs` (ok), `scripts/terra-cona-cartography-lod.self-test.mjs` (OK), `scripts/terra-cona-3d-overhaul.self-test.mjs` (PASS — 23 capitals, 1197 dry non-overlapping buildings, 128 roads, 1403 trees, relief/heightfield drift < 0.01 wu), `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run test-gate` (PASS), `e2e/atlas-world-zoom-journey.spec.ts` (1/1 PASS, 1.5m), `e2e/atl3-c01-satellite-view.spec.ts` (3/3 PASS, 57.6s), Round-5 visual screenshot inspection (6/6 PNGs verified via `read_file`)
