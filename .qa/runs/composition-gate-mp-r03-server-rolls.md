@@ -1,7 +1,7 @@
 # Composition Gate — mp-r03-server-rolls (#1358 / MP-R03)
 
-- HEAD_SHA: 4610b208abb28603d353208eda2901e836002dd8
-- BASE_SHA: ec0f784ea78bfcd3cd31f6ab96aa4414012216b3
+- HEAD_SHA: e62263d5d63afc3ea475f7927dae81c86d254148
+- BASE_SHA: 9b6d0a46de68a403e297a8a22e412d5e02190a09
 - Date: 2026-12-23
 - Verdict: CLEAR
 - Note: Implements server-authoritative roll resolution and `rollFeed` (cap 50)
