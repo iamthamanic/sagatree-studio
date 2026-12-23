@@ -491,10 +491,11 @@ export function createSessionInfraPorts(
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     getPlaySession(
-      actorId: string,
+      actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.lifecycle.getPlaySession(asActor(actorId), sessionId);
+      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const r = session.lifecycle.getPlaySession(actor, sessionId);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     listAccessiblePlaySessions(

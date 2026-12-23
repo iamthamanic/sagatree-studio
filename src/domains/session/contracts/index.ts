@@ -28,3 +28,4 @@ export * from '../director';
 export * from './golden-adventure-dornhain';
 export * from './golden-mobile-journeys';
 export * from './live-session-golden-e2e-gate';
+export * from './playtable-shell';

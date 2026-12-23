@@ -11,7 +11,7 @@
     "@colyseus/sdk": "0.18.5",
     "@colyseus/ws-transport": "0.18.4",
     "@hono/node-server": "2.1.5",
-    "better-auth": "1.7.12",
+    "better-auth": "1.7.31",
     "esbuild": "0.25.12",
     "hono": "4.13.13",
     "jose": "6.2.13",
@@ -338,19 +338,19 @@
     },
     {
       "path": "node_modules/better-auth/dist/plugins/jwt/sign.mjs",
-      "sha256": "d2df8bfaf29163b799d878bb1220cf41ba5e9442e0bab99cfeb1b1ef4c61e78f"
+      "sha256": "26ac2fd88e5eaa317b96c877b9bb0535de30ba2e7d11ba688cf45a5f0b238d10"
     },
     {
       "path": "node_modules/better-auth/dist/api/routes/session.mjs",
-      "sha256": "5bba4211c8d8412103240f5cea3dc3cab242dbef9b08c24009f184b0eff7b1e9"
+      "sha256": "5a2a661144d0e4c19a163487f89fc3aaf9066c93e506aedfdacea7b5add935df"
     },
     {
       "path": "node_modules/better-auth/dist/api/routes/sign-out.mjs",
-      "sha256": "b90732b4bd502965384f43bb8f833d78e7b0b1a33d816a94850659f76b6577ea"
+      "sha256": "482a0fbfa1f15021f3c124f2d06e55e47f6edfebf21f83afc0f47118a27b37df"
     },
     {
       "path": "node_modules/better-auth/dist/api/routes/sign-in.mjs",
-      "sha256": "e488e900bf495fbd2535e8fa6ba1563194d84e4b60adf7b79f531d1145c5213f"
+      "sha256": "d039ccd095600f34ae4e610ed56e94f26b5cf1396170f0a085bfcb4785dab304"
     }
   ],
   "observationValidation": "Recorded observations are required and checked against the stable report hash, runtime/schema, exact sample counts, percentile order, revocation deadline, ACK/reconnect success and measured concurrency invariants; fresh timings need not equal historical timings.",
@@ -382,11 +382,11 @@
   "sources": [
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/package.json",
-      "sha256": "bd11392891229aae7b9226d68b6585cc0e310c41e81a1fb1c68d6672bab9dd7e"
+      "sha256": "d6d6ac2aefad38bb4a6910165e282c5e27a40e559cc0afd31e09cafb82da4d2d"
     },
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/package-lock.json",
-      "sha256": "48c29176a58222eda4f54d4f1a59e79172e70e3f2bb7161c8e8a395894172569"
+      "sha256": "003a786010048f3e350997b15fe7f022e9f8f02126ff92611345b1b5657d947c"
     },
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/policy.mjs",
@@ -422,7 +422,7 @@
     },
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/README.md",
-      "sha256": "9cfcff916fe3c0bf0b843a03b3aa60e27f01cdb84a2212d061dc4c3d28ab7b50"
+      "sha256": "9059f99caefb64c97e25037bef10d35657213756518f755db47516dd6248b518"
     },
     {
       "path": ".qa/design/gates/GATE-03-colyseus-http-vs-hono.md",

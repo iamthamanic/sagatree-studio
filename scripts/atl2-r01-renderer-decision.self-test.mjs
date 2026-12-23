@@ -139,23 +139,24 @@ async function measureBrowser() {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   const base = `http://127.0.0.1:${port}`;
-  const browser = await chromium.launch({ headless: true });
-  const shotDir = join(pocDir, 'screenshots');
-  mkdirSync(shotDir, { recursive: true });
-
-  async function run(name, path, shot) {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    page.setDefaultTimeout(90000);
-    await page.goto(`${base}${path}`, { waitUntil: 'networkidle', timeout: 90000 });
-    await page.waitForFunction(() => window.__r01Ready === true, null, { timeout: 90000 });
-    const result = await page.evaluate(async () => window.__r01Measure());
-    await page.screenshot({ path: join(shotDir, shot), fullPage: true });
-    await page.close();
-    assert.equal(result.logicalOk, true, `${name} logicalOk`);
-    evidence.variants[name] = result;
-  }
-
+  let browser = null;
   try {
+    browser = await chromium.launch({ headless: true });
+    const shotDir = join(pocDir, 'screenshots');
+    mkdirSync(shotDir, { recursive: true });
+
+    async function run(name, path, shot) {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+      page.setDefaultTimeout(90000);
+      await page.goto(`${base}${path}`, { waitUntil: 'networkidle', timeout: 90000 });
+      await page.waitForFunction(() => window.__r01Ready === true, null, { timeout: 90000 });
+      const result = await page.evaluate(async () => window.__r01Measure());
+      await page.screenshot({ path: join(shotDir, shot), fullPage: true });
+      await page.close();
+      assert.equal(result.logicalOk, true, `${name} logicalOk`);
+      evidence.variants[name] = result;
+    }
+
     await run(
       'custom-webgl',
       '/.qa/evidence/atl2-r01-renderer-poc/variant-custom-webgl.html',
@@ -167,7 +168,8 @@ async function measureBrowser() {
       'r01-three-inventory-1280.png',
     );
   } finally {
-    await browser.close();
+    await browser?.close();
+    server.closeAllConnections?.();
     server.close();
   }
   evidence.checks.push('browser-measure');

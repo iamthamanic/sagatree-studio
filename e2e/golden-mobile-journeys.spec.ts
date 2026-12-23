@@ -159,6 +159,159 @@ test.describe('Golden Mobile Journeys (#484)', () => {
   test('player-live-private: LiveStage + private tabs playable', async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     await ensureLoggedIn(page);
+
+    let actualUserId = USER_ID;
+    try {
+      const authResp = await page.request.get('/api/auth/get-session');
+      if (authResp.ok()) {
+        const authBody = (await authResp.json()) as { user?: { id?: string } };
+        if (typeof authBody?.user?.id === 'string' && authBody.user.id.length > 0) {
+          actualUserId = authBody.user.id;
+        }
+      }
+    } catch {
+      /* fallback to USER_ID */
+    }
+
+    const sessionId = 'sess-golden-1';
+    const projectId = 'proj-golden-1';
+    const nowIso = '2026-08-28T10:00:00.000Z';
+    const mockSessionDto = {
+      sessionId,
+      projectId,
+      publicId: SESSION_PUBLIC_ID,
+      joinCode: null,
+      status: 'active',
+      rulesetKey: 'sagatree-core',
+      rulesetDisplayName: 'SagaTree Core',
+      sessionNumber: 1,
+      name: 'Golden Session',
+      createdAt: nowIso,
+      startedAt: nowIso,
+      endedAt: null,
+      gmUserId: 'gm-golden-other',
+      players: [
+        {
+          id: `${sessionId}:${actualUserId}`,
+          sessionId,
+          userId: actualUserId,
+          characterId: MOCK_CHARACTER.id,
+          isOnline: true,
+          joinedAt: null,
+        },
+      ],
+    };
+
+    await page.route('**/api/v1/library/projects*', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await json(route, {
+        projects: [
+          {
+            id: projectId,
+            publicId: SAGA_PUBLIC_ID,
+            name: 'Golden Saga',
+            gmUserId: 'gm-golden-other',
+            status: 'active',
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          },
+        ],
+      });
+    });
+
+    await page.route(`**/api/v1/projects/${projectId}/members*`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await json(route, {
+        members: [
+          {
+            id: `pm-${actualUserId}`,
+            projectId,
+            userId: actualUserId,
+            role: 'player',
+            active: true,
+            joinedAt: nowIso,
+          },
+        ],
+      });
+    });
+
+    await page.route('**/api/v1/sessions', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await json(route, { sessions: [mockSessionDto] });
+    });
+
+    await page.route(`**/api/v1/sessions/${sessionId}`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await json(route, { session: mockSessionDto });
+    });
+
+    await page.route(`**/api/v1/sessions/${sessionId}/runtime*`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      if (route.request().url().includes('/stream')) {
+        await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+        return;
+      }
+      await json(route, {
+        sessionId,
+        revision: 1,
+        status: 'active',
+        roster: [
+          {
+            userId: actualUserId,
+            characterId: MOCK_CHARACTER.id,
+            isOnline: true,
+            joinedAt: nowIso,
+          },
+        ],
+        gameplay: {
+          sceneId: null,
+          combatActive: false,
+          shared: {},
+        },
+        updatedAt: nowIso,
+      });
+    });
+
+    await page.route(`**/api/v1/library/characters/${MOCK_CHARACTER.id}*`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await json(route, {
+        character: {
+          id: MOCK_CHARACTER.id,
+          publicId: CHARACTER_PUBLIC_ID,
+          name: MOCK_CHARACTER.name,
+          class: MOCK_CHARACTER.class,
+          race: MOCK_CHARACTER.race,
+          level: MOCK_CHARACTER.level,
+          sheetStatus: 'complete',
+          portraitUrl: null,
+          sheet: {
+            attributes: { body: 2, mind: 2, soul: 2 },
+            skills: { perception: 2, athletics: 1 },
+          },
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+      });
+    });
+
     await page.goto(
       `/sagas/${SAGA_PUBLIC_ID}/sessions/${SESSION_PUBLIC_ID}/live/player/${CHARACTER_PUBLIC_ID}`,
     );
@@ -173,11 +326,17 @@ test.describe('Golden Mobile Journeys (#484)', () => {
     await expect(page.locator('[data-player-panel="v1"]')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('[data-shared-rolls="v1"]')).toBeVisible();
     await expect(page.locator('[data-live-inventory-slot="v1"]')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
 
     const phoneRail = page.locator('[data-player-live-rail="mobile"]');
     const desktopRail = page.locator('[data-player-live-rail="desktop"]');
     if (testInfo.project.name === 'mobile-chrome') {
       await expect(phoneRail).toBeVisible();
+      const dockSwitcher = page.getByRole('button', { name: 'Charakter & Docks' });
+      if (await dockSwitcher.isVisible()) {
+        await dockSwitcher.click();
+        await expectNoHorizontalOverflow(page);
+      }
     } else {
       await expect(desktopRail.or(phoneRail).first()).toBeVisible();
     }

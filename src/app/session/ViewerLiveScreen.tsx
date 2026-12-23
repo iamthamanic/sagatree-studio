@@ -1,15 +1,18 @@
 /**
- * ViewerLiveScreen — Read-only Program + minimal public session context (#370).
+ * ViewerLiveScreen — Read-only Program Playtable View + minimal public session context (MP-U01 / #1360, #370).
  * Location: src/app/session/ViewerLiveScreen.tsx
  *
- * Not a player without character. No gameplay mutations, no private knowledge.
+ * Not a player without character. No gameplay mutations, no private knowledge, no GM docks.
  */
-import { AdaptiveLiveStage } from '../../shared/ui/adaptive';
+import { Eye } from '@phosphor-icons/react';
+import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
+import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
 import { KnowledgeFeed } from './knowledge/KnowledgeFeed';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
 import { useProgramPresentation } from './hooks/useProgramPresentation';
 import { useSessionKnowledge } from './hooks/useSessionKnowledge';
+import { PlaytableStageSlot } from './playtable';
 
 type ViewerLiveScreenProps = {
   sagaPublicId: string;
@@ -22,6 +25,8 @@ export function ViewerLiveScreen({
   sessionPublicId,
   onNavigateHome,
 }: ViewerLiveScreenProps) {
+  const band = useAdaptiveBand();
+  const phone = band === 'phone';
   const program = useProgramPresentation({ sagaPublicId, sessionPublicId });
   const knowledge = useSessionKnowledge({
     sagaPublicId,
@@ -29,43 +34,71 @@ export function ViewerLiveScreen({
     access: { role: 'viewer', capabilities: [], characterId: null },
   });
 
+  const viewerAside = (
+    <aside className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3" data-viewer-context="v1">
+      <div className="rounded-xl border border-border bg-card p-3">
+        <h2 className="text-sm font-semibold text-foreground">Zuschauer-Ansicht</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Program-Ansicht — keine Checks, kein Inventar, keine GM-Aktionen.
+        </p>
+      </div>
+      <div className="rounded-xl border border-border bg-card p-3">
+        <h3 className="mb-1.5 text-sm font-semibold text-foreground">Öffentlicher Kontext</h3>
+        {knowledge.error ? (
+          <p className="text-xs text-destructive" role="alert">
+            {knowledge.error}
+          </p>
+        ) : (
+          <KnowledgeFeed
+            projection={knowledge.projection}
+            emptyLabel="Kein öffentlicher Session-Kontext freigegeben."
+          />
+        )}
+      </div>
+      <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
+        Zurück
+      </Button>
+    </aside>
+  );
+
   return (
     <div
-      className="flex h-full min-h-0 flex-col"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden bg-background text-foreground"
       data-viewer-live-screen="v1"
       data-au-surface="viewer-live"
+      data-playtable-effective-role="viewer"
     >
-      <div className="border-b border-border px-3 py-2 text-xs text-muted-foreground sm:px-4">
-        Live Viewer · read-only · {sagaPublicId} / {sessionPublicId} — URL gewährt keine Rechte
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground sm:px-4">
+        <span className="flex items-center gap-1.5 truncate">
+          <Eye className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
+          <span className="truncate">
+            Live Viewer · Program · {sagaPublicId} / {sessionPublicId} — URL gewährt keine Rechte
+          </span>
+        </span>
+        <Badge variant="outline" className="shrink-0 text-[10px]">
+          Zuschauer
+        </Badge>
       </div>
       <AdaptiveLiveStage
         className="min-h-0 flex-1"
         stage={
-          <ProgramDisplayShell
-            readModel={program.readModel}
-            isLoading={program.isLoading}
-            error={program.error}
-          />
+          <div className="flex h-full min-h-0 flex-col p-2.5 sm:p-3">
+            <PlaytableStageSlot
+              className="min-h-0 flex-1"
+              readModel={program.readModel}
+              programContent={
+                <ProgramDisplayShell
+                  readModel={program.readModel}
+                  isLoading={program.isLoading}
+                  error={program.error}
+                />
+              }
+            />
+          </div>
         }
-        rightRail={
-          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3" data-viewer-context="v1">
-            <div>
-              <h2 className="text-sm font-medium">Session</h2>
-              <p className="text-xs text-muted-foreground">
-                Zuschauer — keine Checks, kein Inventar, keine GM-Aktionen.
-              </p>
-            </div>
-            <div>
-              <h3 className="mb-1 text-sm font-medium">Öffentlicher Kontext</h3>
-              <KnowledgeFeed
-                projection={knowledge.projection}
-                emptyLabel="Kein öffentlicher Session-Kontext freigegeben."
-              />
-            </div>
-            <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
-              Zurück
-            </Button>
-          </aside>
+        rightRail={phone ? undefined : viewerAside}
+        bottomRail={
+          phone ? <div className="max-h-[40vh] overflow-y-auto">{viewerAside}</div> : undefined
         }
       />
     </div>
