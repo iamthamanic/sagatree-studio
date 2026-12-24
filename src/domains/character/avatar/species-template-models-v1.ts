@@ -3,16 +3,10 @@
  * Location: src/domains/character/avatar/species-template-models-v1.ts
  *
  * Pure domain: no React. Only fixed relative /assets paths (never free client URLs).
- * Human unset / diverse gender resolves to the committed neutral preview LOD (never undefined).
- * Species without their own committed VRM resolve to the same preview LOD marked as
- * `representation: 'fallback-human-preview'` so the 3D stage stays usable and honest.
- *
- * Dual quality (#perf-speed):
- * - preview: light editor LOD under species/ (≤~10 MB) — default critical path; committed for CI/prod
- * - fidelity: face3 HQ VRM for binary human genders; preview LOD fallback otherwise
- *
- * Human fidelity bases: quality-20260921 m5/f5 face3 current-HEAD reauthor VRM 1.0 (#423).
- * Generic GLB remains published as fallback/source; no rollback picker.
+ * CC-01: All 7 canonical species share one CC0-1.0 MPFB2 master rig/topology per gender
+ * (`masculine`, `feminine`, `neutral`) with sculpted species shape keys (`sd_species_*`),
+ * 23 bipolar body/face morph pairs, `sd_age`, 8 face presets, and full ARKit52 LiveAct.
+ * Every species resolves as `representation: 'species-native'` for both `preview` and `fidelity`.
  */
 import type { CharacterGenderReading } from '../domain/character.entity';
 import type { BaseBodySpeciesId } from './base-body-contract';
@@ -21,7 +15,7 @@ import { listSpeciesTemplateIds } from './species-template-pack-v1';
 export const SPECIES_TEMPLATE_MODELS_CONTRACT_VERSION =
   'SagaTreeSpeciesTemplateModelsV1' as const;
 
-/** Public Vite base for pilot species meshes (VRM primary / GLB fallback). */
+/** Public Vite base for species meshes (VRM primary). */
 export const SPECIES_TEMPLATE_MODEL_PUBLIC_BASE = '/assets/avatars/species' as const;
 
 export type SpeciesTemplateMeshQuality = 'preview' | 'fidelity';
@@ -37,33 +31,16 @@ export interface SpeciesTemplateModelResolutionV1 {
   readonly speciesId: BaseBodySpeciesId;
 }
 
-type GenderMeshKey = 'masculine-read' | 'feminine-read';
+type MasterGenderKey = 'masculine-read' | 'feminine-read' | 'neutral';
 
 /**
- * Light editor preview — committed under species/ (~9.8 MB vs 28–34 MB face3).
- * Also serves as the explicit neutral default for unset/diverse human and as the
- * tagged preview fallback for species whose own VRM is not committed yet.
+ * Canonical CC-01 MPFB2 master VRMs (CC0-1.0, ~5.0–5.4 MB each, 55 bones, 113 shape keys).
+ * Shared across all 7 species; `sd_species_<id>` morphs silhouettes & features live without reloading.
  */
-const HUMAN_PREVIEW_LOD_PATH =
-  `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/human-preview-lod-v1.vrm?v=preview-lod1` as const;
-
-/** HQ / fidelity Human meshes — persist + LiveAct face fidelity. */
-const SPECIES_GENDER_MESH_FIDELITY: Readonly<
-  Partial<Record<BaseBodySpeciesId, Readonly<Record<GenderMeshKey, string>>>>
-> = {
-  human: {
-    'masculine-read': `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/human-male-quality-20260921-m5-face3.vrm?v=quality5-face3-repro1`,
-    'feminine-read': `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/human-female-quality-20260921-f5-face3.vrm?v=quality5-face3-repro1`,
-  },
-};
-
-const SPECIES_GENDER_MESH_PREVIEW: Readonly<
-  Partial<Record<BaseBodySpeciesId, Readonly<Record<GenderMeshKey, string>>>>
-> = {
-  human: {
-    'masculine-read': HUMAN_PREVIEW_LOD_PATH,
-    'feminine-read': HUMAN_PREVIEW_LOD_PATH,
-  },
+const MASTER_GENDER_MESH_PATHS: Readonly<Record<MasterGenderKey, string>> = {
+  'masculine-read': `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/sagatree-master-masculine-v1.vrm?v=cc01-master1`,
+  'feminine-read': `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/sagatree-master-feminine-v1.vrm?v=cc01-master1`,
+  neutral: `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/sagatree-master-neutral-v1.vrm?v=cc01-master1`,
 };
 
 export function isBaseBodySpeciesId(value: string): value is BaseBodySpeciesId {
@@ -79,9 +56,17 @@ function isAllowlistedModelPath(path: string | undefined): path is string {
   return pathWithoutQuery.endsWith('.glb') || pathWithoutQuery.endsWith('.vrm');
 }
 
+function resolveMasterGenderKey(
+  genderReading: CharacterGenderReading | undefined,
+): MasterGenderKey {
+  if (genderReading === 'masculine-read') return 'masculine-read';
+  if (genderReading === 'feminine-read') return 'feminine-read';
+  return 'neutral';
+}
+
 /**
  * Resolve allowlisted template model metadata for viewer, badges, and persist.
- * Default quality is `preview` (editor critical path). Use `fidelity` for save / LiveAct HQ.
+ * CC-01: all 7 canonical species resolve directly to the matching master VRM as `species-native`.
  * Returns undefined only when `speciesId` is null or unknown.
  */
 export function resolveSpeciesTemplateModel(input: {
@@ -92,38 +77,19 @@ export function resolveSpeciesTemplateModel(input: {
   if (!input.speciesId || !isBaseBodySpeciesId(input.speciesId)) return undefined;
 
   const quality: SpeciesTemplateMeshQuality = input.quality ?? 'preview';
-  const catalog =
-    quality === 'fidelity' ? SPECIES_GENDER_MESH_FIDELITY : SPECIES_GENDER_MESH_PREVIEW;
-  const byGender = catalog[input.speciesId];
-  const isBinaryGender =
-    input.genderReading === 'masculine-read' || input.genderReading === 'feminine-read';
+  const candidate = MASTER_GENDER_MESH_PATHS[resolveMasterGenderKey(input.genderReading)];
+  if (!isAllowlistedModelPath(candidate)) return undefined;
 
-  if (byGender) {
-    const candidate = isBinaryGender
-      ? byGender[input.genderReading as GenderMeshKey]
-      : HUMAN_PREVIEW_LOD_PATH;
-    if (isAllowlistedModelPath(candidate)) {
-      return {
-        url: candidate,
-        quality,
-        representation: 'species-native',
-        speciesId: input.speciesId,
-      };
-    }
-  }
-
-  if (!isAllowlistedModelPath(HUMAN_PREVIEW_LOD_PATH)) return undefined;
   return {
-    url: HUMAN_PREVIEW_LOD_PATH,
+    url: candidate,
     quality,
-    representation: 'fallback-human-preview',
+    representation: 'species-native',
     speciesId: input.speciesId,
   };
 }
 
 /**
  * Resolve allowlisted template model URL for sheet viewer / persist.
- * Default quality is `preview` (editor critical path). Use `fidelity` for save / LiveAct HQ.
  */
 export function resolveSpeciesTemplateModelUrl(input: {
   speciesId: BaseBodySpeciesId | null;
@@ -133,21 +99,12 @@ export function resolveSpeciesTemplateModelUrl(input: {
   return resolveSpeciesTemplateModel(input)?.url;
 }
 
-/** All allowlisted template paths (preview + fidelity) for QA / asset gates. */
+/** All allowlisted canonical master template paths for QA / asset gates. */
 export function listSpeciesTemplateModelPaths(): readonly string[] {
-  const paths = new Set<string>();
-  for (const speciesId of listSpeciesTemplateIds()) {
-    const fidelity = SPECIES_GENDER_MESH_FIDELITY[speciesId];
-    const preview = SPECIES_GENDER_MESH_PREVIEW[speciesId];
-    if (fidelity) {
-      paths.add(fidelity['masculine-read']);
-      paths.add(fidelity['feminine-read']);
-    }
-    if (preview) {
-      paths.add(preview['masculine-read']);
-      paths.add(preview['feminine-read']);
-    }
-  }
-  paths.add(HUMAN_PREVIEW_LOD_PATH);
+  const paths = new Set<string>([
+    MASTER_GENDER_MESH_PATHS['masculine-read'],
+    MASTER_GENDER_MESH_PATHS['feminine-read'],
+    MASTER_GENDER_MESH_PATHS.neutral,
+  ]);
   return [...paths];
 }

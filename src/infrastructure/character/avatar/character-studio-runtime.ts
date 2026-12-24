@@ -278,6 +278,32 @@ export class CharacterStudioRuntime {
   private currentVrm?: VRM;
   private currentAvatar?: CharacterAvatarDto;
   private currentManifest?: AvatarAssetManifest;
+  private currentSpeciesId: string | null = null;
+  private pendingMorph: {
+    body: Readonly<Record<string, number>>;
+    face: Readonly<Record<string, number>>;
+    age?: number;
+  } | null = null;
+  private getSpeciesCameraScale(speciesId: string | null): number {
+    switch (speciesId) {
+      case 'dwarf':
+        return 0.82;
+      case 'halfling':
+        return 0.72;
+      case 'elf':
+        return 1.03;
+      case 'orc':
+        return 1.12;
+      case 'alien':
+        return 1.14;
+      default:
+        return 1.0;
+    }
+  }
+
+  private lastFramedSpeciesId: string | null = null;
+  private hasNativeHeightMorph = false;
+  private hasNativeBuildMorph = false;
   /** Runtime-only overlays (equipment etc.) — never written to appearance.avatar.traits. */
   private runtimeOverlays: RuntimeTraitOverlay[] = [];
   private lastRigAnalysis?: AvatarRigAnalysisResult;
@@ -460,7 +486,22 @@ export class CharacterStudioRuntime {
       if (vrm) {
         VRMUtils.removeUnnecessaryVertices(gltf.scene);
         VRMUtils.combineSkeletons(gltf.scene);
-        VRMUtils.combineMorphs(vrm);
+        // CRITICAL (CC-01): VRMUtils.combineMorphs strips every morph target not registered
+        // in VRMC_vrm.expressions (all sd_body_*, sd_face_*, sd_age, sd_species_*, eyeLook*).
+        // Only run combineMorphs on external VRMs without SagaTree customization targets.
+        let hasSagaTreeMorphs = false;
+        gltf.scene.traverse((obj) => {
+          if (hasSagaTreeMorphs || !(obj instanceof THREE.Mesh) || !obj.morphTargetDictionary) return;
+          for (const key of Object.keys(obj.morphTargetDictionary)) {
+            if (key.startsWith('sd_')) {
+              hasSagaTreeMorphs = true;
+              break;
+            }
+          }
+        });
+        if (!hasSagaTreeMorphs) {
+          VRMUtils.combineMorphs(vrm);
+        }
         VRMUtils.rotateVRM0(vrm);
       }
 
@@ -481,10 +522,17 @@ export class CharacterStudioRuntime {
       // Meshy/species GLBs are PBR: start with style off so authored maps/factors stay intact.
       this.mtoonStyleEnabled = Boolean(vrm);
       this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
+      this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });
+      const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
+      this.hasNativeHeightMorph = morphSet.has('sd_body_height');
+      this.hasNativeBuildMorph = morphSet.has('sd_body_build');
       this.applyAppearance(this.currentAvatar ?? avatar, this.currentManifest ?? manifest);
+      const morphToApply = this.pendingMorph ?? this.currentAvatar?.morph ?? { body: {}, face: {}, age: 0 };
+      if (morphToApply || this.currentSpeciesId) {
+        this.applyMorphState(morphToApply, this.currentSpeciesId);
+      }
       this.setInspectMode(false);
       this.fitCamera();
-      this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });
       this.onRigAnalysis?.(this.lastRigAnalysis);
       this.animationRuntime.bind(root, this.lastRigAnalysis);
       this.facialRuntime.bind(vrm);
@@ -1261,8 +1309,10 @@ export class CharacterStudioRuntime {
     const hairHidden =
       effective.hiddenGroups.includes('hair') || effective.traits.hair === 'bald';
 
-    const widthScale = 0.88 + avatar.body.size * 0.0024;
-    const heightScale = 0.88 + avatar.body.height * 0.0024;
+    // Skip legacy container stretching only when the model has sculpted morphs AND morph state is active.
+    const hasMorphState = Boolean(avatar.morph);
+    const widthScale = this.hasNativeBuildMorph && hasMorphState ? 1 : 0.88 + avatar.body.size * 0.0024;
+    const heightScale = this.hasNativeHeightMorph && hasMorphState ? 1 : 0.88 + avatar.body.height * 0.0024;
     this.modelContainer.scale.set(
       manifest.modelScale * widthScale,
       manifest.modelScale * heightScale,
@@ -1283,10 +1333,13 @@ export class CharacterStudioRuntime {
       restoreMaterialStyleSnapshots(this.materialStyleSnapshots);
     }
 
-    const isImportModel = Boolean(avatar.model_url);
+    const isFirstPartyMaster = Boolean(
+      avatar.model_url?.startsWith('/assets/avatars/species/sagatree-master-'),
+    );
+    const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;
     if (this.mtoonStyleEnabled) {
       applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
-      this.styleCompatibility = applyMtoonProfileToModel({
+      const compat = applyMtoonProfileToModel({
         root,
         profile: this.styleProfile,
         isImportModel,
@@ -1297,6 +1350,7 @@ export class CharacterStudioRuntime {
           eyes: avatar.colors.eyes,
         },
       });
+      this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;
     } else {
       applyNeutralPreviewLights(this.scene, this.styleLights);
       this.styleCompatibility = {
@@ -1314,41 +1368,104 @@ export class CharacterStudioRuntime {
   }
 
   /**
-   * Apply morph contract values to existing morph targets without reloading the model.
-   * Unknown target names are skipped (fail-safe).
+   * Apply morph contract values, optional `sd_age` (0..1), and active `sd_species_<id>`
+   * across all child meshes (`Body_Base`, `Underwear_Base`, `Orc_Tusks`, etc.) without reloading.
+   * Supports both bipolar pairs (`sd_*_<key>` + `sd_*_<key>_neg`) and legacy single targets.
    */
-  applyMorphState(morph: {
-    body: Readonly<Record<string, number>>;
-    face: Readonly<Record<string, number>>;
-  }): void {
+  applyMorphState(
+    morph: {
+      body: Readonly<Record<string, number>>;
+      face: Readonly<Record<string, number>>;
+      age?: number;
+    },
+    speciesId?: string | null,
+  ): void {
+    if (this.disposed) return;
+    this.pendingMorph = morph;
+    const prevSpecies = this.currentSpeciesId;
+    if (speciesId !== undefined) {
+      this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
+    }
     const root = this.currentRoot;
     if (!root) return;
+    const speciesChanged =
+      prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;
 
-    const weights: Record<string, number> = {};
+    const bipolar = new Map<string, number>();
     for (const [key, value] of Object.entries(morph.body)) {
       if (typeof value === 'number' && Number.isFinite(value)) {
-        weights[`sd_body_${key}`] = Math.max(-1, Math.min(1, value));
+        bipolar.set(`sd_body_${key}`, Math.max(-1, Math.min(1, value)));
       }
     }
     for (const [key, value] of Object.entries(morph.face)) {
       if (typeof value === 'number' && Number.isFinite(value)) {
-        weights[`sd_face_${key}`] = Math.max(-1, Math.min(1, value));
+        bipolar.set(`sd_face_${key}`, Math.max(-1, Math.min(1, value)));
       }
     }
+    const ageWeight =
+      typeof morph.age === 'number' && Number.isFinite(morph.age)
+        ? Math.max(0, Math.min(1, morph.age))
+        : 0;
+    const activeSpeciesTarget =
+      this.currentSpeciesId && this.currentSpeciesId !== 'human'
+        ? `sd_species_${this.currentSpeciesId}`
+        : null;
 
     root.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
+      if (object.name === 'Orc_Tusks' || object.name.startsWith('Orc_Tusks')) {
+        object.visible = activeSpeciesTarget === 'sd_species_orc';
+      }
       const dictionary = object.morphTargetDictionary;
       const influences = object.morphTargetInfluences;
       if (!dictionary || !influences) return;
-      for (const [targetName, weight] of Object.entries(weights)) {
-        if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) continue;
-        const index = dictionary[targetName];
-        if (typeof index !== 'number') continue;
-        // Morph targets typically expect 0..1; map [-1,1] → [0,1] around neutral 0.5.
-        influences[index] = (weight + 1) / 2;
+
+      // Reset omitted sd_body_* / sd_face_* keys so prior non-zero values never stick.
+      for (const name of Object.keys(dictionary)) {
+        if (
+          (name.startsWith('sd_body_') || name.startsWith('sd_face_')) &&
+          !name.startsWith('sd_face_preset_') &&
+          !name.endsWith('_neg')
+        ) {
+          const val = bipolar.get(name) ?? 0;
+          const negName = `${name}_neg`;
+          const hasNeg = Object.prototype.hasOwnProperty.call(dictionary, negName);
+          const posIdx = dictionary[name];
+          if (hasNeg) {
+            const negIdx = dictionary[negName];
+            if (typeof posIdx === 'number' && posIdx >= 0 && posIdx < influences.length) {
+              influences[posIdx] = Math.max(0, val);
+            }
+            if (typeof negIdx === 'number' && negIdx >= 0 && negIdx < influences.length) {
+              influences[negIdx] = Math.max(0, -val);
+            }
+          } else if (typeof posIdx === 'number' && posIdx >= 0 && posIdx < influences.length) {
+            // Single-target morph fallback: keep neutral 0 at 0 (no spurious 50% baseline deform).
+            influences[posIdx] = Math.max(0, val);
+          }
+        }
+      }
+
+      if (Object.prototype.hasOwnProperty.call(dictionary, 'sd_age')) {
+        const ageIdx = dictionary.sd_age;
+        if (typeof ageIdx === 'number' && ageIdx >= 0 && ageIdx < influences.length) {
+          influences[ageIdx] = ageWeight;
+        }
+      }
+
+      for (const name of Object.keys(dictionary)) {
+        if (!name.startsWith('sd_species_')) continue;
+        const spIdx = dictionary[name];
+        if (typeof spIdx === 'number' && spIdx >= 0 && spIdx < influences.length) {
+          influences[spIdx] = activeSpeciesTarget === name ? 1 : 0;
+        }
       }
     });
+
+    if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
+      this.lastFramedSpeciesId = this.currentSpeciesId;
+      this.fitCamera();
+    }
   }
 
   private fitCamera(): void {
@@ -1359,10 +1476,13 @@ export class CharacterStudioRuntime {
 
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
+    const speciesScale = this.getSpeciesCameraScale(this.currentSpeciesId);
+    const scaledHeight = size.y * speciesScale;
+    const scaledCenterY = bounds.min.y + scaledHeight * 0.5;
     const verticalFov = THREE.MathUtils.degToRad(this.camera.fov);
-    const distance = Math.max(1.6, (size.y * 0.58) / Math.tan(verticalFov / 2));
-    this.controls.target.set(center.x, center.y * 0.96, center.z);
-    this.camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.08);
+    const distance = Math.max(1.6, (scaledHeight * 0.6) / Math.tan(verticalFov / 2));
+    this.controls.target.set(center.x, scaledCenterY * 0.96, center.z);
+    this.camera.position.set(center.x, scaledCenterY * 0.98, center.z + distance * 1.1);
     this.camera.near = Math.max(0.01, distance / 100);
     this.camera.far = Math.max(30, distance * 8);
     this.camera.updateProjectionMatrix();
@@ -1569,6 +1689,11 @@ export class CharacterStudioRuntime {
     this.leftFootBone = null;
     this.rightFootBone = null;
     this.materialStyleSnapshots = [];
+    this.hasNativeHeightMorph = false;
+    this.hasNativeBuildMorph = false;
+    this.pendingMorph = null;
+    this.currentSpeciesId = null;
+    this.lastFramedSpeciesId = null;
     this.lastRigAnalysis = undefined;
     this.onRigAnalysis?.(null);
     this.rigidEquipmentRuntime.bindAvatar(null, null);

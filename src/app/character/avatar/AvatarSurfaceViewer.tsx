@@ -53,6 +53,8 @@ interface AvatarSurfaceViewerProps {
   enableFaceTracking?: boolean;
   /** Persist Face Mapping anchors onto the character avatar (editor). */
   onFaceAnchorsCommitted?: (manifest: SagaTreeFaceAnchorsManifestV1) => void;
+  /** Active species id driving `sd_species_*` morphs on canonical CC-01 master rigs. */
+  speciesId?: string | null;
 }
 
 const SIZE_CLASS = {
@@ -86,6 +88,7 @@ export function AvatarSurfaceViewer({
   size = 'md',
   enableFaceTracking,
   onFaceAnchorsCommitted,
+  speciesId = null,
 }: AvatarSurfaceViewerProps) {
   const [webGlAvailable, setWebGlAvailable] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
@@ -321,6 +324,7 @@ export function AvatarSurfaceViewer({
           ) : null}
           <AvatarCanvas
             avatar={avatar}
+            speciesId={speciesId}
             canvasRef={canvasRef}
             captureApiRef={captureApiRef}
             onRuntimeReady={handleRuntimeReady}
@@ -431,6 +435,7 @@ export function AvatarSurfaceViewer({
             }
           }}
           avatar={show3d && avatar ? avatar : null}
+          speciesId={speciesId}
           displayName={view.displayName}
           liveAct={liveAct}
           capabilities={liveActCapabilities}

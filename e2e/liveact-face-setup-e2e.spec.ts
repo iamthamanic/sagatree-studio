@@ -420,14 +420,13 @@ test('Generic GLB fallback: species GLB body serves as glTF runtime path', async
   await page.setViewportSize({ width: 1440, height: 900 });
   const glbPath = path.join(PUBLIC_SPECIES, 'human-female-quality-20260921-f5.glb');
   expect(fs.existsSync(glbPath), 'f5 generic GLB present').toBe(true);
-  const glbBytes = fs.readFileSync(glbPath);
-  // Serve GLB bytes at the face3 VRM URL so the loader takes the non-VRM glTF branch (contractual fallback).
-  await page.route('**/human-female-quality-20260921-f5-face3.vrm**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'model/gltf-binary',
-      body: glbBytes,
-    });
+  // Redirect the feminine master VRM URL to the legacy generic GLB so Vite serves the 86 MB file over HTTP
+  // (avoids CDP pipe buffer overflow from route.fulfill({ body }) while still testing the non-VRM glTF branch).
+  await page.route('**/sagatree-master-feminine-v1.vrm**', async (route) => {
+    const reqUrl = new URL(route.request().url());
+    reqUrl.pathname = '/assets/avatars/species/human-female-quality-20260921-f5.glb';
+    reqUrl.search = '';
+    await route.continue({ url: reqUrl.href });
   });
   await page.addInitScript(() => {
     (window as Window & { __SAGA_ENABLE_LIVEACT_E2E__?: boolean }).__SAGA_ENABLE_LIVEACT_E2E__ = true;

@@ -99,21 +99,18 @@ test('CE-01: new character without gender, divers, male, female, and all fallbac
     }
   }
 
-  // 3) All 6 non-human species show the honest preview fallback badge with no 10 MB reload error.
-  for (const [speciesId, labelDe, shotName] of [
-    ['elf', 'Elf', '03-elf-fallback-badge.png'],
-    ['dwarf', 'Zwerg', null],
-    ['halfling', 'Halbling', null],
-    ['orc', 'Ork', '04-orc-fallback-badge.png'],
-    ['cyborg', 'Cyborg', null],
-    ['alien', 'Humanoider Alien', null],
+  // 3) All 6 non-human species now resolve natively on the CC-01 master rig (no fallback badge!).
+  for (const [speciesId, shotName] of [
+    ['elf', '03-elf-native.png'],
+    ['dwarf', null],
+    ['halfling', null],
+    ['orc', '04-orc-native.png'],
+    ['cyborg', null],
+    ['alien', null],
   ] as const) {
     await page.locator(`[data-species-template="${speciesId}"]`).click();
     await waitForCanvasReady(page);
-    await expect(page.getByTestId('avatar-species-fallback-badge')).toBeVisible();
-    await expect(page.getByTestId('avatar-species-fallback-badge')).toContainText(
-      `Eigenes 3D-Modell für ${labelDe} folgt — Basis-Vorschau aktiv`,
-    );
+    await expect(page.getByTestId('avatar-species-fallback-badge')).toHaveCount(0);
     if (shotName) {
       await page.screenshot({
         path: path.join(EVIDENCE, shotName),

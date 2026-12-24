@@ -381,6 +381,7 @@ export function CharacterEditor() {
     sourceCapabilitySummary,
     appearanceEditable,
     selectedTemplateSpeciesId,
+    effectiveTemplateSpeciesId,
     humanMeshVariant,
     setHumanMeshVariant,
     speciesFallbackNoticeDe,
@@ -1438,6 +1439,7 @@ export function CharacterEditor() {
                     modelUrl: importedModelUrl ?? currentAvatar.model_url,
                   }}
                   avatar={currentAvatar}
+                  speciesId={effectiveTemplateSpeciesId}
                   canvasRef={avatarCanvasRef}
                   captureApiRef={portraitCaptureRef}
                   studioRuntimeRef={studioRuntimeRef}
