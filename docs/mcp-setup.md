@@ -99,6 +99,19 @@ All Atlas tools reuse the public `WorldPorts` facade (`server/src/modules/world/
 | `atlas.upsert_building_override` | `write` (proposal-only) | World-owner only. Merges reversible Terra-Cona building overrides (soft `deleted: true` only — never destructive map deletion; rejects `cust:*` and `customBuildings` IDs). |
 | `atlas.add_pin_or_poi` | `write` (proposal-only) | World-owner only. Appends a GeoJSON `Point` pin/POI with `discovered` and `secret` flags (`pinId` is pinned inside the proposal at propose time; supply an explicit `pinId` for idempotent propose retries; rejects duplicate `pinId`). |
 
+### Zero-AI Live-Tools & Lorekeeper Search (`TOOL-01`)
+
+All 6 tools below are strictly `read`, deterministic (zero LLM), and automatically exposed over MCP under explicit token scopes (`de`/`en` localization applies to the `live_tools.*` generator/recap outputs; `lorekeeper.search` returns stored rows directly):
+
+| Tool | Kind | AuthZ / Scope & behavior |
+| --- | --- | --- |
+| `live_tools.instant_npc` | `read` | World-owner or saga-member when `worldProfileId` is set. Uses world `settingGenre` + region/world `namingStyleTags` (optional `namingStyleTags` override allowed for flavor) and deduplicates against existing NPC names for world owners. Redacts `secretMotive` and `savePayload.gmSecret` to `null` for non-owners of a specified world or when `playerView: true`. |
+| `live_tools.shop_or_loot` | `read` | `mode: 'shop' \| 'loot'`. Scopes item catalog strictly to the requested world's `world` + `standard` items (avoiding cross-world/personal mixing) and uses setting `currencyLabel`, with deterministic genre fallbacks. |
+| `live_tools.travel_weather` | `read` | Uses real Atlas place-link coordinates and map scale (`partyOnly = !canEdit \|\| playerView`), or explicit bounded coordinates/biome/mode/pace. Rejects cross-map place pairs (`400`) and returns non-disclosing `403` for unrevealed place IDs. |
+| `live_tools.quick_math` | `read` | `mode: 'check' \| 'encounter' \| 'conditions' \| 'dice' \| 'oracle' \| 'encumbrance'`. Optional `characterId` is strictly owner-checked (`403` cross-owner) and uses canonical `computeSagaTreeExperienceBonus(level)`. Zero-`eval`, whitespace-strict bounded dice parser (`W`/`d`, `kh`/`kl`). |
+| `live_tools.session_recap` | `read` | Membership-checked 3-point deterministic recap ("Wo waren wir?"). Narrow server-derived GM role filters hidden rolls via fail-closed allowlist, `gm_only` consequences, and non-visible Lorekeeper entries. |
+| `lorekeeper.search` | `read` | Saga membership required (`403` outsider). Searches articles, notes, events, and quests with fail-closed server-side `gm_only` / `selected_players` filtering and `visibleToUserIds` redaction. |
+
 > **Current UI note:** MCP intentionally withholds confirmation nonces from external/LLM responses (`requiresConfirmation: true`). A dedicated owner-only pending-proposal inbox endpoint/UI to retrieve and approve MCP-originated proposals out-of-band is tracked as a follow-up (currently `ai-routes.ts` exposes `POST /proposals`, `POST /proposals/:id/confirm`, and `POST /proposals/:id/dismiss`).
 
 > **Note on request-size limits:** `AIBERTO_TOOLS_MAX_ARGS_BYTES` (`8 000` bytes) applies before logical zone counts (`maxItems: 200`), so large polygon fog payloads should be split or kept concise.
