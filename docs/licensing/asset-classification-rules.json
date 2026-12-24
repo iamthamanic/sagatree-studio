@@ -90,6 +90,18 @@
       "status": "owner_pending"
     },
     {
+      "id": "species-master-mpfb2-cc0",
+      "match": "^public/assets/avatars/species/sagatree-master-",
+      "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared"
+    },
+    {
       "id": "species-avatar-meshes",
       "match": "^public/assets/avatars/species/",
       "source": "Meshy image-to-3d + face authoring (see provenance.json)",

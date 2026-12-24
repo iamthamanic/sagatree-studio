@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-10-16T20:04:51.719Z",
+  "generated_at": "2026-12-24T08:13:46.555Z",
   "rules_version": 1,
-  "count": 431,
+  "count": 434,
   "assets": [
     {
       "path": "assets/item-icon-style-refs/style-ref-potion.png",
@@ -3070,6 +3070,45 @@
       "runtime_required": true,
       "status": "owner_pending",
       "rule_id": "species-avatar-meshes"
+    },
+    {
+      "path": "public/assets/avatars/species/sagatree-master-feminine-v1.vrm",
+      "sha256": "a8b7559b3d9588c7ca89f614e5dbed6646dd5e58501513472d70a325e543e6da",
+      "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "species-master-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/species/sagatree-master-masculine-v1.vrm",
+      "sha256": "7de4c0a3119eeb7da7d20c26d854585c76962b987373f08f506261b81afe6bf1",
+      "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "species-master-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/species/sagatree-master-neutral-v1.vrm",
+      "sha256": "59b54e27e6bf5904e1502c93d7ba5da9207639022f017c33ad2810387f0348b5",
+      "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "species-master-mpfb2-cc0"
     },
     {
       "path": "public/assets/items/builtin-contemporary-backpack.svg",

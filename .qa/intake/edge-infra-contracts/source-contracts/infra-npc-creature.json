@@ -35,7 +35,7 @@
     },
     {
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "sha256": "7540a9aaaba59981033500ac67329060e39c2f259c35460c964c39c1e461d96f"
+      "sha256": "36ae4c72a41dd166b15f5c08dd29f1dce7da9bab563283058c993698105d06ed"
     },
     {
       "path": "src/domains/character/domain/character.entity.ts",
@@ -328,23 +328,23 @@
       "name": "SagaTreeAvatarMorphStateV1",
       "path": "src/domains/character/avatar/morph-contract.ts",
       "line": 78,
-      "endLine": 84,
-      "text": "export interface SagaTreeAvatarMorphStateV1 {\n  contractVersion: typeof MORPH_CONTRACT_VERSION;\n  body: AvatarMorphBodyValues;\n  face: AvatarMorphFaceValues;\n  colors: AvatarMorphColorsV1;\n  traits: AvatarMorphTraitSlotsV1;\n}"
+      "endLine": 86,
+      "text": "export interface SagaTreeAvatarMorphStateV1 {\n  contractVersion: typeof MORPH_CONTRACT_VERSION;\n  body: AvatarMorphBodyValues;\n  face: AvatarMorphFaceValues;\n  colors: AvatarMorphColorsV1;\n  traits: AvatarMorphTraitSlotsV1;\n  /** Optional CC-01 age morph (`0..1`, default `0`). Drives `sd_age` when present. */\n  age?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphCapabilities",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 86,
-      "endLine": 88,
+      "line": 88,
+      "endLine": 90,
       "text": "export interface AvatarMorphCapabilities {\n  flags: readonly AvatarMorphCapabilityFlag[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphValidationResult",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 90,
-      "endLine": 97,
+      "line": 92,
+      "endLine": 99,
       "text": "export interface AvatarMorphValidationResult {\n  ok: boolean;\n  state: SagaTreeAvatarMorphStateV1;\n  /** Unknown keys that were ignored (fail-safe). */\n  ignoredKeys: readonly string[];\n  /** Human-readable DE reasons when values were clamped/rejected. */\n  warnings: readonly string[];\n}"
     },
     {

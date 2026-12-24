@@ -72,6 +72,7 @@ function MorphSliderRow({
       <Slider
         id={`morph-${meta.key}`}
         aria-label={meta.labelDe}
+        className="min-h-11"
         disabled={disabled}
         value={[value]}
         min={meta.min}
@@ -242,6 +243,15 @@ export function AvatarMorphEditorPanels({
     }, 50);
   };
 
+  const supportedAge = Boolean(targetSet?.has('sd_age'));
+  const ageValue = typeof draft.age === 'number' && Number.isFinite(draft.age) ? draft.age : 0;
+
+  const setAge = (value: number) => {
+    const safe = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+    const current = draftRef.current;
+    publish({ ...current, age: safe });
+  };
+
   const setBody = (key: AvatarMorphBodyKey, value: number) => {
     const current = draftRef.current;
     publish({ ...current, body: { ...current.body, [key]: value } });
@@ -359,7 +369,9 @@ export function AvatarMorphEditorPanels({
                 type="button"
                 className="min-h-11"
                 onClick={() => {
-                  publish(deriveSpeciesMorphState(pendingSpecies));
+                  const preset = deriveSpeciesMorphState(pendingSpecies);
+                  // Preserve user's chosen age when applying a species proportion preset.
+                  publish({ ...preset, age: draftRef.current.age ?? 0 });
                   setPendingSpecies(null);
                 }}
               >
@@ -391,6 +403,43 @@ export function AvatarMorphEditorPanels({
               : 'Modell-Morph-Targets werden geprüft … Aktive Regler erscheinen erst nach abgeschlossener Rig-Analyse.'}
           </span>
         </div>
+      ) : null}
+
+      {supportedAge ? (
+        <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="morph-age-label">
+          <div className="flex items-center justify-between gap-2">
+            <Label id="morph-age-label" htmlFor="morph-age">
+              Alter
+            </Label>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11 px-3 text-xs"
+              disabled={disabled || ageValue === 0}
+              onClick={() => setAge(0)}
+            >
+              Reset
+            </Button>
+          </div>
+          <Slider
+            id="morph-age"
+            data-testid="avatar-morph-age"
+            aria-label="Alter"
+            aria-valuetext={`${Math.round(ageValue * 100)} Prozent`}
+            className="min-h-11"
+            disabled={disabled}
+            value={[ageValue]}
+            min={0}
+            max={1}
+            step={0.05}
+            onValueChange={(values) => setAge(values[0] ?? 0)}
+          />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Jung (0.00)</span>
+            <output htmlFor="morph-age">{ageValue.toFixed(2)}</output>
+            <span>Alt (1.00)</span>
+          </div>
+        </section>
       ) : null}
 
       {bodyEnabled ? (

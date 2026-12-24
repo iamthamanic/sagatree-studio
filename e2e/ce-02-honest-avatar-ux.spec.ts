@@ -56,42 +56,22 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   expect(await speciesSelect.evaluate((el) => el.tagName.toLowerCase())).not.toBe('select');
   expect(await speciesSelect.getAttribute('role')).toBe('combobox');
 
-  // On human-preview-lod-v1.vrm (no sd_body_* / sd_face_* targets), groups start collapsed with 0 active sliders.
-  const bodyUnsupported = page.getByTestId('avatar-morph-body-unsupported');
-  const faceUnsupported = page.getByTestId('avatar-morph-face-unsupported');
-  await expect(bodyUnsupported).toBeVisible({ timeout: 60_000 });
-  await expect(faceUnsupported).toBeVisible({ timeout: 60_000 });
-  await expect(bodyUnsupported).toHaveAttribute('data-open', 'false');
-  await expect(faceUnsupported).toHaveAttribute('data-open', 'false');
-  await expect(bodyUnsupported).toContainText('vom geladenen 3D-Modell nicht unterstützt');
-  await expect(faceUnsupported).toContainText('vom geladenen 3D-Modell nicht unterstützt');
-  await expect(page.getByTestId('avatar-morph-preset-no-visible-effect')).toBeVisible();
-  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(0);
+  // On the CC-01 master VRM, all 23 body/face morph targets + Alter (sd_age) are live!
+  await expect(page.getByTestId('avatar-morph-age')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
+  await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
+  await expect(page.getByTestId('avatar-morph-preset-no-visible-effect')).toHaveCount(0);
+  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(24);
 
-  // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 0-of-N count.
+  // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 23-of-23 count.
   await speciesSelect.click();
   await page.getByRole('option', { name: 'Elf' }).click();
   await page.getByTestId('avatar-morph-species-apply').click();
   const confirmDialog = page.getByRole('alertdialog', { name: 'Species-Preset bestätigen' });
   await expect(confirmDialog).toBeVisible();
-  await expect(confirmDialog).toContainText('0 von ');
+  await expect(confirmDialog).toContainText('23 von 23 Morphs auf diesem Modell sichtbar');
   await confirmDialog.getByRole('button', { name: 'Eigene Werte behalten' }).click();
   await expect(confirmDialog).toHaveCount(0);
-
-  // Expanding both disclosures shows honest read-only parameter chips & aria-controls (still zero sliders).
-  const bodyToggle = bodyUnsupported.getByRole('button');
-  await expect(bodyToggle).toHaveAttribute('aria-controls', 'avatar-morph-body-unsupported-panel');
-  await bodyToggle.click();
-  await expect(bodyUnsupported).toHaveAttribute('data-open', 'true');
-  await expect(bodyUnsupported).toContainText('enthält keine Blendshapes');
-
-  const faceToggle = faceUnsupported.getByRole('button');
-  await expect(faceToggle).toHaveAttribute('aria-controls', 'avatar-morph-face-unsupported-panel');
-  await faceToggle.click();
-  await expect(faceUnsupported).toHaveAttribute('data-open', 'true');
-  await faceToggle.click();
-  await expect(faceUnsupported).toHaveAttribute('data-open', 'false');
-  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(0);
 
   // Colors section remains active and editable (scoped to morph editor to avoid colliding with trait listbox "Haare").
   const skinColor = morphEditor.locator('input[type="color"][aria-label="Haut"]');

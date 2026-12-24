@@ -41,16 +41,15 @@ check(/resolveSpeciesTemplateModelUrl/.test(domain), 'resolver url export');
 check(/resolveSpeciesTemplateModel/.test(domain), 'structured resolver export');
 check(/SPECIES_TEMPLATE_MODEL_PUBLIC_BASE/.test(domain), 'public base constant');
 check(/SpeciesTemplateMeshQuality/.test(domain), 'mesh quality type');
-check(/fallback-human-preview/.test(domain), 'explicit fallback representation');
+check(/fallback-human-preview/.test(domain), 'explicit fallback representation type retained');
 check(/species-native/.test(domain), 'explicit species-native representation');
-check(/quality === 'fidelity'/.test(domain) || /quality === "fidelity"/.test(domain), 'fidelity branch');
 check(/masculine-read/.test(domain) && /feminine-read/.test(domain), 'binary genders handled explicitly');
 check(
-  /human-male-quality-20260921-m5-face3\.vrm/.test(domain) &&
-    /human-female-quality-20260921-f5-face3\.vrm/.test(domain),
-  'human gender paths m5-face3/f5-face3 VRM primary (fidelity)',
+  /sagatree-master-masculine-v1\.vrm/.test(domain) &&
+    /sagatree-master-feminine-v1\.vrm/.test(domain) &&
+    /sagatree-master-neutral-v1\.vrm/.test(domain),
+  'CC-01 canonical master VRM paths wired for masculine/feminine/neutral',
 );
-check(/human-preview-lod-v1\.vrm/.test(domain), 'preview path uses committed species LOD mesh');
 check(!/\.glb\?v=quality5-face3-repro1/.test(domain), 'primary resolver is not GLB');
 check(!/HUMAN_MALE_PREVIEW_VERSIONS/.test(domain), 'no male version picker catalog');
 check(!/quality-m4|quality-m3|softreal2\.glb/.test(domain), 'no rollback paths in domain');
@@ -100,8 +99,9 @@ check(
 check(/AbortController/.test(studio), 'studio aborts superseded/disposed model pre-checks');
 check(
   /fidelityResolution\?\.representation === 'species-native'/.test(hook) &&
-    /currentIsPreviewFallback/.test(hook),
-  'avatarForPersist never pins preview fallback URL',
+    /currentIsLegacyPreview/.test(hook) &&
+    /isFirstPartyTemplateModelUrl/.test(hook),
+  'avatarForPersist never pins legacy preview fallback or untemplated first-party master URL',
 );
 
 check(
@@ -205,69 +205,33 @@ try {
     import(`${flagBundle}?t=${Date.now()}`),
   ]);
 
-  const maleFidelity = mod.resolveSpeciesTemplateModel({
-    speciesId: 'human',
-    genderReading: 'masculine-read',
-    quality: 'fidelity',
-  });
-  check(
-    maleFidelity?.url.includes('human-male-quality-20260921-m5-face3.vrm') &&
-      maleFidelity.representation === 'species-native' &&
-      maleFidelity.url.includes('?v='),
-    'male fidelity VRM path + species-native + cache-bust',
-  );
-
-  const femaleFidelity = mod.resolveSpeciesTemplateModel({
-    speciesId: 'human',
-    genderReading: 'feminine-read',
-    quality: 'fidelity',
-  });
-  check(
-    femaleFidelity?.url.includes('human-female-quality-20260921-f5-face3.vrm') &&
-      femaleFidelity.representation === 'species-native',
-    'female fidelity VRM path + species-native',
-  );
-
-  for (const genderReading of ['masculine-read', 'feminine-read', 'diverse', undefined, 'legacy-unknown']) {
-    const preview = mod.resolveSpeciesTemplateModel({
-      speciesId: 'human',
-      genderReading,
-      quality: 'preview',
-    });
-    check(
-      preview?.url.includes('human-preview-lod-v1.vrm') &&
-        preview.representation === 'species-native',
-      `human preview resolves as species-native for gender=${String(genderReading)}`,
-    );
-  }
-
-  for (const genderReading of ['diverse', undefined, 'legacy-unknown']) {
-    const fidelity = mod.resolveSpeciesTemplateModel({
-      speciesId: 'human',
-      genderReading,
-      quality: 'fidelity',
-    });
-    check(
-      fidelity?.url.includes('human-preview-lod-v1.vrm') &&
-        fidelity.representation === 'species-native',
-      `human fidelity neutral default resolves as species-native for gender=${String(genderReading)}`,
-    );
-  }
-
-  const nonHumanSpecies = packMod.listSpeciesTemplateIds().filter((id) => id !== 'human');
-  check(nonHumanSpecies.length === 6, `expected 6 non-human species, got ${nonHumanSpecies.length}`);
-  for (const speciesId of nonHumanSpecies) {
+  const allSpecies = packMod.listSpeciesTemplateIds();
+  check(allSpecies.length === 7, `expected 7 canonical species, got ${allSpecies.length}`);
+  for (const speciesId of allSpecies) {
     for (const quality of ['preview', 'fidelity']) {
-      const resolved = mod.resolveSpeciesTemplateModel({
-        speciesId,
-        genderReading: 'masculine-read',
-        quality,
-      });
+      const m = mod.resolveSpeciesTemplateModel({ speciesId, genderReading: 'masculine-read', quality });
       check(
-        resolved?.url.includes('human-preview-lod-v1.vrm') &&
-          resolved.representation === 'fallback-human-preview',
-        `${speciesId} (${quality}) uses explicit fallback-human-preview`,
+        m?.url.includes('sagatree-master-masculine-v1.vrm') &&
+          m.representation === 'species-native' &&
+          m.url.includes('?v=cc01-master1'),
+        `${speciesId} (${quality}) masculine master VRM + species-native`,
       );
+      const f = mod.resolveSpeciesTemplateModel({ speciesId, genderReading: 'feminine-read', quality });
+      check(
+        f?.url.includes('sagatree-master-feminine-v1.vrm') &&
+          f.representation === 'species-native' &&
+          f.url.includes('?v=cc01-master1'),
+        `${speciesId} (${quality}) feminine master VRM + species-native`,
+      );
+      for (const genderReading of ['diverse', undefined, 'legacy-unknown']) {
+        const n = mod.resolveSpeciesTemplateModel({ speciesId, genderReading, quality });
+        check(
+          n?.url.includes('sagatree-master-neutral-v1.vrm') &&
+            n.representation === 'species-native' &&
+            n.url.includes('?v=cc01-master1'),
+          `${speciesId} (${quality}) neutral master VRM for gender=${String(genderReading)}`,
+        );
+      }
     }
   }
 
@@ -281,17 +245,23 @@ try {
   );
   check(
     mod.resolveSpeciesTemplateModelUrl({ speciesId: 'human', genderReading: 'diverse' })?.includes(
-      'human-preview-lod-v1.vrm',
+      'sagatree-master-neutral-v1.vrm',
     ),
     'resolveSpeciesTemplateModelUrl delegates for diverse human',
   );
 
   const allPaths = mod.listSpeciesTemplateModelPaths();
   check(new Set(allPaths).size === allPaths.length, 'listSpeciesTemplateModelPaths is deduplicated');
-  check(allPaths.length >= 3, 'listSpeciesTemplateModelPaths lists fidelity + preview LOD paths');
+  check(allPaths.length === 3, `listSpeciesTemplateModelPaths lists 3 master VRMs, got ${allPaths.length}`);
   for (const assetPath of allPaths) {
     const relPublic = `public${assetPath.replace(/[?#].*$/, '')}`;
     check(existsSync(join(root, relPublic)), `allowlisted asset exists on disk: ${relPublic}`);
+    const anchorsRel = relPublic.replace(/\.vrm$/i, '-face-anchors.json');
+    const packRel = relPublic.replace(/\.vrm$/i, '.pack.json');
+    check(existsSync(join(root, anchorsRel)), `master face-anchors sidecar exists: ${anchorsRel}`);
+    check(existsSync(join(root, packRel)), `master pack manifest exists: ${packRel}`);
+    const packRaw = readFileSync(join(root, packRel), 'utf8');
+    check(!/\/Users\/|\/home\/|C:\\/i.test(packRaw), `no absolute developer path leak in ${packRel}`);
   }
 
   check(flagMod.isAvatarDevToolsEnabled('?devAvatarTools=1', true) === true, 'dev flag enabled when DEV + ?devAvatarTools=1');
