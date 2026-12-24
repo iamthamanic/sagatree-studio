@@ -38820,7 +38820,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/index.ts",
-            "sha256": "2d446c709c2d6482a2cc4650dbcd191726bd8d946307fe2c6ccada315e2ce0f1"
+            "sha256": "3e15bcd815b06675da4ad6f524d59b53488a47ab67f1ac0f42a2e59413422411"
           },
           {
             "path": "src/domains/world/auenwelt/role-placement.ts",
@@ -38832,7 +38832,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-            "sha256": "4bb91ec55afd7d0c86d0ed6b0fe4ddd56eb1077703a2d0ceb89b31ba5b05aa29"
+            "sha256": "12e05e83c47548bfb5f0f3d6a21651d56ec898ab5065edec8793f348fa3b979d"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-cartography-lod.ts",
@@ -38840,7 +38840,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-            "sha256": "7eff2a5bad95a9f4cc985552e7dfb36d108459be78d971e2199346cdde4d46e8"
+            "sha256": "9cdd20ea6e079076fafcb3b2f75a20d2c14d84dec29199a9a6e25c97e37396a2"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
@@ -39132,7 +39132,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "e260eb7c4d3b437c25a525c738c47d5783eaa8d850d1f56e83051153437dfae8",
+      "sourceContractSha256": "fc0a5acb3654f57d4229e787dbde57c1951c4d1fb41bcb73f23346e5d4f6bd5b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

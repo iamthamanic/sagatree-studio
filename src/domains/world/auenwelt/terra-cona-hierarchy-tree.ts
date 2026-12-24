@@ -15,6 +15,7 @@ import type {
 import {
   TERRA_CONA_GEOGRAPHY,
   TERRA_CONA_REALMS,
+  resolveTerraConaAssetLabel,
   type TerraConaGeographyKind,
   type TerraConaRealm,
 } from './terra-cona-canonical-world';
@@ -255,12 +256,7 @@ function isHiddenFromPlayer(
 }
 
 function prettifyAssetId(assetId: string): string {
-  return assetId
-    .replace(/^p\d+-[a-z]+-/, '')
-    .replace(/-v\d+$/, '')
-    .split('-')
-    .map((part) => (part ? part[0]!.toUpperCase() + part.slice(1) : ''))
-    .join(' ');
+  return resolveTerraConaAssetLabel(assetId);
 }
 
 function buildBuildingsForCapital(
