@@ -6,6 +6,7 @@
  * Commands use domain `SessionEventKind` + payload (same shape as the legacy RPC port).
  * expectedRevision is concurrency metadata only — not part of the operation fingerprint.
  */
+import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import { isSqliteBusyError } from '../../../persistence/open-database.ts';
 import {
@@ -216,6 +217,130 @@ function mergePresence(
 ): SessionPresenceEntry[] {
   const without = roster.filter((row) => row.userId !== entry.userId);
   return [...without, entry];
+}
+
+const VALID_KNOWLEDGE_VISIBILITIES = new Set([
+  'public',
+  'gm_only',
+  'discovered',
+  'character_specific',
+  'program',
+]);
+
+function parseRevealTargetPayload(
+  raw: unknown,
+):
+  | { readonly kind: 'everyone' | 'players' | 'program' }
+  | { readonly kind: 'character'; readonly characterId: string }
+  | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (obj.kind === 'everyone' || obj.kind === 'players' || obj.kind === 'program') {
+    return { kind: obj.kind };
+  }
+  if (obj.kind === 'character') {
+    const characterId =
+      typeof obj.characterId === 'string' ? obj.characterId.trim().slice(0, 128) : '';
+    if (!characterId) return null;
+    return { kind: 'character', characterId };
+  }
+  return null;
+}
+
+function reduceRevealKnowledge(
+  previousShared: Record<string, unknown>,
+  payload: Record<string, unknown>,
+  actorUserId: string,
+  updatedAt: string,
+): { readonly nextShared: Record<string, unknown>; readonly eventPayload: Record<string, unknown> } | null {
+  const factId = typeof payload.factId === 'string' ? payload.factId.trim().slice(0, 128) : '';
+  const target = parseRevealTargetPayload(payload.target);
+  if (!factId || !target) return null;
+
+  const rawKnowledge = previousShared.knowledge;
+  const existing =
+    rawKnowledge &&
+    typeof rawKnowledge === 'object' &&
+    !Array.isArray(rawKnowledge) &&
+    (rawKnowledge as Record<string, unknown>).authoritative === true &&
+    (rawKnowledge as Record<string, unknown>).schemaVersion === 1
+      ? (rawKnowledge as Record<string, unknown>)
+      : null;
+
+  const prevFacts = Array.isArray(existing?.facts) ? [...(existing.facts as Record<string, unknown>[])] : [];
+  const prevDiscoveries = Array.isArray(existing?.discoveries)
+    ? [...(existing.discoveries as Record<string, unknown>[])]
+    : [];
+  const prevReveals = Array.isArray(existing?.reveals)
+    ? [...(existing.reveals as Record<string, unknown>[])]
+    : [];
+
+  const title = typeof payload.title === 'string' ? payload.title.trim().slice(0, 160) : '';
+  const rawVis = typeof payload.visibility === 'string' ? payload.visibility.trim() : '';
+  const visibility = VALID_KNOWLEDGE_VISIBILITIES.has(rawVis) ? rawVis : 'discovered';
+  const body = typeof payload.body === 'string' ? payload.body.slice(0, 4000) : null;
+  const characterId =
+    typeof payload.characterId === 'string' && payload.characterId.trim()
+      ? payload.characterId.trim().slice(0, 128)
+      : null;
+
+  let nextFacts = prevFacts;
+  if (title) {
+    const factRecord: Record<string, unknown> = {
+      id: factId,
+      title,
+      visibility,
+      body,
+      handoutRef: null,
+      characterId,
+    };
+    const filtered = prevFacts.filter((f) => f && f.id !== factId);
+    nextFacts = [...filtered, factRecord].slice(-200);
+  }
+
+  const revealId = `rev-${randomUUID()}`;
+  const revealRecord: Record<string, unknown> = {
+    id: revealId,
+    factId,
+    target,
+    revealedAt: updatedAt,
+    byUserId: actorUserId,
+  };
+  const nextReveals = [...prevReveals, revealRecord].slice(-400);
+
+  let nextDiscoveries = prevDiscoveries;
+  if (target.kind === 'everyone' || target.kind === 'players' || target.kind === 'character') {
+    if (!prevDiscoveries.some((d) => d && d.factId === factId)) {
+      nextDiscoveries = [
+        ...prevDiscoveries,
+        { factId, discoveredAt: updatedAt, byUserId: actorUserId },
+      ].slice(-400);
+    }
+  }
+
+  const nextKnowledge: Record<string, unknown> = {
+    schemaVersion: 1,
+    authoritative: true,
+    facts: nextFacts,
+    discoveries: nextDiscoveries,
+    reveals: nextReveals,
+    updatedAt,
+  };
+
+  return {
+    nextShared: {
+      ...previousShared,
+      knowledge: nextKnowledge,
+    },
+    eventPayload: {
+      id: factId,
+      factId,
+      revealId,
+      target,
+      visibility,
+      ...(title ? { title } : {}),
+    },
+  };
 }
 
 function applyOp(
@@ -659,6 +784,39 @@ export function createSessionRuntimeStore(
             updatedAt,
           };
           eventPayload = boardOutcome.eventPayload;
+        } else if (kind === 'reveal') {
+          if (previous.status === 'completed') {
+            db.exec('ROLLBACK');
+            inTransaction = false;
+            return failure('INVALID_OPERATION');
+          }
+          const revealOutcome = reduceRevealKnowledge(
+            previous.gameplay.shared,
+            payload,
+            actorUserId,
+            updatedAt,
+          );
+          if (revealOutcome) {
+            next = {
+              ...previous,
+              revision: current.revision + 1,
+              gameplay: {
+                ...previous.gameplay,
+                shared: revealOutcome.nextShared,
+              },
+              updatedAt,
+            };
+            eventPayload = revealOutcome.eventPayload;
+          } else {
+            try {
+              next = applyOp(previous, kind, payload, updatedAt);
+            } catch {
+              db.exec('ROLLBACK');
+              inTransaction = false;
+              return failure('INVALID_OPERATION');
+            }
+            next = { ...next, revision: current.revision + 1, updatedAt };
+          }
         } else {
           try {
             next = applyOp(previous, kind, payload, updatedAt);

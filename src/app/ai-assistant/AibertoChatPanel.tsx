@@ -5,7 +5,7 @@
  * Chat is RAM-only (reload clears). Media stays as session blob URLs.
  * AI ask remains text-based; attachments are shown in-thread and noted in the prompt.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Image as ImageIcon,
   Microphone,
@@ -86,6 +86,20 @@ import {
   getAibertoRestMode,
   setAibertoMotionMode,
 } from './mascot/aiberto-runtime';
+import { listMentionCandidates } from '../../infrastructure/lorekeeper/lorekeeper-service';
+import type { LoreMentionCandidate } from '../../domains/lorekeeper';
+import {
+  extractActiveAtMentionQuery,
+  getSetupShortcuts,
+  insertAtMention,
+  resolveAibertoSetupMode,
+  type ActiveAtMention,
+  type AibertoSetupShortcutDef,
+} from './aiberto-setup-context';
+import {
+  AibertoMentionMenu,
+  AibertoSetupShortcutsBar,
+} from './AibertoSetupBarAndMentions';
 
 export const AIBERTO_WRITE_PROPOSAL_EVENT = 'sagatree:aiberto-write-proposal';
 
@@ -181,7 +195,28 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const chatAiEnabled = isAibertoChatEnabled();
   const toolsEnabled = isAibertoToolsReadEnabled();
   const writeToolsEnabled = isAibertoToolsWriteEnabled();
-  const { navigateToPath } = useAppLocation();
+  const {
+    navigateToPath,
+    route: appRoute,
+    currentView,
+    sagaPublicId,
+  } = useAppLocation();
+  const setupMode = resolveAibertoSetupMode({
+    routeKind: appRoute?.kind ?? null,
+    currentView,
+    sagaSection: appRoute?.kind === 'saga-section' ? appRoute.section : null,
+    sessionPhase: appRoute?.kind === 'session-phase' ? appRoute.phase : null,
+    liveView: appRoute?.kind === 'session-live' ? appRoute.liveView : null,
+    characterMode: appRoute?.kind === 'character-public' ? appRoute.mode : null,
+  });
+  const setupShortcuts = getSetupShortcuts(setupMode.surface);
+  const mentionListboxId = useId();
+  const mentionOptionPrefix = useId();
+  const mentionRafRef = useRef<number | null>(null);
+  const [mentionMatch, setMentionMatch] = useState<ActiveAtMention | null>(null);
+  const [mentionCandidates, setMentionCandidates] = useState<LoreMentionCandidate[]>([]);
+  const [mentionLoading, setMentionLoading] = useState(false);
+  const [mentionActiveIndex, setMentionActiveIndex] = useState(0);
   const [activeTier, setActiveTier] = useState<AibertoTier>(() => readAibertoPrefs().tier);
   const [hardwareReport, setHardwareReport] = useState<AibertoHardwareReport | null>(null);
   const scholarRuntimeRef = useRef(getSharedAibertoScholarRuntime());
@@ -289,6 +324,79 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       active = false;
     };
   }, [activeTier]);
+
+  const mentionOpen = Boolean(mentionMatch);
+  const mentionQuery = mentionMatch?.query ?? '';
+
+  useEffect(() => {
+    return () => {
+      if (mentionRafRef.current !== null) {
+        cancelAnimationFrame(mentionRafRef.current);
+        mentionRafRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mentionOpen || !sagaPublicId) {
+      setMentionCandidates([]);
+      setMentionLoading(false);
+      return;
+    }
+    let active = true;
+    setMentionCandidates([]);
+    setMentionLoading(true);
+    const timer = setTimeout(() => {
+      void listMentionCandidates(sagaPublicId, mentionQuery || undefined)
+        .then((items) => {
+          if (!active) return;
+          setMentionCandidates(items.slice(0, 8));
+          setMentionActiveIndex(0);
+          setMentionLoading(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          setMentionCandidates([]);
+          setMentionLoading(false);
+        });
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [mentionQuery, mentionOpen, sagaPublicId]);
+
+  const syncMentionFromElement = useCallback(
+    (el: HTMLTextAreaElement, value: string) => {
+      const caret = el.selectionStart ?? value.length;
+      const activeMention = extractActiveAtMentionQuery(value, caret);
+      setMentionMatch(activeMention);
+      if (!activeMention) setMentionCandidates([]);
+    },
+    [],
+  );
+
+  const handlePickMention = useCallback(
+    (candidate: LoreMentionCandidate) => {
+      if (!mentionMatch) return;
+      const { nextDraft, nextCaret } = insertAtMention(draft, mentionMatch, candidate.label);
+      setDraft(nextDraft);
+      setMentionMatch(null);
+      setMentionCandidates([]);
+      if (mentionRafRef.current !== null) {
+        cancelAnimationFrame(mentionRafRef.current);
+      }
+      mentionRafRef.current = requestAnimationFrame(() => {
+        mentionRafRef.current = null;
+        const el = composerRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(nextCaret, nextCaret);
+        }
+      });
+    },
+    [draft, mentionMatch],
+  );
 
   const handleSelectTier = useCallback((tier: AibertoTier) => {
     abortRef.current?.abort();
@@ -637,6 +745,8 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         setDraft('');
         setPending([]);
       }
+      setMentionMatch(null);
+      setMentionCandidates([]);
       setBanner(null);
       const contextPrefix =
         contextChips.length > 0
@@ -874,6 +984,13 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   );
 
   const send = useCallback(() => sendPromptText(), [sendPromptText]);
+
+  const handleSelectSetupShortcut = useCallback(
+    (shortcut: AibertoSetupShortcutDef) => {
+      void sendPromptText(locale === 'en' ? shortcut.promptEn : shortcut.promptDe);
+    },
+    [locale, sendPromptText],
+  );
 
   const handleConfirmProposal = useCallback(async (item: AibertoWriteCardItem) => {
     const proposalId = item.proposal.proposalId;
@@ -1356,6 +1473,23 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           }}
         />
 
+        <AibertoSetupShortcutsBar
+          isLiveSession={setupMode.isLiveSession}
+          shortcuts={setupShortcuts}
+          disabled={busy}
+          onSelectShortcut={handleSelectSetupShortcut}
+        />
+
+        <AibertoMentionMenu
+          open={mentionOpen && Boolean(sagaPublicId)}
+          loading={mentionLoading}
+          candidates={mentionCandidates}
+          activeIndex={mentionActiveIndex}
+          listboxId={mentionListboxId}
+          optionIdPrefix={mentionOptionPrefix}
+          onPick={handlePickMention}
+        />
+
         <div className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
           <Button
             type="button"
@@ -1408,12 +1542,38 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   ref={composerRef}
                   id="aiberto-chat-input"
                   value={draft}
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={mentionOpen && Boolean(sagaPublicId)}
+                  aria-controls={mentionOpen && sagaPublicId ? mentionListboxId : undefined}
+                  aria-activedescendant={
+                    mentionOpen &&
+                    sagaPublicId &&
+                    !mentionLoading &&
+                    mentionCandidates[mentionActiveIndex]
+                      ? `${mentionOptionPrefix}-${mentionActiveIndex}`
+                      : undefined
+                  }
                   onChange={(event) => {
                     const value = event.target.value;
                     setDraft(value);
+                    syncMentionFromElement(event.target, value);
                     markAibertoUserInteraction();
                     if (value.trim() || pending.length > 0) nudgeAibertoCurious();
                     else clearAibertoCuriousIfIdle();
+                  }}
+                  onClick={(event) => {
+                    syncMentionFromElement(event.currentTarget, event.currentTarget.value);
+                  }}
+                  onKeyUp={(event) => {
+                    if (
+                      event.key === 'ArrowLeft' ||
+                      event.key === 'ArrowRight' ||
+                      event.key === 'Home' ||
+                      event.key === 'End'
+                    ) {
+                      syncMentionFromElement(event.currentTarget, event.currentTarget.value);
+                    }
                   }}
                   onFocus={() => {
                     markAibertoUserInteraction();
@@ -1422,6 +1582,8 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                     }
                   }}
                   onBlur={() => {
+                    setMentionMatch(null);
+                    setMentionCandidates([]);
                     if (!draft.trim() && pending.length === 0 && contextChips.length === 0) {
                       clearAibertoCuriousIfIdle();
                     }
@@ -1437,6 +1599,37 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   data-aiberto-chat-input
                   onKeyDown={(event) => {
                     markAibertoUserInteraction();
+                    if (
+                      mentionOpen &&
+                      sagaPublicId &&
+                      !mentionLoading &&
+                      mentionCandidates.length > 0
+                    ) {
+                      if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+                        setMentionActiveIndex((i) => (i + 1) % mentionCandidates.length);
+                        return;
+                      }
+                      if (event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        setMentionActiveIndex((i) => (i - 1 + mentionCandidates.length) % mentionCandidates.length);
+                        return;
+                      }
+                      if (event.key === 'Enter' || event.key === 'Tab') {
+                        const chosen = mentionCandidates[mentionActiveIndex];
+                        if (chosen) {
+                          event.preventDefault();
+                          handlePickMention(chosen);
+                          return;
+                        }
+                      }
+                    }
+                    if (event.key === 'Escape' && mentionOpen) {
+                      event.preventDefault();
+                      setMentionMatch(null);
+                      setMentionCandidates([]);
+                      return;
+                    }
                     if (event.key === 'Enter' && !event.shiftKey) {
                       event.preventDefault();
                       void send();
