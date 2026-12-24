@@ -17,6 +17,7 @@ const built = await esbuild.build({
     contents: `
       import {
         TERRA_CONA_GEOGRAPHY,
+        TERRA_CONA_POLITICAL_MAP_SIZE,
         TERRA_CONA_REALMS,
         buildTerraConaHierarchyTree,
         buildTerraConaPoliticalMapBuffer,
@@ -31,6 +32,7 @@ const built = await esbuild.build({
 
       export {
         TERRA_CONA_GEOGRAPHY,
+        TERRA_CONA_POLITICAL_MAP_SIZE,
         TERRA_CONA_REALMS,
         buildTerraConaHierarchyTree,
         buildTerraConaPoliticalMapBuffer,
@@ -98,9 +100,9 @@ assert.ok(ms < 450, `political map build too slow: ${ms.toFixed(1)}ms`);
 
 // NaN size guard
 const bufNan = mod.buildTerraConaPoliticalMapBuffer(Number.NaN);
-assert.equal(bufNan.width, 512);
-assert.equal(bufNan.height, 512);
-assert.equal(bufNan.data.length, 512 * 512 * 4);
+assert.equal(bufNan.width, mod.TERRA_CONA_POLITICAL_MAP_SIZE);
+assert.equal(bufNan.height, mod.TERRA_CONA_POLITICAL_MAP_SIZE);
+assert.equal(bufNan.data.length, mod.TERRA_CONA_POLITICAL_MAP_SIZE * mod.TERRA_CONA_POLITICAL_MAP_SIZE * 4);
 
 // Verify every realm pastel color is valid RGB and at least 20 distinct colors exist
 const colorKeys = new Set();

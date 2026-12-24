@@ -33,7 +33,7 @@ const { sampleWorldHeight } = chunksMod;
 
 // 1) Authoritative Terra Cona heightfield source is browser-safe and structurally valid
 const hf = buildTerraConaWorldHeightfieldSource();
-assert.equal(hf.revisionKey, 'terra-cona-v8-relief-2:base', 'stable relief revisionKey');
+assert.equal(hf.revisionKey, 'terra-cona-v8-relief-3:base', 'stable relief revisionKey');
 assert.equal(hf.rootHeightfield.deltaMode, true, 'Terra Cona uses additive delta heightfield over baseRelief');
 let minH = Infinity;
 let maxH = -Infinity;

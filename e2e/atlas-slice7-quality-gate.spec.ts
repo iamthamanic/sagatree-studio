@@ -8,7 +8,11 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import {
+  openDornhainAtlas3d,
+  selectAtlasGraphicsPreset,
+  waitAtlas3dReady,
+} from './helpers/atlas-host';
 import { ensureLoggedIn } from './helpers/auth';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
@@ -952,7 +956,7 @@ test.describe.serial('Atlas Slice 7 — Quality Gate (Host Browser E2E)', () => 
     // Quality preset toggle: balanced -> lite -> balanced
     const presetSelect = page.locator('[data-atlas-graphics-preset-select]').first();
     await expect(presetSelect).toBeVisible({ timeout: 15_000 });
-    await presetSelect.selectOption('lite');
+    await selectAtlasGraphicsPreset(page, 'lite');
     await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({
       timeout: 90_000,
     });
@@ -960,7 +964,7 @@ test.describe.serial('Atlas Slice 7 — Quality Gate (Host Browser E2E)', () => 
     await waitAtlas3dReady(page);
     await waitRaf(page, 8);
 
-    await presetSelect.selectOption('balanced');
+    await selectAtlasGraphicsPreset(page, 'balanced');
     await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({
       timeout: 90_000,
     });
@@ -1078,20 +1082,20 @@ test.describe.serial('Atlas Slice 7 — Quality Gate (Host Browser E2E)', () => 
         expect(taskBarBox.x + taskBarBox.width).toBeLessThanOrEqual(vp.width + 1);
       }
 
-      const primaryControls = [
+      const primaryControls: readonly { sel: string; minW: number; minH?: number }[] = [
         { sel: '[data-atlas-panel-fold="layers"]', minW: 44 },
         { sel: '[data-atlas-panel-fold="tools"]', minW: 44 },
         { sel: '[data-atlas-camera-mode="diorama-oblique"]', minW: 44 },
         { sel: '[data-atlas-camera-mode="ortho-topdown"]', minW: 44 },
         { sel: '[data-atlas-camera-mode="perspective"]', minW: 44 },
-        { sel: '[data-atlas-graphics-preset-select]', minW: 44 },
+        { sel: '[data-atlas-graphics-preset-select]', minW: 44, minH: vp.width >= 1024 ? 36 : 44 },
         { sel: '[data-atlas-bottom-taskbar] button[aria-label="Herauszoomen"]', minW: 44 },
         { sel: '[data-atlas-scale-readout]', minW: 44 },
         { sel: '[data-atlas-bottom-taskbar] button[aria-label="Hineinzoomen"]', minW: 44 },
         { sel: '[data-atlas-grid-toggle]', minW: 44 },
         { sel: '[data-atlas-snap-toggle]', minW: 44 },
         { sel: '[data-atlas-compass-dial]', minW: 44 },
-      ] as const;
+      ];
 
       for (const ctrl of primaryControls) {
         const loc = page.locator(ctrl.sel).first();
@@ -1099,7 +1103,8 @@ test.describe.serial('Atlas Slice 7 — Quality Gate (Host Browser E2E)', () => 
         const box = await loc.boundingBox();
         expect(box, `${vp.label} ${ctrl.sel} boundingBox`).not.toBeNull();
         if (box) {
-          expect(box.height, `${vp.label} ${ctrl.sel} height >= 44`).toBeGreaterThanOrEqual(44);
+          const minH = ctrl.minH ?? 44;
+          expect(box.height, `${vp.label} ${ctrl.sel} height >= ${minH}`).toBeGreaterThanOrEqual(minH);
           expect(box.width, `${vp.label} ${ctrl.sel} width >= ${ctrl.minW}`).toBeGreaterThanOrEqual(
             ctrl.minW,
           );

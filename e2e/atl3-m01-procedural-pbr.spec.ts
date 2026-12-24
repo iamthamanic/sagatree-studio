@@ -10,7 +10,11 @@
  */
 
 import { expect, test, type ConsoleMessage, type Page, type Response } from '@playwright/test';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import {
+  openDornhainAtlas3d,
+  selectAtlasGraphicsPreset,
+  waitAtlas3dReady,
+} from './helpers/atlas-host';
 import { dashboardReadyLocator, E2E_LOCAL_ADMIN_PASSWORD, E2E_LOCAL_ADMIN_USER } from './helpers/auth';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
@@ -507,8 +511,7 @@ test.describe.serial('ATL3-M01 (#1297) — Procedural PBR Materials, Presets & L
       await expect(presetSelect).toBeVisible({ timeout: 15_000 });
 
       // 2a) Switch to `high`
-      await presetSelect.selectOption('high');
-      await expect(presetSelect).toHaveValue('high', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'high');
       await ensureThreeWorkstationReady(page);
       await expect
         .poll(async () => (await getMaterialSummary(page))?.presetId ?? null, {
@@ -529,8 +532,7 @@ test.describe.serial('ATL3-M01 (#1297) — Procedural PBR Materials, Presets & L
       expect(highMat.authScopeKey.trim().length).toBeGreaterThan(0);
 
       // 2b) Switch to `balanced`
-      await presetSelect.selectOption('balanced');
-      await expect(presetSelect).toHaveValue('balanced', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'balanced');
       await ensureThreeWorkstationReady(page);
       await expect
         .poll(async () => (await getMaterialSummary(page))?.presetId ?? null, {
@@ -550,8 +552,7 @@ test.describe.serial('ATL3-M01 (#1297) — Procedural PBR Materials, Presets & L
       expect(balancedMat.liveMaterials).toBeGreaterThan(0);
 
       // 2c) Switch to `lite` — either Three.js lite tier (drops normal/roughness GPU maps) or Custom-WebGL / Lite3D fallback
-      await presetSelect.selectOption('lite');
-      await expect(presetSelect).toHaveValue('lite', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'lite');
       await expect
         .poll(
           async () =>
@@ -598,8 +599,7 @@ test.describe.serial('ATL3-M01 (#1297) — Procedural PBR Materials, Presets & L
       }
 
       // 2d) Switch back to `balanced` — verify Three.js workstation + procedural PBR recover cleanly
-      await presetSelect.selectOption('balanced');
-      await expect(presetSelect).toHaveValue('balanced', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'balanced');
       await ensureThreeWorkstationReady(page);
       await expect
         .poll(async () => (await getMaterialSummary(page))?.presetId ?? null, {
@@ -679,9 +679,7 @@ test.describe.serial('ATL3-M01 (#1297) — Procedural PBR Materials, Presets & L
       }
 
       // 3b) Full 2D surface unmount <-> Three.js 3D remount cycle (via lite 2D Draufsicht -> 3D -> balanced)
-      const presetSelect = page.locator('[data-atlas-graphics-preset-select]').first();
-      await presetSelect.selectOption('lite');
-      await expect(presetSelect).toHaveValue('lite', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'lite');
       await expect
         .poll(
           async () => {
@@ -707,7 +705,7 @@ test.describe.serial('ATL3-M01 (#1297) — Procedural PBR Materials, Presets & L
         await waitAtlas3dReady(page);
       }
 
-      await presetSelect.selectOption('balanced');
+      await selectAtlasGraphicsPreset(page, 'balanced');
       await ensureThreeWorkstationReady(page);
       await assertThreeCanvasNonBlank(page, 'post-2d-3d-remount');
 

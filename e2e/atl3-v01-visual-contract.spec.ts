@@ -20,7 +20,11 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureLoggedIn } from './helpers/auth';
-import { forceAtlasCustomWebglLite } from './helpers/atlas-host';
+import {
+  forceAtlasCustomWebglLite,
+  getAtlasGraphicsPresetValue,
+  selectAtlasGraphicsPreset,
+} from './helpers/atlas-host';
 
 const root = process.cwd();
 const jiti = createJiti(import.meta.url, { esmResolve: true });
@@ -259,8 +263,8 @@ const ATLAS_STAGE_CANVAS =
 
 async function detectRenderer(page: Page): Promise<{ kind: RendererKind; unmasked: string; preset: string }> {
   return page.evaluate(() => {
-    const select = document.querySelector('[data-atlas-graphics-preset-select]') as HTMLSelectElement | null;
-    const presetFromSelect = select?.value?.trim() || 'unknown';
+    const select = document.querySelector('[data-atlas-graphics-preset-select]');
+    const presetFromSelect = select?.getAttribute('data-atlas-graphics-preset-value')?.trim() || 'unknown';
     const native = document.querySelector('[data-atlas-native-3d-host]');
     const three = document.querySelector('[data-atlas-three-workstation]');
     const preset =
@@ -339,10 +343,7 @@ async function applyCamera(page: Page, cam: CameraSpec, zoom: ZoomLevel): Promis
 
 /** Select a quality profile through the product switch and wait for the remounted runtime. */
 async function selectProfile(page: Page, profile: ProfileId): Promise<void> {
-  const select = page.locator('[data-atlas-graphics-preset-select]').first();
-  await expect(select).toBeVisible({ timeout: 30_000 });
-  if ((await select.inputValue()) !== profile) await select.selectOption(profile);
-  await expect(select).toHaveValue(profile, { timeout: 30_000 });
+  await selectAtlasGraphicsPreset(page, profile);
   // ADR-ST-11: high/balanced → Three workstation; Sparsam → native host (possibly Lite3D).
   if (profile === 'lite') {
     await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 60_000 });
@@ -496,7 +497,7 @@ test.describe('ATL3-V01 visual contract baseline (#1295)', () => {
     const { worldId, origin } = await openDornhainAtlas3d(page);
 
     // 0) Quality switch is a product setting with the documented default (fresh device = no stored choice).
-    const switchDefault = await page.locator('[data-atlas-graphics-preset-select]').first().inputValue();
+    const switchDefault = await getAtlasGraphicsPresetValue(page);
     expect(switchDefault, 'quality switch default').toBe(contract.qualitySwitch.default);
     // Baseline captures still need the native host/bridge — Sparsam after the default assert.
     await forceAtlasCustomWebglLite(page);

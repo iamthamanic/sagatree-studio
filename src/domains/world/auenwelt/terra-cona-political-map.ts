@@ -1,28 +1,32 @@
 /**
- * terra-cona-political-map — Pure deterministic political atlas rasterizer for Terra Cona's
- * Google-Maps `Karte` view (`[0..1000]` world rect).
+ * terra-cona-political-map — High-resolution anti-aliased `Karte` (Google-Maps-style political atlas)
+ * texture rasterizer for Terra Cona.
  * Location: src/domains/world/auenwelt/terra-cona-political-map.ts
  *
- * Pure domain — NO React, NO DOM, NO Three.js, NO Math.random.
- * Renders:
- *  - Distinct harmonious cartographic pastel fill colors for all 23 realms
- *    (connected-component island isolation so islands never bleed mainland ownership)
- *  - Crisp dark-slate borders between neighboring realms
- *  - Crisp coastline ink contour + shallow-sea bathymetry ring
- *  - Canonical lakes & rivers (Edal See, Sinobellen Seenplatte, Mora See, Astrom, Glastar,
- *    Silvesse, Elvenach, Zinn, Katamas)
- *  - Subtle ringed capital markers at every capital anchor
+ * Pure domain — NO React, NO Three.js, NO Host SDKs.
+ * Generates a deterministic 1024×1024 RGBA buffer with:
+ *  - Smooth bathymetry shelf & smoothstep anti-aliased coastal ink lines (ZERO stair-steps)
+ *  - Exact full-resolution connected-component island isolation (zero coarse-pooling bridges)
+ *  - 23 harmonious distinct pastel realm fills (incl. owning-realm colors on lake sanctuary islands)
+ *  - Continuous signed-distance (`d2 - d1`) anti-aliased country border strokes
+ *  - Shared canonical lakes (with sanctuary islands) & rivers rendered crisply even inside carved troughs
+ *  - Soft topographic hillshade tints on mountain ranges & anti-aliased capital rings
  */
 
 import { TERRA_CONA_REALMS, type TerraConaRealm } from './terra-cona-canonical-world';
 import {
+  findTerraConaLakeIslandOwner,
+  sampleTerraConaHydrologyMask,
+} from './terra-cona-hydrology';
+import {
+  TERRA_CONA_RELIEF_REVISION_KEY,
   TERRA_CONA_RELIEF_WORLD_EXTENT,
   sampleTerraConaReliefElevation,
 } from './terra-cona-v8-relief';
 
 export type TerraConaMapStyle = 'political' | 'satellite';
 
-export const TERRA_CONA_POLITICAL_MAP_SIZE = 512 as const;
+export const TERRA_CONA_POLITICAL_MAP_SIZE = 1024 as const;
 
 export type TerraConaPoliticalMapBuffer = {
   readonly width: number;
@@ -59,123 +63,37 @@ export const TERRA_CONA_REALM_PASTEL_COLORS: Readonly<Record<number, Rgb>> = {
   23: [234, 202, 176], // Servania — citrus apricot
 };
 
-const OCEAN_DEEP: Rgb = [148, 186, 206];
-const OCEAN_SHALLOW: Rgb = [184, 216, 228];
-const COAST_INK: Rgb = [32, 54, 72];
+const OCEAN_DEEP: Rgb = [142, 182, 204];
+const OCEAN_SHALLOW: Rgb = [188, 220, 232];
+const COAST_INK: Rgb = [32, 58, 78];
 const BORDER_INK: Rgb = [52, 46, 42];
-const WATER_FEATURE: Rgb = [146, 194, 216];
-const WATER_EDGE: Rgb = [76, 124, 152];
-const CAPITAL_DOT: Rgb = [28, 36, 48];
+/** Rich cartographic lake/river blue so inland hydrology reads crisply on pastel `Karte`. */
+const WATER_FEATURE: Rgb = [96, 166, 206];
+const WATER_EDGE: Rgb = [46, 98, 132];
+const CAPITAL_DOT: Rgb = [24, 34, 46];
 const CAPITAL_RING: Rgb = [248, 250, 252];
 
-type RiverPolyline = readonly (readonly [number, number])[];
-
-/** Stylized canonical rivers calibrated to Terra Cona geography coordinates (0..1000). */
-const CANONICAL_RIVERS: readonly RiverPolyline[] = [
-  // Der Astrom (Damakul -> between Warnock/Osmokan -> NE sea)
-  [
-    [712, 690],
-    [758, 610],
-    [792, 540],
-    [820, 468],
-    [852, 412],
-  ],
-  // Der Glastar (Edal See -> Glastard -> N coast)
-  [
-    [408, 176],
-    [468, 162],
-    [530, 152],
-    [594, 126],
-    [622, 82],
-  ],
-  // Die Silvesse (Edal See -> Porasiam/Durgai -> central strait)
-  [
-    [400, 184],
-    [398, 245],
-    [386, 330],
-    [372, 412],
-    [354, 482],
-  ],
-  // Die Elvenach (Sinor -> Elvion fjord valleys)
-  [
-    [332, 405],
-    [268, 452],
-    [214, 518],
-    [194, 588],
-    [186, 650],
-  ],
-  // Der Zinn (Warnock/Ledir -> central strait)
-  [
-    [662, 560],
-    [622, 514],
-    [574, 496],
-    [522, 474],
-  ],
-  // Der Katamas (Damakul -> Rhim/Turia -> S coast)
-  [
-    [694, 728],
-    [734, 768],
-    [762, 810],
-    [776, 858],
-  ],
-];
-
-type LakeEllipse = {
-  readonly cx: number;
-  readonly cz: number;
-  readonly rx: number;
-  readonly rz: number;
-};
-
-const CANONICAL_LAKES: readonly LakeEllipse[] = [
-  { cx: 400, cz: 175, rx: 16, rz: 10 }, // Der Edal See
-  { cx: 340, cz: 400, rx: 20, rz: 11 }, // Die Sinobellen Seenplatte
-  { cx: 400, cz: 640, rx: 18, rz: 12 }, // Der Mora See
-];
+function smooth01(t: number): number {
+  const c = t <= 0 ? 0 : t >= 1 ? 1 : t;
+  return c * c * (3 - 2 * c);
+}
 
 /** Fast pre-baked political territory color helper for pure domain tests & GPU upload. */
 export function getTerraConaRealmPastelColor(realmId: number): Rgb {
   return TERRA_CONA_REALM_PASTEL_COLORS[realmId] ?? [212, 214, 200];
 }
 
-function pointToSegmentDistSq(
-  px: number,
-  pz: number,
-  ax: number,
-  az: number,
-  bx: number,
-  bz: number,
-): number {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const lenSq = dx * dx + dz * dz;
-  if (lenSq < 1e-6) {
-    const ex = px - ax;
-    const ez = pz - az;
-    return ex * ex + ez * ez;
-  }
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / lenSq));
-  const ex = px - (ax + dx * t);
-  const ez = pz - (az + dz * t);
-  return ex * ex + ez * ez;
-}
-
-function writeRgb(data: Uint8Array, idx: number, rgb: Rgb): void {
-  data[idx] = rgb[0];
-  data[idx + 1] = rgb[1];
-  data[idx + 2] = rgb[2];
+function blendPixel(data: Uint8Array, idx: number, rgb: Rgb, alpha: number): void {
+  if (alpha <= 0) return;
+  const a = alpha >= 1 ? 1 : alpha;
+  const inv = 1 - a;
+  data[idx] = Math.round((data[idx] ?? 0) * inv + rgb[0] * a);
+  data[idx + 1] = Math.round((data[idx + 1] ?? 0) * inv + rgb[1] * a);
+  data[idx + 2] = Math.round((data[idx + 2] ?? 0) * inv + rgb[2] * a);
   data[idx + 3] = 255;
 }
 
-function blendRgb(data: Uint8Array, idx: number, rgb: Rgb, alpha: number): void {
-  const inv = 1 - alpha;
-  data[idx] = Math.round((data[idx] ?? 0) * inv + rgb[0] * alpha);
-  data[idx + 1] = Math.round((data[idx + 1] ?? 0) * inv + rgb[1] * alpha);
-  data[idx + 2] = Math.round((data[idx + 2] ?? 0) * inv + rgb[2] * alpha);
-  data[idx + 3] = 255;
-}
-
-function stampCircle(
+function stampCircleAA(
   data: Uint8Array,
   size: number,
   worldX: number,
@@ -186,42 +104,43 @@ function stampCircle(
 ): void {
   const cx = (worldX / TERRA_CONA_RELIEF_WORLD_EXTENT) * (size - 1);
   const cz = (worldZ / TERRA_CONA_RELIEF_WORLD_EXTENT) * (size - 1);
-  const rCeil = Math.ceil(radiusPx);
+  const rCeil = Math.ceil(radiusPx + 1.5);
   const x0 = Math.max(0, Math.floor(cx) - rCeil);
   const x1 = Math.min(size - 1, Math.ceil(cx) + rCeil);
   const z0 = Math.max(0, Math.floor(cz) - rCeil);
   const z1 = Math.min(size - 1, Math.ceil(cz) + rCeil);
-  const rSq = radiusPx * radiusPx;
   for (let z = z0; z <= z1; z += 1) {
     const dz = z - cz;
     for (let x = x0; x <= x1; x += 1) {
       const dx = x - cx;
-      if (dx * dx + dz * dz <= rSq) {
-        const idx = (z * size + x) * 4;
-        if (alpha >= 1) writeRgb(data, idx, rgb);
-        else blendRgb(data, idx, rgb, alpha);
+      const dist = Math.hypot(dx, dz);
+      const cov = 1 - smooth01((dist - (radiusPx - 0.65)) / 1.3);
+      if (cov > 0.005) {
+        blendPixel(data, (z * size + x) * 4, rgb, cov * alpha);
       }
     }
   }
 }
 
-let cachedPoliticalBuffer: TerraConaPoliticalMapBuffer | null = null;
+const cachedPoliticalBuffers = new Map<string, TerraConaPoliticalMapBuffer>();
 
 /**
- * Generates (and caches at default size 512) the deterministic Terra Cona political map buffer.
- * Uses connected-component island isolation so every island realm (`Shadia`, `Leowin`, `Marosan`,
- * `Kostalan`, `Terra Lutei`, `Nimfalas`) stays cleanly colored by its own realm!
+ * Generates (and caches per revision + resolution) the deterministic Terra Cona political map buffer.
+ * Uses exact full-resolution BFS island isolation + continuous signed-distance smoothstep AA borders
+ * & coastlines + shared canonical hydrology rendered even inside carved lake/river basins.
  */
 export function buildTerraConaPoliticalMapBuffer(
   size: number = TERRA_CONA_POLITICAL_MAP_SIZE,
 ): TerraConaPoliticalMapBuffer {
   const safeSize = Number.isFinite(size) ? Math.floor(size) : TERRA_CONA_POLITICAL_MAP_SIZE;
-  const clampedSize = Math.max(128, Math.min(1024, safeSize));
-  if (clampedSize === TERRA_CONA_POLITICAL_MAP_SIZE && cachedPoliticalBuffer) {
+  const clampedSize = Math.max(128, Math.min(2048, safeSize));
+  const cacheKey = `${TERRA_CONA_RELIEF_REVISION_KEY}:${clampedSize}`;
+  const cached = cachedPoliticalBuffers.get(cacheKey);
+  if (cached) {
     return {
-      width: cachedPoliticalBuffer.width,
-      height: cachedPoliticalBuffer.height,
-      data: new Uint8Array(cachedPoliticalBuffer.data),
+      width: cached.width,
+      height: cached.height,
+      data: new Uint8Array(cached.data),
     };
   }
 
@@ -229,6 +148,7 @@ export function buildTerraConaPoliticalMapBuffer(
   const land = new Uint8Array(total);
   const elev = new Float32Array(total);
   const scaleToWorld = TERRA_CONA_RELIEF_WORLD_EXTENT / (clampedSize - 1);
+  const aaWu = Math.max(0.85, scaleToWorld * 1.15);
 
   for (let r = 0; r < clampedSize; r += 1) {
     const wz = r * scaleToWorld;
@@ -241,7 +161,7 @@ export function buildTerraConaPoliticalMapBuffer(
     }
   }
 
-  // Connected-component labeling of dry land so isolated islands only compete among realms on that landmass.
+  // Exact full-resolution BFS connected-component labeling (zero coarse-pooling island bridges!).
   const compId = new Int32Array(total);
   const queue = new Int32Array(total);
   let nextComp = 1;
@@ -249,46 +169,39 @@ export function buildTerraConaPoliticalMapBuffer(
     if (land[i] === 0 || compId[i] !== 0) continue;
     let head = 0;
     let tail = 0;
-    queue[tail] = i;
-    tail += 1;
+    queue[tail++] = i;
     compId[i] = nextComp;
     while (head < tail) {
-      const cur = queue[head]!;
-      head += 1;
+      const cur = queue[head++]!;
       const cr = Math.floor(cur / clampedSize);
       const cc = cur - cr * clampedSize;
       if (cc > 0 && land[cur - 1] === 1 && compId[cur - 1] === 0) {
         compId[cur - 1] = nextComp;
-        queue[tail] = cur - 1;
-        tail += 1;
+        queue[tail++] = cur - 1;
       }
       if (cc + 1 < clampedSize && land[cur + 1] === 1 && compId[cur + 1] === 0) {
         compId[cur + 1] = nextComp;
-        queue[tail] = cur + 1;
-        tail += 1;
+        queue[tail++] = cur + 1;
       }
       if (cr > 0 && land[cur - clampedSize] === 1 && compId[cur - clampedSize] === 0) {
         compId[cur - clampedSize] = nextComp;
-        queue[tail] = cur - clampedSize;
-        tail += 1;
+        queue[tail++] = cur - clampedSize;
       }
       if (cr + 1 < clampedSize && land[cur + clampedSize] === 1 && compId[cur + clampedSize] === 0) {
         compId[cur + clampedSize] = nextComp;
-        queue[tail] = cur + clampedSize;
-        tail += 1;
+        queue[tail++] = cur + clampedSize;
       }
     }
     nextComp += 1;
   }
 
-  // Map each connected landmass component to the realms whose anchor/capital lands on it.
-  const realmsByComp = new Map<number, TerraConaRealm[]>();
   const findNearestLandComp = (wx: number, wz: number): number => {
     const cx = Math.max(0, Math.min(clampedSize - 1, Math.round(wx / scaleToWorld)));
     const cz = Math.max(0, Math.min(clampedSize - 1, Math.round(wz / scaleToWorld)));
     const direct = compId[cz * clampedSize + cx] ?? 0;
     if (direct > 0) return direct;
-    for (let rad = 1; rad <= 20; rad += 1) {
+    const maxRad = Math.min(32, Math.ceil(28 / scaleToWorld));
+    for (let rad = 1; rad <= maxRad; rad += 1) {
       for (let dz = -rad; dz <= rad; dz += 1) {
         const nz = cz + dz;
         if (nz < 0 || nz >= clampedSize) continue;
@@ -303,8 +216,11 @@ export function buildTerraConaPoliticalMapBuffer(
     return 0;
   };
 
+  const realmsByComp = new Map<number, TerraConaRealm[]>();
   for (const realm of TERRA_CONA_REALMS) {
-    const cid = findNearestLandComp(realm.realmX, realm.realmY) || findNearestLandComp(realm.capitalX, realm.capitalY);
+    const cid =
+      findNearestLandComp(realm.realmX, realm.realmY) ||
+      findNearestLandComp(realm.capitalX, realm.capitalY);
     if (cid > 0) {
       const list = realmsByComp.get(cid) ?? [];
       list.push(realm);
@@ -312,164 +228,163 @@ export function buildTerraConaPoliticalMapBuffer(
     }
   }
 
-  // Assign every dry-land pixel to the closest realm seed on its landmass (deterministic slight organic warp).
-  const owner = new Uint8Array(total);
+  const data = new Uint8Array(total * 4);
+  const borderHalfWidthWu = Math.max(1.05, scaleToWorld * 0.95);
+
   for (let r = 0; r < clampedSize; r += 1) {
     const wz = r * scaleToWorld;
     const rowOff = r * clampedSize;
     for (let c = 0; c < clampedSize; c += 1) {
-      const idx = rowOff + c;
-      if (land[idx] === 0) continue;
-      const cid = compId[idx] ?? 0;
-      const candidates = realmsByComp.get(cid);
-      if (!candidates || candidates.length === 0) {
-        owner[idx] = 0; // Neutral unowned islet — never leak mainland realm onto isolated rock
-        continue;
-      }
-      if (candidates.length === 1) {
-        owner[idx] = candidates[0]!.id;
-        continue;
-      }
-      const wx = c * scaleToWorld;
-      const warpX = Math.sin(wz * 0.042 + wx * 0.017) * 8.5 + Math.sin(wz * 0.11) * 2.5;
-      const warpZ = Math.cos(wx * 0.039 - wz * 0.019) * 8.5 + Math.cos(wx * 0.095) * 2.5;
-      const px = wx + warpX;
-      const pz = wz + warpZ;
-      let bestId = candidates[0]!.id;
-      let bestDistSq = Infinity;
-      for (let k = 0; k < candidates.length; k += 1) {
-        const rm = candidates[k]!;
-        const dxR = px - rm.realmX;
-        const dzR = pz - rm.realmY;
-        const dR = dxR * dxR + dzR * dzR;
-        const dxC = px - rm.capitalX;
-        const dzC = pz - rm.capitalY;
-        const dC = dxC * dxC + dzC * dzC;
-        const d = Math.min(dR, dC * 1.15);
-        if (d < bestDistSq) {
-          bestDistSq = d;
-          bestId = rm.id;
-        }
-      }
-      owner[idx] = bestId;
-    }
-  }
-
-  // Paint RGBA buffer: ocean bathymetry + pastel realm fills + coastline ink + country borders.
-  const data = new Uint8Array(total * 4);
-  for (let r = 0; r < clampedSize; r += 1) {
-    const rowOff = r * clampedSize;
-    for (let c = 0; c < clampedSize; c += 1) {
       const i = rowOff + c;
       const pxIdx = i * 4;
-      if (land[i] === 0) {
-        const e = elev[i] ?? -10;
-        const shallowT = Math.max(0, Math.min(1, (e + 6.5) / 6.5));
-        data[pxIdx] = Math.round(OCEAN_DEEP[0] + (OCEAN_SHALLOW[0] - OCEAN_DEEP[0]) * shallowT);
-        data[pxIdx + 1] = Math.round(OCEAN_DEEP[1] + (OCEAN_SHALLOW[1] - OCEAN_DEEP[1]) * shallowT);
-        data[pxIdx + 2] = Math.round(OCEAN_DEEP[2] + (OCEAN_SHALLOW[2] - OCEAN_DEEP[2]) * shallowT);
+      const e = elev[i] ?? -10;
+      const wx = c * scaleToWorld;
+
+      const shallowT = smooth01((e + 7.5) / 7.5);
+      const oceanR = OCEAN_DEEP[0] + (OCEAN_SHALLOW[0] - OCEAN_DEEP[0]) * shallowT;
+      const oceanG = OCEAN_DEEP[1] + (OCEAN_SHALLOW[1] - OCEAN_DEEP[1]) * shallowT;
+      const oceanB = OCEAN_DEEP[2] + (OCEAN_SHALLOW[2] - OCEAN_DEEP[2]) * shallowT;
+
+      // Sample canonical inland hydrology BEFORE ocean early-exit so carved lakes/rivers always paint WATER_FEATURE!
+      const hydro = sampleTerraConaHydrologyMask(wx, wz, aaWu);
+
+      if (e <= -0.95 && hydro.waterBlend <= 0.004 && hydro.bankBlend <= 0.004) {
+        data[pxIdx] = Math.round(oceanR);
+        data[pxIdx + 1] = Math.round(oceanG);
+        data[pxIdx + 2] = Math.round(oceanB);
         data[pxIdx + 3] = 255;
         continue;
       }
 
-      const myOwner = owner[i] ?? 1;
-      const fill = getTerraConaRealmPastelColor(myOwner);
-      // Subtle relief-tinted shading on pastel fills so mountain ranges stay gently legible
-      const e = elev[i] ?? 0;
-      const hillTint = e > 26 ? 0.90 : e > 16 ? 0.95 : 1.0;
-      data[pxIdx] = Math.round(fill[0] * hillTint);
-      data[pxIdx + 1] = Math.round(fill[1] * hillTint);
-      data[pxIdx + 2] = Math.round(fill[2] * hillTint);
-      data[pxIdx + 3] = 255;
+      const islandOwner = findTerraConaLakeIslandOwner(wx, wz);
+      const cid = compId[i] ?? 0;
+      const candidates = realmsByComp.get(cid);
+      let fillR = 212;
+      let fillG = 214;
+      let fillB = 200;
+      let borderCov = 0;
 
-      // Check 4-neighbors + 1px extra radius for crisp coastline ink & realm borders
-      const hasWaterNeighbor =
-        c === 0 ||
-        r === 0 ||
-        c + 1 === clampedSize ||
-        r + 1 === clampedSize ||
-        land[i - 1] === 0 ||
-        land[i + 1] === 0 ||
-        land[i - clampedSize] === 0 ||
-        land[i + clampedSize] === 0;
-      if (hasWaterNeighbor) {
-        blendRgb(data, pxIdx, COAST_INK, 0.78);
-        continue;
+      if (islandOwner !== null && e > -0.35) {
+        const fill = getTerraConaRealmPastelColor(islandOwner);
+        fillR = fill[0];
+        fillG = fill[1];
+        fillB = fill[2];
+      } else if (candidates && candidates.length > 0) {
+        if (candidates.length === 1) {
+          const fill = getTerraConaRealmPastelColor(candidates[0]!.id);
+          fillR = fill[0];
+          fillG = fill[1];
+          fillB = fill[2];
+        } else {
+          const warpX = Math.sin(wz * 0.042 + wx * 0.017) * 8.5 + Math.sin(wz * 0.11) * 2.5;
+          const warpZ = Math.cos(wx * 0.039 - wz * 0.019) * 8.5 + Math.cos(wx * 0.095) * 2.5;
+          const px = wx + warpX;
+          const pz = wz + warpZ;
+          let bestId = candidates[0]!.id;
+          let bestDist = Infinity;
+          let secondDist = Infinity;
+          for (let k = 0; k < candidates.length; k += 1) {
+            const rm = candidates[k]!;
+            const dxR = px - rm.realmX;
+            const dzR = pz - rm.realmY;
+            const dxC = px - rm.capitalX;
+            const dzC = pz - rm.capitalY;
+            const dSq = Math.min(dxR * dxR + dzR * dzR, (dxC * dxC + dzC * dzC) * 1.15);
+            const d = Math.sqrt(dSq);
+            if (d < bestDist) {
+              secondDist = bestDist;
+              bestDist = d;
+              bestId = rm.id;
+            } else if (d < secondDist) {
+              secondDist = d;
+            }
+          }
+          const fill = getTerraConaRealmPastelColor(bestId);
+          fillR = fill[0];
+          fillG = fill[1];
+          fillB = fill[2];
+          const gap = secondDist - bestDist;
+          if (gap < borderHalfWidthWu * 2.2) {
+            borderCov = 1 - smooth01((gap - borderHalfWidthWu * 0.45) / (borderHalfWidthWu * 1.35));
+          }
+        }
+      } else if (e > -0.35) {
+        // Assign tiny river/coast slivers to closest realm rather than neutral gray.
+        let bestId = TERRA_CONA_REALMS[0]!.id;
+        let bestSq = Infinity;
+        for (let k = 0; k < TERRA_CONA_REALMS.length; k += 1) {
+          const rm = TERRA_CONA_REALMS[k]!;
+          const dx = wx - rm.realmX;
+          const dz = wz - rm.realmY;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < bestSq) {
+            bestSq = dSq;
+            bestId = rm.id;
+          }
+        }
+        const fill = getTerraConaRealmPastelColor(bestId);
+        fillR = fill[0];
+        fillG = fill[1];
+        fillB = fill[2];
       }
 
-      const isBorder =
-        (owner[i - 1] ?? myOwner) !== myOwner ||
-        (owner[i + 1] ?? myOwner) !== myOwner ||
-        (owner[i - clampedSize] ?? myOwner) !== myOwner ||
-        (owner[i + clampedSize] ?? myOwner) !== myOwner;
-      if (isBorder) {
-        blendRgb(data, pxIdx, BORDER_INK, 0.80);
-      }
-    }
-  }
+      const hillTint = e > 34 ? 0.85 : e > 20 ? 0.91 : e > 10 ? 0.96 : 1.0;
+      let landR = fillR * hillTint;
+      let landG = fillG * hillTint;
+      let landB = fillB * hillTint;
 
-  // Draw canonical lakes cleanly over dry land
-  for (const lake of CANONICAL_LAKES) {
-    const cx = (lake.cx / TERRA_CONA_RELIEF_WORLD_EXTENT) * (clampedSize - 1);
-    const cz = (lake.cz / TERRA_CONA_RELIEF_WORLD_EXTENT) * (clampedSize - 1);
-    const rx = (lake.rx / TERRA_CONA_RELIEF_WORLD_EXTENT) * (clampedSize - 1);
-    const rz = (lake.rz / TERRA_CONA_RELIEF_WORLD_EXTENT) * (clampedSize - 1);
-    const x0 = Math.max(0, Math.floor(cx - rx - 2));
-    const x1 = Math.min(clampedSize - 1, Math.ceil(cx + rx + 2));
-    const z0 = Math.max(0, Math.floor(cz - rz - 2));
-    const z1 = Math.min(clampedSize - 1, Math.ceil(cz + rz + 2));
-    for (let z = z0; z <= z1; z += 1) {
-      for (let x = x0; x <= x1; x += 1) {
-        const nx = (x - cx) / rx;
-        const nz = (z - cz) / rz;
-        const d = nx * nx + nz * nz;
-        const idx = (z * clampedSize + x) * 4;
-        if (d <= 0.85) writeRgb(data, idx, WATER_FEATURE);
-        else if (d <= 1.12) blendRgb(data, idx, WATER_EDGE, 0.68);
+      if (borderCov > 0.004) {
+        const ba = borderCov * 0.78;
+        const invB = 1 - ba;
+        landR = landR * invB + BORDER_INK[0] * ba;
+        landG = landG * invB + BORDER_INK[1] * ba;
+        landB = landB * invB + BORDER_INK[2] * ba;
       }
-    }
-  }
 
-  // Draw canonical rivers (soft slate-blue polylines)
-  const riverHalfWidthWu = 2.6;
-  const riverEdgeWidthWu = 4.0;
-  const riverHalfSq = riverHalfWidthWu * riverHalfWidthWu;
-  const riverEdgeSq = riverEdgeWidthWu * riverEdgeWidthWu;
-  for (const poly of CANONICAL_RIVERS) {
-    for (let s = 0; s + 1 < poly.length; s += 1) {
-      const a = poly[s]!;
-      const b = poly[s + 1]!;
-      const minX = Math.max(0, Math.floor((Math.min(a[0], b[0]) - 6) / scaleToWorld));
-      const maxX = Math.min(clampedSize - 1, Math.ceil((Math.max(a[0], b[0]) + 6) / scaleToWorld));
-      const minZ = Math.max(0, Math.floor((Math.min(a[1], b[1]) - 6) / scaleToWorld));
-      const maxZ = Math.min(clampedSize - 1, Math.ceil((Math.max(a[1], b[1]) + 6) / scaleToWorld));
-      for (let z = minZ; z <= maxZ; z += 1) {
-        const wz = z * scaleToWorld;
-        for (let x = minX; x <= maxX; x += 1) {
-          const wx = x * scaleToWorld;
-          const dSq = pointToSegmentDistSq(wx, wz, a[0], a[1], b[0], b[1]);
-          if (dSq > riverEdgeSq) continue;
-          const cellIdx = z * clampedSize + x;
-          if (land[cellIdx] === 0) continue; // Terminate rivers cleanly at coastline ink
-          const idx = cellIdx * 4;
-          if (dSq <= riverHalfSq) blendRgb(data, idx, WATER_FEATURE, 0.92);
-          else blendRgb(data, idx, WATER_EDGE, 0.35);
+      const landCov = smooth01((e + 0.35) / 0.95);
+      let outR = oceanR * (1 - landCov) + landR * landCov;
+      let outG = oceanG * (1 - landCov) + landG * landCov;
+      let outB = oceanB * (1 - landCov) + landB * landCov;
+
+      // Apply ocean coastline ink ONLY outside inland hydrology features (avoid double-inking rivers/lakes).
+      if (hydro.waterBlend < 0.25 && hydro.bankBlend < 0.25) {
+        const coastInk = 1 - smooth01(Math.abs(e - 0.05) / 0.72);
+        if (coastInk > 0.004) {
+          const ca = coastInk * 0.68;
+          const invC = 1 - ca;
+          outR = outR * invC + COAST_INK[0] * ca;
+          outG = outG * invC + COAST_INK[1] * ca;
+          outB = outB * invC + COAST_INK[2] * ca;
         }
       }
+
+      data[pxIdx] = Math.round(outR);
+      data[pxIdx + 1] = Math.round(outG);
+      data[pxIdx + 2] = Math.round(outB);
+      data[pxIdx + 3] = 255;
+
+      if (hydro.bankBlend > 0.004) {
+        blendPixel(data, pxIdx, WATER_EDGE, hydro.bankBlend * 0.65);
+      }
+      if (hydro.waterBlend > 0.004) {
+        blendPixel(data, pxIdx, WATER_FEATURE, hydro.waterBlend * 0.96);
+      }
     }
   }
 
-  // Stamp subtle ringed capital markers (scaled relative to raster resolution)
-  const dotScale = clampedSize / TERRA_CONA_POLITICAL_MAP_SIZE;
+  const dotScale = clampedSize / 512;
   for (const realm of TERRA_CONA_REALMS) {
-    stampCircle(data, clampedSize, realm.capitalX, realm.capitalY, 3.3 * dotScale, CAPITAL_RING, 0.95);
-    stampCircle(data, clampedSize, realm.capitalX, realm.capitalY, 2.0 * dotScale, CAPITAL_DOT, 1);
+    stampCircleAA(data, clampedSize, realm.capitalX, realm.capitalY, 3.2 * dotScale, CAPITAL_RING, 0.95);
+    stampCircleAA(data, clampedSize, realm.capitalX, realm.capitalY, 1.9 * dotScale, CAPITAL_DOT, 1);
   }
 
   const buffer: TerraConaPoliticalMapBuffer = { width: clampedSize, height: clampedSize, data };
-  if (clampedSize === TERRA_CONA_POLITICAL_MAP_SIZE) {
-    cachedPoliticalBuffer = buffer;
-    return { width: buffer.width, height: buffer.height, data: new Uint8Array(buffer.data) };
+  if (clampedSize === 512 || clampedSize === TERRA_CONA_POLITICAL_MAP_SIZE) {
+    cachedPoliticalBuffers.set(cacheKey, {
+      width: buffer.width,
+      height: buffer.height,
+      data: new Uint8Array(buffer.data),
+    });
   }
   return buffer;
 }

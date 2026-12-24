@@ -38,6 +38,7 @@ import {
   type AtlasWorldTerrainChunkPlanConfig,
 } from '../../../domains/world/atlas';
 import {
+  TERRA_CONA_POLITICAL_MAP_SIZE,
   TERRA_CONA_RELIEF_REVISION_KEY,
   TERRA_CONA_RELIEF_WORLD_EXTENT,
   buildTerraConaPoliticalMapBuffer,
@@ -400,6 +401,18 @@ float atlasVNoise(vec2 p) {
     mix(atlasHash2(i + vec2(0.0, 1.0)), atlasHash2(i + vec2(1.0, 1.0)), u.x),
     u.y
   );
+}
+const mat2 ATLAS_ROT = mat2(0.80, 0.60, -0.60, 0.80);
+float atlasRotFbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.52;
+  vec2 q = p;
+  for (int i = 0; i < 3; i++) {
+    v += a * atlasVNoise(q);
+    q = ATLAS_ROT * q * 2.07 + vec2(13.7, -7.3);
+    a *= 0.48;
+  }
+  return v;
 }`,
         )
         .replace(
@@ -415,8 +428,8 @@ float atlasVNoise(vec2 p) {
       if (wy <= 0.015) {
         diffuseColor.rgb = vec3(0.13, 0.30, 0.44);
       } else if (wp.x >= 0.0 && wp.x <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)} && wp.y >= 0.0 && wp.y <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}) {
-        vec2 pUv = (clamp(wp / ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}, 0.0, 1.0) * (511.0 / 512.0)) + (0.5 / 512.0);
-        diffuseColor.rgb = texture2D(uTerraConaPoliticalMap, pUv).rgb * (0.84 + 0.16 * clamp(vAtlasWorldNormal.y, 0.0, 1.0));
+        vec2 pUv = (clamp(wp / ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}, 0.0, 1.0) * (${(TERRA_CONA_POLITICAL_MAP_SIZE - 1).toFixed(1)} / ${TERRA_CONA_POLITICAL_MAP_SIZE.toFixed(1)})) + (0.5 / ${TERRA_CONA_POLITICAL_MAP_SIZE.toFixed(1)});
+        diffuseColor.rgb = texture2D(uTerraConaPoliticalMap, pUv).rgb * (0.86 + 0.14 * clamp(vAtlasWorldNormal.y, 0.0, 1.0));
       } else {
         float inkEdge = 1.0 - smoothstep(0.0, 1.6, wy);
         diffuseColor.rgb = mix(vec3(0.56, 0.52, 0.39), vec3(0.08, 0.13, 0.19), inkEdge * 0.68);
@@ -424,8 +437,8 @@ float atlasVNoise(vec2 p) {
     } else {
       // Lightweight pure 3D biome PBR path for lite preset (no baked 2D map, no fbm loops).
       float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
-      float cliffMaskL = smoothstep(0.22, 0.48, slopeAmt);
-      float snowMaskL = smoothstep(31.0, 41.0, wy) * (1.0 - smoothstep(0.24, 0.42, slopeAmt));
+      float cliffMaskL = smoothstep(0.20, 0.46, slopeAmt);
+      float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt));
       vec3 colL = vAtlasVertColor;
       colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
       colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
@@ -437,9 +450,9 @@ float atlasVNoise(vec2 p) {
     if (wy <= 0.015) {
       diffuseColor.rgb = vec3(0.13, 0.30, 0.44);
     } else if (wp.x >= 0.0 && wp.x <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)} && wp.y >= 0.0 && wp.y <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}) {
-      vec2 pUv = (clamp(wp / ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}, 0.0, 1.0) * (511.0 / 512.0)) + (0.5 / 512.0);
+      vec2 pUv = (clamp(wp / ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}, 0.0, 1.0) * (${(TERRA_CONA_POLITICAL_MAP_SIZE - 1).toFixed(1)} / ${TERRA_CONA_POLITICAL_MAP_SIZE.toFixed(1)})) + (0.5 / ${TERRA_CONA_POLITICAL_MAP_SIZE.toFixed(1)});
       vec3 polCol = texture2D(uTerraConaPoliticalMap, pUv).rgb;
-      float hill = 0.84 + 0.16 * clamp(vAtlasWorldNormal.y, 0.0, 1.0);
+      float hill = 0.86 + 0.14 * clamp(vAtlasWorldNormal.y, 0.0, 1.0);
       diffuseColor.rgb = polCol * hill;
     } else {
       float inkEdge = 1.0 - smoothstep(0.0, 1.6, wy);
@@ -447,17 +460,18 @@ float atlasVNoise(vec2 p) {
     }
   } else` : ""}
   {
-  // Tri-scale world-space procedural variation: macro biome (90 wu), mid meadow (11 wu), micro blade/pebble (0.8 wu)
-  float macro = atlasVNoise(wp * 0.011 + vec2(3.7, -2.1)) * 0.62 + atlasVNoise(wp * 0.029) * 0.38;
-  float mid = atlasVNoise(wp * 0.095 + vec2(-5.2, 8.4)) * 0.6 + atlasVNoise(wp * 0.24) * 0.4;
-  float micro = atlasVNoise(wp * 1.15) * 0.55 + atlasVNoise(wp * 2.85 + vec2(1.9, 4.3)) * 0.45;
+  // Rotated domain-warped multi-scale FBM: ZERO square tile repetition at ANY zoom level!
+  vec2 warp = vec2(atlasVNoise(wp * 0.019 + vec2(1.3, 4.7)), atlasVNoise(wp * 0.019 + vec2(6.2, -3.1))) - 0.5;
+  vec2 wpW = wp + warp * 18.0;
+  float macro = atlasRotFbm(wpW * 0.012 + vec2(3.7, -2.1));
+  float mid = atlasRotFbm(ATLAS_ROT * wpW * 0.078 + vec2(-5.2, 8.4));
+  float micro = atlasRotFbm(ATLAS_ROT * wp * 0.82 + warp * 2.2);
   ${terraCona ? `if (uTerraConaActive > 0.5) {
     // Pure 3D PBR Terra Cona terrain driven by exact LINEAR vertex biome colors (ZERO grass map tint!)
-    // Reuses precomputed macro/mid/micro octaves (zero fragment loops — crisp & fast on SwiftShader + mobile!).
     if (wy <= -0.05) {
-      diffuseColor.rgb = vec3(0.02, 0.10, 0.16) * (0.88 + 0.16 * macro);
+      diffuseColor.rgb = vec3(0.02, 0.11, 0.18) * (0.86 + 0.18 * macro);
     } else {
-      float fine = atlasVNoise(wp * 4.6 + vec2(-3.1, 7.2));
+      float fine = atlasVNoise(ATLAS_ROT * wp * 3.8 + vec2(-3.1, 7.2));
       float fbmMed = mid;
       float fbmFine = micro;
       float fbmMacro = macro;
@@ -473,23 +487,26 @@ float atlasVNoise(vec2 p) {
       float isSoil = smoothstep(0.04, 0.16, vCol.r - vCol.b) * (1.0 - smoothstep(0.20, 0.38, vLum));
       float isSwamp = smoothstep(0.005, 0.05, vCol.g - vCol.b) * (1.0 - smoothstep(0.09, 0.18, vLum)) * (1.0 - smoothstep(3.0, 10.0, wy));
       float isPaintedRock = (1.0 - smoothstep(0.03, 0.09, vChroma)) * smoothstep(0.15, 0.22, vLum) * (1.0 - smoothstep(0.30, 0.42, vLum));
-      float isCliff = smoothstep(0.17, 0.38, slopeAmt);
-      float isRock = clamp(max(isCliff + smoothstep(23.0, 32.0, wy) * 0.65, isPaintedRock), 0.0, 1.0);
+      float isCliff = smoothstep(0.13, 0.34, slopeAmt);
+      float isRock = clamp(max(isCliff + smoothstep(18.0, 28.0, wy) * 0.72, isPaintedRock), 0.0, 1.0);
 
-      // Sharp alpine peaks with noisy ridge breakup (zero smooth white pillows!)
-      float snowNoise = fbmMacro * 0.6 + fbmMed * 0.4;
-      float altSnow = smoothstep(30.0, 42.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.18, 0.34, slopeAmt));
+      // Dark volcanic rock detection precedes snow so Tomarak Vulkangebirge stays craggy basalt/ash
+      float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
+
+      // Sharp alpine peaks with ridged noise breakup (zero smooth white pillows!)
+      float snowNoise = fbmMacro * 0.58 + fbmMed * 0.42;
+      float altSnow = smoothstep(26.0, 36.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.24, 0.44, slopeAmt)) * (1.0 - isDarkVolc * 0.85);
       float isPaintedSnow = smoothstep(0.58, 0.76, vLum) * (1.0 - smoothstep(0.08, 0.18, vChroma));
       float isSnow = clamp(max(altSnow, isPaintedSnow), 0.0, 1.0);
 
       // Lush, rich, high-contrast procedural PBR surfaces (linear space)
-      vec3 meadowDark = vec3(0.08, 0.22, 0.045);
-      vec3 meadowSun = vec3(0.22, 0.39, 0.09);
-      vec3 grassPbr = mix(meadowDark, meadowSun, smoothstep(0.22, 0.80, fbmMed * 0.58 + fbmMacro * 0.42));
-      grassPbr = mix(grassPbr, vec3(0.28, 0.44, 0.11), smoothstep(0.56, 0.90, micro) * 0.34);
+      vec3 meadowDark = vec3(0.075, 0.205, 0.042);
+      vec3 meadowSun = vec3(0.215, 0.385, 0.088);
+      vec3 grassPbr = mix(meadowDark, meadowSun, smoothstep(0.20, 0.80, fbmMed * 0.56 + fbmMacro * 0.44));
+      grassPbr = mix(grassPbr, vec3(0.275, 0.435, 0.105), smoothstep(0.54, 0.88, micro) * 0.34);
 
-      vec3 forestPbr = mix(vec3(0.032, 0.105, 0.028), vec3(0.085, 0.195, 0.048), fbmMed * 0.62 + fine * 0.38);
-      vec3 soilPbr = mix(vec3(0.18, 0.11, 0.055), vec3(0.32, 0.21, 0.11), fbmMed * 0.55 + fbmFine * 0.45);
+      vec3 forestPbr = mix(vec3(0.028, 0.098, 0.024), vec3(0.078, 0.185, 0.044), fbmMed * 0.60 + fine * 0.40);
+      vec3 soilPbr = mix(vec3(0.17, 0.105, 0.052), vec3(0.31, 0.20, 0.105), fbmMed * 0.55 + fbmFine * 0.45);
       vec3 swampPbr = mix(vec3(0.06, 0.085, 0.042), vec3(0.12, 0.145, 0.072), fbmMed * 0.6 + micro * 0.4);
 
       float duneWave = 0.5 + 0.5 * sin(wp.x * 0.32 + wp.y * 0.14 + fbmMacro * 5.8);
@@ -501,7 +518,6 @@ float atlasVNoise(vec2 p) {
       float strata = 0.84 + 0.18 * sin(wy * 0.95 + cliffFbm * 4.8);
       vec3 alpineRock = vec3(0.26, 0.27, 0.275) * strata * (0.80 + 0.38 * fbmFine);
       vec3 darkBasalt = vec3(0.09, 0.082, 0.078) * strata * (0.78 + 0.40 * fbmFine);
-      float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
       vec3 rockPbr = mix(alpineRock, darkBasalt, isDarkVolc * 0.78);
       vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
 
@@ -521,13 +537,15 @@ float atlasVNoise(vec2 p) {
       // Break up residual biome transitions smoothly in world space
       pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (fbmFine - 0.5)), 0.18);
 
-      // Soft organic earth transition inside the nearest visible capital hub
+      // Soft organic stone-cobble / earth blend inside the nearest visible capital hub
       if (uTerraConaCityHub.w > 0.5) {
         float cityDist = length(wp - uTerraConaCityHub.xy);
         float hubR = max(uTerraConaCityHub.z, 0.001);
-        float cityMask = 1.0 - smoothstep(hubR * 0.42, hubR * 1.02, cityDist);
+        float cityMask = 1.0 - smoothstep(hubR * 0.34, hubR * 0.94, cityDist);
+        float cobbleGrain = atlasVNoise(wp * 2.4) * 0.5 + atlasVNoise(ATLAS_ROT * wp * 5.2) * 0.5;
+        vec3 cobbleCol = mix(vec3(0.22, 0.19, 0.14), vec3(0.32, 0.28, 0.22), cobbleGrain);
         vec3 earthCol = mix(vec3(0.20, 0.16, 0.09), vec3(0.11, 0.18, 0.06), smoothstep(0.25, 0.78, fbmMed));
-        pbrGround = mix(pbrGround, earthCol, cityMask * 0.34 * (1.0 - isRock));
+        pbrGround = mix(pbrGround, mix(earthCol, cobbleCol, cityMask * 0.65), cityMask * 0.44 * (1.0 - isRock));
       }
 
       diffuseColor.rgb = pbrGround * (0.90 + 0.20 * (fine - 0.5) + 0.12 * (mid - 0.5));
@@ -561,14 +579,37 @@ float atlasVNoise(vec2 p) {
 }`,
         )
         .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+${enableDetailShader && terraCona ? `{
+  if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5 && vAtlasWorldPos.y > -0.05) {
+    vec2 nWp = vAtlasWorldPos.xz;
+    float epsN = 0.45;
+    float h0 = atlasVNoise(ATLAS_ROT * nWp * 0.55) * 0.65 + atlasVNoise(nWp * 1.9) * 0.35;
+    float hx = atlasVNoise(ATLAS_ROT * (nWp + vec2(epsN, 0.0)) * 0.55) * 0.65 + atlasVNoise((nWp + vec2(epsN, 0.0)) * 1.9) * 0.35;
+    float hz = atlasVNoise(ATLAS_ROT * (nWp + vec2(0.0, epsN)) * 0.55) * 0.65 + atlasVNoise((nWp + vec2(0.0, epsN)) * 1.9) * 0.35;
+    float slopeN = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
+    float distFadeN = mix(1.0, 0.28, smoothstep(140.0, 520.0, uTerraConaSpan));
+    float bumpStr = mix(0.18, 0.55, smoothstep(0.08, 0.35, slopeN)) * distFadeN;
+    vec3 worldPerturb = vec3((h0 - hx) * bumpStr, 0.0, (h0 - hz) * bumpStr);
+    normal = normalize(normal + mat3(viewMatrix) * worldPerturb);
+  }
+}` : ''}`,
+        )
+        .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
 {
-  ${terraCona ? 'if (uTerraConaPolitical < 0.5) {' : ''}
+  ${terraCona ? 'if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5) {' : ''}
   float wyR = vAtlasWorldPos.y;
-  float wetShore = 1.0 - smoothstep(-0.2, 0.85, wyR);
-  roughnessFactor = mix(roughnessFactor, 0.42, wetShore * 0.55);
-  ${terraCona ? '} else { roughnessFactor = 0.96; }' : ''}
+  float slopeR = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
+  float wetShore = 1.0 - smoothstep(-0.2, 0.95, wyR);
+  float rockR = smoothstep(0.14, 0.36, slopeR + max(0.0, wyR - 16.0) * 0.014);
+  float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR));
+  roughnessFactor = mix(0.88, 0.76, rockR);
+  roughnessFactor = mix(roughnessFactor, 0.48, snowR);
+  roughnessFactor = mix(roughnessFactor, 0.26, wetShore * 0.72);
+  ${terraCona ? '} else if (uTerraConaActive > 0.5) { roughnessFactor = 0.96; }' : ''}
 }`,
         );
     } else if (fallbackMask) {
@@ -631,7 +672,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v8`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v9`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -771,11 +812,12 @@ export class AtlasThreeWorldTerrain {
     const tex = new THREE.DataTexture(copy, buf.width, buf.height, THREE.RGBAFormat, THREE.UnsignedByteType);
     tex.flipY = false;
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 4;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.generateMipmaps = false;
+    tex.generateMipmaps = true;
     tex.needsUpdate = true;
     this.terraConaPoliticalTex = tex;
     this.terraConaUniforms.politicalMap.value = tex;
