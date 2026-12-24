@@ -81,6 +81,8 @@ export interface SagaTreeAvatarMorphStateV1 {
   face: AvatarMorphFaceValues;
   colors: AvatarMorphColorsV1;
   traits: AvatarMorphTraitSlotsV1;
+  /** Optional CC-01 age morph (`0..1`, default `0`). Drives `sd_age` when present. */
+  age?: number;
 }
 
 export interface AvatarMorphCapabilities {
@@ -184,6 +186,7 @@ export function createDefaultAvatarMorphState(): SagaTreeAvatarMorphStateV1 {
     face: zeroFace(),
     colors: { skin: DEFAULT_SKIN, eyes: DEFAULT_EYES, hair: DEFAULT_HAIR },
     traits: { markings: [], scars: [], cybernetics: [] },
+    age: 0,
   };
 }
 
@@ -205,6 +208,12 @@ export function getAvatarMorphParamMeta(key: AvatarMorphParamKey): AvatarMorphPa
     throw new Error(`Unknown morph param: ${key}`);
   }
   return found;
+}
+
+function clampUnitValue(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  if (value >= 1) return 1;
+  return value;
 }
 
 function clampMorphValue(value: number): number {
@@ -334,7 +343,8 @@ export function validateAvatarMorphInput(input: unknown): AvatarMorphValidationR
       key === 'body' ||
       key === 'face' ||
       key === 'colors' ||
-      key === 'traits'
+      key === 'traits' ||
+      key === 'age'
     ) {
       continue;
     }
@@ -386,6 +396,18 @@ export function validateAvatarMorphInput(input: unknown): AvatarMorphValidationR
     cybernetics: sanitizeTraitIds(traitsRaw.cybernetics, warnings, 'Cybernetics'),
   };
 
+  let age = 0;
+  if (record.age !== undefined) {
+    if (typeof record.age !== 'number' || !Number.isFinite(record.age)) {
+      warnings.push('Alter ungültig — Default 0');
+    } else {
+      age = clampUnitValue(record.age);
+      if (age !== record.age) {
+        warnings.push('Alter auf gültigen Bereich (0–1) begrenzt');
+      }
+    }
+  }
+
   return {
     ok: true,
     state: {
@@ -394,6 +416,7 @@ export function validateAvatarMorphInput(input: unknown): AvatarMorphValidationR
       face,
       colors,
       traits,
+      age,
     },
     ignoredKeys,
     warnings,
@@ -464,12 +487,19 @@ export function mergeAvatarMorphPresets(
         : base.traits.cybernetics,
   };
 
+  const age =
+    Object.prototype.hasOwnProperty.call(overlayRecord, 'age') &&
+    overlayRecord.age !== undefined
+      ? overlay.age ?? 0
+      : base.age ?? 0;
+
   return {
     contractVersion: MORPH_CONTRACT_VERSION,
     body,
     face,
     colors,
     traits,
+    age,
   };
 }
 

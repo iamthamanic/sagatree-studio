@@ -178,13 +178,18 @@ export function resolveHumanoidNodeMap(json, rigBones) {
 
 /**
  * Build morphTargetBinds for a morph target name across all meshes.
+ * Deduplicates per `(node, index)` because VRM 1.0 applies each node bind to ALL
+ * primitives of that mesh node (emitting per-primitive duplicates amplifies deltas N×).
  */
 export function findMorphTargetBinds(json, morphName) {
   const meshes = Array.isArray(json.meshes) ? json.meshes : [];
   const binds = [];
+  const seen = new Set();
   for (let meshIndex = 0; meshIndex < meshes.length; meshIndex += 1) {
     const mesh = meshes[meshIndex];
     const prims = Array.isArray(mesh?.primitives) ? mesh.primitives : [];
+    const node = findMeshNodeIndex(json, meshIndex);
+    if (typeof node !== 'number' || node < 0) continue;
     for (const prim of prims) {
       const targets = Array.isArray(prim?.targets) ? prim.targets : [];
       if (!targets.length) continue;
@@ -198,10 +203,13 @@ export function findMorphTargetBinds(json, morphName) {
         index = pNames.findIndex((n) => n === morphName);
       }
       if (index < 0) continue;
-      binds.push({ node: findMeshNodeIndex(json, meshIndex), index, weight: 1.0 });
+      const key = `${node}:${index}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      binds.push({ node, index, weight: 1.0 });
     }
   }
-  return binds.filter((b) => typeof b.node === 'number' && b.node >= 0);
+  return binds;
 }
 
 function findMeshNodeIndex(json, meshIndex) {
@@ -321,6 +329,7 @@ export async function packAvatarVrm1(opts) {
     rigPath = null,
     metaName = null,
     licenseUrl = 'https://vrm.dev/licenses/1.0/',
+    metaOverrides = null,
     lookAt: lookAtOverrides = null,
   } = opts;
 
@@ -383,6 +392,7 @@ export async function packAvatarVrm1(opts) {
       creditNotation: 'required',
       allowRedistribution: false,
       modification: 'prohibited',
+      ...(metaOverrides && typeof metaOverrides === 'object' ? metaOverrides : {}),
     },
     humanoid: {
       humanBones,
@@ -400,10 +410,10 @@ export async function packAvatarVrm1(opts) {
   const manifest = {
     contractVersion: 'SagaTreeAvatarVrmPackV1',
     packedAt: new Date().toISOString(),
-    inputGlbPath,
-    inventoryPath,
-    rigPath,
-    outputVrmPath,
+    inputGlbPath: basename(inputGlbPath),
+    inventoryPath: basename(inventoryPath),
+    rigPath: rigPath ? basename(rigPath) : null,
+    outputVrmPath: basename(outputVrmPath),
     extension: VRMC_VRM_EXTENSION_NAME,
     specVersion: VRMC_VRM_SPEC_VERSION,
     gazeMode,

@@ -340,13 +340,7 @@ export class AvatarSkinnedWearableRuntime {
     if (!entry) return;
     this.releaseMask(entry.maskRegions);
     entry.root.removeFromParent();
-    entry.root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const m of mats) m.dispose();
-      }
-    });
+    // Do NOT dispose geometries/materials here: SkeletonUtils.clone shares GPU buffers with `this.cache`.
     this.attached.delete(instanceId);
   }
 

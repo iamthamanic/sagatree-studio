@@ -63,6 +63,8 @@ interface AvatarCanvasProps {
   belowViewportSlot?: ReactNode;
   /** Camera frame applied once the model reaches ready (e.g. expand modal → face). */
   initialCameraFrame?: AvatarCameraFrameId;
+  /** Active species id driving `sd_species_*` morphs on canonical CC-01 master rigs. */
+  speciesId?: string | null;
 }
 
 async function dataUrlToPngBlob(dataUrl: string): Promise<Blob | null> {
@@ -97,6 +99,7 @@ export function AvatarCanvas({
   studioRuntimeRef,
   belowViewportSlot,
   initialCameraFrame = 'full',
+  speciesId = null,
 }: AvatarCanvasProps) {
   const localRef = useRef<HTMLCanvasElement>(null);
   const targetRef = canvasRef ?? localRef;
@@ -127,6 +130,8 @@ export function AvatarCanvas({
   manifestRef.current = manifest;
   const avatarRef = useRef(avatar);
   avatarRef.current = avatar;
+  const speciesIdRef = useRef(speciesId);
+  speciesIdRef.current = speciesId;
   const modelUrl = resolveAvatarModelUrl(avatar);
   const showEditorControls = controlMode === 'editor';
   const showMtoonToggle = showEditorControls && !hideMtoonToggle;
@@ -220,6 +225,7 @@ export function AvatarCanvas({
 
     if (!modelUrl) {
       const missingMessage = 'Für dieses Avatar-Preset ist noch kein sicheres VRM/GLB-Modell hinterlegt.';
+      runtime.applyMorphState({ body: {}, face: {}, age: 0 }, null);
       setRuntimeState({
         status: 'error',
         message: missingMessage,
@@ -237,6 +243,7 @@ export function AvatarCanvas({
     setRigAnalysis(null);
     onRigAnalysisRef.current?.(null);
     void runtime.loadModel(modelUrl, avatarRef.current, manifestRef.current);
+    runtime.applyMorphState(avatarRef.current.morph ?? { body: {}, face: {}, age: 0 }, speciesIdRef.current);
     setInspectMode(false);
     setActiveFrame(initialCameraFrameRef.current);
     setMtoonStyleEnabled(true);
@@ -244,13 +251,14 @@ export function AvatarCanvas({
 
   useEffect(() => {
     runtimeRef.current?.applyAppearance(avatar, manifest);
-    if (avatar.morph) {
-      runtimeRef.current?.applyMorphState(avatar.morph);
-    }
+    runtimeRef.current?.applyMorphState(
+      avatar.morph ?? { body: {}, face: {}, age: 0 },
+      speciesId,
+    );
     const compatibility: MtoonStyleCompatibility | undefined =
       runtimeRef.current?.getStyleCompatibility();
     setStyleNotice(compatibility?.noticeDe ?? null);
-  }, [avatar, manifest]);
+  }, [avatar, manifest, speciesId]);
 
   useEffect(() => {
     const apply = (enabled: boolean) => {

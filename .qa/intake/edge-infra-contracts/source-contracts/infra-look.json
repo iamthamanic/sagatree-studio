@@ -51,7 +51,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/mtoon-profile.ts",
-      "sha256": "26ee5c67078a58d989167c19a36ddf2dca8d79ed840e0e30879a9b5c563b0cb7"
+      "sha256": "7730e0f460a572df8d5b65ec90eb20b238649c68219099d8107fddfa68cd3da8"
     },
     {
       "path": "src/domains/look/advanced-adaption.ts",
@@ -115,7 +115,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-      "sha256": "1c9fc4fdb30546c0b34ccb222035c74d78251985e575f8a79da86f3f6cd762be"
+      "sha256": "f366329762a403d5caf2640cd7571f309b8f073a890bada24e8b2690fd33e036"
     },
     {
       "path": "src/infrastructure/character/avatar/toonlab-compatibility-spike.ts",
@@ -599,8 +599,8 @@
       "kind": "InterfaceDeclaration",
       "name": "MaterialStyleSnapshot",
       "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-      "line": 265,
-      "endLine": 276,
+      "line": 288,
+      "endLine": 299,
       "text": "export interface MaterialStyleSnapshot {\n  material: THREE.Material;\n  color?: string;\n  roughness?: number;\n  metalness?: number;\n  shadeColorFactor?: string;\n  shadingToonyFactor?: number;\n  shadingShiftFactor?: number;\n  outlineWidthMode?: string;\n  outlineWidthFactor?: number;\n  parametricRimFresnelPowerFactor?: number;\n}"
     },
     {

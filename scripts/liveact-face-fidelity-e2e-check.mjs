@@ -39,7 +39,12 @@ const gate = readFileSync(join(root, 'scripts/test-gate.mjs'), 'utf8');
 check(existsSync(acceptance), 'acceptance doc present');
 check(existsSync(e2eSpec), 'fidelity e2e spec present');
 check(existsSync(smoke), 'viewport smoke preserved');
-check(/m5-face3\.vrm/.test(domain) && /f5-face3\.vrm/.test(domain), 'human VRM primary wired');
+check(
+  /sagatree-master-masculine-v1\.vrm/.test(domain) &&
+    /sagatree-master-feminine-v1\.vrm/.test(domain) &&
+    /sagatree-master-neutral-v1\.vrm/.test(domain),
+  'CC-01 canonical master VRM primary wired',
+);
 check(
   existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
   'm5 VRM shipping asset',

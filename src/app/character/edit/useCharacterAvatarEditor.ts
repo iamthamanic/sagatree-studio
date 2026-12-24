@@ -140,6 +140,7 @@ export type CharacterAvatarEditorApi = {
   sourceCapabilitySummary: string;
   appearanceEditable: boolean;
   selectedTemplateSpeciesId: BaseBodySpeciesId | null;
+  effectiveTemplateSpeciesId: BaseBodySpeciesId | null;
   humanMeshVariant: LiveActHumanMeshVariantId;
   setHumanMeshVariant: (next: LiveActHumanMeshVariantId) => void;
   /** Subtle notice when the selected species renders the shared human preview fallback. */
@@ -174,6 +175,36 @@ export type CharacterAvatarEditorApi = {
   requestAutoPortraitAfterModel: () => void;
   handleRemoveImage: (event: MouseEvent) => void;
 };
+
+const RACE_LABEL_TO_SPECIES_ID: Readonly<Record<string, BaseBodySpeciesId>> = {
+  human: 'human',
+  mensch: 'human',
+  elf: 'elf',
+  elfe: 'elf',
+  dwarf: 'dwarf',
+  zwerg: 'dwarf',
+  halfling: 'halfling',
+  halbling: 'halfling',
+  orc: 'orc',
+  ork: 'orc',
+  cyborg: 'cyborg',
+  alien: 'alien',
+  'humanoider alien': 'alien',
+};
+
+function isFirstPartyTemplateModelUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  const clean = url.replace(/[?#].*$/, '');
+  return (
+    clean.startsWith('/assets/avatars/species/sagatree-master-') ||
+    clean === '/assets/avatars/species/human-preview-lod-v1.vrm'
+  );
+}
+
+function isLegacyPreviewLodUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  return url.replace(/[?#].*$/, '') === '/assets/avatars/species/human-preview-lod-v1.vrm';
+}
 
 export function useCharacterAvatarEditor({
   characterRace,
@@ -235,10 +266,13 @@ export function useCharacterAvatarEditor({
   }, [speciesTemplateId]);
 
   const effectiveTemplateSpeciesId = useMemo((): BaseBodySpeciesId | null => {
+    if (avatarSource !== 'sagatree') return null;
     if (selectedTemplateSpeciesId) return selectedTemplateSpeciesId;
     const normalizedRace = characterRace.trim().toLowerCase();
+    const mapped = RACE_LABEL_TO_SPECIES_ID[normalizedRace];
+    if (mapped) return mapped;
     return isBaseBodySpeciesId(normalizedRace) ? normalizedRace : null;
-  }, [characterRace, selectedTemplateSpeciesId]);
+  }, [avatarSource, characterRace, selectedTemplateSpeciesId]);
 
   const comparisonModelUrl =
     avatarSource === 'sagatree' && selectedTemplateSpeciesId === 'human'
@@ -374,16 +408,11 @@ export function useCharacterAvatarEditor({
   ]);
 
   const avatarForPersist = useMemo(() => {
-    // Persist ONLY true species-native fidelity (face3) URLs — never pin the temporary
-    // human-preview-lod-v1 fallback onto diverse/unset human or non-human characters.
-    const previewLodUrl = resolveSpeciesTemplateModelUrl({
-      speciesId: 'human',
-      genderReading: 'diverse',
-      quality: 'preview',
-    });
+    // CC-01: All 7 species resolve to species-native canonical master VRMs (masculine/feminine/neutral).
+    // Only strip session-only comparison meshes and never pin fallback-human-preview URLs.
     const fidelitySpeciesId =
       selectedTemplateSpeciesId ??
-      (useComparisonMesh && avatarSource === 'sagatree' ? ('human' as const) : null);
+      (avatarSource === 'sagatree' ? (effectiveTemplateSpeciesId ?? (useComparisonMesh ? ('human' as const) : null)) : null);
     const fidelityResolution =
       avatarSource === 'sagatree'
         ? resolveSpeciesTemplateModel({
@@ -393,14 +422,13 @@ export function useCharacterAvatarEditor({
           })
         : undefined;
     const fidelityUrl =
-      fidelityResolution?.representation === 'species-native' &&
-      fidelityResolution.url !== previewLodUrl
+      fidelityResolution?.representation === 'species-native'
         ? fidelityResolution.url
         : undefined;
-    const currentIsPreviewFallback =
+    const currentIsLegacyPreview =
       avatarSource === 'sagatree' &&
       !importedModelUrl &&
-      currentAvatar.model_url === previewLodUrl;
+      isLegacyPreviewLodUrl(currentAvatar.model_url);
     if (useComparisonMesh) {
       // Comparison meshes are session-only: persist the SagaTree mesh + its own anchors, never theirs.
       const { face_anchors: _comparisonAnchors, ...rest } = currentAvatar;
@@ -413,13 +441,22 @@ export function useCharacterAvatarEditor({
     if (fidelityUrl && currentAvatar.model_url !== fidelityUrl) {
       return { ...currentAvatar, model_url: fidelityUrl };
     }
-    if (currentIsPreviewFallback && !fidelityUrl) {
+    if (currentIsLegacyPreview && !fidelityUrl) {
+      return { ...currentAvatar, model_url: undefined };
+    }
+    if (
+      avatarSource === 'sagatree' &&
+      !selectedTemplateSpeciesId &&
+      isFirstPartyTemplateModelUrl(currentAvatar.model_url)
+    ) {
+      // Never pin a first-party master URL without template_id (keeps gender switching unlocked on reload).
       return { ...currentAvatar, model_url: undefined };
     }
     return currentAvatar;
   }, [
     avatarSource,
     currentAvatar,
+    effectiveTemplateSpeciesId,
     faceAnchorsManifest,
     genderReading,
     importedModelUrl,
@@ -828,8 +865,11 @@ export function useCharacterAvatarEditor({
     const restoredTemplateId =
       typeof appearance.avatar?.template_id === 'string' ? appearance.avatar.template_id : null;
     const restoredSpecies = parseSpeciesTemplatePersistenceId(restoredTemplateId);
-    // Native template: clear imported URL so editor uses light preview, not persisted face3 HQ.
-    if (restoredSpecies && restoredSource === 'sagatree') {
+    // Native template or first-party master/legacy URL: clear importedModelUrl so editor resolves dynamically by gender/species.
+    if (
+      restoredSource === 'sagatree' &&
+      (restoredSpecies || isFirstPartyTemplateModelUrl(appearance.avatar?.model_url))
+    ) {
       setImportedModelUrl(undefined);
     } else {
       setImportedModelUrl(appearance.avatar?.model_url);
@@ -1095,6 +1135,7 @@ export function useCharacterAvatarEditor({
     sourceCapabilitySummary,
     appearanceEditable,
     selectedTemplateSpeciesId,
+    effectiveTemplateSpeciesId,
     humanMeshVariant,
     setHumanMeshVariant: setHumanMeshVariantSafe,
     speciesFallbackNoticeDe,
