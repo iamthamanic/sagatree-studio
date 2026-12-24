@@ -79,6 +79,8 @@ export interface AvatarRigAnalysisResult {
   capabilities: AvatarRigCapabilities;
   rig: SagaTreeHumanoidRigV1;
   message: string;
+  /** Unique morph target dictionary names observed on the loaded meshes (bounded). */
+  readonly presentMorphTargetNames?: readonly string[];
 }
 
 const CORE_HUMANOID: readonly SagaTreeHumanoidBoneId[] = [

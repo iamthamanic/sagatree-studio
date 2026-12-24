@@ -6,9 +6,10 @@
  * On error, does not clear the previous model URL (caller keeps prior avatar).
  */
 
-import { useRef, useState, type DragEvent, type ChangeEvent } from 'react';
+import { useMemo, useRef, useState, type DragEvent, type ChangeEvent } from 'react';
 import {
   ArrowSquareOut,
+  Sparkle,
   UploadSimple
 } from '@phosphor-icons/react';
 import {
@@ -30,6 +31,7 @@ import {
 import { Button } from '../../../shared/ui/button';
 import { AvatarBodyConversionPanel } from './AvatarBodyConversionPanel';
 import { AvatarCustomCreatureGuidance } from './AvatarCustomCreatureGuidance';
+import { isAvatarDevToolsEnabled } from './avatar-dev-tools-flag';
 
 interface AvatarImportPanelProps {
   characterId?: string | null;
@@ -71,6 +73,7 @@ export function AvatarImportPanel({
     status === 'analyzing' ||
     keeping;
   const limits = avatarImportLimits();
+  const showBodyConversionTool = useMemo(() => isAvatarDevToolsEnabled(), []);
   const summary: ImportAnalysisSummaryV1 | null = draft?.summary ?? null;
   const showKeep = Boolean(summary?.canKeepOriginal);
 
@@ -145,18 +148,30 @@ export function AvatarImportPanel({
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
         className={`rounded-lg border border-dashed p-4 transition ${
-          dragOver ? 'border-primary bg-primary/10' : 'border-border bg-muted/30'
+          dragOver ? 'border-primary bg-primary/15' : 'border-primary/40 bg-primary/5'
         }`}
       >
-        <p className="text-sm font-medium">3D-Modell importieren</p>
+        <h3 className="text-sm font-medium">3D-Modell importieren</h3>
         <p className="mt-1 text-xs text-muted-foreground">
           Eigenes .vrm / .glb hochladen. Nach der Analyse kannst du den Originalkörper behalten —
           ohne erzwungene Konvertierung.
         </p>
+        <div
+          className="mt-2.5 flex items-start gap-2 rounded-md border border-primary/25 bg-background/70 px-3 py-2 text-xs text-foreground/85"
+          data-testid="avatar-import-vroid-hint"
+        >
+          <Sparkle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 break-words">
+            Tipp für eigene Haare, Kleidung &amp; LiveAct: Erstelle eigene <strong>.vrm</strong>
+            -Avatare kostenlos mit <strong>VRoid Studio</strong> oder importiere{' '}
+            <strong>ARKit52-VRMs</strong> — Haare, Kleidung und vorhandene Mimik-Blendshapes
+            bleiben direkt erhalten.
+          </span>
+        </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="default"
             disabled={busy}
             onClick={() => inputRef.current?.click()}
             aria-busy={busy}
@@ -255,7 +270,7 @@ export function AvatarImportPanel({
               Original behalten
             </Button>
           ) : null}
-          {showKeep && draft && onConverted ? (
+          {showBodyConversionTool && showKeep && draft && onConverted ? (
             <AvatarBodyConversionPanel
               summary={summary}
               keepSeed={draft.keepSeed}
