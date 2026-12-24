@@ -15,3 +15,5 @@ export * from './InitiativeBar';
 export * from './CombatActionBar';
 export * from './FullCharacterSheetOverlay';
 export * from './PlaytableBoard2D';
+export * from './GmQuickImproToolbox';
+export * from './PlayerQuickToolsPanel';

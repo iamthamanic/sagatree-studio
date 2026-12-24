@@ -13,6 +13,7 @@ import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import { AuenweltProvisionPanel, useProjectSummaries } from '../project';
 import { AdventureNpcCreatureInstancesPanel } from './AdventureNpcCreatureInstancesPanel';
 import { AdventureRuntimeControls } from './AdventureRuntimeControls';
@@ -60,6 +61,7 @@ import {
   DiceConsole,
   FullCharacterSheetOverlay,
   GmGroupCheckPromptCard,
+  GmQuickImproToolbox,
   InitiativeBar,
   PlaytableBoard2D,
   PlaytableGmCarousel,
@@ -82,8 +84,8 @@ type GamemasterLiveScreenProps = {
   onNavigateHome: () => void;
 };
 
-type NavTab = 'scenes' | 'npcs' | 'knowledge' | 'items' | 'world';
-const NAV_TABS: readonly NavTab[] = ['scenes', 'npcs', 'knowledge', 'items', 'world'] as const;
+type NavTab = 'scenes' | 'npcs' | 'knowledge' | 'items' | 'world' | 'impro';
+const NAV_TABS: readonly NavTab[] = ['scenes', 'npcs', 'knowledge', 'items', 'world', 'impro'] as const;
 function isNavTab(value: string): value is NavTab {
   return (NAV_TABS as readonly string[]).includes(value);
 }
@@ -97,6 +99,7 @@ export function GamemasterLiveScreen({
   onNavigateHome,
 }: GamemasterLiveScreenProps) {
   const band = useAdaptiveBand();
+  const { t } = useLocale();
   const phone = band === 'phone';
   const [navTab, setNavTab] = useState<NavTab>('scenes');
   const [viewAs, setViewAs] = useState<ViewAsMode>('gm');
@@ -551,9 +554,15 @@ export function GamemasterLiveScreen({
               ['knowledge', 'Wissen'],
               ['items', 'Items'],
               ['world', 'World'],
+              ['impro', t('common.liveTools.gm.tabLabel')],
             ] as const
           ).map(([id, label]) => (
-            <TabsTrigger key={id} value={id} className="min-h-11 justify-start text-xs">
+            <TabsTrigger
+              key={id}
+              value={id}
+              data-gm-nav-tab={id}
+              className="min-h-11 justify-start text-xs"
+            >
               {label}
             </TabsTrigger>
           ))}
@@ -638,6 +647,17 @@ export function GamemasterLiveScreen({
               }}
             />
           </div>
+        </TabsContent>
+        <TabsContent
+          value="impro"
+          forceMount
+          className="mt-2 min-h-0 flex-1 overflow-y-auto p-1 data-[state=inactive]:hidden"
+        >
+          <GmQuickImproToolbox
+            sagaPublicId={sagaPublicId}
+            worldProfileId={worldProfileId}
+            onRevealToParty={knowledge.reveal}
+          />
         </TabsContent>
       </Tabs>
     </div>

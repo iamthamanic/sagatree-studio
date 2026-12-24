@@ -4922,6 +4922,18 @@ function checkTool01LiveTools() {
   );
 }
 
+function checkTool02LiveUi() {
+  console.log('TOOL-02: PERFORMANCE playtable toolbox & Aiberto SETUP shortcuts...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/tool-02-live-ui-and-setup-shortcuts.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -4929,6 +4941,7 @@ checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
+checkTool02LiveUi();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();

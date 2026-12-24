@@ -43,6 +43,7 @@ import {
   PlaytablePlayerDock,
   PlaytableRoleBanner,
   PlaytableStageSlot,
+  PlayerQuickToolsPanel,
   usePlaytableMembership,
   type PlaytablePlayerDockTab,
 } from './playtable';
@@ -269,6 +270,58 @@ export function PlayerLiveScreen({
             Zurück
           </Button>
         </div>
+      }
+      toolsSlot={
+        <PlayerQuickToolsPanel
+          sessionName={sessionPublicId}
+          locationName={program.readModel?.scene?.locationLabel ?? program.readModel?.scene?.title ?? null}
+          characterLevel={panel.model.level ?? 1}
+          characterStrength={(() => {
+            const attrLine = panel.model.attributes.find((a) => {
+              const k = String(a.key).toLowerCase();
+              return k === 'strength' || k === 'staerke' || k === 'koerper';
+            });
+            if (attrLine && Number.isFinite(attrLine.value)) return attrLine.value;
+            const sheetAttrs = ownSheetEntry?.sheet?.attributes;
+            if (sheetAttrs && typeof sheetAttrs === 'object' && !Array.isArray(sheetAttrs)) {
+              const rec = sheetAttrs as Record<string, unknown>;
+              const raw = rec.strength ?? rec.staerke ?? rec.koerper;
+              if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+            }
+            return 2;
+          })()}
+          currentLoad={(() => {
+            const rawInv = ownSheetEntry?.sheet?.inventory;
+            if (rawInv && typeof rawInv === 'object' && !Array.isArray(rawInv)) {
+              const items = (rawInv as Record<string, unknown>).items;
+              if (Array.isArray(items)) {
+                let totalWeight = 0;
+                let hasWeight = false;
+                for (const item of items) {
+                  if (!item || typeof item !== 'object') continue;
+                  const rec = item as Record<string, unknown>;
+                  if (typeof rec.weight === 'number' && Number.isFinite(rec.weight)) {
+                    const qty =
+                      typeof rec.quantity === 'number' && Number.isFinite(rec.quantity)
+                        ? rec.quantity
+                        : 1;
+                    totalWeight += Math.max(0, rec.weight) * Math.max(0, qty);
+                    hasWeight = true;
+                  }
+                }
+                if (hasWeight) return Math.round(totalWeight * 10) / 10;
+              }
+            }
+            return panel.model.inventory.length;
+          })()}
+          rulesetKey={panel.rulesetKey}
+          visibleKnowledgeItems={(knowledge.projection?.facts ?? []).map((fact) => ({
+            id: fact.id,
+            summary: fact.title,
+            visibility: 'party',
+          }))}
+          visibleRollsCount={panel.rollFeed.length}
+        />
       }
     />
   );

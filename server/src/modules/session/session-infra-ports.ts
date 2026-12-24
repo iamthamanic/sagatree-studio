@@ -103,6 +103,48 @@ export function projectRuntimeSnapshotForRole(
     return unwrapped;
   };
 
+  // Collect fact ids explicitly revealed to players/everyone for player role projection.
+  const knowledgeRevealedIds = new Set<string>(
+    actor.revealedObjectIds
+      ? actor.revealedObjectIds instanceof Set
+        ? actor.revealedObjectIds
+        : actor.revealedObjectIds
+      : [],
+  );
+  if (actor.role === 'player' && snapshot && typeof snapshot === 'object') {
+    const gameplay = (snapshot as Record<string, unknown>).gameplay;
+    const shared =
+      gameplay && typeof gameplay === 'object' && !Array.isArray(gameplay)
+        ? (gameplay as Record<string, unknown>).shared
+        : null;
+    const knowledge =
+      shared && typeof shared === 'object' && !Array.isArray(shared)
+        ? (shared as Record<string, unknown>).knowledge
+        : null;
+    const reveals =
+      knowledge && typeof knowledge === 'object' && !Array.isArray(knowledge)
+        ? (knowledge as Record<string, unknown>).reveals
+        : null;
+    if (Array.isArray(reveals)) {
+      for (const r of reveals) {
+        if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+        const rec = r as Record<string, unknown>;
+        const fid = typeof rec.factId === 'string' ? rec.factId.trim() : '';
+        const target =
+          rec.target && typeof rec.target === 'object' && !Array.isArray(rec.target)
+            ? (rec.target as Record<string, unknown>)
+            : null;
+        if (fid && target && (target.kind === 'players' || target.kind === 'everyone')) {
+          knowledgeRevealedIds.add(fid);
+        }
+      }
+    }
+  }
+  const effectiveActor: ProjectionActor =
+    actor.role === 'player' && knowledgeRevealedIds.size > 0
+      ? { ...actor, revealedObjectIds: knowledgeRevealedIds }
+      : actor;
+
   const preProjected =
     filterEnabled && snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
       ? projectBoardDataForRole(projectCombatDataForRole(snapshot, actor.role), actor.role)
@@ -114,7 +156,7 @@ export function projectRuntimeSnapshotForRole(
       shared: shouldProtectIds ? (wrapIds(preProjected) as Record<string, unknown>) : preProjected,
       events: [],
     },
-    actor,
+    effectiveActor,
     options,
   );
   const rawResult = shouldProtectIds ? unwrapIds(projected.shared) : projected.shared;
@@ -123,13 +165,70 @@ export function projectRuntimeSnapshotForRole(
   }
   const normalized = rawResult as Record<string, unknown>;
   if (!filterEnabled) return normalized;
-  return projectBoardDataForRole(
+  const roleFiltered = projectBoardDataForRole(
     projectSheetDataForRole(
       projectCombatDataForRole(projectRollDataForRole(normalized, actor.role), actor.role),
       actor.role,
     ),
     actor.role,
   );
+  // Fail-closed cleanup of knowledge reveals/discoveries for non-GM roles so
+  // unrevealed/gm_only/character-specific fact IDs and targets never leak on the wire.
+  if (actor.role !== 'gm') {
+    const gameplay = roleFiltered.gameplay;
+    if (gameplay && typeof gameplay === 'object' && !Array.isArray(gameplay)) {
+      const gp = gameplay as Record<string, unknown>;
+      const shared = gp.shared;
+      if (shared && typeof shared === 'object' && !Array.isArray(shared)) {
+        const sh = shared as Record<string, unknown>;
+        const knowledge = sh.knowledge;
+        if (knowledge && typeof knowledge === 'object' && !Array.isArray(knowledge)) {
+          const kn = knowledge as Record<string, unknown>;
+          const facts = Array.isArray(kn.facts) ? (kn.facts as Record<string, unknown>[]) : [];
+          const visibleFactIds = new Set(
+            facts
+              .map((f) => (f && typeof f.id === 'string' ? f.id : ''))
+              .filter(Boolean),
+          );
+          const reveals = Array.isArray(kn.reveals)
+            ? (kn.reveals as Record<string, unknown>[]).filter((r) => {
+                if (!r || typeof r.factId !== 'string' || !visibleFactIds.has(r.factId)) {
+                  return false;
+                }
+                const target =
+                  r.target && typeof r.target === 'object' && !Array.isArray(r.target)
+                    ? (r.target as Record<string, unknown>)
+                    : null;
+                if (!target) return false;
+                if (actor.role === 'spectator') return target.kind === 'everyone';
+                return target.kind === 'everyone' || target.kind === 'players';
+              })
+            : [];
+          const discoveries = Array.isArray(kn.discoveries)
+            ? (kn.discoveries as Record<string, unknown>[]).filter(
+                (d) => d && typeof d.factId === 'string' && visibleFactIds.has(d.factId),
+              )
+            : [];
+          return {
+            ...roleFiltered,
+            gameplay: {
+              ...gp,
+              shared: {
+                ...sh,
+                knowledge: {
+                  ...kn,
+                  facts,
+                  reveals,
+                  discoveries,
+                },
+              },
+            },
+          };
+        }
+      }
+    }
+  }
+  return roleFiltered;
 }
 
 export type SessionPortsForInfra = {
