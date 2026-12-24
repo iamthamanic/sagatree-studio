@@ -22,7 +22,7 @@ async function signIn(page: Page, actor: string) {
   const email = f.emails[actor];
   if (typeof email !== 'string' || !email) throw new Error(`Missing fixture email for ${actor}`);
   await page.goto('/');
-  await page.getByRole('tab', { name: 'Login', exact: true }).click();
+  await page.getByRole('tab', { name: /^(Login|Sign in)$/i }).click();
   // Prefer stable ids — host-first LoginScreen changes email label/placeholder copy.
   await page.locator('#login-identifier').fill(email);
   await page.locator('#login-password').fill(f.password);
@@ -32,10 +32,11 @@ async function signIn(page: Page, actor: string) {
       response.request().method() === 'POST',
     { timeout: 20_000 },
   );
-  await page.getByRole('button', { name: 'Einloggen', exact: true }).click();
+  const submitBtn = page.getByRole('button', { name: /^(Einloggen|Anmelden|Sign in)$/i });
+  await submitBtn.click();
   const response = await responsePromise;
   expect(response.status(), 'Better Auth email sign-in').toBeLessThan(400);
-  await expect(page.getByRole('button', { name: 'Einloggen', exact: true })).toHaveCount(0);
+  await expect(submitBtn).toHaveCount(0);
 }
 
 /** ADR-ST-11: high/balanced mount Three inside the native-3d shell; wait for workbench + surface. */
