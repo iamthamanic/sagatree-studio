@@ -3,7 +3,7 @@
  * Location: src/app/ai-assistant/AibertoTierHeader.tsx
  */
 import type { ReactNode } from 'react';
-import { ArrowBendDownRight, BookBookmark, Cpu, Info, Sparkle } from '@phosphor-icons/react';
+import { ArrowBendDownRight, BookBookmark, Cpu, Sparkle } from '@phosphor-icons/react';
 import {
   AIBERTO_TIERS,
   getAibertoTierLabel,
@@ -20,7 +20,6 @@ export type AibertoModeBadgeInfo =
   | { readonly kind: 'novice' }
   | { readonly kind: 'novice-fallback' }
   | { readonly kind: 'scholar'; readonly modelName?: string }
-  | { readonly kind: 'scholar-pending' }
   | { readonly kind: 'sage'; readonly provider?: string; readonly model?: string };
 
 export function AibertoTierSelector({
@@ -85,7 +84,7 @@ export function AibertoTierSelector({
 }
 
 export function AibertoModeBadge({ info }: { readonly info: AibertoModeBadgeInfo }) {
-  const { locale, t } = useLocale();
+  const { t } = useLocale();
 
   let label: string;
   let tooltip: string;
@@ -100,13 +99,8 @@ export function AibertoModeBadge({ info }: { readonly info: AibertoModeBadgeInfo
   } else if (info.kind === 'novice-fallback') {
     label = t('aiberto.badge.noviceFallback');
     tooltip = t('aiberto.badge.noviceFallbackTooltip');
-    className = 'border-accent/50 bg-accent/10 text-amber-800 dark:text-accent';
+    className = 'border-border bg-muted/70 text-foreground';
     icon = <ArrowBendDownRight size={12} weight="regular" aria-hidden />;
-  } else if (info.kind === 'scholar-pending') {
-    label = locale === 'en' ? 'Scholar · Status' : 'Gelehrter · Hinweis';
-    tooltip = t('aiberto.widgets.scholarPendingNotice');
-    className = 'border-border bg-muted/60 text-foreground';
-    icon = <Info size={12} weight="regular" aria-hidden />;
   } else if (info.kind === 'scholar') {
     const model = info.modelName || 'WebGPU';
     label = t('aiberto.badge.scholar');
@@ -119,7 +113,7 @@ export function AibertoModeBadge({ info }: { readonly info: AibertoModeBadgeInfo
       : info.provider || 'AI';
     label = t('aiberto.badge.sage', { provider: providerLabel });
     tooltip = t('aiberto.badge.sageTooltip', { provider: providerLabel });
-    className = 'border-accent/60 bg-accent/15 text-amber-800 dark:text-accent';
+    className = 'border-amber-600/50 bg-accent/15 text-amber-800 dark:border-accent/60 dark:text-accent';
     icon = <Sparkle size={12} weight="regular" aria-hidden />;
   }
 

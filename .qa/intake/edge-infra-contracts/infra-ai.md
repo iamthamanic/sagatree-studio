@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `69f55adc41d453af1e1460c573a0617e33015be2e00d28997bc89a2c1c07987b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `6fd5d55af13501f205d1b3ad2575dfc98f1c046eb74be90b2b256cb6f22d3469`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -186,13 +186,14 @@ export type AibertoAskStreamHandlers = {
 };
 ```
 
-### src/infrastructure/ai/aiberto-ask-service.ts:138
+### src/infrastructure/ai/aiberto-ask-service.ts:148
 
 ```ts
 export async function streamAibertoAsk(
   question: string,
   handlers: AibertoAskStreamHandlers,
   options?: {
+    readonly locale?: 'de' | 'en';
     readonly signal?: AbortSignal;
     readonly fetchImpl?: typeof fetch;
     readonly env?: EnvLike;
@@ -210,16 +211,19 @@ export async function streamAibertoAsk(
     return;
   }
 
+  const locale = options?.locale === 'en' ? 'en' : options?.locale === 'de' ? 'de' : undefined;
+  const requestBody = locale ? { question, locale } : { question };
+
   let response: Response;
   try {
     response = await fetchImpl(url, {
       method: 'POST',
       credentials: 'include',
       headers: { Accept: 'text/event-stream', 'content-type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(requestBody),
       signal: options?.signal,
     });
-  } catch (err) {
+  } catch {
     if (options?.signal?.aborted) return;
     handlers.onError?.({
       status: 'error',
@@ -238,13 +242,21 @@ export async function streamAibertoAsk(
     } catch {
       fallback = null;
     }
-    handlers.onError?.(
-      fallback ?? {
-        status: 'error',
-        code: 'PROVIDER_UNAVAILABLE',
-        message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',
-      },
-    );
+    if (options?.signal?.aborted) return;
+    if (fallback) {
+      if (fallback.status === 'error' && fallback.httpStatus === undefined) {
+        handlers.onError?.({ ...fallback, httpStatus: response.status });
+      } else {
+        handlers.onError?.(fallback);
+      }
+      return;
+    }
+    handlers.onError?.({
+      status: 'error',
+      code: mapHttpErrorCode(response.status),
+      message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',
+      httpStatus: response.status,
+    });
     return;
   }
 
@@ -257,6 +269,15 @@ export async function streamAibertoAsk(
       const { done, value } = await reader.read();
       if (done) break;
       pending += decoder.decode(value, { stream: true });
+      if (pending.length > MAX_SSE_PENDING_BYTES) {
+        await reader.cancel().catch(() => {});
+        handlers.onError?.({
+          status: 'error',
+          code: 'PROVIDER_UNAVAILABLE',
+          message: 'Aiberto-Stream hat das Größenlimit überschritten.',
+        });
+        return;
+      }
       const { events, rest } = parseSseBlocks(pending);
       pending = rest;
       for (const evt of events) {
@@ -609,6 +630,309 @@ export async function probeAibertoHardware(
       throw err;
     });
   return inFlightProbe;
+}
+```
+
+### src/infrastructure/ai/aiberto-orchestrator.ts:31
+
+```ts
+export type AibertoOrchestratorBadge =
+  | { readonly kind: 'novice' }
+  | { readonly kind: 'novice-fallback' }
+  | { readonly kind: 'scholar'; readonly modelName?: string }
+  | { readonly kind: 'sage'; readonly provider?: string; readonly model?: string };
+```
+
+### src/infrastructure/ai/aiberto-orchestrator.ts:37
+
+```ts
+export type AibertoOrchestratorResult = {
+  readonly status: 'ok' | 'aborted' | 'error';
+  readonly text: string;
+  readonly blocks: readonly AibertoReplyBlock[];
+  readonly citations: readonly AibertoAskCitation[];
+  readonly modeBadge?: AibertoOrchestratorBadge;
+  readonly bannerMessage?: string;
+  readonly droppedWidgetCount?: number;
+};
+```
+
+### src/infrastructure/ai/aiberto-orchestrator.ts:47
+
+```ts
+export type AibertoOrchestratorInput = {
+  readonly tier: AibertoTier;
+  readonly prompt: string;
+  readonly askBody: string;
+  readonly locale: AibertoTierLocale;
+  readonly index: RulebookIndex;
+  readonly character?: NoviceCharacterContext | null;
+  readonly chatAiEnabled: boolean;
+  readonly scholarRuntime: AibertoScholarRuntime;
+  readonly signal?: AbortSignal;
+  readonly streamAskFn?: typeof streamAibertoAsk;
+  readonly onMeta?: (meta: { readonly provider?: string; readonly model?: string }) => void;
+  readonly onToken?: (chunk: string) => void;
+};
+```
+
+### src/infrastructure/ai/aiberto-orchestrator.ts:194
+
+```ts
+export async function runAibertoOrchestrator(
+  input: AibertoOrchestratorInput,
+): Promise<AibertoOrchestratorResult> {
+  // Tier 1: Novice (100% offline, deterministic, zero API key required)
+  if (input.tier === 'novice') {
+    const novice = runAibertoNoviceEngine({
+      prompt: input.prompt,
+      locale: input.locale,
+      index: input.index,
+      character: input.character,
+      activeTier: 'novice',
+    });
+    return {
+      status: 'ok',
+      text: novice.summaryText,
+      blocks: novice.blocks,
+      citations: dedupeCitationsAgainstRuleCards(novice.blocks, mapCitations(novice.citations)),
+      modeBadge: { kind: 'novice' },
+    };
+  }
+
+  // Tier 2: Scholar (Hybrid-RAG lazy WebGPU worker; falls back honestly when not ready)
+  if (input.tier === 'scholar') {
+    const snap = input.scholarRuntime.getSnapshot();
+    if (snap.status !== 'ready') {
+      const noviceFallback = runAibertoNoviceEngine({
+        prompt: input.prompt,
+        locale: input.locale,
+        index: input.index,
+        character: input.character,
+        activeTier: 'scholar',
+      });
+      const safeBlocks = noviceFallback.blocks.filter(
+        (b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar'),
+      );
+      const scholarNotice =
+        input.locale === 'en'
+          ? 'Local Scholar model is not loaded yet — answered offline via Novice.'
+          : 'Das lokale Gelehrter-Modell ist noch nicht geladen — sofortige Offline-Antwort über Novize.';
+      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: scholarNotice }, ...safeBlocks];
+      return {
+        status: 'ok',
+        text: noviceFallback.summaryText,
+        blocks,
+        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(noviceFallback.citations)),
+        modeBadge: { kind: 'novice-fallback' },
+      };
+    }
+
+    let hybrid;
+    try {
+      hybrid = await input.scholarRuntime.askScholarHybrid({
+        prompt: input.prompt,
+        locale: input.locale,
+        index: input.index,
+        character: input.character,
+        signal: input.signal,
+        onToken: input.onToken,
+      });
+    } catch {
+      return {
+        status: input.signal?.aborted ? 'aborted' : 'error',
+        text:
+          input.locale === 'en'
+            ? 'Local Scholar runtime failed unexpectedly.'
+            : 'Die lokale Gelehrter-Laufzeit ist unerwartet fehlgeschlagen.',
+        blocks: [],
+        citations: [],
+      };
+    }
+
+    if (hybrid.status === 'ok') {
+      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: hybrid.text }, ...hybrid.blocks];
+      return {
+        status: 'ok',
+        text: hybrid.text,
+        blocks,
+        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(hybrid.citations)),
+        modeBadge: { kind: 'scholar', modelName: hybrid.modelName },
+      };
+    }
+
+    if (hybrid.status === 'aborted') {
+      return {
+        status: 'aborted',
+        text: '',
+        blocks: [],
+        citations: [],
+        modeBadge: { kind: 'scholar', modelName: snap.modelId ?? 'WebGPU' },
+      };
+    }
+
+    return {
+      status: 'error',
+      text: hybrid.message,
+      blocks: hybrid.fallbackBlocks,
+      citations: dedupeCitationsAgainstRuleCards(
+        hybrid.fallbackBlocks,
+        mapCitations(hybrid.citations),
+      ),
+      modeBadge: { kind: 'novice-fallback' },
+      bannerMessage: hybrid.message,
+    };
+  }
+
+  // Tier 3: Sage (BYOK / Ollama streaming Q&A + dynamic ui.render_widget + Smart-Fallback)
+  if (!input.chatAiEnabled) {
+    return buildSageFallbackResult(input);
+  }
+
+  const streamFn = input.streamAskFn ?? streamAibertoAsk;
+  let streamed = '';
+  let outcome: AibertoOrchestratorResult | null = null;
+
+  try {
+    await streamFn(
+      input.askBody,
+      {
+        onMeta: (meta) => {
+          if (input.signal?.aborted) return;
+          const provider = typeof meta.provider === 'string' ? meta.provider : undefined;
+          const model = typeof meta.model === 'string' ? meta.model : undefined;
+          if (provider || model) input.onMeta?.({ provider, model });
+        },
+        onToken: (chunk) => {
+          if (input.signal?.aborted) return;
+          streamed += chunk;
+          input.onToken?.(chunk);
+        },
+        onFinal: (data) => {
+          if (input.signal?.aborted) return;
+          if (data.status === 'ok') {
+            const rawAnswer = data.answer || streamed;
+            const extracted = extractDynamicWidgetsFromText(rawAnswer);
+            const fallbackText =
+              !extracted.cleanText && extracted.blocks.length === 0 && extracted.droppedCount > 0
+                ? buildDroppedWidgetNotice(input.locale)
+                : '';
+            outcome = {
+              status: 'ok',
+              text: extracted.cleanText || fallbackText,
+              // Keep Sage prose outside markdown-block validation so >4,000-char stories
+              // and HTML-literal prose render cleanly through renderSafeChatMarkdown.
+              blocks: extracted.blocks,
+              citations: dedupeCitationsAgainstRuleCards(extracted.blocks, data.citations),
+              modeBadge: {
+                kind: 'sage',
+                provider: data.provider,
+                model: data.model,
+              },
+              droppedWidgetCount: extracted.droppedCount,
+            };
+            return;
+          }
+          if (data.status === 'unanswered') {
+            outcome = {
+              status: 'ok',
+              text: data.message,
+              blocks: [],
+              citations: [],
+              modeBadge: { kind: 'novice-fallback' },
+            };
+            return;
+          }
+          if (data.status === 'disabled') {
+            outcome = {
+              status: 'error',
+              text: data.message,
+              blocks: [],
+              citations: [],
+              bannerMessage: data.message,
+            };
+            return;
+          }
+          if (isProviderUnavailableFailure(data)) {
+            outcome = buildSageFallbackResult(input);
+            return;
+          }
+          outcome = {
+            status: 'error',
+            text: data.message,
+            blocks: [],
+            citations: [],
+            bannerMessage: data.message,
+          };
+        },
+        onError: (data) => {
+          if (input.signal?.aborted) return;
+          if (data.status === 'disabled') {
+            outcome = {
+              status: 'error',
+              text: data.message,
+              blocks: [],
+              citations: [],
+              bannerMessage: data.message,
+            };
+            return;
+          }
+          if (isProviderUnavailableFailure(data)) {
+            outcome = buildSageFallbackResult(input);
+            return;
+          }
+          const errMessage = data.status === 'ok' ? data.answer : data.message;
+          outcome = {
+            status: 'error',
+            text: errMessage,
+            blocks: [],
+            citations: [],
+            bannerMessage: errMessage,
+          };
+        },
+      },
+      { locale: input.locale, signal: input.signal },
+    );
+  } catch {
+    if (input.signal?.aborted) {
+      return {
+        status: 'aborted',
+        text: stripStreamingWidgetFences(streamed).displayText,
+        blocks: [],
+        citations: [],
+      };
+    }
+    const errMsg =
+      input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';
+    return {
+      status: 'error',
+      text: errMsg,
+      blocks: [],
+      citations: [],
+      bannerMessage: errMsg,
+    };
+  }
+
+  if (input.signal?.aborted) {
+    return {
+      status: 'aborted',
+      text: stripStreamingWidgetFences(streamed).displayText,
+      blocks: [],
+      citations: [],
+    };
+  }
+
+  if (outcome) return outcome;
+
+  const fallbackErr =
+    input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';
+  return {
+    status: 'error',
+    text: stripStreamingWidgetFences(streamed).displayText || fallbackErr,
+    blocks: [],
+    citations: [],
+    bannerMessage: fallbackErr,
+  };
 }
 ```
 
@@ -1766,8 +2090,8 @@ All backend operations are included in the public declarations above.
 |---|---|
 | `src/domains/ai-providers/aiberto-novice-engine.ts` | `39be0aa4ab4fb1ec31ed8b4eda4368d770623561cae7938349e13251e48b8b72` |
 | `src/domains/ai-providers/aiberto-tier-contract.ts` | `c12d78053f96d4e3e72822c9a7521d582c9f64a27040e1cf5f9fabee77b531b8` |
-| `src/domains/ai-providers/aiberto-tiers.ts` | `a103c8f919eb568f1aa7f06e73521505398a966ed9e7989f0014c309f0076d59` |
-| `src/domains/ai-providers/aiberto-widget-contract.ts` | `975d86bc9d024ff0758b12b43abeaad2da4aca57e2a8754ad1498cd8527bff9b` |
+| `src/domains/ai-providers/aiberto-tiers.ts` | `b72e368aa97b411e4b340a2d90d2fbf5c1dd75bc0e7a6912b53c03310b57096b` |
+| `src/domains/ai-providers/aiberto-widget-contract.ts` | `ac90af38437b8bca200e4e58fc9b56592492d94a92d00f3f61c7d0c2e6b70d5e` |
 | `src/domains/ai-providers/contracts.ts` | `f9d6a6608a86fef2f5a86886940d71b81c98adc40d50e4f40503bb683aba5d18` |
 | `src/domains/ai-providers/index.ts` | `0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2` |
 | `src/domains/ai-providers/llm-providers.ts` | `c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e` |
@@ -1783,8 +2107,9 @@ All backend operations are included in the public declarations above.
 | `src/domains/rules/sagatree/items/carry-capacity.ts` | `1ea1910d07cbfcbbe5373a78a9256e79a746273f16a3c2e2e82693f1a17037df` |
 | `src/domains/rules/sagatree/skill-progression/index.ts` | `7b4f5f109d49785497b4639a154b6e3856d58e52421befa7fa0ba0a278967cb7` |
 | `src/infrastructure/ai/ai-provider-credentials-service.ts` | `49d6db899a06bae33be29f9899024be8a56c61b2fa7ec1087203c2fe5c294dbf` |
-| `src/infrastructure/ai/aiberto-ask-service.ts` | `c70d02b82d012089fa26299ace355ca5edbb73f967c8c462fb4864e46f5f0441` |
+| `src/infrastructure/ai/aiberto-ask-service.ts` | `93d0fdc212623ca5b1f76b544351c4b63a7060ae49c496b152ebb2d28d02ae70` |
 | `src/infrastructure/ai/aiberto-hardware-probe.ts` | `40f4e6a5470e1f10dff2bac9a28b39e411a26dd052fb6ab722a1a1714d68cb3b` |
+| `src/infrastructure/ai/aiberto-orchestrator.ts` | `7ed1743c3c7b18a3e2f3b6e224b2946a76b8c2a733a638cfe170ffd35f7e11e7` |
 | `src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts` | `a81551795720973bd155f057127de6285c83e469fc0f1c7dcbb06327e8479196` |
 | `src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts` | `482d19d8512ad4c3c21b6672abd32adaa0b328d6820a10786461f7a59435aa51` |
 | `src/infrastructure/ai/aiberto-tools-service.ts` | `7bfd9b2d1acbfa51c45075e6eb4e27e02b6d5b08b40e04c7fe5f9f5db1c74244` |

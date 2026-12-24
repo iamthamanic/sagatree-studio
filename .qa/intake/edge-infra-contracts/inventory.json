@@ -28691,6 +28691,7 @@
         "src/infrastructure/ai/ai-provider-credentials-service.ts",
         "src/infrastructure/ai/aiberto-ask-service.ts",
         "src/infrastructure/ai/aiberto-hardware-probe.ts",
+        "src/infrastructure/ai/aiberto-orchestrator.ts",
         "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
         "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
         "src/infrastructure/ai/aiberto-tools-service.ts",
@@ -28711,11 +28712,11 @@
           },
           {
             "path": "src/domains/ai-providers/aiberto-tiers.ts",
-            "sha256": "a103c8f919eb568f1aa7f06e73521505398a966ed9e7989f0014c309f0076d59"
+            "sha256": "b72e368aa97b411e4b340a2d90d2fbf5c1dd75bc0e7a6912b53c03310b57096b"
           },
           {
             "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-            "sha256": "975d86bc9d024ff0758b12b43abeaad2da4aca57e2a8754ad1498cd8527bff9b"
+            "sha256": "ac90af38437b8bca200e4e58fc9b56592492d94a92d00f3f61c7d0c2e6b70d5e"
           },
           {
             "path": "src/domains/ai-providers/contracts.ts",
@@ -28779,11 +28780,15 @@
           },
           {
             "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-            "sha256": "c70d02b82d012089fa26299ace355ca5edbb73f967c8c462fb4864e46f5f0441"
+            "sha256": "93d0fdc212623ca5b1f76b544351c4b63a7060ae49c496b152ebb2d28d02ae70"
           },
           {
             "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
             "sha256": "40f4e6a5470e1f10dff2bac9a28b39e411a26dd052fb6ab722a1a1714d68cb3b"
+          },
+          {
+            "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+            "sha256": "7ed1743c3c7b18a3e2f3b6e224b2946a76b8c2a733a638cfe170ffd35f7e11e7"
           },
           {
             "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
@@ -28819,7 +28824,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "69f55adc41d453af1e1460c573a0617e33015be2e00d28997bc89a2c1c07987b",
+      "sourceContractSha256": "6fd5d55af13501f205d1b3ad2575dfc98f1c046eb74be90b2b256cb6f22d3469",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -28923,14 +28928,20 @@
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-          "line": 122,
-          "endLine": 136,
+          "line": 124,
+          "endLine": 138,
           "name": "parseSseBlocks"
         },
         {
           "path": "src/infrastructure/ai/aiberto-ask-service.ts",
-          "line": 138,
-          "endLine": 253,
+          "line": 140,
+          "endLine": 146,
+          "name": "mapHttpErrorCode"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-ask-service.ts",
+          "line": 148,
+          "endLine": 284,
           "name": "streamAibertoAsk"
         },
         {
@@ -28968,6 +28979,48 @@
           "line": 218,
           "endLine": 306,
           "name": "run"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+          "line": 62,
+          "endLine": 68,
+          "name": "mapCitations"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+          "line": 70,
+          "endLine": 88,
+          "name": "dedupeCitationsAgainstRuleCards"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+          "line": 99,
+          "endLine": 115,
+          "name": "isProviderUnavailableFailure"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+          "line": 117,
+          "endLine": 126,
+          "name": "buildSmartFallbackNotice"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+          "line": 128,
+          "endLine": 132,
+          "name": "buildDroppedWidgetNotice"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+          "line": 134,
+          "endLine": 192,
+          "name": "buildSageFallbackResult"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
+          "line": 194,
+          "endLine": 448,
+          "name": "runAibertoOrchestrator"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
