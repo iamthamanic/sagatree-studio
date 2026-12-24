@@ -67,3 +67,20 @@ export {
   type NoviceEngineResult,
   type NoviceInventoryItemContext,
 } from './aiberto-novice-engine';
+export {
+  NOVICE_PHRASE_CATEGORIES,
+  NOVICE_RING_BUFFER_SIZE,
+  composeNovicePhrase,
+  createNovicePhraseRingBuffer,
+  detectNoviceConversationalCategory,
+  fnv1aHash,
+  getNovicePhraseBank,
+  getNovicePhraseBankStats,
+  isStandaloneGreeting,
+  sanitizeNoviceParam,
+  type ComposedNovicePhrase,
+  type NovicePhraseCategory,
+  type NovicePhraseEntry,
+  type NovicePhraseRingBuffer,
+  type NoviceTableContext,
+} from './novice-phrase-bank';

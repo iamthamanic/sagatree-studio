@@ -28704,7 +28704,7 @@
         "sourceFiles": [
           {
             "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-            "sha256": "39be0aa4ab4fb1ec31ed8b4eda4368d770623561cae7938349e13251e48b8b72"
+            "sha256": "46c556cd9970962927180f0b229cf28bc6f09c3b809c035263a77f48d3b4d2c0"
           },
           {
             "path": "src/domains/ai-providers/aiberto-tier-contract.ts",
@@ -28712,7 +28712,7 @@
           },
           {
             "path": "src/domains/ai-providers/aiberto-tiers.ts",
-            "sha256": "b72e368aa97b411e4b340a2d90d2fbf5c1dd75bc0e7a6912b53c03310b57096b"
+            "sha256": "4bc2fc6a3453cb703346a6c747247d2180d389791e0fc69b4d70d16ef6065ca1"
           },
           {
             "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
@@ -28729,6 +28729,10 @@
           {
             "path": "src/domains/ai-providers/llm-providers.ts",
             "sha256": "c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e"
+          },
+          {
+            "path": "src/domains/ai-providers/novice-phrase-bank.ts",
+            "sha256": "65fa50125efe906c05a184af1ac96df2bfad9155fda31a136284304f17f5c982"
           },
           {
             "path": "src/domains/ai-providers/ollama-settings.ts",
@@ -28788,7 +28792,7 @@
           },
           {
             "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-            "sha256": "7ed1743c3c7b18a3e2f3b6e224b2946a76b8c2a733a638cfe170ffd35f7e11e7"
+            "sha256": "75befa5561e996a55959cb05efdf45bf55020c80770d7341909d79561a0a58d3"
           },
           {
             "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
@@ -28824,7 +28828,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "a015861b7beb53acbd27781489de8e362ef609383956fcb54d9bff0129ca1683",
+      "sourceContractSha256": "d37bea70ddfa855ae3288dee4cd0a1bac4cc28cf22e52df9c81c064ed0ce31e6",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -28982,44 +28986,44 @@
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 62,
-          "endLine": 68,
+          "line": 66,
+          "endLine": 72,
           "name": "mapCitations"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 70,
-          "endLine": 88,
+          "line": 74,
+          "endLine": 92,
           "name": "dedupeCitationsAgainstRuleCards"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 99,
-          "endLine": 115,
+          "line": 103,
+          "endLine": 119,
           "name": "isProviderUnavailableFailure"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 117,
-          "endLine": 126,
+          "line": 121,
+          "endLine": 130,
           "name": "buildSmartFallbackNotice"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 128,
-          "endLine": 132,
+          "line": 132,
+          "endLine": 136,
           "name": "buildDroppedWidgetNotice"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 134,
-          "endLine": 192,
+          "line": 138,
+          "endLine": 199,
           "name": "buildSageFallbackResult"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 194,
-          "endLine": 448,
+          "line": 201,
+          "endLine": 461,
           "name": "runAibertoOrchestrator"
         },
         {

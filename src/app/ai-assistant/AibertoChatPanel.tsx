@@ -38,6 +38,7 @@ import {
 } from '../../infrastructure/ai/aiberto-scholar-webgpu-runtime';
 import { runAibertoOrchestrator } from '../../infrastructure/ai/aiberto-orchestrator';
 import {
+  composeNovicePhrase,
   stripStreamingWidgetFences,
   type AibertoReplyBlock,
   type AibertoTier,
@@ -197,10 +198,17 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const writeToolsEnabled = isAibertoToolsWriteEnabled();
   const {
     navigateToPath,
+    pathname,
     route: appRoute,
     currentView,
     sagaPublicId,
   } = useAppLocation();
+  const recentPhraseIdsRef = useRef<string[]>([]);
+  const lastLocaleRef = useRef(locale);
+  if (lastLocaleRef.current !== locale) {
+    lastLocaleRef.current = locale;
+    recentPhraseIdsRef.current = [];
+  }
   const setupMode = resolveAibertoSetupMode({
     routeKind: appRoute?.kind ?? null,
     currentView,
@@ -798,10 +806,15 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
             askBody,
             locale,
             index: getSagaTreeCoreRulebookIndex(),
+            recentPhraseIds: recentPhraseIdsRef.current,
+            tableContext: { activeRoute: pathname },
             chatAiEnabled,
             scholarRuntime: scholarRuntimeRef.current,
             streamAskFn: streamAibertoAsk,
           });
+          if (result.usedPhraseIds && result.usedPhraseIds.length > 0) {
+            recentPhraseIdsRef.current = [...result.usedPhraseIds];
+          }
           if (result.bannerMessage) setBanner(result.bannerMessage);
           setMessages((prev) => [
             ...prev,
@@ -817,16 +830,22 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           ]);
           setAibertoMotionMode(result.status === 'error' ? 'error' : 'success');
         } catch {
+          const fallbackPhrase = composeNovicePhrase({
+            category: 'context_error',
+            locale,
+            seed: question,
+            recentPhraseIds: recentPhraseIdsRef.current,
+            context: { activeRoute: pathname },
+            includeOpener: false,
+          });
+          recentPhraseIdsRef.current = [...fallbackPhrase.usedPhraseIds];
           setMessages((prev) => [
             ...prev,
             userMsg,
             {
               id: newId(),
               role: 'system',
-              text:
-                locale === 'en'
-                  ? 'Could not complete the request. Please try again.'
-                  : 'Anfrage konnte nicht verarbeitet werden. Bitte erneut versuchen.',
+              text: fallbackPhrase.text,
             },
           ]);
           setAibertoMotionMode('error');
@@ -868,6 +887,8 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           askBody,
           locale,
           index: getSagaTreeCoreRulebookIndex(),
+          recentPhraseIds: recentPhraseIdsRef.current,
+          tableContext: { activeRoute: pathname },
           chatAiEnabled,
           scholarRuntime: scholarRuntimeRef.current,
           signal: controller.signal,
@@ -904,6 +925,9 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         });
 
         const wasAborted = controller.signal.aborted || result.status === 'aborted';
+        if (result.usedPhraseIds && result.usedPhraseIds.length > 0 && !wasAborted) {
+          recentPhraseIdsRef.current = [...result.usedPhraseIds];
+        }
         if (result.bannerMessage && !wasAborted) setBanner(result.bannerMessage);
         setMessages((prev) =>
           prev.map((m) => {
@@ -976,6 +1000,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       contextChips,
       draft,
       locale,
+      pathname,
       pending,
       recording,
       stopRecording,
@@ -1287,7 +1312,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                     return (
                       <>
                         {!hasLeadingMarkdownBlock && (streamSafe.displayText || message.streaming) ? (
-                          <div data-aiberto-safe-markdown>
+                          <div data-aiberto-safe-markdown className="space-y-1.5">
                             {renderSafeChatMarkdown(
                               streamSafe.displayText || (message.streaming ? '…' : ''),
                             )}

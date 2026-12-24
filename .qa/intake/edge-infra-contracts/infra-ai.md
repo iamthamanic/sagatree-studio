@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `a015861b7beb53acbd27781489de8e362ef609383956fcb54d9bff0129ca1683`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `d37bea70ddfa855ae3288dee4cd0a1bac4cc28cf22e52df9c81c064ed0ce31e6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -633,7 +633,7 @@ export async function probeAibertoHardware(
 }
 ```
 
-### src/infrastructure/ai/aiberto-orchestrator.ts:31
+### src/infrastructure/ai/aiberto-orchestrator.ts:32
 
 ```ts
 export type AibertoOrchestratorBadge =
@@ -643,7 +643,7 @@ export type AibertoOrchestratorBadge =
   | { readonly kind: 'sage'; readonly provider?: string; readonly model?: string };
 ```
 
-### src/infrastructure/ai/aiberto-orchestrator.ts:37
+### src/infrastructure/ai/aiberto-orchestrator.ts:38
 
 ```ts
 export type AibertoOrchestratorResult = {
@@ -654,10 +654,11 @@ export type AibertoOrchestratorResult = {
   readonly modeBadge?: AibertoOrchestratorBadge;
   readonly bannerMessage?: string;
   readonly droppedWidgetCount?: number;
+  readonly usedPhraseIds?: readonly string[];
 };
 ```
 
-### src/infrastructure/ai/aiberto-orchestrator.ts:47
+### src/infrastructure/ai/aiberto-orchestrator.ts:49
 
 ```ts
 export type AibertoOrchestratorInput = {
@@ -667,6 +668,8 @@ export type AibertoOrchestratorInput = {
   readonly locale: AibertoTierLocale;
   readonly index: RulebookIndex;
   readonly character?: NoviceCharacterContext | null;
+  readonly recentPhraseIds?: readonly string[];
+  readonly tableContext?: NoviceTableContext | null;
   readonly chatAiEnabled: boolean;
   readonly scholarRuntime: AibertoScholarRuntime;
   readonly signal?: AbortSignal;
@@ -676,7 +679,7 @@ export type AibertoOrchestratorInput = {
 };
 ```
 
-### src/infrastructure/ai/aiberto-orchestrator.ts:194
+### src/infrastructure/ai/aiberto-orchestrator.ts:201
 
 ```ts
 export async function runAibertoOrchestrator(
@@ -690,6 +693,8 @@ export async function runAibertoOrchestrator(
       index: input.index,
       character: input.character,
       activeTier: 'novice',
+      recentPhraseIds: input.recentPhraseIds,
+      tableContext: input.tableContext,
     });
     return {
       status: 'ok',
@@ -697,6 +702,7 @@ export async function runAibertoOrchestrator(
       blocks: novice.blocks,
       citations: dedupeCitationsAgainstRuleCards(novice.blocks, mapCitations(novice.citations)),
       modeBadge: { kind: 'novice' },
+      usedPhraseIds: novice.usedPhraseIds,
     };
   }
 
@@ -710,6 +716,8 @@ export async function runAibertoOrchestrator(
         index: input.index,
         character: input.character,
         activeTier: 'scholar',
+        recentPhraseIds: input.recentPhraseIds,
+        tableContext: input.tableContext,
       });
       const safeBlocks = noviceFallback.blocks.filter(
         (b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar'),
@@ -725,6 +733,7 @@ export async function runAibertoOrchestrator(
         blocks,
         citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(noviceFallback.citations)),
         modeBadge: { kind: 'novice-fallback' },
+        usedPhraseIds: noviceFallback.usedPhraseIds,
       };
     }
 
@@ -2088,13 +2097,14 @@ All backend operations are included in the public declarations above.
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/ai-providers/aiberto-novice-engine.ts` | `39be0aa4ab4fb1ec31ed8b4eda4368d770623561cae7938349e13251e48b8b72` |
+| `src/domains/ai-providers/aiberto-novice-engine.ts` | `46c556cd9970962927180f0b229cf28bc6f09c3b809c035263a77f48d3b4d2c0` |
 | `src/domains/ai-providers/aiberto-tier-contract.ts` | `c12d78053f96d4e3e72822c9a7521d582c9f64a27040e1cf5f9fabee77b531b8` |
-| `src/domains/ai-providers/aiberto-tiers.ts` | `b72e368aa97b411e4b340a2d90d2fbf5c1dd75bc0e7a6912b53c03310b57096b` |
+| `src/domains/ai-providers/aiberto-tiers.ts` | `4bc2fc6a3453cb703346a6c747247d2180d389791e0fc69b4d70d16ef6065ca1` |
 | `src/domains/ai-providers/aiberto-widget-contract.ts` | `ac90af38437b8bca200e4e58fc9b56592492d94a92d00f3f61c7d0c2e6b70d5e` |
 | `src/domains/ai-providers/contracts.ts` | `f9d6a6608a86fef2f5a86886940d71b81c98adc40d50e4f40503bb683aba5d18` |
 | `src/domains/ai-providers/index.ts` | `0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2` |
 | `src/domains/ai-providers/llm-providers.ts` | `c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e` |
+| `src/domains/ai-providers/novice-phrase-bank.ts` | `65fa50125efe906c05a184af1ac96df2bfad9155fda31a136284304f17f5c982` |
 | `src/domains/ai-providers/ollama-settings.ts` | `f3cbc6de1a3822b21cf3edf08f6debb19ea27299b46f54dbd1bfac0eaf83150c` |
 | `src/domains/rulebook/citations.ts` | `1527247c464557fbdeb77deeb2e98d19c5f8e9c71f36030d482f3c57dcb48841` |
 | `src/domains/rulebook/contracts.ts` | `01f5fd7d2e257ed43786a3891205f70604f61474ffe1516afadd001495d60609` |
@@ -2109,7 +2119,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/ai/ai-provider-credentials-service.ts` | `49d6db899a06bae33be29f9899024be8a56c61b2fa7ec1087203c2fe5c294dbf` |
 | `src/infrastructure/ai/aiberto-ask-service.ts` | `93d0fdc212623ca5b1f76b544351c4b63a7060ae49c496b152ebb2d28d02ae70` |
 | `src/infrastructure/ai/aiberto-hardware-probe.ts` | `40f4e6a5470e1f10dff2bac9a28b39e411a26dd052fb6ab722a1a1714d68cb3b` |
-| `src/infrastructure/ai/aiberto-orchestrator.ts` | `7ed1743c3c7b18a3e2f3b6e224b2946a76b8c2a733a638cfe170ffd35f7e11e7` |
+| `src/infrastructure/ai/aiberto-orchestrator.ts` | `75befa5561e996a55959cb05efdf45bf55020c80770d7341909d79561a0a58d3` |
 | `src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts` | `a81551795720973bd155f057127de6285c83e469fc0f1c7dcbb06327e8479196` |
 | `src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts` | `482d19d8512ad4c3c21b6672abd32adaa0b328d6820a10786461f7a59435aa51` |
 | `src/infrastructure/ai/aiberto-tools-service.ts` | `7bfd9b2d1acbfa51c45075e6eb4e27e02b6d5b08b40e04c7fe5f9f5db1c74244` |

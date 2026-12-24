@@ -17,7 +17,7 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "sha256": "7ed1743c3c7b18a3e2f3b6e224b2946a76b8c2a733a638cfe170ffd35f7e11e7"
+      "sha256": "75befa5561e996a55959cb05efdf45bf55020c80770d7341909d79561a0a58d3"
     },
     {
       "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
@@ -43,7 +43,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "sha256": "39be0aa4ab4fb1ec31ed8b4eda4368d770623561cae7938349e13251e48b8b72"
+      "sha256": "46c556cd9970962927180f0b229cf28bc6f09c3b809c035263a77f48d3b4d2c0"
     },
     {
       "path": "src/domains/ai-providers/aiberto-tier-contract.ts",
@@ -51,7 +51,7 @@
     },
     {
       "path": "src/domains/ai-providers/aiberto-tiers.ts",
-      "sha256": "b72e368aa97b411e4b340a2d90d2fbf5c1dd75bc0e7a6912b53c03310b57096b"
+      "sha256": "4bc2fc6a3453cb703346a6c747247d2180d389791e0fc69b4d70d16ef6065ca1"
     },
     {
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
@@ -68,6 +68,10 @@
     {
       "path": "src/domains/ai-providers/llm-providers.ts",
       "sha256": "c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e"
+    },
+    {
+      "path": "src/domains/ai-providers/novice-phrase-bank.ts",
+      "sha256": "65fa50125efe906c05a184af1ac96df2bfad9155fda31a136284304f17f5c982"
     },
     {
       "path": "src/domains/ai-providers/ollama-settings.ts",
@@ -127,57 +131,57 @@
       "kind": "TypeAliasDeclaration",
       "name": "NoviceAttributeKey",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 27,
-      "endLine": 27,
+      "line": 34,
+      "endLine": 34,
       "text": "export type NoviceAttributeKey = 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterSkillContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 29,
-      "endLine": 33,
+      "line": 36,
+      "endLine": 40,
       "text": "export type NoviceCharacterSkillContext = {\n  readonly rank: number;\n  readonly attribute?: NoviceAttributeKey;\n  readonly specializationBonus?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceInventoryItemContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 35,
-      "endLine": 39,
+      "line": 42,
+      "endLine": 46,
       "text": "export type NoviceInventoryItemContext = {\n  readonly name: string;\n  readonly weight: number;\n  readonly quantity: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 41,
-      "endLine": 50,
+      "line": 48,
+      "endLine": 57,
       "text": "export type NoviceCharacterContext = {\n  readonly id?: string;\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<NoviceAttributeKey, number>>;\n  readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;\n  readonly inventoryItems?: readonly NoviceInventoryItemContext[];\n  readonly maxCarryWeight?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineInput",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 52,
-      "endLine": 58,
-      "text": "export type NoviceEngineInput = {\n  readonly prompt: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly activeTier?: AibertoTier;\n};"
+      "line": 59,
+      "endLine": 67,
+      "text": "export type NoviceEngineInput = {\n  readonly prompt: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly activeTier?: AibertoTier;\n  readonly recentPhraseIds?: readonly string[];\n  readonly tableContext?: NoviceTableContext | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCitation",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 60,
-      "endLine": 64,
+      "line": 69,
+      "endLine": 73,
       "text": "export type NoviceCitation = {\n  readonly sectionId: string;\n  readonly title: string;\n  readonly number: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineResult",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 66,
-      "endLine": 74,
-      "text": "export type NoviceEngineResult = {\n  readonly intent: AibertoIntentClassification;\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly NoviceCitation[];\n  readonly hits: readonly RulebookSearchHit[];\n  readonly usedFallbackCharacter: boolean;\n  readonly ruleFactsForRag: string;\n};"
+      "line": 75,
+      "endLine": 84,
+      "text": "export type NoviceEngineResult = {\n  readonly intent: AibertoIntentClassification;\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly NoviceCitation[];\n  readonly hits: readonly RulebookSearchHit[];\n  readonly usedFallbackCharacter: boolean;\n  readonly ruleFactsForRag: string;\n  readonly usedPhraseIds: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -362,6 +366,46 @@
       "line": 17,
       "endLine": 29,
       "text": "export type AibertoLlmProviderDefinition = {\n  readonly id: AibertoLlmProviderId;\n  readonly displayName: string;\n  readonly shortLabel: string;\n  /** One-word hatch chip under the logo. */\n  readonly hatchChipDe: string;\n  /** Primary connect path shown in hatch / Organize. */\n  readonly primaryAuth: AibertoLlmAuthMethod;\n  readonly supportedAuth: readonly AibertoLlmAuthMethod[];\n  readonly needsBaseUrl: boolean;\n  readonly docsUrl: string | null;\n  readonly blurbDe: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "NovicePhraseCategory",
+      "path": "src/domains/ai-providers/novice-phrase-bank.ts",
+      "line": 29,
+      "endLine": 29,
+      "text": "export type NovicePhraseCategory = (typeof NOVICE_PHRASE_CATEGORIES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "NoviceTableContext",
+      "path": "src/domains/ai-providers/novice-phrase-bank.ts",
+      "line": 31,
+      "endLine": 37,
+      "text": "export type NoviceTableContext = {\n  readonly sagaName?: string | null;\n  readonly worldName?: string | null;\n  readonly characterName?: string | null;\n  readonly activeRoute?: string | null;\n  readonly query?: string | null;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "NovicePhraseEntry",
+      "path": "src/domains/ai-providers/novice-phrase-bank.ts",
+      "line": 39,
+      "endLine": 44,
+      "text": "export type NovicePhraseEntry = {\n  readonly id: string;\n  readonly text: string;\n  /** Optional tier tag for `llm_upgrade_hint` so Sage-only gates never recommend Scholar. */\n  readonly tier?: 'scholar' | 'sage' | 'both';\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ComposedNovicePhrase",
+      "path": "src/domains/ai-providers/novice-phrase-bank.ts",
+      "line": 46,
+      "endLine": 53,
+      "text": "export type ComposedNovicePhrase = {\n  readonly phraseId: string;\n  readonly openerId: string;\n  readonly category: NovicePhraseCategory;\n  readonly text: string;\n  readonly usedPhraseIds: readonly string[];\n  readonly followUpActions: readonly AibertoQuickAction[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "NovicePhraseRingBuffer",
+      "path": "src/domains/ai-providers/novice-phrase-bank.ts",
+      "line": 55,
+      "endLine": 61,
+      "text": "export type NovicePhraseRingBuffer = {\n  readonly size: number;\n  readonly recent: () => readonly string[];\n  readonly has: (id: string) => boolean;\n  readonly push: (id: string) => void;\n  readonly clear: () => void;\n};"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -817,31 +861,31 @@
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
       "line": 12,
-      "endLine": 22,
+      "endLine": 23,
       "module": "../../domains/ai-providers/aiberto-tiers",
       "resolvedPath": "src/domains/ai-providers/aiberto-tiers.ts",
-      "expression": "import {\n  classifyAibertoIntent,\n  extractDynamicWidgetsFromText,\n  runAibertoNoviceEngine,\n  stripStreamingWidgetFences,\n  type AibertoReplyBlock,\n  type AibertoTier,\n  type AibertoTierLocale,\n  type NoviceCharacterContext,\n  type NoviceCitation,\n} from '../../domains/ai-providers/aiberto-tiers';"
+      "expression": "import {\n  classifyAibertoIntent,\n  extractDynamicWidgetsFromText,\n  runAibertoNoviceEngine,\n  stripStreamingWidgetFences,\n  type AibertoReplyBlock,\n  type AibertoTier,\n  type AibertoTierLocale,\n  type NoviceCharacterContext,\n  type NoviceCitation,\n  type NoviceTableContext,\n} from '../../domains/ai-providers/aiberto-tiers';"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 23,
-      "endLine": 23,
+      "line": 24,
+      "endLine": 24,
       "module": "../../domains/rulebook",
       "resolvedPath": "src/domains/rulebook/index.ts",
       "expression": "import type { RulebookIndex } from '../../domains/rulebook';"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 24,
-      "endLine": 28,
+      "line": 25,
+      "endLine": 29,
       "module": "./aiberto-ask-service",
       "resolvedPath": "src/infrastructure/ai/aiberto-ask-service.ts",
       "expression": "import {\n  streamAibertoAsk,\n  type AibertoAskCitation,\n  type AibertoAskFinal,\n} from './aiberto-ask-service';"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 29,
-      "endLine": 29,
+      "line": 30,
+      "endLine": 30,
       "module": "./aiberto-scholar-webgpu-runtime",
       "resolvedPath": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
       "expression": "import type { AibertoScholarRuntime } from './aiberto-scholar-webgpu-runtime';"
@@ -1040,27 +1084,27 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 31,
-      "endLine": 35,
+      "line": 32,
+      "endLine": 36,
       "text": "export type AibertoOrchestratorBadge =\n  | { readonly kind: 'novice' }\n  | { readonly kind: 'novice-fallback' }\n  | { readonly kind: 'scholar'; readonly modelName?: string }\n  | { readonly kind: 'sage'; readonly provider?: string; readonly model?: string };"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 37,
-      "endLine": 45,
-      "text": "export type AibertoOrchestratorResult = {\n  readonly status: 'ok' | 'aborted' | 'error';\n  readonly text: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly AibertoAskCitation[];\n  readonly modeBadge?: AibertoOrchestratorBadge;\n  readonly bannerMessage?: string;\n  readonly droppedWidgetCount?: number;\n};"
+      "line": 38,
+      "endLine": 47,
+      "text": "export type AibertoOrchestratorResult = {\n  readonly status: 'ok' | 'aborted' | 'error';\n  readonly text: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly AibertoAskCitation[];\n  readonly modeBadge?: AibertoOrchestratorBadge;\n  readonly bannerMessage?: string;\n  readonly droppedWidgetCount?: number;\n  readonly usedPhraseIds?: readonly string[];\n};"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 47,
-      "endLine": 60,
-      "text": "export type AibertoOrchestratorInput = {\n  readonly tier: AibertoTier;\n  readonly prompt: string;\n  readonly askBody: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly chatAiEnabled: boolean;\n  readonly scholarRuntime: AibertoScholarRuntime;\n  readonly signal?: AbortSignal;\n  readonly streamAskFn?: typeof streamAibertoAsk;\n  readonly onMeta?: (meta: { readonly provider?: string; readonly model?: string }) => void;\n  readonly onToken?: (chunk: string) => void;\n};"
+      "line": 49,
+      "endLine": 64,
+      "text": "export type AibertoOrchestratorInput = {\n  readonly tier: AibertoTier;\n  readonly prompt: string;\n  readonly askBody: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly recentPhraseIds?: readonly string[];\n  readonly tableContext?: NoviceTableContext | null;\n  readonly chatAiEnabled: boolean;\n  readonly scholarRuntime: AibertoScholarRuntime;\n  readonly signal?: AbortSignal;\n  readonly streamAskFn?: typeof streamAibertoAsk;\n  readonly onMeta?: (meta: { readonly provider?: string; readonly model?: string }) => void;\n  readonly onToken?: (chunk: string) => void;\n};"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 194,
-      "endLine": 448,
-      "text": "export async function runAibertoOrchestrator(\n  input: AibertoOrchestratorInput,\n): Promise<AibertoOrchestratorResult> {\n  // Tier 1: Novice (100% offline, deterministic, zero API key required)\n  if (input.tier === 'novice') {\n    const novice = runAibertoNoviceEngine({\n      prompt: input.prompt,\n      locale: input.locale,\n      index: input.index,\n      character: input.character,\n      activeTier: 'novice',\n    });\n    return {\n      status: 'ok',\n      text: novice.summaryText,\n      blocks: novice.blocks,\n      citations: dedupeCitationsAgainstRuleCards(novice.blocks, mapCitations(novice.citations)),\n      modeBadge: { kind: 'novice' },\n    };\n  }\n\n  // Tier 2: Scholar (Hybrid-RAG lazy WebGPU worker; falls back honestly when not ready)\n  if (input.tier === 'scholar') {\n    const snap = input.scholarRuntime.getSnapshot();\n    if (snap.status !== 'ready') {\n      const noviceFallback = runAibertoNoviceEngine({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        activeTier: 'scholar',\n      });\n      const safeBlocks = noviceFallback.blocks.filter(\n        (b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar'),\n      );\n      const scholarNotice =\n        input.locale === 'en'\n          ? 'Local Scholar model is not loaded yet — answered offline via Novice.'\n          : 'Das lokale Gelehrter-Modell ist noch nicht geladen — sofortige Offline-Antwort über Novize.';\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: scholarNotice }, ...safeBlocks];\n      return {\n        status: 'ok',\n        text: noviceFallback.summaryText,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(noviceFallback.citations)),\n        modeBadge: { kind: 'novice-fallback' },\n      };\n    }\n\n    let hybrid;\n    try {\n      hybrid = await input.scholarRuntime.askScholarHybrid({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        signal: input.signal,\n        onToken: input.onToken,\n      });\n    } catch {\n      return {\n        status: input.signal?.aborted ? 'aborted' : 'error',\n        text:\n          input.locale === 'en'\n            ? 'Local Scholar runtime failed unexpectedly.'\n            : 'Die lokale Gelehrter-Laufzeit ist unerwartet fehlgeschlagen.',\n        blocks: [],\n        citations: [],\n      };\n    }\n\n    if (hybrid.status === 'ok') {\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: hybrid.text }, ...hybrid.blocks];\n      return {\n        status: 'ok',\n        text: hybrid.text,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(hybrid.citations)),\n        modeBadge: { kind: 'scholar', modelName: hybrid.modelName },\n      };\n    }\n\n    if (hybrid.status === 'aborted') {\n      return {\n        status: 'aborted',\n        text: '',\n        blocks: [],\n        citations: [],\n        modeBadge: { kind: 'scholar', modelName: snap.modelId ?? 'WebGPU' },\n      };\n    }\n\n    return {\n      status: 'error',\n      text: hybrid.message,\n      blocks: hybrid.fallbackBlocks,\n      citations: dedupeCitationsAgainstRuleCards(\n        hybrid.fallbackBlocks,\n        mapCitations(hybrid.citations),\n      ),\n      modeBadge: { kind: 'novice-fallback' },\n      bannerMessage: hybrid.message,\n    };\n  }\n\n  // Tier 3: Sage (BYOK / Ollama streaming Q&A + dynamic ui.render_widget + Smart-Fallback)\n  if (!input.chatAiEnabled) {\n    return buildSageFallbackResult(input);\n  }\n\n  const streamFn = input.streamAskFn ?? streamAibertoAsk;\n  let streamed = '';\n  let outcome: AibertoOrchestratorResult | null = null;\n\n  try {\n    await streamFn(\n      input.askBody,\n      {\n        onMeta: (meta) => {\n          if (input.signal?.aborted) return;\n          const provider = typeof meta.provider === 'string' ? meta.provider : undefined;\n          const model = typeof meta.model === 'string' ? meta.model : undefined;\n          if (provider || model) input.onMeta?.({ provider, model });\n        },\n        onToken: (chunk) => {\n          if (input.signal?.aborted) return;\n          streamed += chunk;\n          input.onToken?.(chunk);\n        },\n        onFinal: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'ok') {\n            const rawAnswer = data.answer || streamed;\n            const extracted = extractDynamicWidgetsFromText(rawAnswer);\n            const fallbackText =\n              !extracted.cleanText && extracted.blocks.length === 0 && extracted.droppedCount > 0\n                ? buildDroppedWidgetNotice(input.locale)\n                : '';\n            outcome = {\n              status: 'ok',\n              text: extracted.cleanText || fallbackText,\n              // Keep Sage prose outside markdown-block validation so >4,000-char stories\n              // and HTML-literal prose render cleanly through renderSafeChatMarkdown.\n              blocks: extracted.blocks,\n              citations: dedupeCitationsAgainstRuleCards(extracted.blocks, data.citations),\n              modeBadge: {\n                kind: 'sage',\n                provider: data.provider,\n                model: data.model,\n              },\n              droppedWidgetCount: extracted.droppedCount,\n            };\n            return;\n          }\n          if (data.status === 'unanswered') {\n            outcome = {\n              status: 'ok',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              modeBadge: { kind: 'novice-fallback' },\n            };\n            return;\n          }\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          outcome = {\n            status: 'error',\n            text: data.message,\n            blocks: [],\n            citations: [],\n            bannerMessage: data.message,\n          };\n        },\n        onError: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          const errMessage = data.status === 'ok' ? data.answer : data.message;\n          outcome = {\n            status: 'error',\n            text: errMessage,\n            blocks: [],\n            citations: [],\n            bannerMessage: errMessage,\n          };\n        },\n      },\n      { locale: input.locale, signal: input.signal },\n    );\n  } catch {\n    if (input.signal?.aborted) {\n      return {\n        status: 'aborted',\n        text: stripStreamingWidgetFences(streamed).displayText,\n        blocks: [],\n        citations: [],\n      };\n    }\n    const errMsg =\n      input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n    return {\n      status: 'error',\n      text: errMsg,\n      blocks: [],\n      citations: [],\n      bannerMessage: errMsg,\n    };\n  }\n\n  if (input.signal?.aborted) {\n    return {\n      status: 'aborted',\n      text: stripStreamingWidgetFences(streamed).displayText,\n      blocks: [],\n      citations: [],\n    };\n  }\n\n  if (outcome) return outcome;\n\n  const fallbackErr =\n    input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n  return {\n    status: 'error',\n    text: stripStreamingWidgetFences(streamed).displayText || fallbackErr,\n    blocks: [],\n    citations: [],\n    bannerMessage: fallbackErr,\n  };\n}"
+      "line": 201,
+      "endLine": 461,
+      "text": "export async function runAibertoOrchestrator(\n  input: AibertoOrchestratorInput,\n): Promise<AibertoOrchestratorResult> {\n  // Tier 1: Novice (100% offline, deterministic, zero API key required)\n  if (input.tier === 'novice') {\n    const novice = runAibertoNoviceEngine({\n      prompt: input.prompt,\n      locale: input.locale,\n      index: input.index,\n      character: input.character,\n      activeTier: 'novice',\n      recentPhraseIds: input.recentPhraseIds,\n      tableContext: input.tableContext,\n    });\n    return {\n      status: 'ok',\n      text: novice.summaryText,\n      blocks: novice.blocks,\n      citations: dedupeCitationsAgainstRuleCards(novice.blocks, mapCitations(novice.citations)),\n      modeBadge: { kind: 'novice' },\n      usedPhraseIds: novice.usedPhraseIds,\n    };\n  }\n\n  // Tier 2: Scholar (Hybrid-RAG lazy WebGPU worker; falls back honestly when not ready)\n  if (input.tier === 'scholar') {\n    const snap = input.scholarRuntime.getSnapshot();\n    if (snap.status !== 'ready') {\n      const noviceFallback = runAibertoNoviceEngine({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        activeTier: 'scholar',\n        recentPhraseIds: input.recentPhraseIds,\n        tableContext: input.tableContext,\n      });\n      const safeBlocks = noviceFallback.blocks.filter(\n        (b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar'),\n      );\n      const scholarNotice =\n        input.locale === 'en'\n          ? 'Local Scholar model is not loaded yet — answered offline via Novice.'\n          : 'Das lokale Gelehrter-Modell ist noch nicht geladen — sofortige Offline-Antwort über Novize.';\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: scholarNotice }, ...safeBlocks];\n      return {\n        status: 'ok',\n        text: noviceFallback.summaryText,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(noviceFallback.citations)),\n        modeBadge: { kind: 'novice-fallback' },\n        usedPhraseIds: noviceFallback.usedPhraseIds,\n      };\n    }\n\n    let hybrid;\n    try {\n      hybrid = await input.scholarRuntime.askScholarHybrid({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        signal: input.signal,\n        onToken: input.onToken,\n      });\n    } catch {\n      return {\n        status: input.signal?.aborted ? 'aborted' : 'error',\n        text:\n          input.locale === 'en'\n            ? 'Local Scholar runtime failed unexpectedly.'\n            : 'Die lokale Gelehrter-Laufzeit ist unerwartet fehlgeschlagen.',\n        blocks: [],\n        citations: [],\n      };\n    }\n\n    if (hybrid.status === 'ok') {\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: hybrid.text }, ...hybrid.blocks];\n      return {\n        status: 'ok',\n        text: hybrid.text,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(hybrid.citations)),\n        modeBadge: { kind: 'scholar', modelName: hybrid.modelName },\n      };\n    }\n\n    if (hybrid.status === 'aborted') {\n      return {\n        status: 'aborted',\n        text: '',\n        blocks: [],\n        citations: [],\n        modeBadge: { kind: 'scholar', modelName: snap.modelId ?? 'WebGPU' },\n      };\n    }\n\n    return {\n      status: 'error',\n      text: hybrid.message,\n      blocks: hybrid.fallbackBlocks,\n      citations: dedupeCitationsAgainstRuleCards(\n        hybrid.fallbackBlocks,\n        mapCitations(hybrid.citations),\n      ),\n      modeBadge: { kind: 'novice-fallback' },\n      bannerMessage: hybrid.message,\n    };\n  }\n\n  // Tier 3: Sage (BYOK / Ollama streaming Q&A + dynamic ui.render_widget + Smart-Fallback)\n  if (!input.chatAiEnabled) {\n    return buildSageFallbackResult(input);\n  }\n\n  const streamFn = input.streamAskFn ?? streamAibertoAsk;\n  let streamed = '';\n  let outcome: AibertoOrchestratorResult | null = null;\n\n  try {\n    await streamFn(\n      input.askBody,\n      {\n        onMeta: (meta) => {\n          if (input.signal?.aborted) return;\n          const provider = typeof meta.provider === 'string' ? meta.provider : undefined;\n          const model = typeof meta.model === 'string' ? meta.model : undefined;\n          if (provider || model) input.onMeta?.({ provider, model });\n        },\n        onToken: (chunk) => {\n          if (input.signal?.aborted) return;\n          streamed += chunk;\n          input.onToken?.(chunk);\n        },\n        onFinal: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'ok') {\n            const rawAnswer = data.answer || streamed;\n            const extracted = extractDynamicWidgetsFromText(rawAnswer);\n            const fallbackText =\n              !extracted.cleanText && extracted.blocks.length === 0 && extracted.droppedCount > 0\n                ? buildDroppedWidgetNotice(input.locale)\n                : '';\n            outcome = {\n              status: 'ok',\n              text: extracted.cleanText || fallbackText,\n              // Keep Sage prose outside markdown-block validation so >4,000-char stories\n              // and HTML-literal prose render cleanly through renderSafeChatMarkdown.\n              blocks: extracted.blocks,\n              citations: dedupeCitationsAgainstRuleCards(extracted.blocks, data.citations),\n              modeBadge: {\n                kind: 'sage',\n                provider: data.provider,\n                model: data.model,\n              },\n              droppedWidgetCount: extracted.droppedCount,\n            };\n            return;\n          }\n          if (data.status === 'unanswered') {\n            outcome = {\n              status: 'ok',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              modeBadge: { kind: 'novice-fallback' },\n            };\n            return;\n          }\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          outcome = {\n            status: 'error',\n            text: data.message,\n            blocks: [],\n            citations: [],\n            bannerMessage: data.message,\n          };\n        },\n        onError: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          const errMessage = data.status === 'ok' ? data.answer : data.message;\n          outcome = {\n            status: 'error',\n            text: errMessage,\n            blocks: [],\n            citations: [],\n            bannerMessage: errMessage,\n          };\n        },\n      },\n      { locale: input.locale, signal: input.signal },\n    );\n  } catch {\n    if (input.signal?.aborted) {\n      return {\n        status: 'aborted',\n        text: stripStreamingWidgetFences(streamed).displayText,\n        blocks: [],\n        citations: [],\n      };\n    }\n    const errMsg =\n      input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n    return {\n      status: 'error',\n      text: errMsg,\n      blocks: [],\n      citations: [],\n      bannerMessage: errMsg,\n    };\n  }\n\n  if (input.signal?.aborted) {\n    return {\n      status: 'aborted',\n      text: stripStreamingWidgetFences(streamed).displayText,\n      blocks: [],\n      citations: [],\n    };\n  }\n\n  if (outcome) return outcome;\n\n  const fallbackErr =\n    input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n  return {\n    status: 'error',\n    text: stripStreamingWidgetFences(streamed).displayText || fallbackErr,\n    blocks: [],\n    citations: [],\n    bannerMessage: fallbackErr,\n  };\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
@@ -1519,106 +1563,106 @@
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 62,
-      "endLine": 68,
+      "line": 66,
+      "endLine": 72,
       "name": "mapCitations",
       "text": "function mapCitations(citations: readonly NoviceCitation[]): AibertoAskCitation[] {\n  return citations.map((c) => ({\n    sectionId: c.sectionId,\n    title: c.title,\n    number: c.number,\n  }));\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 63,
-      "endLine": 67,
+      "line": 67,
+      "endLine": 71,
       "name": "callback",
       "text": "(c) => ({\n    sectionId: c.sectionId,\n    title: c.title,\n    number: c.number,\n  })"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 70,
-      "endLine": 88,
+      "line": 74,
+      "endLine": 92,
       "name": "dedupeCitationsAgainstRuleCards",
       "text": "function dedupeCitationsAgainstRuleCards(\n  blocks: readonly AibertoReplyBlock[],\n  citations: readonly AibertoAskCitation[],\n): AibertoAskCitation[] {\n  const cardSectionIds = new Set(\n    blocks\n      .filter((b): b is Extract<AibertoReplyBlock, { type: 'rule-card' }> => b.type === 'rule-card')\n      .map((b) => b.sectionId.trim().toLowerCase()),\n  );\n  const seen = new Set<string>();\n  const out: AibertoAskCitation[] = [];\n  for (const cite of citations) {\n    const key = cite.sectionId.trim().toLowerCase();\n    if (!key || cardSectionIds.has(key) || seen.has(key)) continue;\n    seen.add(key);\n    out.push(cite);\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 76,
-      "endLine": 76,
+      "line": 80,
+      "endLine": 80,
       "name": "callback",
       "text": "(b): b is Extract<AibertoReplyBlock, { type: 'rule-card' }> => b.type === 'rule-card'"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 77,
-      "endLine": 77,
+      "line": 81,
+      "endLine": 81,
       "name": "callback",
       "text": "(b) => b.sectionId.trim().toLowerCase()"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 99,
-      "endLine": 115,
+      "line": 103,
+      "endLine": 119,
       "name": "isProviderUnavailableFailure",
       "text": "function isProviderUnavailableFailure(data: AibertoAskFinal): boolean {\n  if (data.status === 'not-configured') return true;\n  if (data.status === 'disabled') return false;\n  if (data.status !== 'error') return false;\n  if (NON_RETRYABLE_ERROR_CODES.has(data.code)) return false;\n  if (data.httpStatus !== undefined && NON_RETRYABLE_HTTP_STATUSES.has(data.httpStatus)) {\n    return false;\n  }\n  return (\n    data.code === 'HOST_UNAVAILABLE' ||\n    data.code === 'PROVIDER_UNAVAILABLE' ||\n    data.code === 'TIMEOUT' ||\n    data.httpStatus === 502 ||\n    data.httpStatus === 503 ||\n    data.httpStatus === 504\n  );\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 117,
-      "endLine": 126,
+      "line": 121,
+      "endLine": 130,
       "name": "buildSmartFallbackNotice",
       "text": "function buildSmartFallbackNotice(locale: AibertoTierLocale, canHandleOffline: boolean): string {\n  if (canHandleOffline) {\n    return locale === 'en'\n      ? 'No Sage AI provider is currently available — answered offline via the Novice rules engine.'\n      : 'Kein Weiser-KI-Provider erreichbar — sofortige Offline-Antwort über die Novize-Regel-Engine.';\n  }\n  return locale === 'en'\n    ? 'Sage requires a configured AI provider (BYOK API key or Ollama). Open AI settings to enable longform stories, dynamic AI widgets, and confirmed write actions.'\n    : 'Weiser benötigt einen konfigurierten KI-Provider (BYOK-API-Key oder Ollama). Öffne die KI-Einstellungen für lange Texte, dynamische KI-Widgets und bestätigte Schreib-Aktionen.';\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 128,
-      "endLine": 132,
+      "line": 132,
+      "endLine": 136,
       "name": "buildDroppedWidgetNotice",
       "text": "function buildDroppedWidgetNotice(locale: AibertoTierLocale): string {\n  return locale === 'en'\n    ? 'The response contained invalid widget data and was safely discarded.'\n    : 'Die Antwort enthielt ungültige Widget-Daten und wurde sicher verworfen.';\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 134,
-      "endLine": 192,
+      "line": 138,
+      "endLine": 199,
       "name": "buildSageFallbackResult",
-      "text": "function buildSageFallbackResult(input: AibertoOrchestratorInput): AibertoOrchestratorResult {\n  const classification = classifyAibertoIntent(input.prompt, 'novice', input.locale);\n  const setupAction: AibertoReplyBlock = {\n    type: 'quick-actions',\n    title: input.locale === 'en' ? 'Set up Sage' : 'Weiser einrichten',\n    actions: [\n      {\n        id: 'open-ai-settings',\n        label: input.locale === 'en' ? 'Open AI settings' : 'KI-Einstellungen öffnen',\n        kind: 'navigate',\n        target: '/settings/ai',\n      },\n      ...(!classification.allowed\n        ? [\n            {\n              id: 'try-novice-rules',\n              label:\n                input.locale === 'en'\n                  ? 'Ask a rule question offline'\n                  : 'Regelfrage offline stellen',\n              kind: 'prompt' as const,\n              target:\n                input.locale === 'en'\n                  ? 'How do I roll stealth?'\n                  : 'Wie würfle ich auf Schleichen?',\n            },\n          ]\n        : []),\n    ],\n  };\n\n  if (classification.allowed) {\n    const novice = runAibertoNoviceEngine({\n      prompt: input.prompt,\n      locale: input.locale,\n      index: input.index,\n      character: input.character,\n      activeTier: 'novice',\n    });\n    const notice = buildSmartFallbackNotice(input.locale, true);\n    const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: notice }, ...novice.blocks, setupAction];\n    return {\n      status: 'ok',\n      text: novice.summaryText,\n      blocks,\n      citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(novice.citations)),\n      modeBadge: { kind: 'novice-fallback' },\n    };\n  }\n\n  const notice = buildSmartFallbackNotice(input.locale, false);\n  return {\n    status: 'ok',\n    text: notice,\n    blocks: [{ type: 'markdown', text: notice }, setupAction],\n    citations: [],\n    modeBadge: { kind: 'novice-fallback' },\n  };\n}"
+      "text": "function buildSageFallbackResult(input: AibertoOrchestratorInput): AibertoOrchestratorResult {\n  const classification = classifyAibertoIntent(input.prompt, 'novice', input.locale);\n  const setupAction: AibertoReplyBlock = {\n    type: 'quick-actions',\n    title: input.locale === 'en' ? 'Set up Sage' : 'Weiser einrichten',\n    actions: [\n      {\n        id: 'open-ai-settings',\n        label: input.locale === 'en' ? 'Open AI settings' : 'KI-Einstellungen öffnen',\n        kind: 'navigate',\n        target: '/settings/ai',\n      },\n      ...(!classification.allowed\n        ? [\n            {\n              id: 'try-novice-rules',\n              label:\n                input.locale === 'en'\n                  ? 'Ask a rule question offline'\n                  : 'Regelfrage offline stellen',\n              kind: 'prompt' as const,\n              target:\n                input.locale === 'en'\n                  ? 'How do I roll stealth?'\n                  : 'Wie würfle ich auf Schleichen?',\n            },\n          ]\n        : []),\n    ],\n  };\n\n  if (classification.allowed) {\n    const novice = runAibertoNoviceEngine({\n      prompt: input.prompt,\n      locale: input.locale,\n      index: input.index,\n      character: input.character,\n      activeTier: 'novice',\n      recentPhraseIds: input.recentPhraseIds,\n      tableContext: input.tableContext,\n    });\n    const notice = buildSmartFallbackNotice(input.locale, true);\n    const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: notice }, ...novice.blocks, setupAction];\n    return {\n      status: 'ok',\n      text: novice.summaryText,\n      blocks,\n      citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(novice.citations)),\n      modeBadge: { kind: 'novice-fallback' },\n      usedPhraseIds: novice.usedPhraseIds,\n    };\n  }\n\n  const notice = buildSmartFallbackNotice(input.locale, false);\n  return {\n    status: 'ok',\n    text: notice,\n    blocks: [{ type: 'markdown', text: notice }, setupAction],\n    citations: [],\n    modeBadge: { kind: 'novice-fallback' },\n  };\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 194,
-      "endLine": 448,
+      "line": 201,
+      "endLine": 461,
       "name": "runAibertoOrchestrator",
-      "text": "export async function runAibertoOrchestrator(\n  input: AibertoOrchestratorInput,\n): Promise<AibertoOrchestratorResult> {\n  // Tier 1: Novice (100% offline, deterministic, zero API key required)\n  if (input.tier === 'novice') {\n    const novice = runAibertoNoviceEngine({\n      prompt: input.prompt,\n      locale: input.locale,\n      index: input.index,\n      character: input.character,\n      activeTier: 'novice',\n    });\n    return {\n      status: 'ok',\n      text: novice.summaryText,\n      blocks: novice.blocks,\n      citations: dedupeCitationsAgainstRuleCards(novice.blocks, mapCitations(novice.citations)),\n      modeBadge: { kind: 'novice' },\n    };\n  }\n\n  // Tier 2: Scholar (Hybrid-RAG lazy WebGPU worker; falls back honestly when not ready)\n  if (input.tier === 'scholar') {\n    const snap = input.scholarRuntime.getSnapshot();\n    if (snap.status !== 'ready') {\n      const noviceFallback = runAibertoNoviceEngine({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        activeTier: 'scholar',\n      });\n      const safeBlocks = noviceFallback.blocks.filter(\n        (b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar'),\n      );\n      const scholarNotice =\n        input.locale === 'en'\n          ? 'Local Scholar model is not loaded yet — answered offline via Novice.'\n          : 'Das lokale Gelehrter-Modell ist noch nicht geladen — sofortige Offline-Antwort über Novize.';\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: scholarNotice }, ...safeBlocks];\n      return {\n        status: 'ok',\n        text: noviceFallback.summaryText,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(noviceFallback.citations)),\n        modeBadge: { kind: 'novice-fallback' },\n      };\n    }\n\n    let hybrid;\n    try {\n      hybrid = await input.scholarRuntime.askScholarHybrid({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        signal: input.signal,\n        onToken: input.onToken,\n      });\n    } catch {\n      return {\n        status: input.signal?.aborted ? 'aborted' : 'error',\n        text:\n          input.locale === 'en'\n            ? 'Local Scholar runtime failed unexpectedly.'\n            : 'Die lokale Gelehrter-Laufzeit ist unerwartet fehlgeschlagen.',\n        blocks: [],\n        citations: [],\n      };\n    }\n\n    if (hybrid.status === 'ok') {\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: hybrid.text }, ...hybrid.blocks];\n      return {\n        status: 'ok',\n        text: hybrid.text,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(hybrid.citations)),\n        modeBadge: { kind: 'scholar', modelName: hybrid.modelName },\n      };\n    }\n\n    if (hybrid.status === 'aborted') {\n      return {\n        status: 'aborted',\n        text: '',\n        blocks: [],\n        citations: [],\n        modeBadge: { kind: 'scholar', modelName: snap.modelId ?? 'WebGPU' },\n      };\n    }\n\n    return {\n      status: 'error',\n      text: hybrid.message,\n      blocks: hybrid.fallbackBlocks,\n      citations: dedupeCitationsAgainstRuleCards(\n        hybrid.fallbackBlocks,\n        mapCitations(hybrid.citations),\n      ),\n      modeBadge: { kind: 'novice-fallback' },\n      bannerMessage: hybrid.message,\n    };\n  }\n\n  // Tier 3: Sage (BYOK / Ollama streaming Q&A + dynamic ui.render_widget + Smart-Fallback)\n  if (!input.chatAiEnabled) {\n    return buildSageFallbackResult(input);\n  }\n\n  const streamFn = input.streamAskFn ?? streamAibertoAsk;\n  let streamed = '';\n  let outcome: AibertoOrchestratorResult | null = null;\n\n  try {\n    await streamFn(\n      input.askBody,\n      {\n        onMeta: (meta) => {\n          if (input.signal?.aborted) return;\n          const provider = typeof meta.provider === 'string' ? meta.provider : undefined;\n          const model = typeof meta.model === 'string' ? meta.model : undefined;\n          if (provider || model) input.onMeta?.({ provider, model });\n        },\n        onToken: (chunk) => {\n          if (input.signal?.aborted) return;\n          streamed += chunk;\n          input.onToken?.(chunk);\n        },\n        onFinal: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'ok') {\n            const rawAnswer = data.answer || streamed;\n            const extracted = extractDynamicWidgetsFromText(rawAnswer);\n            const fallbackText =\n              !extracted.cleanText && extracted.blocks.length === 0 && extracted.droppedCount > 0\n                ? buildDroppedWidgetNotice(input.locale)\n                : '';\n            outcome = {\n              status: 'ok',\n              text: extracted.cleanText || fallbackText,\n              // Keep Sage prose outside markdown-block validation so >4,000-char stories\n              // and HTML-literal prose render cleanly through renderSafeChatMarkdown.\n              blocks: extracted.blocks,\n              citations: dedupeCitationsAgainstRuleCards(extracted.blocks, data.citations),\n              modeBadge: {\n                kind: 'sage',\n                provider: data.provider,\n                model: data.model,\n              },\n              droppedWidgetCount: extracted.droppedCount,\n            };\n            return;\n          }\n          if (data.status === 'unanswered') {\n            outcome = {\n              status: 'ok',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              modeBadge: { kind: 'novice-fallback' },\n            };\n            return;\n          }\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          outcome = {\n            status: 'error',\n            text: data.message,\n            blocks: [],\n            citations: [],\n            bannerMessage: data.message,\n          };\n        },\n        onError: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          const errMessage = data.status === 'ok' ? data.answer : data.message;\n          outcome = {\n            status: 'error',\n            text: errMessage,\n            blocks: [],\n            citations: [],\n            bannerMessage: errMessage,\n          };\n        },\n      },\n      { locale: input.locale, signal: input.signal },\n    );\n  } catch {\n    if (input.signal?.aborted) {\n      return {\n        status: 'aborted',\n        text: stripStreamingWidgetFences(streamed).displayText,\n        blocks: [],\n        citations: [],\n      };\n    }\n    const errMsg =\n      input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n    return {\n      status: 'error',\n      text: errMsg,\n      blocks: [],\n      citations: [],\n      bannerMessage: errMsg,\n    };\n  }\n\n  if (input.signal?.aborted) {\n    return {\n      status: 'aborted',\n      text: stripStreamingWidgetFences(streamed).displayText,\n      blocks: [],\n      citations: [],\n    };\n  }\n\n  if (outcome) return outcome;\n\n  const fallbackErr =\n    input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n  return {\n    status: 'error',\n    text: stripStreamingWidgetFences(streamed).displayText || fallbackErr,\n    blocks: [],\n    citations: [],\n    bannerMessage: fallbackErr,\n  };\n}"
+      "text": "export async function runAibertoOrchestrator(\n  input: AibertoOrchestratorInput,\n): Promise<AibertoOrchestratorResult> {\n  // Tier 1: Novice (100% offline, deterministic, zero API key required)\n  if (input.tier === 'novice') {\n    const novice = runAibertoNoviceEngine({\n      prompt: input.prompt,\n      locale: input.locale,\n      index: input.index,\n      character: input.character,\n      activeTier: 'novice',\n      recentPhraseIds: input.recentPhraseIds,\n      tableContext: input.tableContext,\n    });\n    return {\n      status: 'ok',\n      text: novice.summaryText,\n      blocks: novice.blocks,\n      citations: dedupeCitationsAgainstRuleCards(novice.blocks, mapCitations(novice.citations)),\n      modeBadge: { kind: 'novice' },\n      usedPhraseIds: novice.usedPhraseIds,\n    };\n  }\n\n  // Tier 2: Scholar (Hybrid-RAG lazy WebGPU worker; falls back honestly when not ready)\n  if (input.tier === 'scholar') {\n    const snap = input.scholarRuntime.getSnapshot();\n    if (snap.status !== 'ready') {\n      const noviceFallback = runAibertoNoviceEngine({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        activeTier: 'scholar',\n        recentPhraseIds: input.recentPhraseIds,\n        tableContext: input.tableContext,\n      });\n      const safeBlocks = noviceFallback.blocks.filter(\n        (b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar'),\n      );\n      const scholarNotice =\n        input.locale === 'en'\n          ? 'Local Scholar model is not loaded yet — answered offline via Novice.'\n          : 'Das lokale Gelehrter-Modell ist noch nicht geladen — sofortige Offline-Antwort über Novize.';\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: scholarNotice }, ...safeBlocks];\n      return {\n        status: 'ok',\n        text: noviceFallback.summaryText,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(noviceFallback.citations)),\n        modeBadge: { kind: 'novice-fallback' },\n        usedPhraseIds: noviceFallback.usedPhraseIds,\n      };\n    }\n\n    let hybrid;\n    try {\n      hybrid = await input.scholarRuntime.askScholarHybrid({\n        prompt: input.prompt,\n        locale: input.locale,\n        index: input.index,\n        character: input.character,\n        signal: input.signal,\n        onToken: input.onToken,\n      });\n    } catch {\n      return {\n        status: input.signal?.aborted ? 'aborted' : 'error',\n        text:\n          input.locale === 'en'\n            ? 'Local Scholar runtime failed unexpectedly.'\n            : 'Die lokale Gelehrter-Laufzeit ist unerwartet fehlgeschlagen.',\n        blocks: [],\n        citations: [],\n      };\n    }\n\n    if (hybrid.status === 'ok') {\n      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: hybrid.text }, ...hybrid.blocks];\n      return {\n        status: 'ok',\n        text: hybrid.text,\n        blocks,\n        citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(hybrid.citations)),\n        modeBadge: { kind: 'scholar', modelName: hybrid.modelName },\n      };\n    }\n\n    if (hybrid.status === 'aborted') {\n      return {\n        status: 'aborted',\n        text: '',\n        blocks: [],\n        citations: [],\n        modeBadge: { kind: 'scholar', modelName: snap.modelId ?? 'WebGPU' },\n      };\n    }\n\n    return {\n      status: 'error',\n      text: hybrid.message,\n      blocks: hybrid.fallbackBlocks,\n      citations: dedupeCitationsAgainstRuleCards(\n        hybrid.fallbackBlocks,\n        mapCitations(hybrid.citations),\n      ),\n      modeBadge: { kind: 'novice-fallback' },\n      bannerMessage: hybrid.message,\n    };\n  }\n\n  // Tier 3: Sage (BYOK / Ollama streaming Q&A + dynamic ui.render_widget + Smart-Fallback)\n  if (!input.chatAiEnabled) {\n    return buildSageFallbackResult(input);\n  }\n\n  const streamFn = input.streamAskFn ?? streamAibertoAsk;\n  let streamed = '';\n  let outcome: AibertoOrchestratorResult | null = null;\n\n  try {\n    await streamFn(\n      input.askBody,\n      {\n        onMeta: (meta) => {\n          if (input.signal?.aborted) return;\n          const provider = typeof meta.provider === 'string' ? meta.provider : undefined;\n          const model = typeof meta.model === 'string' ? meta.model : undefined;\n          if (provider || model) input.onMeta?.({ provider, model });\n        },\n        onToken: (chunk) => {\n          if (input.signal?.aborted) return;\n          streamed += chunk;\n          input.onToken?.(chunk);\n        },\n        onFinal: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'ok') {\n            const rawAnswer = data.answer || streamed;\n            const extracted = extractDynamicWidgetsFromText(rawAnswer);\n            const fallbackText =\n              !extracted.cleanText && extracted.blocks.length === 0 && extracted.droppedCount > 0\n                ? buildDroppedWidgetNotice(input.locale)\n                : '';\n            outcome = {\n              status: 'ok',\n              text: extracted.cleanText || fallbackText,\n              // Keep Sage prose outside markdown-block validation so >4,000-char stories\n              // and HTML-literal prose render cleanly through renderSafeChatMarkdown.\n              blocks: extracted.blocks,\n              citations: dedupeCitationsAgainstRuleCards(extracted.blocks, data.citations),\n              modeBadge: {\n                kind: 'sage',\n                provider: data.provider,\n                model: data.model,\n              },\n              droppedWidgetCount: extracted.droppedCount,\n            };\n            return;\n          }\n          if (data.status === 'unanswered') {\n            outcome = {\n              status: 'ok',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              modeBadge: { kind: 'novice-fallback' },\n            };\n            return;\n          }\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          outcome = {\n            status: 'error',\n            text: data.message,\n            blocks: [],\n            citations: [],\n            bannerMessage: data.message,\n          };\n        },\n        onError: (data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          const errMessage = data.status === 'ok' ? data.answer : data.message;\n          outcome = {\n            status: 'error',\n            text: errMessage,\n            blocks: [],\n            citations: [],\n            bannerMessage: errMessage,\n          };\n        },\n      },\n      { locale: input.locale, signal: input.signal },\n    );\n  } catch {\n    if (input.signal?.aborted) {\n      return {\n        status: 'aborted',\n        text: stripStreamingWidgetFences(streamed).displayText,\n        blocks: [],\n        citations: [],\n      };\n    }\n    const errMsg =\n      input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n    return {\n      status: 'error',\n      text: errMsg,\n      blocks: [],\n      citations: [],\n      bannerMessage: errMsg,\n    };\n  }\n\n  if (input.signal?.aborted) {\n    return {\n      status: 'aborted',\n      text: stripStreamingWidgetFences(streamed).displayText,\n      blocks: [],\n      citations: [],\n    };\n  }\n\n  if (outcome) return outcome;\n\n  const fallbackErr =\n    input.locale === 'en' ? 'Sage response failed.' : 'Weiser-Antwort fehlgeschlagen.';\n  return {\n    status: 'error',\n    text: stripStreamingWidgetFences(streamed).displayText || fallbackErr,\n    blocks: [],\n    citations: [],\n    bannerMessage: fallbackErr,\n  };\n}"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 227,
-      "endLine": 227,
+      "line": 239,
+      "endLine": 239,
       "name": "callback",
       "text": "(b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar')"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 312,
-      "endLine": 317,
+      "line": 325,
+      "endLine": 330,
       "name": "callback",
       "text": "(meta) => {\n          if (input.signal?.aborted) return;\n          const provider = typeof meta.provider === 'string' ? meta.provider : undefined;\n          const model = typeof meta.model === 'string' ? meta.model : undefined;\n          if (provider || model) input.onMeta?.({ provider, model });\n        }"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 318,
-      "endLine": 322,
+      "line": 331,
+      "endLine": 335,
       "name": "callback",
       "text": "(chunk) => {\n          if (input.signal?.aborted) return;\n          streamed += chunk;\n          input.onToken?.(chunk);\n        }"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 323,
-      "endLine": 379,
+      "line": 336,
+      "endLine": 392,
       "name": "callback",
       "text": "(data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'ok') {\n            const rawAnswer = data.answer || streamed;\n            const extracted = extractDynamicWidgetsFromText(rawAnswer);\n            const fallbackText =\n              !extracted.cleanText && extracted.blocks.length === 0 && extracted.droppedCount > 0\n                ? buildDroppedWidgetNotice(input.locale)\n                : '';\n            outcome = {\n              status: 'ok',\n              text: extracted.cleanText || fallbackText,\n              // Keep Sage prose outside markdown-block validation so >4,000-char stories\n              // and HTML-literal prose render cleanly through renderSafeChatMarkdown.\n              blocks: extracted.blocks,\n              citations: dedupeCitationsAgainstRuleCards(extracted.blocks, data.citations),\n              modeBadge: {\n                kind: 'sage',\n                provider: data.provider,\n                model: data.model,\n              },\n              droppedWidgetCount: extracted.droppedCount,\n            };\n            return;\n          }\n          if (data.status === 'unanswered') {\n            outcome = {\n              status: 'ok',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              modeBadge: { kind: 'novice-fallback' },\n            };\n            return;\n          }\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          outcome = {\n            status: 'error',\n            text: data.message,\n            blocks: [],\n            citations: [],\n            bannerMessage: data.message,\n          };\n        }"
     },
     {
       "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-      "line": 380,
-      "endLine": 404,
+      "line": 393,
+      "endLine": 417,
       "name": "callback",
       "text": "(data) => {\n          if (input.signal?.aborted) return;\n          if (data.status === 'disabled') {\n            outcome = {\n              status: 'error',\n              text: data.message,\n              blocks: [],\n              citations: [],\n              bannerMessage: data.message,\n            };\n            return;\n          }\n          if (isProviderUnavailableFailure(data)) {\n            outcome = buildSageFallbackResult(input);\n            return;\n          }\n          const errMessage = data.status === 'ok' ? data.answer : data.message;\n          outcome = {\n            status: 'error',\n            text: errMessage,\n            blocks: [],\n            citations: [],\n            bannerMessage: errMessage,\n          };\n        }"
     },
