@@ -12,18 +12,24 @@ import {
   marketplacePaidActionEnabled,
   marketplacePaidCtaLabelDe,
 } from '../../../domains/session/contracts/production-ux-integrity';
+import { useLocale } from '../../../lib/i18n';
 
 export const SAGATREE_NET_URL = 'https://sagatree.net';
 
 export function Marketplace() {
+  const { locale, t } = useLocale();
   const openHub = () => {
     window.open(SAGATREE_NET_URL, '_blank', 'noopener,noreferrer');
   };
 
   // Honesty gate: Studio never pretends paid in-app checkout is live.
   const samplePaidPrice = 1;
-  const paidDeferredLabel = marketplacePaidCtaLabelDe(samplePaidPrice);
   const paidDeferredEnabled = marketplacePaidActionEnabled(samplePaidPrice);
+  const paidDeferredLabel = !paidDeferredEnabled
+    ? locale === 'de'
+      ? marketplacePaidCtaLabelDe(samplePaidPrice)
+      : t('library.marketplace.paidDeferred')
+    : t('library.marketplace.openHub');
 
   return (
     <div
@@ -39,10 +45,9 @@ export function Marketplace() {
           <Storefront className="size-8" weight="regular" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold text-foreground">Marktplatz</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('library.marketplace.title')}</h1>
           <p className="text-sm text-muted-foreground">
-            Vorlagen, Welten und Downloads findest du auf SagaTree.net. Der Handel läuft dort —
-            Studio bleibt dein Arbeitsbereich.
+            {t('library.marketplace.subtitle')}
           </p>
         </div>
         <Button
@@ -53,12 +58,12 @@ export function Marketplace() {
           data-marketplace-open-hub
         >
           <ArrowSquareOut className="size-5 shrink-0" aria-hidden />
-          SagaTree.net im Browser öffnen
+          {t('library.marketplace.openHub')}
         </Button>
         <Button
           type="button"
           variant="outline"
-          className="min-h-11 w-full max-w-sm"
+          className="h-auto min-h-11 w-full max-w-sm whitespace-normal py-2.5 text-center"
           disabled={!paidDeferredEnabled}
           data-paid-deferred
           aria-disabled={!paidDeferredEnabled}

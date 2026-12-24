@@ -51,10 +51,16 @@ section('2 · Library composes Looks slice');
   const library = read('src/app/library/Library.tsx');
   check(/LookLibraryBrowser/.test(library), 'Library imports/renders LookLibraryBrowser');
   check(/value=["']looks["']/.test(library), 'Looks tab trigger present');
+  const libraryDe = existsSync(join(root, 'src/lib/i18n/locales/de/library.ts'))
+    ? read('src/lib/i18n/locales/de/library.ts')
+    : '';
   check(
     />Looks</.test(library)
       || /truncate">Looks</.test(library)
-      || /label:\s*['"]Looks['"]/.test(library),
+      || /label:\s*['"]Looks['"]/.test(library)
+      || (/id:\s*['"]looks['"]/.test(library)
+        && /library\.tabs\./.test(library)
+        && /'tabs\.looks':\s*['"]Looks['"]/.test(libraryDe)),
     'Looks tab label',
   );
   check(/canMutateLooks/.test(library), 'Library exposes canMutateLooks gate');

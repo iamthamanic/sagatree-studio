@@ -16,6 +16,7 @@ import { AdaptivePage } from '../../shared/ui/adaptive';
 import { CreateCharacterEntryDialog } from '../character';
 import { useProjectSummaries } from '../project';
 import { pathForSagaList, pathForSagaNew, pathForSagaSection } from '../shell';
+import { useLocale } from '../../lib/i18n';
 
 interface DashboardProps {
   onNavigate: (view: string) => void;
@@ -41,6 +42,7 @@ function UserPlusStylePlus() {
 }
 
 export function Dashboard({ onNavigate }: DashboardProps) {
+  const { t } = useLocale();
   const [createCharacterOpen, setCreateCharacterOpen] = useState(false);
   const { projects } = useProjectSummaries();
   const resumeSagaId =
@@ -57,12 +59,12 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             variant="outline"
             className={actionButtonClass}
             onClick={() => setCreateCharacterOpen(true)}
-            aria-label="Spieler Charakter erstellen"
+            aria-label={t('shell.dashboard.createCharacter')}
             data-dashboard-character-create
           >
             <UserPlus className="size-7 sm:size-8" size={32} weight="regular" aria-hidden />
             <span className="text-center whitespace-normal leading-snug">
-              Spieler Charakter erstellen
+              {t('shell.dashboard.createCharacter')}
             </span>
           </Button>
 
@@ -71,11 +73,13 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             variant="outline"
             className={actionButtonClass}
             onClick={() => onNavigate('/session-join?intent=join')}
-            aria-label="Session beitreten"
+            aria-label={t('shell.dashboard.joinSession')}
             data-dashboard-session-join
           >
             <SignIn className="size-7 sm:size-8" size={32} weight="regular" aria-hidden />
-            <span className="text-center whitespace-normal leading-snug">Session beitreten</span>
+            <span className="text-center whitespace-normal leading-snug">
+              {t('shell.dashboard.joinSession')}
+            </span>
           </Button>
 
           <Button
@@ -83,14 +87,16 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             variant="outline"
             className={actionButtonClass}
             onClick={() => onNavigate(pathForSagaNew())}
-            aria-label="Saga erstellen"
+            aria-label={t('shell.dashboard.createSaga')}
             data-dashboard-saga-create
           >
             <span className="inline-flex items-center gap-0.5" aria-hidden>
               <BookBookmark className="size-7 sm:size-8" size={32} weight="regular" />
               <UserPlusStylePlus />
             </span>
-            <span className="text-center whitespace-normal leading-snug">Saga erstellen</span>
+            <span className="text-center whitespace-normal leading-snug">
+              {t('shell.dashboard.createSaga')}
+            </span>
           </Button>
 
           <Button
@@ -98,11 +104,13 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             variant="outline"
             className={actionButtonClass}
             onClick={() => onNavigate('/session-join')}
-            aria-label="Session hosten"
+            aria-label={t('shell.dashboard.hostSession')}
             data-dashboard-session-host
           >
             <Broadcast className="size-7 sm:size-8" size={32} weight="regular" aria-hidden />
-            <span className="text-center whitespace-normal leading-snug">Session hosten</span>
+            <span className="text-center whitespace-normal leading-snug">
+              {t('shell.dashboard.hostSession')}
+            </span>
           </Button>
         </div>
 
@@ -113,11 +121,11 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               variant="ghost"
               className="min-h-11 gap-2 text-muted-foreground"
               onClick={() => onNavigate(pathForSagaSection(resumeSagaId, 'overview'))}
-              aria-label="Letzte Saga öffnen"
+              aria-label={t('shell.dashboard.openLastSaga')}
               data-dashboard-saga-open={resumeSagaId}
             >
               <BookOpen className="size-4 shrink-0" />
-              Letzte Saga öffnen
+              {t('shell.dashboard.openLastSaga')}
             </Button>
           ) : null}
           <Button
@@ -125,10 +133,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             variant="ghost"
             className="min-h-11 gap-2 text-muted-foreground"
             onClick={() => onNavigate(pathForSagaList())}
-            aria-label="Alle Sagas anzeigen"
+            aria-label={t('shell.dashboard.allSagasAria')}
             data-dashboard-saga-list
           >
-            Alle Sagas
+            {t('shell.dashboard.allSagas')}
           </Button>
         </div>
       </div>

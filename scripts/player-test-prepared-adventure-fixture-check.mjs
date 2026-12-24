@@ -88,8 +88,13 @@ mustInclude(
 
 mustInclude(
   'src/app/dashboard/Dashboard.tsx',
-  ['session-join', 'Session hosten'],
+  ['session-join', "t('shell.dashboard.hostSession')"],
   'Dashboard session CTA',
+);
+mustInclude(
+  'src/lib/i18n/locales/de/shell.ts',
+  ["'dashboard.hostSession': 'Session hosten'"],
+  'Dashboard session DE label',
 );
 
 mustInclude(

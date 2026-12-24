@@ -70,7 +70,12 @@ assert(
 const viteCfg = readFileSync(join(root, 'vite.config.ts'), 'utf8');
 assert(/proxy[\s\S]*['"]\/api['"]/.test(viteCfg), 'vite proxies /api to host for first-party cookies');
 const dash = readFileSync(join(root, 'src/app/dashboard/Dashboard.tsx'), 'utf8');
-assert(/Session hosten/.test(dash), 'Dashboard CTA Session hosten');
+const shellDe = readFileSync(join(root, 'src/lib/i18n/locales/de/shell.ts'), 'utf8');
+assert(
+  /t\('shell\.dashboard\.hostSession'\)/.test(dash) &&
+    /'dashboard\.hostSession':\s*'Session hosten'/.test(shellDe),
+  'Dashboard CTA Session hosten',
+);
 const libRoutes = readFileSync(join(root, 'server/src/api/library-routes.ts'), 'utf8');
 assert(/libraryActorIds/.test(libRoutes), 'library routes honor linked solo ids');
 

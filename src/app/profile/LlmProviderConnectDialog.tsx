@@ -26,6 +26,7 @@ import type {
   AiProviderCredentialView,
 } from '../../domains/ai-providers';
 import { aiProviderCredentialsService } from '../../infrastructure/ai/ai-provider-credentials-service';
+import { useLocale } from '../../lib/i18n';
 import { toast } from 'sonner';
 import { CircleNotch, FloppyDisk, MagnifyingGlass } from '@phosphor-icons/react';
 
@@ -48,6 +49,7 @@ export function LlmProviderConnectDialog({
   existing,
   onSaved,
 }: LlmProviderConnectDialogProps) {
+  const { t } = useLocale();
   const [secret, setSecret] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [model, setModel] = useState('');
@@ -83,11 +85,11 @@ export function LlmProviderConnectDialog({
   async function handleSave() {
     const value = secret.trim();
     if (!value) {
-      toast.error('Bitte einen API-Key eingeben.');
+      toast.error(t('workspace.provider.apiKeyMissing'));
       return;
     }
     if (needsUrl && !baseUrl.trim()) {
-      toast.error('Bitte eine Base-URL eingeben.');
+      toast.error(t('workspace.provider.baseUrlMissing'));
       return;
     }
     setBusy(true);
@@ -101,12 +103,12 @@ export function LlmProviderConnectDialog({
       onSaved(updated);
       toast.success(
         existing?.configured
-          ? `${definition.displayName} aktualisiert.`
-          : `${definition.displayName} verbunden.`,
+          ? t('workspace.provider.updated', { name: definition.displayName })
+          : t('workspace.provider.connected', { name: definition.displayName }),
       );
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Verbindung fehlgeschlagen.');
+      toast.error(error instanceof Error ? error.message : t('workspace.provider.connectFailed'));
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -116,8 +118,8 @@ export function LlmProviderConnectDialog({
     if (!canProbeModels) {
       toast.error(
         needsUrl
-          ? 'Bitte Base-URL und API-Key eingeben, dann Modelle prüfen.'
-          : 'Bitte API-Key eingeben, dann Modelle prüfen.',
+          ? t('workspace.provider.probeModelsMissingUrl')
+          : t('workspace.provider.probeModelsMissingKey'),
       );
       return;
     }
@@ -129,8 +131,8 @@ export function LlmProviderConnectDialog({
       if (!mounted.current) return;
       setModelOptions(models);
       if (models.length === 0) {
-        toast.message('Keine Modelle gefunden', {
-          description: 'Du kannst den Modellnamen weiterhin manuell eintragen.',
+        toast.message(t('workspace.provider.noModelsFound'), {
+          description: t('workspace.provider.manualModelHint'),
         });
         return;
       }
@@ -139,9 +141,9 @@ export function LlmProviderConnectDialog({
       } else if (!model.trim()) {
         setModel(models[0] ?? '');
       }
-      toast.success(`${models.length} Modelle geladen.`);
+      toast.success(t('workspace.provider.modelsLoaded', { count: models.length }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Modelle konnten nicht geladen werden.');
+      toast.error(error instanceof Error ? error.message : t('workspace.provider.modelsLoadFailed'));
     } finally {
       if (mounted.current) setModelsBusy(false);
     }
@@ -155,14 +157,14 @@ export function LlmProviderConnectDialog({
         data-provider={definition.id}
       >
         <DialogHeader>
-          <DialogTitle>{definition.displayName} verbinden</DialogTitle>
+          <DialogTitle>{t('workspace.provider.title', { name: definition.displayName })}</DialogTitle>
           <DialogDescription>{definition.blurbDe}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           {needsUrl ? (
             <div className="space-y-1.5">
-              <Label htmlFor="llm-base-url">Base-URL *</Label>
+              <Label htmlFor="llm-base-url">{t('workspace.provider.baseUrlLabel')}</Label>
               <Input
                 id="llm-base-url"
                 value={baseUrl}
@@ -176,13 +178,17 @@ export function LlmProviderConnectDialog({
           ) : null}
 
           <div className="space-y-1.5">
-            <Label htmlFor="llm-secret">API-Key *</Label>
+            <Label htmlFor="llm-secret">{t('workspace.provider.apiKeyLabel')}</Label>
             <Input
               id="llm-secret"
               type="password"
               value={secret}
               onChange={(event) => setSecret(event.target.value)}
-              placeholder={existing?.keyHint ? `Hinterlegt: ${existing.keyHint}` : 'sk-… / Key'}
+              placeholder={
+                existing?.keyHint
+                  ? t('workspace.provider.keyHintPlaceholder', { hint: existing.keyHint })
+                  : 'sk-… / Key'
+              }
               className="min-h-11 font-mono text-sm"
               autoComplete="off"
               spellCheck={false}
@@ -194,14 +200,14 @@ export function LlmProviderConnectDialog({
                 rel="noreferrer"
                 className="text-xs text-primary underline-offset-2 hover:underline"
               >
-                Key bei {definition.displayName} erstellen
+                {t('workspace.provider.createKeyLink', { name: definition.displayName })}
               </a>
             ) : null}
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="llm-model">Modell (optional)</Label>
+              <Label htmlFor="llm-model">{t('workspace.provider.modelLabel')}</Label>
               <Button
                 type="button"
                 variant="outline"
@@ -216,13 +222,13 @@ export function LlmProviderConnectDialog({
                 ) : (
                   <MagnifyingGlass className="size-4" aria-hidden />
                 )}
-                Modelle prüfen
+                {t('workspace.provider.checkModels')}
               </Button>
             </div>
             {modelOptions.length > 0 ? (
               <Select value={model || undefined} onValueChange={(value) => setModel(value)}>
                 <SelectTrigger id="llm-model" className="h-11 w-full" data-aiberto-llm-model-select>
-                  <SelectValue placeholder="Modell wählen…" />
+                  <SelectValue placeholder={t('workspace.provider.selectModelPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="z-[100] max-h-72">
                   {modelOptions.map((id) => (
@@ -237,7 +243,7 @@ export function LlmProviderConnectDialog({
                 id="llm-model"
                 value={model}
                 onChange={(event) => setModel(event.target.value)}
-                placeholder="z. B. gpt-4o-mini / claude-sonnet-4 / gemini-2.0-flash"
+                placeholder={t('workspace.provider.modelPlaceholder')}
                 className="min-h-11"
                 autoComplete="off"
                 spellCheck={false}
@@ -257,7 +263,7 @@ export function LlmProviderConnectDialog({
             ) : (
               <FloppyDisk className="size-4" aria-hidden />
             )}
-            Speichern
+            {t('workspace.provider.save')}
           </Button>
         </div>
       </DialogContent>

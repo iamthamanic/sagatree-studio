@@ -52,7 +52,13 @@ rejectMatch(editor, /TabsTrigger value="attribute"/, 'legacy Attribute-only Para
 rejectMatch(editor, /type EditorTab = [^;]*\bbackground\b/, 'legacy dedicated Hintergrund top-level editor tab remains');
 rejectMatch(editor, /TabsTrigger value="notes"/, 'legacy Notizen editor tab remains');
 rejectMatch(editor, /TabsTrigger value="talente"/, 'legacy Talente Parameter sub-tab remains');
-requireMatch(editor, /Einstellungen/, 'Einstellungen tab label');
+const editorsDe = read('src/lib/i18n/locales/de/editors.ts');
+requireMatch(
+  editor,
+  /Einstellungen|t\('editors\.character\.tabs\.settings'\)/,
+  'Einstellungen tab label',
+);
+requireMatch(editorsDe, /'character\.tabs\.settings':\s*'Einstellungen'/, 'Einstellungen tab DE value');
 requireMatch(editor, /updateCharacter\(savedCharacterId/, 'character update path when saved id present');
 requireMatch(editor, /maybeAutoReleaseVersion/, 'auto preset release after level-up save');
 requireMatch(editor, /takeCharacterEditorBootstrap/, 'preset bootstrap into CharacterEditor');

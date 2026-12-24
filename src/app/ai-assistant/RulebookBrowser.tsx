@@ -16,17 +16,18 @@ import {
 import { Input } from '../../shared/ui/input';
 import { ScrollArea } from '../../shared/ui/scroll-area';
 import { Badge } from '../../shared/ui/badge';
+import { useLocale } from '../../lib/i18n';
 
-function normativityLabel(value: RulebookNormativity): string {
+function normativityLabel(value: RulebookNormativity, t: ReturnType<typeof useLocale>['t']): string {
   switch (value) {
     case 'binding-playtest':
-      return 'Verbindlich (Playtest)';
+      return t('workspace.rulebook.normativity.bindingPlaytest');
     case 'validation':
-      return 'Validierung';
+      return t('workspace.rulebook.normativity.validation');
     case 'release-criteria':
-      return 'Freigabekriterien';
+      return t('workspace.rulebook.normativity.releaseCriteria');
     case 'informational':
-      return 'Informativ';
+      return t('workspace.rulebook.normativity.informational');
     default:
       return value;
   }
@@ -56,6 +57,7 @@ export function RulebookBrowser({
   selectedSectionId,
   onSelectedSectionIdChange,
 }: RulebookBrowserProps = {}) {
+  const { t } = useLocale();
   const index = useMemo(() => getSagaTreeCoreRulebookIndex(), []);
   const [query, setQuery] = useState('');
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(() =>
@@ -84,7 +86,7 @@ export function RulebookBrowser({
     <div className="flex h-full min-h-0 flex-col gap-3" data-aiberto-rulebook>
       <div className="shrink-0 space-y-2">
         <label className="sr-only" htmlFor="aiberto-rulebook-search">
-          Regelbuch durchsuchen
+          {t('workspace.rulebook.searchLabel')}
         </label>
         <div className="relative">
           <MagnifyingGlass
@@ -98,7 +100,7 @@ export function RulebookBrowser({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Suche in den Core-Regeln…"
+            placeholder={t('workspace.rulebook.searchPlaceholder')}
             className="h-11 pl-9"
             autoComplete="off"
             data-aiberto-search
@@ -155,7 +157,7 @@ export function RulebookBrowser({
                   );
                 })}
             {trimmed && hits.length === 0 ? (
-              <li className="px-3 py-4 text-sm text-muted-foreground">Keine Treffer.</li>
+              <li className="px-3 py-4 text-sm text-muted-foreground">{t('workspace.rulebook.noHits')}</li>
             ) : null}
           </ul>
         </ScrollArea>
@@ -169,20 +171,20 @@ export function RulebookBrowser({
                   {selected.title}
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{normativityLabel(selected.normativity)}</Badge>
+                  <Badge variant="outline">{normativityLabel(selected.normativity, t)}</Badge>
                   <span className="font-mono text-xs text-muted-foreground">{selected.id}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Quelle: {selected.source.path}:{selected.source.startLine}–
+                  {t('workspace.rulebook.sourceLabel')} {selected.source.path}:{selected.source.startLine}–
                   {selected.source.endLine}
                 </p>
               </header>
               <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground">
-                {selected.bodyMarkdown.trim() || '(Kein Abschnittstext.)'}
+                {selected.bodyMarkdown.trim() || t('workspace.rulebook.emptyBody')}
               </pre>
             </article>
           ) : (
-            <p className="p-4 text-sm text-muted-foreground">Abschnitt wählen.</p>
+            <p className="p-4 text-sm text-muted-foreground">{t('workspace.rulebook.selectSection')}</p>
           )}
         </ScrollArea>
       </div>
@@ -191,8 +193,7 @@ export function RulebookBrowser({
         className="shrink-0 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground"
         data-aiberto-orc-notice
       >
-        SagaTree Core Rules stehen unter der Open RPG Creative License (ORC). Software-Quellcode
-        separat unter AGPL-3.0-only — siehe LICENSES.md.
+        {t('workspace.rulebook.orcNotice')}
       </p>
     </div>
   );

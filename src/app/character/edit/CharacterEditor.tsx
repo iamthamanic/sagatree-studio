@@ -160,6 +160,7 @@ import {
   resolveLoadedInventoryV2,
   useCharacterInventoryEditor,
 } from './useCharacterInventoryEditor';
+import { useLocale } from '../../../lib/i18n';
 
 type ActivityTrackingWindow = Window & { trackActivity?: (description: string) => void };
 type EditorTab = 'info' | 'values' | 'appearance' | 'inventory' | 'settings';
@@ -293,6 +294,7 @@ function retainSpeciesTraitInstancesForRace(
 }
 
 export function CharacterEditor() {
+  const { t } = useLocale();
   const [activeTab, setActiveTab] = useState<EditorTab>('info');
   const [activeValuesSubTab, setActiveValuesSubTab] = useState<ValuesSubTab>('archetype');
   const [activeSettingsSubTab, setActiveSettingsSubTab] = useState<SettingsSubTab>('statistics');
@@ -1304,10 +1306,10 @@ export function CharacterEditor() {
         if (autoReleased) {
           toast.success(`Charakter gespeichert · Preset Level ${savedCharacter.level} freigegeben`);
         } else {
-          toast.success('Charakter erfolgreich gespeichert');
+          toast.success(t('editors.character.saved'));
         }
       } else if (isComplete) {
-        toast.success('Charakter erfolgreich gespeichert');
+        toast.success(t('editors.character.saved'));
       } else {
         toast.success('Unvollständig gespeichert — offene Tabs sind rot markiert.');
       }
@@ -1336,7 +1338,7 @@ export function CharacterEditor() {
       }
     } catch (error) {
       console.error('Character save error:', error);
-      toast.error(error instanceof Error ? error.message : 'Fehler beim Speichern');
+      toast.error(error instanceof Error ? error.message : t('editors.character.saveError'));
     } finally {
       setSaving(false);
     }
@@ -1358,10 +1360,10 @@ export function CharacterEditor() {
     <div className="h-full w-full overflow-y-auto">
       <div className="mx-auto max-w-7xl space-y-4 p-4 md:space-y-6 md:p-8">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div><h1 className="text-xl md:text-2xl">Charakter Editor</h1></div>
+          <div><h1 className="text-xl md:text-2xl">{t('editors.character.title')}</h1></div>
           <div className="flex flex-wrap items-center gap-2">
             <Select value={ruleset} onValueChange={handleRulesetChange}>
-              <SelectTrigger id="ruleset" size="sm" className="w-[10.5rem] sm:w-52" aria-label="Regelset"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="ruleset" size="sm" className="w-[10.5rem] sm:w-52" aria-label={t('editors.character.rulesetAria')}><SelectValue /></SelectTrigger>
               <SelectContent>{characterRulesetOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
             </Select>
             {!sheetIsComplete ? (
@@ -1370,8 +1372,8 @@ export function CharacterEditor() {
               </Badge>
             ) : null}
             <CharacterAssistantButton />
-            <Button variant="outline" onClick={() => trackActivity('Character Editor: Vorschau fokussiert')}><Eye className="mr-2 h-4 w-4" />Vorschau</Button>
-            <Button onClick={handleSaveCharacter} disabled={saving || uploading} data-avatar-save-export={saving ? 'saving' : 'idle'}><FloppyDisk className="mr-2 h-4 w-4" />{saving ? 'Speichert...' : 'Speichern'}</Button>
+            <Button variant="outline" onClick={() => trackActivity('Character Editor: Vorschau fokussiert')}><Eye className="mr-2 h-4 w-4" />{t('editors.character.preview')}</Button>
+            <Button onClick={handleSaveCharacter} disabled={saving || uploading} data-avatar-save-export={saving ? 'saving' : 'idle'}><FloppyDisk className="mr-2 h-4 w-4" />{saving ? t('editors.character.saving') : t('editors.character.save')}</Button>
           </div>
         </div>
 
@@ -1414,7 +1416,7 @@ export function CharacterEditor() {
                 <div className="space-y-1.5">
                   <Label htmlFor="name">Name</Label>
                   <div className="flex items-center gap-2">
-                    <Input id="name" className="min-w-0 flex-1" placeholder="Charaktername" value={characterName} onChange={(event) => setCharacterName(event.target.value)} />
+                    <Input id="name" className="min-w-0 flex-1" placeholder={t('editors.character.namePlaceholder')} value={characterName} onChange={(event) => setCharacterName(event.target.value)} />
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -1451,7 +1453,7 @@ export function CharacterEditor() {
                   surface="sheet"
                   surfaceRef={{
                     characterId: savedCharacterId ?? 'draft',
-                    displayName: characterName.trim() || 'Charakter',
+                    displayName: characterName.trim() || t('editors.character.fallbackName'),
                     portraitUrl: portraitUrl || undefined,
                     modelUrl: importedModelUrl ?? currentAvatar.model_url,
                   }}
@@ -1545,17 +1547,17 @@ export function CharacterEditor() {
                 <p className="text-sm text-muted-foreground">Wähle Archetyp und Essenz</p>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Gesundheit</p><p className="mt-1 text-lg font-semibold">{health}</p></div>
-                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Verteidigung</p><p className="mt-1 text-lg font-semibold">{defense}</p></div>
-                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Bewegung</p><p className="mt-1 text-lg font-semibold">{movement} m</p></div>
-                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Erholung</p><p className="mt-1 text-lg font-semibold">{recovery}</p></div>
+                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">{t('editors.character.stats.health')}</p><p className="mt-1 text-lg font-semibold">{health}</p></div>
+                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">{t('editors.character.stats.defense')}</p><p className="mt-1 text-lg font-semibold">{defense}</p></div>
+                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">{t('editors.character.stats.movement')}</p><p className="mt-1 text-lg font-semibold">{movement} m</p></div>
+                <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">{t('editors.character.stats.recovery')}</p><p className="mt-1 text-lg font-semibold">{recovery}</p></div>
               </div>
               <Separator />
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">{sagaTreeAttributeDefinitions.map((attribute) => <div key={attribute.key} className="flex items-center justify-between gap-2"><span className="text-muted-foreground">{attribute.shortLabel}</span><span className="font-semibold">+{attributes[attribute.key]}</span></div>)}</div>
               <Separator />
-              <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Start-Fertigkeiten</span><span className="font-semibold">{totalStartSkillPoints} / 10</span></div>
-              <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Inventarlast</span><span className={overloaded ? 'font-semibold text-destructive' : 'font-semibold'}>{inventoryLoad} / {carryCapacity}</span></div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"><Button variant="outline" onClick={handleGeneratePortrait} disabled={uploading}><Camera className="mr-2 h-4 w-4" />Portrait erzeugen</Button><Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}><UploadSimple className="mr-2 h-4 w-4" />Portrait hochladen</Button><input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" /></div>
+              <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{t('editors.character.startSkills')}</span><span className="font-semibold">{totalStartSkillPoints} / 10</span></div>
+              <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{t('editors.character.inventoryLoad')}</span><span className={overloaded ? 'font-semibold text-destructive' : 'font-semibold'}>{inventoryLoad} / {carryCapacity}</span></div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"><Button variant="outline" onClick={handleGeneratePortrait} disabled={uploading}><Camera className="mr-2 h-4 w-4" />{t('editors.character.portraitGenerate')}</Button><Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}><UploadSimple className="mr-2 h-4 w-4" />{t('editors.character.portraitUpload')}</Button><input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" /></div>
               <div
                 className="space-y-2"
                 aria-live="polite"
@@ -1565,29 +1567,29 @@ export function CharacterEditor() {
                   <div className="flex items-center gap-3 rounded-lg border border-border p-2">
                     <img
                       src={portraitPreviewUrl || portraitUrl}
-                      alt={portraitPreviewUrl ? 'Portrait-Vorschau' : 'Portrait-Fallback'}
+                      alt={portraitPreviewUrl ? t('editors.character.portraitPreviewAlt') : t('editors.character.portraitFallbackAlt')}
                       className="h-14 w-14 rounded-md object-cover"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">Portrait</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {portraitIntakeStatus === 'idle' || portraitIntakeStatus === 'complete'
-                          ? 'Fallback für kompakte Ansichten'
+                          ? t('editors.character.portraitFallbackHint')
                           : portraitIntakeStatusLabelDe}
                       </p>
                     </div>
                     {portraitIntakeCanRetry ? (
-                      <Button size="sm" variant="outline" onClick={() => void retryPortraitOptimize()} disabled={uploading} aria-label="Portrait-Optimierung erneut versuchen">
-                        Erneut
+                      <Button size="sm" variant="outline" onClick={() => void retryPortraitOptimize()} disabled={uploading} aria-label={t('editors.character.portraitRetryAria')}>
+                        {t('editors.character.portraitRetry')}
                       </Button>
                     ) : null}
                     {(portraitIntakeStatus === 'optimizing' || portraitIntakeStatus === 'previewing' || portraitIntakeStatus === 'uploading') ? (
-                      <Button size="sm" variant="ghost" onClick={abortPortraitOptimize} aria-label="Portrait-Optimierung abbrechen">
-                        Abbrechen
+                      <Button size="sm" variant="ghost" onClick={abortPortraitOptimize} aria-label={t('editors.character.portraitCancelAria')}>
+                        {t('editors.character.portraitCancel')}
                       </Button>
                     ) : null}
                     {portraitUrl && portraitIntakeStatus !== 'optimizing' && portraitIntakeStatus !== 'previewing' ? (
-                      <Button size="sm" variant="ghost" onClick={handleRemoveImage} aria-label="Portrait entfernen"><X className="h-4 w-4" /></Button>
+                      <Button size="sm" variant="ghost" onClick={handleRemoveImage} aria-label={t('editors.character.portraitRemoveAria')}><X className="h-4 w-4" /></Button>
                     ) : null}
                   </div>
                 ) : null}
@@ -1601,41 +1603,41 @@ export function CharacterEditor() {
                 <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-5">
                   <TabsTrigger value="info" className={cn('px-1 py-2 text-xs md:px-2 md:text-sm', tabGapClass('info'))}>
                     <span className="inline-flex items-center gap-1.5">
-                      Spezies
+                      {t('editors.character.tabs.info')}
                       {tabsWithOpenGaps.has('info') ? (
-                        <IncompleteTabHint label="Spezies" messages={messagesForTab('info')} />
+                        <IncompleteTabHint label={t('editors.character.tabs.info')} messages={messagesForTab('info')} />
                       ) : null}
                     </span>
                   </TabsTrigger>
                   <TabsTrigger value="values" className={cn('px-1 py-2 text-xs md:px-2 md:text-sm', tabGapClass('values'))}>
                     <span className="inline-flex items-center gap-1.5">
-                      Charakter
+                      {t('editors.character.tabs.values')}
                       {tabsWithOpenGaps.has('values') ? (
-                        <IncompleteTabHint label="Charakter" messages={messagesForTab('values')} />
+                        <IncompleteTabHint label={t('editors.character.tabs.values')} messages={messagesForTab('values')} />
                       ) : null}
                     </span>
                   </TabsTrigger>
                   <TabsTrigger value="appearance" className={cn('px-1 py-2 text-xs md:px-2 md:text-sm', tabGapClass('appearance'))}>
                     <span className="inline-flex items-center gap-1.5">
-                      Look
+                      {t('editors.character.tabs.appearance')}
                       {tabsWithOpenGaps.has('appearance') ? (
-                        <IncompleteTabHint label="Look" messages={messagesForTab('appearance')} />
+                        <IncompleteTabHint label={t('editors.character.tabs.appearance')} messages={messagesForTab('appearance')} />
                       ) : null}
                     </span>
                   </TabsTrigger>
                   <TabsTrigger value="inventory" className={cn('px-1 py-2 text-xs md:px-2 md:text-sm', tabGapClass('inventory'))}>
                     <span className="inline-flex items-center gap-1.5">
-                      Inventar
+                      {t('editors.character.tabs.inventory')}
                       {tabsWithOpenGaps.has('inventory') ? (
-                        <IncompleteTabHint label="Inventar" messages={messagesForTab('inventory')} />
+                        <IncompleteTabHint label={t('editors.character.tabs.inventory')} messages={messagesForTab('inventory')} />
                       ) : null}
                     </span>
                   </TabsTrigger>
                   <TabsTrigger value="settings" className={cn('px-1 py-2 text-xs md:px-2 md:text-sm', tabGapClass('settings'))}>
                     <span className="inline-flex items-center gap-1.5">
-                      Einstellungen
+                      {t('editors.character.tabs.settings')}
                       {tabsWithOpenGaps.has('settings') ? (
-                        <IncompleteTabHint label="Einstellungen" messages={messagesForTab('settings')} />
+                        <IncompleteTabHint label={t('editors.character.tabs.settings')} messages={messagesForTab('settings')} />
                       ) : null}
                     </span>
                   </TabsTrigger>

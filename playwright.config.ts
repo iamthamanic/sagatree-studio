@@ -32,6 +32,7 @@ export default defineConfig({
   },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
+    locale: 'de-DE',
     actionTimeout: isCi ? 20_000 : 15_000,
     navigationTimeout: isCi ? 45_000 : 30_000,
     baseURL: devUrl,

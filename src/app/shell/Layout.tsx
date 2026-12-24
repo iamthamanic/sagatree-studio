@@ -13,6 +13,7 @@ import {
   SignOut,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import { toast } from 'sonner';
 import {
   SagaDashboardIcon,
@@ -91,6 +92,7 @@ function useIsDesktop(): boolean {
 
 export function Layout({ children, currentView, onNavigate }: LayoutProps) {
   const { user, signOut } = useAuth();
+  const { t } = useLocale();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [userExpandedDesktop, setUserExpandedDesktop] = useState(false);
   const [aibertoOpen, setAibertoOpen] = useState(false);
@@ -163,21 +165,21 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
 
   const handleLogout = async () => {
     await signOut();
-    toast.success('Erfolgreich abgemeldet');
+    toast.success(t('shell.nav.logoutSuccess'));
   };
 
   // Editors are reached via Bibliothek (create/edit), not as top-level nav
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: SagaDashboardIcon },
-    { id: 'library', label: 'Bibliothek', icon: SagaLibraryIcon },
-    { id: 'marketplace', label: 'Marktplatz', icon: SagaMarketplaceIcon },
+    { id: 'dashboard', label: t('shell.nav.dashboard'), icon: SagaDashboardIcon },
+    { id: 'library', label: t('shell.nav.library'), icon: SagaLibraryIcon },
+    { id: 'marketplace', label: t('shell.nav.marketplace'), icon: SagaMarketplaceIcon },
   ];
 
   const mobileNavItems = [
-    { id: 'dashboard', label: 'Home', icon: SagaDashboardIcon },
-    { id: 'library', label: 'Bibliothek', icon: SagaLibraryIcon },
-    { id: 'marketplace', label: 'Markt', icon: SagaMarketplaceIcon },
-    { id: 'profile', label: 'Profil', icon: SagaProfileIcon },
+    { id: 'dashboard', label: t('shell.nav.home'), icon: SagaDashboardIcon },
+    { id: 'library', label: t('shell.nav.library'), icon: SagaLibraryIcon },
+    { id: 'marketplace', label: t('shell.nav.marketShort'), icon: SagaMarketplaceIcon },
+    { id: 'profile', label: t('shell.nav.profile'), icon: SagaProfileIcon },
   ];
 
   const CollapseIcon = sidebarCollapsed ? CaretRight : CaretLeft;
@@ -215,8 +217,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                 type="button"
                 onClick={toggleSidebar}
                 className="p-2 rounded-lg text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors flex-shrink-0"
-                title={sidebarCollapsed ? 'Sidebar ausklappen' : 'Sidebar einklappen'}
-                aria-label={sidebarCollapsed ? 'Sidebar ausklappen' : 'Sidebar einklappen'}
+                title={sidebarCollapsed ? t('shell.nav.sidebarExpand') : t('shell.nav.sidebarCollapse')}
+                aria-label={sidebarCollapsed ? t('shell.nav.sidebarExpand') : t('shell.nav.sidebarCollapse')}
                 aria-expanded={!sidebarCollapsed}
               >
                 <CollapseIcon className="w-5 h-5" size={20} weight="regular" aria-hidden />
@@ -224,7 +226,10 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
             </div>
           </div>
 
-          <nav className={`flex-1 overflow-y-auto overflow-x-visible ${sidebarCollapsed ? 'p-2' : 'p-4'}`}>
+          <nav
+            aria-label={t('shell.nav.primaryNavAria')}
+            className={`flex-1 overflow-y-auto overflow-x-visible ${sidebarCollapsed ? 'p-2' : 'p-4'}`}
+          >
             <div className="space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -235,6 +240,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     type="button"
                     title={item.label}
                     aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => onNavigate(item.id)}
                     className={`w-full flex items-center rounded-lg transition-colors text-sm ${
                       sidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3'
@@ -272,8 +278,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  title="Abmelden"
-                  aria-label="Abmelden"
+                  title={t('shell.nav.logout')}
+                  aria-label={t('shell.nav.logout')}
                   className="flex items-center justify-center rounded-lg px-2 py-3 text-sm text-destructive transition-colors hover:bg-destructive/10"
                 >
                   <SignOut className="w-5 h-5 flex-shrink-0" size={20} weight="regular" aria-hidden />
@@ -284,7 +290,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     onClick={() => onNavigate('profile')}
                     className="flex min-h-11 min-w-11 justify-center items-center rounded-lg transition-colors hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     title={displayName}
-                    aria-label={`Angemeldet als ${displayName}`}
+                    aria-label={t('shell.nav.signedInAs', { name: displayName })}
                     data-shell-user-pill="desktop"
                     data-shell-user-avatar={avatarUrl ? '1' : '0'}
                   >
@@ -306,8 +312,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                       ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                       : 'text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
                   }`}
-                  title="Einstellungen"
-                  aria-label="Einstellungen"
+                  title={t('shell.nav.settings')}
+                  aria-label={t('shell.nav.settings')}
                 >
                   <SagaSettingsIcon
                     className="w-5 h-5"
@@ -325,7 +331,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     onClick={() => onNavigate('profile')}
                     className="flex min-h-11 w-full min-w-0 items-center rounded-lg transition-colors hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     title={displayName}
-                    aria-label={`Angemeldet als ${displayName}`}
+                    aria-label={t('shell.nav.signedInAs', { name: displayName })}
                     data-shell-user-pill="desktop"
                     data-shell-user-avatar={avatarUrl ? '1' : '0'}
                   >
@@ -341,12 +347,12 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    title="Abmelden"
-                    aria-label="Abmelden"
+                    title={t('shell.nav.logout')}
+                    aria-label={t('shell.nav.logout')}
                     className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-sm text-destructive transition-colors hover:bg-destructive/10"
                   >
                     <SignOut className="w-5 h-5 flex-shrink-0" size={20} weight="regular" aria-hidden />
-                    <span className="truncate">Abmelden</span>
+                    <span className="truncate">{t('shell.nav.logout')}</span>
                   </button>
                   <button
                     type="button"
@@ -356,8 +362,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                         ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                         : 'text-sidebar-foreground hover:bg-accent/10 hover:text-accent'
                     }`}
-                    title="Einstellungen"
-                    aria-label="Einstellungen"
+                    title={t('shell.nav.settings')}
+                    aria-label={t('shell.nav.settings')}
                   >
                     <SagaSettingsIcon
                       className="w-5 h-5"
@@ -373,27 +379,27 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
         </aside>
 
         <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-          <header className="md:hidden bg-card border-b border-border px-3 py-3 flex-shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex shrink-0 items-center gap-2">
-                <div className="w-8 h-8 flex-shrink-0">
+          <header className="md:hidden bg-card border-b border-border px-2 py-2.5 flex-shrink-0 min-[360px]:px-3 min-[360px]:py-3">
+            <div className="flex items-center justify-between gap-1.5 min-[360px]:gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 min-[360px]:gap-2">
+                <div className="w-7 h-7 flex-shrink-0 min-[360px]:w-8 min-[360px]:h-8">
                   <ImageWithFallback
                     src={logoImage}
                     alt="SagaTree Logo"
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <h1 className="whitespace-nowrap text-base">SagaTree</h1>
+                <h1 className="whitespace-nowrap text-sm min-[360px]:text-base">SagaTree</h1>
 
               </div>
-              <div className="flex min-w-0 items-center gap-1">
+              <div className="flex min-w-0 items-center gap-0.5 min-[360px]:gap-1">
                 {displayName ? (
                   <button
                     type="button"
                     onClick={() => onNavigate('profile')}
                     className="min-w-0"
                     title={displayName}
-                    aria-label={`Angemeldet als ${displayName}`}
+                    aria-label={t('shell.nav.signedInAs', { name: displayName })}
                     data-shell-user-pill="mobile"
                     data-shell-user-avatar={avatarUrl ? '1' : '0'}
                   >
@@ -407,7 +413,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     ) : (
                       <Badge
                         variant="outline"
-                        className="block max-w-[5.5rem] shrink min-[420px]:max-w-[8rem] truncate rounded-md bg-muted/50 px-2 py-1"
+                        className="block max-w-[3.75rem] shrink min-[360px]:max-w-[5.5rem] min-[420px]:max-w-[8rem] truncate rounded-md bg-muted/50 px-1.5 py-1 min-[360px]:px-2"
                       >
                         {displayName}
                       </Badge>
@@ -428,8 +434,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   type="button"
                   onClick={() => onNavigate('profile')}
                   className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  title="Einstellungen"
-                  aria-label="Einstellungen"
+                  title={t('shell.nav.settings')}
+                  aria-label={t('shell.nav.settings')}
                 >
                   <SagaSettingsIcon className="w-5 h-5" size={20} weight="regular" aria-hidden />
                 </button>
@@ -437,8 +443,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   type="button"
                   onClick={handleLogout}
                   className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  title="Abmelden"
-                  aria-label="Abmelden"
+                  title={t('shell.nav.logout')}
+                  aria-label={t('shell.nav.logout')}
                 >
                   <SignOut className="w-5 h-5" size={20} weight="regular" aria-hidden />
                 </button>
@@ -472,7 +478,10 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
           </div>
         </div>
 
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border safe-area-pb">
+        <nav
+          aria-label={t('shell.nav.mobileNavAria')}
+          className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border safe-area-pb"
+        >
           <div className="grid grid-cols-4 gap-1 px-2 py-2">
             {mobileNavItems.map((item) => {
               const Icon = item.icon;
@@ -481,20 +490,21 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => onNavigate(item.id)}
-                  className={`flex flex-col items-center justify-center py-2 px-3 rounded-lg transition-colors ${
+                  className={`flex min-w-0 flex-col items-center justify-center py-2 px-1 rounded-lg transition-colors ${
                     isActive
                       ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                       : 'text-muted-foreground hover:bg-accent/10 hover:text-accent'
                   }`}
                 >
                   <Icon
-                    className="w-5 h-5 mb-1"
+                    className="w-5 h-5 mb-1 shrink-0"
                     size={20}
                     weight="regular"
                     aria-hidden
                   />
-                  <span className="text-xs">{item.label}</span>
+                  <span className="max-w-full truncate text-xs">{item.label}</span>
                 </button>
               );
             })}

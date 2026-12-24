@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../shared/ui/button';
 import { isSagaDefinitionDraftValid } from '../../../domains/saga/contracts/saga-definition';
 import { sagaDefinitionService } from '../../../infrastructure/saga/saga-definition-service';
+import { useLocale } from '../../../lib/i18n';
 import { SAGA_EDITOR_NAV, type SagaEditorSectionId } from './saga-editor-sections';
 import { SagaEditorGeneralSection } from './SagaEditorGeneralSection';
 import { SagaEditorLocationsSection } from './SagaEditorLocationsSection';
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: Props) {
+  const { t } = useLocale();
   const [section, setSection] = useState<SagaEditorSectionId>('general');
   const [createTitle, setCreateTitle] = useState('');
   const [creating, setCreating] = useState(false);
@@ -51,7 +53,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
   const handleCreate = async () => {
     const title = createTitle.trim();
     if (!title) {
-      setCreateError('Titel darf nicht leer sein.');
+      setCreateError(t('workspace.saga.titleEmptyError'));
       return;
     }
     setCreating(true);
@@ -60,7 +62,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
       const created = await sagaDefinitionService.createUserSaga({ title });
       onNavigateToEditor(created.sagaId);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Anlegen fehlgeschlagen');
+      setCreateError(err instanceof Error ? err.message : t('workspace.saga.createFailed'));
     } finally {
       setCreating(false);
     }
@@ -74,13 +76,13 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
         data-au-surface="journey"
       >
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Neue Saga</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('workspace.saga.newTitle')}</h1>
           <Button type="button" variant="ghost" className="min-h-11" onClick={onBack}>
-            Zurück
+            {t('workspace.saga.back')}
           </Button>
         </header>
         <label className="flex flex-col gap-2 text-sm">
-          Titel
+          {t('workspace.saga.titleLabel')}
           <input
             className="flex h-11 w-full rounded-md border border-input bg-background px-3"
             value={createTitle}
@@ -100,7 +102,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
           onClick={() => void handleCreate()}
           data-saga-editor-create-submit
         >
-          {creating ? 'Wird angelegt…' : 'Entwurf anlegen'}
+          {creating ? t('workspace.saga.creating') : t('workspace.saga.createDraft')}
         </Button>
       </div>
     );
@@ -113,7 +115,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
         data-saga-editor-screen="loading"
         data-au-surface="journey"
       >
-        <p className="text-sm text-muted-foreground">Saga-Editor wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{t('workspace.saga.loading')}</p>
       </div>
     );
   }
@@ -126,10 +128,10 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
         data-au-surface="journey"
       >
         <p className="text-sm text-destructive" role="alert">
-          {editor.error || 'Saga nicht gefunden.'}
+          {editor.error || t('workspace.saga.notFound')}
         </p>
         <Button type="button" className="min-h-11" onClick={onBack}>
-          Zurück
+          {t('workspace.saga.back')}
         </Button>
       </div>
     );
@@ -147,12 +149,12 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
     >
       <header className="flex flex-col gap-3 border-b border-border/50 pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Saga-Editor</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('workspace.saga.editorTitle')}</h1>
           <p className="text-sm text-muted-foreground">
-            {draft.title || 'Ohne Titel'}
+            {draft.title || t('workspace.saga.untitled')}
             {editor.isDirty ? (
               <span className="ml-2 text-amber-600" data-saga-editor-dirty>
-                Ungespeichert
+                {t('workspace.saga.unsaved')}
               </span>
             ) : null}
             {editor.saveAck ? (
@@ -161,13 +163,13 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
               </span>
             ) : null}
             {editor.isSaving ? (
-              <span className="ml-2 text-muted-foreground">Speichert…</span>
+              <span className="ml-2 text-muted-foreground">{t('workspace.saga.saving')}</span>
             ) : null}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" className="min-h-11" onClick={onBack}>
-            Zurück
+            {t('workspace.saga.back')}
           </Button>
           {draft.origin === 'native' ? (
             <Button
@@ -178,7 +180,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
               }}
               data-saga-editor-copy-native
             >
-              Kopie erstellen
+              {t('workspace.saga.copyNative')}
             </Button>
           ) : (
             <Button
@@ -190,7 +192,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
               }}
               data-saga-editor-publish
             >
-              {editor.isPublishing ? 'Veröffentlicht…' : 'Fassung veröffentlichen'}
+              {editor.isPublishing ? t('workspace.saga.publishing') : t('workspace.saga.publishVersion')}
             </Button>
           )}
         </div>
@@ -201,7 +203,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
           className="rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-sm"
           data-saga-editor-readonly
         >
-          Native Saga — nur lesbar. Zum Anpassen bitte eine Kopie erstellen.
+          {t('workspace.saga.readonlyNotice')}
         </p>
       ) : null}
 
@@ -218,14 +220,13 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
           className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm"
           data-saga-editor-published
         >
-          Fassung {editor.lastPublishedLabel} veröffentlicht. Bestehende Gruppen behalten ihre
-          gepinnte Fassung.
+          {t('workspace.saga.publishedNotice', { version: editor.lastPublishedLabel })}
         </p>
       ) : null}
 
       <nav
         className="flex gap-2 overflow-x-auto pb-1"
-        aria-label="Editor-Bereiche"
+        aria-label={t('workspace.saga.navAria')}
         data-saga-editor-nav
       >
         {SAGA_EDITOR_NAV.map((item) => (
