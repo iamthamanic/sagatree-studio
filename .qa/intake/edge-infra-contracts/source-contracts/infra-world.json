@@ -105,7 +105,7 @@
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "sha256": "10935d830086c8f9972b9f9f982e7ba8203609facd408020c634df4400032610"
+      "sha256": "41fbd739cb65ede084dae5ca4259451a273f02a8abb8d399ed2d3c486bf30d8c"
     }
   ],
   "supportingSourceFiles": [
@@ -591,7 +591,7 @@
     },
     {
       "path": "src/domains/world/contracts/world.types.ts",
-      "sha256": "ad676f8bf83b6d55627a568c28d5221bd8f4f616e33eae31fab502223c74f6fb"
+      "sha256": "4b6487f5cdae56080d017a1c6b6b1c2ec0bd7f8fd1691b04702f9a77f965f125"
     },
     {
       "path": "src/domains/world/hierarchy/create-plan.ts",
@@ -678,12 +678,16 @@
       "sha256": "32081a2c16516c68393e879ebc4e888441ca4e5009b20404158c6b25d09f4ef0"
     },
     {
+      "path": "src/domains/world/setting-presets.ts",
+      "sha256": "af31857974932a356b42100f213f8775caa3fc0fae0b322bef034564b3c67612"
+    },
+    {
       "path": "src/domains/world/worldModuleRegistry.ts",
       "sha256": "9683d27ea65c7a22456245c0e2e706168285f61e229f6ea181e0fb6a65064cc0"
     },
     {
       "path": "src/infrastructure/host/host-library-http.ts",
-      "sha256": "c56b88c60d6c9491fc7b6e6e1143ac4985ffdab5dff16afef8a54bce79629a07"
+      "sha256": "4127f76a3aa6db4917b3ff4d1475c741bbcc98c4bb5c59f6be5fa3e017c104de"
     },
     {
       "path": "src/infrastructure/host/host-world-http.ts",
@@ -4727,49 +4731,49 @@
       "kind": "TypeAliasDeclaration",
       "name": "WorldModuleConfig",
       "path": "src/domains/world/contracts/world.types.ts",
-      "line": 1,
-      "endLine": 1,
+      "line": 6,
+      "endLine": 6,
       "text": "export type WorldModuleConfig = Record<string, unknown>;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldModuleConfigMap",
       "path": "src/domains/world/contracts/world.types.ts",
-      "line": 2,
-      "endLine": 2,
+      "line": 7,
+      "endLine": 7,
       "text": "export type WorldModuleConfigMap = Record<string, WorldModuleConfig>;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "WorldProfileDto",
       "path": "src/domains/world/contracts/world.types.ts",
-      "line": 4,
-      "endLine": 13,
-      "text": "export interface WorldProfileDto {\n  id: string;\n  owner_user_id: string;\n  public_id: string;\n  name: string;\n  description: string | null;\n  modules: unknown;\n  created_at: string;\n  updated_at: string;\n}"
+      "line": 9,
+      "endLine": 21,
+      "text": "export interface WorldProfileDto {\n  id: string;\n  owner_user_id: string;\n  public_id: string;\n  name: string;\n  description: string | null;\n  modules: unknown;\n  setting_genre?: WorldSettingGenre;\n  currency_label?: string;\n  naming_style_tags?: readonly WorldNamingStyleTag[];\n  created_at: string;\n  updated_at: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "WorldProfileVm",
       "path": "src/domains/world/contracts/world.types.ts",
-      "line": 15,
-      "endLine": 24,
-      "text": "export interface WorldProfileVm {\n  id: string;\n  /** Immutable public world id (WO-XXXXX). */\n  publicId: string;\n  name: string;\n  description: string;\n  modules: WorldModuleConfigMap;\n  createdAt: Date;\n  updatedAt: Date;\n}"
+      "line": 23,
+      "endLine": 35,
+      "text": "export interface WorldProfileVm {\n  id: string;\n  /** Immutable public world id (WO-XXXXX). */\n  publicId: string;\n  name: string;\n  description: string;\n  modules: WorldModuleConfigMap;\n  settingGenre?: WorldSettingGenre;\n  currencyLabel?: string;\n  namingStyleTags?: readonly WorldNamingStyleTag[];\n  createdAt: Date;\n  updatedAt: Date;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CreateWorldProfileDto",
       "path": "src/domains/world/contracts/world.types.ts",
-      "line": 26,
-      "endLine": 30,
-      "text": "export interface CreateWorldProfileDto {\n  name: string;\n  description?: string;\n  modules?: WorldModuleConfigMap;\n}"
+      "line": 37,
+      "endLine": 44,
+      "text": "export interface CreateWorldProfileDto {\n  name: string;\n  description?: string;\n  modules?: WorldModuleConfigMap;\n  settingGenre?: WorldSettingGenre;\n  currencyLabel?: string;\n  namingStyleTags?: readonly WorldNamingStyleTag[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "UpdateWorldProfileDto",
       "path": "src/domains/world/contracts/world.types.ts",
-      "line": 32,
-      "endLine": 36,
-      "text": "export interface UpdateWorldProfileDto {\n  name?: string;\n  description?: string;\n  modules?: WorldModuleConfigMap;\n}"
+      "line": 46,
+      "endLine": 53,
+      "text": "export interface UpdateWorldProfileDto {\n  name?: string;\n  description?: string;\n  modules?: WorldModuleConfigMap;\n  settingGenre?: WorldSettingGenre;\n  currencyLabel?: string;\n  namingStyleTags?: readonly WorldNamingStyleTag[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -5285,6 +5289,38 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "WorldSettingGenre",
+      "path": "src/domains/world/setting-presets.ts",
+      "line": 16,
+      "endLine": 16,
+      "text": "export type WorldSettingGenre = (typeof WORLD_SETTING_GENRES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "WorldNamingStyleTag",
+      "path": "src/domains/world/setting-presets.ts",
+      "line": 31,
+      "endLine": 31,
+      "text": "export type WorldNamingStyleTag = (typeof WORLD_NAMING_STYLE_TAGS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "WorldSettingMetadata",
+      "path": "src/domains/world/setting-presets.ts",
+      "line": 33,
+      "endLine": 37,
+      "text": "export type WorldSettingMetadata = {\n  readonly settingGenre: WorldSettingGenre;\n  readonly currencyLabel: string;\n  readonly namingStyleTags: readonly WorldNamingStyleTag[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "WorldSettingPreset",
+      "path": "src/domains/world/setting-presets.ts",
+      "line": 39,
+      "endLine": 43,
+      "text": "export type WorldSettingPreset = WorldSettingMetadata & {\n  readonly id: string;\n  readonly labelDe: string;\n  readonly labelEn: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "WorldModuleId",
       "path": "src/domains/world/worldModuleRegistry.ts",
       "line": 16,
@@ -5352,39 +5388,39 @@
       "name": "HostLibraryWorldDto",
       "path": "src/infrastructure/host/host-library-http.ts",
       "line": 123,
-      "endLine": 129,
-      "text": "export type HostLibraryWorldDto = {\n  readonly id: string;\n  readonly title: string;\n  readonly createdAt: string;\n  /** CUT-10 — WO-XXXXX when present. */\n  readonly publicId?: string | null;\n};"
+      "endLine": 133,
+      "text": "export type HostLibraryWorldDto = {\n  readonly id: string;\n  readonly title: string;\n  readonly createdAt: string;\n  /** CUT-10 — WO-XXXXX when present. */\n  readonly publicId?: string | null;\n  /** LORE-01 — world-agnostic setting metadata. */\n  readonly settingGenre?: string;\n  readonly currencyLabel?: string;\n  readonly namingStyleTags?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "FetchHostLibraryItemsOptions",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 748,
-      "endLine": 753,
+      "line": 762,
+      "endLine": 767,
       "text": "export type FetchHostLibraryItemsOptions = {\n  readonly worldProfileId?: string | null;\n  readonly query?: string;\n  readonly includeArchived?: boolean;\n  readonly origins?: readonly ('standard' | 'personal' | 'world')[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostNpcControllerAssignmentDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 1039,
-      "endLine": 1045,
+      "line": 1053,
+      "endLine": 1059,
       "text": "export type HostNpcControllerAssignmentDto = {\n  readonly projectId: string;\n  readonly definitionId: string;\n  readonly controllerUserId: string | null;\n  readonly assignedBy?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostNpcInstanceDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 1098,
-      "endLine": 1111,
+      "line": 1112,
+      "endLine": 1125,
       "text": "export type HostNpcInstanceDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly sessionId: string | null;\n  readonly definitionId: string;\n  readonly displayName: string;\n  readonly instanceKind: string;\n  readonly sequenceNumber: number;\n  readonly snapshot: Record<string, unknown>;\n  readonly runtime: Record<string, unknown>;\n  readonly createdBy?: string;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostPublishedAssetDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 1220,
-      "endLine": 1227,
+      "line": 1234,
+      "endLine": 1241,
       "text": "export type HostPublishedAssetDto = {\n  readonly assetId: string;\n  readonly contentType: string;\n  readonly byteSize: number;\n  readonly checksumSha256: string;\n  readonly url: string;\n  readonly storagePath: string;\n};"
     },
     {
@@ -6189,15 +6225,23 @@
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
       "line": 8,
-      "endLine": 12,
+      "endLine": 8,
+      "module": "../../domains/world/setting-presets",
+      "resolvedPath": "src/domains/world/setting-presets.ts",
+      "expression": "import { normalizeWorldSettingMetadata } from '../../domains/world/setting-presets';"
+    },
+    {
+      "path": "src/infrastructure/world/world-profile-service.ts",
+      "line": 9,
+      "endLine": 13,
       "module": "../../domains/world/contracts/world.types",
       "resolvedPath": "src/domains/world/contracts/world.types.ts",
       "expression": "import type {\n  CreateWorldProfileDto,\n  UpdateWorldProfileDto,\n  WorldProfileVm,\n} from '../../domains/world/contracts/world.types';"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 13,
-      "endLine": 21,
+      "line": 14,
+      "endLine": 22,
       "module": "../host/host-library-http",
       "resolvedPath": "src/infrastructure/host/host-library-http.ts",
       "expression": "import {\n  createHostLibraryWorld,\n  deleteHostLibraryWorld,\n  fetchHostLibraryWorldByPublicId,\n  fetchHostLibraryWorlds,\n  isHostLibraryEnabled,\n  updateHostLibraryWorld,\n  type HostLibraryWorldDto,\n} from '../host/host-library-http';"
@@ -7148,8 +7192,8 @@
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 150,
-      "endLine": 150,
+      "line": 177,
+      "endLine": 177,
       "text": "export const worldProfileService = new WorldProfileService();"
     }
   ],
@@ -11181,85 +11225,85 @@
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 23,
-      "endLine": 27,
+      "line": 24,
+      "endLine": 28,
       "name": "assertHost",
       "text": "function assertHost(): void {\n  if (!isHostLibraryEnabled()) {\n    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 29,
-      "endLine": 42,
+      "line": 30,
+      "endLine": 51,
       "name": "mapHostWorld",
-      "text": "function mapHostWorld(row: HostLibraryWorldDto): WorldProfileVm {\n  const createdAt = row.createdAt ? new Date(row.createdAt) : new Date();\n  // Host world ports are title + publicId today (WorldReadDto). Description/modules\n  // Soft-DENY until parity (#1160 family) — do not invent empty writes.\n  return {\n    id: row.id,\n    publicId: typeof row.publicId === 'string' ? row.publicId : '',\n    name: row.title,\n    description: '',\n    modules: normalizeWorldModuleConfigMap(undefined),\n    createdAt,\n    updatedAt: createdAt,\n  };\n}"
+      "text": "function mapHostWorld(row: HostLibraryWorldDto): WorldProfileVm {\n  const createdAt = row.createdAt ? new Date(row.createdAt) : new Date();\n  const settings = normalizeWorldSettingMetadata({\n    settingGenre: row.settingGenre,\n    currencyLabel: row.currencyLabel,\n    namingStyleTags: row.namingStyleTags,\n  });\n  // Host world ports carry title + publicId + setting metadata (LORE-01).\n  // Description/modules remain Soft-DENY until parity (#1160 family).\n  return {\n    id: row.id,\n    publicId: typeof row.publicId === 'string' ? row.publicId : '',\n    name: row.title,\n    description: '',\n    modules: normalizeWorldModuleConfigMap(undefined),\n    settingGenre: settings.settingGenre,\n    currencyLabel: settings.currencyLabel,\n    namingStyleTags: settings.namingStyleTags,\n    createdAt,\n    updatedAt: createdAt,\n  };\n}"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 44,
-      "endLine": 49,
+      "line": 53,
+      "endLine": 58,
       "name": "normalizeName",
       "text": "function normalizeName(value: string): string {\n  const name = value.trim();\n  if (!name) throw new Error('Der Name der Welt ist erforderlich.');\n  if (name.length > 255) throw new Error('Der Name der Welt darf höchstens 255 Zeichen lang sein.');\n  return name;\n}"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 51,
-      "endLine": 56,
+      "line": 60,
+      "endLine": 65,
       "name": "duplicateWorldName",
       "text": "function duplicateWorldName(sourceName: string): string {\n  const suffix = ' (Kopie)';\n  const base = sourceName.trim() || 'Welt';\n  const maxBase = Math.max(1, 255 - suffix.length);\n  return `${base.slice(0, maxBase)}${suffix}`;\n}"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 59,
-      "endLine": 64,
+      "line": 68,
+      "endLine": 73,
       "name": "getUserWorldProfiles",
       "text": "async getUserWorldProfiles(ownerUserId: string): Promise<WorldProfileVm[]> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    assertHost();\n    const rows = await fetchHostLibraryWorlds();\n    return rows.map(mapHostWorld);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 66,
-      "endLine": 73,
+      "line": 75,
+      "endLine": 82,
       "name": "getWorldProfile",
       "text": "async getWorldProfile(ownerUserId: string, id: string): Promise<WorldProfileVm> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    assertHost();\n    const rows = await fetchHostLibraryWorlds();\n    const match = rows.find((row) => row.id === id);\n    if (!match) throw new Error('Welt konnte nicht geladen werden');\n    return mapHostWorld(match);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 70,
-      "endLine": 70,
+      "line": 79,
+      "endLine": 79,
       "name": "callback",
       "text": "(row) => row.id === id"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 76,
-      "endLine": 83,
+      "line": 85,
+      "endLine": 92,
       "name": "getByPublicId",
       "text": "async getByPublicId(worldPublicId: string): Promise<WorldProfileVm | null> {\n    const publicId = worldPublicId.trim().toUpperCase();\n    if (!publicId) return null;\n    assertHost();\n    const row = await fetchHostLibraryWorldByPublicId(publicId);\n    if (!row) return null;\n    return mapHostWorld(row);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 85,
-      "endLine": 98,
+      "line": 94,
+      "endLine": 112,
       "name": "createWorldProfile",
-      "text": "async createWorldProfile(ownerUserId: string, payload: CreateWorldProfileDto): Promise<WorldProfileVm> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    assertHost();\n    if (\n      (typeof payload.description === 'string' && payload.description.trim()) ||\n      (payload.modules && Object.keys(payload.modules).length > 0)\n    ) {\n      throw new Error(\n        'Host-Welten speichern derzeit nur den Namen. Beschreibung und Module folgen im nächsten Cutover-Schritt.',\n      );\n    }\n    const created = await createHostLibraryWorld({ name: normalizeName(payload.name) });\n    return mapHostWorld(created);\n  }"
+      "text": "async createWorldProfile(ownerUserId: string, payload: CreateWorldProfileDto): Promise<WorldProfileVm> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    assertHost();\n    if (\n      (typeof payload.description === 'string' && payload.description.trim()) ||\n      (payload.modules && Object.keys(payload.modules).length > 0)\n    ) {\n      throw new Error(\n        'Host-Welten speichern derzeit nur den Namen. Beschreibung und Module folgen im nächsten Cutover-Schritt.',\n      );\n    }\n    const created = await createHostLibraryWorld({\n      name: normalizeName(payload.name),\n      ...(payload.settingGenre !== undefined ? { settingGenre: payload.settingGenre } : {}),\n      ...(payload.currencyLabel !== undefined ? { currencyLabel: payload.currencyLabel } : {}),\n      ...(payload.namingStyleTags !== undefined ? { namingStyleTags: payload.namingStyleTags } : {}),\n    });\n    return mapHostWorld(created);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 100,
-      "endLine": 108,
+      "line": 114,
+      "endLine": 125,
       "name": "duplicateWorldProfile",
-      "text": "async duplicateWorldProfile(ownerUserId: string, id: string): Promise<WorldProfileVm> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    const source = await this.getWorldProfile(ownerUserId, id);\n    return this.createWorldProfile(ownerUserId, {\n      name: duplicateWorldName(source.name),\n      description: source.description,\n      modules: source.modules,\n    });\n  }"
+      "text": "async duplicateWorldProfile(ownerUserId: string, id: string): Promise<WorldProfileVm> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    const source = await this.getWorldProfile(ownerUserId, id);\n    return this.createWorldProfile(ownerUserId, {\n      name: duplicateWorldName(source.name),\n      description: source.description,\n      modules: source.modules,\n      settingGenre: source.settingGenre,\n      currencyLabel: source.currencyLabel,\n      namingStyleTags: source.namingStyleTags,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 110,
-      "endLine": 130,
+      "line": 127,
+      "endLine": 157,
       "name": "updateWorldProfile",
-      "text": "async updateWorldProfile(\n    ownerUserId: string,\n    id: string,\n    payload: UpdateWorldProfileDto,\n  ): Promise<WorldProfileVm> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    assertHost();\n    if (\n      (typeof payload.description === 'string' && payload.description.trim()) ||\n      (payload.modules && Object.keys(payload.modules).length > 0)\n    ) {\n      throw new Error(\n        'Host-Welten speichern derzeit nur den Namen. Beschreibung und Module folgen im nächsten Cutover-Schritt.',\n      );\n    }\n    if (typeof payload.name !== 'string') {\n      return this.getWorldProfile(ownerUserId, id);\n    }\n    const updated = await updateHostLibraryWorld(id, { name: normalizeName(payload.name) });\n    return mapHostWorld(updated);\n  }"
+      "text": "async updateWorldProfile(\n    ownerUserId: string,\n    id: string,\n    payload: UpdateWorldProfileDto,\n  ): Promise<WorldProfileVm> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    assertHost();\n    if (\n      (typeof payload.description === 'string' && payload.description.trim()) ||\n      (payload.modules && Object.keys(payload.modules).length > 0)\n    ) {\n      throw new Error(\n        'Host-Welten speichern derzeit nur den Namen. Beschreibung und Module folgen im nächsten Cutover-Schritt.',\n      );\n    }\n    const patch: {\n      name?: string;\n      settingGenre?: string;\n      currencyLabel?: string;\n      namingStyleTags?: readonly string[];\n    } = {};\n    if (typeof payload.name === 'string') patch.name = normalizeName(payload.name);\n    if (payload.settingGenre !== undefined) patch.settingGenre = payload.settingGenre;\n    if (payload.currencyLabel !== undefined) patch.currencyLabel = payload.currencyLabel;\n    if (payload.namingStyleTags !== undefined) patch.namingStyleTags = payload.namingStyleTags;\n    if (Object.keys(patch).length === 0) {\n      return this.getWorldProfile(ownerUserId, id);\n    }\n    const updated = await updateHostLibraryWorld(id, patch);\n    return mapHostWorld(updated);\n  }"
     },
     {
       "path": "src/infrastructure/world/world-profile-service.ts",
-      "line": 132,
-      "endLine": 147,
+      "line": 159,
+      "endLine": 174,
       "name": "deleteWorldProfile",
       "text": "async deleteWorldProfile(ownerUserId: string, id: string): Promise<void> {\n    if (!ownerUserId) throw new Error('User not authenticated');\n    assertHost();\n    try {\n      await deleteHostLibraryWorld(id);\n    } catch (err) {\n      const detail = err instanceof Error ? err.message : String(err);\n      // Host enforces dependents (projects / inventory_item_definitions FK → world-in-use).\n      if (/world-in-use|FOREIGN KEY|constraint/i.test(detail)) {\n        throw new Error(\n          'Welt kann nicht gelöscht werden, solange Gegenstand-Definitionen darauf verweisen. Archivieren Sie die Definitionen zuerst — Löschen würde bestehende Inventare unauflösbar machen.',\n        );\n      }\n      throw err instanceof Error ? err : new Error(detail);\n    }\n  }"
     }

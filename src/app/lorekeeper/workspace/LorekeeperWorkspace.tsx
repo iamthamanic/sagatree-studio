@@ -30,6 +30,8 @@ import type {
   LorekeeperPaneId,
   LoreCategory,
   LoreEntityType,
+  LoreSagaMember,
+  LoreWorldSettings,
 } from '../../../domains/lorekeeper';
 import { LOREKEEPER_PANES } from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
@@ -38,6 +40,7 @@ import { toast } from 'sonner';
 import { LoreWikiPane } from './LoreWikiPane';
 import { LoreRelationshipsPane } from './LoreRelationshipsPane';
 import { LoreChroniclePane } from './LoreChroniclePane';
+import { LoreWorldSettingsBar } from './LoreWorldSettingsBar';
 import { IconWell, PanelHead, VaultEmpty } from './lore-visual';
 import './lorekeeper-craft.css';
 
@@ -68,6 +71,8 @@ export function LorekeeperWorkspace({
   const [categories, setCategories] = useState<LoreCategory[]>([]);
   const [entityTypes, setEntityTypes] = useState<LoreEntityType[]>([]);
   const [relationTypes, setRelationTypes] = useState<string[]>([]);
+  const [worldSettings, setWorldSettings] = useState<LoreWorldSettings | null>(null);
+  const [members, setMembers] = useState<LoreSagaMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +91,8 @@ export function LorekeeperWorkspace({
         setCategories(boot.categories);
         setEntityTypes(boot.entityTypes);
         setRelationTypes(boot.relationTypes);
+        setWorldSettings(boot.worldSettings ?? null);
+        setMembers(boot.members ?? []);
         setIsGm(boot.access.isGm);
       } catch (err) {
         if (!cancelled) {
@@ -154,12 +161,21 @@ export function LorekeeperWorkspace({
         </TabsList>
       </Tabs>
 
+      {worldSettings ? (
+        <LoreWorldSettingsBar
+          sagaPublicId={sagaPublicId}
+          worldSettings={worldSettings}
+          onChange={setWorldSettings}
+        />
+      ) : null}
+
       {active === 'wiki' ? (
         <LoreWikiPane
           sagaPublicId={sagaPublicId}
           categories={categories}
           entityTypes={entityTypes}
           isGm={isGm}
+          members={members}
           onCategoriesChange={setCategories}
           onEntityTypesChange={setEntityTypes}
         />

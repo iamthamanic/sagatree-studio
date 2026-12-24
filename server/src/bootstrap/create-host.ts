@@ -700,7 +700,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       ? createMarketplacePorts({ db })
       : createMarketplacePortsStub();
     const lorekeeper: LorekeeperPorts = db
-      ? createLorekeeperPorts({ db, project })
+      ? createLorekeeperPorts({ db, project, world })
       : createLorekeeperPortsStub();
     const saga: SagaPorts = db
       ? createSagaPorts({

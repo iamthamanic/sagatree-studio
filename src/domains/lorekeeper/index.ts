@@ -5,6 +5,7 @@
 export * from './contracts/lorekeeper.types';
 export {
   canViewLoreVisibility,
+  parseMentionTokens,
   parseWikilinkTitles,
   sortKeyFromParts,
 } from './use-cases/lore-visibility';

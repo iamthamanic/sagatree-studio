@@ -10,19 +10,35 @@ import type { HostDatabase } from '../../persistence/open-database.ts';
 import { worlds } from '../../persistence/schema/world.ts';
 import type { WorldReadStore, WorldStoredRow } from '../../modules/world/index.ts';
 
+import {
+  normalizeWorldSettingMetadata,
+  parseNamingStyleTagsJson,
+} from '../../modules/world/index.ts';
+
 function mapRow(row: {
   id: string;
   ownerUserId: string;
   title: string;
   createdAt: string;
   publicId: string | null;
+  settingGenre: string;
+  currencyLabel: string;
+  namingStyleTagsJson: string;
 }): WorldStoredRow {
+  const settings = normalizeWorldSettingMetadata({
+    settingGenre: row.settingGenre,
+    currencyLabel: row.currencyLabel,
+    namingStyleTags: parseNamingStyleTagsJson(row.namingStyleTagsJson),
+  });
   return {
     id: row.id,
     ownerUserId: row.ownerUserId,
     title: row.title,
     createdAt: row.createdAt,
     publicId: row.publicId,
+    settingGenre: settings.settingGenre,
+    currencyLabel: settings.currencyLabel,
+    namingStyleTags: settings.namingStyleTags,
   };
 }
 
@@ -32,6 +48,9 @@ const worldSelect = {
   title: worlds.title,
   createdAt: worlds.createdAt,
   publicId: worlds.publicId,
+  settingGenre: worlds.settingGenre,
+  currencyLabel: worlds.currencyLabel,
+  namingStyleTagsJson: worlds.namingStyleTagsJson,
 } as const;
 
 export function createSqliteWorldReadStore(db: HostDatabase): WorldReadStore {

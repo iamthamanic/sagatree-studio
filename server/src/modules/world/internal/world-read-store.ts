@@ -9,6 +9,9 @@ export type WorldStoredRow = {
   readonly title: string;
   readonly createdAt: string;
   readonly publicId: string | null;
+  readonly settingGenre?: string;
+  readonly currencyLabel?: string;
+  readonly namingStyleTags?: readonly string[];
 };
 
 export type WorldReadStore = {

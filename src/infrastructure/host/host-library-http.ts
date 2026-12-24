@@ -126,6 +126,10 @@ export type HostLibraryWorldDto = {
   readonly createdAt: string;
   /** CUT-10 — WO-XXXXX when present. */
   readonly publicId?: string | null;
+  /** LORE-01 — world-agnostic setting metadata. */
+  readonly settingGenre?: string;
+  readonly currencyLabel?: string;
+  readonly namingStyleTags?: readonly string[];
 };
 
 export async function fetchHostLibraryWorlds(
@@ -291,7 +295,12 @@ export async function deleteHostLibraryCharacter(
 }
 
 export async function createHostLibraryWorld(
-  payload: { readonly name: string },
+  payload: {
+    readonly name: string;
+    readonly settingGenre?: string;
+    readonly currencyLabel?: string;
+    readonly namingStyleTags?: readonly string[];
+  },
   env: EnvLike = defaultEnv(),
   fetchImpl: typeof fetch = fetch,
 ): Promise<HostLibraryWorldDto> {
@@ -309,7 +318,12 @@ export async function createHostLibraryWorld(
 
 export async function updateHostLibraryWorld(
   id: string,
-  payload: { readonly name: string },
+  payload: {
+    readonly name?: string;
+    readonly settingGenre?: string;
+    readonly currencyLabel?: string;
+    readonly namingStyleTags?: readonly string[];
+  },
   env: EnvLike = defaultEnv(),
   fetchImpl: typeof fetch = fetch,
 ): Promise<HostLibraryWorldDto> {

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `da57875562b386bd01b929b93e96bcdb99a94e35262277c3dcaab7a1fc31db7d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3273b7fe01ceb90a722ab8383a3328e37fb2c62a45dacd4e506badd343c7574f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -13301,7 +13301,7 @@ export type LinkWorldPlaceMapInput = {
 export const worldPlaceService = new WorldPlaceService();
 ```
 
-### src/infrastructure/world/world-profile-service.ts:150
+### src/infrastructure/world/world-profile-service.ts:177
 
 ```ts
 export const worldProfileService = new WorldProfileService();
@@ -13436,7 +13436,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `6cf8c77c47bc360c527eda4c61da1e8383db0bfec7017fed34fbdd831041a075` |
 | `src/domains/world/auenwelt/terra-cona-world-pois.ts` | `6ae3c0d6ec412129f458de39ffa636965214a2a2f7ac80203aa638cd1af32be3` |
 | `src/domains/world/auenwelt/types.ts` | `e3b3af981d4ac8e25671eeeb2f083c58231ff6ceedb6732a046c02532818f18f` |
-| `src/domains/world/contracts/world.types.ts` | `ad676f8bf83b6d55627a568c28d5221bd8f4f616e33eae31fab502223c74f6fb` |
+| `src/domains/world/contracts/world.types.ts` | `4b6487f5cdae56080d017a1c6b6b1c2ec0bd7f8fd1691b04702f9a77f965f125` |
 | `src/domains/world/hierarchy/create-plan.ts` | `6fefab23a8f62fb9a6ebe716c3f44704fa7ab5466b8d5fe0de904920f5aee38e` |
 | `src/domains/world/hierarchy/index.ts` | `05ef0b33d0950512a3ac12eb64497fb3e3321f43d81b4fcf76e909a2ef52efe2` |
 | `src/domains/world/hierarchy/legacy-kind-map.ts` | `6a9ff5b58a400f8ba0e06b584823bc530ed430fe2380dce6639950d2e80f8391` |
@@ -13458,8 +13458,9 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/places/parse-world-place.ts` | `05aab634ce97dd167871331376a1184f8f5ebad15fe970680bfc9feecb8d89de` |
 | `src/domains/world/places/settlement-presets.ts` | `b2b5b95f43524fda6c7a76eeb332150202f9750c47db5d7a6518fee98b796199` |
 | `src/domains/world/places/world-place.types.ts` | `32081a2c16516c68393e879ebc4e888441ca4e5009b20404158c6b25d09f4ef0` |
+| `src/domains/world/setting-presets.ts` | `af31857974932a356b42100f213f8775caa3fc0fae0b322bef034564b3c67612` |
 | `src/domains/world/worldModuleRegistry.ts` | `9683d27ea65c7a22456245c0e2e706168285f61e229f6ea181e0fb6a65064cc0` |
-| `src/infrastructure/host/host-library-http.ts` | `c56b88c60d6c9491fc7b6e6e1143ac4985ffdab5dff16afef8a54bce79629a07` |
+| `src/infrastructure/host/host-library-http.ts` | `4127f76a3aa6db4917b3ff4d1475c741bbcc98c4bb5c59f6be5fa3e017c104de` |
 | `src/infrastructure/host/host-world-http.ts` | `64693e172df2bddb0b1971d5532158c343ef96a9efdae7f29b56aa939ceea34a` |
 | `src/infrastructure/media/optimizer/engines/audio/index.ts` | `7585190a705085692bff0896e08b4d78f791895b47e24d57deeaaa10bb669d4e` |
 | `src/infrastructure/media/optimizer/engines/image/image.worker.ts` | `d34793b4de682556d9306194cfbcd05fdafdf215da25393f955d2669c7499276` |
@@ -13499,6 +13500,6 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/world-atlas-service.ts` | `e50efe070e7562fc98a4c211ba5ee903d2bdc38bbadcc8790a18a65f53fcb727` |
 | `src/infrastructure/world/world-map-service.ts` | `d99faed233ee5c66d96d08397c0e292113a44e43efb51f4b30b7cc6a21a91103` |
 | `src/infrastructure/world/world-place-service.ts` | `5fe2e68dd3949fb193547aa9ee498c15fc0e3f368bf546156a39086e805312bb` |
-| `src/infrastructure/world/world-profile-service.ts` | `10935d830086c8f9972b9f9f982e7ba8203609facd408020c634df4400032610` |
+| `src/infrastructure/world/world-profile-service.ts` | `41fbd739cb65ede084dae5ca4259451a273f02a8abb8d399ed2d3c486bf30d8c` |
 | `src/lib/hostAuthBridge.ts` | `180846142d3bb0ebb3b1f9569f0f864416b6f02c4ee8bd7825441bdcbb574fb0` |
 

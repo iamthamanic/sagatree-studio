@@ -84,16 +84,77 @@ function statusFor(error: string): number {
   if (error === 'not-authorized' || error === 'ORIGIN_DENIED' || error === 'HOST_DENIED') {
     return 403;
   }
-  if (error === 'not-found') return 404;
+  if (error === 'not-found' || error === 'world-not-found' || error === 'missing-world') return 404;
   if (error === 'db-unavailable') return 503;
   return 400;
 }
+
+const ARTICLE_VISIBILITY_ALLOWLIST = new Set([
+  'party',
+  'gm',
+  'gm_only',
+  'selected_players',
+  'private',
+  'public_candidate',
+]);
+
+const RELATIONSHIP_VISIBILITY_ALLOWLIST = new Set([
+  'party',
+  'gm',
+  'gm_only',
+  'selected_players',
+  'private',
+]);
 
 function asRecord(body: unknown): Record<string, unknown> {
   return body && typeof body === 'object' && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : {};
 }
+
+function validateVisibleToUserIds(
+  raw: unknown,
+  activeMemberIds: ReadonlySet<string>,
+): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const id = item.trim();
+    if (!id || seen.has(id)) continue;
+    if (activeMemberIds.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
+const LORE_RELATION_TYPES = [
+  'ally',
+  'rival',
+  'member_of',
+  'located_in',
+  'owns',
+  'secret_link',
+  'parent_of',
+  'child_of',
+  'sibling_of',
+  'spouse_of',
+  'friend_of',
+  'enemy_of',
+  'ally_of',
+  'leads',
+  'reports_to',
+  'belongs_to',
+  'created_by',
+  'owned_by',
+  'involved_in',
+  'supports',
+  'opposes',
+  'mentions',
+] as const;
 
 export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): void {
   const ports = deps.lorekeeper;
@@ -104,35 +165,69 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   app.get(`${base}/bootstrap`, async (c) => {
     const auth = await resolveActor(deps, c.req.raw.headers);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
-    const { projectId, access, ownerUserId } = resolved.value;
+    const { projectId, worldId, access, ownerUserId } = resolved.value;
     const categories = ports.store.listCategories(projectId, access, ownerUserId);
     const entityTypes = ports.store.listEntityTypes(projectId);
+    const worldSettings = ports.getWorldSettings(auth.actor, worldId);
+    // Only GMs receive active member IDs for selected_players spoiler grants.
+    const members = access.isGm ? ports.listActiveMembers(projectId) : [];
     return c.json({
       categories,
       entityTypes,
-      relationTypes: [
-        'parent_of',
-        'child_of',
-        'sibling_of',
-        'spouse_of',
-        'friend_of',
-        'enemy_of',
-        'ally_of',
-        'member_of',
-        'leads',
-        'reports_to',
-        'belongs_to',
-        'created_by',
-        'owned_by',
-        'involved_in',
-        'supports',
-        'opposes',
-        'mentions',
-      ],
+      relationTypes: LORE_RELATION_TYPES,
+      worldSettings,
+      members,
       access: { isGm: access.isGm, isMember: access.isMember },
     });
+  });
+
+  app.patch(`${base}/world-settings`, async (c) => {
+    const json = await readJsonSafe(c);
+    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
+    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
+    if (!resolved.value.worldId) return c.json({ error: 'missing-world' }, 404);
+    const body = asRecord(json.body);
+    const updated = ports.updateWorldSettings(auth.actor, resolved.value.worldId, {
+      title: typeof body.title === 'string' ? body.title : undefined,
+      settingGenre: typeof body.settingGenre === 'string' ? body.settingGenre : undefined,
+      currencyLabel: typeof body.currencyLabel === 'string' ? body.currencyLabel : undefined,
+      namingStyleTags: Array.isArray(body.namingStyleTags)
+        ? body.namingStyleTags.filter((t): t is string => typeof t === 'string')
+        : undefined,
+    });
+    if (!updated.ok) {
+      return c.json({ error: updated.error }, statusFor(updated.error) as 403);
+    }
+    return c.json({ worldSettings: updated.value });
+  });
+
+  app.get(`${base}/mentions/candidates`, async (c) => {
+    const auth = await resolveActor(deps, c.req.raw.headers);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
+    if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    const q = c.req.query('q') ?? undefined;
+    const placeCandidates = ports.listWorldPlaceCandidates(
+      auth.actor,
+      resolved.value.worldId,
+      resolved.value.access.isGm,
+      sagaPublicId,
+    );
+    const items = ports.store.listMentionCandidates(
+      resolved.value.projectId,
+      resolved.value.access,
+      q,
+      placeCandidates,
+    );
+    return c.json({ items });
   });
 
   app.get(`${base}/search`, async (c) => {
@@ -267,7 +362,8 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   app.get(`${base}/articles/:id`, async (c) => {
     const auth = await resolveActor(deps, c.req.raw.headers);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     const item = ports.store.getArticle(
       c.req.param('id'),
@@ -280,7 +376,23 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       resolved.value.projectId,
       resolved.value.access,
     );
-    return c.json({ item, backlinks });
+    const placeCandidates = ports.listWorldPlaceCandidates(
+      auth.actor,
+      resolved.value.worldId,
+      resolved.value.access.isGm,
+      sagaPublicId,
+    );
+    const externalLabelByKey = new Map<string, string>();
+    for (const p of placeCandidates) {
+      externalLabelByKey.set(`${p.kind}:${p.id}`, p.label);
+    }
+    const mentions = ports.store.listArticleMentions(
+      item.id,
+      resolved.value.projectId,
+      resolved.value.access,
+      externalLabelByKey,
+    );
+    return c.json({ item, backlinks, mentions });
   });
 
   app.post(`${base}/articles`, async (c) => {
@@ -288,33 +400,64 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
     const auth = await resolveActor(deps, c.req.raw.headers, json.body);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     const body = asRecord(json.body);
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     if (!title) return c.json({ error: 'invalid-title' }, 400);
     const requestedVisibility =
       typeof body.visibility === 'string' ? body.visibility : undefined;
-    const visibility =
-      !resolved.value.access.isGm && requestedVisibility === 'public_candidate'
-        ? 'party'
-        : requestedVisibility;
-    const item = ports.store.createArticle(resolved.value.projectId, resolved.value.ownerUserId, {
-      title,
-      summary: typeof body.summary === 'string' ? body.summary : undefined,
-      bodyMarkdown: typeof body.bodyMarkdown === 'string' ? body.bodyMarkdown : undefined,
-      categoryId: typeof body.categoryId === 'string' ? body.categoryId : null,
-      entityTypeId: typeof body.entityTypeId === 'string' ? body.entityTypeId : null,
-      coverAssetId: typeof body.coverAssetId === 'string' ? body.coverAssetId : null,
-      properties:
-        body.properties && typeof body.properties === 'object'
-          ? (body.properties as Record<string, unknown>)
-          : undefined,
-      tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
-      visibility,
-      status: typeof body.status === 'string' ? body.status : undefined,
-      scope: typeof body.scope === 'string' ? body.scope : undefined,
-    });
+    if (requestedVisibility !== undefined && !ARTICLE_VISIBILITY_ALLOWLIST.has(requestedVisibility)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    if (
+      !resolved.value.access.isGm &&
+      (requestedVisibility === 'gm' ||
+        requestedVisibility === 'gm_only' ||
+        requestedVisibility === 'selected_players' ||
+        requestedVisibility === 'public_candidate')
+    ) {
+      return c.json({ error: 'not-authorized' }, 403);
+    }
+    const visibility = requestedVisibility;
+    const activeMemberIds = new Set(
+      ports.listActiveMembers(resolved.value.projectId).map((m) => m.userId),
+    );
+    const visibleToUserIds =
+      resolved.value.access.isGm && visibility === 'selected_players'
+        ? validateVisibleToUserIds(body.visibleToUserIds, activeMemberIds)
+        : [];
+    const placeCandidates = ports.listWorldPlaceCandidates(
+      auth.actor,
+      resolved.value.worldId,
+      resolved.value.access.isGm,
+      sagaPublicId,
+    );
+    const item = ports.store.createArticle(
+      resolved.value.projectId,
+      resolved.value.ownerUserId,
+      {
+        title,
+        summary: typeof body.summary === 'string' ? body.summary : undefined,
+        bodyMarkdown: typeof body.bodyMarkdown === 'string' ? body.bodyMarkdown : undefined,
+        categoryId: typeof body.categoryId === 'string' ? body.categoryId : null,
+        entityTypeId: typeof body.entityTypeId === 'string' ? body.entityTypeId : null,
+        coverAssetId: typeof body.coverAssetId === 'string' ? body.coverAssetId : null,
+        properties:
+          body.properties && typeof body.properties === 'object'
+            ? (body.properties as Record<string, unknown>)
+            : undefined,
+        tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
+        visibility,
+        visibleToUserIds,
+        status: typeof body.status === 'string' ? body.status : undefined,
+        scope: typeof body.scope === 'string' ? body.scope : undefined,
+        worldId: resolved.value.worldId,
+        externalMentionCandidates: placeCandidates,
+      },
+      resolved.value.access,
+    );
     if (!item) return c.json({ error: 'invalid-article-refs' }, 400);
     return c.json({ item }, 201);
   });
@@ -324,9 +467,52 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
     const auth = await resolveActor(deps, c.req.raw.headers, json.body);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     const body = asRecord(json.body);
+    const requestedVisibility =
+      typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVisibility !== undefined && !ARTICLE_VISIBILITY_ALLOWLIST.has(requestedVisibility)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    const currentArticle = ports.store.getArticle(
+      c.req.param('id'),
+      resolved.value.projectId,
+      resolved.value.access,
+    );
+    if (!currentArticle) return c.json({ error: 'not-found' }, 404);
+    if (
+      !resolved.value.access.isGm &&
+      !resolved.value.access.actorIds.includes(currentArticle.ownerUserId)
+    ) {
+      return c.json({ error: 'not-authorized' }, 403);
+    }
+    if (
+      !resolved.value.access.isGm &&
+      requestedVisibility !== undefined &&
+      requestedVisibility !== currentArticle.visibility &&
+      (requestedVisibility === 'gm' ||
+        requestedVisibility === 'gm_only' ||
+        requestedVisibility === 'selected_players' ||
+        requestedVisibility === 'public_candidate' ||
+        currentArticle.visibility === 'selected_players')
+    ) {
+      return c.json({ error: 'not-authorized' }, 403);
+    }
+    const activeMemberIds = new Set(
+      ports.listActiveMembers(resolved.value.projectId).map((m) => m.userId),
+    );
+    const visibleToUserIds =
+      resolved.value.access.isGm && body.visibleToUserIds !== undefined
+        ? validateVisibleToUserIds(body.visibleToUserIds, activeMemberIds)
+        : undefined;
+    const placeCandidates = ports.listWorldPlaceCandidates(
+      auth.actor,
+      resolved.value.worldId,
+      resolved.value.access.isGm,
+      sagaPublicId,
+    );
     const item = ports.store.updateArticle(
       c.req.param('id'),
       resolved.value.projectId,
@@ -358,9 +544,12 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
             ? (body.properties as Record<string, unknown>)
             : undefined,
         tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
-        visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+        visibility: requestedVisibility,
+        visibleToUserIds,
         status: typeof body.status === 'string' ? body.status : undefined,
         publishStatus: typeof body.publishStatus === 'string' ? body.publishStatus : undefined,
+        worldId: resolved.value.worldId,
+        externalMentionCandidates: placeCandidates,
       },
     );
     if (!item) {
@@ -372,6 +561,36 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       if (existing) return c.json({ error: 'invalid-article-refs' }, 400);
       return c.json({ error: 'not-found' }, 404);
     }
+    return c.json({ item });
+  });
+
+  app.post(`${base}/articles/:id/reveal`, async (c) => {
+    const json = await readJsonSafe(c);
+    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
+    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
+    const body = asRecord(json.body);
+    const visibility = typeof body.visibility === 'string' ? body.visibility : 'party';
+    if (visibility !== 'party' && visibility !== 'selected_players' && visibility !== 'gm_only') {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    const activeMemberIds = new Set(
+      ports.listActiveMembers(resolved.value.projectId).map((m) => m.userId),
+    );
+    const visibleToUserIds =
+      visibility === 'selected_players'
+        ? validateVisibleToUserIds(body.visibleToUserIds, activeMemberIds)
+        : [];
+    const item = ports.store.revealArticle(
+      c.req.param('id'),
+      resolved.value.projectId,
+      resolved.value.access,
+      { visibility, visibleToUserIds },
+    );
+    if (!item) return c.json({ error: 'not-found' }, 404);
     return c.json({ item });
   });
 
@@ -396,16 +615,27 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   app.get(`${base}/relationships`, async (c) => {
     const auth = await resolveActor(deps, c.req.raw.headers);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     const kind = c.req.query('kind');
     const id = c.req.query('id');
     const focus = kind && id ? { kind, id } : undefined;
+    const placeCandidates = resolved.value.access.isGm
+      ? []
+      : ports.listWorldPlaceCandidates(
+          auth.actor,
+          resolved.value.worldId,
+          false,
+          sagaPublicId,
+        );
+    const externalVisibleKeys = new Set(placeCandidates.map((p) => `${p.kind}:${p.id}`));
     return c.json({
       items: ports.store.listRelationships(
         resolved.value.projectId,
         resolved.value.access,
         focus,
+        externalVisibleKeys,
       ),
     });
   });
@@ -415,7 +645,8 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
     const auth = await resolveActor(deps, c.req.raw.headers, json.body);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
     const body = asRecord(json.body);
@@ -427,6 +658,28 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     if (!sourceKind || !sourceId || !targetKind || !targetId || !relationType) {
       return c.json({ error: 'invalid-relationship' }, 400);
     }
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !RELATIONSHIP_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    const placeCandidates =
+      sourceKind === 'world_place' || targetKind === 'world_place'
+        ? ports.listWorldPlaceCandidates(auth.actor, resolved.value.worldId, true, sagaPublicId)
+        : [];
+    const allowedPlaceIds = new Set(placeCandidates.map((p) => p.id));
+    if (
+      !ports.store.validateScopedEndpoint(resolved.value.projectId, sourceKind, sourceId, allowedPlaceIds) ||
+      !ports.store.validateScopedEndpoint(resolved.value.projectId, targetKind, targetId, allowedPlaceIds)
+    ) {
+      return c.json({ error: 'invalid-relationship-endpoint' }, 400);
+    }
+    const activeMemberIds = new Set(
+      ports.listActiveMembers(resolved.value.projectId).map((m) => m.userId),
+    );
+    const visibleToUserIds =
+      body.visibleToUserIds !== undefined
+        ? validateVisibleToUserIds(body.visibleToUserIds, activeMemberIds)
+        : undefined;
     const item = ports.store.createRelationship(
       resolved.value.projectId,
       resolved.value.ownerUserId,
@@ -436,10 +689,15 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
         targetKind,
         targetId,
         relationType,
+        label: typeof body.label === 'string' ? body.label : undefined,
+        gmOnly: typeof body.gmOnly === 'boolean' ? body.gmOnly : undefined,
         symmetric: body.symmetric === true,
         description: typeof body.description === 'string' ? body.description : undefined,
-        visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+        visibility: requestedVis,
+        visibleToUserIds,
+        worldId: resolved.value.worldId,
       },
+      resolved.value.access,
     );
     return c.json({ item }, 201);
   });
@@ -451,17 +709,62 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
     const body = asRecord(json.body);
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !RELATIONSHIP_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    const activeMemberIds = new Set(
+      ports.listActiveMembers(resolved.value.projectId).map((m) => m.userId),
+    );
+    const visibleToUserIds =
+      body.visibleToUserIds !== undefined
+        ? validateVisibleToUserIds(body.visibleToUserIds, activeMemberIds)
+        : undefined;
     const item = ports.store.updateRelationship(
       c.req.param('id'),
       resolved.value.projectId,
       resolved.value.access,
       {
         relationType: typeof body.relationType === 'string' ? body.relationType : undefined,
+        label: typeof body.label === 'string' ? body.label : undefined,
+        gmOnly: typeof body.gmOnly === 'boolean' ? body.gmOnly : undefined,
         description: typeof body.description === 'string' ? body.description : undefined,
         symmetric: typeof body.symmetric === 'boolean' ? body.symmetric : undefined,
-        visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+        visibility: requestedVis,
+        visibleToUserIds,
       },
+    );
+    if (!item) return c.json({ error: 'not-found' }, 404);
+    return c.json({ item });
+  });
+
+  app.post(`${base}/relationships/:id/reveal`, async (c) => {
+    const json = await readJsonSafe(c);
+    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
+    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
+    const body = asRecord(json.body);
+    const visibility = typeof body.visibility === 'string' ? body.visibility : 'party';
+    if (visibility !== 'party' && visibility !== 'selected_players' && visibility !== 'gm_only') {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    const activeMemberIds = new Set(
+      ports.listActiveMembers(resolved.value.projectId).map((m) => m.userId),
+    );
+    const visibleToUserIds =
+      visibility === 'selected_players'
+        ? validateVisibleToUserIds(body.visibleToUserIds, activeMemberIds)
+        : [];
+    const item = ports.store.revealRelationship(
+      c.req.param('id'),
+      resolved.value.projectId,
+      resolved.value.access,
+      { visibility, visibleToUserIds },
     );
     if (!item) return c.json({ error: 'not-found' }, 404);
     return c.json({ item });
@@ -472,6 +775,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
     const ok = ports.store.deleteRelationship(
       c.req.param('id'),
       resolved.value.projectId,

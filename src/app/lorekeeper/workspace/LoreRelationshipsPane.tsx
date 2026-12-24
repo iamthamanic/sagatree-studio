@@ -5,23 +5,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CirclesThree,
+  Eye,
   Graph,
   LinkSimple,
   MagnifyingGlassPlus,
   Plus,
+  Trash,
 } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
 import { Badge } from '../../../shared/ui/badge';
+import { Input } from '../../../shared/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
 import type { LoreArticle, LoreRelationship } from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
 import { characterService } from '../../../infrastructure/character/character-service';
+import { useLocale } from '../../../lib/i18n';
 import { toast } from 'sonner';
 import {
   IconWell,
   PanelHead,
   RelationTypeIcon,
   VaultEmpty,
+  VisibilityChip,
   relationLabel,
 } from './lore-visual';
 import { LoreEntityPicker, type LoreEntityRef } from './LoreEntityPicker';
@@ -36,15 +41,38 @@ export function LoreRelationshipsPane({
   relationTypes: string[];
   isGm: boolean;
 }) {
+  const { t } = useLocale();
   const [items, setItems] = useState<LoreRelationship[]>([]);
   const [articles, setArticles] = useState<LoreArticle[]>([]);
   const [characters, setCharacters] = useState<LoreEntityRef[]>([]);
   const [source, setSource] = useState<LoreEntityRef | null>(null);
   const [target, setTarget] = useState<LoreEntityRef | null>(null);
-  const [relationType, setRelationType] = useState(relationTypes[0] ?? 'mentions');
+  const [relationType, setRelationType] = useState(relationTypes[0] ?? 'ally');
+  const [customLabel, setCustomLabel] = useState('');
+  const [gmOnly, setGmOnly] = useState(false);
   const [focusMode, setFocusMode] = useState<'all' | 'local'>('all');
   const [hoverNode, setHoverNode] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
+  const visibilityLabels = useMemo(
+    () => ({
+      gmOnly: t('common.lore.visibility.gmOnly'),
+      selectedPlayers: t('common.lore.visibility.selectedPlayers'),
+      private: t('common.lore.visibility.private'),
+      party: t('common.lore.visibility.party'),
+    }),
+    [t],
+  );
+  const relTypeLabels = useMemo(
+    () => ({
+      ally: t('common.lore.relations.types.ally'),
+      rival: t('common.lore.relations.types.rival'),
+      member_of: t('common.lore.relations.types.member_of'),
+      located_in: t('common.lore.relations.types.located_in'),
+      owns: t('common.lore.relations.types.owns'),
+      secret_link: t('common.lore.relations.types.secret_link'),
+    }),
+    [t],
+  );
 
   const titleByKey = useMemo(() => {
     const map = new Map<string, string>();
@@ -219,10 +247,17 @@ export function LoreRelationshipsPane({
             />
             <label className="lore-field">
               <span>Relation</span>
-              <select value={relationType} onChange={(e) => setRelationType(e.target.value)}>
-                {relationTypes.map((t) => (
-                  <option key={t} value={t}>
-                    {relationLabel(t)}
+              <select
+                value={relationType}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setRelationType(next);
+                  if (next === 'secret_link') setGmOnly(true);
+                }}
+              >
+                {relationTypes.map((tOpt) => (
+                  <option key={tOpt} value={tOpt}>
+                    {relationLabel(tOpt)}
                   </option>
                 ))}
               </select>
@@ -242,17 +277,23 @@ export function LoreRelationshipsPane({
                 if (!source || !target) return;
                 void (async () => {
                   try {
+                    const secret = gmOnly || relationType === 'secret_link';
                     await loreApi.createRelationship(sagaPublicId, {
                       sourceKind: source.kind,
                       sourceId: source.id,
                       targetKind: target.kind,
                       targetId: target.id,
                       relationType,
-                      symmetric: ['sibling_of', 'spouse_of', 'friend_of', 'ally_of'].includes(
+                      label: customLabel.trim() || undefined,
+                      gmOnly: secret,
+                      visibility: secret ? 'gm_only' : 'party',
+                      symmetric: ['sibling_of', 'spouse_of', 'friend_of', 'ally_of', 'ally'].includes(
                         relationType,
                       ),
                     });
                     toast.success('Beziehung angelegt');
+                    setCustomLabel('');
+                    setGmOnly(false);
                     setComposerOpen(false);
                     await reload();
                   } catch (err) {
@@ -264,6 +305,24 @@ export function LoreRelationshipsPane({
               <Plus size={16} className="mr-1.5" aria-hidden />
               Verknüpfen
             </Button>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:items-center">
+            <Input
+              value={customLabel}
+              aria-label={t('common.lore.relations.labelPlaceholder')}
+              placeholder={t('common.lore.relations.labelPlaceholder')}
+              className="min-h-11 border-border"
+              onChange={(e) => setCustomLabel(e.target.value)}
+            />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={gmOnly || relationType === 'secret_link'}
+                disabled={relationType === 'secret_link'}
+                onChange={(e) => setGmOnly(e.target.checked)}
+              />
+              {t('common.lore.relations.gmOnly')}
+            </label>
           </div>
         </div>
       ) : null}
@@ -298,6 +357,11 @@ export function LoreRelationshipsPane({
               const sk = `${r.sourceKind}:${r.sourceId}`;
               const tk = `${r.targetKind}:${r.targetId}`;
               const faded = relatedToHover && !relatedToHover.has(sk) && !relatedToHover.has(tk);
+              const isSecret =
+                r.gmOnly ||
+                r.visibility === 'gm' ||
+                r.visibility === 'gm_only' ||
+                r.relationType === 'secret_link';
               return (
                 <g key={r.id} opacity={faded ? 0.12 : 1}>
                   <line
@@ -306,17 +370,18 @@ export function LoreRelationshipsPane({
                     x2={b.x}
                     y2={b.y}
                     stroke="currentColor"
-                    className="text-primary/45"
+                    className={isSecret ? 'text-amber-700 dark:text-amber-400' : 'text-primary/45'}
                     strokeWidth={1.8}
+                    strokeDasharray={isSecret ? '5 4' : undefined}
                   />
                   <text
                     x={(a.x + b.x) / 2}
                     y={(a.y + b.y) / 2 - 6}
                     textAnchor="middle"
-                    className="fill-muted-foreground"
+                    className="fill-foreground/80"
                     fontSize={9}
                   >
-                    {relationLabel(r.relationType)}
+                    {r.label || relationLabel(r.relationType, relTypeLabels)}
                   </text>
                 </g>
               );
@@ -362,7 +427,7 @@ export function LoreRelationshipsPane({
       {items.length > 0 ? (
         <ul className="grid gap-2 md:grid-cols-2">
           {items.map((r) => (
-            <li key={r.id} className="lore-note-card flex items-start gap-3 p-3">
+            <li key={r.id} className="lore-note-card flex flex-wrap items-start gap-3 p-3">
               <span className="lore-icon-well">
                 <RelationTypeIcon type={r.relationType} size={18} />
               </span>
@@ -383,8 +448,65 @@ export function LoreRelationshipsPane({
                     <RelationTypeIcon type={r.relationType} size={12} />
                     {relationLabel(r.relationType)}
                   </Badge>
+                  {r.label ? (
+                    <span className="text-xs text-muted-foreground">({r.label})</span>
+                  ) : null}
+                  <VisibilityChip
+                    visibility={r.visibility}
+                    gmOnly={r.gmOnly}
+                    labels={visibilityLabels}
+                  />
                 </div>
               </div>
+              {isGm ? (
+                <div className="flex shrink-0 items-center gap-1">
+                  {r.gmOnly ||
+                  r.visibility === 'gm' ||
+                  r.visibility === 'gm_only' ||
+                  r.visibility === 'selected_players' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11 gap-1"
+                      onClick={() => {
+                        void loreApi
+                          .revealRelationship(sagaPublicId, r.id, { visibility: 'party' })
+                          .then(() => {
+                            toast.success(t('common.lore.visibility.revealed'));
+                            return reload();
+                          })
+                          .catch((err) =>
+                            toast.error(err instanceof Error ? err.message : t('common.actions.error')),
+                          );
+                      }}
+                    >
+                      <Eye size={14} weight="regular" aria-hidden />
+                      {t('common.lore.relations.reveal')}
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="min-h-11 min-w-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={t('common.lore.relations.delete')}
+                    onClick={() => {
+                      void loreApi
+                        .deleteRelationship(sagaPublicId, r.id)
+                        .then(() => {
+                          toast.success(t('common.lore.relations.deleted'));
+                          return reload();
+                        })
+                        .catch((err) =>
+                          toast.error(err instanceof Error ? err.message : t('common.actions.error')),
+                        );
+                    }}
+                  >
+                    <Trash size={14} weight="regular" aria-hidden />
+                  </Button>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

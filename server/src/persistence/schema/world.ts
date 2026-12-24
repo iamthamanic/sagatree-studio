@@ -15,6 +15,10 @@ export const worlds = sqliteTable('worlds', {
   createdAt: text('created_at').notNull(),
   /** CUT-10 — WO-XXXXX public identifier (not authorization). */
   publicId: text('public_id'),
+  /** LORE-01 — world-agnostic setting genre, currency, and naming tags. */
+  settingGenre: text('setting_genre').notNull().default('fantasy'),
+  currencyLabel: text('currency_label').notNull().default('Gold'),
+  namingStyleTagsJson: text('naming_style_tags_json').notNull().default('[]'),
 });
 
 export const worldMaps = sqliteTable('world_maps', {

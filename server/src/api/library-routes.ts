@@ -1216,7 +1216,19 @@ export function mountLibraryHttpRoutes(app: Hono, deps: LibraryHttpDeps): void {
       ? (body as Record<string, unknown>)
       : {};
     const title = typeof record.name === 'string' ? record.name : typeof record.title === 'string' ? record.title : '';
-    const created = deps.world.createOwnedWorld(actorResult.actor, title);
+    const settingsInput =
+      record.settingGenre !== undefined ||
+      record.currencyLabel !== undefined ||
+      record.namingStyleTags !== undefined
+        ? {
+            settingGenre: typeof record.settingGenre === 'string' ? record.settingGenre : undefined,
+            currencyLabel: typeof record.currencyLabel === 'string' ? record.currencyLabel : undefined,
+            namingStyleTags: Array.isArray(record.namingStyleTags)
+              ? record.namingStyleTags.filter((t): t is string => typeof t === 'string')
+              : undefined,
+          }
+        : undefined;
+    const created = deps.world.createOwnedWorld(actorResult.actor, title, settingsInput);
     if (!created.ok) {
       return c.json({ error: created.error }, 400);
     }
@@ -1240,8 +1252,30 @@ export function mountLibraryHttpRoutes(app: Hono, deps: LibraryHttpDeps): void {
     const record = body && typeof body === 'object' && !Array.isArray(body)
       ? (body as Record<string, unknown>)
       : {};
-    const title = typeof record.name === 'string' ? record.name : typeof record.title === 'string' ? record.title : '';
-    const updated = deps.world.updateOwnedWorld(actorResult.actor, c.req.param('id'), title);
+    const titleRaw =
+      typeof record.name === 'string'
+        ? record.name
+        : typeof record.title === 'string'
+          ? record.title
+          : undefined;
+    const hasSettingsPatch =
+      record.settingGenre !== undefined ||
+      record.currencyLabel !== undefined ||
+      record.namingStyleTags !== undefined;
+    const updated = deps.world.updateOwnedWorld(
+      actorResult.actor,
+      c.req.param('id'),
+      hasSettingsPatch
+        ? {
+            title: titleRaw,
+            settingGenre: typeof record.settingGenre === 'string' ? record.settingGenre : undefined,
+            currencyLabel: typeof record.currencyLabel === 'string' ? record.currencyLabel : undefined,
+            namingStyleTags: Array.isArray(record.namingStyleTags)
+              ? record.namingStyleTags.filter((t): t is string => typeof t === 'string')
+              : undefined,
+          }
+        : (titleRaw ?? ''),
+    );
     if (!updated.ok) {
       return c.json(
         { error: updated.error },
