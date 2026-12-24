@@ -1,6 +1,9 @@
 /**
- * AibertoTierHeader — compact 3-tier segmented selector & per-reply mode badge (AIB-T1).
+ * AibertoTierHeader — compact inline 3-tier segmented control & per-reply mode badge.
  * Location: src/app/ai-assistant/AibertoTierHeader.tsx
+ *
+ * Explicit AU-02 deviation (requested by owner): compact h-8 segmented control
+ * with Radix tooltips (`pinOnClick={false}` so Enter/Space activate buttons cleanly).
  */
 import type { ReactNode } from 'react';
 import { ArrowBendDownRight, BookBookmark, Cpu, Sparkle } from '@phosphor-icons/react';
@@ -38,47 +41,52 @@ export function AibertoTierSelector({
   };
 
   return (
-    <div className="mb-2 shrink-0 space-y-1 px-0.5" data-aiberto-tier-header>
+    <div
+      className="mb-1.5 flex shrink-0 items-center justify-between gap-2 px-0.5"
+      data-aiberto-tier-header
+    >
       <div
         role="group"
         aria-label={t('aiberto.tiers.label')}
-        className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/40 p-1"
+        className="inline-flex h-8 w-fit max-w-full items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5"
         data-aiberto-tier-selector
       >
         {AIBERTO_TIERS.map((tier) => {
           const selected = activeTier === tier;
           const label = getAibertoTierLabel(tier, locale);
           return (
-            <button
-              key={tier}
-              type="button"
-              aria-pressed={selected}
-              data-aiberto-tier={tier}
-              title={hintByTier[tier]}
-              onClick={() => {
-                if (!selected) onSelectTier(tier);
-              }}
-              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                selected
-                  ? 'bg-primary text-primary-foreground shadow-sm hover:bg-accent hover:text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent/15 hover:text-amber-800 dark:hover:text-accent'
-              }`}
-            >
-              {tier === 'novice' ? (
-                <BookBookmark size={15} weight="regular" className="shrink-0" aria-hidden />
-              ) : tier === 'scholar' ? (
-                <Cpu size={15} weight="regular" className="shrink-0" aria-hidden />
-              ) : (
-                <Sparkle size={15} weight="regular" className="shrink-0" aria-hidden />
-              )}
-              <span className="truncate">{label}</span>
-            </button>
+            <Tooltip key={tier} pinOnClick={false}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  data-aiberto-tier={tier}
+                  onClick={() => {
+                    if (!selected) onSelectTier(tier);
+                  }}
+                  className={`inline-flex h-7 min-w-0 items-center justify-center gap-1 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    selected
+                      ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-foreground dark:hover:text-accent-foreground'
+                      : 'text-muted-foreground hover:bg-accent/15 hover:text-amber-800 dark:hover:text-accent'
+                  }`}
+                >
+                  {tier === 'novice' ? (
+                    <BookBookmark size={14} weight="regular" className="shrink-0" aria-hidden />
+                  ) : tier === 'scholar' ? (
+                    <Cpu size={14} weight="regular" className="shrink-0" aria-hidden />
+                  ) : (
+                    <Sparkle size={14} weight="regular" className="shrink-0" aria-hidden />
+                  )}
+                  <span className="truncate">{label}</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-xs text-xs">
+                {hintByTier[tier]}
+              </TooltipContent>
+            </Tooltip>
           );
         })}
       </div>
-      <p className="px-1 text-[11px] leading-snug text-muted-foreground" data-aiberto-tier-hint>
-        {hintByTier[activeTier]}
-      </p>
     </div>
   );
 }
@@ -94,7 +102,7 @@ export function AibertoModeBadge({ info }: { readonly info: AibertoModeBadgeInfo
   if (info.kind === 'novice') {
     label = t('aiberto.badge.novice');
     tooltip = t('aiberto.badge.noviceTooltip');
-    className = 'border-primary/40 bg-primary/10 text-cyan-800 dark:text-primary';
+    className = 'border-primary/40 bg-primary/10 text-cyan-800 dark:text-cyan-300';
     icon = <BookBookmark size={12} weight="regular" aria-hidden />;
   } else if (info.kind === 'novice-fallback') {
     label = t('aiberto.badge.noviceFallback');
@@ -105,7 +113,7 @@ export function AibertoModeBadge({ info }: { readonly info: AibertoModeBadgeInfo
     const model = info.modelName || 'WebGPU';
     label = t('aiberto.badge.scholar');
     tooltip = t('aiberto.badge.scholarTooltip', { model });
-    className = 'border-primary/50 bg-primary/15 text-cyan-800 dark:text-primary';
+    className = 'border-primary/50 bg-primary/15 text-cyan-800 dark:text-cyan-300';
     icon = <Cpu size={12} weight="regular" aria-hidden />;
   } else {
     const providerLabel = info.model
@@ -118,14 +126,13 @@ export function AibertoModeBadge({ info }: { readonly info: AibertoModeBadgeInfo
   }
 
   return (
-    <Tooltip>
+    <Tooltip pinOnClick={false}>
       <TooltipTrigger asChild>
         <button
           type="button"
           className={`mb-1.5 inline-flex max-w-full cursor-help items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
           data-aiberto-mode-badge={info.kind}
-          aria-label={`${label}: ${tooltip}`}
-          title={tooltip}
+          aria-label={label}
         >
           {icon}
           <span className="truncate">{label}</span>

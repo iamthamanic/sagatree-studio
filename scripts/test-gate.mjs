@@ -4003,6 +4003,14 @@ function checkAibertoT1TiersNovice() {
   });
 }
 
+function checkAibertoUxColorpickerHatch() {
+  console.log('Aiberto PR 1: compact tier header, In-DOM colorpicker & 3-step hatch wizard...');
+  execFileSync(process.execPath, ['scripts/aiberto-ux-colorpicker-hatch.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkI18n01CoreFoundation() {
   console.log('I18N-01 core foundation: locale detection, interpolation, de/en key parity...');
   execFileSync(process.execPath, ['scripts/i18n-01-core-foundation.self-test.mjs'], {
@@ -4761,6 +4769,7 @@ checkAibertoAib08McpFacade();
 checkAibertoMcpAtlasTools();
 checkI18n01CoreFoundation();
 checkAibertoT1TiersNovice();
+checkAibertoUxColorpickerHatch();
 checkAibertoT2ScholarWebgpu();
 checkAibertoT3SageOrchestrator();
 function checkSwsSharedWorldSpace() {

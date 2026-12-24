@@ -1,21 +1,26 @@
 /**
- * AibertoAppearanceSettings — live color + motion prefs (Darstellung / Aiberto).
+ * AibertoAppearanceSettings — live color, name & motion prefs (Darstellung / Aiberto).
  * Location: src/app/ai-assistant/mascot/AibertoAppearanceSettings.tsx
  */
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { ArrowCounterClockwise, Belt, Eye, Ghost, Star, Student } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
+import { Label } from '../../../shared/ui/label';
 import { Switch } from '../../../shared/ui/switch';
+import { useLocale } from '../../../lib/i18n';
 import {
+  AIBERTO_MAX_NAME_LEN,
   defaultAibertoPrefs,
   patchAibertoPrefs,
   readAibertoPrefs,
+  sanitizeAibertoName,
   subscribeAibertoPrefs,
   type AibertoPrefs,
 } from '../aiberto-prefs';
 import { effectiveDetailColors, normalizeAibertoHex } from './aiberto-palette';
 import { AibertoMascot } from './AibertoMascot';
+import { InDomColorPicker } from './InDomColorPicker';
 import { setAibertoMotionMode, type AibertoGestureId } from './aiberto-runtime';
 import { AIBERTO_GESTURES, previewAibertoGesture } from './aiberto-mascot-engine';
 import { startAibertoEggTutorial } from './aiberto-tutorial';
@@ -46,7 +51,8 @@ function colorChipStyle(hex: string): { background: string; color: string; borde
     c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
   );
   const luminance = 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
-  const dark = luminance < 0.42;
+  // WCAG crossover luminance between #F8FAFC and #0F172A is ~0.18.
+  const dark = luminance < 0.18;
   return {
     background: normalized,
     color: dark ? '#F8FAFC' : '#0F172A',
@@ -61,6 +67,11 @@ function LiveColorRow({
   isAuto,
   showAuto = true,
   icon: Icon,
+  autoLabel,
+  resetLabel,
+  svLabel,
+  hueLabel,
+  presetsLabel,
   onChange,
   onReset,
 }: {
@@ -70,6 +81,11 @@ function LiveColorRow({
   isAuto: boolean;
   showAuto?: boolean;
   icon: ComponentType<{ size?: number | string; weight?: string; className?: string }>;
+  autoLabel: string;
+  resetLabel: string;
+  svLabel: string;
+  hueLabel: string;
+  presetsLabel: string;
   onChange: (hex: string) => void;
   onReset: () => void;
 }) {
@@ -90,25 +106,43 @@ function LiveColorRow({
 
   return (
     <div
-      className="grid grid-cols-[auto_minmax(0,1fr)_minmax(6.5rem,auto)] items-center gap-2 sm:gap-3"
+      className="space-y-1.5 rounded-lg border border-border/50 bg-muted/15 p-2.5 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-3 sm:gap-y-1.5 sm:border-0 sm:bg-transparent sm:p-0"
       data-aiberto-detail={id}
     >
-      <span
-        className="flex size-9 shrink-0 items-center justify-center rounded-md border"
-        style={chip}
-        aria-hidden
-        title={label}
-      >
-        <Icon size={18} weight="fill" />
-      </span>
-      <div className="flex min-w-0 items-center gap-2">
-        <Input
-          id={`${id}-picker`}
-          type="color"
-          className="h-10 w-11 shrink-0 cursor-pointer p-1"
+      <div className="flex items-center justify-between gap-2 sm:col-span-2">
+        <Label htmlFor={`${id}-hex`} className="text-xs font-medium text-foreground">
+          {label}
+        </Label>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-9 shrink-0 px-2 text-xs sm:h-8"
+          disabled={showAuto ? isAuto : false}
+          onClick={onReset}
+        >
+          {showAuto && isAuto ? autoLabel : resetLabel}
+        </Button>
+      </div>
+      <div className="flex min-w-0 items-center gap-2 sm:col-span-2">
+        <span
+          className="flex size-10 shrink-0 items-center justify-center rounded-md border sm:size-11"
+          style={chip}
+          aria-hidden
+        >
+          <Icon size={18} weight="fill" />
+        </span>
+        <InDomColorPicker
+          id={id}
+          label={label}
           value={normalizeAibertoHex(draft) ?? value}
-          onChange={(event) => commitLive(event.target.value)}
-          aria-label={`${label} wählen`}
+          onChange={commitLive}
+          onReset={onReset}
+          resetLabel={resetLabel}
+          resetDisabled={showAuto ? isAuto : false}
+          svLabel={svLabel}
+          hueLabel={hueLabel}
+          presetsLabel={presetsLabel}
+          hexLabel="HEX"
         />
         <Input
           id={`${id}-hex`}
@@ -121,31 +155,12 @@ function LiveColorRow({
           onBlur={() => {
             if (!normalizeAibertoHex(draft)) setDraft(value);
           }}
-          className="h-10 min-w-0 flex-1 font-mono text-sm"
+          className="h-11 min-w-0 flex-1 font-mono text-sm"
           placeholder="#000000"
+          maxLength={7}
           aria-label={`${label} HEX`}
         />
       </div>
-      {showAuto ? (
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-10 shrink-0 px-2.5 text-xs"
-          disabled={isAuto}
-          onClick={onReset}
-        >
-          {isAuto ? 'Automatisch' : 'Zurücksetzen'}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-10 shrink-0 px-2.5 text-xs"
-          onClick={onReset}
-        >
-          Zurücksetzen
-        </Button>
-      )}
     </div>
   );
 }
@@ -158,11 +173,19 @@ export type AibertoAppearanceSettingsProps = {
 export function AibertoAppearanceSettings({
   variant = 'full',
 }: AibertoAppearanceSettingsProps) {
+  const { t } = useLocale();
   const [prefs, setPrefs] = useState<AibertoPrefs>(() => readAibertoPrefs());
+  const [nameDraft, setNameDraft] = useState(() => readAibertoPrefs().customName);
+  const lastStoredNameRef = useRef(prefs.customName);
 
   useEffect(() => {
     return subscribeAibertoPrefs(() => {
-      setPrefs(readAibertoPrefs());
+      const next = readAibertoPrefs();
+      setPrefs(next);
+      if (next.customName !== lastStoredNameRef.current) {
+        lastStoredNameRef.current = next.customName;
+        setNameDraft(next.customName);
+      }
     });
   }, []);
 
@@ -191,16 +214,13 @@ export function AibertoAppearanceSettings({
       apply({ colorVariant: 'custom', customHex: defaults.customHex });
       return;
     }
-    if (key === 'hatHex') {
-      apply({ hatHex: null });
-      return;
-    }
     apply({ [key]: null });
   };
 
   const resetStandardDesign = () => {
     const defaults = defaultAibertoPrefs();
     apply({
+      customName: defaults.customName,
       colorVariant: 'custom',
       customHex: defaults.customHex,
       hatHex: null,
@@ -213,62 +233,121 @@ export function AibertoAppearanceSettings({
     });
   };
 
+  const autoLabel = t('aiberto.appearance.auto');
+  const resetLabel = t('aiberto.appearance.reset');
+  const svLabel = t('aiberto.appearance.pickerSv');
+  const hueLabel = t('aiberto.appearance.pickerHue');
+  const presetsLabel = t('aiberto.appearance.pickerPresets');
+
   return (
     <div className="space-y-6" data-aiberto-appearance>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium md:text-base">Farben</p>
-          <p className="text-xs text-muted-foreground">
-            Live für alle sichtbaren Companion-Instanzen.
-          </p>
+          <p className="text-sm font-medium md:text-base">{t('aiberto.appearance.colorsTitle')}</p>
+          <p className="text-xs text-muted-foreground">{t('aiberto.appearance.colorsHint')}</p>
         </div>
         <AibertoMascot open size="lg" chrome="tile" className="shrink-0" />
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-1.5">
+        <Label htmlFor="aiberto-custom-name" className="text-xs font-medium text-muted-foreground">
+          {t('aiberto.appearance.nameLabel')}
+        </Label>
+        <Input
+          id="aiberto-custom-name"
+          data-aiberto-name-input
+          value={nameDraft}
+          maxLength={AIBERTO_MAX_NAME_LEN}
+          placeholder={t('aiberto.appearance.namePlaceholder')}
+          className="h-11 max-w-xs"
+          onChange={(event) => {
+            setNameDraft(event.target.value);
+          }}
+          onBlur={() => {
+            const clean = sanitizeAibertoName(nameDraft);
+            setNameDraft(clean);
+            if (clean !== prefs.customName) apply({ customName: clean });
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              const clean = sanitizeAibertoName(nameDraft);
+              setNameDraft(clean);
+              if (clean !== prefs.customName) apply({ customName: clean });
+              event.currentTarget.blur();
+            }
+          }}
+        />
+      </div>
+
+      <div className="space-y-3">
         <LiveColorRow
           id="aiberto-body"
-          label="Körper"
+          label={t('aiberto.appearance.body')}
           icon={Ghost}
           value={details.body}
           isAuto={false}
           showAuto={false}
+          autoLabel={autoLabel}
+          resetLabel={resetLabel}
+          svLabel={svLabel}
+          hueLabel={hueLabel}
+          presetsLabel={presetsLabel}
           onChange={(hex) => setColor('body', hex)}
           onReset={() => resetColor('body')}
         />
         <LiveColorRow
           id="aiberto-hat"
-          label="Hut"
+          label={t('aiberto.appearance.hat')}
           icon={WizardHatIcon}
           value={details.hat}
           isAuto={details.hatAuto}
+          autoLabel={autoLabel}
+          resetLabel={resetLabel}
+          svLabel={svLabel}
+          hueLabel={hueLabel}
+          presetsLabel={presetsLabel}
           onChange={(hex) => setColor('hatHex', hex)}
           onReset={() => resetColor('hatHex')}
         />
         <LiveColorRow
           id="aiberto-band"
-          label="Hutgürtel"
+          label={t('aiberto.appearance.band')}
           icon={Belt}
           value={details.band}
           isAuto={details.bandAuto}
+          autoLabel={autoLabel}
+          resetLabel={resetLabel}
+          svLabel={svLabel}
+          hueLabel={hueLabel}
+          presetsLabel={presetsLabel}
           onChange={(hex) => setColor('bandHex', hex)}
           onReset={() => resetColor('bandHex')}
         />
         <LiveColorRow
           id="aiberto-star"
-          label="Sterne"
+          label={t('aiberto.appearance.star')}
           icon={Star}
           value={details.star}
           isAuto={details.starAuto}
+          autoLabel={autoLabel}
+          resetLabel={resetLabel}
+          svLabel={svLabel}
+          hueLabel={hueLabel}
+          presetsLabel={presetsLabel}
           onChange={(hex) => setColor('starHex', hex)}
           onReset={() => resetColor('starHex')}
         />
         <LiveColorRow
           id="aiberto-eye"
-          label="Augen"
+          label={t('aiberto.appearance.eye')}
           icon={Eye}
           value={details.eye}
           isAuto={details.eyeAuto}
+          autoLabel={autoLabel}
+          resetLabel={resetLabel}
+          svLabel={svLabel}
+          hueLabel={hueLabel}
+          presetsLabel={presetsLabel}
           onChange={(hex) => setColor('eyeHex', hex)}
           onReset={() => resetColor('eyeHex')}
         />
@@ -283,7 +362,7 @@ export function AibertoAppearanceSettings({
           onClick={resetStandardDesign}
         >
           <ArrowCounterClockwise size={18} weight="regular" aria-hidden />
-          Standard-Design
+          {t('aiberto.appearance.resetStandard')}
         </Button>
         <Button
           type="button"
@@ -293,43 +372,58 @@ export function AibertoAppearanceSettings({
           onClick={() => startAibertoEggTutorial()}
         >
           <Student size={18} weight="regular" aria-hidden />
-          Tutorial
+          {t('aiberto.appearance.tutorial')}
         </Button>
       </div>
 
       <div className="space-y-3 border-t border-border pt-4">
-        <p className="text-sm font-medium md:text-base">Animationen</p>
-        <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium md:text-base">{t('aiberto.appearance.animationsTitle')}</p>
+        <div className="flex min-h-11 items-center justify-between gap-3">
           <div>
-            <p className="text-sm">Spontane Gesten</p>
-            <p className="text-xs text-muted-foreground">Idle-Gesten ohne laufende Anfrage</p>
+            <Label htmlFor="aiberto-switch-gestures" className="cursor-pointer text-sm font-normal">
+              {t('aiberto.appearance.playfulGestures')}
+            </Label>
+            <p id="aiberto-hint-gestures" className="text-xs text-muted-foreground">
+              {t('aiberto.appearance.playfulGesturesHint')}
+            </p>
           </div>
           <Switch
+            id="aiberto-switch-gestures"
             checked={prefs.playfulGestures}
             onCheckedChange={(checked) => apply({ playfulGestures: checked })}
-            aria-label="Spontane Animationen"
+            aria-describedby="aiberto-hint-gestures"
           />
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-h-11 items-center justify-between gap-3">
           <div>
-            <p className="text-sm">Mauszeigerverfolgung</p>
-            <p className="text-xs text-muted-foreground">Augen folgen dem Zeiger</p>
+            <Label htmlFor="aiberto-switch-follow" className="cursor-pointer text-sm font-normal">
+              {t('aiberto.appearance.mouseFollow')}
+            </Label>
+            <p id="aiberto-hint-follow" className="text-xs text-muted-foreground">
+              {t('aiberto.appearance.mouseFollowHint')}
+            </p>
           </div>
           <Switch
+            id="aiberto-switch-follow"
             checked={prefs.mouseFollow}
             onCheckedChange={(checked) => apply({ mouseFollow: checked })}
-            aria-label="Mauszeigerverfolgung"
+            aria-describedby="aiberto-hint-follow"
           />
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-h-11 items-center justify-between gap-3">
           <div>
-            <p className="text-sm">Bewegungen reduzieren</p>
-            <p className="text-xs text-muted-foreground">Zusätzlich zur Systemeinstellung</p>
+            <Label htmlFor="aiberto-switch-reduce" className="cursor-pointer text-sm font-normal">
+              {t('aiberto.appearance.reduceMotion')}
+            </Label>
+            <p id="aiberto-hint-reduce" className="text-xs text-muted-foreground">
+              {t('aiberto.appearance.reduceMotionHint')}
+            </p>
           </div>
           <Switch
+            id="aiberto-switch-reduce"
             checked={prefs.reduceMotion}
             onCheckedChange={(checked) => apply({ reduceMotion: checked })}
-            aria-label="Bewegungen reduzieren"
+            aria-describedby="aiberto-hint-reduce"
           />
         </div>
       </div>
