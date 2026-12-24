@@ -153,16 +153,16 @@ If a ticket intentionally violates a contract baseline, the deviation and reason
 
 ### Brand Color Roles
 
-1. **Cyan / Teal = selected or most important action**
-   - Light: `#0891B2`
-   - Dark: `#06B6D4`
+1. **Petrol / Teal = selected or most important action**
+   - Light (Warmes Papier): `#0A7385` (`primary-foreground: #FFFFFF`)
+   - Dark (Tief-Obsidian): `#097D92` (`primary-foreground: #F8FAFC`)
    - Primary CTA
-   - Active tab / selected segmented control
+   - Active tab / selected segmented control (volle Petrol-Tabs, keine 2px-Underline-Tabs)
    - Focus rings, links, navigation, progress/status
 
 2. **Gold / Amber = hover feedback and premium accents**
-   - Light: `#E8A641`
-   - Dark: `#F59E0B`
+   - Light (Warmes Papier): `#C48828` (`accent-foreground: #FFFFFF`)
+   - Dark (Tief-Obsidian): `#DBA038` (`accent-foreground: #030508`)
    - Hover on primary CTAs and active tabs
    - Hover for secondary, outline and ghost actions
 
@@ -178,16 +178,16 @@ Canonical doc: [`docs/navigation-public-ids.md`](docs/navigation-public-ids.md).
 - Compatibility `/gamemaster` and `/adventure-editor` are not a second source of truth.   - Level, achievement, premium accents
 
 3. **Danger**
-   - Light: `#EF4444`
-   - Dark: `#F87171`
+   - Light (Warmes Papier): `#C43E35`
+   - Dark (Tief-Obsidian): `#D44E4A`
    - Destructive and invalid states only
 
 4. **Surfaces**
-   - Background: `#0F172A` in dark mode
-   - Surface/Card: `#1E293B` in dark mode
-   - Border: `#334155` in dark mode
+   - Dark (Tief-Obsidian, Standard): Background `#030508`, Sidebar/Muted/Input `#06090F`, Card/Popover `#0A0E17`, Secondary/Elevated `#101724`, Border `#182233`
+   - Light (Warmes Papier): Background `#F4F1EA`, Sidebar/Secondary/Muted `#ECE8DF`, Card/Popover/Input `#FFFFFF`, Border `#DDD8CC`
+   - Ruhige, matte Flächen ohne 4px-Cyan-Gittertextur und ohne `shadow-sm` auf Standard-Cards/Tabs/Buttons.
 
-**Rule:** Cyan = selected or primary action. Gold = hover and premium accent.
+**Rule:** Petrol = selected or primary action. Gold = hover and premium accent.
 
 ### Typography
 
@@ -219,9 +219,9 @@ Canonical visual rules: [`src/THEME_GUIDE.md`](src/THEME_GUIDE.md) § Iconograph
 
 ### Border Radius
 
-- Buttons/controls: `6-8px`
-- Cards: `8-12px`
-- Modals: `12px`
+- Buttons/controls: `6px` (`--radius: 0.375rem` / `rounded-md`)
+- Cards: `8px` (`rounded-lg`)
+- Modals: `8–10px` (`rounded-lg` / `rounded-xl`)
 - Keep radius hierarchy consistent within a screen.
 
 ### Component Patterns
