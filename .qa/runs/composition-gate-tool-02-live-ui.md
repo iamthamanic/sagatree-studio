@@ -1,7 +1,7 @@
 # Composition Gate — TOOL-02 (PERFORMANCE Live Playtable Toolboxes, Reveal Reduction & Aiberto SETUP Shortcuts)
 
-- BASE_SHA: e93c576fbaae4b85cd28ea9b66c05a457ae40aa7
-- HEAD_SHA: fdc433cf1f5c2fa1591047bb2ec6cf7c8b79ba5f
+- BASE_SHA: 1205676b28844fcbd8955e546e7928648ce5290e
+- HEAD_SHA: 6d877f9a1ec49a55eeea60a5443c861e8fdf51c9
 - HOP_DIGEST: 3612ce7111c56614bc6ffce2d51f7dd082e1628d2b8cdaf6f9d5d6f496d037d5
 - Acceptance tier: browser-e2e
 - Deferred integration: None (final slice of LORE-01 → TOOL-01 → TOOL-02 stack)
