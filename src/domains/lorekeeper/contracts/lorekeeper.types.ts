@@ -3,8 +3,19 @@
  * Location: src/domains/lorekeeper/contracts/lorekeeper.types.ts
  */
 
+import type {
+  WorldNamingStyleTag,
+  WorldSettingGenre,
+} from '../../world/setting-presets';
+
 export type LoreScope = 'world' | 'saga' | 'personal';
-export type LoreVisibility = 'party' | 'gm' | 'private' | 'public_candidate';
+export type LoreVisibility =
+  | 'party'
+  | 'gm'
+  | 'gm_only'
+  | 'selected_players'
+  | 'private'
+  | 'public_candidate';
 export type LoreArticleStatus = 'draft' | 'canon' | 'archived';
 export type LorePublishStatus = 'unpublished' | 'approved' | 'exported';
 
@@ -77,19 +88,52 @@ export type LoreArticle = {
   readonly properties: Record<string, unknown>;
   readonly tags: readonly string[];
   readonly visibility: LoreVisibility;
+  readonly visibleToUserIds?: readonly string[];
   readonly status: LoreArticleStatus;
   readonly publishStatus: LorePublishStatus;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
 
+export type LoreResolvedMention = {
+  readonly id: string;
+  readonly raw: string;
+  readonly targetKind: string;
+  readonly targetId: string;
+  readonly label: string;
+  readonly resolvedTitle: string;
+};
+
+export type LoreMentionCandidate = {
+  readonly kind: 'lore_article' | 'world_place' | 'lore_quest';
+  readonly id: string;
+  readonly label: string;
+  readonly subtitle?: string;
+};
+
+export type LoreWorldSettings = {
+  readonly worldId: string;
+  readonly title: string;
+  readonly settingGenre: WorldSettingGenre;
+  readonly currencyLabel: string;
+  readonly namingStyleTags: readonly WorldNamingStyleTag[];
+  readonly canEdit: boolean;
+};
+
+export type LoreSagaMember = {
+  readonly userId: string;
+  readonly role: string;
+};
+
 export type LoreRefKind =
   | 'lore_article'
+  | 'world_place'
   | 'character'
   | 'npc'
   | 'creature'
   | 'item'
   | 'quest'
+  | 'lore_quest'
   | 'session'
   | 'event'
   | 'note'
@@ -117,9 +161,12 @@ export type LoreRelationship = {
   readonly targetKind: string;
   readonly targetId: string;
   readonly relationType: string;
+  readonly label?: string;
+  readonly gmOnly?: boolean;
   readonly symmetric: boolean;
   readonly description: string;
   readonly visibility: Exclude<LoreVisibility, 'public_candidate'>;
+  readonly visibleToUserIds?: readonly string[];
   readonly validFromJson: string | null;
   readonly validToJson: string | null;
   readonly createdAt: string;
@@ -359,7 +406,17 @@ export const DEFAULT_LORE_CATEGORIES: readonly {
   },
 ] as const;
 
+export const LORE_CORE_RELATION_TYPES = [
+  'ally',
+  'rival',
+  'member_of',
+  'located_in',
+  'owns',
+  'secret_link',
+] as const;
+
 export const DEFAULT_RELATION_TYPES: readonly string[] = [
+  ...LORE_CORE_RELATION_TYPES,
   'parent_of',
   'child_of',
   'sibling_of',
@@ -367,7 +424,6 @@ export const DEFAULT_RELATION_TYPES: readonly string[] = [
   'friend_of',
   'enemy_of',
   'ally_of',
-  'member_of',
   'leads',
   'reports_to',
   'belongs_to',

@@ -4910,12 +4910,25 @@ function checkCc02CreatorStyle() {
   );
 }
 
+function checkLore01LorekeeperUpgrade() {
+  console.log('LORE-01: world setting metadata, @-mentions, relations/factions & zero-spoilers...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/lore-01-lorekeeper-upgrade.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
 checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkCc02CreatorStyle();
+checkLore01LorekeeperUpgrade();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();

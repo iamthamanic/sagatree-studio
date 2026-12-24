@@ -45,6 +45,12 @@ export type WorldPlaceMapUsage =
   | 'battlemap'
   | 'primary';
 
+import {
+  normalizeNamingStyleTags,
+  parseNamingStyleTagsJson,
+  type WorldNamingStyleTag,
+} from './world-settings.ts';
+
 export type WorldPlaceVm = {
   readonly id: string;
   readonly worldProfileId: string;
@@ -56,6 +62,7 @@ export type WorldPlaceVm = {
   readonly seedKey: string | null;
   readonly sortOrder: number;
   readonly revision: number;
+  readonly namingStyleTags?: readonly WorldNamingStyleTag[];
   readonly bindingReveal?: string;
   readonly bindingAssetId?: string;
 };
@@ -80,6 +87,7 @@ export type UpsertWorldPlaceInput = {
   readonly status: string | null;
   readonly seedKey: string | null;
   readonly sortOrder: number | null;
+  readonly namingStyleTags?: readonly string[] | null;
 };
 
 export type UpsertWorldPlaceMapLinkInput = {
@@ -246,6 +254,7 @@ type PlaceRow = {
   seed_key: string | null;
   sort_order: number;
   revision: number;
+  naming_style_tags_json?: string | null;
 };
 
 type LinkRow = {
@@ -312,6 +321,7 @@ function toPlaceVm(
     seedKey: row.seed_key,
     sortOrder: row.sort_order,
     revision: row.revision,
+    namingStyleTags: parseNamingStyleTagsJson(row.naming_style_tags_json),
   };
   if (binding) {
     return { ...base, bindingReveal: binding.reveal, bindingAssetId: binding.assetId };
@@ -384,7 +394,7 @@ export class WorldPlacesStore {
       (this.#db
         .prepare(
           `SELECT id, world_profile_id, parent_place_id, kind, name, description,
-                  status, seed_key, sort_order, revision
+                  status, seed_key, sort_order, revision, naming_style_tags_json
            FROM world_places WHERE id = ?`,
         )
         .get(placeId) as PlaceRow | undefined) ?? null
@@ -481,7 +491,7 @@ export class WorldPlacesStore {
       const rows = this.#db
         .prepare(
           `SELECT p.id, p.world_profile_id, p.parent_place_id, p.kind, p.name, p.description,
-                  p.status, p.seed_key, p.sort_order, p.revision,
+                  p.status, p.seed_key, p.sort_order, p.revision, p.naming_style_tags_json,
                   b.reveal AS binding_reveal, b.asset_id AS binding_asset_id
            FROM world_places p
            INNER JOIN saga_asset_bindings b
@@ -506,7 +516,7 @@ export class WorldPlacesStore {
     const rows = this.#db
       .prepare(
         `SELECT id, world_profile_id, parent_place_id, kind, name, description,
-                status, seed_key, sort_order, revision
+                status, seed_key, sort_order, revision, naming_style_tags_json
          FROM world_places
          WHERE world_profile_id = ?
            AND status <> 'archived'
@@ -630,12 +640,13 @@ export class WorldPlacesStore {
       if (!placeId) {
         const newId = randomUUID();
         const status = statusRaw ?? 'draft';
+        const tags = normalizeNamingStyleTags(input.namingStyleTags);
         this.#db
           .prepare(
             `INSERT INTO world_places (
                id, world_profile_id, parent_place_id, kind, name, description,
-               status, seed_key, sort_order, revision, created_at, updated_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+               status, seed_key, sort_order, revision, naming_style_tags_json, created_at, updated_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
           )
           .run(
             newId,
@@ -647,6 +658,7 @@ export class WorldPlacesStore {
             status,
             seedKey,
             input.sortOrder ?? 0,
+            JSON.stringify(tags),
             now,
             now,
           );
@@ -668,6 +680,10 @@ export class WorldPlacesStore {
         input.sortOrder === null || input.sortOrder === undefined
           ? existing.sort_order
           : input.sortOrder;
+      const nextTagsJson =
+        input.namingStyleTags === undefined || input.namingStyleTags === null
+          ? (existing.naming_style_tags_json ?? '[]')
+          : JSON.stringify(normalizeNamingStyleTags(input.namingStyleTags));
 
       this.#db
         .prepare(
@@ -679,6 +695,7 @@ export class WorldPlacesStore {
              status = ?,
              seed_key = ?,
              sort_order = ?,
+             naming_style_tags_json = ?,
              revision = revision + 1,
              updated_at = ?
            WHERE id = ? AND world_profile_id = ?`,
@@ -691,6 +708,7 @@ export class WorldPlacesStore {
           nextStatus,
           nextSeed,
           nextSort,
+          nextTagsJson,
           now,
           placeId,
           worldId,

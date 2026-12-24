@@ -11,12 +11,16 @@ import {
   CirclesThree,
   ClockCounterClockwise,
   Coins,
+  Eye,
+  EyeSlash,
   FileText,
   Flag,
   Folder,
   GlobeHemisphereWest,
+  Handshake,
   Leaf,
   Lightning,
+  LockSimple,
   MapPin,
   Mountains,
   PaintBrush,
@@ -137,6 +141,12 @@ export function articleStatusMeta(status: string): {
 }
 
 const RELATION_LABELS: Record<string, string> = {
+  ally: 'Verbündet',
+  rival: 'Rivale',
+  member_of: 'Mitglied von',
+  located_in: 'Liegt in',
+  owns: 'Besitzt',
+  secret_link: 'Geheime Verbindung',
   parent_of: 'Elternteil von',
   child_of: 'Kind von',
   sibling_of: 'Geschwister von',
@@ -144,7 +154,6 @@ const RELATION_LABELS: Record<string, string> = {
   friend_of: 'Freund:in von',
   enemy_of: 'Feind von',
   ally_of: 'Verbündet mit',
-  member_of: 'Mitglied von',
   leads: 'führt',
   reports_to: 'meldet an',
   belongs_to: 'gehört zu',
@@ -156,12 +165,14 @@ const RELATION_LABELS: Record<string, string> = {
   mentions: 'erwähnt',
 };
 
-export function relationLabel(type: string): string {
-  return RELATION_LABELS[type] ?? type.replace(/_/g, ' ');
+export function relationLabel(type: string, labels?: Readonly<Record<string, string>>): string {
+  return labels?.[type] ?? RELATION_LABELS[type] ?? type.replace(/_/g, ' ');
 }
 
 export function RelationTypeIcon({ type, size = 16 }: { type: string; size?: number }) {
   const t = type.toLowerCase();
+  if (t.includes('secret')) return <LockSimple size={size} weight="regular" aria-hidden />;
+  if (t === 'ally') return <Handshake size={size} weight="regular" aria-hidden />;
   if (t.includes('ally') || t.includes('friend'))
     return <UsersThree size={size} weight="regular" aria-hidden />;
   if (t.includes('enemy') || t.includes('rival') || t.includes('oppose'))
@@ -176,6 +187,68 @@ export function RelationTypeIcon({ type, size = 16 }: { type: string; size?: num
   if (t.includes('mention') || t.includes('support'))
     return <CirclesThree size={size} weight="regular" aria-hidden />;
   return <CirclesThree size={size} weight="regular" aria-hidden />;
+}
+
+export function VisibilityChip({
+  visibility,
+  gmOnly,
+  labels,
+}: {
+  visibility: string;
+  gmOnly?: boolean;
+  labels?: {
+    gmOnly: string;
+    selectedPlayers: string;
+    private: string;
+    party: string;
+  };
+}) {
+  if (gmOnly || visibility === 'gm' || visibility === 'gm_only') {
+    return (
+      <Badge
+        variant="outline"
+        className="gap-1 border-amber-600/40 bg-amber-500/10 font-medium text-amber-800 dark:border-amber-400/40 dark:text-amber-300"
+        data-lore-visibility="gm_only"
+      >
+        <EyeSlash size={12} weight="regular" aria-hidden />
+        {labels?.gmOnly ?? 'Nur GM'}
+      </Badge>
+    );
+  }
+  if (visibility === 'selected_players') {
+    return (
+      <Badge
+        variant="outline"
+        className="gap-1 border-primary/40 bg-primary/10 font-medium text-cyan-800 dark:text-primary"
+        data-lore-visibility="selected_players"
+      >
+        <UsersThree size={12} weight="regular" aria-hidden />
+        {labels?.selectedPlayers ?? 'Ausgewählte Spieler'}
+      </Badge>
+    );
+  }
+  if (visibility === 'private') {
+    return (
+      <Badge
+        variant="outline"
+        className="gap-1 border-border bg-muted font-medium text-muted-foreground"
+        data-lore-visibility="private"
+      >
+        <LockSimple size={12} weight="regular" aria-hidden />
+        {labels?.private ?? 'Privat'}
+      </Badge>
+    );
+  }
+  return (
+    <Badge
+      variant="outline"
+      className="gap-1 border-border/70 bg-background/60 font-medium text-muted-foreground"
+      data-lore-visibility="party"
+    >
+      <Eye size={12} weight="regular" aria-hidden />
+      {labels?.party ?? 'Gruppe'}
+    </Badge>
+  );
 }
 
 export function ChronicleLayerIcon({ layer }: { layer: 'history' | 'story' }) {

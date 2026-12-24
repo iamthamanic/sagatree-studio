@@ -2,15 +2,19 @@
  * LoreWikiPane — Scriptony-style vault browser for lore articles.
  * Location: src/app/lorekeeper/workspace/LoreWikiPane.tsx
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  At,
   Cards,
   DownloadSimple,
+  Eye,
   FileText,
   Folder,
   ListBullets,
   MagnifyingGlass,
+  MapPin,
   Plus,
+  Scroll,
   Table as TableIcon,
   TreeStructure,
   UploadSimple,
@@ -28,10 +32,26 @@ import {
   TableHeader,
   TableRow,
 } from '../../../shared/ui/table';
-import type { LoreArticle, LoreCategory, LoreEntityType } from '../../../domains/lorekeeper';
+import type {
+  LoreArticle,
+  LoreCategory,
+  LoreEntityType,
+  LoreMentionCandidate,
+  LoreResolvedMention,
+  LoreSagaMember,
+} from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
+import { useLocale } from '../../../lib/i18n';
 import { toast } from 'sonner';
-import { VaultEmpty, StatusChip, categoryIcon, IconWell, PanelHead } from './lore-visual';
+import {
+  VaultEmpty,
+  StatusChip,
+  VisibilityChip,
+  categoryIcon,
+  IconWell,
+  PanelHead,
+} from './lore-visual';
+import { LoreArticleRelationsCard } from './LoreArticleRelationsCard';
 import './lorekeeper-craft.css';
 
 type WikiView = 'categories' | 'list' | 'table' | 'cards';
@@ -48,6 +68,7 @@ export function LoreWikiPane({
   categories,
   entityTypes,
   isGm,
+  members = [],
   onCategoriesChange,
   onEntityTypesChange,
 }: {
@@ -55,9 +76,12 @@ export function LoreWikiPane({
   categories: LoreCategory[];
   entityTypes: LoreEntityType[];
   isGm: boolean;
+  members?: readonly LoreSagaMember[];
   onCategoriesChange: (rows: LoreCategory[]) => void;
   onEntityTypesChange: (rows: LoreEntityType[]) => void;
 }) {
+  const { t } = useLocale();
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const [view, setView] = useState<WikiView>('categories');
   const [articles, setArticles] = useState<LoreArticle[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -65,17 +89,33 @@ export function LoreWikiPane({
   const [backlinks, setBacklinks] = useState<
     { id: string; sourceArticleId: string; sourceTitle: string; label: string }[]
   >([]);
+  const [mentions, setMentions] = useState<LoreResolvedMention[]>([]);
+  const [mentionCandidates, setMentionCandidates] = useState<LoreMentionCandidate[]>([]);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionRange, setMentionRange] = useState<{ start: number; end: number } | null>(null);
   const [q, setQ] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [draftTitle, setDraftTitle] = useState('');
   const [draftBody, setDraftBody] = useState('');
   const [draftCategoryId, setDraftCategoryId] = useState('');
+  const [draftVisibility, setDraftVisibility] = useState<'party' | 'gm_only' | 'selected_players' | 'private'>('party');
+  const [draftVisibleToUserIds, setDraftVisibleToUserIds] = useState<string[]>([]);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newTypeName, setNewTypeName] = useState('');
   const [busy, setBusy] = useState(false);
   const [composing, setComposing] = useState(false);
   const [vaultAdminOpen, setVaultAdminOpen] = useState(false);
   const showEditor = composing || !!selectedId;
+
+  const visibilityLabels = useMemo(
+    () => ({
+      gmOnly: t('common.lore.visibility.gmOnly'),
+      selectedPlayers: t('common.lore.visibility.selectedPlayers'),
+      private: t('common.lore.visibility.private'),
+      party: t('common.lore.visibility.party'),
+    }),
+    [t],
+  );
 
   const reload = async () => {
     const rows = await loreApi.listArticles(sagaPublicId, {
@@ -84,6 +124,21 @@ export function LoreWikiPane({
     });
     setArticles(rows);
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    void loreApi
+      .listMentionCandidates(sagaPublicId)
+      .then((rows) => {
+        if (!cancelled) setMentionCandidates(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setMentionCandidates([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sagaPublicId, articles]);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,18 +163,40 @@ export function LoreWikiPane({
     if (!selectedId) {
       setSelected(null);
       setBacklinks([]);
+      setMentions([]);
       return;
     }
+    let cancelled = false;
     void loreApi
       .getArticle(sagaPublicId, selectedId)
       .then((res) => {
+        if (cancelled) return;
         setSelected(res.item);
         setBacklinks(res.backlinks);
+        setMentions(res.mentions ?? []);
         setDraftTitle(res.item.title);
         setDraftBody(res.item.bodyMarkdown);
         setDraftCategoryId(res.item.categoryId ?? '');
+        const vis = res.item.visibility;
+        setDraftVisibility(
+          vis === 'gm' || vis === 'gm_only'
+            ? 'gm_only'
+            : vis === 'selected_players'
+              ? 'selected_players'
+              : vis === 'private'
+                ? 'private'
+                : 'party',
+        );
+        setDraftVisibleToUserIds([...(res.item.visibleToUserIds ?? [])]);
       })
-      .catch((err) => toast.error(err instanceof Error ? err.message : 'Artikel nicht geladen'));
+      .catch((err) => {
+        if (!cancelled) {
+          toast.error(err instanceof Error ? err.message : 'Artikel nicht geladen');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [sagaPublicId, selectedId]);
 
   const grouped = useMemo(() => {
@@ -142,6 +219,44 @@ export function LoreWikiPane({
     return map;
   }, [articles]);
 
+  const filteredMentionOptions = useMemo(() => {
+    if (mentionQuery === null) return [];
+    const needle = mentionQuery.trim().toLowerCase();
+    return mentionCandidates
+      .filter((c) => !needle || c.label.toLowerCase().includes(needle))
+      .slice(0, 6);
+  }, [mentionCandidates, mentionQuery]);
+
+  const handleBodyChange = (nextValue: string, caret: number) => {
+    setDraftBody(nextValue);
+    const before = nextValue.slice(0, caret);
+    const match = before.match(/(?:^|[\s([>])@([^\s@[\]\n]{0,40})$/);
+    if (match) {
+      setMentionQuery(match[1] ?? '');
+      setMentionRange({ start: caret - (match[1]?.length ?? 0) - 1, end: caret });
+    } else {
+      setMentionQuery(null);
+      setMentionRange(null);
+    }
+  };
+
+  const insertMention = (candidate: LoreMentionCandidate) => {
+    if (!mentionRange) return;
+    const token = `@[${candidate.label}] `;
+    const next =
+      draftBody.slice(0, mentionRange.start) + token + draftBody.slice(mentionRange.end);
+    setDraftBody(next);
+    setMentionQuery(null);
+    setMentionRange(null);
+    requestAnimationFrame(() => bodyRef.current?.focus());
+  };
+
+  const togglePlayerGrant = (userId: string) => {
+    setDraftVisibleToUserIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
+    );
+  };
+
   const createArticle = async () => {
     setBusy(true);
     try {
@@ -150,9 +265,12 @@ export function LoreWikiPane({
         bodyMarkdown: draftBody,
         categoryId: draftCategoryId || null,
         status: 'draft',
-        visibility: 'party',
+        visibility: isGm ? draftVisibility : 'party',
+        visibleToUserIds:
+          isGm && draftVisibility === 'selected_players' ? draftVisibleToUserIds : [],
       });
       toast.success('Artikel erstellt');
+      setComposing(false);
       setSelectedId(item.id);
       await reload();
     } catch (err) {
@@ -170,12 +288,41 @@ export function LoreWikiPane({
         title: draftTitle.trim(),
         bodyMarkdown: draftBody,
         categoryId: draftCategoryId || null,
+        ...(isGm
+          ? {
+              visibility: draftVisibility,
+              visibleToUserIds:
+                draftVisibility === 'selected_players' ? draftVisibleToUserIds : [],
+            }
+          : {}),
       });
       setSelected(item);
+      const fresh = await loreApi.getArticle(sagaPublicId, selectedId);
+      setMentions(fresh.mentions ?? []);
+      setBacklinks(fresh.backlinks ?? []);
       toast.success('Gespeichert');
       await reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Speichern fehlgeschlagen');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revealToParty = async () => {
+    if (!selectedId) return;
+    setBusy(true);
+    try {
+      const item = await loreApi.revealArticle(sagaPublicId, selectedId, {
+        visibility: 'party',
+      });
+      setSelected(item);
+      setDraftVisibility('party');
+      setDraftVisibleToUserIds([]);
+      toast.success(t('common.lore.visibility.revealed'));
+      await reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('common.actions.error'));
     } finally {
       setBusy(false);
     }
@@ -364,6 +511,8 @@ export function LoreWikiPane({
               setDraftTitle('');
               setDraftBody('');
               setDraftCategoryId(categoryFilter);
+              setDraftVisibility('party');
+              setDraftVisibleToUserIds([]);
               setComposing(true);
             }}
           >
@@ -443,7 +592,13 @@ export function LoreWikiPane({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <StatusChip status={a.status} />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusChip status={a.status} />
+                          <VisibilityChip
+                            visibility={a.visibility}
+                            labels={visibilityLabels}
+                          />
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
@@ -499,6 +654,10 @@ export function LoreWikiPane({
                             {a.title}
                           </span>
                           <StatusChip status={a.status} />
+                          <VisibilityChip
+                            visibility={a.visibility}
+                            labels={visibilityLabels}
+                          />
                         </span>
                         <span className="mt-1 block text-xs text-muted-foreground line-clamp-2">
                           {a.summary || a.bodyMarkdown || 'Leerer Artikel'}
@@ -594,12 +753,115 @@ export function LoreWikiPane({
         <label className="lore-field">
           <span>Inhalt</span>
           <Textarea
+            ref={bodyRef}
             value={draftBody}
-            onChange={(e) => setDraftBody(e.target.value)}
-            placeholder="Inhalt (Markdown, [[Wikilinks]])"
+            data-testid="lore-article-body"
+            onChange={(e) =>
+              handleBodyChange(e.target.value, e.target.selectionStart ?? e.target.value.length)
+            }
+            placeholder={t('common.lore.mentions.hint')}
             className="min-h-48 font-mono text-sm"
           />
         </label>
+        {filteredMentionOptions.length > 0 ? (
+          <div
+            className="rounded-md border border-primary/40 bg-card p-1.5 shadow-sm"
+            role="listbox"
+            aria-label={t('common.lore.mentions.title')}
+            data-testid="lore-mention-suggestions"
+          >
+            {filteredMentionOptions.map((opt) => (
+              <button
+                key={`${opt.kind}:${opt.id}`}
+                type="button"
+                role="option"
+                aria-selected={false}
+                className="flex min-h-11 w-full items-center gap-2 rounded px-2.5 text-left text-sm hover:bg-accent/15 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => insertMention(opt)}
+              >
+                {opt.kind === 'world_place' ? (
+                  <MapPin size={14} weight="regular" aria-hidden />
+                ) : opt.kind === 'lore_quest' ? (
+                  <Scroll size={14} weight="regular" aria-hidden />
+                ) : (
+                  <At size={14} weight="regular" aria-hidden />
+                )}
+                <span className="truncate font-medium">{opt.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {isGm ? (
+          <div
+            className="space-y-2 rounded-md border border-border/70 bg-background/40 p-2.5"
+            data-testid="lore-visibility-panel"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t('common.lore.visibility.title')}
+              </span>
+              <VisibilityChip visibility={draftVisibility} labels={visibilityLabels} />
+            </div>
+            <select
+              value={draftVisibility}
+              aria-label={t('common.lore.visibility.title')}
+              className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-testid="lore-visibility-select"
+              onChange={(e) =>
+                setDraftVisibility(
+                  e.target.value as 'party' | 'gm_only' | 'selected_players' | 'private',
+                )
+              }
+            >
+              <option value="party">{t('common.lore.visibility.party')}</option>
+              <option value="gm_only">{t('common.lore.visibility.gmOnly')}</option>
+              <option value="selected_players">{t('common.lore.visibility.selectedPlayers')}</option>
+              <option value="private">{t('common.lore.visibility.private')}</option>
+            </select>
+            {draftVisibility === 'selected_players' ? (
+              <div className="space-y-1.5 pt-1">
+                {members.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t('common.lore.visibility.noMembers')}
+                  </p>
+                ) : (
+                  members.map((m) => (
+                    <label
+                      key={m.userId}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={draftVisibleToUserIds.includes(m.userId)}
+                        onChange={() => togglePlayerGrant(m.userId)}
+                      />
+                      <span className="truncate font-mono">{m.userId}</span>
+                      <Badge variant="secondary" className="ml-auto text-[10px]">
+                        {m.role}
+                      </Badge>
+                    </label>
+                  ))
+                )}
+              </div>
+            ) : null}
+            {selected &&
+            (selected.visibility === 'gm' ||
+              selected.visibility === 'gm_only' ||
+              selected.visibility === 'selected_players') ? (
+              <Button
+                type="button"
+                className="min-h-11 w-full gap-1.5"
+                disabled={busy}
+                data-testid="lore-reveal-party-btn"
+                onClick={() => void revealToParty()}
+              >
+                <Eye size={16} weight="regular" aria-hidden />
+                {t('common.lore.visibility.revealParty')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           {selected ? (
             <Button type="button" className="min-h-11" disabled={busy} onClick={() => void saveArticle()}>
@@ -671,6 +933,57 @@ export function LoreWikiPane({
             </Button>
           ) : null}
         </div>
+        {mentions.length > 0 ? (
+          <div
+            className="space-y-2 border-t border-border/70 pt-3"
+            data-testid="lore-resolved-mentions"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t('common.lore.mentions.title')}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {mentions.map((m) =>
+                m.targetKind === 'lore_article' ? (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2.5 text-xs font-medium text-cyan-800 hover:border-accent hover:bg-accent/15 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-primary"
+                    onClick={() => {
+                      setComposing(false);
+                      setSelectedId(m.targetId);
+                    }}
+                  >
+                    <At size={12} weight="regular" aria-hidden />
+                    {m.resolvedTitle}
+                  </button>
+                ) : (
+                  <Badge key={m.id} variant="outline" className="min-h-8 gap-1">
+                    {m.targetKind === 'world_place' ? (
+                      <MapPin size={12} weight="regular" aria-hidden />
+                    ) : (
+                      <Scroll size={12} weight="regular" aria-hidden />
+                    )}
+                    {m.resolvedTitle}
+                  </Badge>
+                ),
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {selected ? (
+          <LoreArticleRelationsCard
+            sagaPublicId={sagaPublicId}
+            article={selected}
+            allArticles={articles}
+            isGm={isGm}
+            onSelectArticle={(id) => {
+              setComposing(false);
+              setSelectedId(id);
+            }}
+          />
+        ) : null}
+
         {backlinks.length > 0 ? (
           <div className="space-y-2 border-t border-border/70 pt-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

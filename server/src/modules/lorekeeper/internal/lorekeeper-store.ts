@@ -24,19 +24,132 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
+export type LoreExternalMentionCandidate = {
+  readonly kind: 'world_place';
+  readonly id: string;
+  readonly label: string;
+  readonly subtitle?: string;
+};
+
+function parseStringArrayJson(raw: unknown): string[] {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    for (const item of parsed) {
+      if (typeof item === 'string' && item.trim()) seen.add(item.trim());
+    }
+    return [...seen];
+  } catch {
+    return [];
+  }
+}
+
+function effectiveVisibility(row: Record<string, unknown>): string {
+  const baseVis = typeof row.visibility === 'string' ? row.visibility.trim() : '';
+  const scope = typeof row.reveal_scope === 'string' ? row.reveal_scope.trim() : '';
+  if (scope === 'gm_only') return 'gm_only';
+  if (scope === 'selected_players' && baseVis === 'gm') return 'selected_players';
+  if (scope === 'party' && (baseVis === 'party' || baseVis === 'public_candidate')) {
+    return baseVis === 'public_candidate' ? 'public_candidate' : 'party';
+  }
+  // Fail closed when visibility is missing/unknown.
+  if (baseVis === 'party' || baseVis === 'public_candidate' || baseVis === 'gm' || baseVis === 'private') {
+    return baseVis;
+  }
+  return 'gm_only';
+}
+
 function canSee(
   visibility: string,
   ownerUserId: string,
   access: LoreAccess,
+  visibleToUserIds: readonly string[] = [],
+  gmOnly = false,
 ): boolean {
+  if (gmOnly) return access.isGm;
   const isOwner = access.actorIds.includes(ownerUserId);
   if (visibility === 'private') return isOwner || access.isGm;
-  if (visibility === 'gm') return access.isGm;
+  if (visibility === 'gm' || visibility === 'gm_only') return access.isGm;
+  if (visibility === 'selected_players') {
+    if (access.isGm || isOwner) return true;
+    return access.actorIds.some((id) => Boolean(id) && visibleToUserIds.includes(id));
+  }
   if (visibility === 'party' || visibility === 'public_candidate') {
     return access.isMember || access.isGm || isOwner;
   }
   // Unknown visibility fails closed (matches domains/lorekeeper lore-visibility).
   return false;
+}
+
+function normalizeVisibilityForDb(
+  inputVisibility: string | undefined,
+  inputVisibleToUserIds: readonly string[] | undefined,
+  gmOnlyFlag?: boolean,
+): {
+  dbVisibility: 'party' | 'gm' | 'private' | 'public_candidate';
+  revealScope: 'gm_only' | 'selected_players' | 'party' | null;
+  visibleToUserIds: string[];
+  gmOnly: boolean;
+} {
+  const dedupedIds = Array.isArray(inputVisibleToUserIds)
+    ? [...new Set(inputVisibleToUserIds.map((id) => String(id).trim()).filter(Boolean))]
+    : [];
+  const vis = (inputVisibility ?? 'party').trim();
+  if (gmOnlyFlag === true || vis === 'gm_only') {
+    return { dbVisibility: 'gm', revealScope: 'gm_only', visibleToUserIds: [], gmOnly: true };
+  }
+  if (vis === 'gm') {
+    return { dbVisibility: 'gm', revealScope: null, visibleToUserIds: [], gmOnly: true };
+  }
+  if (vis === 'selected_players') {
+    return {
+      dbVisibility: 'gm',
+      revealScope: 'selected_players',
+      visibleToUserIds: dedupedIds,
+      gmOnly: false,
+    };
+  }
+  if (vis === 'private') {
+    return { dbVisibility: 'private', revealScope: null, visibleToUserIds: [], gmOnly: false };
+  }
+  if (vis === 'public_candidate') {
+    return {
+      dbVisibility: 'public_candidate',
+      revealScope: 'party',
+      visibleToUserIds: [],
+      gmOnly: false,
+    };
+  }
+  if (vis === 'party') {
+    return { dbVisibility: 'party', revealScope: 'party', visibleToUserIds: [], gmOnly: false };
+  }
+  // Fail closed on unknown visibility values.
+  return { dbVisibility: 'gm', revealScope: 'gm_only', visibleToUserIds: [], gmOnly: true };
+}
+
+/** Extract `@[Multi Word Name]` and `@SingleWord` tokens (ignores email addresses, NFC-normalized). */
+function parseMentionTokensLocal(markdown: string): string[] {
+  const normalized = markdown.normalize('NFC');
+  const out: string[] = [];
+  const seenLower = new Set<string>();
+  const re =
+    /(?:^|[\s([>"„*_`|/—–])@(?:\[([^\]\n]{1,120})\]|([\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_'-]{1,79}))/gu;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(normalized)) !== null) {
+    const isBracketed = match[1] !== undefined;
+    const raw = isBracketed
+      ? match[1].trim()
+      : (match[2] ?? '').trim().replace(/[.,;:!?)'"]+$/, '');
+    if (raw.length < 2) continue;
+    const key = raw.toLowerCase();
+    if (!seenLower.has(key)) {
+      seenLower.add(key);
+      out.push(raw);
+    }
+  }
+  return out;
 }
 
 const DEFAULT_CATEGORIES = [
@@ -123,7 +236,9 @@ export function createLorekeeperStore(db: HostDatabase) {
     };
   }
 
-  function mapArticle(row: Record<string, unknown>) {
+  function mapArticle(row: Record<string, unknown>, access?: LoreAccess) {
+    const visibility = effectiveVisibility(row);
+    const rawVisibleIds = parseStringArrayJson(row.visible_to_user_ids_json);
     return {
       id: String(row.id),
       worldId: (row.world_id as string | null) ?? null,
@@ -138,7 +253,9 @@ export function createLorekeeperStore(db: HostDatabase) {
       coverAssetId: (row.cover_asset_id as string | null) ?? null,
       properties: parseJson(String(row.properties_json ?? '{}'), {} as Record<string, unknown>),
       tags: parseJson(String(row.tags_json ?? '[]'), [] as string[]),
-      visibility: String(row.visibility ?? 'party'),
+      visibility,
+      // Server-side redaction: never leak who else has selected_players access to non-GMs.
+      visibleToUserIds: access?.isGm === true ? rawVisibleIds : [],
       status: String(row.status ?? 'draft'),
       publishStatus: String(row.publish_status ?? 'unpublished'),
       createdAt: String(row.created_at),
@@ -146,7 +263,11 @@ export function createLorekeeperStore(db: HostDatabase) {
     };
   }
 
-  function mapRelationship(row: Record<string, unknown>) {
+  function mapRelationship(row: Record<string, unknown>, access?: LoreAccess) {
+    const visibility = effectiveVisibility(row);
+    const rawVisibleIds = parseStringArrayJson(row.visible_to_user_ids_json);
+    const gmOnly =
+      Number(row.gm_only ?? 0) === 1 || visibility === 'gm' || visibility === 'gm_only';
     return {
       id: String(row.id),
       worldId: (row.world_id as string | null) ?? null,
@@ -158,9 +279,12 @@ export function createLorekeeperStore(db: HostDatabase) {
       targetKind: String(row.target_kind),
       targetId: String(row.target_id),
       relationType: String(row.relation_type),
+      label: String(row.label ?? ''),
+      gmOnly,
       symmetric: Number(row.symmetric) === 1,
       description: String(row.description ?? ''),
-      visibility: String(row.visibility ?? 'party'),
+      visibility,
+      visibleToUserIds: access?.isGm === true ? rawVisibleIds : [],
       validFromJson: (row.valid_from_json as string | null) ?? null,
       validToJson: (row.valid_to_json as string | null) ?? null,
       createdAt: String(row.created_at),
@@ -521,7 +645,16 @@ export function createLorekeeperStore(db: HostDatabase) {
           `SELECT * FROM lore_articles WHERE project_id = ? ORDER BY updated_at DESC LIMIT 500`,
         )
         .all(projectId) as Record<string, unknown>[];
-      let articles = rows.map(mapArticle).filter((a) => canSee(a.visibility, a.ownerUserId, access));
+      let articles = rows
+        .filter((row) =>
+          canSee(
+            effectiveVisibility(row),
+            String(row.owner_user_id),
+            access,
+            parseStringArrayJson(row.visible_to_user_ids_json),
+          ),
+        )
+        .map((row) => mapArticle(row, access));
       if (filters?.categoryId) {
         articles = articles.filter((a) => a.categoryId === filters.categoryId);
       }
@@ -553,9 +686,17 @@ export function createLorekeeperStore(db: HostDatabase) {
         .prepare(`SELECT * FROM lore_articles WHERE id = ? AND project_id = ?`)
         .get(id, projectId) as Record<string, unknown> | undefined;
       if (!row) return null;
-      const article = mapArticle(row);
-      if (!canSee(article.visibility, article.ownerUserId, access)) return null;
-      return article;
+      if (
+        !canSee(
+          effectiveVisibility(row),
+          String(row.owner_user_id),
+          access,
+          parseStringArrayJson(row.visible_to_user_ids_json),
+        )
+      ) {
+        return null;
+      }
+      return mapArticle(row, access);
     },
 
     createArticle(
@@ -571,22 +712,29 @@ export function createLorekeeperStore(db: HostDatabase) {
         properties?: Record<string, unknown>;
         tags?: string[];
         visibility?: string;
+        visibleToUserIds?: readonly string[];
         status?: string;
         scope?: string;
+        worldId?: string | null;
+        externalMentionCandidates?: readonly LoreExternalMentionCandidate[];
       },
+      creatorAccess?: LoreAccess,
     ) {
       if (!assertScopedArticleRefs(projectId, input.categoryId, input.entityTypeId)) {
         return null;
       }
+      const vis = normalizeVisibilityForDb(input.visibility, input.visibleToUserIds);
       const ts = nowIso();
       const id = `lk-art-${randomUUID()}`;
       db.prepare(
         `INSERT INTO lore_articles
           (id, world_id, project_id, scope, owner_user_id, category_id, entity_type_id, title, summary,
-           body_markdown, cover_asset_id, properties_json, tags_json, visibility, status, publish_status, created_at, updated_at)
-         VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpublished', ?, ?)`,
+           body_markdown, cover_asset_id, properties_json, tags_json, visibility, reveal_scope,
+           visible_to_user_ids_json, status, publish_status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpublished', ?, ?)`,
       ).run(
         id,
+        input.worldId ?? null,
         projectId,
         input.scope === 'personal' || input.scope === 'world' ? input.scope : 'saga',
         ownerUserId,
@@ -598,14 +746,23 @@ export function createLorekeeperStore(db: HostDatabase) {
         input.coverAssetId ?? null,
         JSON.stringify(input.properties ?? {}),
         JSON.stringify(input.tags ?? []),
-        input.visibility ?? 'party',
+        vis.dbVisibility,
+        vis.revealScope,
+        JSON.stringify(vis.visibleToUserIds),
         input.status ?? 'draft',
         ts,
         ts,
       );
-      this.syncArticleLinks(id, projectId, input.bodyMarkdown ?? '');
+      this.syncArticleLinks(
+        id,
+        projectId,
+        input.bodyMarkdown ?? '',
+        input.worldId ?? null,
+        input.externalMentionCandidates,
+      );
       return mapArticle(
         db.prepare(`SELECT * FROM lore_articles WHERE id = ?`).get(id) as Record<string, unknown>,
+        creatorAccess ?? { isGm: true, isMember: true, actorIds: [ownerUserId] },
       );
     },
 
@@ -623,12 +780,23 @@ export function createLorekeeperStore(db: HostDatabase) {
         properties: Record<string, unknown>;
         tags: string[];
         visibility: string;
+        visibleToUserIds: readonly string[];
         status: string;
         publishStatus: string;
+        worldId: string | null;
+        externalMentionCandidates: readonly LoreExternalMentionCandidate[];
       }>,
     ) {
-      const existing = this.getArticle(id, projectId, access);
-      if (!existing) return null;
+      const existingRow = db
+        .prepare(`SELECT * FROM lore_articles WHERE id = ? AND project_id = ?`)
+        .get(id, projectId) as Record<string, unknown> | undefined;
+      if (!existingRow) return null;
+      const existingRawVisible = parseStringArrayJson(existingRow.visible_to_user_ids_json);
+      const existingVis = effectiveVisibility(existingRow);
+      if (!canSee(existingVis, String(existingRow.owner_user_id), access, existingRawVisible)) {
+        return null;
+      }
+      const existing = mapArticle(existingRow, access);
       const isOwner = access.actorIds.includes(existing.ownerUserId);
       if (!access.isGm && !isOwner) return null;
       const nextCategoryId =
@@ -643,24 +811,37 @@ export function createLorekeeperStore(db: HostDatabase) {
           ? existing.publishStatus
           : access.isGm
             ? patch.publishStatus
-            : patch.publishStatus === 'approved'
+            : patch.publishStatus === 'approved' || patch.publishStatus === 'exported'
               ? existing.publishStatus
               : patch.publishStatus;
-      const nextVisibility = patch.visibility ?? existing.visibility;
+      const requestedVisibility = patch.visibility ?? existingVis;
       if (
         !access.isGm &&
-        nextVisibility === 'public_candidate' &&
-        existing.visibility !== 'public_candidate'
+        patch.visibility !== undefined &&
+        patch.visibility !== existingVis &&
+        (requestedVisibility === 'public_candidate' ||
+          requestedVisibility === 'gm' ||
+          requestedVisibility === 'gm_only' ||
+          requestedVisibility === 'selected_players' ||
+          existingVis === 'selected_players')
       ) {
         return null;
       }
+      const vis =
+        patch.visibility !== undefined || patch.visibleToUserIds !== undefined
+          ? normalizeVisibilityForDb(
+              requestedVisibility,
+              patch.visibleToUserIds ?? (access.isGm ? existingRawVisible : []),
+            )
+          : normalizeVisibilityForDb(existingVis, existingRawVisible);
       const ts = nowIso();
       const body = patch.bodyMarkdown ?? existing.bodyMarkdown;
+      const nextWorldId = patch.worldId !== undefined ? patch.worldId : existing.worldId;
       db.prepare(
         `UPDATE lore_articles SET
           title = ?, summary = ?, body_markdown = ?, category_id = ?, entity_type_id = ?,
-          cover_asset_id = ?, properties_json = ?, tags_json = ?, visibility = ?, status = ?,
-          publish_status = ?, updated_at = ?
+          cover_asset_id = ?, properties_json = ?, tags_json = ?, visibility = ?, reveal_scope = ?,
+          visible_to_user_ids_json = ?, status = ?, publish_status = ?, world_id = ?, updated_at = ?
          WHERE id = ?`,
       ).run(
         patch.title?.trim() ?? existing.title,
@@ -671,48 +852,291 @@ export function createLorekeeperStore(db: HostDatabase) {
         patch.coverAssetId === undefined ? existing.coverAssetId : patch.coverAssetId,
         JSON.stringify(patch.properties ?? existing.properties),
         JSON.stringify(patch.tags ?? existing.tags),
-        nextVisibility,
+        vis.dbVisibility,
+        vis.revealScope,
+        JSON.stringify(vis.visibleToUserIds),
         patch.status ?? existing.status,
         nextPublish,
+        nextWorldId,
         ts,
         id,
       );
       if (patch.bodyMarkdown !== undefined) {
-        this.syncArticleLinks(id, projectId, body);
+        this.syncArticleLinks(
+          id,
+          projectId,
+          body,
+          nextWorldId,
+          patch.externalMentionCandidates,
+        );
       }
       return this.getArticle(id, projectId, access);
     },
 
-    syncArticleLinks(sourceArticleId: string, projectId: string, bodyMarkdown: string) {
-      db.prepare(`DELETE FROM lore_links WHERE source_article_id = ?`).run(sourceArticleId);
-      const titles = new Set<string>();
+    revealArticle(
+      id: string,
+      projectId: string,
+      access: LoreAccess,
+      input: {
+        visibility: 'party' | 'selected_players' | 'gm_only';
+        visibleToUserIds?: readonly string[];
+      },
+    ) {
+      if (!access.isGm) return null;
+      const existingRow = db
+        .prepare(`SELECT * FROM lore_articles WHERE id = ? AND project_id = ?`)
+        .get(id, projectId) as Record<string, unknown> | undefined;
+      if (!existingRow) return null;
+      const vis = normalizeVisibilityForDb(input.visibility, input.visibleToUserIds);
+      const ts = nowIso();
+      db.prepare(
+        `UPDATE lore_articles SET
+          visibility = ?, reveal_scope = ?, visible_to_user_ids_json = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(vis.dbVisibility, vis.revealScope, JSON.stringify(vis.visibleToUserIds), ts, id);
+      return this.getArticle(id, projectId, access);
+    },
+
+    syncArticleLinks(
+      sourceArticleId: string,
+      projectId: string,
+      bodyMarkdown: string,
+      worldId?: string | null,
+      externalCandidates?: readonly LoreExternalMentionCandidate[],
+    ) {
+      const tokens = new Set<string>();
+      const normalizedBody = bodyMarkdown.normalize('NFC');
       const re = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
       let match: RegExpExecArray | null;
-      while ((match = re.exec(bodyMarkdown)) !== null) {
+      while ((match = re.exec(normalizedBody)) !== null) {
         const title = match[1]?.trim();
-        if (title) titles.add(title);
+        if (title) tokens.add(title);
       }
+      for (const mention of parseMentionTokensLocal(normalizedBody)) {
+        tokens.add(mention);
+      }
+
+      // Build Unicode-aware (NFC + JS toLowerCase) lookup maps so German umlauts match reliably.
+      const articleByTitle = new Map<string, { id: string; isParty: boolean }>();
+      const articleRows = db
+        .prepare(
+          `SELECT id, title, visibility, reveal_scope FROM lore_articles WHERE project_id = ? AND status != 'archived'`,
+        )
+        .all(projectId) as Record<string, unknown>[];
+      for (const row of articleRows) {
+        const key = String(row.title ?? '').normalize('NFC').trim().toLowerCase();
+        if (!key) continue;
+        const vis = effectiveVisibility(row);
+        const isParty = vis === 'party' || vis === 'public_candidate';
+        const prev = articleByTitle.get(key);
+        if (!prev || (!prev.isParty && isParty)) {
+          articleByTitle.set(key, { id: String(row.id), isParty });
+        }
+      }
+
+      const questByTitle = new Map<string, { id: string; isParty: boolean }>();
+      const questRows = db
+        .prepare(
+          `SELECT id, title, visibility FROM lore_quests WHERE project_id = ? AND status != 'archived'`,
+        )
+        .all(projectId) as Record<string, unknown>[];
+      for (const row of questRows) {
+        const key = String(row.title ?? '').normalize('NFC').trim().toLowerCase();
+        if (!key) continue;
+        const isParty = String(row.visibility) === 'party';
+        const prev = questByTitle.get(key);
+        if (!prev || (!prev.isParty && isParty)) {
+          questByTitle.set(key, { id: String(row.id), isParty });
+        }
+      }
+
+      const externalByLabel = new Map<string, LoreExternalMentionCandidate>();
+      for (const c of externalCandidates ?? []) {
+        const key = c.label.normalize('NFC').trim().toLowerCase();
+        if (key && !externalByLabel.has(key)) externalByLabel.set(key, c);
+      }
+
       const insert = db.prepare(
         `INSERT INTO lore_links
           (id, project_id, world_id, source_article_id, target_kind, target_id, label, created_at)
-         VALUES (?, ?, NULL, ?, 'lore_article', ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       );
+      const insertedKeys = new Set<string>();
       const ts = nowIso();
-      for (const title of titles) {
-        const target = db
-          .prepare(
-            `SELECT id FROM lore_articles WHERE project_id = ? AND lower(title) = lower(?) LIMIT 1`,
-          )
-          .get(projectId, title) as { id: string } | undefined;
-        if (!target || target.id === sourceArticleId) continue;
-        insert.run(`lk-link-${randomUUID()}`, projectId, sourceArticleId, target.id, title, ts);
+      db.exec('SAVEPOINT lore_sync_links');
+      try {
+        db.prepare(`DELETE FROM lore_links WHERE source_article_id = ? AND project_id = ?`).run(
+          sourceArticleId,
+          projectId,
+        );
+        for (const token of tokens) {
+          const normKey = token.normalize('NFC').trim().toLowerCase();
+          const articleTarget = articleByTitle.get(normKey);
+          const ext = externalByLabel.get(normKey);
+          if (articleTarget && articleTarget.id === sourceArticleId) {
+            continue;
+          }
+          // Avoid letting a hidden gm_only article shadow a party-visible world_place.
+          if (articleTarget && (articleTarget.isParty || !ext)) {
+            const dedupeKey = `lore_article:${articleTarget.id}`;
+            if (!insertedKeys.has(dedupeKey)) {
+              insertedKeys.add(dedupeKey);
+              insert.run(
+                `lk-link-${randomUUID()}`,
+                projectId,
+                worldId ?? null,
+                sourceArticleId,
+                'lore_article',
+                articleTarget.id,
+                token,
+                ts,
+              );
+            }
+            continue;
+          }
+          const questTarget = questByTitle.get(normKey);
+          if (questTarget && (questTarget.isParty || !ext)) {
+            const dedupeKey = `quest:${questTarget.id}`;
+            if (!insertedKeys.has(dedupeKey)) {
+              insertedKeys.add(dedupeKey);
+              insert.run(
+                `lk-link-${randomUUID()}`,
+                projectId,
+                worldId ?? null,
+                sourceArticleId,
+                'quest',
+                questTarget.id,
+                token,
+                ts,
+              );
+            }
+            continue;
+          }
+          if (ext) {
+            // Encode world_place under 'external' to respect lore_links.target_kind CHECK constraint.
+            const encodedId = `${ext.kind}:${ext.id}`;
+            const dedupeKey = `external:${encodedId}`;
+            if (!insertedKeys.has(dedupeKey)) {
+              insertedKeys.add(dedupeKey);
+              insert.run(
+                `lk-link-${randomUUID()}`,
+                projectId,
+                worldId ?? null,
+                sourceArticleId,
+                'external',
+                encodedId,
+                token,
+                ts,
+              );
+            }
+          }
+        }
+        db.exec('RELEASE SAVEPOINT lore_sync_links');
+      } catch (err) {
+        db.exec('ROLLBACK TO SAVEPOINT lore_sync_links');
+        db.exec('RELEASE SAVEPOINT lore_sync_links');
+        throw err;
       }
+    },
+
+    listArticleMentions(
+      articleId: string,
+      projectId: string,
+      access: LoreAccess,
+      externalLabelByKey?: ReadonlyMap<string, string>,
+    ) {
+      const rows = db
+        .prepare(
+          `SELECT * FROM lore_links WHERE source_article_id = ? AND project_id = ? ORDER BY created_at ASC`,
+        )
+        .all(articleId, projectId) as Record<string, unknown>[];
+      const out: Array<{
+        id: string;
+        raw: string;
+        targetKind: string;
+        targetId: string;
+        label: string;
+        resolvedTitle: string;
+      }> = [];
+      for (const r of rows) {
+        const targetKind = String(r.target_kind);
+        const targetId = String(r.target_id);
+        const label = String(r.label ?? '');
+        if (targetKind === 'lore_article') {
+          const artRow = db
+            .prepare(`SELECT * FROM lore_articles WHERE id = ? AND project_id = ?`)
+            .get(targetId, projectId) as Record<string, unknown> | undefined;
+          if (!artRow) continue;
+          if (
+            !canSee(
+              effectiveVisibility(artRow),
+              String(artRow.owner_user_id),
+              access,
+              parseStringArrayJson(artRow.visible_to_user_ids_json),
+            )
+          ) {
+            continue;
+          }
+          out.push({
+            id: String(r.id),
+            raw: label,
+            targetKind,
+            targetId,
+            label,
+            resolvedTitle: String(artRow.title),
+          });
+        } else if (targetKind === 'quest' || targetKind === 'lore_quest') {
+          const questRow = db
+            .prepare(`SELECT * FROM lore_quests WHERE id = ? AND project_id = ? AND status != 'archived'`)
+            .get(targetId, projectId) as Record<string, unknown> | undefined;
+          if (!questRow) continue;
+          if (!canSee(String(questRow.visibility), String(questRow.owner_user_id), access)) {
+            continue;
+          }
+          out.push({
+            id: String(r.id),
+            raw: label,
+            targetKind: 'lore_quest',
+            targetId,
+            label,
+            resolvedTitle: String(questRow.title),
+          });
+        } else if (targetKind === 'external' && targetId.startsWith('world_place:')) {
+          const rawPlaceId = targetId.slice('world_place:'.length);
+          const title = externalLabelByKey?.get(`world_place:${rawPlaceId}`);
+          if (!title) continue;
+          out.push({
+            id: String(r.id),
+            raw: label,
+            targetKind: 'world_place',
+            targetId: rawPlaceId,
+            label,
+            resolvedTitle: title,
+          });
+        } else if (targetKind === 'world_place') {
+          const key = `${targetKind}:${targetId}`;
+          const title = externalLabelByKey?.get(key);
+          if (!title) continue;
+          out.push({
+            id: String(r.id),
+            raw: label,
+            targetKind,
+            targetId,
+            label,
+            resolvedTitle: title,
+          });
+        }
+      }
+      return out;
     },
 
     listBacklinks(articleId: string, projectId: string, access: LoreAccess) {
       const rows = db
         .prepare(
-          `SELECT l.*, a.title AS source_title, a.visibility AS source_visibility, a.owner_user_id AS source_owner
+          `SELECT l.*, a.title AS source_title, a.visibility AS source_visibility,
+                  a.reveal_scope AS source_reveal_scope,
+                  a.visible_to_user_ids_json AS source_visible_to_user_ids_json,
+                  a.owner_user_id AS source_owner
            FROM lore_links l
            JOIN lore_articles a ON a.id = l.source_article_id
            WHERE l.target_kind = 'lore_article' AND l.target_id = ? AND l.project_id = ?`,
@@ -720,7 +1144,15 @@ export function createLorekeeperStore(db: HostDatabase) {
         .all(articleId, projectId) as Record<string, unknown>[];
       return rows
         .filter((r) =>
-          canSee(String(r.source_visibility), String(r.source_owner), access),
+          canSee(
+            effectiveVisibility({
+              visibility: r.source_visibility,
+              reveal_scope: r.source_reveal_scope,
+            }),
+            String(r.source_owner),
+            access,
+            parseStringArrayJson(r.source_visible_to_user_ids_json),
+          ),
         )
         .map((r) => ({
           id: String(r.id),
@@ -731,7 +1163,12 @@ export function createLorekeeperStore(db: HostDatabase) {
         }));
     },
 
-    listRelationships(projectId: string, access: LoreAccess, focus?: { kind: string; id: string }) {
+    listRelationships(
+      projectId: string,
+      access: LoreAccess,
+      focus?: { kind: string; id: string },
+      externalVisibleKeys?: ReadonlySet<string>,
+    ) {
       let rows: Record<string, unknown>[];
       if (focus) {
         rows = db
@@ -749,9 +1186,108 @@ export function createLorekeeperStore(db: HostDatabase) {
           )
           .all(projectId) as Record<string, unknown>[];
       }
+      // Anti-leakage: for non-GMs, fail closed on any endpoint belonging to hidden or foreign entities.
+      const articleVisibilityById = new Map<string, boolean>();
+      const questVisibilityById = new Map<string, boolean>();
+      const noteVisibilityById = new Map<string, boolean>();
+      const eventVisibilityById = new Map<string, boolean>();
+      if (!access.isGm) {
+        for (const a of db
+          .prepare(
+            `SELECT id, owner_user_id, visibility, reveal_scope, visible_to_user_ids_json FROM lore_articles WHERE project_id = ?`,
+          )
+          .all(projectId) as Record<string, unknown>[]) {
+          articleVisibilityById.set(
+            String(a.id),
+            canSee(
+              effectiveVisibility(a),
+              String(a.owner_user_id),
+              access,
+              parseStringArrayJson(a.visible_to_user_ids_json),
+            ),
+          );
+        }
+        for (const q of db
+          .prepare(`SELECT id, owner_user_id, visibility FROM lore_quests WHERE project_id = ? AND status != 'archived'`)
+          .all(projectId) as Record<string, unknown>[]) {
+          questVisibilityById.set(
+            String(q.id),
+            canSee(String(q.visibility), String(q.owner_user_id), access),
+          );
+        }
+        for (const n of db
+          .prepare(`SELECT id, owner_user_id, visibility FROM lore_notes WHERE project_id = ? AND archived = 0`)
+          .all(projectId) as Record<string, unknown>[]) {
+          noteVisibilityById.set(
+            String(n.id),
+            canSee(String(n.visibility), String(n.owner_user_id), access),
+          );
+        }
+        for (const e of db
+          .prepare(`SELECT id, owner_user_id, visibility FROM lore_events WHERE project_id = ?`)
+          .all(projectId) as Record<string, unknown>[]) {
+          eventVisibilityById.set(
+            String(e.id),
+            canSee(String(e.visibility), String(e.owner_user_id), access),
+          );
+        }
+      }
+      const isEndpointVisible = (kind: string, id: string): boolean => {
+        if (access.isGm) return true;
+        if (kind === 'lore_article') return articleVisibilityById.get(id) === true;
+        if (kind === 'quest' || kind === 'lore_quest') return questVisibilityById.get(id) === true;
+        if (kind === 'note') return noteVisibilityById.get(id) === true;
+        if (kind === 'event') return eventVisibilityById.get(id) === true;
+        if (kind === 'world_place') return externalVisibleKeys?.has(`world_place:${id}`) === true;
+        return true;
+      };
       return rows
-        .map(mapRelationship)
-        .filter((r) => canSee(r.visibility, r.ownerUserId, access));
+        .filter((row) => {
+          const vis = effectiveVisibility(row);
+          const rawVisibleIds = parseStringArrayJson(row.visible_to_user_ids_json);
+          const gmOnly = Number(row.gm_only ?? 0) === 1;
+          if (!canSee(vis, String(row.owner_user_id), access, rawVisibleIds, gmOnly)) {
+            return false;
+          }
+          if (!access.isGm) {
+            if (!isEndpointVisible(String(row.source_kind), String(row.source_id))) return false;
+            if (!isEndpointVisible(String(row.target_kind), String(row.target_id))) return false;
+          }
+          return true;
+        })
+        .map((row) => mapRelationship(row, access));
+    },
+
+    validateScopedEndpoint(
+      projectId: string,
+      kind: string,
+      id: string,
+      allowedWorldPlaceIds?: ReadonlySet<string>,
+    ): boolean {
+      if (kind === 'lore_article') {
+        return Boolean(
+          db.prepare(`SELECT 1 FROM lore_articles WHERE id = ? AND project_id = ? LIMIT 1`).get(id, projectId),
+        );
+      }
+      if (kind === 'quest' || kind === 'lore_quest') {
+        return Boolean(
+          db.prepare(`SELECT 1 FROM lore_quests WHERE id = ? AND project_id = ? LIMIT 1`).get(id, projectId),
+        );
+      }
+      if (kind === 'note') {
+        return Boolean(
+          db.prepare(`SELECT 1 FROM lore_notes WHERE id = ? AND project_id = ? LIMIT 1`).get(id, projectId),
+        );
+      }
+      if (kind === 'event') {
+        return Boolean(
+          db.prepare(`SELECT 1 FROM lore_events WHERE id = ? AND project_id = ? LIMIT 1`).get(id, projectId),
+        );
+      }
+      if (kind === 'world_place') {
+        return allowedWorldPlaceIds?.has(id) === true;
+      }
+      return true;
     },
 
     createRelationship(
@@ -763,21 +1299,41 @@ export function createLorekeeperStore(db: HostDatabase) {
         targetKind: string;
         targetId: string;
         relationType: string;
+        label?: string;
+        gmOnly?: boolean;
         symmetric?: boolean;
         description?: string;
         visibility?: string;
+        visibleToUserIds?: readonly string[];
         scope?: string;
+        worldId?: string | null;
       },
+      creatorAccess?: LoreAccess,
     ) {
+      const defaultGmOnly =
+        input.gmOnly !== undefined
+          ? input.gmOnly
+          : input.relationType === 'secret_link' &&
+            input.visibility !== 'party' &&
+            input.visibility !== 'selected_players';
+      const requestedVis =
+        input.visibility !== undefined
+          ? input.visibility
+          : defaultGmOnly
+            ? 'gm_only'
+            : 'party';
+      const vis = normalizeVisibilityForDb(requestedVis, input.visibleToUserIds, defaultGmOnly);
       const ts = nowIso();
       const id = `lk-rel-${randomUUID()}`;
       db.prepare(
         `INSERT INTO lore_relationships
           (id, world_id, project_id, scope, owner_user_id, source_kind, source_id, target_kind, target_id,
-           relation_type, symmetric, description, visibility, valid_from_json, valid_to_json, created_at, updated_at)
-         VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
+           relation_type, label, gm_only, symmetric, description, visibility, reveal_scope,
+           visible_to_user_ids_json, valid_from_json, valid_to_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
       ).run(
         id,
+        input.worldId ?? null,
         projectId,
         input.scope === 'personal' || input.scope === 'world' ? input.scope : 'saga',
         ownerUserId,
@@ -786,9 +1342,13 @@ export function createLorekeeperStore(db: HostDatabase) {
         input.targetKind,
         input.targetId,
         input.relationType,
+        input.label?.trim().slice(0, 120) ?? '',
+        vis.gmOnly ? 1 : 0,
         input.symmetric ? 1 : 0,
         input.description?.trim() ?? '',
-        input.visibility ?? 'party',
+        vis.dbVisibility,
+        vis.revealScope,
+        JSON.stringify(vis.visibleToUserIds),
         ts,
         ts,
       );
@@ -797,6 +1357,7 @@ export function createLorekeeperStore(db: HostDatabase) {
           string,
           unknown
         >,
+        creatorAccess ?? { isGm: true, isMember: true, actorIds: [ownerUserId] },
       );
     },
 
@@ -806,28 +1367,60 @@ export function createLorekeeperStore(db: HostDatabase) {
       access: LoreAccess,
       patch: Partial<{
         relationType: string;
+        label: string;
+        gmOnly: boolean;
         description: string;
         symmetric: boolean;
         visibility: string;
+        visibleToUserIds: readonly string[];
       }>,
     ) {
       const existing = db
         .prepare(`SELECT * FROM lore_relationships WHERE id = ? AND project_id = ?`)
         .get(id, projectId) as Record<string, unknown> | undefined;
       if (!existing) return null;
-      const mapped = mapRelationship(existing);
-      if (!canSee(mapped.visibility, mapped.ownerUserId, access)) return null;
-      if (!access.isGm && !access.actorIds.includes(mapped.ownerUserId)) return null;
+      const rawVisible = parseStringArrayJson(existing.visible_to_user_ids_json);
+      const existingVis = effectiveVisibility(existing);
+      const existingGmOnly = Number(existing.gm_only ?? 0) === 1;
+      if (!canSee(existingVis, String(existing.owner_user_id), access, rawVisible, existingGmOnly)) {
+        return null;
+      }
+      if (!access.isGm && !access.actorIds.includes(String(existing.owner_user_id))) return null;
+      const mapped = mapRelationship(existing, access);
+      const nextGmOnly = patch.gmOnly !== undefined ? patch.gmOnly : existingGmOnly;
+      const resolvedRequestedVis =
+        patch.visibility !== undefined
+          ? patch.visibility
+          : patch.gmOnly === false && (existingVis === 'gm' || existingVis === 'gm_only')
+            ? 'party'
+            : patch.gmOnly === true
+              ? 'gm_only'
+              : existingVis;
+      const vis =
+        patch.visibility !== undefined ||
+        patch.visibleToUserIds !== undefined ||
+        patch.gmOnly !== undefined
+          ? normalizeVisibilityForDb(
+              resolvedRequestedVis,
+              patch.visibleToUserIds ?? (access.isGm ? rawVisible : []),
+              patch.gmOnly,
+            )
+          : normalizeVisibilityForDb(existingVis, rawVisible, existingGmOnly);
       const ts = nowIso();
       db.prepare(
         `UPDATE lore_relationships SET
-          relation_type = ?, description = ?, symmetric = ?, visibility = ?, updated_at = ?
+          relation_type = ?, label = ?, gm_only = ?, description = ?, symmetric = ?,
+          visibility = ?, reveal_scope = ?, visible_to_user_ids_json = ?, updated_at = ?
          WHERE id = ?`,
       ).run(
         patch.relationType ?? mapped.relationType,
+        patch.label !== undefined ? patch.label.trim().slice(0, 120) : mapped.label,
+        vis.gmOnly ? 1 : 0,
         patch.description ?? mapped.description,
         patch.symmetric === undefined ? (mapped.symmetric ? 1 : 0) : patch.symmetric ? 1 : 0,
-        patch.visibility ?? mapped.visibility,
+        vis.dbVisibility,
+        vis.revealScope,
+        JSON.stringify(vis.visibleToUserIds),
         ts,
         id,
       );
@@ -836,7 +1429,76 @@ export function createLorekeeperStore(db: HostDatabase) {
           string,
           unknown
         >,
+        access,
       );
+    },
+
+    revealRelationship(
+      id: string,
+      projectId: string,
+      access: LoreAccess,
+      input: {
+        visibility: 'party' | 'selected_players' | 'gm_only';
+        visibleToUserIds?: readonly string[];
+      },
+    ) {
+      if (!access.isGm) return null;
+      const existing = db
+        .prepare(`SELECT * FROM lore_relationships WHERE id = ? AND project_id = ?`)
+        .get(id, projectId) as Record<string, unknown> | undefined;
+      if (!existing) return null;
+      const vis = normalizeVisibilityForDb(input.visibility, input.visibleToUserIds);
+      const ts = nowIso();
+      db.prepare(
+        `UPDATE lore_relationships SET
+          gm_only = ?, visibility = ?, reveal_scope = ?, visible_to_user_ids_json = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(
+        vis.gmOnly ? 1 : 0,
+        vis.dbVisibility,
+        vis.revealScope,
+        JSON.stringify(vis.visibleToUserIds),
+        ts,
+        id,
+      );
+      return mapRelationship(
+        db.prepare(`SELECT * FROM lore_relationships WHERE id = ?`).get(id) as Record<
+          string,
+          unknown
+        >,
+        access,
+      );
+    },
+
+    listMentionCandidates(
+      projectId: string,
+      access: LoreAccess,
+      q?: string,
+      externalCandidates?: readonly LoreExternalMentionCandidate[],
+    ) {
+      const needle = (q ?? '').trim().toLowerCase();
+      const out: Array<{
+        kind: 'lore_article' | 'world_place' | 'lore_quest';
+        id: string;
+        label: string;
+        subtitle?: string;
+      }> = [];
+      for (const a of this.listArticles(projectId, access)) {
+        if (!needle || a.title.toLowerCase().includes(needle)) {
+          out.push({ kind: 'lore_article', id: a.id, label: a.title, subtitle: a.summary || undefined });
+        }
+      }
+      for (const qItem of this.listQuests(projectId, access)) {
+        if (!needle || qItem.title.toLowerCase().includes(needle)) {
+          out.push({ kind: 'lore_quest', id: qItem.id, label: qItem.title, subtitle: qItem.questType });
+        }
+      }
+      for (const ext of externalCandidates ?? []) {
+        if (!needle || ext.label.toLowerCase().includes(needle)) {
+          out.push({ kind: ext.kind, id: ext.id, label: ext.label, subtitle: ext.subtitle });
+        }
+      }
+      return out.slice(0, 60);
     },
 
     deleteRelationship(id: string, projectId: string, access: LoreAccess) {
@@ -844,9 +1506,13 @@ export function createLorekeeperStore(db: HostDatabase) {
         .prepare(`SELECT * FROM lore_relationships WHERE id = ? AND project_id = ?`)
         .get(id, projectId) as Record<string, unknown> | undefined;
       if (!existing) return false;
-      const mapped = mapRelationship(existing);
-      if (!access.isGm && !access.actorIds.includes(mapped.ownerUserId)) return false;
-      db.prepare(`DELETE FROM lore_relationships WHERE id = ?`).run(id);
+      const rawVisible = parseStringArrayJson(existing.visible_to_user_ids_json);
+      const gmOnly = Number(existing.gm_only ?? 0) === 1;
+      if (!canSee(effectiveVisibility(existing), String(existing.owner_user_id), access, rawVisible, gmOnly)) {
+        return false;
+      }
+      if (!access.isGm) return false;
+      db.prepare(`DELETE FROM lore_relationships WHERE id = ? AND project_id = ?`).run(id, projectId);
       return true;
     },
 
