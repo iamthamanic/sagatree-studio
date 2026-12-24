@@ -201,7 +201,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     nature: 'Der Katamas; Das Kulria Gebirge',
     stylePack: 'desert-gulf', styleNote: 'Wüsten- & Golf-Metropole',
     capitalX: 781.0, capitalY: 728.6, realmX: 800, realmY: 700, cityRadiusWu: 34,
-    landmarkIds: ['desert-windtower-house-v1', 'euro-cathedral-dome-v1'],
+    landmarkIds: ['euro-cathedral-dome-v1'],
     fabricIds: ['desert-windtower-house-v1', 'p4-la-colonial-house-ochre', 'p4-la-colonial-house-terracotta'],
   },
   {
@@ -291,7 +291,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     nature: 'Das Kulria Gebirge; Der Astrom; Der Katamas',
     stylePack: 'desert-gulf', styleNote: 'Wüstenküsten-Festung',
     capitalX: 683.3, capitalY: 737.1, realmX: 700, realmY: 720, cityRadiusWu: 34,
-    landmarkIds: ['desert-windtower-house-v1', 'p3-st-fortress-gate'],
+    landmarkIds: ['p3-st-fortress-gate'],
     fabricIds: ['desert-windtower-house-v1', 'p4-la-colonial-house-ochre', 'p5-af-compound-wide'],
   },
   {
@@ -322,7 +322,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'port-harbor', styleNote: 'Portabell = große Hafenstadt',
     capitalX: 222.5, capitalY: 291.3, realmX: 200, realmY: 280, cityRadiusWu: 38,
     landmarkIds: ['p7-lm-portabell-harbor-crane', 'euro-cathedral-dome-v1', 'infra-quay-wall-stone', 'infra-city-bridge-arch'],
-    fabricIds: ['euro-karree-straight-v1', 'euro-karree-straight-v2', 'p4-la-colonial-house-ochre', 'euro-karree-corner-90'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-canal-brick-v2', 'euro-karree-corner-90'],
   },
   {
     id: 10, name: 'Marosan', capital: 'Shima Bay', size: 'klein', geoType: 'insel',
@@ -367,7 +367,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Kluft- & Fluss-Metropole',
     capitalX: 363.1, capitalY: 437.1, realmX: 400, realmY: 400, cityRadiusWu: 32,
     landmarkIds: ['euro-cathedral-dome-v1', 'infra-city-bridge-arch', 'euro-rathaus-bavaria-v1'],
-    fabricIds: ['euro-karree-straight-v2', 'euro-karree-corner-90', 'p4-la-colonial-house-ochre', 'desert-windtower-house-v1'],
+    fabricIds: ['euro-karree-straight-v2', 'euro-karree-corner-90', 'euro-karree-straight-v1', 'euro-karree-haussmann-v1'],
   },
   {
     id: 13, name: 'Rossa', capital: 'Adakan', size: 'mittel', geoType: 'halbinsel',
@@ -382,7 +382,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'mediterranean', styleNote: 'Klippen-Hafenmetropole',
     capitalX: 726.9, capitalY: 868.5, realmX: 740, realmY: 880, cityRadiusWu: 32,
     landmarkIds: ['euro-cathedral-dome-v1', 'infra-quay-wall-stone', 'p3-st-fortress-gate'],
-    fabricIds: ['p4-la-hillside-house-a', 'p4-la-hillside-house-b', 'desert-windtower-house-v1', 'p4-la-colonial-house-terracotta'],
+    fabricIds: ['p4-la-hillside-house-a', 'euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'p4-la-colonial-house-terracotta'],
   },
   {
     id: 14, name: 'Ledir', capital: 'Deburis', size: 'klein', geoType: 'festland',
@@ -397,7 +397,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Grüne Waldtal-Metropole',
     capitalX: 546.6, capitalY: 489.5, realmX: 540, realmY: 500, cityRadiusWu: 30,
     landmarkIds: ['euro-rathaus-bavaria-v1', 'infra-city-bridge-arch'],
-    fabricIds: ['euro-karree-straight-v1', 'euro-karree-haussmann-v1', 'p4-la-hillside-house-b', 'euro-canal-brick-v2'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-karree-haussmann-v1', 'euro-karree-corner-90', 'euro-canal-brick-v2'],
   },
   {
     id: 15, name: 'Rhim', capital: 'Kuputh', size: 'mittel', geoType: 'festland',
@@ -472,7 +472,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'orkland', styleNote: 'Biton Axa = Orkland fortress',
     capitalX: 683.4, capitalY: 581.1, realmX: 720, realmY: 540, cityRadiusWu: 34,
     landmarkIds: ['p7-ork-basalt-citadel', 'p7-ork-warhall-grand', 'p7-ork-spiked-gate', 'p7-ork-foundry-forge'],
-    fabricIds: ['p3-st-izba-small', 'p3-st-caravan-pavilion', 'p3-st-steppe-yurt-grand', 'p7-ork-foundry-forge'],
+    fabricIds: ['p3-st-izba-small', 'p3-st-caravan-pavilion', 'p3-st-steppe-yurt-grand'],
   },
   {
     id: 20, name: 'Kostalan', capital: 'Fis', size: 'klein', geoType: 'insel',

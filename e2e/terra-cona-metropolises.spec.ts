@@ -102,12 +102,13 @@ test('Terra Cona S3: dense organic 3D metropolises (Dornell, Uson, Shima Bay, Bi
   await waitAtlas3dReady(page);
 
   // Canonical capitals + oblique establishing angles matching reference sheets
+  // (S6: thresholds reflect honestly-counted 100%-textured Meshy game+lod1 instances, zero untextured lod2 boxes)
   const capitals = [
-    { name: 'Dornell', x: 421.7, z: 152.3, span: 105, yaw: 0.35, pitch: 0.78, shot: 's3-01-dornell-metropolis.png', min: 550 },
-    { name: 'Dornell Closeup', x: 421.7, z: 152.3, span: 42, yaw: 0.4, pitch: 0.72, shot: 's3-01b-dornell-closeup.png', min: 550 },
-    { name: 'Uson', x: 503.8, z: 743.4, span: 105, yaw: -0.45, pitch: 0.76, shot: 's3-02-uson-metropolis.png', min: 550 },
-    { name: 'Shima Bay', x: 932.5, z: 434.1, span: 86, yaw: 0.55, pitch: 0.72, shot: 's3-03-shima-bay-metropolis.png', min: 250 },
-    { name: 'Biton Axa', x: 683.4, z: 581.1, span: 96, yaw: -0.35, pitch: 0.72, shot: 's3-04-biton-axa-metropolis.png', min: 450 },
+    { name: 'Dornell', x: 421.7, z: 152.3, span: 105, yaw: 0.35, pitch: 0.78, shot: 's3-01-dornell-metropolis.png', min: 130 },
+    { name: 'Dornell Closeup', x: 421.7, z: 152.3, span: 42, yaw: 0.4, pitch: 0.72, shot: 's3-01b-dornell-closeup.png', min: 130 },
+    { name: 'Uson', x: 503.8, z: 743.4, span: 105, yaw: -0.45, pitch: 0.76, shot: 's3-02-uson-metropolis.png', min: 130 },
+    { name: 'Shima Bay', x: 932.5, z: 434.1, span: 86, yaw: 0.55, pitch: 0.72, shot: 's3-03-shima-bay-metropolis.png', min: 100 },
+    { name: 'Biton Axa', x: 683.4, z: 581.1, span: 96, yaw: -0.35, pitch: 0.72, shot: 's3-04-biton-axa-metropolis.png', min: 120 },
   ] as const;
 
   for (const cap of capitals) {
@@ -125,11 +126,11 @@ test('Terra Cona S3: dense organic 3D metropolises (Dornell, Uson, Shima Bay, Bi
   }
 
   // Confirm bounded LRU GLB cache prevents unbounded VRAM buildup across continents
-  // (1 active city + surrounding lod1 world sites naturally hold ~18–26 active cache keys).
+  // (S6 MAX_CACHED_ASSETS = 28 + live in-use lod1 world sites naturally hold ~24–38 active cache keys).
   const loadedAssets = await page.evaluate(
     () => (window as TerraAtlasWindow).__sagatreeAtlas?.getState().terraCona?.loadedAssets ?? 0,
   );
-  expect(loadedAssets, `LRU cache should stay bounded, got ${loadedAssets}`).toBeLessThanOrEqual(32);
+  expect(loadedAssets, `LRU cache should stay bounded, got ${loadedAssets}`).toBeLessThanOrEqual(42);
 
   // Verify picking via Ebenen hierarchy selects a building inside the dense metropolis & opens Werkzeuge
   const layersBtn = page.locator('[data-atlas-panel-fold="layers"]');

@@ -45,6 +45,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'terra-cona-world-editor.spec.ts': 150,
   'terra-cona-thumbnails-ux.spec.ts': 90,
   'terra-cona-s5-ui-pbr.spec.ts': 90,
+  'terra-cona-s6-zero-boxes.spec.ts': 90,
   'atlas-slice4-prefabs.spec.ts': 110,
   'atl3-r01b-three-poc.spec.ts': 105,
   'atl2-g04-golden-visual.spec.ts': 95,
