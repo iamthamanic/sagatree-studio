@@ -19,31 +19,45 @@ Diese Experience-Vertraege sind keine optionalen Designhinweise. Relevante UI-/V
 
 ## Farbpalette
 
-### Light Mode
+### Light Mode — Warmes Papier
 
 | Rolle | Farbe | Hex |
 |---|---|---|
-| Background | White | `#FFFFFF` |
-| Card | White | `#FFFFFF` |
-| Foreground | Slate-900 | `#0F172A` |
-| Brand Selection / CTA | Cyan-600 | `#0891B2` |
-| Brand Hover / Accent | Gold | `#E8A641` |
-| Muted | Slate-50 | `#F8FAFC` |
-| Border | Slate-200 | `#E2E8F0` |
-| Danger | Red-500 | `#EF4444` |
+| Background | Warmes Papier | `#F4F1EA` |
+| Card / Popover / Input | White | `#FFFFFF` |
+| Sidebar / Secondary / Muted | Warmes Alabaster | `#ECE8DF` |
+| Foreground | Ink | `#141618` |
+| Muted Foreground | Warm Slate | `#5D6166` |
+| Brand Selection / CTA | Petrol | `#0A7385` |
+| Primary Foreground | White | `#FFFFFF` |
+| Brand Hover / Accent | Gold | `#C48828` |
+| Accent Foreground | White | `#FFFFFF` |
+| Border | Warm Paper Border | `#DDD8CC` |
+| Switch Background | Warm Sand | `#CFC9BA` |
+| Danger | Red | `#C43E35` |
 
-### Dark Mode
+### Dark Mode — Tief-Obsidian (Standard-Dark-Mode)
 
 | Rolle | Farbe | Hex |
 |---|---|---|
-| Background | Slate-900 | `#0F172A` |
-| Card | Slate-800 | `#1E293B` |
-| Foreground | Slate-100 | `#F1F5F9` |
-| Brand Selection / CTA | Cyan-500 | `#06B6D4` |
-| Brand Hover / Accent | Amber-500 | `#F59E0B` |
-| Muted | Slate-800 | `#1E293B` |
-| Border | Slate-700 | `#334155` |
-| Danger | Red-400 | `#F87171` |
+| Background | Tief-Obsidian | `#030508` |
+| Sidebar / Muted / Input | Deep Midnight | `#06090F` |
+| Card / Popover | Obsidian Card | `#0A0E17` |
+| Secondary / Elevated | Elevated Slate | `#101724` |
+| Foreground | Ice White | `#E8EEF5` |
+| Muted Foreground | Cool Slate | `#7C8CA3` |
+| Brand Selection / CTA | Petrol | `#0B95AE` |
+| Primary Foreground | Off-White | `#F8FAFC` |
+| Brand Hover / Accent | Gold / Amber | `#DBA038` |
+| Accent Foreground | Tief-Obsidian | `#030508` |
+| Border / Switch Background | Deep Border | `#182233` |
+| Danger | Red | `#D44E4A` |
+
+## Flaechen & Radius
+
+- **Ruhige, matte Flaechen:** Keine 4px-Cyan-Gittertextur (`repeating-linear-gradient`) auf `body` oder `.dark body`.
+- **Flache 1px-Hierarchie:** Standard-Cards, Tabs und Buttons nutzen `shadow-none` mit klarem `border-border` statt `shadow-sm` oder halbtransparenten `border-foreground/10`-Rahmen. Schatten nur fuer echte Ebenen-Overlays (Popovers/Dropdowns).
+- **Radius-Skala (`--radius: 0.375rem`):** `6px` (`rounded-md`) fuer Controls (Buttons, Inputs, Selects, Textareas, TabsTrigger, Badges), `8px` (`rounded-lg`) fuer Cards, `TabsList`, Dialoge und Select-Dropdowns, `10px` (`rounded-xl`) fuer groessere Container.
 
 ## Verbindliche Farbrollen
 
@@ -90,17 +104,30 @@ Die vorhandenen Basis-Tokens bleiben bestehen:
 
 ```css
 :root {
-  --primary: #0891B2;
+  /* Warmes Papier (Light Mode) */
+  --background: #F4F1EA;
+  --foreground: #141618;
+  --card: #FFFFFF;
+  --primary: #0A7385;
   --primary-foreground: #FFFFFF;
-  --accent: #E8A641;
-  --accent-foreground: #0F172A;
+  --accent: #C48828;
+  --accent-foreground: #FFFFFF;
+  --destructive: #C43E35;
+  --border: #DDD8CC;
+  --radius: 0.375rem;
 }
 
 .dark {
-  --primary: #06B6D4;
-  --primary-foreground: #0F172A;
-  --accent: #F59E0B;
-  --accent-foreground: #0F172A;
+  /* Tief-Obsidian (Standard Dark Mode) */
+  --background: #030508;
+  --foreground: #E8EEF5;
+  --card: #0A0E17;
+  --primary: #0B95AE;
+  --primary-foreground: #F8FAFC;
+  --accent: #DBA038;
+  --accent-foreground: #030508;
+  --destructive: #D44E4A;
+  --border: #182233;
 }
 ```
 
@@ -210,11 +237,12 @@ Regeln:
 
 ### Tabs
 
-- Active: `bg-primary text-primary-foreground border-primary`
-- Inactive: neutral
+- Volle gefuellte Petrol-Tabs (keine duennen 2px-Underline-Tabs)
+- Active: `bg-primary text-primary-foreground border-primary` (`shadow-none`)
+- Inactive: neutral (`text-muted-foreground`)
 - Inactive Hover: dezentes Gold (`accent`)
-- Focus: Cyan-Ring ueber `primary` / `ring`
-- Aktiver Tab wechselt bei Hover zu Gold
+- Focus: Petrol-Ring ueber `ring`
+- Aktiver Tab wechselt bei Hover zu Gold (`bg-accent border-accent text-accent-foreground`)
 
 Aktive Tabs muessen auf den ersten Blick als Auswahlzustand erkennbar sein und duerfen nicht nur ueber Textfarbe kommuniziert werden.
 

@@ -4,88 +4,88 @@
 :root {
   --font-size: 16px;
   
-  /* SagaTree CI - Light Mode (Clean White with Teal & Gold) */
-  --background: #FFFFFF;           /* Reines Weiß */
-  --foreground: #0F172A;           /* Slate-900 für Text */
-  --card: #FFFFFF;                 /* Weiß für Cards */
-  --card-foreground: #0F172A;      /* Dunkler Text */
-  --popover: #FFFFFF;              /* Weiß */
-  --popover-foreground: #0F172A;   /* Dunkler Text */
-  --primary: #0891B2;              /* Türkis/Cyan-600 (Logo) */
-  --primary-foreground: #FFFFFF;   /* Weißer Text auf Türkis */
-  --secondary: #F1F5F9;            /* Slate-100 für Hintergründe */
-  --secondary-foreground: #0F172A; /* Dunkler Text */
-  --muted: #F8FAFC;                /* Slate-50 gedämpft */
-  --muted-foreground: #64748B;     /* Slate-500 für gedämpften Text */
-  --accent: #E8A641;               /* Gold/Amber (Logo) */
-  --accent-foreground: #0F172A;    /* Dunkler Text auf Gold */
-  --destructive: #EF4444;          /* Rot */
-  --destructive-foreground: #FFFFFF; /* Weißer Text */
-  --border: #E2E8F0;               /* Slate-200 für Borders */
-  --input: #F8FAFC;                /* Heller Input-Hintergrund */
-  --input-background: #F8FAFC;     /* Input-Hintergrund */
-  --switch-background: #E2E8F0;    /* Switch-Hintergrund */
+  /* SagaTree CI - Light Mode (Warmes Papier) */
+  --background: #F4F1EA;
+  --foreground: #141618;
+  --card: #FFFFFF;
+  --card-foreground: #141618;
+  --popover: #FFFFFF;
+  --popover-foreground: #141618;
+  --primary: #0A7385;
+  --primary-foreground: #FFFFFF;
+  --secondary: #ECE8DF;
+  --secondary-foreground: #141618;
+  --muted: #ECE8DF;
+  --muted-foreground: #5D6166;
+  --accent: #C48828;
+  --accent-foreground: #FFFFFF;
+  --destructive: #C43E35;
+  --destructive-foreground: #FFFFFF;
+  --border: #DDD8CC;
+  --input: #FFFFFF;
+  --input-background: #FFFFFF;
+  --switch-background: #CFC9BA;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #0891B2;                 /* Türkis Ring */
-  --chart-1: #0891B2;              /* Türkis */
-  --chart-2: #E8A641;              /* Gold */
-  --chart-3: #06B6D4;              /* Cyan-500 */
-  --chart-4: #F59E0B;              /* Amber */
-  --chart-5: #8B5CF6;              /* Violet */
-  --radius: 0.5rem;
+  --ring: #0A7385;
+  --chart-1: #0A7385;
+  --chart-2: #C48828;
+  --chart-3: #0B95AE;
+  --chart-4: #DBA038;
+  --chart-5: #8B5CF6;
+  --radius: 0.375rem;
   
-  /* Sidebar - Sauberes Design */
-  --sidebar: #F8FAFC;              /* Sehr helles Grau */
-  --sidebar-foreground: #0F172A;   /* Dunkler Text */
-  --sidebar-primary: #0891B2;      /* Türkis */
-  --sidebar-primary-foreground: #FFFFFF; /* Weißer Text */
-  --sidebar-accent: #FFFFFF;       /* Weiß für Akzent */
-  --sidebar-accent-foreground: #0F172A; /* Dunkler Text */
-  --sidebar-border: #E2E8F0;       /* Border */
-  --sidebar-ring: #0891B2;         /* Türkis Ring */
+  /* Sidebar - Warmes Papier */
+  --sidebar: #ECE8DF;
+  --sidebar-foreground: #141618;
+  --sidebar-primary: #0A7385;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FFFFFF;
+  --sidebar-accent-foreground: #141618;
+  --sidebar-border: #DDD8CC;
+  --sidebar-ring: #0A7385;
 }
 
 .dark {
-  /* SagaTree CI - Dark Mode (Modern Dark with Teal & Gold) */
-  --background: #0F172A;           /* Slate-900 */
-  --foreground: #F1F5F9;           /* Slate-100 für Text */
-  --card: #1E293B;                 /* Slate-800 für Cards */
-  --card-foreground: #F1F5F9;      /* Heller Text */
-  --popover: #1E293B;              /* Slate-800 */
-  --popover-foreground: #F1F5F9;   /* Heller Text */
-  --primary: #06B6D4;              /* Helleres Türkis/Cyan-500 für Dark Mode */
-  --primary-foreground: #0F172A;   /* Dunkler Text auf Türkis */
-  --secondary: #334155;            /* Slate-700 */
-  --secondary-foreground: #F1F5F9; /* Heller Text */
-  --muted: #1E293B;                /* Slate-800 gedämpft */
-  --muted-foreground: #94A3B8;     /* Slate-400 für gedämpften Text */
-  --accent: #F59E0B;               /* Helleres Gold/Amber-500 für Dark Mode */
-  --accent-foreground: #0F172A;    /* Dunkler Text auf Gold */
-  --destructive: #F87171;          /* Helles Rot */
-  --destructive-foreground: #FFFFFF; /* Weißer Text */
-  --border: #334155;               /* Slate-700 für Borders */
-  --input: #1E293B;                /* Dunkler Input-Hintergrund */
-  --input-background: #1E293B;     /* Input-Hintergrund */
-  --switch-background: #334155;    /* Switch-Hintergrund */
-  --ring: #06B6D4;                 /* Türkis Ring */
+  /* SagaTree CI - Dark Mode (Tief-Obsidian — Standard) */
+  --background: #030508;
+  --foreground: #E8EEF5;
+  --card: #0A0E17;
+  --card-foreground: #E8EEF5;
+  --popover: #0A0E17;
+  --popover-foreground: #E8EEF5;
+  --primary: #0B95AE;
+  --primary-foreground: #F8FAFC;
+  --secondary: #101724;
+  --secondary-foreground: #E8EEF5;
+  --muted: #06090F;
+  --muted-foreground: #7C8CA3;
+  --accent: #DBA038;
+  --accent-foreground: #030508;
+  --destructive: #D44E4A;
+  --destructive-foreground: #FFFFFF;
+  --border: #182233;
+  --input: #06090F;
+  --input-background: #06090F;
+  --switch-background: #182233;
+  --ring: #0B95AE;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: #06B6D4;              /* Cyan-500 */
-  --chart-2: #F59E0B;              /* Amber-500 */
-  --chart-3: #14B8A6;              /* Teal-500 */
-  --chart-4: #FBBF24;              /* Yellow */
-  --chart-5: #A78BFA;              /* Violet */
+  --chart-1: #0B95AE;
+  --chart-2: #DBA038;
+  --chart-3: #14B8A6;
+  --chart-4: #E8BE68;
+  --chart-5: #A78BFA;
   
-  /* Sidebar - Dunkles Design */
-  --sidebar: #1E293B;              /* Slate-800 */
-  --sidebar-foreground: #F1F5F9;   /* Heller Text */
-  --sidebar-primary: #06B6D4;      /* Helleres Türkis */
-  --sidebar-primary-foreground: #0F172A; /* Dunkler Text */
-  --sidebar-accent: #334155;       /* Slate-700 */
-  --sidebar-accent-foreground: #F1F5F9; /* Heller Text */
-  --sidebar-border: #334155;       /* Border */
-  --sidebar-ring: #06B6D4;         /* Türkis Ring */
+  /* Sidebar - Tief-Obsidian */
+  --sidebar: #06090F;
+  --sidebar-foreground: #E8EEF5;
+  --sidebar-primary: #0B95AE;
+  --sidebar-primary-foreground: #F8FAFC;
+  --sidebar-accent: #101724;
+  --sidebar-accent-foreground: #E8EEF5;
+  --sidebar-border: #182233;
+  --sidebar-ring: #0B95AE;
 }
 
 @theme inline {
@@ -115,9 +115,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -136,41 +136,6 @@
 
   body {
     @apply bg-background text-foreground;
-    /* Subtle modern texture with Teal accent */
-    background-image: 
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(8, 145, 178, 0.015) 2px,
-        rgba(8, 145, 178, 0.015) 4px
-      ),
-      repeating-linear-gradient(
-        90deg,
-        transparent,
-        transparent 2px,
-        rgba(8, 145, 178, 0.015) 2px,
-        rgba(8, 145, 178, 0.015) 4px
-      );
-  }
-
-  .dark body {
-    /* Premium texture for dark mode with Teal accent */
-    background-image: 
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(6, 182, 212, 0.02) 2px,
-        rgba(6, 182, 212, 0.02) 4px
-      ),
-      repeating-linear-gradient(
-        90deg,
-        transparent,
-        transparent 2px,
-        rgba(6, 182, 212, 0.02) 2px,
-        rgba(6, 182, 212, 0.02) 4px
-      );
   }
 }
 
@@ -425,28 +390,28 @@ h1, h2, h3, h4, h5, h6 {
 
 /* SagaTree Theme Enhancements */
 @layer utilities {
-  /* Premium card effect with Teal & Gold shimmer */
+  /* Subtle card surface sheen using semantic tokens */
   .parchment-card {
-    background-image: 
+    background-image:
       linear-gradient(
         135deg,
-        rgba(8, 145, 178, 0.05) 0%,
+        color-mix(in srgb, var(--primary) 5%, transparent) 0%,
         transparent 50%,
-        rgba(232, 166, 65, 0.03) 100%
+        color-mix(in srgb, var(--accent) 3%, transparent) 100%
       );
   }
 
-  /* Modern shadow for depth */
+  /* Elevation shadow for overlays/popovers where real hierarchy is needed */
   .ink-shadow {
-    box-shadow: 
+    box-shadow:
       0 1px 3px rgba(0, 0, 0, 0.1),
-      0 4px 8px rgba(8, 145, 178, 0.08);
+      0 4px 8px color-mix(in srgb, var(--primary) 8%, transparent);
   }
 
   .dark .ink-shadow {
-    box-shadow: 
-      0 1px 3px rgba(0, 0, 0, 0.3),
-      0 4px 8px rgba(6, 182, 212, 0.12);
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.35),
+      0 4px 8px color-mix(in srgb, var(--primary) 12%, transparent);
   }
 
   /* Gold text and outline utilities */
@@ -463,14 +428,14 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .gold-glow {
-    box-shadow: 0 0 20px rgba(232, 166, 65, 0.3);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 30%, transparent);
   }
 
   .dark .gold-glow {
-    box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 35%, transparent);
   }
 
-  /* Cyan button and tab utilities */
+  /* Cyan/Petrol primary button utility */
   .cyan-button {
     background-color: var(--primary);
     color: var(--primary-foreground);
@@ -481,40 +446,30 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--accent-foreground);
   }
 
-  .cyan-tab-active {
-    border-bottom: 2px solid var(--primary);
-    color: var(--primary);
-  }
-
-  .cyan-tab-active:hover {
-    border-bottom-color: var(--accent);
-    color: var(--accent);
-  }
-
   /* Achievement/Success styling with gold */
   .achievement-badge {
     background: transparent;
     border: 2px solid var(--accent);
     color: var(--accent);
-    box-shadow: 0 2px 8px rgba(232, 166, 65, 0.2);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 20%, transparent);
   }
 
   .achievement-badge:hover {
     background: var(--accent);
     color: var(--accent-foreground);
-    box-shadow: 0 2px 12px rgba(232, 166, 65, 0.4);
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 40%, transparent);
   }
 
   .dark .achievement-badge {
-    border-color: #F59E0B;
-    color: #F59E0B;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 25%, transparent);
   }
 
   .dark .achievement-badge:hover {
-    background: #F59E0B;
+    background: var(--accent);
     color: var(--accent-foreground);
-    box-shadow: 0 2px 12px rgba(245, 158, 11, 0.5);
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 45%, transparent);
   }
 }
 
@@ -577,19 +532,41 @@ button[data-slot='tabs-trigger'][data-state='active'] span,
 button[data-slot='tabs-trigger'][data-state='active'] svg,
 [data-slot='tabs-trigger'][data-state='active'] svg {
   color: var(--primary-foreground) !important;
+}
+
+button[data-slot='tabs-trigger'][data-state='active'] svg:not([data-saga-icon]):not([fill='currentColor']),
+[data-slot='tabs-trigger'][data-state='active'] svg:not([data-saga-icon]):not([fill='currentColor']) {
   stroke: var(--primary-foreground) !important;
 }
 
-button[data-slot='tabs-trigger'][data-state='active']:hover,
-[data-slot='tabs-trigger'][data-state='active']:hover,
-button[data-slot='tabs-trigger'][data-state='active']:hover span,
-[data-slot='tabs-trigger'][data-state='active']:hover span {
-  color: var(--accent-foreground) !important;
-  -webkit-text-fill-color: var(--accent-foreground) !important;
+button[data-slot='tabs-trigger'][data-state='active'] svg[data-saga-icon],
+[data-slot='tabs-trigger'][data-state='active'] svg[data-saga-icon] {
+  fill: currentColor !important;
+  stroke: none !important;
 }
 
-button[data-slot='tabs-trigger'][data-state='active']:hover svg,
-[data-slot='tabs-trigger'][data-state='active']:hover svg {
-  color: var(--accent-foreground) !important;
-  stroke: var(--accent-foreground) !important;
+@media (hover: hover) {
+  button[data-slot='tabs-trigger'][data-state='active']:hover,
+  [data-slot='tabs-trigger'][data-state='active']:hover,
+  button[data-slot='tabs-trigger'][data-state='active']:hover span,
+  [data-slot='tabs-trigger'][data-state='active']:hover span {
+    color: var(--accent-foreground) !important;
+    -webkit-text-fill-color: var(--accent-foreground) !important;
+  }
+
+  button[data-slot='tabs-trigger'][data-state='active']:hover svg,
+  [data-slot='tabs-trigger'][data-state='active']:hover svg {
+    color: var(--accent-foreground) !important;
+  }
+
+  button[data-slot='tabs-trigger'][data-state='active']:hover svg:not([data-saga-icon]):not([fill='currentColor']),
+  [data-slot='tabs-trigger'][data-state='active']:hover svg:not([data-saga-icon]):not([fill='currentColor']) {
+    stroke: var(--accent-foreground) !important;
+  }
+
+  button[data-slot='tabs-trigger'][data-state='active']:hover svg[data-saga-icon],
+  [data-slot='tabs-trigger'][data-state='active']:hover svg[data-saga-icon] {
+    fill: currentColor !important;
+    stroke: none !important;
+  }
 }
