@@ -780,7 +780,6 @@ export function AibertoHatchModal({
         }}
       >
         <DialogContent
-          ref={dialogContentRef}
           className={[
             'z-[80] max-h-[min(92dvh,48rem)] overflow-y-auto',
             wizardVisible && wizardStep === 2 ? 'sm:max-w-3xl' : 'sm:max-w-xl',
@@ -798,6 +797,7 @@ export function AibertoHatchModal({
             if (phase !== 'reveal' || curlingToEgg || leaving) event.preventDefault();
           }}
         >
+          <div ref={dialogContentRef} className="grid gap-4">
           <DialogHeader className={wizardVisible ? 'space-y-2 text-left' : 'sr-only'}>
             <div className="flex items-center justify-between gap-3 pr-8">
               <DialogTitle className="text-lg font-bold">{displayName}</DialogTitle>
@@ -1271,6 +1271,7 @@ export function AibertoHatchModal({
               )}
             </DialogFooter>
           ) : null}
+          </div>
         </DialogContent>
       </Dialog>
 
