@@ -656,131 +656,62 @@ function boundsOverlapCircle(
   return dx * dx + dz * dz <= radius * radius;
 }
 
-type Lod2RoofKind = 'gable' | 'hip' | 'flat' | 'spiked';
+const SELECTION_RING_SEGMENTS = 48;
+const WATER_RING_FLOOR_Y = 0.18;
 
-type Lod2StylePalette = {
-  readonly roofKind: Lod2RoofKind;
-  readonly walls: readonly number[];
-  readonly roofs: readonly number[];
-};
-
-function lod2PaletteForStyle(stylePack: TerraConaStylePackId): Lod2StylePalette {
-  switch (stylePack) {
-    case 'mediterranean':
-    case 'port-harbor':
-      return {
-        roofKind: 'hip',
-        walls: [0xdfd0b8, 0xd8c3a2, 0xe8d9c0, 0xcfb998],
-        roofs: [0xb45a3c, 0xc26c47, 0x9e4b33, 0xb86644],
-      };
-    case 'japan-harbor':
-      return {
-        roofKind: 'hip',
-        walls: [0xd9cfc0, 0x5d4c3e, 0xcfc4b4, 0x4d3f34],
-        roofs: [0x2a3648, 0x354356, 0x262f3d, 0x3e4c5e],
-      };
-    case 'orkland':
-      return {
-        roofKind: 'spiked',
-        walls: [0x3c3735, 0x2f2d32, 0x493f39, 0x342f31],
-        roofs: [0x26262c, 0x3a2e2c, 0x1f2026, 0x443632],
-      };
-    case 'steppe-slavic':
-      return {
-        roofKind: 'gable',
-        walls: [0xcbb393, 0x966d48, 0xd8ccb8, 0x7d5d3f],
-        roofs: [0x4c6e58, 0x8f3e34, 0x5a4c3e, 0x3e5b72],
-      };
-    case 'desert-gulf':
-    case 'west-africa':
-      return {
-        roofKind: 'flat',
-        walls: [0xd8c19c, 0xc9ab7f, 0xe0cda9, 0xbe9565],
-        roofs: [0xc4a272, 0xb48c5e, 0xcfb084, 0xa87e52],
-      };
-    case 'latam-colonial':
-      return {
-        roofKind: 'hip',
-        walls: [0xdba866, 0x5b9592, 0xcd7758, 0xe2d2b5],
-        roofs: [0xa64e35, 0xb85f40, 0x8f432f],
-      };
-    case 'elven-paris':
-      return {
-        roofKind: 'gable',
-        walls: [0xe6dfd2, 0xdad1c1, 0xeee8dc],
-        roofs: [0x4b5664, 0x5a6573, 0x404954],
-      };
-    case 'nordic-lakes':
-      return {
-        roofKind: 'gable',
-        walls: [0xddd6ca, 0xc8bfa9, 0xb29a7c, 0xe4ddd0],
-        roofs: [0x3c5d6b, 0x4c5866, 0x62737c, 0x7c483c],
-      };
-    case 'euro-canal':
-      return {
-        roofKind: 'gable',
-        walls: [0xa35a44, 0xd8cbb6, 0x8f4a3a, 0xcbc0aa],
-        roofs: [0x3f4752, 0x7d3e34, 0x4f5661, 0x8c4a38],
-      };
-    default:
-      return {
-        roofKind: 'gable',
-        walls: [0xd8ccb8, 0xc9b99e, 0xe0d6c4, 0xb59b7c],
-        roofs: [0x7d3e34, 0x4a5568, 0x9c4b39, 0x6b4b3e],
-      };
+/**
+ * Terrain-conforming world-space ring ribbon clamped above water level so selection/hover
+ * rings never clip into sloped hills or turn into buried half-circles (S6).
+ */
+function buildTerrainConformingRingGeometry(
+  centerX: number,
+  centerZ: number,
+  innerRadius: number,
+  outerRadius: number,
+  sampleY: (wx: number, wz: number) => number,
+  liftY: number,
+  fallbackY = 0,
+): THREE.BufferGeometry {
+  const safeCx = Number.isFinite(centerX) ? centerX : 0;
+  const safeCz = Number.isFinite(centerZ) ? centerZ : 0;
+  const safeInner = Math.max(0.1, Number.isFinite(innerRadius) ? innerRadius : 1.0);
+  const safeOuter = Math.max(safeInner + 0.15, Number.isFinite(outerRadius) ? outerRadius : safeInner + 0.25);
+  const safeFallbackY = Number.isFinite(fallbackY) ? fallbackY : 0;
+  const sampleSafe = (wx: number, wz: number): number => {
+    const v = sampleY(wx, wz);
+    return Number.isFinite(v) ? v : safeFallbackY;
+  };
+  const segs = SELECTION_RING_SEGMENTS;
+  const positions = new Float32Array((segs + 1) * 2 * 3);
+  const indices: number[] = [];
+  for (let i = 0; i <= segs; i += 1) {
+    const theta = i === segs ? 0 : (i / segs) * Math.PI * 2;
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    const ix = safeCx + cos * safeInner;
+    const iz = safeCz + sin * safeInner;
+    const ox = safeCx + cos * safeOuter;
+    const oz = safeCz + sin * safeOuter;
+    const iy = Math.max(WATER_RING_FLOOR_Y, sampleSafe(ix, iz) + liftY);
+    const oy = Math.max(WATER_RING_FLOOR_Y, sampleSafe(ox, oz) + liftY);
+    const base = i * 6;
+    positions[base] = ix;
+    positions[base + 1] = iy;
+    positions[base + 2] = iz;
+    positions[base + 3] = ox;
+    positions[base + 4] = oy;
+    positions[base + 5] = oz;
+    if (i < segs) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, c, b, b, c, d);
+    }
   }
-}
-
-function buildLod2WallGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.BoxGeometry(1.75, 1.42, 1.48);
-  geo.translate(0, 0.71, 0);
-  geo.computeBoundingSphere();
-  return geo;
-}
-
-function buildLod2RoofGeometry(kind: Lod2RoofKind): THREE.BufferGeometry {
-  const y0 = 1.42;
-  if (kind === 'flat') {
-    const geo = new THREE.BoxGeometry(1.88, 0.28, 1.62);
-    geo.translate(0, y0 + 0.14, 0);
-    geo.computeBoundingSphere();
-    return geo;
-  }
-  if (kind === 'hip') {
-    const geo = new THREE.ConeGeometry(1.38, 0.92, 4);
-    geo.rotateY(Math.PI * 0.25);
-    geo.scale(1.08, 1.0, 0.92);
-    geo.translate(0, y0 + 0.46, 0);
-    geo.computeBoundingSphere();
-    return geo;
-  }
-  if (kind === 'spiked') {
-    const geo = new THREE.ConeGeometry(1.3, 1.32, 4);
-    geo.rotateY(Math.PI * 0.25);
-    geo.scale(1.05, 1.0, 0.92);
-    geo.translate(0, y0 + 0.66, 0);
-    geo.computeBoundingSphere();
-    return geo;
-  }
-  // Pitched gable prism with verified outward CCW winding (FrontSide-safe, 6 tris!)
-  const hw = 0.98;
-  const hd = 0.84;
-  const y1 = y0 + 0.86;
-  const positions = new Float32Array([
-    // Front slope (+Z)
-    -hw, y0, hd,  hw, y0, hd,  hw, y1, 0,
-    -hw, y0, hd,  hw, y1, 0,  -hw, y1, 0,
-    // Back slope (-Z)
-     hw, y0, -hd, -hw, y0, -hd, -hw, y1, 0,
-     hw, y0, -hd, -hw, y1, 0,   hw, y1, 0,
-    // Left gable (-X)
-    -hw, y0, -hd, -hw, y0, hd, -hw, y1, 0,
-    // Right gable (+X)
-     hw, y0, hd,   hw, y0, -hd, hw, y1, 0,
-  ]);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.computeVertexNormals();
+  geo.setIndex(indices);
   geo.computeBoundingSphere();
   return geo;
 }
@@ -788,47 +719,72 @@ function buildLod2RoofGeometry(kind: Lod2RoofKind): THREE.BufferGeometry {
 function crownColorForTree(kind: TerraConaTreeKind): number {
   switch (kind) {
     case 'pine':
-      return 0x264f2c;
+      return 0x2b5531;
     case 'cypress':
-      return 0x2c5b34;
+      return 0x2f5e36;
     case 'palm':
-      return 0x4b8730;
+      return 0x4f8434;
     case 'autumn':
-      return 0xc97222;
+      return 0xc67428;
     case 'cherry':
-      return 0xe99ab7;
+      return 0xe69eb9;
     default:
-      return 0x3f7835;
+      return 0x427539;
   }
+}
+
+function applyCrownVerticalShading(geo: THREE.BufferGeometry): void {
+  const pos = geo.getAttribute('position');
+  if (!pos) return;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < pos.count; i += 1) {
+    const y = pos.getY(i);
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const span = Math.max(0.001, maxY - minY);
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i += 1) {
+    const t = Math.max(0, Math.min(1, (pos.getY(i) - minY) / span));
+    // Gentle canopy shading (0.86 base → 1.06 sunlit top) so dark conifers stay rich green, never black
+    const shade = 0.86 + t * 0.20;
+    const o = i * 3;
+    colors[o] = shade;
+    colors[o + 1] = shade;
+    colors[o + 2] = shade;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
 
 function buildStylizedTreeCrown(kind: TerraConaTreeKind): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   if (kind === 'pine') {
-    // 4 stacked flared spruce tiers with slight rotational offsets
+    // 5 stacked flared spruce tiers with slight rotational offsets for soft conifer silhouette
     const tiers: readonly (readonly [number, number, number, number])[] = [
-      [0.88, 0.95, 0.92, 0.0],
-      [0.72, 0.92, 1.44, 0.42],
-      [0.54, 0.88, 1.94, 0.91],
-      [0.34, 0.86, 2.40, 1.37],
+      [0.94, 0.88, 0.84, 0.0],
+      [0.80, 0.90, 1.28, 0.48],
+      [0.64, 0.86, 1.72, 0.95],
+      [0.46, 0.84, 2.16, 1.41],
+      [0.28, 0.78, 2.58, 1.92],
     ];
     for (const [r, h, y, rot] of tiers) {
-      const cone = new THREE.ConeGeometry(r, h, 7);
+      const cone = new THREE.ConeGeometry(r, h, 8);
       cone.rotateY(rot);
       cone.translate(0, y, 0);
       parts.push(cone);
     }
   } else if (kind === 'cypress') {
-    const t1 = new THREE.ConeGeometry(0.42, 1.35, 7);
-    t1.translate(0, 1.25, 0);
-    const t2 = new THREE.ConeGeometry(0.36, 1.40, 7);
+    const t1 = new THREE.ConeGeometry(0.44, 1.35, 8);
+    t1.translate(0, 1.22, 0);
+    const t2 = new THREE.ConeGeometry(0.38, 1.40, 8);
     t2.rotateY(0.5);
-    t2.translate(0, 1.95, 0);
-    const t3 = new THREE.ConeGeometry(0.24, 1.05, 6);
-    t3.translate(0, 2.65, 0);
+    t2.translate(0, 1.94, 0);
+    const t3 = new THREE.ConeGeometry(0.24, 1.08, 7);
+    t3.translate(0, 2.66, 0);
     parts.push(t1, t2, t3);
   } else if (kind === 'palm') {
-    // 7 arching tapered radiating palm fronds (ZERO squashed ball!)
+    // 7 arching tapered radiating palm fronds
     const frondCount = 7;
     for (let i = 0; i < frondCount; i += 1) {
       const angle = (i / frondCount) * Math.PI * 2 + (i % 2) * 0.14;
@@ -857,17 +813,19 @@ function buildStylizedTreeCrown(kind: TerraConaTreeKind): THREE.BufferGeometry {
       parts.push(lobe);
     }
   } else {
-    // Sculpted 5-lobe broadleaf / autumn canopy (oak/beech/maple silhouette)
+    // Sculpted 7-lobe organic oak/beech/maple cluster
     const lobes: readonly (readonly [number, number, number, number])[] = [
-      [0.0, 1.58, 0.0, 0.62],
-      [0.42, 1.32, 0.24, 0.46],
-      [-0.38, 1.36, -0.22, 0.48],
-      [-0.24, 1.42, 0.38, 0.42],
-      [0.30, 1.46, -0.34, 0.40],
+      [0.0, 1.62, 0.0, 0.60],
+      [0.44, 1.34, 0.26, 0.46],
+      [-0.40, 1.38, -0.20, 0.48],
+      [-0.26, 1.42, 0.40, 0.44],
+      [0.32, 1.48, -0.36, 0.42],
+      [0.16, 1.88, 0.14, 0.38],
+      [-0.18, 1.80, -0.16, 0.36],
     ];
     for (const [x, y, z, r] of lobes) {
       const lobe = new THREE.IcosahedronGeometry(r, 1);
-      lobe.scale(1.0, 0.88, 1.0);
+      lobe.scale(1.04, 0.88, 1.02);
       lobe.translate(x, y, z);
       parts.push(lobe);
     }
@@ -877,21 +835,31 @@ function buildStylizedTreeCrown(kind: TerraConaTreeKind): THREE.BufferGeometry {
     if (p !== merged) p.dispose();
   }
   merged.computeVertexNormals();
+  applyCrownVerticalShading(merged);
   return merged;
 }
 
 /**
  * High-poly Meshy fabric assets whose `lod1` GLBs exceed ~15k tris (e.g. `p2-jp-machiya-corner`
- * = 35,822 tris in lod1). Keeping them on Tier-3 `lod2` massing prevents 2.5M-tri stalls under
- * SwiftShader while preserving 100% picking/editing/entering; GM overrides still load `game-glb`.
+ * = 35,822 tris in lod1). Substitute lightweight textured `p2-jp-machiya-narrow` for outer
+ * non-overridden fabric so ZERO untextured boxes ever render while keeping true `item.assetId`
+ * in pick metadata; GM overrides still load the exact asset's `game-glb`.
  */
 const HEAVY_FABRIC_ASSET_IDS = new Set([
   'p2-jp-machiya-corner',
   'p2-jp-teahouse-courtyard',
 ]);
+const HEAVY_FABRIC_SUBSTITUTE_ASSET = 'p2-jp-machiya-narrow';
+
+function resolveRenderAssetId(item: ResolvedRenderItem): string {
+  if (!item.hasOverride && !item.isCustom && HEAVY_FABRIC_ASSET_IDS.has(item.assetId)) {
+    return HEAVY_FABRIC_SUBSTITUTE_ASSET;
+  }
+  return item.assetId;
+}
 
 export class AtlasThreeTerraConaLayer {
-  private static readonly MAX_CACHED_ASSETS = 18;
+  private static readonly MAX_CACHED_ASSETS = 28;
   readonly group = new THREE.Group();
   private loader: GLTFLoader | null = null;
   private loaderLoad: Promise<GLTFLoader> | null = null;
@@ -910,8 +878,8 @@ export class AtlasThreeTerraConaLayer {
   private readonly tmpQuat = new THREE.Quaternion();
   private hoverRing: THREE.Mesh | null = null;
   private selectedRing: THREE.Mesh | null = null;
-  private hoverRingGeo: THREE.RingGeometry | null = null;
-  private selectedRingGeo: THREE.RingGeometry | null = null;
+  private hoverRingGeo: THREE.BufferGeometry | null = null;
+  private selectedRingGeo: THREE.BufferGeometry | null = null;
   private hoverRingMat: THREE.MeshBasicMaterial | null = null;
   private selectedRingMat: THREE.MeshBasicMaterial | null = null;
   private hoveredCapital: string | null = null;
@@ -933,13 +901,12 @@ export class AtlasThreeTerraConaLayer {
   private wallMaterials = new Map<Exclude<TerraConaCityWallStyle, 'none'>, THREE.MeshStandardMaterial>();
   private canalMaterial: THREE.MeshStandardMaterial | null = null;
   private towerGeo: THREE.BufferGeometry | null = null;
-  private lod2WallGeo: THREE.BufferGeometry | null = null;
-  private lod2WallMat: THREE.MeshStandardMaterial | null = null;
-  private lod2RoofMat: THREE.MeshStandardMaterial | null = null;
-  private lod2RoofGeos = new Map<Lod2RoofKind, THREE.BufferGeometry>();
   private trunkGeo: THREE.BufferGeometry | null = null;
   private palmTrunkGeo: THREE.BufferGeometry | null = null;
   private trunkMat: THREE.MeshStandardMaterial | null = null;
+  private treeShadowGeo: THREE.BufferGeometry | null = null;
+  private treeShadowMat: THREE.MeshBasicMaterial | null = null;
+  private lastSampleGroundY: ((wx: number, wz: number) => number) | null = null;
   private crownGeos = new Map<TerraConaTreeKind, THREE.BufferGeometry>();
   private crownMats = new Map<TerraConaTreeKind, THREE.MeshStandardMaterial>();
   private enabled = false;
@@ -971,14 +938,17 @@ export class AtlasThreeTerraConaLayer {
   private ensureHighlightRings(): void {
     if (this.disposed) return;
     if (!this.hoverRing) {
-      this.hoverRingGeo = new THREE.RingGeometry(0.86, 1.08, 32);
-      this.hoverRingGeo.rotateX(-Math.PI / 2);
+      this.hoverRingGeo = new THREE.BufferGeometry();
       this.hoverRingMat = new THREE.MeshBasicMaterial({
         color: 0xf59e0b, // Gold / Amber = hover feedback (SagaTree THEME_GUIDE)
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
         side: THREE.DoubleSide,
+        depthTest: true,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
       });
       this.hoverRing = new THREE.Mesh(this.hoverRingGeo, this.hoverRingMat);
       this.hoverRing.name = 'atlas3:terra-cona-hover-ring';
@@ -987,14 +957,17 @@ export class AtlasThreeTerraConaLayer {
       this.group.add(this.hoverRing);
     }
     if (!this.selectedRing) {
-      this.selectedRingGeo = new THREE.RingGeometry(0.82, 1.12, 32);
-      this.selectedRingGeo.rotateX(-Math.PI / 2);
+      this.selectedRingGeo = new THREE.BufferGeometry();
       this.selectedRingMat = new THREE.MeshBasicMaterial({
         color: 0x06b6d4, // Cyan / Teal = selected / active (SagaTree THEME_GUIDE)
         transparent: true,
         opacity: 0.95,
         side: THREE.DoubleSide,
+        depthTest: true,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
       });
       this.selectedRing = new THREE.Mesh(this.selectedRingGeo, this.selectedRingMat);
       this.selectedRing.name = 'atlas3:terra-cona-selected-ring';
@@ -1086,12 +1059,29 @@ export class AtlasThreeTerraConaLayer {
     this.hoveredCapital = hit.capital;
     this.hoveredBuildingId = hit.buildingId;
     const pos = this.getCanvasRingPosForId(hit.buildingId);
-    this.hoverRing.position.set(
-      pos ? pos.x : hit.worldX,
-      (pos ? pos.y : hit.worldY) + 0.18,
-      pos ? pos.z : hit.worldZ,
+    const cityScale = this.activeSettlementTransform?.cityScale ?? 1.0;
+    const fallbackY = pos ? pos.y : hit.worldY;
+    const rx = pos ? pos.x : hit.worldX;
+    const rz = pos ? pos.z : hit.worldZ;
+    const baseRadius = Math.max(1.8, hit.radiusWu);
+    const sampleY = pos && this.lastSampleGroundY ? this.lastSampleGroundY : () => fallbackY;
+    const nextGeo = buildTerrainConformingRingGeometry(
+      rx,
+      rz,
+      baseRadius * 0.88,
+      baseRadius * 1.06,
+      sampleY,
+      0.24 * cityScale,
+      fallbackY,
     );
-    this.hoverRing.scale.setScalar(Math.max(1.8, hit.radiusWu));
+    if (this.hoverRingGeo) {
+      this.hoverRingGeo.dispose();
+      this.highlightDisposedCount += 1;
+    }
+    this.hoverRingGeo = nextGeo;
+    this.hoverRing.geometry = nextGeo;
+    this.hoverRing.position.set(0, 0, 0);
+    this.hoverRing.scale.set(1, 1, 1);
     this.hoverRing.visible = true;
   }
 
@@ -1117,16 +1107,31 @@ export class AtlasThreeTerraConaLayer {
     if (!this.selectedRing) return;
     this.selectedCapital = hit.capital;
     this.selectedBuildingId = hit.buildingId;
-    // Wait: highlight rings live in canvas-space (scene coords), so place them at inst world matrix position.
-    if (this.selectedRing) {
-      const hitMesh = this.getCanvasRingPosForId(hit.buildingId);
-      const rx = hitMesh ? hitMesh.x : hit.worldX;
-      const ry = hitMesh ? hitMesh.y : hit.worldY;
-      const rz = hitMesh ? hitMesh.z : hit.worldZ;
-      this.selectedRing.position.set(rx, ry + 0.22, rz);
-      this.selectedRing.scale.setScalar(Math.max(2.0, hit.radiusWu * 1.06));
-      this.selectedRing.visible = true;
+    const hitMesh = this.getCanvasRingPosForId(hit.buildingId);
+    const cityScale = this.activeSettlementTransform?.cityScale ?? 1.0;
+    const fallbackY = hitMesh ? hitMesh.y : hit.worldY;
+    const rx = hitMesh ? hitMesh.x : hit.worldX;
+    const rz = hitMesh ? hitMesh.z : hit.worldZ;
+    const baseRadius = Math.max(2.0, hit.radiusWu * 1.06);
+    const sampleY = hitMesh && this.lastSampleGroundY ? this.lastSampleGroundY : () => fallbackY;
+    const nextGeo = buildTerrainConformingRingGeometry(
+      rx,
+      rz,
+      baseRadius * 0.85,
+      baseRadius * 1.08,
+      sampleY,
+      0.26 * cityScale,
+      fallbackY,
+    );
+    if (this.selectedRingGeo) {
+      this.selectedRingGeo.dispose();
+      this.highlightDisposedCount += 1;
     }
+    this.selectedRingGeo = nextGeo;
+    this.selectedRing.geometry = nextGeo;
+    this.selectedRing.position.set(0, 0, 0);
+    this.selectedRing.scale.set(1, 1, 1);
+    this.selectedRing.visible = true;
   }
 
   private toPickHit(
@@ -1448,113 +1453,13 @@ export class AtlasThreeTerraConaLayer {
     return this.towerGeo;
   }
 
-  private ensureLod2Resources(roofKind: Lod2RoofKind): {
-    wallGeo: THREE.BufferGeometry;
-    wallMat: THREE.MeshStandardMaterial;
-    roofGeo: THREE.BufferGeometry;
-    roofMat: THREE.MeshStandardMaterial;
-  } {
-    if (!this.lod2WallGeo) {
-      this.lod2WallGeo = buildLod2WallGeometry();
-    }
-    if (!this.lod2WallMat) {
-      this.lod2WallMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.9,
-        metalness: 0.0,
-        side: THREE.FrontSide,
-      });
-    }
-    if (!this.lod2RoofMat) {
-      this.lod2RoofMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.85,
-        metalness: 0.04,
-        side: THREE.FrontSide,
-      });
-    }
-    let roofGeo = this.lod2RoofGeos.get(roofKind);
-    if (!roofGeo) {
-      roofGeo = buildLod2RoofGeometry(roofKind);
-      this.lod2RoofGeos.set(roofKind, roofGeo);
-    }
-    return {
-      wallGeo: this.lod2WallGeo,
-      wallMat: this.lod2WallMat,
-      roofGeo,
-      roofMat: this.lod2RoofMat,
-    };
-  }
-
-  private mountLod2Massing(
-    targetGroup: THREE.Group,
-    items: readonly ResolvedRenderItem[],
-    stylePack: TerraConaStylePackId,
-    anchorX: number,
-    anchorZ: number,
-    cityScale: number,
-    sampleY: (wx: number, wz: number) => number,
-    tag: string,
-  ): number {
-    if (items.length === 0) return 0;
-    const palette = lod2PaletteForStyle(stylePack);
-    const res = this.ensureLod2Resources(palette.roofKind);
-    const walls = new THREE.InstancedMesh(res.wallGeo, res.wallMat, items.length);
-    const roofs = new THREE.InstancedMesh(res.roofGeo, res.roofMat, items.length);
-    walls.castShadow = false;
-    walls.receiveShadow = true;
-    walls.frustumCulled = true;
-    walls.name = `atlas3:terra-cona-inst:${tag}:lod2:walls`;
-    walls.userData.terraConaAssetId = 'lod2-massing';
-    walls.userData.terraConaAssetRadius = 1.45;
-    walls.userData.terraConaInstances = items;
-    roofs.castShadow = false;
-    roofs.receiveShadow = true;
-    roofs.frustumCulled = true;
-    roofs.name = `atlas3:terra-cona-inst:${tag}:lod2:roofs`;
-    roofs.userData.terraConaAssetId = 'lod2-massing';
-    roofs.userData.terraConaAssetRadius = 1.45;
-    roofs.userData.terraConaInstances = items;
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i]!;
-      const lx = item.localX;
-      const lz = item.localZ;
-      const wx = anchorX + lx;
-      const wz = anchorZ + lz;
-      const groundY = sampleY(wx, wz) - 0.04 * cityScale;
-      const hVar = 0.85 + ((i * 73) % 100) / 170;
-      const s = item.scale * cityScale;
-      dummy.position.set(lx, groundY, lz);
-      dummy.rotation.set(0, item.rotationRad, 0);
-      dummy.scale.set(s, s * hVar, s);
-      dummy.updateMatrix();
-      walls.setMatrixAt(i, dummy.matrix);
-      roofs.setMatrixAt(i, dummy.matrix);
-      color.setHex(palette.walls[i % palette.walls.length]!);
-      walls.setColorAt(i, color);
-      color.setHex(palette.roofs[(i * 3) % palette.roofs.length]!);
-      roofs.setColorAt(i, color);
-    }
-    walls.instanceMatrix.needsUpdate = true;
-    roofs.instanceMatrix.needsUpdate = true;
-    if (walls.instanceColor) walls.instanceColor.needsUpdate = true;
-    if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
-    walls.computeBoundingBox();
-    walls.computeBoundingSphere();
-    roofs.computeBoundingBox();
-    roofs.computeBoundingSphere();
-    targetGroup.add(walls);
-    targetGroup.add(roofs);
-    return 1;
-  }
-
   private ensureTreeResources(kind: TerraConaTreeKind): {
     trunkGeo: THREE.BufferGeometry;
     trunkMat: THREE.MeshStandardMaterial;
     crownGeo: THREE.BufferGeometry;
     crownMat: THREE.MeshStandardMaterial;
+    shadowGeo: THREE.BufferGeometry;
+    shadowMat: THREE.MeshBasicMaterial;
   } {
     if (!this.trunkGeo) {
       const geo = new THREE.CylinderGeometry(0.10, 0.18, 1.15, 6);
@@ -1577,7 +1482,23 @@ export class AtlasThreeTerraConaLayer {
       this.palmTrunkGeo = curved;
     }
     if (!this.trunkMat) {
-      this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c432d, roughness: 0.94, metalness: 0 });
+      this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x563f2a, roughness: 0.94, metalness: 0 });
+    }
+    if (!this.treeShadowGeo) {
+      const sGeo = new THREE.CircleGeometry(1.05, 14);
+      sGeo.rotateX(-Math.PI / 2);
+      this.treeShadowGeo = sGeo;
+    }
+    if (!this.treeShadowMat) {
+      this.treeShadowMat = new THREE.MeshBasicMaterial({
+        color: 0x0b120c,
+        transparent: true,
+        opacity: 0.20,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      });
     }
     let crownGeo = this.crownGeos.get(kind);
     if (!crownGeo) {
@@ -1588,8 +1509,9 @@ export class AtlasThreeTerraConaLayer {
     if (!crownMat) {
       crownMat = new THREE.MeshStandardMaterial({
         color: crownColorForTree(kind),
-        roughness: 0.86,
+        roughness: 0.88,
         metalness: 0,
+        vertexColors: true,
       });
       this.crownMats.set(kind, crownMat);
     }
@@ -1598,6 +1520,8 @@ export class AtlasThreeTerraConaLayer {
       trunkMat: this.trunkMat,
       crownGeo,
       crownMat,
+      shadowGeo: this.treeShadowGeo,
+      shadowMat: this.treeShadowMat,
     };
   }
   private ensureLoader(): Promise<GLTFLoader> {
@@ -1699,6 +1623,7 @@ export class AtlasThreeTerraConaLayer {
 
   private async syncNow(input: AtlasThreeTerraConaSyncInput): Promise<boolean> {
     if (this.disposed) return false;
+    this.lastSampleGroundY = input.sampleGroundY ?? null;
     if (typeof input.mapReady === 'boolean') {
       this.lastMapReady = input.mapReady;
     }
@@ -1759,7 +1684,7 @@ export class AtlasThreeTerraConaLayer {
       this.refreshHoveredRing();
     };
 
-    // Determine single nearest focused capital so peripheral cities stay ultra-fast (lod1 landmarks + lod2 fabric).
+    // Determine single nearest focused capital so peripheral cities stay fast (landmarks + capped lod1 fabric).
     let focusedCapital: string | null = input.settlementCapital;
     if (input.mapScale !== 'settlement' && cities.length > 0) {
       let bestDistSq = Infinity;
@@ -1945,20 +1870,15 @@ export class AtlasThreeTerraConaLayer {
       this.towerGeo.dispose();
       this.towerGeo = null;
     }
-    if (this.lod2WallGeo) {
-      this.lod2WallGeo.dispose();
-      this.lod2WallGeo = null;
+    this.lastSampleGroundY = null;
+    if (this.treeShadowGeo) {
+      this.treeShadowGeo.dispose();
+      this.treeShadowGeo = null;
     }
-    if (this.lod2WallMat) {
-      this.lod2WallMat.dispose();
-      this.lod2WallMat = null;
+    if (this.treeShadowMat) {
+      this.treeShadowMat.dispose();
+      this.treeShadowMat = null;
     }
-    if (this.lod2RoofMat) {
-      this.lod2RoofMat.dispose();
-      this.lod2RoofMat = null;
-    }
-    for (const g of this.lod2RoofGeos.values()) g.dispose();
-    this.lod2RoofGeos.clear();
     if (this.cobbleTexture) {
       this.cobbleTexture.dispose();
       this.cobbleTexture = null;
@@ -2010,9 +1930,10 @@ export class AtlasThreeTerraConaLayer {
   ): number {
     const byAsset = new Map<string, ResolvedRenderItem[]>();
     for (const inst of items) {
-      const list = byAsset.get(inst.assetId) ?? [];
+      const renderAssetId = resolveRenderAssetId(inst);
+      const list = byAsset.get(renderAssetId) ?? [];
       list.push(inst);
-      byAsset.set(inst.assetId, list);
+      byAsset.set(renderAssetId, list);
     }
     const dummy = new THREE.Object3D();
     let mountedMeshCount = 0;
@@ -2121,19 +2042,19 @@ export class AtlasThreeTerraConaLayer {
       }
     }
 
-    // 3-Tier Hybrid LOD:
+    // 2-Tier 100%-Textured Meshy LOD (ZERO untextured placeholder boxes — S6!):
     //  - Tier 1 (`game-glb`, castShadow on hero/custom/override): landmarks + GM-edited overrides + tight inner core on focused capital
-    //  - Tier 2 (`lod1-glb`, castShadow=false): mid-ring lightweight fabric on focused capital (or landmarks on background/lod1)
-    //  - Tier 3 (`lod2` 20-tri pitched/hip/flat/spiked massing, FrontSide, pickable walls+roofs): ALL remaining 1,000–3,200+ buildings
+    //  - Tier 2 (`lod1-glb`, castShadow=false): dense radial city blocks (heavy fabric substituted with lightweight textured GLB)
     const gameItems: ResolvedRenderItem[] = [];
     const lod1Items: ResolvedRenderItem[] = [];
-    const lod2Items: ResolvedRenderItem[] = [];
 
     const fabricCandidates: Array<{ item: ResolvedRenderItem; distSq: number }> = [];
     const focusRefX = isSettlement ? 0 : (input.cameraX - anchorX);
     const focusRefZ = isSettlement ? 0 : (input.cameraZ - anchorZ);
-    const maxGameFabric = input.presetId === 'high' ? 32 : input.presetId === 'lite' ? 12 : 16;
-    const maxLod1Fabric = input.presetId === 'high' ? 96 : input.presetId === 'lite' ? 24 : 48;
+    const maxGameFabric = input.presetId === 'high' ? 36 : input.presetId === 'lite' ? 12 : 22;
+    const maxLod1FocusedGame = input.presetId === 'high' ? 180 : input.presetId === 'lite' ? 56 : 110;
+    const maxLod1FocusedLod1 = input.presetId === 'high' ? 140 : input.presetId === 'lite' ? 44 : 88;
+    const maxLod1Unfocused = input.presetId === 'high' ? 72 : input.presetId === 'lite' ? 20 : 44;
 
     for (const item of resolvedItems) {
       if (item.hasOverride) {
@@ -2141,9 +2062,6 @@ export class AtlasThreeTerraConaLayer {
       } else if (item.landmark) {
         if (lod === 'game' && isFocused) gameItems.push(item);
         else lod1Items.push(item);
-      } else if (HEAVY_FABRIC_ASSET_IDS.has(item.assetId)) {
-        // Keep ultra-high-poly fabric (>15k tris even in lod1) on crisp stylized `lod2` massing!
-        lod2Items.push(item);
       } else {
         const dx = item.localX - focusRefX;
         const dz = item.localZ - focusRefZ;
@@ -2154,24 +2072,32 @@ export class AtlasThreeTerraConaLayer {
     fabricCandidates.sort((a, b) => a.distSq - b.distSq);
 
     if (lod === 'game' && isFocused) {
+      let gameFabricUsed = 0;
+      let lod1FabricUsed = 0;
       for (let i = 0; i < fabricCandidates.length; i += 1) {
-        if (i < maxGameFabric) gameItems.push(fabricCandidates[i]!.item);
-        else if (i < maxGameFabric + maxLod1Fabric) lod1Items.push(fabricCandidates[i]!.item);
-        else lod2Items.push(fabricCandidates[i]!.item);
+        const candidate = fabricCandidates[i]!.item;
+        if (gameFabricUsed < maxGameFabric && !HEAVY_FABRIC_ASSET_IDS.has(candidate.assetId)) {
+          gameItems.push(candidate);
+          gameFabricUsed += 1;
+        } else if (lod1FabricUsed < maxLod1FocusedGame) {
+          lod1Items.push(candidate);
+          lod1FabricUsed += 1;
+        }
       }
     } else if (lod === 'lod1' && isFocused) {
-      for (let i = 0; i < fabricCandidates.length; i += 1) {
-        if (i < 36) lod1Items.push(fabricCandidates[i]!.item);
-        else lod2Items.push(fabricCandidates[i]!.item);
+      const cap = Math.min(fabricCandidates.length, maxLod1FocusedLod1);
+      for (let i = 0; i < cap; i += 1) {
+        lod1Items.push(fabricCandidates[i]!.item);
       }
     } else {
-      for (let i = 0; i < fabricCandidates.length; i += 1) {
-        lod2Items.push(fabricCandidates[i]!.item);
+      const cap = Math.min(fabricCandidates.length, maxLod1Unfocused);
+      for (let i = 0; i < cap; i += 1) {
+        lod1Items.push(fabricCandidates[i]!.item);
       }
     }
 
-    const gameAssetIds = [...new Set(gameItems.map((inst) => inst.assetId))];
-    const lod1AssetIds = [...new Set(lod1Items.map((inst) => inst.assetId))];
+    const gameAssetIds = [...new Set(gameItems.map((inst) => resolveRenderAssetId(inst)))];
+    const lod1AssetIds = [...new Set(lod1Items.map((inst) => resolveRenderAssetId(inst)))];
     await Promise.all([
       ...gameAssetIds.map((id) => this.loadAsset(id, 'game')),
       ...lod1AssetIds.map((id) => this.loadAsset(id, 'lod1')),
@@ -2245,7 +2171,7 @@ export class AtlasThreeTerraConaLayer {
       }
     }
 
-    // 4) 3-tier Hybrid InstancedMesh buildings (ALL tiers are 100% pickable/editable/enterable!)
+    // 4) 2-tier 100%-textured Meshy InstancedMesh buildings (ALL mounted tiers pickable/editable/enterable!)
     // Only landmarks & GM-edited overrides cast shadows; fabric buildings receiveShadow only (~95% fewer shadow tris!).
     const heroGameItems = gameItems.filter((item) => item.landmark || item.hasOverride || item.isCustom);
     const fabricGameItems = gameItems.filter((item) => !item.landmark && !item.hasOverride && !item.isCustom);
@@ -2261,12 +2187,8 @@ export class AtlasThreeTerraConaLayer {
       lod1Items.length > 0
         ? this.mountResolvedInstances(city, lod1Items, anchorX, anchorZ, cityScale, 'lod1', sampleY, realm.capital, false)
         : 0;
-    const mountedLod2Count =
-      lod2Items.length > 0
-        ? this.mountLod2Massing(city, lod2Items, realm.stylePack, anchorX, anchorZ, cityScale, sampleY, realm.capital)
-        : 0;
 
-    if (mountedGameHeroCount + mountedGameFabricCount + mountedLod1Count + mountedLod2Count === 0 && resolvedItems.length > 0) {
+    if (mountedGameHeroCount + mountedGameFabricCount + mountedLod1Count === 0 && resolvedItems.length > 0) {
       city.traverse((obj) => {
         if (
           obj instanceof THREE.Mesh &&
@@ -2297,7 +2219,7 @@ export class AtlasThreeTerraConaLayer {
     });
     this.group.add(city);
     this.group.updateMatrixWorld(true);
-    return resolvedItems.length;
+    return gameItems.length + lod1Items.length;
   }
 
   private mountTrees(
@@ -2321,17 +2243,30 @@ export class AtlasThreeTerraConaLayer {
       const res = this.ensureTreeResources(kind);
       const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, list.length);
       const crowns = new THREE.InstancedMesh(res.crownGeo, res.crownMat, list.length);
+      const shadows = new THREE.InstancedMesh(res.shadowGeo, res.shadowMat, list.length);
       trunks.castShadow = false;
       trunks.receiveShadow = true;
       crowns.castShadow = false;
       crowns.receiveShadow = true;
+      shadows.castShadow = false;
+      shadows.receiveShadow = false;
+      shadows.renderOrder = 1;
       trunks.frustumCulled = true;
       crowns.frustumCulled = true;
+      shadows.frustumCulled = true;
       trunks.name = `atlas3:terra-cona-trunks:${tag}:${kind}`;
       crowns.name = `atlas3:terra-cona-crowns:${tag}:${kind}`;
-      const autumnTints = [0xffffff, 0xe8a45c, 0xc85d3b, 0xf2c96d];
-      const cherryTints = [0xffffff, 0xf7b9ce, 0xfce0ea];
+      shadows.name = `atlas3:terra-cona-tree-shadows:${tag}:${kind}`;
+      const autumnTints = [0xffffff, 0xf2b574, 0xd9734e, 0xf7d882];
+      const cherryTints = [0xffffff, 0xfbc7d9, 0xffe8f0];
+      const pineTints = [0xffffff, 0xe8f2e5, 0xf2f7ef, 0xdbe8d8];
+      const broadleafTints = [0xffffff, 0xeef5e4, 0xf7f3de, 0xe0ecd2];
+      const cypressTints = [0xffffff, 0xe6eee2, 0xf0f4ec];
+      const palmTints = [0xffffff, 0xf0f5df, 0xf8f3d8];
       const tintColor = new THREE.Color();
+      const shadowDummy = new THREE.Object3D();
+      const slopeNormal = new THREE.Vector3();
+      const upVec = new THREE.Vector3(0, 1, 0);
       const hashTreeId = (id: string): number => {
         let h = 2166136261;
         for (let i = 0; i < id.length; i += 1) {
@@ -2343,27 +2278,43 @@ export class AtlasThreeTerraConaLayer {
       list.forEach((tree, index) => {
         const lx = tree.x * scale;
         const lz = tree.z * scale;
-        const wy = sampleY(anchorX + lx, anchorZ + lz) - 0.08 * scale;
+        const wx = anchorX + lx;
+        const wz = anchorZ + lz;
+        const groundY = sampleY(wx, wz);
+        const wy = groundY - 0.08 * scale;
         const h = hashTreeId(tree.id);
+        const sVar = tree.scale * scale;
         dummy.position.set(lx, wy, lz);
         dummy.rotation.set(0, ((h % 3600) / 3600) * Math.PI * 2, 0);
-        dummy.scale.setScalar(tree.scale * scale);
+        dummy.scale.set(sVar * (0.92 + (h % 17) * 0.01), sVar * (0.90 + ((h >>> 5) % 21) * 0.01), sVar * (0.92 + ((h >>> 9) % 17) * 0.01));
         dummy.updateMatrix();
         trunks.setMatrixAt(index, dummy.matrix);
         crowns.setMatrixAt(index, dummy.matrix);
-        if (kind === 'autumn') {
-          tintColor.setHex(autumnTints[h % autumnTints.length]!);
-          crowns.setColorAt(index, tintColor);
-        } else if (kind === 'cherry') {
-          tintColor.setHex(cherryTints[h % cherryTints.length]!);
-          crowns.setColorAt(index, tintColor);
-        }
+        const eps = 1.2 * scale;
+        const sx = (sampleY(wx + eps, wz) - sampleY(wx - eps, wz)) / (2 * eps);
+        const sz = (sampleY(wx, wz + eps) - sampleY(wx, wz - eps)) / (2 * eps);
+        slopeNormal.set(-sx, 1, -sz).normalize();
+        shadowDummy.position.set(lx, Math.max(0.10, groundY + 0.085 * scale), lz);
+        shadowDummy.quaternion.setFromUnitVectors(upVec, slopeNormal);
+        shadowDummy.scale.setScalar(sVar * (kind === 'cypress' ? 0.62 : 0.90));
+        shadowDummy.updateMatrix();
+        shadows.setMatrixAt(index, shadowDummy.matrix);
+        if (kind === 'autumn') tintColor.setHex(autumnTints[h % autumnTints.length]!);
+        else if (kind === 'cherry') tintColor.setHex(cherryTints[h % cherryTints.length]!);
+        else if (kind === 'pine') tintColor.setHex(pineTints[h % pineTints.length]!);
+        else if (kind === 'cypress') tintColor.setHex(cypressTints[h % cypressTints.length]!);
+        else if (kind === 'palm') tintColor.setHex(palmTints[h % palmTints.length]!);
+        else tintColor.setHex(broadleafTints[h % broadleafTints.length]!);
+        crowns.setColorAt(index, tintColor);
       });
       if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
       trunks.instanceMatrix.needsUpdate = true;
       crowns.instanceMatrix.needsUpdate = true;
+      shadows.instanceMatrix.needsUpdate = true;
       trunks.computeBoundingSphere();
       crowns.computeBoundingSphere();
+      shadows.computeBoundingSphere();
+      target.add(shadows);
       target.add(trunks);
       target.add(crowns);
     }
@@ -2430,7 +2381,7 @@ export class AtlasThreeTerraConaLayer {
 
     const distToCam = Math.hypot(site.x - input.cameraX, site.z - input.cameraZ);
     const assetLod = lod === 'game' && input.span <= 65 && distToCam <= 55 ? 'game' : 'lod1';
-    const assetIds = [...new Set(resolvedItems.map((inst) => inst.assetId))];
+    const assetIds = [...new Set(resolvedItems.map((inst) => resolveRenderAssetId(inst)))];
     await Promise.all(assetIds.map((id) => this.loadAsset(id, assetLod)));
     if (this.disposed || this.pendingSync !== null) return resolvedItems.length;
 
@@ -2525,6 +2476,7 @@ export class AtlasThreeTerraConaLayer {
     }
 
     // Preload BEFORE disposing existing customGroup so buildings never flicker or vanish on pendingSync/failure!
+    // Custom buildings (`isCustom: true`) always render their exact chosen asset (never substituted).
     const assetLod = lod === 'game' ? 'game' : 'lod1';
     const assetIds = [...new Set(validList.map((b) => b.assetId))];
     await Promise.all(assetIds.map((id) => this.loadAsset(id, assetLod)));
@@ -2926,6 +2878,7 @@ export class AtlasThreeTerraConaLayer {
 
   private clearCities(): void {
     this.disposeForests();
+    this.lastSampleGroundY = null;
     for (const [capital, group] of [...this.cityGroups.entries()]) {
       this.disposeCity(capital, group, false);
     }

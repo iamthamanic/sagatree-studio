@@ -168,12 +168,12 @@ assert.ok(
   'hybrid game hero + fabric batches mounted',
 );
 assert.ok(tcSrc.includes('this.mountResolvedInstances(city, lod1Items'), 'hybrid lod1 batch mounted');
-assert.ok(tcSrc.includes('this.mountLod2Massing(city, lod2Items'), 'hybrid lod2 massing batch mounted');
+assert.ok(!tcSrc.includes('mountLod2Massing'), 'untextured lod2 massing removed (S6)');
 assert.ok(tcSrc.includes('item.hasOverride'), 'GM-edited overrides promoted to game-glb');
-assert.ok(tcSrc.includes('lod2WallGeo.dispose()') && tcSrc.includes('lod2RoofGeos.clear()'), 'lod2 resources disposed');
+assert.ok(tcSrc.includes('buildTerrainConformingRingGeometry'), 'terrain-conforming selection ring present (S6)');
 assert.ok(tcSrc.includes('MAX_CACHED_ASSETS') && tcSrc.includes('evictUnusedCachedAssets'), 'bounded LRU GLB cache active');
-assert.ok(tcSrc.includes('HEAVY_FABRIC_ASSET_IDS'), 'high-poly fabric kept on lod2');
-assert.ok(tcSrc.includes('lod2:roofs') && tcSrc.includes('roofs.userData.terraConaInstances'), 'lod2 roofs pickable');
+assert.ok(tcSrc.includes('HEAVY_FABRIC_SUBSTITUTE_ASSET'), 'heavy fabric substituted with lightweight textured Meshy GLB (S6)');
+assert.ok(tcSrc.includes('lod1Items') && tcSrc.includes('userData.terraConaInstances'), 'all mounted Meshy tiers pickable');
 assert.ok(tcSrc.includes('dirty.prevRevisionKey === existing.userData.terraRevKey'), 'dirty bounds chain guard active');
 assert.ok(tcSrc.includes("'-wall:'") && tcSrc.includes("'-canal:'") && tcSrc.includes("'-apron:'"), 'all urban layers disposed');
 
