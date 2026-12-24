@@ -1,7 +1,7 @@
 # Composition Gate — LORE-01 (World Setting Metadata, @-Mentions, Relations/Factions F19 & Zero-Spoilers F27)
 
-- BASE_SHA: 1cc77e5c89d0374d95aae5ca284c5618f2495bdb
-- HEAD_SHA: 44c4928deae9ceb5a52698fec5df33eb61758581
+- BASE_SHA: 5d950b724e2dcc41348d6320f718f5ae5724b813
+- HEAD_SHA: 81154f59a2786c938a92ab67af4950999e517403
 - HOP_DIGEST: 4128e7a7b0c4010b40009117a20040013cab8808c54e3504851a7754ba6b33c5
 - Acceptance tier: real-host-e2e
 - Deferred integration: none
