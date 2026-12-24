@@ -4051,6 +4051,14 @@ function checkI18n01CoreFoundation() {
   });
 }
 
+function checkI18n02ParityDrift() {
+  console.log('I18N-02 parity & drift check: 6 namespaces, 100% DE/EN key & placeholder parity...');
+  execFileSync(process.execPath, ['scripts/i18n-02-parity-drift-check.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAibertoAib08McpFacade() {
   console.log('Aiberto AIB-08 MCP facade (#1131 / T-009): Bearer tokens + scope + revocation + proposal-only...');
   execFileSync(process.execPath, ['scripts/aiberto-aib-08-mcp-facade.self-test.mjs'], {
@@ -4800,6 +4808,7 @@ checkAibertoAib07WritePilot();
 checkAibertoAib08McpFacade();
 checkAibertoMcpAtlasTools();
 checkI18n01CoreFoundation();
+checkI18n02ParityDrift();
 checkAibertoT1TiersNovice();
 checkAibertoUxColorpickerHatch();
 checkAibertoNovicePhrases();

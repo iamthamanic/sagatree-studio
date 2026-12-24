@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../../lib/auth-context';
 import { useTheme } from '../../../lib/theme-provider';
+import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
@@ -22,23 +23,27 @@ import { pathForDownload } from '../../../domains/desktop-release';
 import { SagaTreeLogo } from '../SagaTreeLogo';
 import { isHostLibraryEnabled } from '../../../infrastructure/host/host-library-http';
 
-/** Map Kong/GoTrue / Better Auth responses to a clear DE message. */
-function authErrorMessage(err: unknown, fallback: string): string {
+/** Map Kong/GoTrue / Better Auth responses to a clear localized message. */
+function authErrorMessage(
+  err: unknown,
+  fallback: string,
+  t: ReturnType<typeof useLocale>['t'],
+): string {
   if (err && typeof err === 'object') {
     const status = 'status' in err ? Number((err as { status?: number }).status) : NaN;
     const raw = err instanceof Error ? err.message : '';
     if (status === 429 || /rate limit|too many requests|429/i.test(raw)) {
-      return 'Zu viele Anmeldeversuche. Bitte warte kurz und versuche es erneut.';
+      return t('shell.login.rateLimit');
     }
     // Match credentials failure before bare "Invalid email" (substring trap).
     if (/invalid email or password/i.test(raw)) {
-      return 'E-Mail oder Passwort falsch. DEV: admin oder player1 / 1234.';
+      return t('shell.login.badCredentials');
     }
     if (/password too short/i.test(raw)) {
-      return 'Passwort zu kurz. DEV Demo: 1234 (Host muss minPasswordLength ≥ 4 haben).';
+      return t('shell.login.passwordTooShort');
     }
     if (/^invalid email$/i.test(raw.trim()) || /code["']?\s*:\s*["']?INVALID_EMAIL\b/i.test(raw)) {
-      return 'Ungültige E-Mail. Bitte eine E-Mail eingeben — DEV: admin oder player1 / 1234.';
+      return t('shell.login.invalidEmail');
     }
     if (raw) return raw;
   }
@@ -48,6 +53,7 @@ function authErrorMessage(err: unknown, fallback: string): string {
 export function LoginScreen() {
   const { signIn, signUp } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { t } = useLocale();
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -69,9 +75,9 @@ export function LoginScreen() {
 
     try {
       await signIn(loginIdentifier.trim(), password);
-      toast.success('Erfolgreich eingeloggt!');
+      toast.success(t('shell.login.loginSuccess'));
     } catch (err) {
-      const message = authErrorMessage(err, 'Login fehlgeschlagen');
+      const message = authErrorMessage(err, t('shell.login.loginFailed'), t);
       setError(message);
       toast.error(message);
     } finally {
@@ -86,11 +92,11 @@ export function LoginScreen() {
 
     try {
       await signUp(signupEmail.trim(), password);
-      toast.success('Account erstellt! Bitte logge dich ein.');
+      toast.success(t('shell.login.signupSuccess'));
       // Auto switch to login tab after signup
       setPassword('');
     } catch (err) {
-      const message = authErrorMessage(err, 'Registrierung fehlgeschlagen');
+      const message = authErrorMessage(err, t('shell.login.signupFailed'), t);
       setError(message);
       toast.error(message);
     } finally {
@@ -110,7 +116,7 @@ export function LoginScreen() {
           <Switch
             checked={isDarkMode}
             onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
-            aria-label="Dark Mode umschalten"
+            aria-label={t('shell.login.darkModeToggle')}
           />
           <Moon className="h-4 w-4 text-muted-foreground" />
         </div>
@@ -125,7 +131,7 @@ export function LoginScreen() {
             <h1 className="text-3xl">SagaTree</h1>
 
             <p className="text-muted-foreground mt-2">
-              Erstelle epische Rollenspiel-Abenteuer
+              {t('shell.login.tagline')}
             </p>
           </div>
         </div>
@@ -133,19 +139,19 @@ export function LoginScreen() {
         {/* Login/Signup Card */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle>Willkommen</CardTitle>
+            <CardTitle>{t('shell.login.welcome')}</CardTitle>
             <CardDescription>
-              Melde dich an oder erstelle einen Account
+              {t('shell.login.welcomeDescription')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="login" className="w-full">
               <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1">
                 <TabsTrigger value="login" className="min-h-11">
-                  Login
+                  {t('shell.login.tabLogin')}
                 </TabsTrigger>
                 <TabsTrigger value="signup" className="min-h-11">
-                  Registrieren
+                  {t('shell.login.tabSignup')}
                 </TabsTrigger>
               </TabsList>
 
@@ -161,13 +167,17 @@ export function LoginScreen() {
 
                   <div className="space-y-2">
                     <Label htmlFor="login-identifier">
-                      {hostFirst ? 'E-Mail' : 'Benutzername oder E-Mail'}
+                      {hostFirst ? t('shell.login.signupEmailLabel') : t('shell.login.emailLabel')}
                     </Label>
                     <Input
                       id="login-identifier"
                       type="text"
                       autoComplete="username"
-                      placeholder={hostFirst ? 'deine@email.de' : 'admin oder deine@email.de'}
+                      placeholder={
+                        hostFirst
+                          ? t('shell.login.emailPlaceholder')
+                          : t('shell.login.loginIdentifierPlaceholder')
+                      }
                       value={loginIdentifier}
                       onChange={(e) => setLoginIdentifier(e.target.value)}
                       required
@@ -191,7 +201,7 @@ export function LoginScreen() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="login-password">Passwort</Label>
+                    <Label htmlFor="login-password">{t('shell.login.passwordLabel')}</Label>
                     <div className="relative">
                       <Input
                         id="login-password"
@@ -209,7 +219,7 @@ export function LoginScreen() {
                         variant="ghost"
                         size="icon"
                         className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        aria-label={showLoginPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                        aria-label={showLoginPassword ? t('shell.login.hidePassword') : t('shell.login.showPassword')}
                         aria-pressed={showLoginPassword}
                         onClick={() => setShowLoginPassword((v) => !v)}
                         disabled={isLoading}
@@ -227,10 +237,10 @@ export function LoginScreen() {
                     {isLoading ? (
                       <>
                         <CircleNotch className="mr-2 h-4 w-4 animate-spin" />
-                        Lädt...
+                        {t('shell.login.loading')}
                       </>
                     ) : (
-                      'Einloggen'
+                      t('shell.login.submitLogin')
                     )}
                   </Button>
                 </form>
@@ -247,11 +257,11 @@ export function LoginScreen() {
                   )}
 
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">E-Mail</Label>
+                    <Label htmlFor="signup-email">{t('shell.login.signupEmailLabel')}</Label>
                     <Input
                       id="signup-email"
                       type="email"
-                      placeholder="deine@email.de"
+                      placeholder={t('shell.login.emailPlaceholder')}
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
                       required
@@ -260,7 +270,7 @@ export function LoginScreen() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password">Passwort</Label>
+                    <Label htmlFor="signup-password">{t('shell.login.passwordLabel')}</Label>
                     <div className="relative">
                       <Input
                         id="signup-password"
@@ -279,7 +289,7 @@ export function LoginScreen() {
                         variant="ghost"
                         size="icon"
                         className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        aria-label={showSignupPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                        aria-label={showSignupPassword ? t('shell.login.hidePassword') : t('shell.login.showPassword')}
                         aria-pressed={showSignupPassword}
                         onClick={() => setShowSignupPassword((v) => !v)}
                         disabled={isLoading}
@@ -292,7 +302,7 @@ export function LoginScreen() {
                       </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Mindestens {hostFirst ? 4 : 6} Zeichen
+                      {t('shell.login.passwordMinLength', { min: hostFirst ? 4 : 6 })}
                     </p>
                   </div>
 
@@ -300,10 +310,10 @@ export function LoginScreen() {
                     {isLoading ? (
                       <>
                         <CircleNotch className="mr-2 h-4 w-4 animate-spin" />
-                        Lädt...
+                        {t('shell.login.loading')}
                       </>
                     ) : (
-                      'Account erstellen'
+                      t('shell.login.submitSignup')
                     )}
                   </Button>
                 </form>
@@ -323,16 +333,16 @@ export function LoginScreen() {
             }}
           >
             <DownloadSimple className="h-4 w-4" aria-hidden />
-            Desktop herunterladen
+            {t('shell.login.desktopDownload')}
           </Button>
         </div>
 
         {/* Info */}
         <div className="text-center text-sm text-muted-foreground">
           <p>
-            Mit dem Login akzeptierst du unsere{' '}
+            {t('shell.login.termsPrefix')}{' '}
             <a href="#" className="underline hover:text-primary">
-              Nutzungsbedingungen
+              {t('shell.login.termsLink')}
             </a>
           </p>
         </div>

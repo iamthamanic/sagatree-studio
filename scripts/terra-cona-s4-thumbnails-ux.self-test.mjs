@@ -194,12 +194,28 @@ const wsSrc = readFileSync(
   join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'),
   'utf8',
 );
+const editorsDeSrc = readFileSync(
+  join(root, 'src/lib/i18n/locales/de/editors.ts'),
+  'utf8',
+);
 assert.ok(wsSrc.includes('data-atlas-tool-group="worldbuilding"'), 'Worldbuilding tool group');
 assert.ok(wsSrc.includes('data-atlas-tool-group="playmode"'), 'Spiel-Modus tool group');
-assert.ok(wsSrc.includes("label: 'Gebäude & Deko'"), 'stamp renamed to Gebäude & Deko');
+assert.ok(
+  wsSrc.includes("label: t('editors.atlas.objects')") &&
+    editorsDeSrc.includes("'atlas.objects': 'Gebäude & Deko'"),
+  'stamp renamed to Gebäude & Deko',
+);
 assert.ok(!wsSrc.includes("label: 'Stempel'"), 'no bare Stempel label in 3D Werkzeuge');
-assert.ok(wsSrc.includes("label: 'Spielfiguren'"), 'token renamed to Spielfiguren');
-assert.ok(wsSrc.includes("label: 'Nebel des Krieges'"), 'fog renamed to Nebel des Krieges');
+assert.ok(
+  wsSrc.includes("label: t('editors.atlas.tokens')") &&
+    editorsDeSrc.includes("'atlas.tokens': 'Spielfiguren'"),
+  'token renamed to Spielfiguren',
+);
+assert.ok(
+  wsSrc.includes("label: t('editors.atlas.fog')") &&
+    editorsDeSrc.includes("'atlas.fog': 'Nebel des Krieges'"),
+  'fog renamed to Nebel des Krieges',
+);
 assert.ok(wsSrc.includes('Atmosphäre &amp; Wetter'), 'atmosphere heading updated');
 assert.ok(
   wsSrc.includes('disabled={editOnly && (!canEdit || isPlayerView)}'),

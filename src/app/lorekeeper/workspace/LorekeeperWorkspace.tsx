@@ -36,6 +36,7 @@ import type {
 import { LOREKEEPER_PANES } from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
 import { useAuth } from '../../../lib/auth-context';
+import { useLocale } from '../../../lib/i18n';
 import { toast } from 'sonner';
 import { LoreWikiPane } from './LoreWikiPane';
 import { LoreRelationshipsPane } from './LoreRelationshipsPane';
@@ -66,6 +67,7 @@ export function LorekeeperWorkspace({
   pane = 'wiki',
   onPaneChange,
 }: LorekeeperWorkspaceProps) {
+  const { t } = useLocale();
   const [active, setActive] = useState<LorekeeperPaneId>(pane);
   const [isGm, setIsGm] = useState(false);
   const [categories, setCategories] = useState<LoreCategory[]>([]);
@@ -96,7 +98,7 @@ export function LorekeeperWorkspace({
         setIsGm(boot.access.isGm);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Lorekeeper konnte nicht geladen werden');
+          setError(err instanceof Error ? err.message : t('workspace.lore.loadError'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -115,7 +117,7 @@ export function LorekeeperWorkspace({
   if (loading) {
     return (
       <div className="p-4 text-sm text-muted-foreground" data-lorekeeper-loading>
-        Lorekeeper wird geladen…
+        {t('workspace.lore.loading')}
       </div>
     );
   }
@@ -125,7 +127,7 @@ export function LorekeeperWorkspace({
       <div className="space-y-3 p-4" data-lorekeeper-error role="alert">
         <p className="text-sm text-destructive">{error}</p>
         <Button type="button" variant="outline" onClick={() => window.location.reload()}>
-          Erneut versuchen
+          {t('workspace.lore.retry')}
         </Button>
       </div>
     );
@@ -146,6 +148,7 @@ export function LorekeeperWorkspace({
           {LOREKEEPER_PANES.map((id) => {
             const meta = PANE_META[id];
             const Icon = meta.icon;
+            const paneLabel = t(`workspace.lore.panes.${id}`);
             return (
               <TabsTrigger
                 key={id}
@@ -154,7 +157,7 @@ export function LorekeeperWorkspace({
                 data-lorekeeper-pane={id}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
-                <span className="truncate">{meta.label}</span>
+                <span className="truncate">{paneLabel}</span>
               </TabsTrigger>
             );
           })}

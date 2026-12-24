@@ -60,6 +60,7 @@ import type { ProjectSummaryVm } from '../../domains/project/contracts/project.t
 import { projectService } from '../../infrastructure/project/project-service';
 import { sagaDefinitionService } from '../../infrastructure/saga/saga-definition-service';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import {
   parseLibraryTabFromPathname,
   parseLibraryTabParam,
@@ -190,15 +191,14 @@ type LibraryEntityMenuState =
 
 const LIBRARY_TAB_BUTTONS: readonly {
   id: LibraryTab;
-  label: string;
   icon: ComponentType<SagaIconProps>;
 }[] = [
-  { id: 'characters', label: 'Charaktere', icon: SagaCharacterIcon },
-  { id: 'npcs', label: 'NPCs & Kreaturen', icon: SagaNpcCreatureIcon },
-  { id: 'adventures', label: 'Sagas', icon: SagaChronicleIcon },
-  { id: 'worlds', label: 'Welten', icon: SagaAtlasIcon },
-  { id: 'items', label: 'Items', icon: SagaInventoryIcon },
-  { id: 'looks', label: 'Looks', icon: SagaLooksIcon },
+  { id: 'characters', icon: SagaCharacterIcon },
+  { id: 'npcs', icon: SagaNpcCreatureIcon },
+  { id: 'adventures', icon: SagaChronicleIcon },
+  { id: 'worlds', icon: SagaAtlasIcon },
+  { id: 'items', icon: SagaInventoryIcon },
+  { id: 'looks', icon: SagaLooksIcon },
 ];
 
 export function Library({
@@ -222,6 +222,7 @@ export function Library({
   const [worldEditorOpen, setWorldEditorOpen] = useState(false);
   const [editingWorld, setEditingWorld] = useState<WorldProfileVm | null>(null);
   const { user } = useAuth();
+  const { t } = useLocale();
 
   const {
     characters,
@@ -850,7 +851,7 @@ export function Library({
           data-library-character-open={menuKey}
         >
           <PencilSimple className="mr-1 h-3 w-3 shrink-0" />
-          <span className="truncate text-xs">Bearbeiten</span>
+          <span className="truncate text-xs">{t('library.actions.edit')}</span>
         </Button>
       }
     />
@@ -861,12 +862,12 @@ export function Library({
     <div className="text-center py-12">
       <SagaAtlasIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
       <p className="text-muted-foreground mb-4">
-        {searchQuery ? 'Keine Welten gefunden' : 'Noch keine Welten erstellt'}
+        {searchQuery ? t('library.empty.worldsSearch') : t('library.empty.worldsNone')}
       </p>
       {!searchQuery && (
         <Button onClick={openCreateWorld}>
           <Plus className="w-4 h-4 mr-2" />
-          Erste Welt erstellen
+          {t('library.empty.worldsCta')}
         </Button>
       )}
     </div>
@@ -876,12 +877,12 @@ export function Library({
     <div className="text-center py-12">
       <SagaCharacterIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
       <p className="text-muted-foreground mb-4">
-        {searchQuery ? 'Keine Charaktere gefunden' : 'Noch keine Charaktere erstellt'}
+        {searchQuery ? t('library.empty.charactersSearch') : t('library.empty.charactersNone')}
       </p>
       {!searchQuery && (
         <Button onClick={() => setCreateCharacterOpen(true)}>
           <Plus className="w-4 h-4 mr-2" />
-          Ersten Charakter erstellen
+          {t('library.empty.charactersCta')}
         </Button>
       )}
     </div>
@@ -891,12 +892,12 @@ export function Library({
     <div className="text-center py-12">
       <SagaChronicleIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
       <p className="text-muted-foreground mb-4">
-        {searchQuery ? 'Keine Sagas gefunden' : 'Noch keine Sagas gestartet'}
+        {searchQuery ? t('library.empty.sagasSearch') : t('library.empty.sagasNone')}
       </p>
       {!searchQuery && (
         <Button className="min-h-11" onClick={() => onNavigate(pathForSagaNew())} data-library-saga-create>
           <Plus className="w-4 h-4 mr-2" />
-          Neue Saga
+          {t('library.actions.newSaga')}
         </Button>
       )}
     </div>
@@ -906,9 +907,9 @@ export function Library({
     <div className="min-w-0 p-4 md:p-8">
       <div className="mx-auto min-w-0 max-w-7xl space-y-4 md:space-y-6">
         <div className="min-w-0">
-          <h1 className="text-xl md:text-2xl">Meine Bibliothek</h1>
+          <h1 className="text-xl md:text-2xl">{t('library.title')}</h1>
           <p className="text-muted-foreground text-sm md:text-base">
-            Verwalte deine Charaktere, NPCs & Kreaturen, Sagas, Welten, Gegenstände und Looks
+            {t('library.subtitle')}
           </p>
         </div>
 
@@ -916,7 +917,7 @@ export function Library({
           <div className="relative min-w-0">
             <MagnifyingGlass className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Suche in deiner Bibliothek..."
+              placeholder={t('library.search.placeholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -932,12 +933,13 @@ export function Library({
           */}
           <div
             role="tablist"
-            aria-label="Bibliothek"
+            aria-label={t('library.title')}
             className="bg-muted/60 text-muted-foreground relative z-20 grid h-auto w-full max-w-full min-w-0 grid-cols-2 gap-1 rounded-lg border border-foreground/10 p-1 shadow-sm @[36rem]:grid-cols-3 @[60rem]:grid-cols-6"
           >
             {LIBRARY_TAB_BUTTONS.map((tab) => {
               const Icon = tab.icon;
               const selected = activeTab === tab.id;
+              const tabLabel = t(`library.tabs.${tab.id}`);
               return (
                 <button
                   key={tab.id}
@@ -954,7 +956,7 @@ export function Library({
                   onClick={() => handleTabChange(tab.id)}
                 >
                   <Icon className="mr-1.5 size-4 shrink-0 sm:mr-2" aria-hidden />
-                  <span className="truncate">{tab.label}</span>
+                  <span className="truncate">{tabLabel}</span>
                 </button>
               );
             })}
@@ -980,14 +982,16 @@ export function Library({
                 emptyState={charactersEmptyState}
                 toolbarLeft={
                   <span>
-                    {filteredCharacters.length} Charakter{filteredCharacters.length !== 1 ? 'e' : ''}
+                    {filteredCharacters.length === 1
+                      ? t('library.counts.characterOne', { count: filteredCharacters.length })
+                      : t('library.counts.characterMany', { count: filteredCharacters.length })}
                   </span>
                 }
                 toolbarRight={
                   <Button size="sm" onClick={() => setCreateCharacterOpen(true)}>
                     <Plus className="w-4 h-4 mr-2" />
-                    <span className="hidden sm:inline">Neuer Charakter</span>
-                    <span className="sm:hidden">Neu</span>
+                    <span className="hidden sm:inline">{t('library.actions.newCharacter')}</span>
+                    <span className="sm:hidden">{t('library.actions.newShort')}</span>
                   </Button>
                 }
               />
@@ -1037,7 +1041,9 @@ export function Library({
                 emptyState={adventuresEmptyState}
                 toolbarLeft={
                   <span>
-                    {filteredProjects.length} Saga{filteredProjects.length !== 1 ? 's' : ''}
+                    {filteredProjects.length === 1
+                      ? t('library.counts.sagaOne', { count: filteredProjects.length })
+                      : t('library.counts.sagaMany', { count: filteredProjects.length })}
                   </span>
                 }
                 toolbarRight={
@@ -1048,7 +1054,7 @@ export function Library({
                     data-library-saga-create
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                    Neue Saga
+                    {t('library.actions.newSaga')}
                   </Button>
                 }
               />
@@ -1068,7 +1074,7 @@ export function Library({
                     void reconnectApi();
                   }}
                 >
-                  API verbinden
+                  {t('library.actions.reconnectApi')}
                 </Button>
               </div>
             )}
@@ -1086,14 +1092,16 @@ export function Library({
                 emptyState={worldsEmptyState}
                 toolbarLeft={
                   <span>
-                    {filteredWorlds.length} Welt{filteredWorlds.length !== 1 ? 'en' : ''}
+                    {filteredWorlds.length === 1
+                      ? t('library.counts.worldOne', { count: filteredWorlds.length })
+                      : t('library.counts.worldMany', { count: filteredWorlds.length })}
                   </span>
                 }
                 toolbarRight={
                   <Button size="sm" onClick={openCreateWorld}>
                     <Plus className="w-4 h-4 mr-2" />
-                    <span className="hidden sm:inline">Neue Welt</span>
-                    <span className="sm:hidden">Neu</span>
+                    <span className="hidden sm:inline">{t('library.actions.newWorld')}</span>
+                    <span className="sm:hidden">{t('library.actions.newShort')}</span>
                   </Button>
                 }
               />
@@ -1167,11 +1175,13 @@ export function Library({
       >
         <DialogContent className="max-w-md" data-library-saga-duplicate-dialog>
           <DialogHeader>
-            <DialogTitle>Saga duplizieren</DialogTitle>
+            <DialogTitle>{t('library.duplicate.title')}</DialogTitle>
             <DialogDescription>
               {duplicateTarget
-                ? `„${duplicateTarget.sagaTitle?.trim() || duplicateTarget.name}“ — mit aktuellem Fortschritt oder als frischen Start?`
-                : 'Wie soll die Kopie angelegt werden?'}
+                ? t('library.duplicate.descriptionNamed', {
+                    name: duplicateTarget.sagaTitle?.trim() || duplicateTarget.name,
+                  })
+                : t('library.duplicate.descriptionDefault')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
@@ -1185,7 +1195,7 @@ export function Library({
               data-library-saga-duplicate-progress
             >
               <CopySimple className="size-4 shrink-0" aria-hidden="true" />
-              Mit aktuellem Stand
+              {t('library.duplicate.withProgress')}
             </Button>
             <Button
               type="button"
@@ -1198,7 +1208,7 @@ export function Library({
               data-library-saga-duplicate-fresh
             >
               <ArrowCounterClockwise className="size-4 shrink-0" aria-hidden="true" />
-              Kopie vom Anfang
+              {t('library.duplicate.fresh')}
             </Button>
             <Button
               type="button"
@@ -1207,7 +1217,7 @@ export function Library({
               disabled={Boolean(duplicateTarget && sagaMenuBusyId === duplicateTarget.id)}
               onClick={() => setDuplicateTarget(null)}
             >
-              Abbrechen
+              {t('library.actions.cancel')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1235,7 +1245,7 @@ export function Library({
             if (canDuplicate) {
               items.push({
                 id: 'duplicate',
-                label: 'Saga duplizieren',
+                label: t('library.menu.sagaDuplicate'),
                 icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
                 onSelect: () => setDuplicateTarget(project),
               });
@@ -1243,7 +1253,7 @@ export function Library({
             if (isGm) {
               items.push({
                 id: 'delete',
-                label: 'Saga löschen',
+                label: t('library.menu.sagaDelete'),
                 icon: <Trash className="size-4 shrink-0" aria-hidden="true" />,
                 destructive: true,
                 separatorBefore: true,
@@ -1272,13 +1282,13 @@ export function Library({
             },
             {
               id: 'duplicate',
-              label: 'Welt duplizieren',
+              label: t('library.menu.worldDuplicate'),
               icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
               onSelect: () => void handleDuplicateWorld(entityMenu.entity),
             },
             {
               id: 'delete',
-              label: 'Welt löschen',
+              label: t('library.menu.worldDelete'),
               icon: <Trash className="size-4 shrink-0" aria-hidden="true" />,
               destructive: true,
               separatorBefore: true,
@@ -1308,13 +1318,13 @@ export function Library({
             },
             {
               id: 'duplicate',
-              label: 'Charakter duplizieren',
+              label: t('library.menu.characterDuplicate'),
               icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
               onSelect: () => void handleDuplicateCharacter(entityMenu.entity),
             },
             {
               id: 'delete',
-              label: 'Charakter löschen',
+              label: t('library.menu.characterDelete'),
               icon: <Trash className="size-4 shrink-0" aria-hidden="true" />,
               destructive: true,
               separatorBefore: true,

@@ -52,7 +52,12 @@ section('2 · Library composes slice only (tab order)');
   const library = read('src/app/library/Library.tsx');
   check(/NpcCreatureLibraryBrowser/.test(library), 'Library imports/renders NpcCreatureLibraryBrowser');
   check(/value=["']npcs["']/.test(library), 'NPCs tab trigger present');
-  check(/NPCs & Kreaturen/.test(library), 'NPCs & Kreaturen tab label');
+  const libraryDe = read('src/lib/i18n/locales/de/library.ts');
+  check(
+    /NPCs & Kreaturen/.test(library) ||
+      (/library\.tabs\./.test(library) && /'tabs\.npcs':\s*'NPCs & Kreaturen'/.test(libraryDe)),
+    'NPCs & Kreaturen tab label',
+  );
 
   const charactersIdx = library.indexOf('value="characters"');
   const npcsIdx = library.indexOf('value="npcs"');

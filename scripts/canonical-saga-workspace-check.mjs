@@ -65,8 +65,13 @@ mustInclude(
 
 mustInclude(
   'src/app/dashboard/Dashboard.tsx',
-  ['pathForSagaNew', 'pathForSagaSection', 'Saga erstellen', 'data-dashboard-saga-create'],
+  ['pathForSagaNew', 'pathForSagaSection', "t('shell.dashboard.createSaga')", 'data-dashboard-saga-create'],
   'Dashboard Saga entry',
+);
+mustInclude(
+  'src/lib/i18n/locales/de/shell.ts',
+  ["'dashboard.createSaga': 'Saga erstellen'"],
+  'Dashboard Saga DE label',
 );
 
 mustNotInclude(
@@ -77,8 +82,13 @@ mustNotInclude(
 
 mustInclude(
   'src/app/library/Library.tsx',
-  ['pathForSagaNew', 'Neue Saga', 'data-library-saga-create'],
+  ['pathForSagaNew', "t('library.actions.newSaga')", 'data-library-saga-create'],
   'Library Saga CTAs',
+);
+mustInclude(
+  'src/lib/i18n/locales/de/library.ts',
+  ["'actions.newSaga': 'Neue Saga'"],
+  'Library Saga DE label',
 );
 
 mustNotInclude(

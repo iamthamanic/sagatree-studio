@@ -194,6 +194,7 @@ import {
 import { Button } from '../../../../shared/ui/button';
 import { Input } from '../../../../shared/ui/input';
 import { useAuth } from '../../../../lib/auth-context';
+import { useLocale } from '../../../../lib/i18n';
 import type { AtlasNativeNavSelectPayload } from './AtlasNative3dEditor';
 import {
   AtlasPortalTransitionOverlay,
@@ -575,6 +576,7 @@ export function AtlasThreeWorkstation({
   restoreWorldFocus = null,
   onRestoreWorldFocusConsumed,
 }: AtlasThreeWorkstationProps) {
+  const { t } = useLocale();
   const { user } = useAuth();
   const resolvedOwnerId = ownerId ?? user?.id ?? null;
   const stageRef = useRef<HTMLDivElement>(null);
@@ -4701,7 +4703,8 @@ export function AtlasThreeWorkstation({
         <button
           type="button"
           data-atlas-panel-fold="layers"
-          aria-label="Ebenen"
+          aria-label={t('editors.atlas.layers')}
+          title={`${t('editors.atlas.layers')}: ${zoomLayerState.activeLabelDe}`}
           aria-expanded={layersOpen}
           aria-controls={layersOpen ? 'atlas-layers-drawer' : undefined}
           className={`group pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-3.5 ${layersOpen
@@ -4711,7 +4714,7 @@ export function AtlasThreeWorkstation({
           onClick={toggleLayersDrawer}
         >
           <Stack className="size-4 shrink-0" aria-hidden />
-          <span className="shrink-0">Ebenen</span>
+          <span className="shrink-0">{t('editors.atlas.layers')}</span>
           <span
             data-atlas-zoom-level-badge
             data-atlas-zoom-active-map={zoomLayerState.activeMapId ?? ''}
@@ -4732,14 +4735,14 @@ export function AtlasThreeWorkstation({
         {terraConaEnabled && mapScale === 'world' ? (
           <div
             role="group"
-            aria-label="Kartenstil"
+            aria-label={t('editors.atlas.mapStyleAria')}
             className="pointer-events-auto flex shrink-0 items-center rounded-lg border border-border/90 bg-card/90 p-0.5 shadow-lg backdrop-blur-md"
             data-terra-cona-map-style-toggle
           >
             {(
               [
-                { id: 'political', label: 'Karte', aria: 'Kartenansicht: Karte', Icon: MapTrifold },
-                { id: 'satellite', label: 'Satellit', aria: 'Kartenansicht: Satellit', Icon: Mountains },
+                { id: 'political', label: t('editors.atlas.modeMap'), aria: t('editors.atlas.modeMapAria'), Icon: MapTrifold },
+                { id: 'satellite', label: t('editors.atlas.modeSatellite'), aria: t('editors.atlas.modeSatelliteAria'), Icon: Mountains },
               ] as const
             ).map(({ id, label, aria, Icon }) => {
               const active = terraConaMapStyle === id;
@@ -4780,7 +4783,7 @@ export function AtlasThreeWorkstation({
                   }
                 : undefined
             }
-            aria-label="Welthierarchie und Ebenen"
+            aria-label={t('editors.atlas.layersAria')}
           >
             <div className="flex items-center gap-1.5 border-b border-border/80 p-2">
               <div className="relative min-w-0 flex-1">
@@ -4791,9 +4794,9 @@ export function AtlasThreeWorkstation({
                 <Input
                   value={navSearch}
                   onChange={(e) => setNavSearch(e.target.value)}
-                  placeholder="Ebenen suchen…"
+                  placeholder={t('editors.atlas.layersSearchPlaceholder')}
                   className="min-h-11 pl-8 text-xs"
-                  aria-label="Ebenen durchsuchen"
+                  aria-label={t('editors.atlas.layersSearchAria')}
                 />
               </div>
               {canEdit && onNavAdd && externalNav ? (
@@ -5149,7 +5152,7 @@ export function AtlasThreeWorkstation({
           onClick={toggleToolsDrawer}
         >
           <Wrench className="size-4 shrink-0" aria-hidden />
-          <span>Werkzeuge</span>
+          <span>{t('editors.atlas.tools')}</span>
           <CaretDown
             className={`size-3.5 shrink-0 transition-transform duration-200 ${toolsOpen ? 'rotate-180' : ''}`}
             aria-hidden
@@ -5170,11 +5173,11 @@ export function AtlasThreeWorkstation({
                   }
                 : undefined
             }
-            aria-label="Kartenwerkzeuge und Inspektor"
+            aria-label={t('editors.atlas.toolsAria')}
           >
             <div className="flex items-center justify-between border-b border-border/80 px-3 py-2">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Werkzeuge &amp; Darstellung
+                {t('editors.atlas.toolsHeading')}
               </span>
               {canEdit ? (
                 <div className="flex items-center gap-1">
@@ -5182,8 +5185,8 @@ export function AtlasThreeWorkstation({
                     type="button"
                     className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
                     disabled={!canUndo}
-                    title="Rückgängig (⌘Z)"
-                    aria-label="Rückgängig"
+                    title={`${t('editors.atlas.undo')} (⌘Z)`}
+                    aria-label={t('editors.atlas.undo')}
                     onClick={onUndo}
                   >
                     <ArrowCounterClockwise className="size-3.5" weight="regular" aria-hidden />
@@ -5192,8 +5195,8 @@ export function AtlasThreeWorkstation({
                     type="button"
                     className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
                     disabled={!canRedo}
-                    title="Wiederholen (⇧⌘Z)"
-                    aria-label="Wiederholen"
+                    title={`${t('editors.atlas.redo')} (⇧⌘Z)`}
+                    aria-label={t('editors.atlas.redo')}
                     onClick={onRedo}
                   >
                     <ArrowClockwise className="size-3.5" weight="regular" aria-hidden />
@@ -5256,20 +5259,20 @@ export function AtlasThreeWorkstation({
                 data-atlas-tool-source="registry"
                 className="space-y-3"
                 role="region"
-                aria-label="3D-Werkzeuge"
+                aria-label={t('editors.atlas.tools3dAria')}
               >
                 {/* Section 1: Worldbuilding */}
                 <section
                   data-atlas-tool-group="worldbuilding"
                   className="space-y-2"
-                  aria-label="Worldbuilding"
+                  aria-label={t('editors.atlas.worldbuilding')}
                 >
                   <div>
                     <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                      Worldbuilding
+                      {t('editors.atlas.worldbuilding')}
                     </h3>
                     <p className="text-[10px] text-muted-foreground">
-                      Welt, Landschaft &amp; Städte gestalten
+                      {t('editors.atlas.worldbuildingDesc')}
                     </p>
                   </div>
 
@@ -5277,11 +5280,11 @@ export function AtlasThreeWorkstation({
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
                       [
-                        { id: 'hand', label: 'Ansicht (Q)', Icon: Hand, editOnly: false },
-                        { id: 'select', label: 'Auswahl', Icon: Cursor, editOnly: false },
-                        { id: 'move', label: 'Bewegen (W)', Icon: ArrowsOutCardinal, editOnly: true },
-                        { id: 'rotate', label: 'Drehen (E)', Icon: ArrowClockwise, editOnly: true },
-                        { id: 'scale', label: 'Skalieren (T)', Icon: Resize, editOnly: true },
+                        { id: 'hand', label: t('editors.atlas.viewHand'), Icon: Hand, editOnly: false },
+                        { id: 'select', label: t('editors.atlas.selectTool'), Icon: Cursor, editOnly: false },
+                        { id: 'move', label: t('editors.atlas.moveTool'), Icon: ArrowsOutCardinal, editOnly: true },
+                        { id: 'rotate', label: t('editors.atlas.rotateTool'), Icon: ArrowClockwise, editOnly: true },
+                        { id: 'scale', label: t('editors.atlas.scaleTool'), Icon: Resize, editOnly: true },
                       ] as const
                     ).map(({ id, label, Icon, editOnly }) => (
                       <button
@@ -5306,7 +5309,7 @@ export function AtlasThreeWorkstation({
                   <div className="space-y-1">
                     <div>
                       <p className="text-[11px] font-semibold text-foreground">
-                        Gelände &amp; Biome
+                        {t('editors.atlas.terrainBiomes')}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
                         Land anheben/absenken, Küsten &amp; Biome malen
@@ -5315,8 +5318,8 @@ export function AtlasThreeWorkstation({
                     <div className="grid grid-cols-2 gap-1.5">
                       {(
                         [
-                          { id: 'height', label: 'Gelände', Icon: Mountains, editOnly: true },
-                          { id: 'biome', label: 'Biome', Icon: PaintBrush, editOnly: true },
+                          { id: 'height', label: t('editors.atlas.terrainTool'), Icon: Mountains, editOnly: true },
+                          { id: 'biome', label: t('editors.atlas.biomeTool'), Icon: PaintBrush, editOnly: true },
                         ] as const
                       ).map(({ id, label, Icon, editOnly }) => (
                         <button
@@ -5342,7 +5345,7 @@ export function AtlasThreeWorkstation({
                   <div className="space-y-1">
                     <div>
                       <p className="text-[11px] font-semibold text-foreground">
-                        Gebäude &amp; Deko
+                        {t('editors.atlas.objects')}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
                         54 Gebäude-Assets platzieren, anpassen &amp; entfernen
@@ -5351,8 +5354,8 @@ export function AtlasThreeWorkstation({
                     <div className="grid grid-cols-2 gap-1.5">
                       {(
                         [
-                          { id: 'stamp', label: 'Gebäude & Deko', Icon: Stamp, editOnly: true },
-                          { id: 'eraser', label: 'Radierer', Icon: Eraser, editOnly: true },
+                          { id: 'stamp', label: t('editors.atlas.objects'), Icon: Stamp, editOnly: true },
+                          { id: 'eraser', label: t('editors.atlas.eraserTool'), Icon: Eraser, editOnly: true },
                         ] as const
                       ).map(({ id, label, Icon, editOnly }) => (
                         <button
@@ -5379,14 +5382,14 @@ export function AtlasThreeWorkstation({
                 <section
                   data-atlas-tool-group="playmode"
                   className="space-y-2 border-t border-border/80 pt-3"
-                  aria-label="Spiel-Modus"
+                  aria-label={t('editors.atlas.playMode')}
                 >
                   <div>
                     <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                      Spiel-Modus
+                      {t('editors.atlas.playMode')}
                     </h3>
                     <p className="text-[10px] text-muted-foreground">
-                      Live-Session am Spieltisch steuern
+                      {t('editors.atlas.playModeDesc')}
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -5394,14 +5397,14 @@ export function AtlasThreeWorkstation({
                       [
                         {
                           id: 'token',
-                          label: 'Spielfiguren',
+                          label: t('editors.atlas.tokens'),
                           hint: 'Helden, NPCs & Gegner',
                           Icon: UserCircle,
                           editOnly: true,
                         },
                         {
                           id: 'fog',
-                          label: 'Nebel des Krieges',
+                          label: t('editors.atlas.fog'),
                           hint: 'Fog-of-War für Spieler',
                           Icon: CloudFog,
                           editOnly: true,

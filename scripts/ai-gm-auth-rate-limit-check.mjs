@@ -72,8 +72,17 @@ if (!/GOTRUE_RATE_LIMIT_EMAIL_SENT/.test(composeSrc)) {
 }
 
 const loginSrc = read(login);
+const shellDeSrc = read('src/lib/i18n/locales/de/shell.ts');
 if (!loginSrc.includes('authErrorMessage')) fail('LoginScreen must map 429');
-if (!/Zu viele Anmeldeversuche/.test(loginSrc)) fail('LoginScreen missing DE rate-limit copy');
+if (
+  !/Zu viele Anmeldeversuche/.test(loginSrc) &&
+  !(
+    loginSrc.includes("t('shell.login.rateLimit')") &&
+    /Zu viele Anmeldeversuche/.test(shellDeSrc)
+  )
+) {
+  fail('LoginScreen missing DE rate-limit copy');
+}
 
 const docsSrc = read(docs);
 if (!/429/.test(docsSrc)) fail('docs must document 429 behavior');

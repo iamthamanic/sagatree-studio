@@ -83,14 +83,14 @@ export async function ensureLoggedIn(
     });
   }
 
-  const loginTab = page.getByRole('tab', { name: 'Login' });
+  const loginTab = page.getByRole('tab', { name: /^(Login|Sign in)$/i });
   if (await loginTab.count()) {
     // Force: theme toggle / logo motion can trip Playwright stability waits on retries.
     await loginTab.click({ force: true });
     // CUT-20 host-first LoginScreen ids (placeholders differ from GoTrue-era copy).
     await page.locator('#login-identifier').fill(user);
     await page.locator('#login-password').fill(password);
-    await page.getByRole('button', { name: 'Einloggen' }).click({ force: true });
+    await page.getByRole('button', { name: /^(Einloggen|Anmelden|Sign in)$/i }).click({ force: true });
   }
 
   await expect(dashboardReadyLocator(page)).toBeVisible({ timeout: readyTimeoutMs });
