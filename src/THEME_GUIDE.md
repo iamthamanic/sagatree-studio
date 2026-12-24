@@ -154,11 +154,44 @@ font-family: 'Darker Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', 
 
 Kanonische visuelle Referenz fuer Produkt-Icons. Implementierungsbeispiele: `docs/ui-styleguide.md`.
 
-### Standardbibliothek
+### 3-Ebenen-Icon-Regel (Stil C + Phosphor + Spielwelt)
 
-- **System-Icons (Produkt-UI):** [`@phosphor-icons/react`](https://github.com/phosphor-icons/react) — verpflichtend.
+SagaTree trennt Produkt-Icons sauber in drei Ebenen:
+
+1. **Ebene 1 — 14 Signature-Icons (`src/shared/ui/icons/SagaTreeIcons.tsx`, exportiert via `src/shared/ui/index.ts`):**
+   Monochrome Vektor-Embleme im Stil `C · Geschliffene Embleme` fuer Kernnavigation, Sidebar, Bibliothek und Saga-Tabs.
+   - Regeln: `viewBox="0 0 24 24"`, `fill="currentColor"`, `stroke="none"`, `data-saga-icon="true"`, `fillRule="evenodd" clipRule="evenodd"`, `aria-hidden="true"` als Default (sofern kein `aria-label` uebergeben wird).
+   - Vererben automatisch die aktiven Theme-Tokens (Petrol / Gold / Muted / Primary-Foreground); aktive Tabs schuetzen `svg[data-saga-icon]` vor ungewolltem `stroke`.
+
+   | Komponente | Motiv (Stil C) | Primaere Slots |
+   |---|---|---|
+   | `SagaDashboardIcon` | Kahler verzweigter Weltenbaum | Sidebar / Mobile Home, Saga Übersicht |
+   | `SagaAtlasIcon` | Solide Weltkugel `A1` mit Kontinenten (kein Drahtgitter) | Bibliothek Welten, Welt-Tab Karte, 3D-Atlas |
+   | `SagaCharacterIcon` | Neutrale Unisex-Büste `C7` mit vertikalem Mittelschnitt | Bibliothek Charaktere |
+   | `SagaTabletopIcon` | Facettierter W20-Würfel | Spieltisch |
+   | `SagaLorekeeperIcon` | Runenbuch mit `R`-Rune & Lesezeichen | Welt-Tab Lorekeeper |
+   | `SagaInventoryIcon` | Truhe mit Schlüsselloch-Schließe | Bibliothek Items, Welt-Tab Gegenstände |
+   | `SagaLibraryIcon` | 4-Bände-Buchreihe | Sidebar / Mobile Bibliothek |
+   | `SagaMarketplaceIcon` | Skulpturales Basar-/Marktzelt | Sidebar / Mobile Marktplatz |
+   | `SagaNpcCreatureIcon` | Doppel-`C7`-Unisex-Büste | Bibliothek NPCs & Kreaturen, Welt-Tab NPCs |
+   | `SagaChronicleIcon` | Aufgeschlagene Chronik mit Lesezeichen | Bibliothek Sagas, Saga-Tab Welt |
+   | `SagaQuestIcon` | Entrollte Pergament-Rolle mit Rauten-`!` | Welt-Tab Quests |
+   | `SagaLooksIcon` | Facettierter Kristall-Diamant | Bibliothek Looks |
+   | `SagaSettingsIcon` | 8-Zahn-Präzisionszahnrad | Sidebar / Header Einstellungen, Saga Einstellungen |
+   | `SagaProfileIcon` | Rundes Medaillon mit ausgeschnittener `C7`-Büste | Mobile Profil / Account |
+
+2. **Ebene 2 — Utility-Icons ([`@phosphor-icons/react`](https://github.com/phosphor-icons/react), ~187 Icons):**
+   Alle allgemeinen Aktionen, Dialoge, Forms und Status-Icons (`Plus`, `X`, `Trash`, `Eye`, `MagnifyingGlass`, `CircleNotch`, …) bleiben `@phosphor-icons/react` (`regular`, 16–20 px) und erben automatisch die Tief-Obsidian- / Warmes-Papier-Tokens.
+   - **Nicht zulaessig:** neue `lucide-react`-Abhaengigkeiten oder Namespace-Imports.
+
+3. **Ebene 3 — Spielwelt-Assets (unveraendert):**
+   Spezialisierte RPG-Assets (`ArchetypeIcon`, `EssenceIcon`, `SpeciesTraitIcon`, `SkillIcon`, `AttributeD20Icon`, `WizardHatIcon`, `public/assets/*/*.svg`) sowie lokale CC-BY-3.0 [game-icons.net](https://game-icons.net/)-Symbole bleiben eigenstaendig.
+
+### Standardbibliothek (Ebene 2)
+
+- **Utility-Icons (Produkt-UI):** [`@phosphor-icons/react`](https://github.com/phosphor-icons/react) — verpflichtend ausserhalb der 14 Ebene-1-Signature-Icons und Ebene-3-Spielwelt-Assets.
 - **Nicht zulaessig:** neue `lucide-react`-Abhaengigkeiten oder gemischte Icon-Familien in Navigation/Chrome.
-- Imports explizit und tree-shaking-freundlich (`import { House, Gear } from '@phosphor-icons/react'`). Keine Namespace-Imports der gesamten Bibliothek.
+- Imports explizit und tree-shaking-freundlich (`import { Plus, MagnifyingGlass } from '@phosphor-icons/react'`). Keine Namespace-Imports der gesamten Bibliothek.
 - Icons nutzen `currentColor` bzw. vorhandene Theme-Tokens — keine willkuerlichen Hex-Farben.
 
 ### Weights und Groessen (Defaults)
@@ -183,12 +216,12 @@ Defaults duerfen bestehende Layouts nicht zerstören; optische Einheitlichkeit v
 - Hover: Gold/Amber gemaess Theme.
 - Destructive: Danger-Tokens.
 - Disabled: bestehende Disabled-Konventionen.
-- Zustaende nie ausschliesslich ueber Farbe; Active zusaetzlich ueber Weight (`fill`) und Surface.
+- Zustaende nie ausschliesslich ueber Farbe; Active zusaetzlich ueber Surface (`bg-primary`).
 
 ### Sidebar
 
-- Eingeklappt und ausgeklappt: gleiche Icon-Familie, 20 px, Weight immer `regular`.
-- Active: Cyan/Teal Primary-Surface (`bg-primary text-primary-foreground`) — Auswahl ueber Farbe und Surface, nicht ueber `fill`.
+- Eingeklappt und ausgeklappt: Ebene-1-Signature-Icons (`Saga*Icon`) fuer Hauptmodule/Einstellungen/Profil und Phosphor (`regular`, 20 px) fuer Chrome-Utility-Actions (`CaretLeft`/`CaretRight`/`SignOut`).
+- Active: Petrol Primary-Surface (`bg-primary text-primary-foreground`) — Auswahl ueber Farbe und Surface.
 - Hover: Gold/Amber (`hover:bg-accent` / `hover:text-accent`) wie bei `Button` — auch auf dem aktiven Item.
 - Icon-only-Buttons brauchen `aria-label` / `title`.
 - Decorative Icons: `aria-hidden`.
@@ -200,8 +233,9 @@ Defaults duerfen bestehende Layouts nicht zerstören; optische Einheitlichkeit v
 
 ### System- vs. Spielwelt-Icons
 
-- **System-Icons:** Phosphor fuer Chrome, Navigation, Dialoge, Forms, Status.
-- **Spielwelt-Icons:** bestehende Custom-SVGs (z. B. Attribute-d20) beibehalten; [game-icons.net](https://game-icons.net/) (CC-BY-3.0) nur lokal und nur wenn ein spezialisiertes RPG-Symbol echten Mehrwert bietet. Attribution inkl. Urheber und Aenderungen. Keine externen Runtime-CDN-Assets.
+- **Signature-Icons (Ebene 1):** 14 Stil-C-Embleme (`SagaTreeIcons.tsx`) fuer Sidebar, Bibliothek, Saga- & Welt-Navigation.
+- **Utility-Icons (Ebene 2):** Phosphor fuer Aktionen, Dialoge, Forms, Status und sekundäre Chrome-Controls.
+- **Spielwelt-Icons (Ebene 3):** bestehende Custom-SVGs (z. B. Attribute-d20) beibehalten; [game-icons.net](https://game-icons.net/) (CC-BY-3.0) nur lokal und nur wenn ein spezialisiertes RPG-Symbol echten Mehrwert bietet. Attribution inkl. Urheber und Aenderungen. Keine externen Runtime-CDN-Assets.
 
 ### Accessibility
 
