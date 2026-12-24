@@ -515,7 +515,7 @@
     },
     {
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "sha256": "f80d8ac3f480b4f35a66203edf758c36f25e64c950ac733e8c46369279e736c4"
+      "sha256": "8ff487340b260bad120668ae7fc7da67a2bad41fd7ab6f583e6fc00eb0d73c87"
     },
     {
       "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -543,7 +543,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/index.ts",
-      "sha256": "fb44d215dd4cd7a9c7ebf9a20f56c88b97bd2f50850b7b68bcd58465c663d5fe"
+      "sha256": "acad5ff07ccd378dec17df0e4e70c8406a99150183b5dfc7d34461d2782599a7"
     },
     {
       "path": "src/domains/world/auenwelt/role-placement.ts",
@@ -563,7 +563,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "sha256": "9cdd20ea6e079076fafcb3b2f75a20d2c14d84dec29199a9a6e25c97e37396a2"
+      "sha256": "c442288c6e0f88bae12dd004686ca7c2c247030afe491c028c7f20131292a255"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-hydrology.ts",
@@ -571,7 +571,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "sha256": "e2d4cfb925b459b9305155f4ca94b7b12863920911a0ce7f1757e350b8ca47fd"
+      "sha256": "1da9463eca40b2a469aab59d811cf872787655e84fb4a602f62a3fc2eacff133"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-political-map.ts",
@@ -587,7 +587,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
-      "sha256": "e9c028d3a45b70df6787231285e68a9eee132a08dc23cc43f239c76198beb5a3"
+      "sha256": "e8a29e146c4b9fec7d064b19446ebd1e8816c461f771f2a0d82d15af079ea2ab"
     },
     {
       "path": "src/domains/world/auenwelt/types.ts",
@@ -4504,39 +4504,39 @@
       "name": "TerraConaHierarchyBuildingNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
       "line": 190,
-      "endLine": 203,
-      "text": "export type TerraConaHierarchyBuildingNode = {\n  readonly id: string;\n  readonly label: string;\n  readonly assetId: string;\n  readonly capital: string;\n  readonly realmName: string;\n  readonly x: number;\n  readonly z: number;\n  readonly isCustom: boolean;\n  readonly isEdited: boolean;\n  readonly hasSecretInterior: boolean;\n  readonly hasCellar: boolean;\n  readonly upperFloors: number;\n};"
+      "endLine": 204,
+      "text": "export type TerraConaHierarchyBuildingNode = {\n  readonly id: string;\n  readonly label: string;\n  readonly assetId: string;\n  readonly landmark: boolean;\n  readonly capital: string;\n  readonly realmName: string;\n  readonly x: number;\n  readonly z: number;\n  readonly isCustom: boolean;\n  readonly isEdited: boolean;\n  readonly hasSecretInterior: boolean;\n  readonly hasCellar: boolean;\n  readonly upperFloors: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchySiteNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 205,
-      "endLine": 215,
+      "line": 206,
+      "endLine": 216,
       "text": "export type TerraConaHierarchySiteNode = {\n  readonly id: string;\n  readonly label: string;\n  readonly roleHint: string;\n  readonly kind: TerraConaWorldSiteKind;\n  readonly capital: string;\n  readonly realmName: string;\n  readonly x: number;\n  readonly z: number;\n  readonly primaryAssetId: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchyRealmNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 217,
-      "endLine": 235,
+      "line": 218,
+      "endLine": 236,
       "text": "export type TerraConaHierarchyRealmNode = {\n  readonly id: string;\n  readonly realmId: number;\n  readonly name: string;\n  readonly geoType: string;\n  readonly size: string;\n  readonly realmX: number;\n  readonly realmY: number;\n  readonly capital: {\n    readonly id: string;\n    readonly name: string;\n    readonly x: number;\n    readonly z: number;\n    readonly radiusWu: number;\n    readonly buildings: readonly TerraConaHierarchyBuildingNode[];\n  };\n  readonly secondaryTowns: readonly TerraConaHierarchySiteNode[];\n  readonly dungeonPois: readonly TerraConaHierarchySiteNode[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchyGeoNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 237,
-      "endLine": 244,
+      "line": 238,
+      "endLine": 245,
       "text": "export type TerraConaHierarchyGeoNode = {\n  readonly id: string;\n  readonly name: string;\n  readonly kind: TerraConaGeographyKind;\n  readonly region: string;\n  readonly x: number;\n  readonly z: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchyTree",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 246,
-      "endLine": 249,
+      "line": 247,
+      "endLine": 250,
       "text": "export type TerraConaHierarchyTree = {\n  readonly realms: readonly TerraConaHierarchyRealmNode[];\n  readonly geography: readonly TerraConaHierarchyGeoNode[];\n};"
     },
     {
@@ -4567,136 +4567,136 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaLodBand",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 23,
-      "endLine": 23,
+      "line": 36,
+      "endLine": 36,
       "text": "export type TerraConaLodBand = 'hidden' | 'lod1' | 'game';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaTreeKind",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 25,
-      "endLine": 25,
+      "line": 38,
+      "endLine": 38,
       "text": "export type TerraConaTreeKind = 'broadleaf' | 'autumn' | 'pine' | 'palm' | 'cherry' | 'cypress';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCitySizeTier",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 27,
-      "endLine": 27,
+      "line": 40,
+      "endLine": 40,
       "text": "export type TerraConaCitySizeTier = 'small' | 'medium' | 'large';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCityLayoutMode",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 29,
-      "endLine": 29,
+      "line": 42,
+      "endLine": 42,
       "text": "export type TerraConaCityLayoutMode = 'organic-asymmetric' | 'planned-grid';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCityWallStyle",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 31,
-      "endLine": 31,
+      "line": 44,
+      "endLine": 44,
       "text": "export type TerraConaCityWallStyle = 'none' | 'stone' | 'kremlin' | 'basalt';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCityApronStyle",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 33,
-      "endLine": 33,
+      "line": 46,
+      "endLine": 46,
       "text": "export type TerraConaCityApronStyle = 'cobble' | 'sandstone' | 'slate' | 'terracotta' | 'earth';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCityMorphologyProfile",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 35,
-      "endLine": 50,
+      "line": 48,
+      "endLine": 63,
       "text": "export type TerraConaCityMorphologyProfile = {\n  readonly capital: string;\n  readonly layoutMode: TerraConaCityLayoutMode;\n  readonly sizeTier: TerraConaCitySizeTier;\n  readonly avenueCount: number;\n  readonly ringCount: 1 | 2;\n  readonly wallStyle: TerraConaCityWallStyle;\n  readonly hasRingWall: boolean;\n  readonly canalCount: number;\n  readonly harborQuay: boolean;\n  readonly suburbSprawl: number;\n  readonly blockDensity: number;\n  readonly elongation: number;\n  readonly apronStyle: TerraConaCityApronStyle;\n  readonly treeKinds?: readonly TerraConaTreeKind[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaRoadPoint",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 52,
-      "endLine": 55,
+      "line": 65,
+      "endLine": 68,
       "text": "export type TerraConaRoadPoint = {\n  readonly x: number;\n  readonly z: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaRoadSegment",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 57,
-      "endLine": 62,
+      "line": 70,
+      "endLine": 75,
       "text": "export type TerraConaRoadSegment = {\n  readonly id: string;\n  readonly width: number;\n  readonly kind: 'avenue' | 'ring' | 'alley' | 'grid';\n  readonly points: readonly TerraConaRoadPoint[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaWallSegment",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 64,
-      "endLine": 70,
+      "line": 77,
+      "endLine": 83,
       "text": "export type TerraConaWallSegment = {\n  readonly id: string;\n  readonly width: number;\n  readonly height: number;\n  readonly style: Exclude<TerraConaCityWallStyle, 'none'>;\n  readonly points: readonly TerraConaRoadPoint[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaWallTower",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 72,
-      "endLine": 79,
+      "line": 85,
+      "endLine": 92,
       "text": "export type TerraConaWallTower = {\n  readonly id: string;\n  readonly x: number;\n  readonly z: number;\n  readonly radius: number;\n  readonly height: number;\n  readonly style: Exclude<TerraConaCityWallStyle, 'none'>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCityWall",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 81,
-      "endLine": 85,
+      "line": 94,
+      "endLine": 98,
       "text": "export type TerraConaCityWall = {\n  readonly style: Exclude<TerraConaCityWallStyle, 'none'>;\n  readonly segments: readonly TerraConaWallSegment[];\n  readonly towers: readonly TerraConaWallTower[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCanalSegment",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 87,
-      "endLine": 91,
+      "line": 100,
+      "endLine": 104,
       "text": "export type TerraConaCanalSegment = {\n  readonly id: string;\n  readonly width: number;\n  readonly points: readonly TerraConaRoadPoint[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCityPlaza",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 93,
-      "endLine": 97,
+      "line": 106,
+      "endLine": 110,
       "text": "export type TerraConaCityPlaza = {\n  readonly x: number;\n  readonly z: number;\n  readonly radius: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaTreeInstance",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 99,
-      "endLine": 105,
+      "line": 112,
+      "endLine": 118,
       "text": "export type TerraConaTreeInstance = {\n  readonly id: string;\n  readonly kind: TerraConaTreeKind;\n  readonly x: number;\n  readonly z: number;\n  readonly scale: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingInstance",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 107,
-      "endLine": 116,
+      "line": 120,
+      "endLine": 129,
       "text": "export type TerraConaBuildingInstance = {\n  readonly id: string;\n  readonly assetId: string;\n  readonly landmark: boolean;\n  readonly x: number;\n  readonly z: number;\n  readonly rotationRad: number;\n  readonly scale: number;\n  readonly footprintRadius: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCityBlueprint",
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-      "line": 118,
-      "endLine": 134,
+      "line": 131,
+      "endLine": 147,
       "text": "export type TerraConaCityBlueprint = {\n  readonly capital: string;\n  readonly realm: string;\n  readonly seed: number;\n  readonly radius: number;\n  /** World-space anchor guaranteed to sit on dry land near `(realm.capitalX, realm.capitalY)`. */\n  readonly anchorX: number;\n  readonly anchorZ: number;\n  readonly morphology: TerraConaCityMorphologyProfile;\n  readonly apronRadius: number;\n  readonly plaza: TerraConaCityPlaza;\n  readonly roads: readonly TerraConaRoadSegment[];\n  readonly ringWall: TerraConaCityWall | null;\n  readonly canals: readonly TerraConaCanalSegment[];\n  readonly instances: readonly TerraConaBuildingInstance[];\n  readonly trees: readonly TerraConaTreeInstance[];\n};"
     },
     {
@@ -4743,24 +4743,32 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaWorldSiteKind",
       "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
-      "line": 28,
-      "endLine": 28,
+      "line": 42,
+      "endLine": 42,
       "text": "export type TerraConaWorldSiteKind = 'secondary_town' | 'dungeon_poi';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "TerraConaPoiTopologyClass",
+      "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
+      "line": 43,
+      "endLine": 48,
+      "text": "export type TerraConaPoiTopologyClass =\n  | 'lake_island'\n  | 'river'\n  | 'mountain_volcano'\n  | 'coastal'\n  | 'inland';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaWorldSite",
       "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
-      "line": 30,
-      "endLine": 42,
+      "line": 50,
+      "endLine": 62,
       "text": "export type TerraConaWorldSite = {\n  readonly id: string;\n  readonly kind: TerraConaWorldSiteKind;\n  readonly name: string;\n  readonly roleHint: string;\n  readonly realm: string;\n  readonly capital: string;\n  readonly stylePack: TerraConaStylePackId;\n  readonly x: number;\n  readonly z: number;\n  readonly radiusWu: number;\n  readonly primaryAssetId: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaSiteBlueprint",
       "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
-      "line": 44,
-      "endLine": 50,
+      "line": 64,
+      "endLine": 70,
       "text": "export type TerraConaSiteBlueprint = {\n  readonly site: TerraConaWorldSite;\n  readonly plaza: TerraConaCityPlaza | null;\n  readonly roads: readonly TerraConaRoadSegment[];\n  readonly instances: readonly TerraConaBuildingInstance[];\n  readonly trees: readonly TerraConaTreeInstance[];\n};"
     },
     {
