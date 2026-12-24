@@ -84,3 +84,43 @@ Point Grok Build directly to `POST http://127.0.0.1:8787/api/v1/mcp` (or `https:
 Authorization: Bearer st_mcp_<your-token>
 Content-Type: application/json
 ```
+
+## 4. Atlas Tool-Pack (`WorldPorts` over the Same Registry)
+
+All Atlas tools reuse the public `WorldPorts` facade (`server/src/modules/world/index.ts`) — zero direct SQLite access and zero bypass of party redaction:
+
+| Tool ID | Kind | Access & Guarantees |
+| --- | --- | --- |
+| `atlas.list_maps` | `read` | World-owner sees full world map catalog. Other members/viewers see only party-revealed maps for their active `sagaPublicId` (empty list when omitted, even when passing `playerView: false`). |
+| `atlas.get_map` | `read` | World-owner sees full map layers & `generatorMeta`. Other members/viewers receive party-redacted payloads (zero `secret: true` / `discovered: false` pins, secret floors, fog-hidden entities, or `azgaarMapStoragePath`). Missing, unrevealed, and unauthorized IDs all return non-disclosing `403 FORBIDDEN`. |
+| `atlas.list_places` | `read` | World-owner sees non-archived world places; party view is filtered strictly to `canonical` places bound with `reveal = 'party'` (empty list when `sagaPublicId` is omitted). |
+| `atlas.upsert_map_metadata` | `write` (proposal-only) | World-owner only (non-owner project GMs receive `403 FORBIDDEN`). Updates `title`, `kind`, or `sortOrder` while preserving all unrelated map fields (`bounds`, `layers`, `generatorMeta`, storage paths, `parentMapId`) with CAS `expectedRevision`. |
+| `atlas.update_fog_of_war` | `write` (proposal-only) | World-owner only. Updates `generatorMeta.unifiedCanvas.fogOfWar` (validates `circle`/`rect`/`polygon` zones with bounds aligned to the Atlas domain; preserves existing zones if omitted). |
+| `atlas.upsert_building_override` | `write` (proposal-only) | World-owner only. Merges reversible Terra-Cona building overrides (soft `deleted: true` only — never destructive map deletion; rejects `cust:*` and `customBuildings` IDs). |
+| `atlas.add_pin_or_poi` | `write` (proposal-only) | World-owner only. Appends a GeoJSON `Point` pin/POI with `discovered` and `secret` flags (`pinId` is pinned inside the proposal at propose time; supply an explicit `pinId` for idempotent propose retries; rejects duplicate `pinId`). |
+
+> **Current UI note:** MCP intentionally withholds confirmation nonces from external/LLM responses (`requiresConfirmation: true`). A dedicated owner-only pending-proposal inbox endpoint/UI to retrieve and approve MCP-originated proposals out-of-band is tracked as a follow-up (currently `ai-routes.ts` exposes `POST /proposals`, `POST /proposals/:id/confirm`, and `POST /proposals/:id/dismiss`).
+
+> **Note on request-size limits:** `AIBERTO_TOOLS_MAX_ARGS_BYTES` (`8 000` bytes) applies before logical zone counts (`maxItems: 200`), so large polygon fog payloads should be split or kept concise.
+
+Example host env to enable Atlas write proposals (still requires explicit owner confirmation; MCP never auto-commits):
+
+```bash
+export SAGATREE_MCP_ENABLED=1
+export AIBERTO_TOOLS_WRITE_ENABLED=1
+export AIBERTO_TOOLS_WRITE_ALLOWLIST=inventory.add,atlas.upsert_map_metadata,atlas.update_fog_of_war,atlas.upsert_building_override,atlas.add_pin_or_poi
+```
+
+Example read + proposal scopes for a GM delegation token:
+
+```json
+[
+  "atlas.list_maps",
+  "atlas.get_map",
+  "atlas.list_places",
+  "atlas.upsert_map_metadata",
+  "atlas.update_fog_of_war",
+  "atlas.upsert_building_override",
+  "atlas.add_pin_or_poi"
+]
+```
