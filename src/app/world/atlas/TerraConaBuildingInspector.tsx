@@ -40,11 +40,14 @@ import {
   type TerraConaInteriorOptionsFields,
 } from '../../../domains/world/atlas';
 import {
+  TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_ASSET_CATALOG,
   previewTerraConaBuildingInteriorMeta,
+  resolveTerraConaAssetLabel,
   terraConaBuildingKey,
   terraConaBuildingShortLabel,
   type TerraConaAssetDef,
+  type TerraConaAssetStyleGroup,
 } from '../../../domains/world/auenwelt';
 import type { TerraConaBuildingPickHit } from '../../../infrastructure/world/atlas-three';
 
@@ -102,14 +105,38 @@ function dungeonThemeLabelDe(theme: TerraConaInteriorDungeonTheme): string {
   }
 }
 
+function styleGroupLabelDe(group: TerraConaAssetStyleGroup): string {
+  switch (group) {
+    case 'europa':
+      return 'Europa';
+    case 'mittelmeer':
+      return 'Mittelmeer';
+    case 'japan':
+      return 'Japan';
+    case 'steppe':
+      return 'Steppe';
+    case 'latam':
+      return 'LatAm';
+    case 'afrika':
+      return 'Afrika';
+    case 'orkland':
+      return 'Orkland';
+  }
+}
+
+const TERRA_CONA_STYLE_FILTERS: readonly (readonly ['all' | TerraConaAssetStyleGroup, string])[] = [
+  ['all', 'Alle Stile'],
+  ['europa', 'Europa'],
+  ['mittelmeer', 'Mittelmeer'],
+  ['japan', 'Japan'],
+  ['steppe', 'Steppe'],
+  ['latam', 'LatAm'],
+  ['afrika', 'Afrika'],
+  ['orkland', 'Orkland'],
+];
+
 export function formatTerraConaAssetLabel(id: string): string {
-  return id
-    .replace(/^p\d+-(?:jp|st|la|af|lm|ork)-/, '')
-    .replace(/-v\d+$/, '')
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part[0]!.toUpperCase() + part.slice(1))
-    .join(' ');
+  return resolveTerraConaAssetLabel(id);
 }
 
 export function TerraConaBuildingCard({
@@ -135,6 +162,7 @@ export function TerraConaBuildingCard({
   const [draftNote, setDraftNote] = useState<DraftEntry | null>(null);
   const [draftX, setDraftX] = useState<DraftEntry | null>(null);
   const [draftZ, setDraftZ] = useState<DraftEntry | null>(null);
+  const [failedPreviewId, setFailedPreviewId] = useState<string | null>(null);
   const [confirmReforgeOpen, setConfirmReforgeOpen] = useState(false);
 
   const sliderBatchActiveRef = useRef(false);
@@ -222,11 +250,11 @@ export function TerraConaBuildingCard({
   );
 
   const groupedAssets = useMemo(() => {
-    const groups = new Map<string, TerraConaAssetDef[]>();
+    const groups = new Map<TerraConaAssetStyleGroup, TerraConaAssetDef[]>();
     for (const def of TERRA_CONA_ASSET_CATALOG) {
-      const list = groups.get(def.pack) ?? [];
+      const list = groups.get(def.styleGroup) ?? [];
       list.push(def);
-      groups.set(def.pack, list);
+      groups.set(def.styleGroup, list);
     }
     return [...groups.entries()];
   }, []);
@@ -275,7 +303,7 @@ export function TerraConaBuildingCard({
       data-terra-cona-building-id={hit.buildingId}
       data-terra-cona-building-key={bKey}
       data-terra-cona-building-kind={hit.kind}
-      className="w-full min-w-0 space-y-3 rounded-xl border border-primary/65 bg-background/75 p-3 shadow-sm"
+      className="w-full min-w-0 space-y-3 rounded-xl border border-primary/65 bg-background/75 p-3"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
@@ -341,23 +369,55 @@ export function TerraConaBuildingCard({
             <Label htmlFor={`${idPrefix}-asset`} className="text-[11px]">
               Meshopt-Asset / Stil ({TERRA_CONA_ASSET_CATALOG.length})
             </Label>
-            <select
-              id={`${idPrefix}-asset`}
-              data-terra-cona-edit-asset
-              value={hit.assetId}
-              onChange={(ev) => onUpdate(hit, { assetId: ev.target.value })}
-              className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {groupedAssets.map(([pack, defs]) => (
-                <optgroup key={pack} label={pack}>
-                  {defs.map((def) => (
-                    <option key={def.id} value={def.id}>
-                      {formatTerraConaAssetLabel(def.id)} ({assetRoleLabelDe(def.role)})
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <div className="mt-1 flex items-center gap-2">
+              {(() => {
+                const currentDef = TERRA_CONA_ASSET_BY_ID.get(hit.assetId);
+                if (!currentDef || failedPreviewId === currentDef.id) {
+                  return (
+                    <div
+                      aria-hidden
+                      className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-muted-foreground"
+                    >
+                      <Buildings className="size-5" weight="regular" />
+                    </div>
+                  );
+                }
+                return (
+                  /* Matches opaque studio WebP backdrop (#1E293B) from generate-terra-cona-thumbnails.mjs */
+                  <img
+                    src={currentDef.thumbnailUrl}
+                    alt={currentDef.labelDe}
+                    width={48}
+                    height={48}
+                    decoding="async"
+                    onError={() => setFailedPreviewId(currentDef.id)}
+                    className="size-12 shrink-0 rounded-md border border-border bg-[#1E293B] object-cover"
+                  />
+                );
+              })()}
+              <select
+                id={`${idPrefix}-asset`}
+                data-terra-cona-edit-asset
+                value={hit.assetId}
+                onChange={(ev) => onUpdate(hit, { assetId: ev.target.value })}
+                className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {!TERRA_CONA_ASSET_BY_ID.has(hit.assetId) ? (
+                  <option value={hit.assetId}>
+                    {formatTerraConaAssetLabel(hit.assetId)} (Benutzerdefiniert)
+                  </option>
+                ) : null}
+                {groupedAssets.map(([group, defs]) => (
+                  <optgroup key={group} label={styleGroupLabelDe(group)}>
+                    {defs.map((def) => (
+                      <option key={def.id} value={def.id}>
+                        {formatTerraConaAssetLabel(def.id)} ({assetRoleLabelDe(def.role)})
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
           </div>
           <div>
             <Label htmlFor={`${idPrefix}-note`} className="text-[11px]">
@@ -799,19 +859,44 @@ export function TerraConaAssetLibraryPanel({
   const searchId = useId();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | TerraConaAssetDef['role']>('all');
+  const [styleFilter, setStyleFilter] = useState<'all' | TerraConaAssetStyleGroup>('all');
+  const [failedThumbIds, setFailedThumbIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return TERRA_CONA_ASSET_CATALOG.filter((def) => {
       if (roleFilter !== 'all' && def.role !== roleFilter) return false;
+      if (styleFilter !== 'all' && def.styleGroup !== styleFilter) return false;
       if (!q) return true;
       return (
         def.id.toLowerCase().includes(q) ||
         def.pack.toLowerCase().includes(q) ||
-        formatTerraConaAssetLabel(def.id).toLowerCase().includes(q)
+        def.labelDe.toLowerCase().includes(q) ||
+        def.styleGroup.toLowerCase().includes(q) ||
+        styleGroupLabelDe(def.styleGroup).toLowerCase().includes(q) ||
+        assetRoleLabelDe(def.role).toLowerCase().includes(q)
       );
     });
-  }, [query, roleFilter]);
+  }, [query, roleFilter, styleFilter]);
+
+  const hasActiveFilter = query.trim().length > 0 || roleFilter !== 'all' || styleFilter !== 'all';
+  const resetFilters = () => {
+    setQuery('');
+    setRoleFilter('all');
+    setStyleFilter('all');
+  };
+  const markThumbFailed = (id: string) => {
+    setFailedThumbIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
+  const countLabel =
+    filtered.length === TERRA_CONA_ASSET_CATALOG.length
+      ? `${TERRA_CONA_ASSET_CATALOG.length} Assets`
+      : `${filtered.length}/${TERRA_CONA_ASSET_CATALOG.length} Assets`;
 
   return (
     <div
@@ -820,20 +905,35 @@ export function TerraConaAssetLibraryPanel({
       role="region"
       aria-label="Terra Cona Gebäude-Bibliothek"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
-          <Buildings className="size-4 shrink-0 text-primary" weight="regular" aria-hidden />
-          3D-Gebäude ({TERRA_CONA_ASSET_CATALOG.length} Assets)
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-foreground">
+            <Buildings className="size-4 shrink-0 text-primary" weight="regular" aria-hidden />
+            <span className="truncate">Gebäude-Bibliothek ({countLabel})</span>
+          </span>
+          <p className="text-[10px] text-muted-foreground">
+            Asset wählen und auf trockenes Land klicken
+          </p>
+        </div>
         {placingAssetId ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11 px-3 text-xs"
+            className="min-h-11 shrink-0 px-3 text-xs"
             onClick={() => onSelectAssetToPlace(null)}
           >
             Abbrechen
+          </Button>
+        ) : hasActiveFilter ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 shrink-0 px-2.5 text-[11px]"
+            onClick={resetFilters}
+          >
+            Zurücksetzen
           </Button>
         ) : null}
       </div>
@@ -852,12 +952,22 @@ export function TerraConaAssetLibraryPanel({
           data-terra-cona-asset-search
           value={query}
           onChange={(ev) => setQuery(ev.target.value)}
-          placeholder="Gebäude oder Stilpaket suchen …"
-          className="min-h-11 pl-8 text-xs"
+          placeholder="Gebäude, Stil oder Region suchen …"
+          className={`min-h-11 pl-8 text-xs ${query ? 'pr-11' : ''}`}
         />
+        {query ? (
+          <button
+            type="button"
+            aria-label="Suche leeren"
+            onClick={() => setQuery('')}
+            className="absolute right-0 top-0 flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <X className="size-3.5" weight="regular" aria-hidden />
+          </button>
+        ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Gebäude-Kategorie filtern">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Gebäude-Kategorie filtern">
         {([
           ['all', 'Alle'],
           ['fabric', 'Gebäude'],
@@ -871,12 +981,38 @@ export function TerraConaAssetLibraryPanel({
             size="sm"
             aria-pressed={roleFilter === role}
             data-terra-cona-role-filter={role}
-            className="min-h-11 px-3 text-xs"
+            className="min-h-11 px-2.5 text-[11px]"
             onClick={() => setRoleFilter(role)}
           >
             {text}
           </Button>
         ))}
+      </div>
+
+      <div
+        className="flex gap-1 overflow-x-auto pb-1"
+        role="group"
+        aria-label="Baustil filtern"
+      >
+        {TERRA_CONA_STYLE_FILTERS.map(([group, text]) => {
+          const active = styleFilter === group;
+          return (
+            <button
+              key={group}
+              type="button"
+              aria-pressed={active}
+              data-terra-cona-style-filter={group}
+              onClick={() => setStyleFilter(group)}
+              className={`min-h-11 shrink-0 rounded-md border px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                active
+                  ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                  : 'border-border bg-card/60 text-foreground hover:border-accent hover:text-accent'
+              }`}
+            >
+              {text}
+            </button>
+          );
+        })}
       </div>
 
       {placingAssetId ? (
@@ -890,37 +1026,99 @@ export function TerraConaAssetLibraryPanel({
         </p>
       ) : null}
 
-      <div className="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto pr-1">
-        {filtered.map((def) => {
-          const active = placingAssetId === def.id;
-          return (
-            <button
-              key={def.id}
+      {filtered.length === 0 ? (
+        <div className="space-y-2 rounded-md border border-dashed border-border bg-card/40 p-3 text-center">
+          <p className="text-[11px] text-muted-foreground">
+            Keine passenden Gebäude-Assets gefunden.
+          </p>
+          {hasActiveFilter ? (
+            <Button
               type="button"
-              data-terra-cona-place-asset={def.id}
-              aria-pressed={active}
-              onClick={() => onSelectAssetToPlace(active ? null : def.id)}
-              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                active
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-card/80 text-foreground hover:border-accent hover:text-accent'
-              }`}
+              variant="outline"
+              size="sm"
+              className="min-h-11 px-3 text-xs"
+              onClick={resetFilters}
             >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{formatTerraConaAssetLabel(def.id)}</span>
-                <span
-                  className={`block truncate text-[10px] ${
-                    active ? 'text-primary-foreground/80' : 'text-muted-foreground'
-                  }`}
-                >
-                  {def.pack} · {assetRoleLabelDe(def.role)}
-                </span>
-              </span>
-              <Plus className="size-4 shrink-0" weight="regular" aria-hidden />
-            </button>
-          );
-        })}
-      </div>
+              Filter zurücksetzen
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <div
+          className="grid max-h-80 grid-cols-2 gap-1.5 overflow-y-auto pr-1"
+          data-terra-cona-asset-grid
+        >
+          {filtered.map((def) => {
+            const active = placingAssetId === def.id;
+            const thumbFailed = failedThumbIds.has(def.id);
+            return (
+              <button
+                key={def.id}
+                type="button"
+                data-terra-cona-place-asset={def.id}
+                aria-pressed={active}
+                title={`${def.labelDe} · ${styleGroupLabelDe(def.styleGroup)} · ${assetRoleLabelDe(def.role)}`}
+                onClick={() => onSelectAssetToPlace(active ? null : def.id)}
+                className={`group flex min-h-11 min-w-0 flex-col overflow-hidden rounded-md border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  active
+                    ? 'border-primary bg-primary/15 text-foreground ring-1 ring-primary'
+                    : 'border-border bg-card/80 text-foreground hover:border-accent'
+                }`}
+              >
+                {/* Matches opaque studio WebP backdrop (#1E293B) from generate-terra-cona-thumbnails.mjs */}
+                <div className="relative aspect-square w-full overflow-hidden bg-[#1E293B]">
+                  {thumbFailed ? (
+                    <div
+                      aria-hidden
+                      className="flex h-full w-full items-center justify-center bg-secondary text-muted-foreground"
+                    >
+                      <Buildings className="size-8" weight="regular" />
+                    </div>
+                  ) : (
+                    <img
+                      src={def.thumbnailUrl}
+                      alt={def.labelDe}
+                      width={192}
+                      height={192}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => markThumbFailed(def.id)}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                  <span
+                    className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-background/85 text-foreground'
+                    }`}
+                  >
+                    {assetRoleLabelDe(def.role)}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`absolute bottom-1 right-1 flex size-5 items-center justify-center rounded-full border ${
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-background/85 text-foreground group-hover:border-accent group-hover:text-accent'
+                    }`}
+                  >
+                    <Plus className="size-3" weight="regular" />
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1 space-y-0.5 p-1.5">
+                  <span className="line-clamp-2 block text-[11px] font-semibold leading-tight group-hover:text-accent">
+                    {def.labelDe}
+                  </span>
+                  <span className="block truncate text-[10px] text-muted-foreground">
+                    {styleGroupLabelDe(def.styleGroup)}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

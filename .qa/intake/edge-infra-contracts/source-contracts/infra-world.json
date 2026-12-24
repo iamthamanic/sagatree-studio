@@ -543,7 +543,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/index.ts",
-      "sha256": "2d446c709c2d6482a2cc4650dbcd191726bd8d946307fe2c6ccada315e2ce0f1"
+      "sha256": "3e15bcd815b06675da4ad6f524d59b53488a47ab67f1ac0f42a2e59413422411"
     },
     {
       "path": "src/domains/world/auenwelt/role-placement.ts",
@@ -555,7 +555,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "sha256": "4bb91ec55afd7d0c86d0ed6b0fe4ddd56eb1077703a2d0ceb89b31ba5b05aa29"
+      "sha256": "12e05e83c47548bfb5f0f3d6a21651d56ec898ab5065edec8793f348fa3b979d"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-cartography-lod.ts",
@@ -563,7 +563,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "sha256": "7eff2a5bad95a9f4cc985552e7dfb36d108459be78d971e2199346cdde4d46e8"
+      "sha256": "9cdd20ea6e079076fafcb3b2f75a20d2c14d84dec29199a9a6e25c97e37396a2"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
@@ -4367,56 +4367,64 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaGeoType",
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "line": 16,
-      "endLine": 16,
+      "line": 17,
+      "endLine": 17,
       "text": "export type TerraConaGeoType = 'festland' | 'insel' | 'halbinsel' | 'halbinsel / fjord' | 'insel wie tasmanien';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaStylePackId",
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "line": 18,
-      "endLine": 30,
+      "line": 19,
+      "endLine": 31,
       "text": "export type TerraConaStylePackId =\n  | 'euro-civic'\n  | 'euro-canal'\n  | 'mediterranean'\n  | 'desert-gulf'\n  | 'japan-harbor'\n  | 'steppe-slavic'\n  | 'latam-colonial'\n  | 'west-africa'\n  | 'orkland'\n  | 'elven-paris'\n  | 'nordic-lakes'\n  | 'port-harbor';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaRealm",
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "line": 32,
-      "endLine": 56,
+      "line": 33,
+      "endLine": 57,
       "text": "export type TerraConaRealm = {\n  readonly id: number;\n  readonly name: string;\n  readonly capital: string;\n  readonly size: string;\n  readonly geoType: string;\n  readonly refCountry: string;\n  readonly refCity: string;\n  readonly biome: string;\n  readonly peoples: string;\n  readonly architecture: string;\n  readonly secondaryTowns: string;\n  readonly dungeonsPois: string;\n  readonly hooks: string;\n  readonly nature: string;\n  readonly stylePack: TerraConaStylePackId;\n  readonly styleNote: string;\n  readonly capitalX: number;\n  readonly capitalY: number;\n  readonly realmX: number;\n  readonly realmY: number;\n  readonly cityRadiusWu: number;\n  readonly landmarkIds: readonly string[];\n  readonly fabricIds: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaGeographyKind",
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "line": 58,
-      "endLine": 58,
+      "line": 59,
+      "endLine": 59,
       "text": "export type TerraConaGeographyKind = 'See' | 'Fluss' | 'Gebirge' | 'Vulkan / Gebirge' | 'Vulkan';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaGeographyFeature",
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "line": 60,
-      "endLine": 68,
+      "line": 61,
+      "endLine": 69,
       "text": "export type TerraConaGeographyFeature = {\n  readonly id: string;\n  readonly name: string;\n  readonly kind: TerraConaGeographyKind;\n  readonly region: string;\n  readonly description: string;\n  readonly x: number;\n  readonly y: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "TerraConaAssetStyleGroup",
+      "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
+      "line": 71,
+      "endLine": 78,
+      "text": "export type TerraConaAssetStyleGroup =\n  | 'europa'\n  | 'mittelmeer'\n  | 'japan'\n  | 'steppe'\n  | 'latam'\n  | 'afrika'\n  | 'orkland';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaAssetDef",
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "line": 70,
-      "endLine": 76,
-      "text": "export type TerraConaAssetDef = {\n  readonly id: string;\n  readonly pack: string;\n  readonly role: 'fabric' | 'landmark' | 'infra';\n  readonly gameUrl: string;\n  readonly lod1Url: string;\n};"
+      "line": 80,
+      "endLine": 89,
+      "text": "export type TerraConaAssetDef = {\n  readonly id: string;\n  readonly pack: string;\n  readonly role: 'fabric' | 'landmark' | 'infra';\n  readonly styleGroup: TerraConaAssetStyleGroup;\n  readonly labelDe: string;\n  readonly thumbnailUrl: string;\n  readonly gameUrl: string;\n  readonly lod1Url: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaAtlasLabel",
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-      "line": 548,
-      "endLine": 555,
+      "line": 589,
+      "endLine": 596,
       "text": "export type TerraConaAtlasLabel = {\n  readonly id: string;\n  readonly text: string;\n  readonly x: number;\n  readonly y: number;\n  readonly kind: 'state' | 'capital' | 'geography';\n  readonly rank: number;\n};"
     },
     {
@@ -4463,64 +4471,64 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaZoomTier",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 26,
-      "endLine": 26,
+      "line": 27,
+      "endLine": 27,
       "text": "export type TerraConaZoomTier = 'world' | 'region' | 'city';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaLabelVisibility",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 42,
-      "endLine": 46,
+      "line": 43,
+      "endLine": 47,
       "text": "export type TerraConaLabelVisibility = {\n  readonly visible: boolean;\n  readonly opacity: number;\n  readonly showDot: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCanonicalMapLabel",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 82,
-      "endLine": 92,
+      "line": 83,
+      "endLine": 93,
       "text": "export type TerraConaCanonicalMapLabel = {\n  readonly id: string;\n  readonly kind: 'state' | 'capital' | 'geography' | 'site';\n  readonly text: string;\n  readonly x: number;\n  readonly z: number;\n  readonly realmName?: string;\n  readonly capital?: string;\n  readonly geoKind?: TerraConaGeographyKind;\n  readonly siteKind?: TerraConaWorldSiteKind;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchyBuildingNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 189,
-      "endLine": 202,
+      "line": 190,
+      "endLine": 203,
       "text": "export type TerraConaHierarchyBuildingNode = {\n  readonly id: string;\n  readonly label: string;\n  readonly assetId: string;\n  readonly capital: string;\n  readonly realmName: string;\n  readonly x: number;\n  readonly z: number;\n  readonly isCustom: boolean;\n  readonly isEdited: boolean;\n  readonly hasSecretInterior: boolean;\n  readonly hasCellar: boolean;\n  readonly upperFloors: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchySiteNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 204,
-      "endLine": 214,
+      "line": 205,
+      "endLine": 215,
       "text": "export type TerraConaHierarchySiteNode = {\n  readonly id: string;\n  readonly label: string;\n  readonly roleHint: string;\n  readonly kind: TerraConaWorldSiteKind;\n  readonly capital: string;\n  readonly realmName: string;\n  readonly x: number;\n  readonly z: number;\n  readonly primaryAssetId: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchyRealmNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 216,
-      "endLine": 234,
+      "line": 217,
+      "endLine": 235,
       "text": "export type TerraConaHierarchyRealmNode = {\n  readonly id: string;\n  readonly realmId: number;\n  readonly name: string;\n  readonly geoType: string;\n  readonly size: string;\n  readonly realmX: number;\n  readonly realmY: number;\n  readonly capital: {\n    readonly id: string;\n    readonly name: string;\n    readonly x: number;\n    readonly z: number;\n    readonly radiusWu: number;\n    readonly buildings: readonly TerraConaHierarchyBuildingNode[];\n  };\n  readonly secondaryTowns: readonly TerraConaHierarchySiteNode[];\n  readonly dungeonPois: readonly TerraConaHierarchySiteNode[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchyGeoNode",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 236,
-      "endLine": 243,
+      "line": 237,
+      "endLine": 244,
       "text": "export type TerraConaHierarchyGeoNode = {\n  readonly id: string;\n  readonly name: string;\n  readonly kind: TerraConaGeographyKind;\n  readonly region: string;\n  readonly x: number;\n  readonly z: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaHierarchyTree",
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-      "line": 245,
-      "endLine": 248,
+      "line": 246,
+      "endLine": 249,
       "text": "export type TerraConaHierarchyTree = {\n  readonly realms: readonly TerraConaHierarchyRealmNode[];\n  readonly geography: readonly TerraConaHierarchyGeoNode[];\n};"
     },
     {

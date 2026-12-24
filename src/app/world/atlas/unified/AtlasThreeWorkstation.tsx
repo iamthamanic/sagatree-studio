@@ -651,6 +651,7 @@ export function AtlasThreeWorkstation({
     if (!canEdit || isPlayerView) {
       setPlacingAssetId(null);
       setMovingBuildingId(null);
+      setTool((prev) => (prev === 'hand' || prev === 'select' ? prev : 'hand'));
       setSelectedTerraConaBuilding((prev) => sanitizeTerraConaHitForView(prev, false));
     }
   }, [canEdit, isPlayerView, sanitizeTerraConaHitForView]);
@@ -1119,7 +1120,7 @@ export function AtlasThreeWorkstation({
   );
   const updateAtmosphere = useCallback(
     (patch: Partial<Omit<AtlasAtmosphereState, 'authority'>>) => {
-      if (!canEdit) return;
+      if (!canEdit || isPlayerView) return;
       const next = normalizeAtlasAtmosphere({
         ...latestAtmosphereRef.current,
         ...patch,
@@ -1132,7 +1133,7 @@ export function AtlasThreeWorkstation({
         onCommitDoc({ ...doc, atmosphere: next }, true);
       }
     },
-    [canEdit, doc, onCommitAtmosphere, onCommitDoc],
+    [canEdit, isPlayerView, doc, onCommitAtmosphere, onCommitDoc],
   );
   const [styleMode, setStyleMode] = useState<AtlasThreeStyleMode>('pbr');
   const [showGrid, setShowGrid] = useState(false);
@@ -1306,7 +1307,7 @@ export function AtlasThreeWorkstation({
   dispatchSpatialIntentRef.current = dispatchSpatialIntent;
 
   const look: 'outdoor' | 'indoor' = mapScale === 'interior' ? 'indoor' : 'outdoor';
-  const activeTool: AtlasThreeToolId = canEdit ? tool : 'hand';
+  const activeTool: AtlasThreeToolId = canEdit && !isPlayerView ? tool : 'hand';
   const activeToolRef = useRef<AtlasThreeToolId>(activeTool);
   activeToolRef.current = activeTool;
   const mapIdByPlaceId = useMemo(
@@ -2642,14 +2643,14 @@ export function AtlasThreeWorkstation({
       const meta = ev.metaKey || ev.ctrlKey;
       const k = ev.key.toLowerCase();
       if (meta && k === 'z') {
-        if (!canEdit) return;
+        if (!canEdit || isPlayerViewRef.current) return;
         ev.preventDefault();
         if (ev.shiftKey) onRedo();
         else onUndo();
         return;
       }
       if (meta && k === 'y') {
-        if (!canEdit) return;
+        if (!canEdit || isPlayerViewRef.current) return;
         ev.preventDefault();
         onRedo();
         return;
@@ -2688,7 +2689,7 @@ export function AtlasThreeWorkstation({
         setSnapEnabled((v) => !v);
         return;
       }
-      if (!canEdit) return;
+      if (!canEdit || isPlayerViewRef.current) return;
       if (k === 'q') setTool('hand');
       else if (k === 'w') setTool('move');
       else if (k === 'e') setTool('rotate');
@@ -2925,7 +2926,7 @@ export function AtlasThreeWorkstation({
       const editGround =
         activeFloorPlaneY !== undefined ? rt.screenToGround(px, py, activeFloorPlaneY) : ground;
 
-      if (activeTool === 'stamp' && canEdit) {
+      if (activeTool === 'stamp' && canEdit && !isPlayerViewRef.current) {
         if (!editGround) return;
         const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
         const snapped = snapAtlasWorldPoint(editGround.x, editGround.z, DEFAULT_ATLAS_3D_GRID_STEP, effectiveSnap);
@@ -2952,7 +2953,7 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (activeTool === 'token' && canEdit) {
+      if (activeTool === 'token' && canEdit && !isPlayerViewRef.current) {
         if (!editGround) return;
         const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
         const snapped = snapAtlasWorldPoint(editGround.x, editGround.z, DEFAULT_ATLAS_3D_GRID_STEP, effectiveSnap);
@@ -2974,7 +2975,7 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (activeTool === 'fog' && canEdit) {
+      if (activeTool === 'fog' && canEdit && !isPlayerViewRef.current) {
         if (!editGround) return;
         const curDoc = docRef.current;
         let next = curDoc;
@@ -2996,7 +2997,7 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (activeTool === 'height' && canEdit) {
+      if (activeTool === 'height' && canEdit && !isPlayerViewRef.current) {
         // SWS-08 (F1/F2): batch entire height sculpt stroke as ONE undoable entry
         onBeginEditBatchRef.current?.();
         const effectiveRadius = isTerraConaWorld ? sculptRadius : Math.min(180, sculptRadius);
@@ -3032,7 +3033,7 @@ export function AtlasThreeWorkstation({
         return;
       }
 
-      if (activeTool === 'biome' && canEdit) {
+      if (activeTool === 'biome' && canEdit && !isPlayerViewRef.current) {
         if (biomeMode === 'mask') {
           onBeginEditBatchRef.current?.();
           const effectiveBiomeRadius = isTerraConaWorld
@@ -5179,23 +5180,23 @@ export function AtlasThreeWorkstation({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent disabled:opacity-35"
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
                     disabled={!canUndo}
                     title="Rückgängig (⌘Z)"
                     aria-label="Rückgängig"
                     onClick={onUndo}
                   >
-                    <ArrowCounterClockwise className="size-3.5" aria-hidden />
+                    <ArrowCounterClockwise className="size-3.5" weight="regular" aria-hidden />
                   </button>
                   <button
                     type="button"
-                    className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent disabled:opacity-35"
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
                     disabled={!canRedo}
                     title="Wiederholen (⇧⌘Z)"
                     aria-label="Wiederholen"
                     onClick={onRedo}
                   >
-                    <ArrowClockwise className="size-3.5" aria-hidden />
+                    <ArrowClockwise className="size-3.5" weight="regular" aria-hidden />
                   </button>
                 </div>
               ) : null}
@@ -5249,49 +5250,196 @@ export function AtlasThreeWorkstation({
                 />
               ) : null}
 
-              {/* 3D Tool Grid */}
+              {/* 3D Tool Groups: Worldbuilding vs. Spiel-Modus */}
               <div
                 id="tools"
                 data-atlas-tool-source="registry"
-                className="grid grid-cols-3 gap-1.5"
-                role="toolbar"
+                className="space-y-3"
+                role="region"
                 aria-label="3D-Werkzeuge"
               >
-                {(
-                  [
-                    { id: 'hand', label: 'Ansicht (Q)', Icon: Hand, editOnly: false },
-                    { id: 'select', label: 'Auswahl', Icon: Cursor, editOnly: false },
-                    { id: 'move', label: 'Bewegen (W)', Icon: ArrowsOutCardinal, editOnly: true },
-                    { id: 'rotate', label: 'Drehen (E)', Icon: ArrowClockwise, editOnly: true },
-                    { id: 'scale', label: 'Skalieren (T)', Icon: Resize, editOnly: true },
-                    { id: 'height', label: 'Gelände', Icon: Mountains, editOnly: true },
-                    { id: 'biome', label: 'Biome', Icon: PaintBrush, editOnly: true },
-                    { id: 'stamp', label: 'Stempel', Icon: Stamp, editOnly: true },
-                    { id: 'token', label: 'Tokens', Icon: UserCircle, editOnly: true },
-                    { id: 'fog', label: 'Nebel / FoW', Icon: CloudFog, editOnly: true },
-                    { id: 'eraser', label: 'Radierer', Icon: Eraser, editOnly: true },
-                  ] as const
-                ).map(({ id, label, Icon, editOnly }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    disabled={editOnly && !canEdit}
-                    aria-pressed={activeTool === id}
-                    data-atlas-3d-tool={id}
-                    className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-md border px-1 text-[10px] font-semibold transition-colors disabled:opacity-40 ${activeTool === id
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
-                      }`}
-                    onClick={() => setTool(id)}
-                  >
-                    <Icon className="size-4" aria-hidden />
-                    <span className="truncate">{label}</span>
-                  </button>
-                ))}
+                {/* Section 1: Worldbuilding */}
+                <section
+                  data-atlas-tool-group="worldbuilding"
+                  className="space-y-2"
+                  aria-label="Worldbuilding"
+                >
+                  <div>
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                      Worldbuilding
+                    </h3>
+                    <p className="text-[10px] text-muted-foreground">
+                      Welt, Landschaft &amp; Städte gestalten
+                    </p>
+                  </div>
+
+                  {/* Navigation & Transform */}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'hand', label: 'Ansicht (Q)', Icon: Hand, editOnly: false },
+                        { id: 'select', label: 'Auswahl', Icon: Cursor, editOnly: false },
+                        { id: 'move', label: 'Bewegen (W)', Icon: ArrowsOutCardinal, editOnly: true },
+                        { id: 'rotate', label: 'Drehen (E)', Icon: ArrowClockwise, editOnly: true },
+                        { id: 'scale', label: 'Skalieren (T)', Icon: Resize, editOnly: true },
+                      ] as const
+                    ).map(({ id, label, Icon, editOnly }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={editOnly && (!canEdit || isPlayerView)}
+                        aria-pressed={activeTool === id}
+                        data-atlas-3d-tool={id}
+                        className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-md border px-1 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
+                          ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                          : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                          }`}
+                        onClick={() => setTool(id)}
+                      >
+                        <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                        <span className="w-full max-w-full truncate text-center">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Gelände & Biome */}
+                  <div className="space-y-1">
+                    <div>
+                      <p className="text-[11px] font-semibold text-foreground">
+                        Gelände &amp; Biome
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Land anheben/absenken, Küsten &amp; Biome malen
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'height', label: 'Gelände', Icon: Mountains, editOnly: true },
+                          { id: 'biome', label: 'Biome', Icon: PaintBrush, editOnly: true },
+                        ] as const
+                      ).map(({ id, label, Icon, editOnly }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={editOnly && (!canEdit || isPlayerView)}
+                          aria-pressed={activeTool === id}
+                          data-atlas-3d-tool={id}
+                          className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
+                            ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                            : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                            }`}
+                          onClick={() => setTool(id)}
+                        >
+                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                          <span className="truncate">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Gebäude & Deko */}
+                  <div className="space-y-1">
+                    <div>
+                      <p className="text-[11px] font-semibold text-foreground">
+                        Gebäude &amp; Deko
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        54 Gebäude-Assets platzieren, anpassen &amp; entfernen
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'stamp', label: 'Gebäude & Deko', Icon: Stamp, editOnly: true },
+                          { id: 'eraser', label: 'Radierer', Icon: Eraser, editOnly: true },
+                        ] as const
+                      ).map(({ id, label, Icon, editOnly }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={editOnly && (!canEdit || isPlayerView)}
+                          aria-pressed={activeTool === id}
+                          data-atlas-3d-tool={id}
+                          className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
+                            ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                            : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                            }`}
+                          onClick={() => setTool(id)}
+                        >
+                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                          <span className="truncate">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {/* Section 2: Spiel-Modus */}
+                <section
+                  data-atlas-tool-group="playmode"
+                  className="space-y-2 border-t border-border/80 pt-3"
+                  aria-label="Spiel-Modus"
+                >
+                  <div>
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                      Spiel-Modus
+                    </h3>
+                    <p className="text-[10px] text-muted-foreground">
+                      Live-Session am Spieltisch steuern
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        {
+                          id: 'token',
+                          label: 'Spielfiguren',
+                          hint: 'Helden, NPCs & Gegner',
+                          Icon: UserCircle,
+                          editOnly: true,
+                        },
+                        {
+                          id: 'fog',
+                          label: 'Nebel des Krieges',
+                          hint: 'Fog-of-War für Spieler',
+                          Icon: CloudFog,
+                          editOnly: true,
+                        },
+                      ] as const
+                    ).map(({ id, label, hint, Icon, editOnly }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={editOnly && (!canEdit || isPlayerView)}
+                        aria-pressed={activeTool === id}
+                        data-atlas-3d-tool={id}
+                        className={`flex min-h-11 min-w-0 flex-col items-start justify-center gap-0.5 rounded-md border px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
+                          ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                          : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                          }`}
+                        onClick={() => setTool(id)}
+                      >
+                        <span className="flex w-full min-w-0 items-center gap-1 text-[11px] font-semibold">
+                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                          <span className="truncate">{label}</span>
+                        </span>
+                        <span
+                          className={`w-full max-w-full truncate pl-5 text-[10px] ${activeTool === id
+                            ? 'text-primary-foreground/80'
+                            : 'text-muted-foreground'
+                            }`}
+                        >
+                          {hint}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </div>
 
               {/* Contextual Tool Options: Heightfield Sculpt */}
-              {activeTool === 'height' && canEdit ? (
+              {activeTool === 'height' && canEdit && !isPlayerView ? (
                 <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
                   <p className="text-xs font-semibold">Gelände formen (Höhenfeld)</p>
                   <div className="grid grid-cols-2 gap-1">
@@ -5371,7 +5519,7 @@ export function AtlasThreeWorkstation({
               ) : null}
 
               {/* Contextual Tool Options: Biome Paint */}
-              {activeTool === 'biome' && canEdit ? (
+              {activeTool === 'biome' && canEdit && !isPlayerView ? (
                 <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <p className="text-xs font-semibold">Biome &amp; Wege</p>
@@ -5497,7 +5645,7 @@ export function AtlasThreeWorkstation({
               ) : null}
 
               {/* Contextual Tool Options: Searchable 3D Prefab Library & Placement Editor (#1313) */}
-              {activeTool === 'stamp' && canEdit ? (
+              {activeTool === 'stamp' && canEdit && !isPlayerView ? (
                 <div
                   className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5"
                   data-atlas-prefab-library
@@ -5673,7 +5821,7 @@ export function AtlasThreeWorkstation({
               ) : null}
 
               {/* Contextual Tool Options: 3D Token Tool (#1316) */}
-              {activeTool === 'token' && canEdit ? (
+              {activeTool === 'token' && canEdit && !isPlayerView ? (
                 <div
                   className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5"
                   data-atlas-token-panel
@@ -5749,7 +5897,7 @@ export function AtlasThreeWorkstation({
               ) : null}
 
               {/* Contextual Tool Options: Authoritative Fog-of-War (#1316) */}
-              {activeTool === 'fog' && canEdit ? (
+              {activeTool === 'fog' && canEdit && !isPlayerView ? (
                 <div
                   className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5"
                   data-atlas-fog-panel
@@ -6505,15 +6653,20 @@ export function AtlasThreeWorkstation({
                 </div>
               ) : null}
 
-              {/* Darstellung & Atmosphäre (ATL4-L01 Time of Day, Fog, Rain & Budgets) */}
+              {/* Atmosphäre & Wetter (ATL4-L01 Time of Day, Fog, Rain & Budgets) */}
               <div className="space-y-2.5 border-t border-border/80 pt-3" data-atlas-atmosphere-panel>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Darstellung &amp; Atmosphäre
-                  </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                      Atmosphäre &amp; Wetter
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      Tageszeit, Nebel, Regen &amp; Lichtprofile
+                    </p>
+                  </div>
                   <span
                     data-atlas-atmosphere-budget={atmosphereBudget.tier}
-                    className="rounded border border-border/80 bg-background/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+                    className="shrink-0 rounded border border-border/80 bg-background/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
                   >
                     {atmosphereBudget.tier.toUpperCase()} · {atmosphereBudget.maxRainParticles}
                   </span>
@@ -6535,17 +6688,17 @@ export function AtlasThreeWorkstation({
                         <button
                           key={id}
                           type="button"
-                          disabled={!canEdit}
+                          disabled={!canEdit || isPlayerView}
                           data-atlas-lighting-mode={id}
                           aria-pressed={effectiveAtmosphere.timeOfDay === id}
-                          className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.timeOfDay === id
+                          className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded border px-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.timeOfDay === id
                             ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
                             : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                             }`}
                           onClick={() => updateAtmosphere({ timeOfDay: id })}
                         >
                           <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                          <span>{label}</span>
+                          <span className="truncate">{label}</span>
                         </button>
                       ))}
                     </div>
@@ -6564,10 +6717,10 @@ export function AtlasThreeWorkstation({
                         <button
                           key={id}
                           type="button"
-                          disabled={!canEdit}
+                          disabled={!canEdit || isPlayerView}
                           data-atlas-fog-preset={id}
                           aria-pressed={effectiveAtmosphere.fogPreset === id}
-                          className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.fogPreset === id
+                          className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded border px-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.fogPreset === id
                             ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
                             : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                             }`}
@@ -6579,7 +6732,7 @@ export function AtlasThreeWorkstation({
                           }
                         >
                           <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                          <span>{label}</span>
+                          <span className="truncate">{label}</span>
                         </button>
                       ))}
                     </div>
@@ -6598,10 +6751,10 @@ export function AtlasThreeWorkstation({
                         <button
                           key={id}
                           type="button"
-                          disabled={!canEdit}
+                          disabled={!canEdit || isPlayerView}
                           data-atlas-weather-preset={id}
                           aria-pressed={effectiveAtmosphere.weather === id}
-                          className={`flex min-h-11 items-center justify-center gap-1 rounded border text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.weather === id
+                          className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded border px-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${effectiveAtmosphere.weather === id
                             ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
                             : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                             }`}
@@ -6613,7 +6766,7 @@ export function AtlasThreeWorkstation({
                           }
                         >
                           <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                          <span>{label}</span>
+                          <span className="truncate">{label}</span>
                         </button>
                       ))}
                     </div>
@@ -6632,8 +6785,8 @@ export function AtlasThreeWorkstation({
                       type="button"
                       data-atlas-style-mode={st.id}
                       aria-pressed={styleMode === st.id}
-                      className={`min-h-11 rounded border text-xs font-semibold transition-colors ${styleMode === st.id
-                        ? 'border-primary bg-primary text-primary-foreground'
+                      className={`min-h-11 min-w-0 rounded border px-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${styleMode === st.id
+                        ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
                         : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                         }`}
                       onClick={() => setStyleMode(st.id)}
@@ -6645,13 +6798,13 @@ export function AtlasThreeWorkstation({
                 <button
                   type="button"
                   aria-pressed={hideRoofs}
-                  className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors ${hideRoofs
-                    ? 'border-primary bg-primary text-primary-foreground'
+                  className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${hideRoofs
+                    ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
                     : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
                     }`}
                   onClick={() => setHideRoofs((v) => !v)}
                 >
-                  {hideRoofs ? <EyeSlash className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                  {hideRoofs ? <EyeSlash className="size-4" weight="regular" aria-hidden /> : <Eye className="size-4" weight="regular" aria-hidden />}
                   <span>{hideRoofs ? 'Innenräume sichtbar (Dächer aus)' : 'Dächer ausblenden / Innenräume'}</span>
                 </button>
               </div>
@@ -6664,7 +6817,7 @@ export function AtlasThreeWorkstation({
                       <Stack className="size-3.5 text-primary" aria-hidden />
                       Stockwerke ({floors.length})
                     </span>
-                    {canEdit && onAddFloor ? (
+                    {canEdit && !isPlayerView && onAddFloor ? (
                       <Button
                         type="button"
                         variant="outline"
