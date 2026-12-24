@@ -40,9 +40,15 @@ function deriveAnchors(
 }
 
 const RIG_ANALYSIS_MAX_MORPH_TARGETS = 512;
+const RIG_ANALYSIS_MAX_PRIORITY_MORPH_TARGETS = 256;
 
 function isPriorityMorphTarget(name: string): boolean {
-  return name.startsWith('sd_body_') || name.startsWith('sd_face_');
+  return (
+    name.startsWith('sd_body_') ||
+    name.startsWith('sd_face_') ||
+    name.startsWith('sd_species_') ||
+    name === 'sd_age'
+  );
 }
 
 export function analyzeAvatarRigFromObject3D(
@@ -81,7 +87,11 @@ export function analyzeAvatarRigFromObject3D(
           continue;
         }
         if (isPriorityMorphTarget(name)) {
-          priorityMorphTargetNames.add(name);
+          if (priorityMorphTargetNames.size < RIG_ANALYSIS_MAX_PRIORITY_MORPH_TARGETS) {
+            priorityMorphTargetNames.add(name);
+          } else {
+            morphTargetsTruncated = true;
+          }
           continue;
         }
         if (morphTargetNames.size >= RIG_ANALYSIS_MAX_MORPH_TARGETS) {

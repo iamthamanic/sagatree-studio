@@ -220,6 +220,15 @@ function applyMtoonClassToMaterial(
   material.needsUpdate = true;
 }
 
+const NON_TINTABLE_FACIAL_MATERIAL_RE =
+  /(?:^|[\s_-])(?:lips?|teeth|tooth|tongue|nails?|tusks?|eyelash(?:es)?|lash(?:es)?|underwear|garment)(?:$|[\s_-])/i;
+
+function isExactSkinMaterial(materialName: string): boolean {
+  const lower = materialName.trim().toLowerCase();
+  if (!lower || NON_TINTABLE_FACIAL_MATERIAL_RE.test(lower)) return false;
+  return lower === 'skin' || lower.includes('skin');
+}
+
 export function applyMtoonProfileToModel(input: {
   root: THREE.Object3D;
   profile?: SagaTreeMToonProfileV1;
@@ -243,12 +252,26 @@ export function applyMtoonProfileToModel(input: {
   input.root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     for (const material of materialsOf(object)) {
-      const classId = classifyMtoonMaterialClass(`${object.name} ${material.name}`, profile);
+      const matName = material.name ?? '';
+      const isNonTintableDetail = NON_TINTABLE_FACIAL_MATERIAL_RE.test(matName);
+      // Classify by material name first so `Body_Base Teeth/Lips/Tongue/Nails/Tusks`
+      // never match `body` and get overwritten with skin tint.
+      const classId =
+        matName && isNonTintableDetail
+          ? classifyMtoonMaterialClass(matName, profile)
+          : classifyMtoonMaterialClass(matName || object.name, profile);
       let baseColor: string | undefined;
-      if (classId === 'skin') baseColor = input.colors?.skin;
-      else if (classId === 'hair') baseColor = input.colors?.hair;
-      else if (classId === 'eyes') baseColor = input.colors?.eyes;
-      else if (classId === 'cloth' || classId === 'leather') baseColor = input.colors?.clothing;
+      if (isNonTintableDetail) {
+        baseColor = undefined;
+      } else if (classId === 'skin') {
+        baseColor = !matName || isExactSkinMaterial(matName) ? input.colors?.skin : undefined;
+      } else if (classId === 'hair') {
+        baseColor = input.colors?.hair;
+      } else if (classId === 'eyes') {
+        baseColor = input.colors?.eyes;
+      } else if (classId === 'cloth' || classId === 'leather') {
+        baseColor = input.colors?.clothing;
+      }
       applyMtoonClassToMaterial(material, classId, profile, perf, baseColor);
     }
   });

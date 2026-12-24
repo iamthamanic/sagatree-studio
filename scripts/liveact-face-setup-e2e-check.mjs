@@ -58,8 +58,13 @@ check(!/m5-face|f5-face|face3\.vrm|includes\(['"]face/.test(registry), 'no filen
 check(/DEFAULT_LIVEACT_RETARGET_PROFILE/.test(retargetDomain), 'domain default identity export');
 check(/channels:\s*\{\s*\}/.test(retargetDomain), 'identity channels empty');
 
-check(/m5-face3\.vrm/.test(species) && /f5-face3\.vrm/.test(species), 'face3 VRM primary');
-check(/quality5-face3-repro1/.test(species), 'face3 cache-bust');
+check(
+  /sagatree-master-masculine-v1\.vrm/.test(species) &&
+    /sagatree-master-feminine-v1\.vrm/.test(species) &&
+    /sagatree-master-neutral-v1\.vrm/.test(species),
+  'CC-01 master VRM primary',
+);
+check(/cc01-master1/.test(species), 'CC-01 master cache-bust');
 check(
   existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
   'm5 face3 VRM present',
@@ -248,7 +253,7 @@ writeFileSync(
     {
       ok: true,
       retarget: 'NO RETARGET OVERRIDES REQUIRED',
-      face3CacheBust: 'quality5-face3-repro1',
+      masterCacheBust: 'cc01-master1',
       e2eSpec: 'e2e/liveact-face-setup-e2e.spec.ts',
       baseline: '424-retarget-baseline.json',
     },

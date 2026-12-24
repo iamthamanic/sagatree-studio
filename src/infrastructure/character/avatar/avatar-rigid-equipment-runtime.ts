@@ -228,13 +228,7 @@ export class AvatarRigidEquipmentRuntime {
       target.visible = true;
     }
     entry.root.removeFromParent();
-    entry.root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const mat of mats) mat.dispose();
-      }
-    });
+    // Do NOT dispose geometries/materials here: `.clone(true)` shares GPU buffers with `this.cache`.
     this.attached.delete(instanceId);
   }
 
