@@ -3955,6 +3955,14 @@ function checkAibertoAib07WritePilot() {
   });
 }
 
+function checkI18n01CoreFoundation() {
+  console.log('I18N-01 core foundation: locale detection, interpolation, de/en key parity...');
+  execFileSync(process.execPath, ['scripts/i18n-01-core-foundation.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAibertoAib08McpFacade() {
   console.log('Aiberto AIB-08 MCP facade (#1131 / T-009): Bearer tokens + scope + revocation + proposal-only...');
   execFileSync(process.execPath, ['scripts/aiberto-aib-08-mcp-facade.self-test.mjs'], {
@@ -4703,6 +4711,7 @@ checkAibertoAib06ToolsRead();
 checkAibertoAib07WritePilot();
 checkAibertoAib08McpFacade();
 checkAibertoMcpAtlasTools();
+checkI18n01CoreFoundation();
 function checkSwsSharedWorldSpace() {
   console.log('SWS + SCM (Shared World Space & Spatial Containment Model): transforms, write guards, ownership, calibrated world, scene plan, multi-map/input/3D undo, SCM-01..08...');
   for (const script of [

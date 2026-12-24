@@ -28,6 +28,7 @@ import {
   Folders,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale, type Locale } from '../../lib/i18n';
 import { useTheme } from '../../lib/theme-provider';
 import { toast } from 'sonner';
 import {
@@ -51,6 +52,7 @@ function readSettingsTabFromLocation(): SettingsTabId {
 
 export function Profile() {
   const { user, signOut } = useAuth();
+  const { locale, setLocale, t, supportedLocales } = useLocale();
   const { theme, setTheme } = useTheme();
   const { pathname, navigateToPath } = useAppLocation();
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>(readSettingsTabFromLocation);
@@ -109,9 +111,9 @@ export function Profile() {
     <div className="h-full w-full overflow-y-auto">
       <div className="mx-auto max-w-2xl space-y-4 p-4 md:space-y-6 md:p-8">
         <div>
-          <h1 className="text-xl md:text-2xl">Profil & Einstellungen</h1>
+          <h1 className="text-xl md:text-2xl">{t('common.settings.title')}</h1>
           <p className="text-sm text-muted-foreground md:text-base">
-            Verwalte dein Konto und Präferenzen
+            {t('common.settings.subtitle')}
           </p>
         </div>
 
@@ -128,11 +130,11 @@ export function Profile() {
           <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
             <TabsTrigger value="profile" className="gap-1.5" data-settings-tab="profile">
               <User className="size-3.5" aria-hidden="true" />
-              Profil
+              {t('common.settings.tabs.profile')}
             </TabsTrigger>
             <TabsTrigger value="appearance" className="gap-1.5" data-settings-tab="appearance">
               <Palette className="size-3.5" aria-hidden="true" />
-              Darstellung
+              {t('common.settings.tabs.appearance')}
             </TabsTrigger>
             <TabsTrigger
               value="notifications"
@@ -140,19 +142,19 @@ export function Profile() {
               data-settings-tab="notifications"
             >
               <Bell className="size-3.5" aria-hidden="true" />
-              Benachrichtigungen
+              {t('common.settings.tabs.notifications')}
             </TabsTrigger>
             <TabsTrigger value="audio-video" className="gap-1.5" data-settings-tab="audio-video">
               <SpeakerHigh className="size-3.5" aria-hidden="true" />
-              Audio & Video
+              {t('common.settings.tabs.audioVideo')}
             </TabsTrigger>
             <TabsTrigger value="language" className="gap-1.5" data-settings-tab="language">
               <Translate className="size-3.5" aria-hidden="true" />
-              Sprache
+              {t('common.settings.tabs.language')}
             </TabsTrigger>
             <TabsTrigger value="ai" className="gap-1.5" data-settings-tab="ai" data-settings-tab-ai>
               <Sparkle className="size-3.5" aria-hidden="true" />
-              AI
+              {t('common.settings.tabs.ai')}
             </TabsTrigger>
             <TabsTrigger
               value="danger"
@@ -160,7 +162,7 @@ export function Profile() {
               data-settings-tab="danger"
             >
               <Warning className="size-3.5" aria-hidden="true" />
-              Gefahrenbereich
+              {t('common.settings.tabs.danger')}
             </TabsTrigger>
           </TabsList>
 
@@ -382,29 +384,85 @@ export function Profile() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base md:text-lg">
-                  <Translate className="size-5" />
-                  Sprache
+                  <Translate className="size-5" aria-hidden="true" />
+                  {t('common.language.title')}
                 </CardTitle>
-                <CardDescription className="text-xs md:text-sm">App-Sprache ändern</CardDescription>
+                <CardDescription className="text-xs md:text-sm">
+                  {t('common.language.description')}
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <Label htmlFor="app-language" className="sr-only">
-                  App-Sprache
-                </Label>
-                <select
-                  id="app-language"
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 opacity-70"
-                  defaultValue="de"
-                  disabled
-                  title={DEFERRED_SETTING_HINT_DE}
-                  data-settings-deferred="language"
+              <CardContent className="space-y-4">
+                <div
+                  role="group"
+                  aria-label={t('common.language.label')}
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  data-settings-language-switcher
                 >
-                  <option value="de">Deutsch</option>
-                  <option value="en">English</option>
-                  <option value="es">Español</option>
-                  <option value="fr">Français</option>
-                </select>
-                <p className="text-xs text-muted-foreground">{DEFERRED_SETTING_HINT_DE}</p>
+                  {supportedLocales.map((optionId) => {
+                    const labels: Record<Locale, { readonly label: string; readonly description: string }> = {
+                      de: {
+                        label: t('common.language.option.de'),
+                        description: t('common.language.option.deDescription'),
+                      },
+                      en: {
+                        label: t('common.language.option.en'),
+                        description: t('common.language.option.enDescription'),
+                      },
+                    };
+                    const option = labels[optionId];
+                    const selected = locale === optionId;
+                    return (
+                      <Button
+                        key={optionId}
+                        type="button"
+                        variant={selected ? 'default' : 'outline'}
+                        aria-pressed={selected}
+                        data-settings-language-option={optionId}
+                        onClick={() => {
+                          if (!selected) setLocale(optionId);
+                        }}
+                        className="h-auto min-h-11 w-full min-w-0 items-start justify-between gap-3 whitespace-normal px-4 py-3 text-left"
+                      >
+                        <span className="min-w-0 flex-1 space-y-0.5">
+                          <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                            <span lang={optionId}>{option.label}</span>
+                            {selected ? (
+                              <>
+                                {' '}
+                                <span className="rounded border border-current/40 px-1.5 py-0.5 text-[11px] font-medium leading-none">
+                                  {t('common.language.selectedBadge')}
+                                </span>
+                              </>
+                            ) : null}
+                          </span>
+                          <span className="block text-xs font-normal opacity-90">
+                            {option.description}
+                          </span>
+                        </span>
+                        <span className="flex size-5 shrink-0 items-center justify-center pt-0.5">
+                          {selected ? (
+                            <Check className="size-4" weight="regular" aria-hidden="true" />
+                          ) : null}
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+                <p
+                  className="text-xs text-muted-foreground"
+                  role="status"
+                  data-settings-language-status
+                >
+                  {t('common.language.activeHint', {
+                    language: (
+                      {
+                        de: t('common.language.option.de'),
+                        en: t('common.language.option.en'),
+                      } satisfies Record<Locale, string>
+                    )[locale],
+                  })}{' '}
+                  {t('common.language.persistenceNote')}
+                </p>
               </CardContent>
             </Card>
           </TabsContent>
