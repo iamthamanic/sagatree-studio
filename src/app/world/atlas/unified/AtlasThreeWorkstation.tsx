@@ -4703,7 +4703,8 @@ export function AtlasThreeWorkstation({
         <button
           type="button"
           data-atlas-panel-fold="layers"
-          aria-label={`${t('editors.atlas.layers')}: ${zoomLayerState.activeLabelDe}`}
+          aria-label={t('editors.atlas.layers')}
+          title={`${t('editors.atlas.layers')}: ${zoomLayerState.activeLabelDe}`}
           aria-expanded={layersOpen}
           aria-controls={layersOpen ? 'atlas-layers-drawer' : undefined}
           className={`group pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-3.5 ${layersOpen
