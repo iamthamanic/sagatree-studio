@@ -1,4 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import {
+  SagaAtlasIcon,
+  SagaCharacterIcon,
+  SagaChronicleIcon,
+  SagaInventoryIcon,
+  SagaLooksIcon,
+  SagaNpcCreatureIcon,
+  type SagaIconProps,
+} from '../../shared/ui';
 import { Button } from '../../shared/ui/button';
 import { Tabs, TabsContent } from '../../shared/ui/tabs';
 import { Input } from '../../shared/ui/input';
@@ -13,15 +22,9 @@ import {
 import {
   Plus,
   MagnifyingGlass,
-  User,
-  BookOpen,
   PencilSimple,
   Trash,
   CircleNotch,
-  Globe,
-  Package,
-  Users,
-  Palette,
   Copy,
   CopySimple,
   ArrowCounterClockwise
@@ -188,14 +191,14 @@ type LibraryEntityMenuState =
 const LIBRARY_TAB_BUTTONS: readonly {
   id: LibraryTab;
   label: string;
-  icon: typeof User;
+  icon: ComponentType<SagaIconProps>;
 }[] = [
-  { id: 'characters', label: 'Charaktere', icon: User },
-  { id: 'npcs', label: 'NPCs & Kreaturen', icon: Users },
-  { id: 'adventures', label: 'Sagas', icon: BookOpen },
-  { id: 'worlds', label: 'Welten', icon: Globe },
-  { id: 'items', label: 'Items', icon: Package },
-  { id: 'looks', label: 'Looks', icon: Palette },
+  { id: 'characters', label: 'Charaktere', icon: SagaCharacterIcon },
+  { id: 'npcs', label: 'NPCs & Kreaturen', icon: SagaNpcCreatureIcon },
+  { id: 'adventures', label: 'Sagas', icon: SagaChronicleIcon },
+  { id: 'worlds', label: 'Welten', icon: SagaAtlasIcon },
+  { id: 'items', label: 'Items', icon: SagaInventoryIcon },
+  { id: 'looks', label: 'Looks', icon: SagaLooksIcon },
 ];
 
 export function Library({
@@ -681,7 +684,7 @@ export function Library({
             }}
             data-library-saga-open={project.publicId}
           >
-            <BookOpen className="mr-1 h-3 w-3 shrink-0" />
+            <SagaChronicleIcon className="mr-1 h-3 w-3 shrink-0" />
             <span className="truncate text-xs">Saga öffnen</span>
           </Button>
         }
@@ -753,7 +756,7 @@ export function Library({
               disabled={!world.publicId}
               data-library-world-map={menuKey}
             >
-              <Globe className="mr-1 h-3 w-3 shrink-0" aria-hidden />
+              <SagaAtlasIcon className="mr-1 h-3 w-3 shrink-0" aria-hidden />
               <span className="truncate text-xs">Karte</span>
             </Button>
             <Button
@@ -856,7 +859,7 @@ export function Library({
 
   const worldsEmptyState = (
     <div className="text-center py-12">
-      <Globe className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+      <SagaAtlasIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
       <p className="text-muted-foreground mb-4">
         {searchQuery ? 'Keine Welten gefunden' : 'Noch keine Welten erstellt'}
       </p>
@@ -871,7 +874,7 @@ export function Library({
 
   const charactersEmptyState = (
     <div className="text-center py-12">
-      <User className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+      <SagaCharacterIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
       <p className="text-muted-foreground mb-4">
         {searchQuery ? 'Keine Charaktere gefunden' : 'Noch keine Charaktere erstellt'}
       </p>
@@ -886,7 +889,7 @@ export function Library({
 
   const adventuresEmptyState = (
     <div className="text-center py-12">
-      <BookOpen className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+      <SagaChronicleIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
       <p className="text-muted-foreground mb-4">
         {searchQuery ? 'Keine Sagas gefunden' : 'Noch keine Sagas gestartet'}
       </p>

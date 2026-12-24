@@ -2,18 +2,20 @@
  * SagaWorldSubNav — Welt content subtabs (Karte / NPCs / items / quests / lore).
  * Location: src/app/project/SagaWorldSubNav.tsx
  */
-import {
-  BookOpen,
-  MapTrifold,
-  Package,
-  Scroll,
-  Users
-} from '@phosphor-icons/react';
+import type { ComponentType } from 'react';
 import {
   pathSectionForWorldSub,
   resolveSagaWorldSub,
   type SagaWorldSubId,
 } from '../../domains/project/contracts/saga-workspace-nav';
+import {
+  SagaAtlasIcon,
+  SagaInventoryIcon,
+  SagaLorekeeperIcon,
+  SagaNpcCreatureIcon,
+  SagaQuestIcon,
+  type SagaIconProps,
+} from '../../shared/ui';
 import { Tabs, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import type { SagaSectionId } from '../shell';
 import { pathForSagaSection } from '../shell';
@@ -21,13 +23,13 @@ import { pathForSagaSection } from '../shell';
 const WORLD_TABS: readonly {
   id: SagaWorldSubId;
   label: string;
-  icon: typeof MapTrifold;
+  icon: ComponentType<SagaIconProps>;
 }[] = [
-  { id: 'map', label: 'Karte', icon: MapTrifold },
-  { id: 'npc-creatures', label: 'NPCs / Kreaturen', icon: Users },
-  { id: 'items', label: 'Gegenstände', icon: Package },
-  { id: 'quests', label: 'Quests', icon: Scroll },
-  { id: 'lore', label: 'Lorekeeper', icon: BookOpen },
+  { id: 'map', label: 'Karte', icon: SagaAtlasIcon },
+  { id: 'npc-creatures', label: 'NPCs / Kreaturen', icon: SagaNpcCreatureIcon },
+  { id: 'items', label: 'Gegenstände', icon: SagaInventoryIcon },
+  { id: 'quests', label: 'Quests', icon: SagaQuestIcon },
+  { id: 'lore', label: 'Lorekeeper', icon: SagaLorekeeperIcon },
 ];
 
 export type SagaWorldSubNavProps = {
