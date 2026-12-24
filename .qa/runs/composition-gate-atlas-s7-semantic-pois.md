@@ -1,7 +1,7 @@
 # Composition Gate — atlas-s7-semantic-pois
 
 - Feature slug: `atlas-s7-semantic-pois`
-- HEAD_SHA: 67e01ca03d7ffb89cbbeec36a2052702bb16d6f6
+- HEAD_SHA: d0bcacc4423eeef3438f8216b21e031e1ea5ffad
 - BASE_SHA: b0eaadd9832c6e78c9cd29598f6d07faabab5477
 - Date: 2026-12-24
 - Verdict: CLEAR
@@ -30,6 +30,9 @@ A GM inspects Terra Cona's canonical POIs (`Insel des Seegeistes`, `Insel im Eda
 | Space-safe building IDs | All 7,360 buildings (incl. `Shima Bay`, `Biton Axa`, `Ad Burgum`) persist edits/AI/MCP | Single-internal-space regex + JSON Schema parity | **PASS** (self-test + `aiberto-mcp-atlas-tools`) |
 | Residential interior + cellar/dungeon | Clicking a regular house opens `Innenraum & Dungeon` panel with cellar & secret dungeon (`level: -1`) | Verified on `Durgai` `Wohnhaus #156` (`s7-03`) + `city-interiors` E2E | **PASS** (45.3s / 54.0s) |
 | Fail-closed player redaction | Zero `terraConaBuildingKey` / `gmNote` / `level: -2` leaks in `playerView` | `party-map-projection.ts` untouched (strictly fail-closed) | **PASS** (`city-interiors` + `world-editor`) |
+| N-actors (GM + Player) | GM edits all 7,360 buildings (incl. space-bearing capitals); Player sees zero secret floors/notes | Verified via `city-interiors`, `world-editor`, `aiberto-mcp-atlas-tools` | **PASS** |
+| Invalid/missing | Leading/trailing/double spaces, `cust:*`, invalid `assetId`, empty patch, invalid building keys rejected | Rejected across domain, AI tool (`atlas-tools.ts`), MCP JSON Schema (`mcp/index.ts`), SQLite store | **PASS** |
+| Two consumers / crash | Same canonical hydrology & building ID regex across FE, AI tools, MCP & Host; lazy interior creation is idempotent on reload | `distanceToTerraConaRiver`, shared regex parity, SQLite lazy-save idempotency verified | **PASS** |
 
 ## Flags
 
