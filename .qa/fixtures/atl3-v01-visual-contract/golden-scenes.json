@@ -768,7 +768,7 @@
   "matrixEvaluation": {
     "evaluatedAt": "2026-11-16",
     "evaluatedBy": "ATL3-R01B (#1296): drei von Ben nach R01B verschobene V01-Restpunkte im Custom-Renderer behoben (Perspektiv-Nebel, Z-Fighting, Plaza-Dreieck) und neu bewertet",
-    "baselineDigest": "2921f1e20c6e8fa5",
+    "baselineDigest": "495e44467cc879bf",
     "visualOnlyCriteria": [
       "D-MAT-01",
       "D-LOD-01",
