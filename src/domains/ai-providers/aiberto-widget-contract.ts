@@ -13,6 +13,9 @@ export const AIBERTO_WIDGET_MAX_COLUMNS = 10;
 export const AIBERTO_WIDGET_MAX_ACTIONS = 8;
 export const AIBERTO_WIDGET_MAX_TEXT_CHARS = 4_000;
 export const AIBERTO_WIDGET_MAX_LABEL_CHARS = 180;
+export const AIBERTO_DYNAMIC_WIDGET_MAX_BLOCKS = 4;
+export const AIBERTO_DYNAMIC_WIDGET_MAX_JSON_BYTES = 16_384;
+export const AIBERTO_DYNAMIC_WIDGET_TYPES = Object.freeze(['chart', 'table', 'comparison'] as const);
 
 export type AibertoChartType = 'bar' | 'radar' | 'line';
 export type AibertoChartColorToken = 'cyan' | 'gold' | 'muted';
@@ -38,6 +41,11 @@ export type AibertoTableColumn = {
   readonly key: string;
   readonly label: string;
   readonly align?: 'left' | 'right';
+};
+
+export type AibertoComparisonRow = {
+  readonly label: string;
+  readonly values: readonly string[];
 };
 
 export type AibertoQuickAction = {
@@ -78,6 +86,12 @@ export type AibertoReplyBlock =
       readonly title: string;
       readonly columns: readonly AibertoTableColumn[];
       readonly rows: readonly Readonly<Record<string, string | number>>[];
+    }
+  | {
+      readonly type: 'comparison';
+      readonly title: string;
+      readonly columns: readonly string[];
+      readonly rows: readonly AibertoComparisonRow[];
     }
   | {
       readonly type: 'rule-card';
@@ -421,6 +435,7 @@ export function validateAibertoReplyBlock(raw: unknown): AibertoReplyBlock | nul
         if (!isRecord(col) || !isSafeKey(col.key) || !isSafeNonEmptyString(col.label, 80)) {
           return null;
         }
+        if (allowedKeys.has(col.key)) return null;
         let align: 'left' | 'right' | undefined;
         if (col.align !== undefined) {
           if (col.align !== 'left' && col.align !== 'right') return null;
@@ -436,6 +451,48 @@ export function validateAibertoReplyBlock(raw: unknown): AibertoReplyBlock | nul
         rows.push(cleanRow);
       }
       return { type: 'table', title: raw.title, columns, rows };
+    }
+
+    case 'comparison': {
+      if (
+        !isSafeNonEmptyString(raw.title, AIBERTO_WIDGET_MAX_LABEL_CHARS) ||
+        !Array.isArray(raw.columns) ||
+        raw.columns.length < 2 ||
+        raw.columns.length > AIBERTO_WIDGET_MAX_COLUMNS ||
+        !Array.isArray(raw.rows) ||
+        raw.rows.length === 0 ||
+        raw.rows.length > AIBERTO_WIDGET_MAX_ROWS
+      ) {
+        return null;
+      }
+      const columns: string[] = [];
+      for (const col of raw.columns) {
+        if (!isSafeNonEmptyString(col, 80)) return null;
+        columns.push(col);
+      }
+      const rows: AibertoComparisonRow[] = [];
+      for (const row of raw.rows) {
+        if (
+          !isRecord(row) ||
+          !isSafeNonEmptyString(row.label, AIBERTO_WIDGET_MAX_LABEL_CHARS) ||
+          !Array.isArray(row.values) ||
+          row.values.length !== columns.length
+        ) {
+          return null;
+        }
+        const values: string[] = [];
+        for (const val of row.values) {
+          if (isFiniteNumber(val)) {
+            values.push(String(val));
+          } else if (isSafeString(val, AIBERTO_WIDGET_MAX_LABEL_CHARS)) {
+            values.push(val);
+          } else {
+            return null;
+          }
+        }
+        rows.push({ label: row.label, values });
+      }
+      return { type: 'comparison', title: raw.title, columns, rows };
     }
 
     case 'rule-card': {
@@ -543,4 +600,144 @@ export function validateAibertoReplyBlocks(raw: unknown): AibertoReplyBlock[] {
     if (parsed) valid.push(parsed);
   }
   return valid;
+}
+
+const DYNAMIC_WIDGET_TYPES = new Set<string>(AIBERTO_DYNAMIC_WIDGET_TYPES);
+const MAX_WIDGET_SCAN_CHARS = 128_000;
+const WIDGET_FENCE_OPEN_RE = /^```aiberto-widget[ \t]*$/i;
+const WIDGET_FENCE_CLOSE_RE = /^```[ \t]*$/;
+
+function utf8ByteLength(value: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(value).byteLength;
+  }
+  return value.length * 2;
+}
+
+/**
+ * Strips complete and trailing unclosed ```aiberto-widget fenced blocks in linear time
+ * for safe live streaming & abort cleanup.
+ */
+export function stripStreamingWidgetFences(rawText: string): {
+  readonly displayText: string;
+  readonly pendingWidget: boolean;
+} {
+  if (!rawText) return { displayText: '', pendingWidget: false };
+  const input = rawText.length > MAX_WIDGET_SCAN_CHARS ? rawText.slice(0, MAX_WIDGET_SCAN_CHARS) : rawText;
+  const lines = input.split(/\r?\n/);
+  const out: string[] = [];
+  let inFence = false;
+
+  for (const line of lines) {
+    if (!inFence) {
+      if (WIDGET_FENCE_OPEN_RE.test(line.trim())) {
+        inFence = true;
+        continue;
+      }
+      out.push(line);
+    } else if (WIDGET_FENCE_CLOSE_RE.test(line.trim())) {
+      inFence = false;
+    }
+  }
+
+  return {
+    displayText: out.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
+    pendingWidget: inFence,
+  };
+}
+
+/**
+ * Extracts and strictly validates presentation-only `ui.render_widget` fenced JSON blocks
+ * from Sage model output in linear time. Fails closed: invalid JSON, oversized payloads,
+ * disallowed block types, unclosed fences, and XSS/HTML strings are dropped without throwing.
+ */
+export function extractDynamicWidgetsFromText(rawText: string): {
+  readonly cleanText: string;
+  readonly blocks: AibertoReplyBlock[];
+  readonly droppedCount: number;
+} {
+  if (!rawText) return { cleanText: '', blocks: [], droppedCount: 0 };
+  const input = rawText.length > MAX_WIDGET_SCAN_CHARS ? rawText.slice(0, MAX_WIDGET_SCAN_CHARS) : rawText;
+  const lines = input.split(/\r?\n/);
+  const proseLines: string[] = [];
+  const blocks: AibertoReplyBlock[] = [];
+  let droppedCount = 0;
+  let inFence = false;
+  let fenceLines: string[] = [];
+
+  const processFence = (rawJson: string) => {
+    if (blocks.length >= AIBERTO_DYNAMIC_WIDGET_MAX_BLOCKS) {
+      droppedCount += 1;
+      return;
+    }
+    const trimmed = rawJson.trim();
+    if (
+      !trimmed ||
+      trimmed.length > AIBERTO_DYNAMIC_WIDGET_MAX_JSON_BYTES ||
+      utf8ByteLength(trimmed) > AIBERTO_DYNAMIC_WIDGET_MAX_JSON_BYTES
+    ) {
+      droppedCount += 1;
+      return;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      droppedCount += 1;
+      return;
+    }
+    let candidate: unknown = parsed;
+    if (isRecord(parsed) && parsed.tool !== undefined) {
+      if (parsed.tool !== 'ui.render_widget') {
+        droppedCount += 1;
+        return;
+      }
+      const envKeys = Object.keys(parsed);
+      if (envKeys.some((k) => k !== 'tool' && k !== 'widget')) {
+        droppedCount += 1;
+        return;
+      }
+      candidate = parsed.widget;
+    }
+    if (
+      !isRecord(candidate) ||
+      candidate.tool !== undefined ||
+      typeof candidate.type !== 'string' ||
+      !DYNAMIC_WIDGET_TYPES.has(candidate.type)
+    ) {
+      droppedCount += 1;
+      return;
+    }
+    const valid = validateAibertoReplyBlock(candidate);
+    if (!valid) {
+      droppedCount += 1;
+      return;
+    }
+    blocks.push(valid);
+  };
+
+  for (const line of lines) {
+    if (!inFence) {
+      if (WIDGET_FENCE_OPEN_RE.test(line.trim())) {
+        inFence = true;
+        fenceLines = [];
+        continue;
+      }
+      proseLines.push(line);
+    } else if (WIDGET_FENCE_CLOSE_RE.test(line.trim())) {
+      inFence = false;
+      processFence(fenceLines.join('\n'));
+      fenceLines = [];
+    } else {
+      fenceLines.push(line);
+    }
+  }
+
+  // Fail closed on unclosed trailing widget fence (never leak raw JSON).
+  if (inFence) {
+    droppedCount += 1;
+  }
+
+  const cleanText = proseLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { cleanText, blocks, droppedCount };
 }
