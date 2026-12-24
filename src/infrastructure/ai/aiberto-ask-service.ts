@@ -119,14 +119,16 @@ function parseFinal(value: unknown): AibertoAskFinal | null {
   return null;
 }
 
+const MAX_SSE_PENDING_BYTES = 256 * 1024;
+
 function parseSseBlocks(buffer: string): { events: { event: string; data: string }[]; rest: string } {
-  const parts = buffer.split('\n\n');
+  const parts = buffer.split(/\r?\n\r?\n/);
   const rest = parts.pop() ?? '';
   const events: { event: string; data: string }[] = [];
   for (const block of parts) {
     let event = 'message';
     const dataLines: string[] = [];
-    for (const line of block.split('\n')) {
+    for (const line of block.split(/\r?\n/)) {
       if (line.startsWith('event:')) event = line.slice(6).trim();
       else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
     }
@@ -135,10 +137,19 @@ function parseSseBlocks(buffer: string): { events: { event: string; data: string
   return { events, rest };
 }
 
+function mapHttpErrorCode(status: number): string {
+  if (status === 400 || status === 413 || status === 415) return 'INVALID_REQUEST';
+  if (status === 401 || status === 403) return 'AUTH_DENIED';
+  if (status === 429) return 'RATE_LIMITED';
+  if (status === 504) return 'TIMEOUT';
+  return 'PROVIDER_UNAVAILABLE';
+}
+
 export async function streamAibertoAsk(
   question: string,
   handlers: AibertoAskStreamHandlers,
   options?: {
+    readonly locale?: 'de' | 'en';
     readonly signal?: AbortSignal;
     readonly fetchImpl?: typeof fetch;
     readonly env?: EnvLike;
@@ -156,16 +167,19 @@ export async function streamAibertoAsk(
     return;
   }
 
+  const locale = options?.locale === 'en' ? 'en' : options?.locale === 'de' ? 'de' : undefined;
+  const requestBody = locale ? { question, locale } : { question };
+
   let response: Response;
   try {
     response = await fetchImpl(url, {
       method: 'POST',
       credentials: 'include',
       headers: { Accept: 'text/event-stream', 'content-type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(requestBody),
       signal: options?.signal,
     });
-  } catch (err) {
+  } catch {
     if (options?.signal?.aborted) return;
     handlers.onError?.({
       status: 'error',
@@ -184,13 +198,21 @@ export async function streamAibertoAsk(
     } catch {
       fallback = null;
     }
-    handlers.onError?.(
-      fallback ?? {
-        status: 'error',
-        code: 'PROVIDER_UNAVAILABLE',
-        message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',
-      },
-    );
+    if (options?.signal?.aborted) return;
+    if (fallback) {
+      if (fallback.status === 'error' && fallback.httpStatus === undefined) {
+        handlers.onError?.({ ...fallback, httpStatus: response.status });
+      } else {
+        handlers.onError?.(fallback);
+      }
+      return;
+    }
+    handlers.onError?.({
+      status: 'error',
+      code: mapHttpErrorCode(response.status),
+      message: 'Aiberto-Chat konnte nicht gestartet werden. Bitte später erneut versuchen.',
+      httpStatus: response.status,
+    });
     return;
   }
 
@@ -203,6 +225,15 @@ export async function streamAibertoAsk(
       const { done, value } = await reader.read();
       if (done) break;
       pending += decoder.decode(value, { stream: true });
+      if (pending.length > MAX_SSE_PENDING_BYTES) {
+        await reader.cancel().catch(() => {});
+        handlers.onError?.({
+          status: 'error',
+          code: 'PROVIDER_UNAVAILABLE',
+          message: 'Aiberto-Stream hat das Größenlimit überschritten.',
+        });
+        return;
+      }
       const { events, rest } = parseSseBlocks(pending);
       pending = rest;
       for (const evt of events) {

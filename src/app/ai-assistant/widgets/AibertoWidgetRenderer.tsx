@@ -17,6 +17,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   PolarAngleAxis,
@@ -231,6 +232,7 @@ function ChartWidget({
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
                 dataKey={block.xKey}
+                interval="preserveStartEnd"
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
                 axisLine={{ stroke: 'var(--border)' }}
                 tickLine={false}
@@ -246,6 +248,7 @@ function ChartWidget({
                 contentStyle={TOOLTIP_STYLE}
                 formatter={(value: unknown) => `${String(value ?? '')}${unitSuffix}`}
               />
+              {block.series.length > 1 ? <Legend wrapperStyle={{ fontSize: '11px' }} /> : null}
               {block.series.map((s, idx) => (
                 <Bar
                   key={s.dataKey}
@@ -272,6 +275,7 @@ function ChartWidget({
                 contentStyle={TOOLTIP_STYLE}
                 formatter={(value: unknown) => `${String(value ?? '')}${unitSuffix}`}
               />
+              {block.series.length > 1 ? <Legend wrapperStyle={{ fontSize: '11px' }} /> : null}
               {block.series.map((s, idx) => {
                 const color = seriesColor(s.colorToken, idx);
                 return (
@@ -292,6 +296,7 @@ function ChartWidget({
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
                 dataKey={block.xKey}
+                interval="preserveStartEnd"
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
                 axisLine={{ stroke: 'var(--border)' }}
                 tickLine={false}
@@ -307,6 +312,7 @@ function ChartWidget({
                 contentStyle={TOOLTIP_STYLE}
                 formatter={(value: unknown) => `${String(value ?? '')}${unitSuffix}`}
               />
+              {block.series.length > 1 ? <Legend wrapperStyle={{ fontSize: '11px' }} /> : null}
               {block.series.map((s, idx) => (
                 <Line
                   key={s.dataKey}
@@ -379,6 +385,84 @@ function TableWidget({
   );
 }
 
+function stripMarkdownEmphasis(text: string): string {
+  return text
+    .replace(/\[cite:[a-zA-Z0-9_.:-]+\]/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*{1,3}([^*\n]+)\*{1,3}/g, '$1')
+    .replace(/_{1,2}([^_\n]+)_{1,2}/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/\*\*|__/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+function ComparisonWidget({
+  block,
+}: {
+  readonly block: Extract<AibertoReplyBlock, { type: 'comparison' }>;
+}) {
+  const { t } = useLocale();
+  return (
+    <div
+      className="min-w-0 space-y-2 rounded-xl border border-amber-600/45 bg-background/60 p-3 dark:border-accent/45"
+      data-aiberto-widget="comparison"
+    >
+      <h4 className="text-sm font-bold text-foreground">{block.title}</h4>
+      <div
+        className="w-full overflow-x-auto rounded-lg border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        role="region"
+        aria-label={block.title}
+        tabIndex={0}
+      >
+        <table className="w-full border-collapse text-xs">
+          <caption className="sr-only">{block.title}</caption>
+          <thead>
+            <tr className="border-b border-border bg-muted/40">
+              <th scope="col" className="px-2.5 py-2 text-left font-semibold text-muted-foreground">
+                <span className="sr-only">{t('aiberto.widgets.comparisonMetric')}</span>
+              </th>
+              {block.columns.map((col, idx) => (
+                <th
+                  key={`${col}-${idx}`}
+                  scope="col"
+                  className="break-words px-2.5 py-2 text-left font-semibold text-foreground"
+                >
+                  {stripMarkdownEmphasis(col)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row, rowIdx) => (
+              <tr
+                key={`${row.label}-${rowIdx}`}
+                className="border-b border-border/60 last:border-b-0"
+              >
+                <th
+                  scope="row"
+                  className="break-words px-2.5 py-2 text-left font-semibold text-foreground"
+                >
+                  {stripMarkdownEmphasis(row.label)}
+                </th>
+                {row.values.map((val, colIdx) => (
+                  <td
+                    key={`${rowIdx}-${colIdx}`}
+                    className="break-words px-2.5 py-2 text-foreground tabular-nums"
+                  >
+                    {stripMarkdownEmphasis(val) || '—'}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export type AibertoWidgetRendererProps = {
   readonly blocks: readonly AibertoReplyBlock[];
   readonly onOpenSection: (sectionId: string) => void;
@@ -432,6 +516,9 @@ export function AibertoWidgetRenderer({
           case 'table':
             return <TableWidget key={`tbl-${idx}`} block={block} />;
 
+          case 'comparison':
+            return <ComparisonWidget key={`cmp-${idx}`} block={block} />;
+
           case 'rule-card':
             return (
               <div
@@ -448,7 +535,9 @@ export function AibertoWidgetRenderer({
                     {t('aiberto.widgets.citation', { id: block.citationId })}
                   </Badge>
                 </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">{block.excerpt}</p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {stripMarkdownEmphasis(block.excerpt)}
+                </p>
                 <Button
                   type="button"
                   variant="outline"
@@ -483,7 +572,7 @@ export function AibertoWidgetRenderer({
                       data-aiberto-quick-action={action.kind}
                     >
                       {action.label}
-                      <ArrowRight size={14} weight="regular" aria-hidden className="ml-1 shrink-0" />
+                      <ArrowRight size={16} weight="regular" aria-hidden className="ml-1 shrink-0" />
                     </Button>
                   ))}
                 </div>
@@ -506,9 +595,9 @@ export function AibertoWidgetRenderer({
               >
                 <div className="flex items-start gap-2">
                   {isSage ? (
-                    <Sparkle size={18} weight="regular" className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                    <Sparkle size={18} weight="regular" className="mt-0.5 shrink-0 text-amber-800 dark:text-accent" aria-hidden />
                   ) : (
-                    <Lightning size={18} weight="regular" className="mt-0.5 shrink-0 text-primary" aria-hidden />
+                    <Lightning size={18} weight="regular" className="mt-0.5 shrink-0 text-cyan-800 dark:text-primary" aria-hidden />
                   )}
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">

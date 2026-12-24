@@ -22,7 +22,6 @@ import { Badge } from '../../shared/ui/badge';
 import {
   streamAibertoAsk,
   type AibertoAskCitation,
-  type AibertoAskFinal,
 } from '../../infrastructure/ai/aiberto-ask-service';
 import {
   confirmAibertoWriteProposal,
@@ -37,8 +36,9 @@ import {
   getSharedAibertoScholarRuntime,
   type ScholarProgressSnapshot,
 } from '../../infrastructure/ai/aiberto-scholar-webgpu-runtime';
+import { runAibertoOrchestrator } from '../../infrastructure/ai/aiberto-orchestrator';
 import {
-  runAibertoNoviceEngine,
+  stripStreamingWidgetFences,
   type AibertoReplyBlock,
   type AibertoTier,
 } from '../../domains/ai-providers/aiberto-tiers';
@@ -123,14 +123,23 @@ const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
 function newId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `msg-${crypto.randomUUID()}`;
+  }
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function statusMessage(final: AibertoAskFinal): string {
-  if (final.status === 'unanswered') return final.message;
-  if (final.status === 'disabled' || final.status === 'not-configured') return final.message;
-  if (final.status === 'error') return final.message;
-  return '';
+function sanitizeUntrustedLabel(raw: string, maxLen = 80): string {
+  let out = '';
+  for (let i = 0; i < raw.length && out.length < maxLen; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      out += ' ';
+    } else {
+      out += raw[i] ?? '';
+    }
+  }
+  return out.replace(/\s+/g, ' ').trim();
 }
 
 function applyClientNavigate(path: string, navigateToPath: (path: string) => void): void {
@@ -154,9 +163,10 @@ function formatDuration(seconds: number): string {
 
 function attachmentPromptNote(attachments: readonly ChatAttachment[]): string {
   if (attachments.length === 0) return '';
-  const parts = attachments.map((a) =>
-    a.kind === 'image' ? `Bild „${a.name}“` : `Sprachnachricht „${a.name}“`,
-  );
+  const parts = attachments.map((a) => {
+    const safeName = sanitizeUntrustedLabel(a.name, 64) || 'attachment';
+    return a.kind === 'image' ? `Bild „${safeName}“` : `Sprachnachricht „${safeName}“`;
+  });
   return `[Anhang: ${parts.join(', ')}]`;
 }
 
@@ -191,7 +201,8 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const bottomRef = useRef<HTMLLIElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -211,11 +222,21 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   }, []);
 
   const addContextChip = useCallback((chip: ContextChip) => {
+    const safeKind = chip.kind.trim();
+    const safeId = chip.id.trim();
+    const safeLabel = sanitizeUntrustedLabel(chip.label, 80);
+    if (
+      !/^[a-z_]{1,24}$/.test(safeKind) ||
+      !/^[a-zA-Z0-9_-]{1,64}$/.test(safeId) ||
+      !safeLabel
+    ) {
+      return;
+    }
     setContextChips((prev) => {
-      if (prev.some((c) => c.kind === chip.kind && c.id === chip.id)) return prev;
+      if (prev.length >= 8 || prev.some((c) => c.kind === safeKind && c.id === safeId)) return prev;
       nudgeAibertoCurious();
       markAibertoUserInteraction();
-      return [...prev, chip];
+      return [...prev, { kind: safeKind, id: safeId, label: safeLabel }];
     });
   }, []);
 
@@ -230,7 +251,16 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   }, []);
 
   useEffect(() => {
-    return subscribeAibertoPrefs(() => setActiveTier(readAibertoPrefs().tier));
+    return subscribeAibertoPrefs(() => {
+      const nextTier = readAibertoPrefs().tier;
+      setActiveTier((prev) => {
+        if (prev !== nextTier) {
+          abortRef.current?.abort();
+          scholarRuntimeRef.current.cancelActiveAsk();
+        }
+        return nextTier;
+      });
+    });
   }, []);
 
   useEffect(() => {
@@ -261,6 +291,8 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   }, [activeTier]);
 
   const handleSelectTier = useCallback((tier: AibertoTier) => {
+    abortRef.current?.abort();
+    scholarRuntimeRef.current.cancelActiveAsk();
     setActiveTier(tier);
     patchAibertoPrefs({ tier });
     setBanner(null);
@@ -334,8 +366,11 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   }, [writeToolsEnabled]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, busy, activities, pending]);
+    const reduce =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    bottomRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
+  }, [messages.length, busy, activities.length, pending.length]);
 
   useEffect(() => {
     return () => {
@@ -352,13 +387,14 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
-    abortRef.current = null;
     scholarRuntimeRef.current.cancelActiveAsk();
-    setBusy(false);
     setMessages((prev) =>
       prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
     );
     setAibertoMotionMode(getAibertoRestMode());
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => composerRef.current?.focus());
+    }
   }, []);
 
   const removePending = useCallback(
@@ -608,7 +644,10 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           : '';
       const note = attachmentPromptNote(attachments);
       const displayText = question || (attachments.length > 0 ? note : '');
-      const askBody = [contextPrefix.trim(), note, question].filter(Boolean).join('\n\n');
+      const askBody = [contextPrefix.trim(), note, question]
+        .filter(Boolean)
+        .join('\n\n')
+        .slice(0, 2_000);
 
       const userMsg: ChatMessage = {
         id: newId(),
@@ -617,198 +656,83 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         attachments,
       };
 
-      // Novice tier runs 100% offline with zero API-key requirement.
-      if (activeTier === 'novice') {
-        if (!question && attachments.length > 0) {
-          setMessages((prev) => [
-            ...prev,
-            userMsg,
-            {
-              id: newId(),
-              role: 'assistant',
-              text:
-                locale === 'en'
-                  ? 'Attachments are stored locally in this tab. Novice mode is offline text-only — switch to Sage to analyze attachments with a provider.'
-                  : 'Anhänge bleiben lokal in diesem Tab. Der Novize-Modus arbeitet offline textbasiert — wechsle zu Weiser für Anhänge mit einem Provider.',
-              modeBadge: { kind: 'novice' },
-            },
-          ]);
-          setAibertoMotionMode('success');
-          return;
-        }
-        const result = runAibertoNoviceEngine({
-          prompt: question,
-          locale,
-          index: getSagaTreeCoreRulebookIndex(),
-          activeTier: 'novice',
-        });
-        const cardSectionIds = new Set(
-          result.blocks
-            .filter((b): b is Extract<AibertoReplyBlock, { type: 'rule-card' }> => b.type === 'rule-card')
-            .map((b) => b.sectionId),
-        );
-        const dedupedCitations = result.citations
-          .filter((c) => !cardSectionIds.has(c.sectionId))
-          .map((c) => ({
-            sectionId: c.sectionId,
-            title: c.title,
-            number: c.number,
-          }));
+      const isStreamingCandidate =
+        activeTier === 'sage'
+          ? chatAiEnabled
+          : activeTier === 'scholar' && scholarRuntimeRef.current.getSnapshot().status === 'ready';
+
+      // Attachment-only messages on offline/fallback paths stay local text-only.
+      if (!question && attachments.length > 0 && !isStreamingCandidate) {
         setMessages((prev) => [
           ...prev,
           userMsg,
           {
             id: newId(),
             role: 'assistant',
-            text: result.summaryText,
-            blocks: result.blocks,
-            citations: dedupedCitations,
-            modeBadge: { kind: 'novice' },
+            text:
+              locale === 'en'
+                ? 'Attachments are stored locally in this tab. Offline mode is text-only — switch to Sage with an active provider to analyze attachments.'
+                : 'Anhänge bleiben lokal in diesem Tab. Der Offline-Modus arbeitet textbasiert — wechsle zu Weiser mit aktivem Provider für Anhänge.',
+            modeBadge: { kind: activeTier === 'novice' ? 'novice' : 'novice-fallback' },
           },
         ]);
         setAibertoMotionMode('success');
         return;
       }
 
-      // Scholar Hybrid-RAG: grounds on verified Novice rules/widgets, then streams from lazy WebGPU worker.
-      if (activeTier === 'scholar') {
-        const runtime = scholarRuntimeRef.current;
-        const snap = runtime.getSnapshot();
-        if (snap.status !== 'ready') {
-          const noviceFallback = runAibertoNoviceEngine({
+      if (!isStreamingCandidate) {
+        try {
+          const result = await runAibertoOrchestrator({
+            tier: activeTier,
             prompt: question,
+            askBody,
             locale,
             index: getSagaTreeCoreRulebookIndex(),
-            activeTier: 'novice',
+            chatAiEnabled,
+            scholarRuntime: scholarRuntimeRef.current,
+            streamAskFn: streamAibertoAsk,
           });
+          if (result.bannerMessage) setBanner(result.bannerMessage);
           setMessages((prev) => [
             ...prev,
             userMsg,
             {
               id: newId(),
-              role: 'assistant',
-              text: noviceFallback.summaryText,
-              blocks: noviceFallback.blocks,
-              citations: noviceFallback.citations.map((c) => ({
-                sectionId: c.sectionId,
-                title: c.title,
-                number: c.number,
-              })),
-              modeBadge: { kind: 'novice-fallback' },
+              role: result.status === 'error' ? 'system' : 'assistant',
+              text: result.text,
+              blocks: result.blocks.length > 0 ? result.blocks : undefined,
+              citations: result.citations,
+              modeBadge: result.modeBadge,
             },
           ]);
-          setAibertoMotionMode('success');
-          return;
+          setAibertoMotionMode(result.status === 'error' ? 'error' : 'success');
+        } catch {
+          setMessages((prev) => [
+            ...prev,
+            userMsg,
+            {
+              id: newId(),
+              role: 'system',
+              text:
+                locale === 'en'
+                  ? 'Could not complete the request. Please try again.'
+                  : 'Anfrage konnte nicht verarbeitet werden. Bitte erneut versuchen.',
+            },
+          ]);
+          setAibertoMotionMode('error');
         }
-
-        const assistantId = newId();
-        setMessages((prev) => [
-          ...prev,
-          userMsg,
-          {
-            id: assistantId,
-            role: 'assistant',
-            text: '',
-            streaming: true,
-            citations: [],
-            modeBadge: { kind: 'scholar', modelName: snap.modelId ?? 'WebGPU' },
-          },
-        ]);
-        setBusy(true);
-        setAibertoMotionMode('thinking');
-        const controller = new AbortController();
-        abortRef.current = controller;
-        const result = await runtime.askScholarHybrid({
-          prompt: question,
-          locale,
-          index: getSagaTreeCoreRulebookIndex(),
-          signal: controller.signal,
-          onToken: (chunk) => {
-            setAibertoMotionMode('speaking');
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId ? { ...m, text: `${m.text}${chunk}` } : m,
-              ),
-            );
-          },
-        });
-        abortRef.current = null;
-        setBusy(false);
-
-        if (result.status === 'ok') {
-          const mergedBlocks: AibertoReplyBlock[] = [
-            { type: 'markdown', text: result.text },
-            ...result.blocks,
-          ];
-          const cardIds = new Set(
-            result.blocks
-              .filter((b): b is Extract<AibertoReplyBlock, { type: 'rule-card' }> => b.type === 'rule-card')
-              .map((b) => b.sectionId),
-          );
-          const dedupedCitations = result.citations
-            .filter((c) => !cardIds.has(c.sectionId))
-            .map((c) => ({
-              sectionId: c.sectionId,
-              title: c.title,
-              number: c.number,
-            }));
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? {
-                    ...m,
-                    text: result.text,
-                    blocks: mergedBlocks,
-                    citations: dedupedCitations,
-                    modeBadge: { kind: 'scholar', modelName: result.modelName },
-                    streaming: false,
-                  }
-                : m,
-            ),
-          );
-          setAibertoMotionMode('success');
-        } else {
-          if (result.status === 'error') setBanner(result.message);
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? {
-                    ...m,
-                    text: result.status === 'aborted' ? m.text || result.message : result.message,
-                    blocks: result.fallbackBlocks,
-                    citations: result.citations.map((c) => ({
-                      sectionId: c.sectionId,
-                      title: c.title,
-                      number: c.number,
-                    })),
-                    modeBadge: { kind: 'novice-fallback' },
-                    streaming: false,
-                  }
-                : m,
-            ),
-          );
-          setAibertoMotionMode(result.status === 'aborted' ? getAibertoRestMode() : 'error');
-        }
-        return;
-      }
-
-      // Local-only media message when AI chat is off or only attachments without text AI path.
-      if (!chatAiEnabled) {
-        setMessages((prev) => [
-          ...prev,
-          userMsg,
-          {
-            id: newId(),
-            role: 'system',
-            text:
-              'Nachricht gespeichert. Aiberto-KI ist nicht freigeschaltet — Bilder und Sprache bleiben lokal in diesem Tab.',
-          },
-        ]);
-        setAibertoMotionMode('success');
         return;
       }
 
       const assistantId = newId();
+      const initialBadge =
+        activeTier === 'scholar'
+          ? {
+              kind: 'scholar' as const,
+              modelName: scholarRuntimeRef.current.getSnapshot().modelId ?? 'WebGPU',
+            }
+          : { kind: 'sage' as const };
+
       setMessages((prev) => [
         ...prev,
         userMsg,
@@ -818,7 +742,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           text: '',
           streaming: true,
           citations: [],
-          modeBadge: { kind: 'sage' },
+          modeBadge: initialBadge,
         },
       ]);
       setBusy(true);
@@ -826,92 +750,113 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       const controller = new AbortController();
       abortRef.current = controller;
       let sawToken = false;
-      let terminal: 'success' | 'error' | 'idle' | null = null;
 
-      await streamAibertoAsk(
-        askBody,
-        {
-          onToken: (text) => {
+      try {
+        const result = await runAibertoOrchestrator({
+          tier: activeTier,
+          prompt: question,
+          askBody,
+          locale,
+          index: getSagaTreeCoreRulebookIndex(),
+          chatAiEnabled,
+          scholarRuntime: scholarRuntimeRef.current,
+          signal: controller.signal,
+          streamAskFn: streamAibertoAsk,
+          onMeta: (meta) => {
+            if (abortRef.current !== controller || controller.signal.aborted) return;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? {
+                      ...m,
+                      modeBadge: {
+                        kind: 'sage',
+                        provider: meta.provider,
+                        model: meta.model,
+                      },
+                    }
+                  : m,
+              ),
+            );
+          },
+          onToken: (chunk) => {
+            if (abortRef.current !== controller || controller.signal.aborted) return;
             if (!sawToken) {
               sawToken = true;
               setAibertoMotionMode('speaking');
             }
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantId ? { ...m, text: `${m.text}${text}` } : m,
+                m.id === assistantId ? { ...m, text: `${m.text}${chunk}` } : m,
               ),
             );
           },
-          onFinal: (data) => {
-            if (data.status === 'ok') {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantId
-                    ? {
-                        ...m,
-                        text: data.answer || m.text,
-                        citations: data.citations,
-                        modeBadge: {
-                          kind: 'sage',
-                          provider: data.provider,
-                          model: data.model,
-                        },
-                        streaming: false,
-                      }
-                    : m,
-                ),
-              );
-              terminal = 'success';
-            } else {
-              const msg = statusMessage(data);
-              setBanner(msg);
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantId
-                    ? {
-                        ...m,
-                        text: m.text.trim() || msg,
-                        streaming: false,
-                        role: 'system',
-                        modeBadge: undefined,
-                      }
-                    : m,
-                ),
-              );
-              terminal = 'error';
-            }
-          },
-          onError: (data) => {
-            const msg = statusMessage(data) || 'Aiberto-Chat fehlgeschlagen.';
-            setBanner(msg);
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId
-                  ? {
-                      ...m,
-                      text: m.text.trim() || msg,
-                      streaming: false,
-                      role: 'system',
-                      modeBadge: undefined,
-                    }
-                  : m,
-              ),
-            );
-            terminal = 'error';
-          },
-        },
-        { signal: controller.signal },
-      );
+        });
 
-      const wasAborted = controller.signal.aborted;
-      abortRef.current = null;
-      setBusy(false);
-      if (wasAborted) {
-        setAibertoMotionMode(getAibertoRestMode());
-      } else if (terminal === 'success' || terminal === 'error') {
-        setAibertoMotionMode(terminal);
-      } else {
-        setAibertoMotionMode(getAibertoRestMode());
+        const wasAborted = controller.signal.aborted || result.status === 'aborted';
+        if (result.bannerMessage && !wasAborted) setBanner(result.bannerMessage);
+        setMessages((prev) =>
+          prev.map((m) => {
+            if (m.id !== assistantId) return m;
+            if (wasAborted) {
+              const cleaned = stripStreamingWidgetFences(result.text || m.text).displayText;
+              return {
+                ...m,
+                role: cleaned ? 'assistant' : 'system',
+                text: cleaned || t('aiberto.composer.aborted'),
+                blocks: undefined,
+                citations: [],
+                modeBadge: cleaned ? result.modeBadge : undefined,
+                streaming: false,
+              };
+            }
+            const nextText =
+              !result.text && result.blocks.length === 0 && (result.droppedWidgetCount ?? 0) > 0
+                ? t('aiberto.widgets.droppedNotice')
+                : result.text;
+            return {
+              ...m,
+              role: result.status === 'error' ? 'system' : 'assistant',
+              text: nextText,
+              blocks: result.blocks.length > 0 ? result.blocks : undefined,
+              citations: result.citations,
+              modeBadge: result.status === 'error' ? undefined : result.modeBadge,
+              streaming: false,
+            };
+          }),
+        );
+        if (abortRef.current === controller) {
+          setAibertoMotionMode(
+            wasAborted ? getAibertoRestMode() : result.status === 'error' ? 'error' : 'success',
+          );
+        }
+      } catch {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  role: 'system',
+                  text: t('aiberto.composer.aborted'),
+                  blocks: undefined,
+                  citations: [],
+                  modeBadge: undefined,
+                  streaming: false,
+                }
+              : m,
+          ),
+        );
+        if (abortRef.current === controller) {
+          setAibertoMotionMode('error');
+        }
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          setBusy(false);
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => composerRef.current?.focus());
+          }
+        }
       }
     },
     [
@@ -1066,11 +1011,21 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
 
       {banner ? (
         <div
-          role="status"
-          className="mx-1 mb-2 shrink-0 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground"
+          role="alert"
+          className="mx-1 mb-2 flex shrink-0 items-center justify-between gap-2 rounded-md border border-border bg-muted/50 px-3 py-1.5 text-xs text-foreground"
           data-aiberto-chat-banner
         >
-          {banner}
+          <span className="min-w-0 flex-1 break-words">{banner}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11 shrink-0"
+            aria-label={t('aiberto.composer.dismissBanner')}
+            onClick={() => setBanner(null)}
+          >
+            <X size={16} weight="regular" aria-hidden />
+          </Button>
         </div>
       ) : null}
 
@@ -1199,21 +1154,56 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                       )}
                     </div>
                   ) : null}
-                  {message.blocks && message.blocks.length > 0 ? (
-                    <AibertoWidgetRenderer
-                      blocks={message.blocks}
-                      onOpenSection={onOpenSection}
-                      onNavigate={navigateToPath}
-                      onPrompt={(promptText) => void sendPromptText(promptText)}
-                      onSelectTier={handleSelectTier}
-                    />
-                  ) : message.role === 'assistant' || message.role === 'system' ? (
-                    <div data-aiberto-safe-markdown>
-                      {renderSafeChatMarkdown(message.text || (message.streaming ? '…' : ''))}
-                    </div>
-                  ) : message.text ? (
-                    <p className="whitespace-pre-wrap">{message.text}</p>
-                  ) : null}
+                  {(() => {
+                    const hasBlocks = Boolean(message.blocks && message.blocks.length > 0);
+                    const hasLeadingMarkdownBlock = Boolean(
+                      hasBlocks && message.blocks?.[0]?.type === 'markdown',
+                    );
+                    if (isUser) {
+                      return message.text ? (
+                        <p className="whitespace-pre-wrap">{message.text}</p>
+                      ) : null;
+                    }
+                    const streamSafe = message.streaming
+                      ? stripStreamingWidgetFences(message.text)
+                      : { displayText: message.text, pendingWidget: false };
+                    return (
+                      <>
+                        {!hasLeadingMarkdownBlock && (streamSafe.displayText || message.streaming) ? (
+                          <div data-aiberto-safe-markdown>
+                            {renderSafeChatMarkdown(
+                              streamSafe.displayText || (message.streaming ? '…' : ''),
+                            )}
+                            {message.streaming ? (
+                              <span
+                                aria-hidden
+                                className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-primary align-middle motion-reduce:animate-none"
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {streamSafe.pendingWidget ? (
+                          <p
+                            role="status"
+                            className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] font-medium text-cyan-800 dark:text-primary"
+                          >
+                            {t('aiberto.widgets.buildingWidget')}
+                          </p>
+                        ) : null}
+                        {hasBlocks && message.blocks ? (
+                          <div className={!hasLeadingMarkdownBlock && streamSafe.displayText ? 'mt-2' : undefined}>
+                            <AibertoWidgetRenderer
+                              blocks={message.blocks}
+                              onOpenSection={onOpenSection}
+                              onNavigate={navigateToPath}
+                              onPrompt={(promptText) => void sendPromptText(promptText)}
+                              onSelectTier={handleSelectTier}
+                            />
+                          </div>
+                        ) : null}
+                      </>
+                    );
+                  })()}
                   {message.streaming ? (
                     <p className="mt-1 text-xs opacity-70">{t('aiberto.composer.answering')}</p>
                   ) : null}
@@ -1231,7 +1221,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                         >
                           <Badge
                             variant="outline"
-                            className="cursor-pointer hover:border-accent hover:text-accent"
+                            className="cursor-pointer hover:border-accent hover:bg-accent/15 hover:text-amber-800 dark:hover:text-accent"
                           >
                             {cite.number ? `§${cite.number}` : cite.sectionId}
                             {cite.title ? ` · ${cite.title}` : ''}
@@ -1244,7 +1234,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
               </li>
             );
           })}
-          <div ref={bottomRef} />
+          <li aria-hidden="true" ref={bottomRef} className="list-none" />
         </ul>
       </ScrollArea>
 
@@ -1366,7 +1356,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           }}
         />
 
-        <div className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm">
+        <div className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
           <Button
             type="button"
             variant="ghost"
@@ -1415,6 +1405,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   {t('aiberto.composer.inputLabel')}
                 </label>
                 <Textarea
+                  ref={composerRef}
                   id="aiberto-chat-input"
                   value={draft}
                   onChange={(event) => {
@@ -1486,14 +1477,14 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
             <Button
               type="button"
               variant="ghost"
-              className="h-9 text-xs text-muted-foreground"
+              className="min-h-11 text-xs text-muted-foreground"
               onClick={() => {
                 for (const att of pending) releaseUrl(att.url);
                 setPending([]);
               }}
             >
-              <Trash size={14} weight="regular" aria-hidden className="mr-1" />
-              Anhänge verwerfen
+              <Trash size={16} weight="regular" aria-hidden className="mr-1" />
+              {t('aiberto.composer.discardAttachments')}
             </Button>
           </div>
         ) : null}
