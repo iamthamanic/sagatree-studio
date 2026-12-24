@@ -4934,6 +4934,18 @@ function checkTool01LiveTools() {
   );
 }
 
+function checkTool02LiveUi() {
+  console.log('TOOL-02: PERFORMANCE playtable toolbox & Aiberto SETUP shortcuts...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/tool-02-live-ui-and-setup-shortcuts.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkCc03ModularAssets() {
   console.log('CC-03: 0-credit modular CC0-1.0 hair, beards, outfits, cyberware & hideRegions...');
   execFileSync(
@@ -4955,6 +4967,7 @@ checkCc02CreatorStyle();
 checkCc03ModularAssets();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
+checkTool02LiveUi();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();
