@@ -49,6 +49,7 @@ import {
   subscribeAibertoRuntime,
 } from './mascot/aiberto-runtime';
 import { isAibertoCompanionEnabled } from './aiberto-flags';
+import { useLocale } from '../../lib/i18n';
 import {
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,
@@ -69,6 +70,7 @@ export type AibertoCompanionProps = {
 type PanelTab = 'rules' | 'chat';
 
 function AibertoSettingsGear() {
+  const { t } = useLocale();
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -77,7 +79,7 @@ function AibertoSettingsGear() {
           variant="ghost"
           size="icon"
           className="h-11 w-11 shrink-0"
-          aria-label="Aiberto anpassen"
+          aria-label={t('aiberto.panel.settings')}
           data-aiberto-settings
         >
           <Gear size={18} weight="regular" aria-hidden />
@@ -88,9 +90,9 @@ function AibertoSettingsGear() {
         data-aiberto-settings-modal
       >
         <DialogHeader>
-          <DialogTitle>Aiberto anpassen</DialogTitle>
+          <DialogTitle>{t('aiberto.panel.settingsTitle')}</DialogTitle>
           <DialogDescription>
-            Farbe, Details und Bewegungsverhalten des Companions.
+            {t('aiberto.panel.settingsDescription')}
           </DialogDescription>
         </DialogHeader>
         <AibertoAppearanceSettings variant="panel" />
@@ -100,6 +102,7 @@ function AibertoSettingsGear() {
 }
 
 export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompanionProps) {
+  const { t } = useLocale();
   const enabled = isAibertoCompanionEnabled();
   const band = useAdaptiveBand();
   const phone = band === 'phone';
@@ -240,14 +243,14 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
         className="flex min-h-0 flex-1 flex-col gap-2"
         data-aiberto-tabs
       >
-        <TabsList className="h-11 w-full shrink-0" aria-label="Aiberto-Modus">
+        <TabsList className="h-11 w-full shrink-0" aria-label={t('aiberto.tabs.ariaLabel')}>
           <TabsTrigger value="rules" className="min-h-11 flex-1" data-aiberto-tab="rules">
             <BookOpenText size={16} weight="regular" aria-hidden className="mr-1.5" />
-            Regeln
+            {t('aiberto.tabs.rules')}
           </TabsTrigger>
           <TabsTrigger value="chat" className="min-h-11 flex-1" data-aiberto-tab="chat">
             <ChatCircleText size={16} weight="regular" aria-hidden className="mr-1.5" />
-            Chat
+            {t('aiberto.tabs.chat')}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="rules" className="mt-0 min-h-0 flex-1 overflow-hidden">
@@ -273,11 +276,11 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
       <AdaptiveSheet open={open} onOpenChange={setOpen}>
         <AdaptiveSheetContent
           forceSide="bottom"
-          className="flex h-[min(92dvh,920px)] flex-col gap-0 p-0"
+          className="flex h-[min(92dvh,920px)] flex-col gap-0 px-0 pt-0"
           data-aiberto-companion="sheet"
           aria-describedby={undefined}
         >
-          <AdaptiveSheetHeader className="shrink-0 border-b border-border px-4 py-3">
+          <AdaptiveSheetHeader className="shrink-0 border-b border-border px-4 py-3 pr-12">
             <div className="flex items-center gap-2">
               <AdaptiveSheetTitle className="flex min-w-0 flex-1 items-center gap-2">
                 <AibertoDotFace open={open} size="md" chrome="bare" />
@@ -365,7 +368,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
             variant="ghost"
             size="icon"
             className="h-11 w-11 shrink-0"
-            aria-label="Aiberto schließen"
+            aria-label={t('aiberto.panel.close')}
             onClick={() => setOpen(false)}
           >
             <X size={18} weight="regular" aria-hidden />
