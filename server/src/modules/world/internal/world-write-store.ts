@@ -15,12 +15,23 @@ export type WorldWriteStore = {
     readonly title: string;
     readonly createdAt: string;
     readonly publicId?: string;
+    readonly settingGenre?: string;
+    readonly currencyLabel?: string;
+    readonly namingStyleTags?: readonly string[];
   }) => void;
   readonly allocatePublicId: () => string;
   readonly updateOwnedTitle: (input: {
     readonly id: string;
     readonly ownerUserIds: readonly string[];
     readonly title: string;
+  }) => number;
+  readonly updateOwnedSettings: (input: {
+    readonly id: string;
+    readonly ownerUserIds: readonly string[];
+    readonly title?: string;
+    readonly settingGenre?: string;
+    readonly currencyLabel?: string;
+    readonly namingStyleTags?: readonly string[];
   }) => number;
   readonly deleteOwned: (input: {
     readonly id: string;
@@ -54,6 +65,9 @@ export function createSqliteWorldWriteStore(db: HostDatabase): WorldWriteStore {
           title: input.title,
           createdAt: input.createdAt,
           publicId,
+          settingGenre: input.settingGenre ?? 'fantasy',
+          currencyLabel: input.currencyLabel ?? 'Gold',
+          namingStyleTagsJson: JSON.stringify(input.namingStyleTags ?? []),
         })
         .run();
     },
@@ -63,6 +77,29 @@ export function createSqliteWorldWriteStore(db: HostDatabase): WorldWriteStore {
       const result = orm
         .update(worlds)
         .set({ title: input.title })
+        .where(and(eq(worlds.id, input.id), inArray(worlds.ownerUserId, ids)))
+        .run();
+      return Number(result.changes ?? 0);
+    },
+    updateOwnedSettings(input) {
+      const ids = input.ownerUserIds.filter((id) => typeof id === 'string' && id.length > 0);
+      if (ids.length === 0) return 0;
+      const setPayload: {
+        title?: string;
+        settingGenre?: string;
+        currencyLabel?: string;
+        namingStyleTagsJson?: string;
+      } = {};
+      if (input.title !== undefined) setPayload.title = input.title;
+      if (input.settingGenre !== undefined) setPayload.settingGenre = input.settingGenre;
+      if (input.currencyLabel !== undefined) setPayload.currencyLabel = input.currencyLabel;
+      if (input.namingStyleTags !== undefined) {
+        setPayload.namingStyleTagsJson = JSON.stringify(input.namingStyleTags);
+      }
+      if (Object.keys(setPayload).length === 0) return 0;
+      const result = orm
+        .update(worlds)
+        .set(setPayload)
         .where(and(eq(worlds.id, input.id), inArray(worlds.ownerUserId, ids)))
         .run();
       return Number(result.changes ?? 0);

@@ -9,9 +9,13 @@ import type {
   LoreCategory,
   LoreEntityType,
   LoreEvent,
+  LoreMentionCandidate,
   LoreNote,
   LoreQuest,
   LoreRelationship,
+  LoreResolvedMention,
+  LoreSagaMember,
+  LoreWorldSettings,
   LoreCalendar,
   LoreAge,
   LoreCanvasBoard,
@@ -88,11 +92,41 @@ export type LoreBootstrap = {
   categories: LoreCategory[];
   entityTypes: LoreEntityType[];
   relationTypes: string[];
+  worldSettings?: LoreWorldSettings | null;
+  members?: LoreSagaMember[];
   access: { isGm: boolean; isMember: boolean };
 };
 
 export async function fetchLoreBootstrap(sagaPublicId: string): Promise<LoreBootstrap> {
   return hostJson(basePath(sagaPublicId) + '/bootstrap', 'GET');
+}
+
+export async function updateWorldSettings(
+  sagaPublicId: string,
+  patch: {
+    title?: string;
+    settingGenre?: string;
+    currencyLabel?: string;
+    namingStyleTags?: readonly string[];
+  },
+): Promise<LoreWorldSettings> {
+  const data = await hostJson<{ worldSettings: LoreWorldSettings }>(
+    basePath(sagaPublicId) + '/world-settings',
+    'PATCH',
+    patch,
+  );
+  return data.worldSettings;
+}
+
+export async function listMentionCandidates(
+  sagaPublicId: string,
+  q?: string,
+): Promise<LoreMentionCandidate[]> {
+  const data = await hostJson<{ items: LoreMentionCandidate[] }>(
+    basePath(sagaPublicId) + '/mentions/candidates' + qs({ q }),
+    'GET',
+  );
+  return data.items;
 }
 
 export async function listArticles(
@@ -123,13 +157,17 @@ export async function listArticles(
 export async function getArticle(
   sagaPublicId: string,
   id: string,
-): Promise<{ item: LoreArticle; backlinks: { id: string; sourceArticleId: string; sourceTitle: string; label: string }[] }> {
+): Promise<{
+  item: LoreArticle;
+  backlinks: { id: string; sourceArticleId: string; sourceTitle: string; label: string }[];
+  mentions: LoreResolvedMention[];
+}> {
   return hostJson(basePath(sagaPublicId) + `/articles/${encodeURIComponent(id)}`, 'GET');
 }
 
 export async function createArticle(
   sagaPublicId: string,
-  body: Partial<LoreArticle> & { title: string },
+  body: Partial<LoreArticle> & { title: string; visibleToUserIds?: readonly string[] },
 ): Promise<LoreArticle> {
   const data = await hostJson<{ item: LoreArticle }>(
     basePath(sagaPublicId) + '/articles',
@@ -142,11 +180,27 @@ export async function createArticle(
 export async function updateArticle(
   sagaPublicId: string,
   id: string,
-  body: Partial<LoreArticle>,
+  body: Partial<LoreArticle> & { visibleToUserIds?: readonly string[] },
 ): Promise<LoreArticle> {
   const data = await hostJson<{ item: LoreArticle }>(
     basePath(sagaPublicId) + `/articles/${encodeURIComponent(id)}`,
     'PATCH',
+    body,
+  );
+  return data.item;
+}
+
+export async function revealArticle(
+  sagaPublicId: string,
+  id: string,
+  body: {
+    visibility: 'party' | 'selected_players' | 'gm_only';
+    visibleToUserIds?: readonly string[];
+  },
+): Promise<LoreArticle> {
+  const data = await hostJson<{ item: LoreArticle }>(
+    basePath(sagaPublicId) + `/articles/${encodeURIComponent(id)}/reveal`,
+    'POST',
     body,
   );
   return data.item;
@@ -203,6 +257,10 @@ export async function createRelationship(
     targetKind: string;
     targetId: string;
     relationType: string;
+    label?: string;
+    gmOnly?: boolean;
+    visibility?: string;
+    visibleToUserIds?: readonly string[];
     symmetric?: boolean;
     description?: string;
   },
@@ -213,6 +271,32 @@ export async function createRelationship(
     body,
   );
   return data.item;
+}
+
+export async function revealRelationship(
+  sagaPublicId: string,
+  id: string,
+  body: {
+    visibility: 'party' | 'selected_players' | 'gm_only';
+    visibleToUserIds?: readonly string[];
+  },
+): Promise<LoreRelationship> {
+  const data = await hostJson<{ item: LoreRelationship }>(
+    basePath(sagaPublicId) + `/relationships/${encodeURIComponent(id)}/reveal`,
+    'POST',
+    body,
+  );
+  return data.item;
+}
+
+export async function deleteRelationship(
+  sagaPublicId: string,
+  id: string,
+): Promise<void> {
+  await hostJson<{ ok: true }>(
+    basePath(sagaPublicId) + `/relationships/${encodeURIComponent(id)}`,
+    'DELETE',
+  );
 }
 
 export async function fetchChronicle(sagaPublicId: string): Promise<{

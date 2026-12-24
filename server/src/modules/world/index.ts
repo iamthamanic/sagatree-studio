@@ -44,7 +44,34 @@ import {
   type WorldPlaceVm,
 } from './internal/world-places-store.ts';
 import { createPartyRevealedAtlasMapIds } from './internal/atlas-party-projection.ts';
+import {
+  WORLD_NAMING_STYLE_TAGS,
+  WORLD_SETTING_GENRES,
+  defaultCurrencyForGenre,
+  isWorldNamingStyleTag,
+  isWorldSettingGenre,
+  normalizeNamingStyleTags,
+  normalizeWorldSettingMetadata,
+  parseNamingStyleTagsJson,
+  type WorldNamingStyleTag,
+  type WorldSettingGenre,
+  type WorldSettingMetadata,
+} from './internal/world-settings.ts';
 import type { HostDatabase } from '../../persistence/open-database.ts';
+
+export {
+  WORLD_NAMING_STYLE_TAGS,
+  WORLD_SETTING_GENRES,
+  defaultCurrencyForGenre,
+  isWorldNamingStyleTag,
+  isWorldSettingGenre,
+  normalizeNamingStyleTags,
+  normalizeWorldSettingMetadata,
+  parseNamingStyleTagsJson,
+  type WorldNamingStyleTag,
+  type WorldSettingGenre,
+  type WorldSettingMetadata,
+};
 
 export type { WorldReadStore, WorldStoredRow } from './internal/world-read-store.ts';
 export type { WorldWriteStore } from './internal/world-write-store.ts';
@@ -141,6 +168,17 @@ export type WorldReadDto = {
   readonly createdAt: string;
   /** CUT-10 — WO-XXXXX when allocated; never an authorization token. */
   readonly publicId: string | null;
+  /** LORE-01 — world-agnostic setting metadata. */
+  readonly settingGenre: WorldSettingGenre;
+  readonly currencyLabel: string;
+  readonly namingStyleTags: readonly WorldNamingStyleTag[];
+};
+
+export type WorldSettingsPatch = {
+  readonly title?: string;
+  readonly settingGenre?: string;
+  readonly currencyLabel?: string;
+  readonly namingStyleTags?: readonly string[];
 };
 
 export type WorldReadOk<T> = { readonly ok: true; readonly value: T };
@@ -164,12 +202,17 @@ export type WorldPorts = {
   readonly createOwnedWorld: (
     actor: Actor,
     title: string,
-  ) => WorldReadResult<{ id: string; title: string; createdAt: string; publicId: string | null }>;
-  /** Owner-only title update — profile CRUD transport (MIG-313). */
+    settings?: {
+      readonly settingGenre?: string;
+      readonly currencyLabel?: string;
+      readonly namingStyleTags?: readonly string[];
+    },
+  ) => WorldReadResult<WorldReadDto>;
+  /** Owner-only title / setting metadata update — profile CRUD transport (MIG-313 / LORE-01). */
   readonly updateOwnedWorld: (
     actor: Actor,
     worldId: string,
-    title: string,
+    titleOrPatch: string | WorldSettingsPatch,
   ) => WorldReadResult<WorldReadDto>;
   /** Owner-only delete — fails closed when row missing or foreign owner. */
   readonly deleteOwnedWorld: (
@@ -295,12 +338,23 @@ function toDto(row: {
   title: string;
   createdAt: string;
   publicId?: string | null;
+  settingGenre?: string;
+  currencyLabel?: string;
+  namingStyleTags?: readonly string[];
 }): WorldReadDto {
+  const settings = normalizeWorldSettingMetadata({
+    settingGenre: row.settingGenre,
+    currencyLabel: row.currencyLabel,
+    namingStyleTags: row.namingStyleTags,
+  });
   return {
     id: row.id,
     title: row.title,
     createdAt: row.createdAt,
     publicId: typeof row.publicId === 'string' && row.publicId.trim() ? row.publicId.trim() : null,
+    settingGenre: settings.settingGenre,
+    currencyLabel: settings.currencyLabel,
+    namingStyleTags: settings.namingStyleTags,
   };
 }
 
@@ -404,7 +458,7 @@ export function createWorldPorts(deps: {
   return {
     moduleId: 'world',
     read,
-    createOwnedWorld(actor, title) {
+    createOwnedWorld(actor, title, settingsInput) {
       if (!actor?.actorId) return { ok: false, error: 'missing-actor' };
       if (!writeStore) return { ok: false, error: 'store-unavailable' };
       // Owner is always the authenticated actor — no client-supplied owner elevation.
@@ -412,6 +466,11 @@ export function createWorldPorts(deps: {
       const createdAt = new Date().toISOString();
       const safeTitle = typeof title === 'string' && title.trim() ? title.trim() : 'World';
       const publicId = writeStore.allocatePublicId();
+      const settings = normalizeWorldSettingMetadata({
+        settingGenre: settingsInput?.settingGenre,
+        currencyLabel: settingsInput?.currencyLabel,
+        namingStyleTags: settingsInput?.namingStyleTags,
+      });
       try {
         writeStore.insertOwned({
           id,
@@ -419,14 +478,28 @@ export function createWorldPorts(deps: {
           title: safeTitle,
           createdAt,
           publicId,
+          settingGenre: settings.settingGenre,
+          currencyLabel: settings.currencyLabel,
+          namingStyleTags: settings.namingStyleTags,
         });
       } catch {
         return { ok: false, error: 'P0001' };
       }
-      return { ok: true, value: { id, title: safeTitle, createdAt, publicId } };
+      return {
+        ok: true,
+        value: {
+          id,
+          title: safeTitle,
+          createdAt,
+          publicId,
+          settingGenre: settings.settingGenre,
+          currencyLabel: settings.currencyLabel,
+          namingStyleTags: settings.namingStyleTags,
+        },
+      };
     },
 
-    updateOwnedWorld(actor, worldId, title) {
+    updateOwnedWorld(actor, worldId, titleOrPatch) {
       if (!actor?.actorId) return { ok: false, error: 'missing-actor' };
       if (!writeStore) return { ok: false, error: 'store-unavailable' };
       const id = typeof worldId === 'string' ? worldId.trim() : '';
@@ -438,15 +511,61 @@ export function createWorldPorts(deps: {
           error: decision.reason === 'missing-world' ? 'missing-world' : 'not-authorized',
         };
       }
-      const safeTitle = typeof title === 'string' && title.trim() ? title.trim() : '';
-      if (!safeTitle) return { ok: false, error: 'missing-title' };
-      // Match policy: linked solo ids may own the row while remote actor is authorized.
-      const changed = writeStore.updateOwnedTitle({
-        id,
-        ownerUserIds: actorIdentityIds(actor),
-        title: safeTitle,
-      });
-      if (changed < 1) return { ok: false, error: 'not-authorized' };
+      if (typeof titleOrPatch === 'string') {
+        const safeTitle = titleOrPatch.trim();
+        if (!safeTitle) return { ok: false, error: 'missing-title' };
+        // Match policy: linked solo ids may own the row while remote actor is authorized.
+        const changed = writeStore.updateOwnedTitle({
+          id,
+          ownerUserIds: actorIdentityIds(actor),
+          title: safeTitle,
+        });
+        if (changed < 1) return { ok: false, error: 'not-authorized' };
+      } else {
+        const existing = store.findById(id);
+        if (!existing) return { ok: false, error: 'world-not-found' };
+        const patch: {
+          title?: string;
+          settingGenre?: string;
+          currencyLabel?: string;
+          namingStyleTags?: readonly string[];
+        } = {};
+        if (titleOrPatch.title !== undefined) {
+          const safeTitle = typeof titleOrPatch.title === 'string' ? titleOrPatch.title.trim() : '';
+          if (!safeTitle) return { ok: false, error: 'missing-title' };
+          patch.title = safeTitle;
+        }
+        if (titleOrPatch.settingGenre !== undefined) {
+          const normalizedGenre =
+            typeof titleOrPatch.settingGenre === 'string'
+              ? titleOrPatch.settingGenre.trim().toLowerCase()
+              : '';
+          if (!isWorldSettingGenre(normalizedGenre)) {
+            return { ok: false, error: 'invalid-setting-genre' };
+          }
+          patch.settingGenre = normalizedGenre;
+        }
+        if (titleOrPatch.currencyLabel !== undefined) {
+          const nextCurrency =
+            typeof titleOrPatch.currencyLabel === 'string'
+              ? titleOrPatch.currencyLabel.trim().slice(0, 40)
+              : '';
+          if (!nextCurrency) return { ok: false, error: 'invalid-currency-label' };
+          patch.currencyLabel = nextCurrency;
+        }
+        if (titleOrPatch.namingStyleTags !== undefined) {
+          patch.namingStyleTags = normalizeNamingStyleTags(titleOrPatch.namingStyleTags);
+        }
+        if (Object.keys(patch).length === 0) {
+          return { ok: true, value: toDto(existing) };
+        }
+        const changed = writeStore.updateOwnedSettings({
+          id,
+          ownerUserIds: actorIdentityIds(actor),
+          ...patch,
+        });
+        if (changed < 1) return { ok: false, error: 'not-authorized' };
+      }
       const row = store.findById(id);
       if (!row) return { ok: false, error: 'world-not-found' };
       return { ok: true, value: toDto(row) };

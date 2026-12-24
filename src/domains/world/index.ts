@@ -7,3 +7,4 @@ export * from './worldModuleRegistry';
 export * from './places';
 export * from './hierarchy';
 export * from './auenwelt';
+export * from './setting-presets';

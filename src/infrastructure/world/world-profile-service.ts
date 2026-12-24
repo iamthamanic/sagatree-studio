@@ -5,6 +5,7 @@
  * Product runtime uses host Library world routes only — no Supabase client.
  */
 import { normalizeWorldModuleConfigMap } from '../../domains/world/worldModuleRegistry';
+import { normalizeWorldSettingMetadata } from '../../domains/world/setting-presets';
 import type {
   CreateWorldProfileDto,
   UpdateWorldProfileDto,
@@ -28,14 +29,22 @@ function assertHost(): void {
 
 function mapHostWorld(row: HostLibraryWorldDto): WorldProfileVm {
   const createdAt = row.createdAt ? new Date(row.createdAt) : new Date();
-  // Host world ports are title + publicId today (WorldReadDto). Description/modules
-  // Soft-DENY until parity (#1160 family) — do not invent empty writes.
+  const settings = normalizeWorldSettingMetadata({
+    settingGenre: row.settingGenre,
+    currencyLabel: row.currencyLabel,
+    namingStyleTags: row.namingStyleTags,
+  });
+  // Host world ports carry title + publicId + setting metadata (LORE-01).
+  // Description/modules remain Soft-DENY until parity (#1160 family).
   return {
     id: row.id,
     publicId: typeof row.publicId === 'string' ? row.publicId : '',
     name: row.title,
     description: '',
     modules: normalizeWorldModuleConfigMap(undefined),
+    settingGenre: settings.settingGenre,
+    currencyLabel: settings.currencyLabel,
+    namingStyleTags: settings.namingStyleTags,
     createdAt,
     updatedAt: createdAt,
   };
@@ -93,7 +102,12 @@ class WorldProfileService {
         'Host-Welten speichern derzeit nur den Namen. Beschreibung und Module folgen im nächsten Cutover-Schritt.',
       );
     }
-    const created = await createHostLibraryWorld({ name: normalizeName(payload.name) });
+    const created = await createHostLibraryWorld({
+      name: normalizeName(payload.name),
+      ...(payload.settingGenre !== undefined ? { settingGenre: payload.settingGenre } : {}),
+      ...(payload.currencyLabel !== undefined ? { currencyLabel: payload.currencyLabel } : {}),
+      ...(payload.namingStyleTags !== undefined ? { namingStyleTags: payload.namingStyleTags } : {}),
+    });
     return mapHostWorld(created);
   }
 
@@ -104,6 +118,9 @@ class WorldProfileService {
       name: duplicateWorldName(source.name),
       description: source.description,
       modules: source.modules,
+      settingGenre: source.settingGenre,
+      currencyLabel: source.currencyLabel,
+      namingStyleTags: source.namingStyleTags,
     });
   }
 
@@ -122,10 +139,20 @@ class WorldProfileService {
         'Host-Welten speichern derzeit nur den Namen. Beschreibung und Module folgen im nächsten Cutover-Schritt.',
       );
     }
-    if (typeof payload.name !== 'string') {
+    const patch: {
+      name?: string;
+      settingGenre?: string;
+      currencyLabel?: string;
+      namingStyleTags?: readonly string[];
+    } = {};
+    if (typeof payload.name === 'string') patch.name = normalizeName(payload.name);
+    if (payload.settingGenre !== undefined) patch.settingGenre = payload.settingGenre;
+    if (payload.currencyLabel !== undefined) patch.currencyLabel = payload.currencyLabel;
+    if (payload.namingStyleTags !== undefined) patch.namingStyleTags = payload.namingStyleTags;
+    if (Object.keys(patch).length === 0) {
       return this.getWorldProfile(ownerUserId, id);
     }
-    const updated = await updateHostLibraryWorld(id, { name: normalizeName(payload.name) });
+    const updated = await updateHostLibraryWorld(id, patch);
     return mapHostWorld(updated);
   }
 
