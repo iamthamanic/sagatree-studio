@@ -3955,6 +3955,14 @@ function checkAibertoAib07WritePilot() {
   });
 }
 
+function checkAibertoT1TiersNovice() {
+  console.log('Aiberto AIB-T1: 3-tier contract, offline novice engine & Recharts widgets...');
+  execFileSync(process.execPath, ['scripts/aiberto-t1-tiers-novice.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkI18n01CoreFoundation() {
   console.log('I18N-01 core foundation: locale detection, interpolation, de/en key parity...');
   execFileSync(process.execPath, ['scripts/i18n-01-core-foundation.self-test.mjs'], {
@@ -4703,6 +4711,7 @@ checkAibertoAib06ToolsRead();
 checkAibertoAib07WritePilot();
 checkAibertoAib08McpFacade();
 checkI18n01CoreFoundation();
+checkAibertoT1TiersNovice();
 function checkSwsSharedWorldSpace() {
   console.log('SWS + SCM (Shared World Space & Spatial Containment Model): transforms, write guards, ownership, calibrated world, scene plan, multi-map/input/3D undo, SCM-01..08...');
   for (const script of [

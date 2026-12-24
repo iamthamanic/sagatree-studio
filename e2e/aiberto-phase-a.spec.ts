@@ -43,6 +43,8 @@ async function closeAiberto(page: Page) {
 }
 
 test.describe('Aiberto Phase-A quality (AIB-03)', () => {
+  test.use({ locale: 'de-DE' });
+
   test('open → search → section → close; shell main remains', async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     // Skip egg/hatch — Phase-A covers companion rulebook chrome after first hatch.
