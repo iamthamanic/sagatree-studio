@@ -39,6 +39,9 @@ import {
 } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_RELIEF_REVISION_KEY,
+  TERRA_CONA_RELIEF_WORLD_EXTENT,
+  buildTerraConaPoliticalMapBuffer,
+  type TerraConaMapStyle,
 } from '../../../domains/world/auenwelt';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
 import { type AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
@@ -65,6 +68,9 @@ export type TerraConaTerrainUniforms = {
   readonly mapReady: { value: number };
   readonly span: { value: number };
   readonly cityHub: { value: THREE.Vector4 };
+  readonly political: { value: number };
+  readonly politicalMap: { value: THREE.DataTexture | null };
+  readonly politicalReady: { value: number };
 };
 
 type TerrainChunkNode = {
@@ -343,6 +349,9 @@ export function enhanceWorldTerrainMaterial(
       shader.uniforms.uTerraConaActive = terraCona.active;
       shader.uniforms.uTerraConaSpan = terraCona.span;
       shader.uniforms.uTerraConaCityHub = terraCona.cityHub;
+      shader.uniforms.uTerraConaPolitical = terraCona.political;
+      shader.uniforms.uTerraConaPoliticalMap = terraCona.politicalMap;
+      shader.uniforms.uTerraConaPoliticalReady = terraCona.politicalReady;
     }
     if (enableDetailShader || terraCona) {
       shader.vertexShader = shader.vertexShader
@@ -375,7 +384,10 @@ varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
 ${terraCona ? `uniform float uTerraConaActive;
 uniform float uTerraConaSpan;
-uniform vec4 uTerraConaCityHub;` : ''}
+uniform vec4 uTerraConaCityHub;
+uniform float uTerraConaPolitical;
+uniform sampler2D uTerraConaPoliticalMap;
+uniform float uTerraConaPoliticalReady;` : ''}
 float atlasHash2(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
@@ -399,16 +411,42 @@ float atlasVNoise(vec2 p) {
   float slopeAmt = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
 
   ${!enableDetailShader && terraCona ? `if (uTerraConaActive > 0.5) {
-    // Lightweight pure 3D biome PBR path for lite preset (no baked 2D map, no fbm loops).
-    float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
-    float cliffMaskL = smoothstep(0.22, 0.48, slopeAmt);
-    float snowMaskL = smoothstep(31.0, 41.0, wy) * (1.0 - smoothstep(0.24, 0.42, slopeAmt));
-    vec3 colL = vAtlasVertColor;
-    colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
-    colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
-    colL = mix(colL, vec3(0.68, 0.58, 0.38), coastBandL * 0.55 * step(-0.05, wy));
-    diffuseColor.rgb = colL;
+    if (uTerraConaPolitical > 0.5 && uTerraConaPoliticalReady > 0.5) {
+      if (wy <= 0.015) {
+        diffuseColor.rgb = vec3(0.13, 0.30, 0.44);
+      } else if (wp.x >= 0.0 && wp.x <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)} && wp.y >= 0.0 && wp.y <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}) {
+        vec2 pUv = (clamp(wp / ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}, 0.0, 1.0) * (511.0 / 512.0)) + (0.5 / 512.0);
+        diffuseColor.rgb = texture2D(uTerraConaPoliticalMap, pUv).rgb * (0.84 + 0.16 * clamp(vAtlasWorldNormal.y, 0.0, 1.0));
+      } else {
+        float inkEdge = 1.0 - smoothstep(0.0, 1.6, wy);
+        diffuseColor.rgb = mix(vec3(0.56, 0.52, 0.39), vec3(0.08, 0.13, 0.19), inkEdge * 0.68);
+      }
+    } else {
+      // Lightweight pure 3D biome PBR path for lite preset (no baked 2D map, no fbm loops).
+      float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
+      float cliffMaskL = smoothstep(0.22, 0.48, slopeAmt);
+      float snowMaskL = smoothstep(31.0, 41.0, wy) * (1.0 - smoothstep(0.24, 0.42, slopeAmt));
+      vec3 colL = vAtlasVertColor;
+      colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
+      colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
+      colL = mix(colL, vec3(0.68, 0.58, 0.38), coastBandL * 0.55 * step(-0.05, wy));
+      diffuseColor.rgb = colL;
+    }
   }` : enableDetailShader ? `
+  ${terraCona ? `if (uTerraConaActive > 0.5 && uTerraConaPolitical > 0.5 && uTerraConaPoliticalReady > 0.5) {
+    if (wy <= 0.015) {
+      diffuseColor.rgb = vec3(0.13, 0.30, 0.44);
+    } else if (wp.x >= 0.0 && wp.x <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)} && wp.y >= 0.0 && wp.y <= ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}) {
+      vec2 pUv = (clamp(wp / ${TERRA_CONA_RELIEF_WORLD_EXTENT.toFixed(1)}, 0.0, 1.0) * (511.0 / 512.0)) + (0.5 / 512.0);
+      vec3 polCol = texture2D(uTerraConaPoliticalMap, pUv).rgb;
+      float hill = 0.84 + 0.16 * clamp(vAtlasWorldNormal.y, 0.0, 1.0);
+      diffuseColor.rgb = polCol * hill;
+    } else {
+      float inkEdge = 1.0 - smoothstep(0.0, 1.6, wy);
+      diffuseColor.rgb = mix(vec3(0.56, 0.52, 0.39), vec3(0.08, 0.13, 0.19), inkEdge * 0.68);
+    }
+  } else` : ""}
+  {
   // Tri-scale world-space procedural variation: macro biome (90 wu), mid meadow (11 wu), micro blade/pebble (0.8 wu)
   float macro = atlasVNoise(wp * 0.011 + vec2(3.7, -2.1)) * 0.62 + atlasVNoise(wp * 0.029) * 0.38;
   float mid = atlasVNoise(wp * 0.095 + vec2(-5.2, 8.4)) * 0.6 + atlasVNoise(wp * 0.24) * 0.4;
@@ -518,6 +556,7 @@ float atlasVNoise(vec2 p) {
     // Multi-scale crisp luminance grain (stays readable from planet zoom down to tavern close-up!)
     float grain = (macro - 0.5) * 0.14 + (mid - 0.5) * 0.14 + (micro - 0.5) * 0.16;
     diffuseColor.rgb *= clamp(1.0 + grain, 0.74, 1.24);
+  }
   }` : ''}
 }`,
         )
@@ -525,9 +564,11 @@ float atlasVNoise(vec2 p) {
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
 {
+  ${terraCona ? 'if (uTerraConaPolitical < 0.5) {' : ''}
   float wyR = vAtlasWorldPos.y;
   float wetShore = 1.0 - smoothstep(-0.2, 0.85, wyR);
   roughnessFactor = mix(roughnessFactor, 0.42, wetShore * 0.55);
+  ${terraCona ? '} else { roughnessFactor = 0.96; }' : ''}
 }`,
         );
     } else if (fallbackMask) {
@@ -590,7 +631,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v6`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v8`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -619,8 +660,12 @@ export class AtlasThreeWorldTerrain {
     mapReady: { value: 0 },
     span: { value: 1200 },
     cityHub: { value: new THREE.Vector4(0, 0, 0, 0) },
+    political: { value: 0 },
+    politicalMap: { value: null },
+    politicalReady: { value: 0 },
   };
   private terraConaTexture: THREE.Texture | null = null;
+  private terraConaPoliticalTex: THREE.DataTexture | null = null;
   private terraConaLoading = false;
   private terraConaLoadToken = 0;
   private heightTex: THREE.DataTexture | null = null;
@@ -699,13 +744,43 @@ export class AtlasThreeWorldTerrain {
     if (this.terraConaTexture) {
       this.terraConaTexture.needsUpdate = true;
     }
+    if (this.terraConaPoliticalTex) {
+      this.terraConaPoliticalTex.needsUpdate = true;
+    }
   }
 
   hasTerraConaTexture(): boolean {
-    return this.terraConaTexture !== null;
+    return this.terraConaPoliticalTex !== null || this.terraConaUniforms.mapReady.value > 0.5;
   }
 
-  /** Activate or disable the unified Terra Cona v8 albedo + close-range PBR crossfade shader. */
+  private ensureTerraConaPoliticalTexture(): void {
+    if (this.terraConaPoliticalTex) return;
+    const buf = buildTerraConaPoliticalMapBuffer();
+    const copy = new Uint8Array(buf.data);
+    const tex = new THREE.DataTexture(copy, buf.width, buf.height, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.flipY = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    this.terraConaPoliticalTex = tex;
+    this.terraConaUniforms.politicalMap.value = tex;
+    this.terraConaUniforms.politicalReady.value = 1;
+  }
+
+  /** Toggle Terra Cona surface instantaneously between political `Karte` and 3D PBR `Satellit`. */
+  setTerraConaMapStyle(style: TerraConaMapStyle): void {
+    const isPolitical = style === 'political';
+    if (isPolitical) {
+      this.ensureTerraConaPoliticalTexture();
+    }
+    this.terraConaUniforms.political.value = isPolitical ? 1 : 0;
+  }
+
+  /** Activate or disable the unified Terra Cona 3D relief + political atlas shader. */
   setTerraConaEnabled(enabled: boolean, onTextureReady?: () => void): void {
     const prevActive = this.terraConaUniforms.active.value > 0.5;
     this.terraConaUniforms.active.value = enabled ? 1 : 0;
@@ -714,10 +789,10 @@ export class AtlasThreeWorldTerrain {
     }
     if (!enabled) {
       this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
+      this.terraConaUniforms.political.value = 0;
       return;
     }
-    // Slice 1 renders Terra Cona purely from 3D heightfield + linear biome PBR shader
-    // (no unused 2D basemap JPG download/GPU upload; political map returns in Slice 2 'Karte' mode).
+    this.ensureTerraConaPoliticalTexture();
     this.terraConaUniforms.mapReady.value = 1;
     onTextureReady?.();
   }
@@ -1291,10 +1366,17 @@ export class AtlasThreeWorldTerrain {
     this.terraConaUniforms.map.value = null;
     this.terraConaUniforms.mapReady.value = 0;
     this.terraConaUniforms.active.value = 0;
+    this.terraConaUniforms.political.value = 0;
+    this.terraConaUniforms.politicalMap.value = null;
+    this.terraConaUniforms.politicalReady.value = 0;
     this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
     if (this.terraConaTexture) {
       this.terraConaTexture.dispose();
       this.terraConaTexture = null;
+    }
+    if (this.terraConaPoliticalTex) {
+      this.terraConaPoliticalTex.dispose();
+      this.terraConaPoliticalTex = null;
     }
     this.terraConaLoadToken += 1;
     this.terraConaLoading = false;
@@ -1313,7 +1395,12 @@ export class AtlasThreeWorldTerrain {
   }
 
   private disposeChunkMaterial(node: TerrainChunkNode): void {
-    if (node.fallbackMask) node.mesh.material.dispose();
+    if (node.fallbackMask) {
+      if (node.mesh.material instanceof THREE.MeshStandardMaterial) {
+        this.cloneRegistry?.unregister(node.mesh.material);
+      }
+      node.mesh.material.dispose();
+    }
   }
 
   private syncFallbackMasks(): void {

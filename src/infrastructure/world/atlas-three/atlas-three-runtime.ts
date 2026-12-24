@@ -87,7 +87,8 @@ import {
 import {
   buildTerraConaWorldHeightfieldSource,
   sampleTerraConaReliefElevation,
-} from '../../../domains/world/auenwelt/terra-cona-v8-relief';
+  type TerraConaMapStyle,
+} from '../../../domains/world/auenwelt';
 import type {
   AtlasThreeTerraConaLayer,
   AtlasThreeTerraConaStats,
@@ -283,6 +284,7 @@ uniform vec2 uFocus;
 uniform float uSpan;
 uniform float uOpacity;
 uniform float uTopDown;
+uniform float uPolitical;
 uniform sampler2D uWorldHeightTex;
 uniform float uHasWorldHeight;
 uniform vec2 uWorldMin;
@@ -367,6 +369,12 @@ void main() {
   float fogF = smoothstep(fogStart, fogEnd, horizDist);
   float topDownFogScale = mix(1.0, 0.12, clamp(uTopDown, 0.0, 1.0));
   col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview) * topDownFogScale, 0.0, 1.0));
+  if (uPolitical > 0.5) {
+    // Rich calm cartographic atlas ocean making pastel land territories pop crisply
+    vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
+    vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
+    col = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
+  }
   gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -526,6 +534,8 @@ export class AtlasThreeRuntime {
   private terraCona: AtlasThreeTerraConaLayer | null = null;
   private terraConaLoad: Promise<void> | null = null;
   private terraConaEnabled = false;
+  private terraConaMapStyle: TerraConaMapStyle = 'satellite';
+  private readonly scratchProjVec = new THREE.Vector3();
   private terraConaBuildingEdits: TerraConaBuildingEditsState | null = null;
   private terraConaSettlementCapital: string | null = null;
   private terraConaSyncAt = 0;
@@ -756,6 +766,7 @@ export class AtlasThreeRuntime {
         uSpan: { value: 430 },
         uOpacity: { value: 1.0 },
         uTopDown: { value: 0.0 },
+        uPolitical: { value: 0.0 },
         uWorldHeightTex: { value: null },
         uHasWorldHeight: { value: 0.0 },
         uHeightMin: { value: -12.0 },
@@ -1200,6 +1211,9 @@ export class AtlasThreeRuntime {
     this.multiMap.worldTerrain.setTerraConaEnabled(worldOverride, () => {
       this.renderDirty = true;
     });
+    if (worldOverride) {
+      this.multiMap.worldTerrain.setTerraConaMapStyle(this.terraConaMapStyle);
+    }
   }
 
   setTerraConaPresentation(input: {
@@ -1256,6 +1270,52 @@ export class AtlasThreeRuntime {
       isSatelliteTopDown: this.view.mode === 'ortho-topdown',
     });
     this.renderDirty = true;
+  }
+
+  setTerraConaMapStyle(style: TerraConaMapStyle): void {
+    if (this.disposed) return;
+    if (this.terraConaMapStyle === style) return;
+    this.terraConaMapStyle = style;
+    if (this.terraConaEnabled && this.mapScale === 'world') {
+      this.multiMap.worldTerrain.setTerraConaMapStyle(style);
+    }
+    this.terraConaSyncAt = 0;
+    this.renderDirty = true;
+  }
+
+  getTerraConaMapStyle(): TerraConaMapStyle {
+    return this.terraConaMapStyle;
+  }
+
+  /** Batch projection of world points to screen pixels for Terra Cona map labels (reuses scratch vector). */
+  projectWorldPoints(
+    points: readonly { readonly id: string; readonly x: number; readonly z: number }[],
+  ): Array<{ readonly id: string; readonly left: number; readonly top: number; readonly visible: boolean }> {
+    if (this.disposed) return [];
+    const w = Math.max(1, this.config.canvas.clientWidth || 1);
+    const h = Math.max(1, this.config.canvas.clientHeight || 1);
+    const pad = 48;
+    const out: Array<{ readonly id: string; readonly left: number; readonly top: number; readonly visible: boolean }> = [];
+    this.camera.updateMatrixWorld();
+    const v = this.scratchProjVec;
+    const isWorld = this.mapScale === 'world' && this.worldMaps.length > 0;
+    for (let i = 0; i < points.length; i += 1) {
+      const pt = points[i]!;
+      if (!Number.isFinite(pt.x) || !Number.isFinite(pt.z)) continue;
+      const rawElev = isWorld
+        ? this.multiMap.worldTerrain.sampleElevation(pt.x, pt.z)
+        : this.mapScale === 'world'
+          ? sampleTerraConaReliefElevation(pt.x, pt.z)
+          : 0;
+      const y = Number.isFinite(rawElev) ? Math.max(0.6, rawElev + 1.2) : 1.0;
+      v.set(pt.x, y, pt.z).project(this.camera);
+      const left = ((v.x + 1) * 0.5) * w;
+      const top = ((1 - v.y) * 0.5) * h;
+      const visible =
+        v.z >= -1 && v.z <= 1 && left >= -pad && left <= w + pad && top >= -pad && top <= h + pad;
+      out.push({ id: pt.id, left, top, visible });
+    }
+    return out;
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
@@ -2964,6 +3024,10 @@ export class AtlasThreeRuntime {
     this.renderer.toneMappingExposure = spec.exposure * styleExp;
     this.waterMat.uniforms.uTime!.value = elapsedSec;
     this.waterMat.uniforms.uTopDown!.value = satelliteProfile.waterTopDownFactor;
+    this.waterMat.uniforms.uPolitical!.value =
+      this.terraConaEnabled && this.mapScale === 'world' && this.terraConaMapStyle === 'political'
+        ? 1.0
+        : 0.0;
     // OUT overview (oblique/perspective): pull deep/shallow toward horizon; ortho-topdown keeps bathymetry crisp.
     if (this.view.span > 700 && !indoor && !satelliteProfile.isTopDown) {
       const deep = new THREE.Color(spec.waterDeep).lerp(new THREE.Color(spec.skyHorizon), 0.28);
@@ -3202,6 +3266,7 @@ export class AtlasThreeRuntime {
                 ? (this.multiMap.worldTerrain.getRevisionKey() ?? '')
                 : 'fallback',
             mapReady: this.multiMap.worldTerrain.hasTerraConaTexture(),
+            mapStyle: this.terraConaMapStyle,
             sampleGroundY: (x, z) => {
               if (this.worldMaps.length > 0) {
                 return this.multiMap.worldTerrain.sampleElevation(x, z);
