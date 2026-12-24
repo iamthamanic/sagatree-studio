@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `b948ea578d782370b9b79903709b991304f5190cb04c3bc5cf0095e3c1b5ac26`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `1dc678c95d2312a0561585731dc439b30df276447ceabc57e2afea6a816d0e0a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -116,14 +116,14 @@ fetch(safeUrl, {
 Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:189`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: manifestUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:1487` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:1492` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(manifestUrl)
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:1469`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:1474`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: requestUrl
 
 `src/infrastructure/character/character-lore-service.ts:92` — dynamic-expression.
@@ -2923,6 +2923,8 @@ export class CharacterStudioRuntime {
       return;
     }
 
+    this.lastRigAnalysis = undefined;
+    this.onRigAnalysis?.(null);
     this.onStateChange({ status: 'loading', message: `Lade ${manifest.displayName} …` });
 
     try {
@@ -2985,6 +2987,8 @@ export class CharacterStudioRuntime {
       });
     } catch (error) {
       if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;
+      this.lastRigAnalysis = undefined;
+      this.onRigAnalysis?.(null);
       if (error instanceof AvatarModelPrecheckError) {
         this.onStateChange({ status: 'error', message: error.message });
         return;
@@ -3823,6 +3827,7 @@ export class CharacterStudioRuntime {
       const influences = object.morphTargetInfluences;
       if (!dictionary || !influences) return;
       for (const [targetName, weight] of Object.entries(weights)) {
+        if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) continue;
         const index = dictionary[targetName];
         if (typeof index !== 'number') continue;
         // Morph targets typically expect 0..1; map [-1,1] → [0,1] around neutral 0.5.
@@ -4049,6 +4054,8 @@ export class CharacterStudioRuntime {
     this.leftFootBone = null;
     this.rightFootBone = null;
     this.materialStyleSnapshots = [];
+    this.lastRigAnalysis = undefined;
+    this.onRigAnalysis?.(null);
     this.rigidEquipmentRuntime.bindAvatar(null, null);
     this.skinnedWearableRuntime.bindAvatar(null, null);
     if (!this.currentRoot) return;
@@ -5057,7 +5064,7 @@ export function applyNeutralPreviewLights(scene: THREE.Scene, lights: MtoonStyle
 }
 ```
 
-### src/infrastructure/character/avatar/rig-analyzer.ts:42
+### src/infrastructure/character/avatar/rig-analyzer.ts:48
 
 ```ts
 export function analyzeAvatarRigFromObject3D(
@@ -5068,6 +5075,9 @@ export function analyzeAvatarRigFromObject3D(
   void options.claimedProviderSuccess;
 
   const mappedBones: Partial<Record<SagaTreeHumanoidBoneId, string>> = {};
+  const morphTargetNames = new Set<string>();
+  const priorityMorphTargetNames = new Set<string>();
+  let morphTargetsTruncated = false;
   let boneCount = 0;
   let nodeCount = 0;
   let hasSkinnedMesh = false;
@@ -5079,6 +5089,29 @@ export function analyzeAvatarRigFromObject3D(
     if (nodeCount > RIG_ANALYSIS_MAX_NODES) {
       truncated = true;
       return;
+    }
+    if (
+      object instanceof THREE.Mesh &&
+      object.morphTargetDictionary &&
+      Array.isArray(object.morphTargetInfluences)
+    ) {
+      const dictionary = object.morphTargetDictionary;
+      const influenceCount = object.morphTargetInfluences.length;
+      for (const name of Object.keys(dictionary)) {
+        const index = dictionary[name];
+        if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= influenceCount) {
+          continue;
+        }
+        if (isPriorityMorphTarget(name)) {
+          priorityMorphTargetNames.add(name);
+          continue;
+        }
+        if (morphTargetNames.size >= RIG_ANALYSIS_MAX_MORPH_TARGETS) {
+          morphTargetsTruncated = true;
+          continue;
+        }
+        morphTargetNames.add(name);
+      }
     }
     if (object instanceof THREE.SkinnedMesh) {
       hasSkinnedMesh = true;
@@ -5153,12 +5186,15 @@ export function analyzeAvatarRigFromObject3D(
     hasSkinnedMesh,
     scaleFactor,
   });
-  const limitations = truncated
-    ? [
-        ...capabilities.limitations,
-        'Analyse abgebrochen (Knoten-/Knochen-Limit) — Ergebnis eingeschränkt.',
-      ]
-    : [...capabilities.limitations];
+  const limitations = [...capabilities.limitations];
+  if (truncated) {
+    limitations.push('Analyse abgebrochen (Knoten-/Knochen-Limit) — Ergebnis eingeschränkt.');
+  }
+  if (morphTargetsTruncated) {
+    limitations.push(
+      `Morph-Target-Liste gekürzt (Limit: ${RIG_ANALYSIS_MAX_MORPH_TARGETS} Nicht-SagaTree-Targets); SagaTree-Morphs blieben priorisiert erhalten.`,
+    );
+  }
   const finalCapabilities = { ...capabilities, limitations };
 
   const rig: SagaTreeHumanoidRigV1 = {
@@ -5181,7 +5217,18 @@ export function analyzeAvatarRigFromObject3D(
           ? 'Rig-Analyse läuft …'
           : 'Rig-Analyse fehlgeschlagen.';
 
-  return { status, capabilities: finalCapabilities, rig, message };
+  const combinedMorphTargetNames = new Set<string>([
+    ...priorityMorphTargetNames,
+    ...morphTargetNames,
+  ]);
+
+  return {
+    status,
+    capabilities: finalCapabilities,
+    rig,
+    message,
+    presentMorphTargetNames: [...combinedMorphTargetNames].sort(),
+  };
 }
 ```
 
@@ -9896,7 +9943,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/morph-contract.ts` | `7540a9aaaba59981033500ac67329060e39c2f259c35460c964c39c1e461d96f` |
 | `src/domains/character/avatar/mtoon-profile.ts` | `26ee5c67078a58d989167c19a36ddf2dca8d79ed840e0e30879a9b5c563b0cb7` |
 | `src/domains/character/avatar/rig-capability-contract-v2.ts` | `930f6a1f526ace01315b6fd0ec168adcb5ed85efd97c60f1dfccfcd1f381dab7` |
-| `src/domains/character/avatar/rig-contract.ts` | `4b3eb13f2704159dacd50d5e55302f467d85c12d1353327943c022ff3c4400ee` |
+| `src/domains/character/avatar/rig-contract.ts` | `5777464209e337882db5cac1905467d4d5bc4c4bba27457f9f967236f74ecd08` |
 | `src/domains/character/avatar/rigging-provider-contract.ts` | `c66dc56cf750e02b1844f26bed1b54944b9a82a93523116c1681b411dd0a32c3` |
 | `src/domains/character/avatar/rigid-equipment-plan.ts` | `dc06bdd8fc982ec18b0d2961559d028496ba830c6d1531c2c79680af24d6313a` |
 | `src/domains/character/avatar/saga-human-canonical-v1.ts` | `49b2e32ee2d84739adea7c3709946b9110a9aa4508c4de5be8ced02c123cbf1d` |
@@ -9906,7 +9953,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/species-template-models-v1.ts` | `5669a1d6a88922e987fef003886f39597bbf15fc84bf344f3ef15139f7e1ef20` |
 | `src/domains/character/avatar/species-template-pack-v1.ts` | `e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb` |
 | `src/domains/character/avatar/starter-wardrobe-manifest-v1.ts` | `fe01a2e66308f3d3681fa69eb948ea003be0e9e36a67b51c63435b02c18c8f1b` |
-| `src/domains/character/avatar/trait-catalog.ts` | `75eca716c4a9d42e9c9d9ed6326a2d2bbd51942b80b1b172e6ac68fb2f527332` |
+| `src/domains/character/avatar/trait-catalog.ts` | `db50ecb28154e1273d583a8fd40d58cddf2dac2c55ece6e5310c5e797a62146e` |
 | `src/domains/character/avatar/trait-layers.ts` | `5817ec2ebc94700e618d0539853585f4c0d1ac25aea7781b10c11b0d28f4680a` |
 | `src/domains/character/avatar/trait-lifecycle-registry.ts` | `795e0fc147296467e9741c363b515051030d1ea083b7ee01a58c8ccff5e65e4b` |
 | `src/domains/character/avatar/types.ts` | `1d1984cc20e3bbbc2476a8ab5c04ddd6c6f65be37e0e665c9ce37e0bf0b76aeb` |
@@ -10064,13 +10111,13 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-import-service.ts` | `4710e74cf60e361730d8e5da3f8b9a3345603303ba06fffb2c43397b9c4ebaed` |
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `a79549282e5ccd8ee3e4dadc2d17b7c1f4eefd81906be6684ecd64f47aa977d8` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `4f2586d58a4acfd32db298be73bc4e86e9ba3f15fa09ffc846efc35c9946965f` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
 | `src/infrastructure/character/avatar/face-mapping-raycast.ts` | `34e8dd6425664c56cd43b2a2f54d1cd1f45cbd5dee67c4d38b2fda4f071fc330` |
 | `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `1c9fc4fdb30546c0b34ccb222035c74d78251985e575f8a79da86f3f6cd762be` |
-| `src/infrastructure/character/avatar/rig-analyzer.ts` | `a9fc2d69f2bde15efe76839537a05b225bccd52822827590363384649ee9f757` |
+| `src/infrastructure/character/avatar/rig-analyzer.ts` | `8790aa183d9ae1190413d131d09237403f87623c2e8aae286ef3fc008d007387` |
 | `src/infrastructure/character/avatar/rig-bone-aliases.ts` | `350285728959b192ee514de5379df638c28db9e665cfa88cff43915c4871c508` |
 | `src/infrastructure/character/avatar/toonlab-compatibility-spike.ts` | `e896927b2a2fa4c4ad74550b0909a681596d41bdc356980a31afd42b493f5d30` |
 | `src/infrastructure/character/avatar/trait-asset-allowlist.ts` | `9aa2ecef7d49f63909420f2df21b66a62167e844fd6c97202f49c28058feec57` |
