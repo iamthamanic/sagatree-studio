@@ -4904,7 +4904,7 @@ export function AtlasThreeWorkstation({
                         capital: building.capital,
                         realm: building.realmName,
                         assetId: building.assetId,
-                        landmark: true,
+                        landmark: building.landmark,
                         kind: building.isCustom ? 'custom_building' : 'capital_building',
                         worldX: building.x,
                         worldY: Math.max(0.5, sampleTerraConaBaseElevation(building.x, building.z)),

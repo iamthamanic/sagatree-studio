@@ -39005,7 +39005,7 @@
           },
           {
             "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-            "sha256": "f80d8ac3f480b4f35a66203edf758c36f25e64c950ac733e8c46369279e736c4"
+            "sha256": "8ff487340b260bad120668ae7fc7da67a2bad41fd7ab6f583e6fc00eb0d73c87"
           },
           {
             "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -39033,7 +39033,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/index.ts",
-            "sha256": "fb44d215dd4cd7a9c7ebf9a20f56c88b97bd2f50850b7b68bcd58465c663d5fe"
+            "sha256": "acad5ff07ccd378dec17df0e4e70c8406a99150183b5dfc7d34461d2782599a7"
           },
           {
             "path": "src/domains/world/auenwelt/role-placement.ts",
@@ -39053,7 +39053,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-            "sha256": "9cdd20ea6e079076fafcb3b2f75a20d2c14d84dec29199a9a6e25c97e37396a2"
+            "sha256": "c442288c6e0f88bae12dd004686ca7c2c247030afe491c028c7f20131292a255"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-hydrology.ts",
@@ -39061,7 +39061,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-            "sha256": "e2d4cfb925b459b9305155f4ca94b7b12863920911a0ce7f1757e350b8ca47fd"
+            "sha256": "1da9463eca40b2a469aab59d811cf872787655e84fb4a602f62a3fc2eacff133"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-political-map.ts",
@@ -39077,7 +39077,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
-            "sha256": "e9c028d3a45b70df6787231285e68a9eee132a08dc23cc43f239c76198beb5a3"
+            "sha256": "e8a29e146c4b9fec7d064b19446ebd1e8816c461f771f2a0d82d15af079ea2ab"
           },
           {
             "path": "src/domains/world/auenwelt/types.ts",
@@ -39353,7 +39353,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "9f2cf1c00741609ec91c2ea9f43b4d1c6963a1718e751981c43c359df787010c",
+      "sourceContractSha256": "8b89ce339c847286fb331a97dc3ab7348cbab048a4229839b422b318c1811448",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
