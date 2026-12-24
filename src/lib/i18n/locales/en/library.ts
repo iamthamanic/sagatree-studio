@@ -6,7 +6,7 @@ import type { libraryDe } from '../de/library';
 
 export const libraryEn = {
   'title': 'Library',
-  'subtitle': 'Characters, sagas, worlds, items, looks, and creatures',
+  'subtitle': 'Manage your characters, NPCs & creatures, sagas, worlds, items, and looks',
   'tabs.characters': 'Characters',
   'tabs.adventures': 'Sagas',
   'tabs.worlds': 'Worlds',

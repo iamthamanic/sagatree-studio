@@ -5,7 +5,7 @@
 
 export const libraryDe = {
   'title': 'Meine Bibliothek',
-  'subtitle': 'Charaktere, Sagas, Welten, Items, Looks und Kreaturen',
+  'subtitle': 'Verwalte deine Charaktere, NPCs & Kreaturen, Sagas, Welten, Gegenstände und Looks',
   'tabs.characters': 'Charaktere',
   'tabs.adventures': 'Sagas',
   'tabs.worlds': 'Welten',
