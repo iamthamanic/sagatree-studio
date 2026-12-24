@@ -30,6 +30,14 @@ import {
   invokeAibertoTool,
 } from '../../infrastructure/ai/aiberto-tools-service';
 import {
+  probeAibertoHardware,
+  type AibertoHardwareReport,
+} from '../../infrastructure/ai/aiberto-hardware-probe';
+import {
+  getSharedAibertoScholarRuntime,
+  type ScholarProgressSnapshot,
+} from '../../infrastructure/ai/aiberto-scholar-webgpu-runtime';
+import {
   runAibertoNoviceEngine,
   type AibertoReplyBlock,
   type AibertoTier,
@@ -53,6 +61,7 @@ import {
   AibertoTierSelector,
   type AibertoModeBadgeInfo,
 } from './AibertoTierHeader';
+import { AibertoScholarConsentCard } from './AibertoScholarConsentCard';
 import { AibertoWidgetRenderer } from './widgets/AibertoWidgetRenderer';
 import { renderSafeChatMarkdown } from './safe-chat-markdown';
 import {
@@ -164,6 +173,11 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const writeToolsEnabled = isAibertoToolsWriteEnabled();
   const { navigateToPath } = useAppLocation();
   const [activeTier, setActiveTier] = useState<AibertoTier>(() => readAibertoPrefs().tier);
+  const [hardwareReport, setHardwareReport] = useState<AibertoHardwareReport | null>(null);
+  const scholarRuntimeRef = useRef(getSharedAibertoScholarRuntime());
+  const [scholarSnapshot, setScholarSnapshot] = useState<ScholarProgressSnapshot>(() =>
+    scholarRuntimeRef.current.getSnapshot(),
+  );
   const [route, setRoute] = useState<AiRoute>(() => readAiRoute());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -219,10 +233,50 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     return subscribeAibertoPrefs(() => setActiveTier(readAibertoPrefs().tier));
   }, []);
 
+  useEffect(() => {
+    const runtime = scholarRuntimeRef.current;
+    setScholarSnapshot(runtime.getSnapshot());
+    return runtime.subscribe((next) => setScholarSnapshot(next));
+  }, []);
+
+  useEffect(() => {
+    if (activeTier !== 'scholar') return;
+    let active = true;
+    void probeAibertoHardware()
+      .then((report) => {
+        if (!active) return;
+        setHardwareReport(report);
+        if (report.scholar.status === 'unsupported') {
+          scholarRuntimeRef.current.markUnsupported();
+        } else {
+          scholarRuntimeRef.current.requestConsent(report.scholar.recommendedModel);
+        }
+      })
+      .catch(() => {
+        // leave report null cleanly
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTier]);
+
   const handleSelectTier = useCallback((tier: AibertoTier) => {
     setActiveTier(tier);
     patchAibertoPrefs({ tier });
     setBanner(null);
+  }, []);
+
+  const handleScholarConfirmDownload = useCallback(() => {
+    if (!hardwareReport || hardwareReport.scholar.status === 'unsupported') return;
+    void scholarRuntimeRef.current.confirmDownload(hardwareReport.scholar.recommendedModel);
+  }, [hardwareReport]);
+
+  const handleScholarCancelDownload = useCallback(() => {
+    scholarRuntimeRef.current.cancelDownload();
+  }, []);
+
+  const handleScholarClearCache = useCallback(() => {
+    void scholarRuntimeRef.current.clearCache();
   }, []);
 
   useEffect(() => {
@@ -299,6 +353,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const stop = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    scholarRuntimeRef.current.cancelActiveAsk();
     setBusy(false);
     setMessages((prev) =>
       prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
@@ -615,19 +670,125 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         return;
       }
 
-      // Scholar WebGPU runtime lands in AIB-T2; stay honest without silently faking an AI model.
+      // Scholar Hybrid-RAG: grounds on verified Novice rules/widgets, then streams from lazy WebGPU worker.
       if (activeTier === 'scholar') {
+        const runtime = scholarRuntimeRef.current;
+        const snap = runtime.getSnapshot();
+        if (snap.status !== 'ready') {
+          const noviceFallback = runAibertoNoviceEngine({
+            prompt: question,
+            locale,
+            index: getSagaTreeCoreRulebookIndex(),
+            activeTier: 'novice',
+          });
+          setMessages((prev) => [
+            ...prev,
+            userMsg,
+            {
+              id: newId(),
+              role: 'assistant',
+              text: noviceFallback.summaryText,
+              blocks: noviceFallback.blocks,
+              citations: noviceFallback.citations.map((c) => ({
+                sectionId: c.sectionId,
+                title: c.title,
+                number: c.number,
+              })),
+              modeBadge: { kind: 'novice-fallback' },
+            },
+          ]);
+          setAibertoMotionMode('success');
+          return;
+        }
+
+        const assistantId = newId();
         setMessages((prev) => [
           ...prev,
           userMsg,
           {
-            id: newId(),
+            id: assistantId,
             role: 'assistant',
-            text: t('aiberto.widgets.scholarPendingNotice'),
-            modeBadge: { kind: 'scholar-pending' },
+            text: '',
+            streaming: true,
+            citations: [],
+            modeBadge: { kind: 'scholar', modelName: snap.modelId ?? 'WebGPU' },
           },
         ]);
-        setAibertoMotionMode('success');
+        setBusy(true);
+        setAibertoMotionMode('thinking');
+        const controller = new AbortController();
+        abortRef.current = controller;
+        const result = await runtime.askScholarHybrid({
+          prompt: question,
+          locale,
+          index: getSagaTreeCoreRulebookIndex(),
+          signal: controller.signal,
+          onToken: (chunk) => {
+            setAibertoMotionMode('speaking');
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, text: `${m.text}${chunk}` } : m,
+              ),
+            );
+          },
+        });
+        abortRef.current = null;
+        setBusy(false);
+
+        if (result.status === 'ok') {
+          const mergedBlocks: AibertoReplyBlock[] = [
+            { type: 'markdown', text: result.text },
+            ...result.blocks,
+          ];
+          const cardIds = new Set(
+            result.blocks
+              .filter((b): b is Extract<AibertoReplyBlock, { type: 'rule-card' }> => b.type === 'rule-card')
+              .map((b) => b.sectionId),
+          );
+          const dedupedCitations = result.citations
+            .filter((c) => !cardIds.has(c.sectionId))
+            .map((c) => ({
+              sectionId: c.sectionId,
+              title: c.title,
+              number: c.number,
+            }));
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    text: result.text,
+                    blocks: mergedBlocks,
+                    citations: dedupedCitations,
+                    modeBadge: { kind: 'scholar', modelName: result.modelName },
+                    streaming: false,
+                  }
+                : m,
+            ),
+          );
+          setAibertoMotionMode('success');
+        } else {
+          if (result.status === 'error') setBanner(result.message);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    text: result.status === 'aborted' ? m.text || result.message : result.message,
+                    blocks: result.fallbackBlocks,
+                    citations: result.citations.map((c) => ({
+                      sectionId: c.sectionId,
+                      title: c.title,
+                      number: c.number,
+                    })),
+                    modeBadge: { kind: 'novice-fallback' },
+                    streaming: false,
+                  }
+                : m,
+            ),
+          );
+          setAibertoMotionMode(result.status === 'aborted' ? getAibertoRestMode() : 'error');
+        }
         return;
       }
 
@@ -891,6 +1052,18 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     <div className="flex h-full min-h-0 flex-col" data-aiberto-chat>
       <AibertoTierSelector activeTier={activeTier} onSelectTier={handleSelectTier} />
 
+      {activeTier === 'scholar' ? (
+        <AibertoScholarConsentCard
+          hardware={hardwareReport}
+          snapshot={scholarSnapshot}
+          onConfirmDownload={handleScholarConfirmDownload}
+          onCancelDownload={handleScholarCancelDownload}
+          onClearCache={handleScholarClearCache}
+          onSwitchToNovice={() => handleSelectTier('novice')}
+          onOpenSageSetup={() => navigateToPath(pathForSettingsTab('ai'))}
+        />
+      ) : null}
+
       {banner ? (
         <div
           role="status"
@@ -942,7 +1115,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         </div>
       ) : null}
 
-      <ScrollArea className="min-h-0 flex-1 rounded-xl bg-muted/20">
+      <ScrollArea className="min-h-0 flex-1 overflow-hidden rounded-xl bg-muted/20">
         <ul
           className="flex flex-col gap-2 p-3"
           role="log"

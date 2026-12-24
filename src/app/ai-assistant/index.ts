@@ -23,6 +23,12 @@ export {
   AibertoWidgetRenderer,
   type AibertoWidgetRendererProps,
 } from './widgets/AibertoWidgetRenderer';
+export {
+  AibertoHardwareDiagnosticBody,
+  AibertoHardwareDiagnosticCard,
+  AibertoHardwarePopover,
+} from './AibertoHardwarePopover';
+export { AibertoScholarConsentCard } from './AibertoScholarConsentCard';
 export { RulebookBrowser } from './RulebookBrowser';
 export {
   AibertoToolActivityCard,

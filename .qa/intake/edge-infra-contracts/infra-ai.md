@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `53d5021a763e63d32755f87c15ef0c412bafd53ef005990afff60e89c09ca826`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `69f55adc41d453af1e1460c573a0617e33015be2e00d28997bc89a2c1c07987b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -305,6 +305,969 @@ export async function streamAibertoAsk(
     });
   }
 }
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:10
+
+```ts
+export type AibertoTierReadinessStatus =
+  | 'ready'
+  | 'limited'
+  | 'unsupported'
+  | 'setup-required';
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:16
+
+```ts
+export type AibertoScholarUnsupportedReason =
+  | 'no-webgpu'
+  | 'no-adapter'
+  | 'software-adapter'
+  | 'probe-error';
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:22
+
+```ts
+export type AibertoScholarModelRecommendation = {
+  readonly modelId: string;
+  readonly displayName: string;
+  readonly sizeMb: number;
+  readonly tier: 'standard' | 'compact';
+};
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:29
+
+```ts
+export type AibertoHardwareSnapshot = {
+  readonly hasWebGpu: boolean;
+  readonly hasAdapter: boolean;
+  readonly isSoftwareAdapter: boolean;
+  readonly shaderF16: boolean;
+  readonly deviceMemoryGb: number | null;
+  readonly adapterLabel: string | null;
+  readonly probeError: boolean;
+  readonly hasSageProvider: boolean;
+};
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:40
+
+```ts
+export type AibertoHardwareReport = {
+  readonly checkedAtMs: number;
+  readonly snapshot: AibertoHardwareSnapshot;
+  readonly novice: {
+    readonly status: 'ready';
+  };
+  readonly scholar:
+    | {
+        readonly status: 'ready' | 'limited';
+        readonly recommendedModel: AibertoScholarModelRecommendation;
+      }
+    | {
+        readonly status: 'unsupported';
+        readonly reason: AibertoScholarUnsupportedReason;
+      };
+  readonly sage: {
+    readonly status: 'ready' | 'setup-required';
+  };
+};
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:60
+
+```ts
+export const SCHOLAR_STANDARD_MODEL: AibertoScholarModelRecommendation = Object.freeze({
+  modelId: 'Qwen2.5-1.5B-Instruct-q4f16_1',
+  displayName: 'Qwen2.5 1.5B (q4f16)',
+  sizeMb: 950,
+  tier: 'standard',
+});
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:67
+
+```ts
+export const SCHOLAR_COMPACT_MODEL: AibertoScholarModelRecommendation = Object.freeze({
+  modelId: 'Qwen2.5-0.5B-Instruct-q4f32_1',
+  displayName: 'Qwen2.5 0.5B (q4f32)',
+  sizeMb: 380,
+  tier: 'compact',
+});
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:79
+
+```ts
+export function evaluateHardwareCapabilities(
+  snapshot: AibertoHardwareSnapshot,
+  checkedAtMs = Date.now(),
+): AibertoHardwareReport {
+  const sage: AibertoHardwareReport['sage'] = {
+    status: snapshot.hasSageProvider ? 'ready' : 'setup-required',
+  };
+
+  if (snapshot.probeError) {
+    return {
+      checkedAtMs,
+      snapshot,
+      novice: { status: 'ready' },
+      scholar: { status: 'unsupported', reason: 'probe-error' },
+      sage,
+    };
+  }
+  if (!snapshot.hasWebGpu) {
+    return {
+      checkedAtMs,
+      snapshot,
+      novice: { status: 'ready' },
+      scholar: { status: 'unsupported', reason: 'no-webgpu' },
+      sage,
+    };
+  }
+  if (!snapshot.hasAdapter) {
+    return {
+      checkedAtMs,
+      snapshot,
+      novice: { status: 'ready' },
+      scholar: { status: 'unsupported', reason: 'no-adapter' },
+      sage,
+    };
+  }
+  if (snapshot.isSoftwareAdapter) {
+    return {
+      checkedAtMs,
+      snapshot,
+      novice: { status: 'ready' },
+      scholar: { status: 'unsupported', reason: 'software-adapter' },
+      sage,
+    };
+  }
+
+  const lowMemory =
+    typeof snapshot.deviceMemoryGb === 'number' &&
+    Number.isFinite(snapshot.deviceMemoryGb) &&
+    snapshot.deviceMemoryGb < 4;
+
+  if (lowMemory || !snapshot.shaderF16) {
+    return {
+      checkedAtMs,
+      snapshot,
+      novice: { status: 'ready' },
+      scholar: { status: 'limited', recommendedModel: SCHOLAR_COMPACT_MODEL },
+      sage,
+    };
+  }
+
+  return {
+    checkedAtMs,
+    snapshot,
+    novice: { status: 'ready' },
+    scholar: { status: 'ready', recommendedModel: SCHOLAR_STANDARD_MODEL },
+    sage,
+  };
+}
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:169
+
+```ts
+export type HardwareProbeDeps = {
+  readonly navigatorLike?: GpuNavigatorLike | null;
+  readonly checkSageProvider?: () => Promise<boolean>;
+  readonly nowMs?: () => number;
+};
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:200
+
+```ts
+export function resetAibertoHardwareProbeCache(): void {
+  cachedReport = null;
+  inFlightProbe = null;
+}
+```
+
+### src/infrastructure/ai/aiberto-hardware-probe.ts:205
+
+```ts
+export async function probeAibertoHardware(
+  deps: HardwareProbeDeps = {},
+): Promise<AibertoHardwareReport> {
+  const useCache =
+    deps.navigatorLike === undefined &&
+    deps.checkSageProvider === undefined &&
+    deps.nowMs === undefined;
+  const now = deps.nowMs ?? Date.now;
+  if (useCache && cachedReport && now() - cachedReport.checkedAtMs < PROBE_CACHE_TTL_MS) {
+    return cachedReport;
+  }
+  if (useCache && inFlightProbe) return inFlightProbe;
+
+  const run = async (): Promise<AibertoHardwareReport> => {
+    const nav = deps.navigatorLike !== undefined ? deps.navigatorLike : getBrowserNavigator();
+    const checkSage = deps.checkSageProvider ?? defaultCheckSageProvider;
+
+    const deviceMemoryGb =
+      nav && typeof nav.deviceMemory === 'number' && Number.isFinite(nav.deviceMemory)
+        ? nav.deviceMemory
+        : null;
+
+    const hasSageProvider = await checkSage().catch(() => false);
+
+    if (!nav || !nav.gpu || typeof nav.gpu.requestAdapter !== 'function') {
+      return evaluateHardwareCapabilities(
+        {
+          hasWebGpu: false,
+          hasAdapter: false,
+          isSoftwareAdapter: false,
+          shaderF16: false,
+          deviceMemoryGb,
+          adapterLabel: null,
+          probeError: false,
+          hasSageProvider,
+        },
+        now(),
+      );
+    }
+
+    try {
+      const adapter = await nav.gpu.requestAdapter();
+      if (!adapter) {
+        return evaluateHardwareCapabilities(
+          {
+            hasWebGpu: true,
+            hasAdapter: false,
+            isSoftwareAdapter: false,
+            shaderF16: false,
+            deviceMemoryGb,
+            adapterLabel: null,
+            probeError: false,
+            hasSageProvider,
+          },
+          now(),
+        );
+      }
+
+      let info: GpuAdapterInfoLike | undefined = adapter.info;
+      if (!info && typeof adapter.requestAdapterInfo === 'function') {
+        info = await adapter.requestAdapterInfo().catch(() => undefined);
+      }
+      const labelParts = [info?.vendor, info?.architecture, info?.device, info?.description]
+        .filter((part): part is string => typeof part === 'string' && part.trim().length > 0);
+      const adapterLabel = labelParts.length > 0 ? labelParts.join(' · ') : null;
+      const isSoftwareAdapter =
+        adapter.isFallbackAdapter === true ||
+        (adapterLabel !== null && SOFTWARE_ADAPTER_RE.test(adapterLabel));
+      const shaderF16 =
+        typeof adapter.features?.has === 'function'
+          ? Boolean(adapter.features.has('shader-f16'))
+          : false;
+
+      return evaluateHardwareCapabilities(
+        {
+          hasWebGpu: true,
+          hasAdapter: true,
+          isSoftwareAdapter,
+          shaderF16,
+          deviceMemoryGb,
+          adapterLabel,
+          probeError: false,
+          hasSageProvider,
+        },
+        now(),
+      );
+    } catch {
+      return evaluateHardwareCapabilities(
+        {
+          hasWebGpu: true,
+          hasAdapter: false,
+          isSoftwareAdapter: false,
+          shaderF16: false,
+          deviceMemoryGb,
+          adapterLabel: null,
+          probeError: true,
+          hasSageProvider,
+        },
+        now(),
+      );
+    }
+  };
+
+  if (!useCache) return run();
+  inFlightProbe = run()
+    .then((report) => {
+      cachedReport = report;
+      inFlightProbe = null;
+      return report;
+    })
+    .catch((err) => {
+      inFlightProbe = null;
+      throw err;
+    });
+  return inFlightProbe;
+}
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:22
+
+```ts
+export type ScholarRuntimeStatus =
+  | 'idle'
+  | 'awaiting-consent'
+  | 'downloading'
+  | 'ready'
+  | 'generating'
+  | 'error'
+  | 'unsupported';
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:31
+
+```ts
+export type ScholarProgressSnapshot = {
+  readonly status: ScholarRuntimeStatus;
+  readonly percent: number;
+  readonly phase: 'checking' | 'downloading' | 'compiling' | null;
+  readonly loadedMb: number;
+  readonly totalMb: number;
+  readonly modelId: string | null;
+  readonly errorMessage: string | null;
+};
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:41
+
+```ts
+export type ScholarWorkerLike = {
+  readonly postMessage: (message: ScholarWorkerCommand) => void;
+  readonly addEventListener: (
+    type: 'message' | 'error' | 'messageerror',
+    listener: (event: MessageEvent<ScholarWorkerEvent> | ErrorEvent) => void,
+  ) => void;
+  readonly removeEventListener: (
+    type: 'message' | 'error' | 'messageerror',
+    listener: (event: MessageEvent<ScholarWorkerEvent> | ErrorEvent) => void,
+  ) => void;
+  readonly terminate: () => void;
+};
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:54
+
+```ts
+export type ScholarHybridAskInput = {
+  readonly prompt: string;
+  readonly locale: AibertoTierLocale;
+  readonly index: RulebookIndex;
+  readonly character?: NoviceCharacterContext | null;
+  readonly onToken?: (text: string) => void;
+  readonly signal?: AbortSignal;
+};
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:63
+
+```ts
+export type ScholarHybridAskResult =
+  | {
+      readonly status: 'ok';
+      readonly text: string;
+      readonly modelName: string;
+      readonly blocks: readonly AibertoReplyBlock[];
+      readonly citations: readonly NoviceCitation[];
+    }
+  | {
+      readonly status: 'error' | 'aborted';
+      readonly message: string;
+      readonly fallbackBlocks: readonly AibertoReplyBlock[];
+      readonly citations: readonly NoviceCitation[];
+    };
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:78
+
+```ts
+export type ScholarRuntimeOptions = {
+  readonly workerFactory?: () => ScholarWorkerLike;
+  readonly clearCacheTimeoutMs?: number;
+};
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:127
+
+```ts
+export type AibertoScholarRuntime = {
+  readonly getSnapshot: () => ScholarProgressSnapshot;
+  readonly subscribe: (listener: (snapshot: ScholarProgressSnapshot) => void) => () => void;
+  readonly hasWorker: () => boolean;
+  readonly requestConsent: (model: AibertoScholarModelRecommendation) => void;
+  readonly markUnsupported: () => void;
+  readonly confirmDownload: (model: AibertoScholarModelRecommendation) => Promise<boolean>;
+  readonly cancelDownload: () => void;
+  readonly cancelActiveAsk: () => void;
+  readonly clearCache: () => Promise<void>;
+  readonly askScholarHybrid: (input: ScholarHybridAskInput) => Promise<ScholarHybridAskResult>;
+  readonly dispose: () => void;
+};
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:141
+
+```ts
+export function createAibertoScholarRuntime(
+  options: ScholarRuntimeOptions = {},
+): AibertoScholarRuntime {
+  const workerFactory = options.workerFactory ?? defaultWorkerFactory;
+  const clearCacheTimeoutMs = options.clearCacheTimeoutMs ?? 1_500;
+  let worker: ScholarWorkerLike | null = null;
+  let currentInitId: string | null = null;
+  let currentRequestId: string | null = null;
+  let pendingInitResolve: ((ok: boolean) => void) | null = null;
+  let pendingAskResolve: ((result: ScholarHybridAskResult) => void) | null = null;
+  let pendingClearResolve: (() => void) | null = null;
+  let activeAbortCleanup: (() => void) | null = null;
+  let activeAskMeta: {
+    readonly onToken?: (text: string) => void;
+    readonly noviceBlocks: readonly AibertoReplyBlock[];
+    readonly fullFallbackBlocks: readonly AibertoReplyBlock[];
+    readonly citations: readonly NoviceCitation[];
+    readonly modelName: string;
+    accumulated: string;
+  } | null = null;
+
+  let snapshot: ScholarProgressSnapshot = {
+    status: 'idle',
+    percent: 0,
+    phase: null,
+    loadedMb: 0,
+    totalMb: 0,
+    modelId: null,
+    errorMessage: null,
+  };
+
+  const listeners = new Set<(snap: ScholarProgressSnapshot) => void>();
+
+  function emit(patch: Partial<ScholarProgressSnapshot>): void {
+    snapshot = { ...snapshot, ...patch };
+    for (const listener of listeners) {
+      try {
+        listener(snapshot);
+      } catch {
+        // isolate subscriber errors
+      }
+    }
+  }
+
+  function settlePendingInit(ok: boolean): void {
+    const resolve = pendingInitResolve;
+    pendingInitResolve = null;
+    currentInitId = null;
+    resolve?.(ok);
+  }
+
+  function settlePendingAsk(result: ScholarHybridAskResult): void {
+    activeAbortCleanup?.();
+    activeAbortCleanup = null;
+    const resolve = pendingAskResolve;
+    pendingAskResolve = null;
+    activeAskMeta = null;
+    currentRequestId = null;
+    resolve?.(result);
+  }
+
+  function handleWorkerError(event: MessageEvent<ScholarWorkerEvent> | ErrorEvent): void {
+    const msg =
+      event && 'message' in event && typeof event.message === 'string' && event.message
+        ? event.message
+        : 'WebGPU worker failed.';
+    if (pendingInitResolve) {
+      emit({ status: 'error', phase: null, errorMessage: msg });
+      settlePendingInit(false);
+    }
+    if (pendingAskResolve) {
+      const meta = activeAskMeta;
+      emit({ status: 'error', errorMessage: msg });
+      settlePendingAsk({
+        status: 'error',
+        message: msg,
+        fallbackBlocks: meta?.fullFallbackBlocks ?? [],
+        citations: meta?.citations ?? [],
+      });
+    }
+    if (pendingClearResolve) {
+      const resolve = pendingClearResolve;
+      pendingClearResolve = null;
+      resolve();
+    }
+  }
+
+  function handleWorkerMessage(event: MessageEvent<ScholarWorkerEvent> | ErrorEvent): void {
+    if (!event || !('data' in event)) return;
+    const raw = event.data as unknown;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+    const msg = raw as Record<string, unknown>;
+    if (typeof msg.type !== 'string') return;
+
+    if (msg.type === 'progress') {
+      if (!pendingInitResolve) return;
+      if (msg.initId !== undefined && msg.initId !== currentInitId) return;
+      const pct =
+        typeof msg.percent === 'number' && Number.isFinite(msg.percent)
+          ? Math.max(0, Math.min(100, Math.round(msg.percent)))
+          : snapshot.percent;
+      const loadedMb =
+        typeof msg.loadedMb === 'number' && Number.isFinite(msg.loadedMb)
+          ? Math.max(0, Math.round(msg.loadedMb))
+          : snapshot.loadedMb;
+      const totalMb =
+        typeof msg.totalMb === 'number' && Number.isFinite(msg.totalMb)
+          ? Math.max(0, Math.round(msg.totalMb))
+          : snapshot.totalMb;
+      const phase = isValidPhase(msg.phase) ? msg.phase : 'downloading';
+      emit({ status: 'downloading', percent: pct, phase, loadedMb, totalMb });
+      return;
+    }
+
+    if (msg.type === 'ready') {
+      if (!pendingInitResolve) return;
+      if (msg.initId !== undefined && msg.initId !== currentInitId) return;
+      const modelId =
+        typeof msg.modelId === 'string' && msg.modelId.trim()
+          ? msg.modelId.trim()
+          : snapshot.modelId ?? 'WebGPU';
+      emit({
+        status: 'ready',
+        percent: 100,
+        phase: null,
+        modelId,
+        errorMessage: null,
+      });
+      settlePendingInit(true);
+      return;
+    }
+
+    if (msg.type === 'cache-cleared') {
+      const resolve = pendingClearResolve;
+      pendingClearResolve = null;
+      emit({
+        status: 'idle',
+        percent: 0,
+        phase: null,
+        loadedMb: 0,
+        totalMb: 0,
+        modelId: null,
+        errorMessage: null,
+      });
+      resolve?.();
+      return;
+    }
+
+    if (msg.type === 'token') {
+      if (
+        !pendingAskResolve ||
+        !activeAskMeta ||
+        typeof msg.requestId !== 'string' ||
+        msg.requestId !== currentRequestId ||
+        typeof msg.text !== 'string'
+      ) {
+        return;
+      }
+      activeAskMeta.accumulated += msg.text;
+      activeAskMeta.onToken?.(msg.text);
+      return;
+    }
+
+    if (msg.type === 'done') {
+      if (
+        !pendingAskResolve ||
+        !activeAskMeta ||
+        typeof msg.requestId !== 'string' ||
+        msg.requestId !== currentRequestId
+      ) {
+        return;
+      }
+      const meta = activeAskMeta;
+      const text = typeof msg.text === 'string' && msg.text ? msg.text : meta.accumulated;
+      const modelName =
+        typeof msg.modelId === 'string' && msg.modelId.trim()
+          ? msg.modelId.trim()
+          : meta.modelName;
+      emit({ status: 'ready', errorMessage: null });
+      settlePendingAsk({
+        status: 'ok',
+        text,
+        modelName,
+        blocks: meta.noviceBlocks,
+        citations: meta.citations,
+      });
+      return;
+    }
+
+    if (msg.type === 'error') {
+      const code = typeof msg.code === 'string' ? msg.code : 'WORKER_ERROR';
+      const errMsg = typeof msg.message === 'string' ? msg.message : 'Worker error.';
+      if (pendingInitResolve && (!msg.initId || msg.initId === currentInitId)) {
+        emit({
+          status: code === 'ABORTED' ? 'awaiting-consent' : 'error',
+          phase: null,
+          errorMessage: code === 'ABORTED' ? null : errMsg,
+        });
+        settlePendingInit(false);
+        return;
+      }
+      if (pendingAskResolve && (!msg.requestId || msg.requestId === currentRequestId)) {
+        const meta = activeAskMeta;
+        emit({
+          status: 'ready',
+          errorMessage: code === 'ABORTED' ? null : errMsg,
+        });
+        settlePendingAsk({
+          status: code === 'ABORTED' ? 'aborted' : 'error',
+          message: errMsg,
+          fallbackBlocks: meta?.fullFallbackBlocks ?? [],
+          citations: meta?.citations ?? [],
+        });
+      }
+    }
+  }
+
+  function ensureWorker(): ScholarWorkerLike {
+    if (!worker) {
+      worker = workerFactory();
+      worker.addEventListener('message', handleWorkerMessage);
+      worker.addEventListener('error', handleWorkerError);
+      worker.addEventListener('messageerror', handleWorkerError);
+    }
+    return worker;
+  }
+
+  function disposeWorker(): void {
+    if (worker) {
+      worker.removeEventListener('message', handleWorkerMessage);
+      worker.removeEventListener('error', handleWorkerError);
+      worker.removeEventListener('messageerror', handleWorkerError);
+      worker.terminate();
+      worker = null;
+    }
+  }
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    hasWorker: () => worker !== null,
+    requestConsent: (model) => {
+      if (
+        snapshot.status === 'ready' ||
+        snapshot.status === 'downloading' ||
+        snapshot.status === 'generating' ||
+        snapshot.status === 'unsupported'
+      ) {
+        return;
+      }
+      emit({
+        status: 'awaiting-consent',
+        modelId: model.modelId,
+        totalMb: model.sizeMb,
+        percent: 0,
+        loadedMb: 0,
+        errorMessage: null,
+      });
+    },
+    markUnsupported: () => {
+      if (pendingInitResolve) settlePendingInit(false);
+      if (pendingAskResolve) {
+        settlePendingAsk({
+          status: 'aborted',
+          message: 'Unsupported hardware',
+          fallbackBlocks: activeAskMeta?.fullFallbackBlocks ?? [],
+          citations: activeAskMeta?.citations ?? [],
+        });
+      }
+      disposeWorker();
+      emit({
+        status: 'unsupported',
+        percent: 0,
+        phase: null,
+        errorMessage: null,
+      });
+    },
+    confirmDownload: (model) => {
+      if (pendingInitResolve) {
+        worker?.postMessage({ type: 'abort' });
+        settlePendingInit(false);
+      }
+      const w = ensureWorker();
+      const initId = newCorrelationId('init');
+      currentInitId = initId;
+      emit({
+        status: 'downloading',
+        modelId: model.modelId,
+        totalMb: model.sizeMb,
+        percent: 0,
+        loadedMb: 0,
+        phase: 'checking',
+        errorMessage: null,
+      });
+      return new Promise<boolean>((resolve) => {
+        pendingInitResolve = resolve;
+        w.postMessage({ type: 'init', initId, modelId: model.modelId, sizeMb: model.sizeMb });
+      });
+    },
+    cancelDownload: () => {
+      if (worker && pendingInitResolve) {
+        worker.postMessage({ type: 'abort' });
+      }
+      if (pendingInitResolve) {
+        emit({ status: 'awaiting-consent', phase: null, errorMessage: null });
+        settlePendingInit(false);
+      }
+    },
+    cancelActiveAsk: () => {
+      if (worker && currentRequestId) {
+        worker.postMessage({ type: 'abort', requestId: currentRequestId });
+      }
+      if (pendingAskResolve) {
+        const meta = activeAskMeta;
+        emit({ status: worker ? 'ready' : 'idle', errorMessage: null });
+        settlePendingAsk({
+          status: 'aborted',
+          message: 'Cancelled',
+          fallbackBlocks: meta?.fullFallbackBlocks ?? [],
+          citations: meta?.citations ?? [],
+        });
+      }
+    },
+    clearCache: async () => {
+      if (pendingInitResolve) settlePendingInit(false);
+      if (pendingAskResolve) {
+        settlePendingAsk({
+          status: 'aborted',
+          message: 'Cache cleared',
+          fallbackBlocks: activeAskMeta?.fullFallbackBlocks ?? [],
+          citations: activeAskMeta?.citations ?? [],
+        });
+      }
+      if (worker) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(() => {
+            if (pendingClearResolve === done) pendingClearResolve = null;
+            resolve();
+          }, clearCacheTimeoutMs);
+          const done = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          pendingClearResolve = done;
+          worker?.postMessage({ type: 'clear-cache' });
+        });
+        disposeWorker();
+      }
+      emit({
+        status: 'idle',
+        percent: 0,
+        phase: null,
+        loadedMb: 0,
+        totalMb: 0,
+        modelId: null,
+        errorMessage: null,
+      });
+    },
+    askScholarHybrid: async (input) => {
+      const noviceResult = runAibertoNoviceEngine({
+        prompt: input.prompt,
+        locale: input.locale,
+        index: input.index,
+        character: input.character,
+        activeTier: 'scholar',
+      });
+      const attachedWidgets = noviceResult.blocks.filter((b) => b.type !== 'markdown');
+
+      if (input.signal?.aborted) {
+        return {
+          status: 'aborted',
+          message: input.locale === 'en' ? 'Generation stopped.' : 'Antwort gestoppt.',
+          fallbackBlocks: noviceResult.blocks,
+          citations: noviceResult.citations,
+        };
+      }
+
+      if (!worker || (snapshot.status !== 'ready' && snapshot.status !== 'generating')) {
+        return {
+          status: 'error',
+          message:
+            input.locale === 'en'
+              ? 'Local Scholar model is not loaded yet.'
+              : 'Das lokale Gelehrter-Modell ist noch nicht geladen.',
+          fallbackBlocks: noviceResult.blocks,
+          citations: noviceResult.citations,
+        };
+      }
+
+      if (pendingAskResolve) {
+        worker.postMessage({ type: 'abort', requestId: currentRequestId ?? undefined });
+        settlePendingAsk({
+          status: 'aborted',
+          message: input.locale === 'en' ? 'Superseded.' : 'Ersetzt.',
+          fallbackBlocks: activeAskMeta?.fullFallbackBlocks ?? [],
+          citations: activeAskMeta?.citations ?? [],
+        });
+      }
+
+      const requestId = newCorrelationId('sch');
+      currentRequestId = requestId;
+      emit({ status: 'generating', errorMessage: null });
+
+      return new Promise<ScholarHybridAskResult>((resolve) => {
+        pendingAskResolve = resolve;
+        activeAskMeta = {
+          onToken: input.onToken,
+          noviceBlocks: attachedWidgets,
+          fullFallbackBlocks: noviceResult.blocks,
+          citations: noviceResult.citations,
+          modelName: snapshot.modelId ?? 'WebGPU',
+          accumulated: '',
+        };
+
+        if (input.signal) {
+          const onAbort = () => {
+            worker?.postMessage({ type: 'abort', requestId });
+          };
+          input.signal.addEventListener('abort', onAbort, { once: true });
+          activeAbortCleanup = () => {
+            input.signal?.removeEventListener('abort', onAbort);
+          };
+        }
+
+        worker?.postMessage({
+          type: 'generate',
+          requestId,
+          prompt: input.prompt,
+          locale: input.locale,
+          ruleFacts: noviceResult.ruleFactsForRag,
+        });
+      });
+    },
+    dispose: () => {
+      if (pendingInitResolve) settlePendingInit(false);
+      if (pendingAskResolve) {
+        settlePendingAsk({
+          status: 'aborted',
+          message: 'Disposed',
+          fallbackBlocks: activeAskMeta?.fullFallbackBlocks ?? [],
+          citations: activeAskMeta?.citations ?? [],
+        });
+      }
+      if (pendingClearResolve) {
+        const resolve = pendingClearResolve;
+        pendingClearResolve = null;
+        resolve();
+      }
+      disposeWorker();
+      emit({
+        status: 'idle',
+        percent: 0,
+        phase: null,
+        loadedMb: 0,
+        totalMb: 0,
+        modelId: null,
+        errorMessage: null,
+      });
+      listeners.clear();
+    },
+  };
+}
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts:611
+
+```ts
+export function getSharedAibertoScholarRuntime(): AibertoScholarRuntime {
+  if (!sharedScholarRuntime) {
+    sharedScholarRuntime = createAibertoScholarRuntime();
+  }
+  return sharedScholarRuntime;
+}
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts:10
+
+```ts
+export const SCHOLAR_CACHE_NAME = 'sagatree-aiberto-scholar-v1';
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts:12
+
+```ts
+export type ScholarWorkerCommand =
+  | {
+      readonly type: 'init';
+      readonly initId?: string;
+      readonly modelId: string;
+      readonly sizeMb: number;
+    }
+  | {
+      readonly type: 'generate';
+      readonly requestId: string;
+      readonly prompt: string;
+      readonly locale: 'de' | 'en';
+      readonly ruleFacts: string;
+    }
+  | {
+      readonly type: 'abort';
+      readonly requestId?: string;
+    }
+  | {
+      readonly type: 'clear-cache';
+    };
+```
+
+### src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts:34
+
+```ts
+export type ScholarWorkerEvent =
+  | {
+      readonly type: 'progress';
+      readonly initId?: string;
+      readonly percent: number;
+      readonly phase: 'checking' | 'downloading' | 'compiling';
+      readonly loadedMb: number;
+      readonly totalMb: number;
+    }
+  | {
+      readonly type: 'ready';
+      readonly initId?: string;
+      readonly modelId: string;
+    }
+  | {
+      readonly type: 'token';
+      readonly requestId: string;
+      readonly text: string;
+    }
+  | {
+      readonly type: 'done';
+      readonly requestId: string;
+      readonly text: string;
+      readonly modelId: string;
+    }
+  | {
+      readonly type: 'error';
+      readonly initId?: string;
+      readonly requestId?: string;
+      readonly code: string;
+      readonly message: string;
+    }
+  | {
+      readonly type: 'cache-cleared';
+    };
 ```
 
 ### src/infrastructure/ai/aiberto-tools-service.ts:11
@@ -801,12 +1764,29 @@ All backend operations are included in the public declarations above.
 
 | Path | SHA-256 |
 |---|---|
+| `src/domains/ai-providers/aiberto-novice-engine.ts` | `39be0aa4ab4fb1ec31ed8b4eda4368d770623561cae7938349e13251e48b8b72` |
+| `src/domains/ai-providers/aiberto-tier-contract.ts` | `c12d78053f96d4e3e72822c9a7521d582c9f64a27040e1cf5f9fabee77b531b8` |
+| `src/domains/ai-providers/aiberto-tiers.ts` | `a103c8f919eb568f1aa7f06e73521505398a966ed9e7989f0014c309f0076d59` |
+| `src/domains/ai-providers/aiberto-widget-contract.ts` | `975d86bc9d024ff0758b12b43abeaad2da4aca57e2a8754ad1498cd8527bff9b` |
 | `src/domains/ai-providers/contracts.ts` | `f9d6a6608a86fef2f5a86886940d71b81c98adc40d50e4f40503bb683aba5d18` |
 | `src/domains/ai-providers/index.ts` | `0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2` |
 | `src/domains/ai-providers/llm-providers.ts` | `c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e` |
 | `src/domains/ai-providers/ollama-settings.ts` | `f3cbc6de1a3822b21cf3edf08f6debb19ea27299b46f54dbd1bfac0eaf83150c` |
+| `src/domains/rulebook/citations.ts` | `1527247c464557fbdeb77deeb2e98d19c5f8e9c71f36030d482f3c57dcb48841` |
+| `src/domains/rulebook/contracts.ts` | `01f5fd7d2e257ed43786a3891205f70604f61474ffe1516afadd001495d60609` |
+| `src/domains/rulebook/eb-pilot.ts` | `27f57b5cebfd4e220ba0d87afd32d377e559a0e2a147a63bd0855256a90527f1` |
+| `src/domains/rulebook/index.ts` | `fcd0724a65b05a2e46f9ed82139635fcea1fdd4e1179910c984d80e1d798b61b` |
+| `src/domains/rulebook/load-index.ts` | `857ac86699912a626be0b7d4be935c4bbae8a634107064d30126ada2e027cbe2` |
+| `src/domains/rulebook/parse-source.ts` | `d625d6912ad85acfaa06d2d2b339cea12c96f2f290620b277fb03e3a06923cd3` |
+| `src/domains/rulebook/search.ts` | `6925baf93b426bf327bff8b8acfb8fb7624864a2938989b975bac4029c904ba5` |
+| `src/domains/rules/sagatree/character-creation/index.ts` | `9e032fe110c4665ec6744e0750d07c57a5d6b083fb292b2bd6441e21db7cdb07` |
+| `src/domains/rules/sagatree/items/carry-capacity.ts` | `1ea1910d07cbfcbbe5373a78a9256e79a746273f16a3c2e2e82693f1a17037df` |
+| `src/domains/rules/sagatree/skill-progression/index.ts` | `7b4f5f109d49785497b4639a154b6e3856d58e52421befa7fa0ba0a278967cb7` |
 | `src/infrastructure/ai/ai-provider-credentials-service.ts` | `49d6db899a06bae33be29f9899024be8a56c61b2fa7ec1087203c2fe5c294dbf` |
 | `src/infrastructure/ai/aiberto-ask-service.ts` | `c70d02b82d012089fa26299ace355ca5edbb73f967c8c462fb4864e46f5f0441` |
+| `src/infrastructure/ai/aiberto-hardware-probe.ts` | `40f4e6a5470e1f10dff2bac9a28b39e411a26dd052fb6ab722a1a1714d68cb3b` |
+| `src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts` | `a81551795720973bd155f057127de6285c83e469fc0f1c7dcbb06327e8479196` |
+| `src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts` | `482d19d8512ad4c3c21b6672abd32adaa0b328d6820a10786461f7a59435aa51` |
 | `src/infrastructure/ai/aiberto-tools-service.ts` | `7bfd9b2d1acbfa51c45075e6eb4e27e02b6d5b08b40e04c7fe5f9f5db1c74244` |
 | `src/infrastructure/ai/host-ai-invoke.ts` | `1d85a9e6c3aad0022c11202a5e829f35eb40a9b503f3eced462d028169fb81db` |
 | `src/infrastructure/ai/ollama-settings-service.ts` | `aaf53b0f3004f001018518dade230a67f923c98897413476c9635f7d0aae1116` |

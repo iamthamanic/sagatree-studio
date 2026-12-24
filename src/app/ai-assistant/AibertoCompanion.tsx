@@ -51,6 +51,11 @@ import {
 import { isAibertoCompanionEnabled } from './aiberto-flags';
 import { useLocale } from '../../lib/i18n';
 import {
+  probeAibertoHardware,
+  type AibertoHardwareReport,
+} from '../../infrastructure/ai/aiberto-hardware-probe';
+import { AibertoHardwarePopover } from './AibertoHardwarePopover';
+import {
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,
   clampAibertoDockWidth,
@@ -112,8 +117,32 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
   const [panelMotion, setPanelMotion] = useState<'enter' | 'exit' | 'idle' | 'hidden'>('idle');
   const [panelMounted, setPanelMounted] = useState(() => Boolean(openProp ?? readAibertoPrefs().open));
   const [busy, setBusy] = useState(() => isAibertoBusy());
+  const [hardwareReport, setHardwareReport] = useState<AibertoHardwareReport | null>(null);
+  const [hardwareLoading, setHardwareLoading] = useState(false);
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const reduceMotionRef = useRef(false);
+
+  const hatched = prefs.hatched;
+  const open = hatched ? (openProp ?? prefs.open) : false;
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setHardwareLoading(true);
+    void probeAibertoHardware()
+      .then((res) => {
+        if (active) setHardwareReport(res);
+      })
+      .catch(() => {
+        // swallow unexpected probe errors cleanly
+      })
+      .finally(() => {
+        if (active) setHardwareLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     setPrefs(readAibertoPrefs());
@@ -130,9 +159,6 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
-
-  const hatched = prefs.hatched;
-  const open = hatched ? (openProp ?? prefs.open) : false;
 
   useEffect(() => {
     if (!enabled) return;
@@ -286,6 +312,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
                 <AibertoDotFace open={open} size="md" chrome="bare" />
                 <span className="truncate">Aiberto</span>
               </AdaptiveSheetTitle>
+              <AibertoHardwarePopover report={hardwareReport} loading={hardwareLoading} />
               <AibertoSettingsGear />
             </div>
           </AdaptiveSheetHeader>
@@ -362,6 +389,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
           <span className="truncate">Aiberto</span>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
+          <AibertoHardwarePopover report={hardwareReport} loading={hardwareLoading} />
           <AibertoSettingsGear />
           <Button
             type="button"
