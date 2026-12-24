@@ -1,20 +1,30 @@
 /**
- * terra-cona-world-pois — Deterministic dry-land 3D blueprints for every realm's
+ * terra-cona-world-pois — Deterministic, topologically placed 3D blueprints for every realm's
  * `secondaryTowns` and `dungeonsPois` defined in `terra-cona-canonical-world.ts`.
  * Location: src/domains/world/auenwelt/terra-cona-world-pois.ts
  *
  * Pure domain — NO React, NO Three.js, NO Host SDKs, NO Math.random / Date.now.
- * Every town and dungeon/POI is anchored on verified dry land near its realm
- * (separated from all 23 capitals and all sibling sites) with style-pack-matched
- * Meshopt assets, clickable IDs, and enterable on-demand interiors/dungeons!
+ * Every town and dungeon/POI is anchored according to its topology (lake sanctuary islands
+ * intentionally sit on raised dry islands surrounded by canonical lake water; river, coastal,
+ * mountain/volcano, and inland sites anchor on verified dry land clear of all 23 capitals
+ * and sibling sites) with style-pack-matched Meshopt landmark assets, clickable IDs, and
+ * enterable on-demand interiors/dungeons!
  */
 
 import {
   TERRA_CONA_ASSET_BY_ID,
+  TERRA_CONA_GEOGRAPHY,
   TERRA_CONA_REALMS,
   type TerraConaRealm,
   type TerraConaStylePackId,
 } from './terra-cona-canonical-world';
+import {
+  TERRA_CONA_CANONICAL_LAKES,
+  TERRA_CONA_CANONICAL_RIVERS,
+  distanceToTerraConaRiver,
+  findTerraConaLakeById,
+  type TerraConaCanonicalRiver,
+} from './terra-cona-hydrology';
 import {
   terraConaCityWorldRadius,
   type TerraConaBuildingInstance,
@@ -23,9 +33,19 @@ import {
   type TerraConaTreeInstance,
   type TerraConaTreeKind,
 } from './terra-cona-metropolis';
-import { findNearestTerraConaDryLand, isTerraConaLand } from './terra-cona-v8-relief';
+import {
+  findNearestTerraConaDryLand,
+  isTerraConaLand,
+  sampleTerraConaReliefElevation,
+} from './terra-cona-v8-relief';
 
 export type TerraConaWorldSiteKind = 'secondary_town' | 'dungeon_poi';
+export type TerraConaPoiTopologyClass =
+  | 'lake_island'
+  | 'river'
+  | 'mountain_volcano'
+  | 'coastal'
+  | 'inland';
 
 export type TerraConaWorldSite = {
   readonly id: string;
@@ -129,49 +149,147 @@ export function parseDungeonPoiEntries(raw: string): string[] {
     .filter(Boolean);
 }
 
+export function isValidPoiLandmarkAsset(assetId: string): boolean {
+  const def = TERRA_CONA_ASSET_BY_ID.get(assetId);
+  return def !== undefined && def.role === 'landmark';
+}
+
+export function classifyTerraConaPoiTopology(name: string): TerraConaPoiTopologyClass {
+  const lower = name.toLowerCase();
+  if (/insel.*(see|edal)|seegeist/.test(lower)) return 'lake_island';
+  if (/astrom|glastar|silvesse|elvenach|zinn|katamas|delta/.test(lower)) return 'river';
+  if (/alpal|kulria|tomarak|dunkelkamm|fusai|nordgrat|zwerg|gletscher|krater|vulkan|lava|gipfel|pass/.test(lower)) {
+    return 'mountain_volcano';
+  }
+  if (/leuchtturm|bucht|klippen|riff|piratengrotte|polder|deich|versunkene.*(stadt|kapelle)|fjord/.test(lower)) {
+    return 'coastal';
+  }
+  return 'inland';
+}
+
+function findMatchingRiver(name: string): TerraConaCanonicalRiver | null {
+  const lower = name.toLowerCase();
+  if (lower.includes('astrom')) return TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === 'geo-astrom') ?? null;
+  if (lower.includes('glastar')) return TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === 'geo-glastar') ?? null;
+  if (lower.includes('silvesse')) return TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === 'geo-silvesse') ?? null;
+  if (lower.includes('elvenach')) return TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === 'geo-elvenach') ?? null;
+  if (lower.includes('zinn')) return TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === 'geo-zinn') ?? null;
+  if (lower.includes('katamas') || lower.includes('delta')) {
+    return TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === 'geo-katamas') ?? null;
+  }
+  return null;
+}
+
+function findMatchingMountainFeature(realm: TerraConaRealm, name: string): { readonly x: number; readonly z: number } | null {
+  const lower = name.toLowerCase();
+  const findGeo = (id: string) => {
+    const f = TERRA_CONA_GEOGRAPHY.find((g) => g.id === id);
+    return f ? { x: f.x, z: f.y } : null;
+  };
+  if (lower.includes('alpal')) return findGeo('geo-alpalan');
+  if (lower.includes('kulria')) return findGeo('geo-kulria');
+  if (lower.includes('tomarak')) return findGeo('geo-tomarak');
+  if (lower.includes('dunkelkamm')) return findGeo('geo-dunkelkamm');
+  if (lower.includes('fusai')) return findGeo('geo-fusai');
+  if (lower.includes('nordgrat')) return findGeo('geo-nordgrat');
+  if (realm.name === 'Raudanor' || realm.name === 'Beonis') return findGeo('geo-alpalan');
+  if (realm.name === 'Warnock') return findGeo('geo-tomarak');
+  if (realm.name === 'Marosan') return findGeo('geo-fusai');
+  return null;
+}
+
+export function distanceToRiverPolylineWu(river: TerraConaCanonicalRiver, x: number, z: number): number {
+  return distanceToTerraConaRiver(river.id, x, z);
+}
+
+function isInlandHydrologyWater(x: number, z: number): boolean {
+  for (let i = 0; i < TERRA_CONA_CANONICAL_LAKES.length; i += 1) {
+    const l = TERRA_CONA_CANONICAL_LAKES[i]!;
+    const nx = (x - l.cx) / (l.rx * 1.35);
+    const nz = (z - l.cz) / (l.rz * 1.35);
+    if (nx * nx + nz * nz <= 1.0) return true;
+  }
+  for (let i = 0; i < TERRA_CONA_CANONICAL_RIVERS.length; i += 1) {
+    const r = TERRA_CONA_CANONICAL_RIVERS[i]!;
+    if (distanceToTerraConaRiver(r.id, x, z) <= r.bankWidthWu + 1.5) return true;
+  }
+  return false;
+}
+
+/** True when `(x, z)` lies within `maxDistWu` of open ocean water (excludes inland lakes & rivers). */
+export function isNearCoastlineWu(x: number, z: number, maxDistWu = 15): boolean {
+  const dirs = 12;
+  for (let d = 3; d <= maxDistWu; d += 3) {
+    for (let i = 0; i < dirs; i += 1) {
+      const a = (i / dirs) * Math.PI * 2;
+      const sx = x + Math.cos(a) * d;
+      const sz = z + Math.sin(a) * d;
+      if (isInlandHydrologyWater(sx, sz)) continue;
+      if (sampleTerraConaReliefElevation(sx, sz) < 0.0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function pickPoiAssetId(realm: TerraConaRealm, name: string, rng: () => number): string {
   const lower = name.toLowerCase();
-  const pickIfExists = (id: string): string | null =>
-    TERRA_CONA_ASSET_BY_ID.has(id) ? id : null;
+  const pickLandmark = (...ids: string[]): string => {
+    for (const id of ids) {
+      if (isValidPoiLandmarkAsset(id)) return id;
+    }
+    return 'euro-cathedral-gothic-v1';
+  };
 
+  if (/insel.*(see|edal)|seegeist/.test(lower)) {
+    return pickLandmark('p7-lm-elven-spire', 'euro-cathedral-gothic-v1');
+  }
+  // Sacred/temple/dungeon interiors BEFORE harbor/reef keywords so e.g. `Unterwasser-Riff-Tempel` gets a temple, not a crane!
+  if (/katakomb|abtei|kapelle|kloster|dom|nekropol|tempel|höhle|grotte|mine/.test(lower)) {
+    if (realm.stylePack === 'latam-colonial') return pickLandmark('p4-la-stepped-pyramid', 'p4-la-plaza-church');
+    if (realm.stylePack === 'japan-harbor') return pickLandmark('p2-jp-pagoda-tall', 'p2-jp-torii-grand');
+    if (realm.stylePack === 'mediterranean') return pickLandmark('p7-lm-marble-duomo', 'euro-cathedral-dome-v1');
+    if (realm.stylePack === 'desert-gulf') return pickLandmark('euro-cathedral-dome-v1', 'p3-st-fortress-gate');
+    if (realm.stylePack === 'west-africa') return pickLandmark('p5-af-adobe-palace', 'euro-cathedral-gothic-v1');
+    if (realm.stylePack === 'orkland') return pickLandmark('p7-ork-basalt-citadel', 'p7-ork-warhall-grand');
+    return pickLandmark('euro-cathedral-gothic-v1', 'euro-cathedral-dome-v1');
+  }
   if (/leuchtturm|kran|hafen|riff/.test(lower)) {
-    if (realm.stylePack === 'japan-harbor') return pickIfExists('p2-jp-castle-keep') ?? 'p2-jp-pagoda-tall';
-    if (realm.stylePack === 'west-africa') return pickIfExists('p5-af-tower-house-a') ?? 'p5-af-adobe-palace';
-    return pickIfExists('p7-lm-portabell-harbor-crane') ?? 'euro-rathaus-bavaria-v1';
+    if (realm.stylePack === 'japan-harbor') return pickLandmark('p2-jp-castle-keep', 'p2-jp-pagoda-tall');
+    return pickLandmark('p7-lm-portabell-harbor-crane', 'euro-cathedral-dome-v1');
   }
-  if (/schrein|torii|hain|orakel|steinkreis|elf/.test(lower)) {
-    if (realm.stylePack === 'japan-harbor') return pickIfExists('p2-jp-torii-grand') ?? 'p2-jp-pagoda-tall';
-    if (realm.stylePack === 'elven-paris') return pickIfExists('p7-lm-elven-spire') ?? 'euro-triumph-gate-v1';
-    if (realm.stylePack === 'orkland') return pickIfExists('p7-ork-spiked-gate') ?? 'p7-ork-basalt-citadel';
-    if (realm.stylePack === 'west-africa') return pickIfExists('p5-af-adobe-palace') ?? 'p5-af-tower-house-b';
-    if (realm.stylePack === 'latam-colonial') return pickIfExists('p4-la-stepped-pyramid') ?? 'p4-la-plaza-church';
-    if (realm.stylePack === 'desert-gulf') return pickIfExists('desert-windtower-house-v1') ?? 'euro-cathedral-dome-v1';
-    return pickIfExists('p7-lm-elven-spire') ?? 'euro-triumph-gate-v1';
+  if (/schrein|torii|hain|orakel|steinkreis|quelle|elf/.test(lower)) {
+    if (realm.stylePack === 'japan-harbor') return pickLandmark('p2-jp-torii-grand', 'p2-jp-pagoda-tall');
+    if (realm.stylePack === 'elven-paris') return pickLandmark('p7-lm-elven-spire', 'euro-triumph-gate-v1');
+    if (realm.stylePack === 'orkland') return pickLandmark('p7-ork-spiked-gate', 'p7-ork-basalt-citadel');
+    if (realm.stylePack === 'west-africa') return pickLandmark('p5-af-adobe-palace', 'euro-cathedral-dome-v1');
+    if (realm.stylePack === 'latam-colonial') return pickLandmark('p4-la-stepped-pyramid', 'p4-la-plaza-church');
+    if (realm.stylePack === 'desert-gulf') return pickLandmark('euro-cathedral-dome-v1', 'p3-st-fortress-gate');
+    return pickLandmark('p7-lm-elven-spire', 'euro-triumph-gate-v1');
   }
-  if (/katakomb|abtei|kapelle|kloster|dom|nekropol|tempel/.test(lower)) {
-    if (realm.stylePack === 'latam-colonial') return pickIfExists('p4-la-stepped-pyramid') ?? 'p4-la-plaza-church';
-    if (realm.stylePack === 'japan-harbor') return pickIfExists('p2-jp-pagoda-tall') ?? 'p2-jp-torii-grand';
-    if (realm.stylePack === 'mediterranean') return pickIfExists('p7-lm-marble-duomo') ?? 'euro-cathedral-dome-v1';
-    if (realm.stylePack === 'desert-gulf') return pickIfExists('euro-cathedral-dome-v1') ?? 'desert-windtower-house-v1';
-    if (realm.stylePack === 'west-africa') return pickIfExists('p5-af-adobe-palace') ?? 'p5-af-tower-house-a';
-    return pickIfExists('euro-cathedral-gothic-v1') ?? 'euro-cathedral-dome-v1';
+  if (/pyramide/.test(lower)) return pickLandmark('p4-la-stepped-pyramid', 'p4-la-hill-citadel');
+  if (/schmiede|lava|krater|vulkan/.test(lower)) return pickLandmark('p7-ork-foundry-forge', 'p7-ork-basalt-citadel');
+  if (/amphitheater|gladiator/.test(lower)) return pickLandmark('medit-amphitheater-v1', 'euro-cathedral-dome-v1');
+  if (/fort|burg|wacht|festung|lager|turm|binge|halle|zwerg|ruine|pass|polder/.test(lower)) {
+    if (realm.stylePack === 'orkland') return pickLandmark('p7-ork-basalt-citadel', 'p7-ork-warhall-grand');
+    if (realm.stylePack === 'steppe-slavic') return pickLandmark('p3-st-fortress-gate', 'p3-st-citadel-domes');
+    if (realm.stylePack === 'japan-harbor') return pickLandmark('p2-jp-castle-keep', 'p2-jp-pagoda-tall');
+    if (realm.stylePack === 'desert-gulf') return pickLandmark('p3-st-fortress-gate', 'euro-cathedral-dome-v1');
+    if (realm.stylePack === 'west-africa') return pickLandmark('p5-af-adobe-palace', 'euro-cathedral-gothic-v1');
+    return pickLandmark('p7-lm-dornell-gate', 'euro-cathedral-gothic-v1');
   }
-  if (/pyramide/.test(lower)) return pickIfExists('p4-la-stepped-pyramid') ?? 'p4-la-hill-citadel';
-  if (/schmiede|lava|krater|vulkan/.test(lower)) return pickIfExists('p7-ork-foundry-forge') ?? 'p7-ork-basalt-citadel';
-  if (/amphitheater|gladiator/.test(lower)) return pickIfExists('medit-amphitheater-v1') ?? 'euro-cathedral-dome-v1';
-  if (/fort|burg|wacht|festung|lager|turm|binge|halle|zwerg/.test(lower)) {
-    if (realm.stylePack === 'orkland') return pickIfExists('p7-ork-basalt-citadel') ?? 'p7-ork-warhall-grand';
-    if (realm.stylePack === 'steppe-slavic') return pickIfExists('p3-st-fortress-gate') ?? 'p3-st-citadel-domes';
-    if (realm.stylePack === 'japan-harbor') return pickIfExists('p2-jp-castle-keep') ?? 'p2-jp-pagoda-tall';
-    if (realm.stylePack === 'desert-gulf') return pickIfExists('p3-st-fortress-gate') ?? 'desert-windtower-house-v1';
-    if (realm.stylePack === 'west-africa') return pickIfExists('p5-af-adobe-palace') ?? 'p5-af-tower-house-a';
-    return pickIfExists('p7-lm-dornell-gate') ?? 'euro-rathaus-bavaria-v1';
-  }
-  if (/karawan|basar/.test(lower)) return pickIfExists('p3-st-caravan-pavilion') ?? 'desert-windtower-house-v1';
+  if (/karawan|basar/.test(lower)) return pickLandmark('p3-st-fortress-gate', 'euro-cathedral-dome-v1');
 
-  const dryLandmarks = realm.landmarkIds.filter((id) => !WATERFRONT_INFRA_ASSET_IDS.has(id));
-  const pool = dryLandmarks.length > 0 ? dryLandmarks : realm.landmarkIds;
-  return pool[Math.floor(rng() * pool.length) % pool.length] ?? 'euro-cathedral-gothic-v1';
+  // Strictly role === 'landmark' only (ZERO residential fabric or town hall on dungeon POIs!)
+  const poiLandmarks = realm.landmarkIds.filter(
+    (id) => isValidPoiLandmarkAsset(id) && !WATERFRONT_INFRA_ASSET_IDS.has(id) && id !== 'euro-rathaus-bavaria-v1',
+  );
+  if (poiLandmarks.length > 0) {
+    return poiLandmarks[Math.floor(rng() * poiLandmarks.length) % poiLandmarks.length]!;
+  }
+  const anyLandmarks = realm.landmarkIds.filter((id) => isValidPoiLandmarkAsset(id));
+  return anyLandmarks[0] ?? 'euro-cathedral-gothic-v1';
 }
 
 function buildAllSites(): {
@@ -309,7 +427,106 @@ function buildAllSites(): {
     const pois = parseDungeonPoiEntries(realm.dungeonsPois);
     pois.forEach((poiName, idx) => {
       const id = `poi:${realmSlug}:${idx}`;
-      const pos = pickRegionalDrySpot(realm, rng, 9.5, 4.0);
+      const topo = classifyTerraConaPoiTopology(poiName);
+      let pos: { x: number; z: number } | null = null;
+      let radiusWu = 6.5;
+
+      // 1) Lake sanctuary islands — anchored directly on their real water-ringed lake island!
+      if (topo === 'lake_island') {
+        const lower = poiName.toLowerCase();
+        const lake = lower.includes('edal')
+          ? findTerraConaLakeById('geo-edal-see')
+          : lower.includes('seegeist') || lower.includes('sinobellen')
+            ? findTerraConaLakeById('geo-sinobellen')
+            : null;
+        if (lake?.island) {
+          pos = { x: lake.island.cx, z: lake.island.cz };
+          radiusWu = Math.min(3.6, lake.island.radius * 0.78);
+        }
+      }
+
+      // 2) River / bridge / source / delta POIs — placed on a dry bank near the named canonical river
+      if (!pos && topo === 'river') {
+        const river = findMatchingRiver(poiName);
+        if (river) {
+          const isSource = /quell/i.test(poiName);
+          const isDelta = /delta/i.test(poiName);
+          const basePts = isSource
+            ? [river.points[0]!]
+            : isDelta
+              ? [river.points[river.points.length - 1]!]
+              : river.points;
+          for (const checkR of [2.0, 1.6]) {
+            for (const [bx, bz] of basePts) {
+              for (const rad of [5.0, 7.0, 9.0, 11.0]) {
+                for (let a = 0; a < 24; a += 1) {
+                  const ang = (a / 24) * Math.PI * 2 + idx * 0.4;
+                  const tx = bx + Math.cos(ang) * rad;
+                  const tz = bz + Math.sin(ang) * rad;
+                  if (!isTerraConaLand(tx, tz, 0.35, checkR)) continue;
+                  if (distanceToTerraConaRiver(river.id, tx, tz) > 12) continue;
+                  if (!farEnough(tx, tz, 5.0)) continue;
+                  pos = { x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10 };
+                  break;
+                }
+                if (pos) break;
+              }
+              if (pos) break;
+            }
+            if (pos) break;
+          }
+        }
+      }
+
+      // 3) Mountain / dwarf / volcano / mine / peak POIs — elevated dry ground near matching feature
+      if (!pos && topo === 'mountain_volcano') {
+        const feat = findMatchingMountainFeature(realm, poiName);
+        if (feat) {
+          let best: { x: number; z: number; e: number } | null = null;
+          for (let rad = 4; rad <= 52; rad += 6) {
+            for (let a = 0; a < 16; a += 1) {
+              const ang = (a / 16) * Math.PI * 2 + idx * 0.3;
+              const tx = Math.max(20, Math.min(980, feat.x + Math.cos(ang) * rad));
+              const tz = Math.max(20, Math.min(980, feat.z + Math.sin(ang) * rad));
+              if (!isTerraConaLand(tx, tz, 0.5, 1.2)) continue;
+              if (!farEnough(tx, tz, 6.5)) continue;
+              const e = sampleTerraConaReliefElevation(tx, tz);
+              if (!best || e > best.e) {
+                best = { x: tx, z: tz, e };
+              }
+            }
+            if (best && best.e >= 14.0) break;
+          }
+          if (best) {
+            pos = { x: Math.round(best.x * 10) / 10, z: Math.round(best.z * 10) / 10 };
+          }
+        }
+      }
+
+      // 4) Coastal / bay / reef / lighthouse / cliff / polder POIs — dry ocean shoreline near water
+      if (!pos && topo === 'coastal') {
+        const baseAngle = rng() * Math.PI * 2;
+        for (const checkR of [2.0, 1.6]) {
+          for (let attempt = 0; attempt < 128; attempt += 1) {
+            const ang = baseAngle + attempt * 2.39996;
+            const dist = 16 + (attempt / 128) * 90;
+            const tx = Math.max(20, Math.min(980, realm.capitalX + Math.cos(ang) * dist));
+            const tz = Math.max(20, Math.min(980, realm.capitalY + Math.sin(ang) * dist));
+            if (!isTerraConaLand(tx, tz, 0.25, checkR)) continue;
+            if (!isNearCoastlineWu(tx, tz, 15)) continue;
+            if (!farEnough(tx, tz, 7.0)) continue;
+            pos = { x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10 };
+            break;
+          }
+          if (pos) break;
+        }
+      }
+
+      // 5) Fallback / inland dry spot
+      if (!pos) {
+        pos = pickRegionalDrySpot(realm, rng, 9.5, 4.0);
+      }
+
       const primaryAssetId = pickPoiAssetId(realm, poiName, rng);
       const site: TerraConaWorldSite = {
         id,
@@ -321,12 +538,12 @@ function buildAllSites(): {
         stylePack: realm.stylePack,
         x: pos.x,
         z: pos.z,
-        radiusWu: 6.5,
+        radiusWu,
         primaryAssetId,
       };
       list.push(site);
       byId.set(id, site);
-      placedPoints.push({ x: pos.x, z: pos.z, minR: 7.5 });
+      placedPoints.push({ x: pos.x, z: pos.z, minR: Math.max(4.5, radiusWu + 1.0) });
     });
   }
 
@@ -359,6 +576,7 @@ export function buildTerraConaSiteBlueprint(siteId: string): TerraConaSiteBluepr
   const treeKind = treeKindForStyle(site.stylePack);
 
   if (site.kind === 'dungeon_poi') {
+    const isIslandSite = site.radiusWu <= 4.0;
     const instances: TerraConaBuildingInstance[] = [
       {
         id: site.id,
@@ -367,29 +585,29 @@ export function buildTerraConaSiteBlueprint(siteId: string): TerraConaSiteBluepr
         x: 0,
         z: 0,
         rotationRad: rng() * Math.PI * 2,
-        scale: 1.15,
-        footprintRadius: 2.3,
+        scale: isIslandSite ? 1.05 : 1.15,
+        footprintRadius: isIslandSite ? 1.8 : 2.3,
       },
     ];
     const trees: TerraConaTreeInstance[] = [];
-    const treeCount = 3;
+    const treeCount = isIslandSite ? 2 : 3;
     for (let i = 0; i < treeCount; i += 1) {
       const a = (i / treeCount) * Math.PI * 2 + rng() * 0.7;
-      const d = 3.8 + rng() * 1.4;
+      const d = isIslandSite ? 2.8 + rng() * 0.7 : 3.8 + rng() * 1.4;
       const lx = Math.cos(a) * d;
       const lz = Math.sin(a) * d;
-      if (!isTerraConaLand(site.x + lx, site.z + lz, 0.2, 0.8)) continue;
+      if (!isTerraConaLand(site.x + lx, site.z + lz, 0.25, 0.55)) continue;
       trees.push({
         id: `${site.id}:t:${i}`,
         kind: treeKind,
         x: lx,
         z: lz,
-        scale: 0.9 + rng() * 0.45,
+        scale: isIslandSite ? 0.78 + rng() * 0.28 : 0.9 + rng() * 0.45,
       });
     }
     return {
       site,
-      plaza: { x: 0, z: 0, radius: 2.6 },
+      plaza: { x: 0, z: 0, radius: isIslandSite ? 1.9 : 2.6 },
       roads: [],
       instances,
       trees,

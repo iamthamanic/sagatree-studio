@@ -68,7 +68,7 @@ export const FORBIDDEN_OBJECT_KEYS = new Set([
 ]);
 
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
-const TERRA_CONA_BUILDING_ID_RE = /^[a-zA-Z0-9:_-]{1,96}$/;
+const TERRA_CONA_BUILDING_ID_RE = /^(?=.{1,96}$)[a-zA-Z0-9:_-]+(?: [a-zA-Z0-9:_-]+)*$/;
 const TERRA_CONA_ASSET_ID_RE = /^[a-z0-9-]{1,64}$/;
 const TERRA_CONA_EDITS_MAX_OVERRIDES = 2000;
 const MAX_LAYERS_BYTES = 1_500_000;
@@ -635,7 +635,8 @@ export function parseAtlasWriteArgs(
       ) {
         return {
           ok: false,
-          message: 'buildingId fehlt oder ist ungültig (erlaubt: [a-zA-Z0-9:_-]{1,96}, nicht cust:*).',
+          message:
+            'buildingId fehlt oder ist ungültig (erlaubt: Buchstaben/Ziffern/:_- und einzelne innere Leerzeichen, 1–96 Zeichen, nicht cust:*).',
         };
       }
       const del = parseOptionalBoolean(args.deleted, 'deleted');

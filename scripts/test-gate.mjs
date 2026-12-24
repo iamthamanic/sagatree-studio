@@ -707,6 +707,14 @@ function checkTerraConaCanonicalWorld() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/terra-cona-s7-semantic-pois.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkRpcSessionRuntime() {

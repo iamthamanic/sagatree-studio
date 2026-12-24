@@ -149,6 +149,10 @@ export {
 
 export {
   buildTerraConaSiteBlueprint,
+  classifyTerraConaPoiTopology,
+  distanceToRiverPolylineWu,
+  isNearCoastlineWu,
+  isValidPoiLandmarkAsset,
   listTerraConaWorldSites,
   parseDungeonPoiEntries,
   parseSecondaryTownEntries,

@@ -191,6 +191,7 @@ export type TerraConaHierarchyBuildingNode = {
   readonly id: string;
   readonly label: string;
   readonly assetId: string;
+  readonly landmark: boolean;
   readonly capital: string;
   readonly realmName: string;
   readonly x: number;
@@ -288,6 +289,7 @@ function buildBuildingsForCapital(
         id: cb.id,
         label: cb.customName?.trim() || prettifyAssetId(cb.assetId),
         assetId: cb.assetId,
+        landmark: cb.landmark,
         capital: realm.capital,
         realmName: realm.name,
         x: cb.x,
@@ -315,6 +317,7 @@ function buildBuildingsForCapital(
       id,
       label: ov?.customName?.trim() || prettifyAssetId(ov?.assetId || assetId),
       assetId: ov?.assetId || assetId,
+      landmark: true,
       capital: realm.capital,
       realmName: realm.name,
       x: ov?.x ?? realm.capitalX,
@@ -345,6 +348,7 @@ function buildBuildingsForCapital(
         id,
         label: ov.customName?.trim() || prettifyAssetId(resolvedAsset),
         assetId: resolvedAsset,
+        landmark: false,
         capital: realm.capital,
         realmName: realm.name,
         x: ov.x ?? realm.capitalX,

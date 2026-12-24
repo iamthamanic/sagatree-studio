@@ -202,7 +202,12 @@ function argsSchemaToJsonSchema(
         },
       };
     } else if (toolId === 'atlas.upsert_building_override' && key === 'buildingId') {
-      schema = { type: 'string', minLength: 1, maxLength: 96, pattern: '^[a-zA-Z0-9:_-]{1,96}$' };
+      schema = {
+        type: 'string',
+        minLength: 1,
+        maxLength: 96,
+        pattern: '^[a-zA-Z0-9:_-]+(?: [a-zA-Z0-9:_-]+)*$',
+      };
     } else if (toolId === 'atlas.upsert_building_override' && (key === 'x' || key === 'z')) {
       schema = { type: 'number', minimum: 0, maximum: 1000 };
     } else if (toolId === 'atlas.upsert_building_override' && key === 'scale') {

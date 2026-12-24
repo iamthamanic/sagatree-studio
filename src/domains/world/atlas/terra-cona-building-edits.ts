@@ -11,7 +11,7 @@
 
 export const TERRA_CONA_EDITS_MAX_OVERRIDES = 2000 as const;
 export const TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS = 500 as const;
-export const TERRA_CONA_BUILDING_ID_RE = /^[a-zA-Z0-9:_-]{1,96}$/;
+export const TERRA_CONA_BUILDING_ID_RE = /^(?=.{1,96}$)[a-zA-Z0-9:_-]+(?: [a-zA-Z0-9:_-]+)*$/;
 export const TERRA_CONA_ASSET_ID_RE = /^[a-z0-9-]+$/;
 
 const RESERVED_KEYS: ReadonlySet<string> = new Set([

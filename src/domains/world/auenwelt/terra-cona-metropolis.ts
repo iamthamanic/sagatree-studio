@@ -18,7 +18,20 @@ import {
   type TerraConaRealm,
   type TerraConaStylePackId,
 } from './terra-cona-canonical-world';
+import { TERRA_CONA_CANONICAL_LAKES } from './terra-cona-hydrology';
 import { findNearestTerraConaDryLand, isTerraConaLand } from './terra-cona-v8-relief';
+
+function isOnLakeSanctuaryIsland(wx: number, wz: number, extraPad = 0): boolean {
+  for (let i = 0; i < TERRA_CONA_CANONICAL_LAKES.length; i += 1) {
+    const isl = TERRA_CONA_CANONICAL_LAKES[i]!.island;
+    if (!isl) continue;
+    const dx = wx - isl.cx;
+    const dz = wz - isl.cz;
+    const limit = isl.radius + 3.0 + extraPad;
+    if (dx * dx + dz * dz < limit * limit) return true;
+  }
+  return false;
+}
 
 export type TerraConaLodBand = 'hidden' | 'lod1' | 'game';
 
@@ -785,7 +798,10 @@ export function buildTerraConaCityBlueprint(input: {
 
   const onDryLand = (lx: number, lz: number, fp: number): boolean => {
     if (!checkLand) return true;
-    return isTerraConaLand(anchorX + lx, anchorZ + lz, 0.28, fp);
+    const wx = anchorX + lx;
+    const wz = anchorZ + lz;
+    if (isOnLakeSanctuaryIsland(wx, wz, fp)) return false;
+    return isTerraConaLand(wx, wz, 0.28, fp);
   };
 
   // Slight organic axis elongation (e.g. Shima Bay elongated island harbor)
