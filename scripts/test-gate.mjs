@@ -3963,6 +3963,14 @@ function checkAibertoAib07WritePilot() {
   });
 }
 
+function checkAibertoT2ScholarWebgpu() {
+  console.log('Aiberto AIB-T2: hardware probe, lazy Scholar WebGPU worker & Hybrid-RAG...');
+  execFileSync(process.execPath, ['scripts/aiberto-t2-scholar-webgpu.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAibertoT1TiersNovice() {
   console.log('Aiberto AIB-T1: 3-tier contract, offline novice engine & Recharts widgets...');
   execFileSync(process.execPath, ['scripts/aiberto-t1-tiers-novice.self-test.mjs'], {
@@ -4720,6 +4728,7 @@ checkAibertoAib07WritePilot();
 checkAibertoAib08McpFacade();
 checkI18n01CoreFoundation();
 checkAibertoT1TiersNovice();
+checkAibertoT2ScholarWebgpu();
 function checkSwsSharedWorldSpace() {
   console.log('SWS + SCM (Shared World Space & Spatial Containment Model): transforms, write guards, ownership, calibrated world, scene plan, multi-map/input/3D undo, SCM-01..08...');
   for (const script of [
