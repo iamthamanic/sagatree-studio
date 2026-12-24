@@ -4011,6 +4011,14 @@ function checkAibertoAib08McpFacade() {
   });
 }
 
+function checkAibertoMcpAtlasTools() {
+  console.log('Aiberto MCP Atlas Tool-Pack: 3 read + 4 proposal/confirm write + party redaction + CAS...');
+  execFileSync(process.execPath, ['scripts/aiberto-mcp-atlas-tools.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkPowersEssencesValidation() {
   console.log('Powers/essences validation (#25): deterministic §12 power model audit...');
   execFileSync(process.execPath, ['scripts/validate-powers-essences-ranks.mjs'], {
@@ -4742,6 +4750,7 @@ checkAibertoAib05ChatUi();
 checkAibertoAib06ToolsRead();
 checkAibertoAib07WritePilot();
 checkAibertoAib08McpFacade();
+checkAibertoMcpAtlasTools();
 checkI18n01CoreFoundation();
 checkAibertoT1TiersNovice();
 checkAibertoT2ScholarWebgpu();
