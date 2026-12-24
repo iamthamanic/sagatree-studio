@@ -35,7 +35,7 @@ function isFaceMappingExcludedEquipmentAncestorName(name: string): boolean {
   const n = name.trim();
   if (!n) return false;
   if (n === 'saga-rigid-equipment' || n === 'saga-skinned-wearables') return true;
-  if (n.startsWith('rigid-') || n.startsWith('skinned-')) return true;
+  if (n.startsWith('rigid-') || n.startsWith('skinned-') || n.startsWith('cc03-')) return true;
   return false;
 }
 

@@ -37,7 +37,7 @@ test('Look tab exposes modular trait card pickers with selected state', async ({
 
   const hairGroup = page.locator('[data-trait-group="hair"]');
   await expect(hairGroup).toBeVisible();
-  const longHair = hairGroup.getByRole('option', { name: /Lang/i });
+  const longHair = hairGroup.locator('[data-trait-card-picker]').getByRole('button', { name: /Lang/i });
   await longHair.click();
   await expect(longHair).toHaveAttribute('aria-pressed', 'true', { timeout: 5_000 });
 
@@ -47,7 +47,7 @@ test('Look tab exposes modular trait card pickers with selected state', async ({
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(hairGroup.locator('button[role="option"]').first()).toBeVisible();
+  await expect(hairGroup.locator('[data-trait-card-picker] button').first()).toBeVisible();
   const box = await hairGroup.boundingBox();
   expect(box).toBeTruthy();
   expect(box!.width).toBeLessThanOrEqual(390);

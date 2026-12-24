@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type {
   AvatarEquipmentVisual,
@@ -51,6 +52,7 @@ export class AvatarSkinnedWearableRuntime {
   constructor(resolveUrl: ResolveSkinnedWearableUrl = () => null) {
     this.group.name = 'saga-skinned-wearables';
     this.resolveUrl = resolveUrl;
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
   }
 
   getGroup(): THREE.Group {
@@ -102,6 +104,8 @@ export class AvatarSkinnedWearableRuntime {
   }
 
   bindAvatar(root: THREE.Object3D | null, analysis: AvatarRigAnalysisResult | null): void {
+    this.generation += 1;
+    this.loadTokens.clear();
     this.clearAll();
     this.avatarRoot = root;
     this.analysis = analysis;
@@ -152,6 +156,13 @@ export class AvatarSkinnedWearableRuntime {
       const url = await this.resolveUrl(
         op.familyAssetPath ? `wearable-path:${op.familyAssetPath}` : op.assetKey,
       );
+      if (
+        this.disposed ||
+        generation !== this.generation ||
+        this.loadTokens.get(op.instanceId) !== token
+      ) {
+        return;
+      }
       const safe = url ? normalizeSafeUrl(url) : undefined;
       if (!safe) return;
       try {
@@ -284,6 +295,7 @@ export class AvatarSkinnedWearableRuntime {
       if (obj === this.group || obj.parent === this.group) return;
       if (obj.name.startsWith('skinned-') || obj.name === 'saga-skinned-wearables') return;
       if (obj.name.startsWith('rigid-') || obj.name === 'saga-rigid-equipment') return;
+      if (obj.name.startsWith('cc03-') || obj.parent?.name?.startsWith('cc03-')) return;
       const tagged =
         typeof obj.userData.sdBodyRegion === 'string'
           ? String(obj.userData.sdBodyRegion).toLowerCase()

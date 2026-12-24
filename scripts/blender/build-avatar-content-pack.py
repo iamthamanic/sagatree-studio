@@ -1,0 +1,1460 @@
+#!/usr/bin/env python3
+"""
+SagaTree CC-03 — Reproducible Blender 5.0.1 + MPFB2 Modular Content Pack Generator.
+0 Meshy credits. 100% local CC0-1.0 MakeHuman/MPFB2 assets + Blender-authored props/cyberware.
+
+Outputs:
+  - public/assets/avatars/wearables/outfits/<id>/<variant>.glb
+  - public/assets/avatars/traits/hair/<id>/<variant>.glb
+  - public/assets/avatars/traits/beard/<id>/<variant>.glb
+  - public/assets/avatars/traits/head-props/<id>/<variant>.glb
+  - public/assets/avatars/traits/cyberware/<id>/<variant>.glb
+  - public/assets/avatars/traits/manifest.json
+
+Usage:
+  /Applications/Blender.app/Contents/MacOS/Blender --background \
+    --python scripts/blender/build-avatar-content-pack.py -- \
+    --assets-dir /tmp/sagatree-cc0-extracted \
+    --out-root public/assets/avatars \
+    [--variants masculine,feminine,neutral] \
+    [--only-category outfits|hair|beard|props] \
+    [--render-previews .qa/runs/cc03-blender-previews]
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import math
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import bmesh
+import bpy
+from mathutils import Euler, Matrix, Vector
+from mathutils.kdtree import KDTree
+
+# ---------------------------------------------------------------------------
+# Import canonical helpers from CC-01 build-master-avatar.py (single source of truth)
+# ---------------------------------------------------------------------------
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location(
+    "build_master_avatar", SCRIPT_DIR / "build-master-avatar.py"
+)
+assert _spec and _spec.loader
+_bma = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_bma)
+
+GAME_ENGINE_TO_VRM_BONE: Dict[str, str] = _bma.GAME_ENGINE_TO_VRM_BONE
+VARIANT_MACRO_MAP: Dict[str, dict] = _bma.VARIANT_MACRO_MAP
+load_mpfb = _bma.load_mpfb
+bake_master_shape_keys_before_strip = _bma.bake_master_shape_keys_before_strip
+rename_rig_to_vrm_and_add_eyes = _bma.rename_rig_to_vrm_and_add_eyes
+
+# Shape keys transferred onto skinned outfits/hair/beards so they deform live with CC-01 sliders
+OUTFIT_MORPH_KEYS: Tuple[str, ...] = (
+    "sd_body_height",
+    "sd_body_height_neg",
+    "sd_body_build",
+    "sd_body_build_neg",
+    "sd_body_muscularity",
+    "sd_body_muscularity_neg",
+    "sd_body_shoulderWidth",
+    "sd_body_shoulderWidth_neg",
+    "sd_body_chest",
+    "sd_body_chest_neg",
+    "sd_body_waist",
+    "sd_body_waist_neg",
+    "sd_body_hips",
+    "sd_body_hips_neg",
+    "sd_body_headSize",
+    "sd_body_headSize_neg",
+    "sd_species_elf",
+    "sd_species_dwarf",
+    "sd_species_halfling",
+    "sd_species_orc",
+    "sd_species_cyborg",
+    "sd_species_alien",
+)
+
+HEAD_MORPH_KEYS: Tuple[str, ...] = (
+    "sd_body_height",
+    "sd_body_height_neg",
+    "sd_body_headSize",
+    "sd_body_headSize_neg",
+    "sd_species_elf",
+    "sd_species_dwarf",
+    "sd_species_halfling",
+    "sd_species_orc",
+    "sd_species_cyborg",
+    "sd_species_alien",
+)
+
+# ---------------------------------------------------------------------------
+# Strict CC0-1.0 License Verification Gate
+# ---------------------------------------------------------------------------
+
+
+def verify_cc0_mhclo(mhclo_path: Path) -> Dict[str, str]:
+    """Fail-fast unless explicit # license header declares exact CC0 / CC0-1.0 and no copyleft/CC-BY anywhere."""
+    if not mhclo_path.exists():
+        raise FileNotFoundError(f"Missing CC0 asset: {mhclo_path}")
+    text = mhclo_path.read_text(encoding="utf-8", errors="ignore")
+    # Collect leading comment header lines
+    header_lines = [ln.strip() for ln in text.splitlines() if ln.strip().startswith("#")]
+    header_low = "\n".join(header_lines).lower()
+    if re.search(r"(agpl|lgpl|gpl|cc[-_ /]?by|attribution|sharealike|non[- ]?commercial|nc[- ]sa)", header_low):
+        raise RuntimeError(f"LICENSE VIOLATION (non-CC0 token detected) in {mhclo_path}")
+
+    explicit_license: Optional[str] = None
+    author = "MakeHuman Community"
+    found_author = False
+    for line in header_lines:
+        ml = re.match(r"^#\s*license\s*[: ]+\s*(.+?)\s*$", line, flags=re.I)
+        if ml:
+            explicit_license = ml.group(1).strip().lower()
+        ma = re.match(r"^#\s*author\s*[: ]+\s*(.+?)\s*$", line, flags=re.I)
+        if ma and not found_author:
+            cleaned = ma.group(1).strip()
+            if cleaned and cleaned.lower() != "unknown":
+                author = cleaned
+                found_author = True
+
+    ok_prose = bool(re.search(r"explicitly released as cc0", header_low))
+    ok_explicit = explicit_license is not None and bool(
+        re.match(r"^cc[- ]?0(\s*1\.0)?(\s*\(.*\))?$", explicit_license)
+    )
+    if not (ok_explicit or ok_prose):
+        raise RuntimeError(
+            f"LICENSE VIOLATION (missing or ambiguous CC0 license header: {explicit_license!r}) in {mhclo_path}"
+        )
+    if not found_author:
+        print(f"[INFO] Generic author fallback for {mhclo_path.name}")
+    return {"license": "CC0-1.0", "author": author}
+
+
+# ---------------------------------------------------------------------------
+# CLI Argument Parsing
+# ---------------------------------------------------------------------------
+
+
+def parse_args() -> dict:
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    assets_dir: Optional[Path] = None
+    out_root: Optional[Path] = None
+    variants = ["masculine", "feminine", "neutral"]
+    only_cat: Optional[str] = None
+    preview_dir: Optional[Path] = None
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--assets-dir" and i + 1 < len(argv):
+            assets_dir = Path(argv[i + 1]).resolve()
+            i += 2
+        elif a == "--out-root" and i + 1 < len(argv):
+            out_root = Path(argv[i + 1]).resolve()
+            i += 2
+        elif a == "--variants" and i + 1 < len(argv):
+            variants = [v.strip() for v in argv[i + 1].split(",") if v.strip()]
+            i += 2
+        elif a == "--only-category" and i + 1 < len(argv):
+            only_cat = argv[i + 1].strip()
+            if only_cat not in {"outfits", "hair", "beard", "props"}:
+                raise SystemExit(f"Invalid --only-category: {only_cat!r} (expected outfits|hair|beard|props)")
+            i += 2
+        else:
+            raise SystemExit(f"Unknown CLI argument: {a!r}")
+    if not assets_dir or not out_root:
+        raise SystemExit("Usage: --assets-dir <dir> --out-root <public/assets/avatars>")
+    return {
+        "assets_dir": assets_dir,
+        "out_root": out_root,
+        "variants": variants,
+        "only_cat": only_cat,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Stylized PBR Material Helpers (Palworld x Overwatch 2 soft-real)
+# ---------------------------------------------------------------------------
+
+
+def make_mat(
+    name: str,
+    color: Tuple[float, float, float],
+    *,
+    roughness: float = 0.62,
+    metallic: float = 0.0,
+    emission: Optional[Tuple[float, float, float]] = None,
+    emission_strength: float = 0.0,
+    alpha: float = 1.0,
+    double_sided: bool = False,
+) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    mat.use_backface_culling = not double_sided
+    nodes = mat.node_tree.nodes
+    bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = (color[0], color[1], color[2], alpha)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    if "Alpha" in bsdf.inputs and alpha < 0.999:
+        bsdf.inputs["Alpha"].default_value = alpha
+        if hasattr(mat, "blend_method"):
+            mat.blend_method = "BLEND"
+    if emission is not None and emission_strength > 0.0:
+        bsdf.inputs["Emission Color"].default_value = (emission[0], emission[1], emission[2], 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emission_strength
+    return mat
+
+
+def make_hair_material(name: str = "Hair", base: Tuple[float, float, float] = (0.28, 0.21, 0.16)) -> bpy.types.Material:
+    """Named 'Hair' or 'Beard' so CC-02 AvatarCreatorShaderRuntime tints it live!"""
+    return make_mat(name, base, roughness=0.56, metallic=0.04, double_sided=True)
+
+
+def make_procedural_cloth_texture(
+    name: str,
+    base: Tuple[float, float, float],
+    accent: Tuple[float, float, float],
+    size: int = 128,
+) -> bpy.types.Image:
+    """Tiny 128px woven fabric + gradient image for soft-real depth without 16MB PNG bloat."""
+    img = bpy.data.images.new(name=name, width=size, height=size, alpha=False)
+    pixels = [0.0] * (size * size * 4)
+    for y in range(size):
+        v = y / float(size - 1)
+        shade = 0.86 + 0.18 * math.sin(v * math.pi)
+        is_trim = v < 0.08 or v > 0.92
+        for x in range(size):
+            weave = 0.97 + 0.03 * (((x // 2) + (y // 2)) % 2)
+            col = accent if is_trim else base
+            idx = (y * size + x) * 4
+            pixels[idx] = min(1.0, col[0] * shade * weave)
+            pixels[idx + 1] = min(1.0, col[1] * shade * weave)
+            pixels[idx + 2] = min(1.0, col[2] * shade * weave)
+            pixels[idx + 3] = 1.0
+    img.pixels.foreach_set(pixels)
+    img.pack()
+    return img
+
+
+def assign_styled_outfit_material(obj: bpy.types.Object, outfit_id: str, spec: dict) -> None:
+    mat_main = make_mat(
+        f"Outfit_{outfit_id}_Main",
+        spec["color"],
+        roughness=spec.get("roughness", 0.62),
+        metallic=spec.get("metallic", 0.08),
+        double_sided=spec.get("double_sided", True),
+    )
+    if spec.get("use_fabric_tex"):
+        bsdf = next(n for n in mat_main.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        tex_node = mat_main.node_tree.nodes.new("ShaderNodeTexImage")
+        tex_node.image = make_procedural_cloth_texture(
+            f"Tex_{outfit_id}", spec["color"], spec.get("accent", spec["color"])
+        )
+        mat_main.node_tree.links.new(tex_node.outputs["Color"], bsdf.inputs["Base Color"])
+    obj.data.materials.clear()
+    obj.data.materials.append(mat_main)
+    for p in obj.data.polygons:
+        p.material_index = 0
+        p.use_smooth = True
+
+
+# ---------------------------------------------------------------------------
+# Catalog Definitions (strictly audited CC0-1.0 sources)
+# ---------------------------------------------------------------------------
+
+HAIR_SPECS: List[dict] = [
+    {"id": "short", "label": "Kurz", "mhclo": "hair/short01/short01.mhclo", "decimate": 0.72},
+    {"id": "long", "label": "Lang", "mhclo": "hair/long01/long01.mhclo", "decimate": 0.62},
+    {"id": "braided", "label": "Geflochten", "mhclo": "hair/braid01/braid01.mhclo", "decimate": 0.62},
+    {"id": "wild", "label": "Wild", "mhclo": "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo", "decimate": 0.55},
+    {"id": "topknot", "label": "Topknot", "mhclo": "hair/ponytail01/ponytail01.mhclo", "decimate": 0.68},
+    {"id": "silver-cascade", "label": "Silberkaskade", "mhclo": "hair/faydaen_hair_1/faydaen_hair_1.mhclo", "decimate": 0.58},
+    {"id": "warrior-mohawk", "label": "Kriegs-Iro", "mhclo": "hair/short04/short04.mhclo", "decimate": 0.72},
+    {"id": "dwarf-braids", "label": "Zwergenzöpfe", "mhclo": "hair/bob02/bob02.mhclo", "decimate": 0.65},
+    {"id": "mage-hood-hair", "label": "Magierfrisur", "mhclo": "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo", "decimate": 0.55},
+    {"id": "buzz-undercut", "label": "Undercut", "mhclo": "hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo", "decimate": 0.60},
+    {"id": "neon-spikes", "label": "Neon-Spikes", "mhclo": "hair/short03/short03.mhclo", "decimate": 0.72, "accent_glow": (0.13, 0.83, 0.93)},
+    {"id": "data-cables", "label": "Datenkabel", "mhclo": "hair/short02/short02.mhclo", "decimate": 0.72, "data_cables": True},
+    {"id": "zero-g-float", "label": "Zero-G", "mhclo": "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo", "decimate": 0.55},
+    {"id": "crew-cut", "label": "Crew Cut", "mhclo": "hair/short02/short02.mhclo", "decimate": 0.75},
+    {"id": "ponytail-tech", "label": "Tech-Pferdeschwanz", "mhclo": "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo", "decimate": 0.60, "accent_glow": (0.13, 0.83, 0.93)},
+]
+
+BEARD_SPECS: List[dict] = [
+    {"id": "beard-short", "label": "Kurzer Bart", "mhclo": "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo", "decimate": 0.75},
+    {"id": "beard-full", "label": "Vollbart", "mhclo": "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo", "decimate": 0.70},
+    {"id": "beard-braided", "label": "Flechtbart", "mhclo": "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo", "decimate": 0.70, "beard_rings": True},
+    {"id": "goatee", "label": "Kinnbart", "mhclo": "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo", "decimate": 0.75},
+    {"id": "stubble-cyber", "label": "Cyber-Stoppel", "mhclo": "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo", "decimate": 0.75, "cyber_chin": True},
+    {"id": "mustache-thin", "label": "Schnurrbart", "mhclo": "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo", "decimate": 0.80},
+]
+
+OUTFIT_SPECS: List[dict] = [
+    {
+        "id": "robe",
+        "label": "Magierrobe",
+        "mhclo": ["clothes/donitz_monk_robe/donitz_monk_robe.mhclo"],
+        "hideRegions": ["torso", "arms", "legs"],
+        "color": (0.04, 0.24, 0.34),
+        "accent": (0.86, 0.63, 0.22),
+        "roughness": 0.72,
+        "metallic": 0.08,
+        "decimate": 0.42,
+        "push": 0.008,
+        "use_fabric_tex": False,
+        "detail": "mage_robe",
+    },
+    {
+        "id": "armor",
+        "label": "Plattenrüstung",
+        "mhclo": [
+            "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
+            "clothes/matcreator_mc-scifi-armor_helios/matcreator_mc-scifi-armor_helios.mhclo",
+        ],
+        "hideRegions": ["torso", "legs", "feet"],
+        "color": (0.34, 0.38, 0.44),
+        "accent": (0.85, 0.64, 0.24),
+        "roughness": 0.32,
+        "metallic": 0.80,
+        "decimate": 0.45,
+        "push": 0.009,
+        "detail": "fantasy_plate",
+    },
+    {
+        "id": "leather",
+        "label": "Lederwams",
+        "mhclo": [
+            "clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo",
+            "clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo",
+            "clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo",
+        ],
+        "hideRegions": ["torso", "legs", "feet"],
+        "color": (0.28, 0.16, 0.09),
+        "accent": (0.76, 0.55, 0.24),
+        "roughness": 0.58,
+        "metallic": 0.10,
+        "decimate": 0.55,
+        "push": 0.008,
+        "detail": "leather_belt",
+    },
+    {
+        "id": "noble",
+        "label": "Adelsgewand",
+        "mhclo": ["clothes/female_elegantsuit01/female_elegantsuit01.mhclo", "clothes/shoes03/shoes03.mhclo"],
+        "mhclo_masculine": ["clothes/male_elegantsuit01/male_elegantsuit01.mhclo", "clothes/shoes01/shoes01.mhclo"],
+        "hideRegions": ["torso", "arms", "feet"],
+        "hideRegions_masculine": ["torso", "arms", "legs", "feet"],
+        "color": (0.30, 0.08, 0.16),
+        "accent": (0.86, 0.64, 0.22),
+        "roughness": 0.58,
+        "metallic": 0.12,
+        "decimate": 0.58,
+        "push": 0.007,
+        "use_fabric_tex": False,
+        "detail": "noble_trim",
+    },
+    {
+        "id": "ranger-cloak",
+        "label": "Waldläufer",
+        "mhclo": ["clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"],
+        "hideRegions": ["torso", "arms", "legs"],
+        "color": (0.10, 0.24, 0.13),
+        "accent": (0.45, 0.30, 0.16),
+        "roughness": 0.78,
+        "metallic": 0.04,
+        "decimate": 0.40,
+        "push": 0.009,
+        "use_fabric_tex": False,
+        "detail": "leather_belt",
+    },
+    {
+        "id": "monk-wraps",
+        "label": "Mönchsbinden",
+        "mhclo": ["clothes/donitz_monk_robe/donitz_monk_robe.mhclo"],
+        "hideRegions": ["torso", "arms", "legs"],
+        "color": (0.58, 0.47, 0.34),
+        "accent": (0.58, 0.16, 0.14),
+        "roughness": 0.80,
+        "metallic": 0.02,
+        "decimate": 0.40,
+        "push": 0.008,
+        "use_fabric_tex": False,
+        "detail": "monk_sash",
+    },
+    {
+        "id": "casual",
+        "label": "Alltag",
+        "mhclo": ["clothes/female_casualsuit01/female_casualsuit01.mhclo", "clothes/shoes02/shoes02.mhclo"],
+        "mhclo_masculine": ["clothes/male_casualsuit01/male_casualsuit01.mhclo", "clothes/shoes02/shoes02.mhclo"],
+        "hideRegions": ["torso", "arms", "legs", "feet"],
+        "color": (0.18, 0.28, 0.38),
+        "accent": (0.72, 0.76, 0.82),
+        "roughness": 0.72,
+        "metallic": 0.04,
+        "decimate": 0.60,
+        "push": 0.007,
+        "detail": "leather_belt",
+    },
+    {
+        "id": "flight-suit",
+        "label": "Fluganzug",
+        "mhclo": ["clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo", "clothes/shoes04/shoes04.mhclo"],
+        "hideRegions": ["torso", "arms", "legs", "feet"],
+        "color": (0.12, 0.22, 0.36),
+        "accent": (0.95, 0.56, 0.16),
+        "roughness": 0.45,
+        "metallic": 0.28,
+        "decimate": 0.52,
+        "push": 0.007,
+        "detail": "cyber_collar",
+    },
+    {
+        "id": "corpo-suit",
+        "label": "Corpo-Anzug",
+        "mhclo": ["clothes/toigo_female_suit/toigo_female_suit.mhclo", "clothes/shoes03/shoes03.mhclo"],
+        "mhclo_masculine": ["clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo", "clothes/shoes01/shoes01.mhclo"],
+        "hideRegions": ["torso", "arms", "legs", "feet"],
+        "color": (0.07, 0.09, 0.13),
+        "accent": (0.13, 0.83, 0.93),
+        "roughness": 0.42,
+        "metallic": 0.20,
+        "decimate": 0.55,
+        "push": 0.007,
+        "detail": "corpo_accent",
+    },
+    {
+        "id": "street-synth",
+        "label": "Street Synth",
+        "mhclo": ["clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo", "clothes/shoes04/shoes04.mhclo"],
+        "hideRegions": ["torso", "arms", "legs", "feet"],
+        "color": (0.07, 0.09, 0.13),
+        "accent": (0.08, 0.88, 0.96),
+        "roughness": 0.34,
+        "metallic": 0.46,
+        "decimate": 0.52,
+        "push": 0.007,
+        "detail": "street_synth",
+    },
+    {
+        "id": "marine-armor",
+        "label": "Marine-Panzer",
+        "mhclo": [
+            "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
+            "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo",
+        ],
+        "hideRegions": ["torso", "legs", "feet"],
+        "color": (0.14, 0.18, 0.24),
+        "accent": (0.13, 0.83, 0.93),
+        "roughness": 0.30,
+        "metallic": 0.78,
+        "decimate": 0.42,
+        "push": 0.010,
+        "detail": "marine_core",
+    },
+    {
+        "id": "lab-coat",
+        "label": "Laborkittel",
+        "mhclo": ["clothes/male_worksuit01/male_worksuit01.mhclo", "clothes/shoes02/shoes02.mhclo"],
+        "hideRegions": ["torso", "arms", "legs", "feet"],
+        "color": (0.80, 0.83, 0.86),
+        "accent": (0.13, 0.83, 0.93),
+        "roughness": 0.68,
+        "metallic": 0.05,
+        "decimate": 0.55,
+        "push": 0.008,
+        "detail": "corpo_accent",
+    },
+    {
+        "id": "void-cloak",
+        "label": "Void-Mantel",
+        "mhclo": [
+            "clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo",
+            "clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo",
+        ],
+        "hideRegions": ["torso", "legs", "feet"],
+        "color": (0.06, 0.05, 0.12),
+        "accent": (0.68, 0.38, 0.96),
+        "roughness": 0.35,
+        "metallic": 0.62,
+        "decimate": 0.45,
+        "push": 0.009,
+        "detail": "void_trim",
+    },
+]
+
+
+# ---------------------------------------------------------------------------
+# Mesh Processing: Shape-Key Transfer, Weight Cleanup, Normal Push, Decimate
+# ---------------------------------------------------------------------------
+
+
+def build_body_kdtree(body: bpy.types.Object) -> Tuple[KDTree, List[Vector]]:
+    basis = body.data.shape_keys.key_blocks["Basis"] if body.data.shape_keys else None
+    n = len(body.data.vertices)
+    kd = KDTree(n)
+    coords: List[Vector] = []
+    for i in range(n):
+        co = basis.data[i].co.copy() if basis else body.data.vertices[i].co.copy()
+        kd.insert(co, i)
+        coords.append(co)
+    kd.balance()
+    return kd, coords
+
+
+def transfer_shape_keys_knn(
+    target: bpy.types.Object,
+    body: bpy.types.Object,
+    kd: KDTree,
+    key_names: Sequence[str],
+    *,
+    k: int = 4,
+    rigid_head_group: bool = False,
+) -> int:
+    """Transfer selected Body_Base shape keys onto garment/hair mesh via inverse-distance k-NN."""
+    if not body.data.shape_keys:
+        return 0
+    src_basis = body.data.shape_keys.key_blocks["Basis"]
+    t_verts = target.data.vertices
+    n_t = len(t_verts)
+    if n_t == 0:
+        return 0
+
+    # Precompute neighbor indices + normalized weights once
+    neighbors: List[List[Tuple[int, float]]] = []
+    if rigid_head_group:
+        # Use centroid of head verts so hair/beards shift & scale coherently with zero spiky tear
+        head_pts = [i for i, v in enumerate(body.data.vertices) if v.co.z > (body.bound_box[1][2] * 0.85)]
+        sample_co = Vector((0.0, 0.0, 0.0))
+        if head_pts:
+            for idx in head_pts:
+                sample_co += src_basis.data[idx].co
+            sample_co /= len(head_pts)
+        found = kd.find_n(sample_co, 12)
+        total_w = sum(1.0 / max(dist, 0.005) for _, _, dist in found)
+        shared = [(idx, (1.0 / max(dist, 0.005)) / total_w) for _, idx, dist in found]
+        neighbors = [shared for _ in range(n_t)]
+    else:
+        for v in t_verts:
+            found = kd.find_n(v.co, k)
+            inv_sum = 0.0
+            row: List[Tuple[int, float]] = []
+            for _, idx, dist in found:
+                w = 1.0 / max(dist, 0.003)
+                inv_sum += w
+                row.append((idx, w))
+            neighbors.append([(idx, w / inv_sum) for idx, w in row])
+
+    if not target.data.shape_keys:
+        target.shape_key_add(name="Basis", from_mix=False)
+    t_basis = target.data.shape_keys.key_blocks["Basis"]
+    base_buf = [0.0] * (n_t * 3)
+    t_basis.data.foreach_get("co", base_buf)
+
+    transferred = 0
+    for key_name in key_names:
+        src_sk = body.data.shape_keys.key_blocks.get(key_name)
+        if src_sk is None:
+            continue
+        # Compute deltas on source vertices only once
+        deltas: Dict[int, Vector] = {}
+        max_d = 0.0
+        for row in neighbors:
+            for sidx, _ in row:
+                if sidx not in deltas:
+                    d = src_sk.data[sidx].co - src_basis.data[sidx].co
+                    deltas[sidx] = d
+                    if d.length > max_d:
+                        max_d = d.length
+        if max_d < 1e-4:
+            continue
+        out_buf = base_buf.copy()
+        for vi, row in enumerate(neighbors):
+            dx = dy = dz = 0.0
+            for sidx, w in row:
+                d = deltas[sidx]
+                dx += d.x * w
+                dy += d.y * w
+                dz += d.z * w
+            b = vi * 3
+            out_buf[b] += dx
+            out_buf[b + 1] += dy
+            out_buf[b + 2] += dz
+        dst_sk = target.shape_key_add(name=key_name, from_mix=False)
+        dst_sk.data.foreach_set("co", out_buf)
+        dst_sk.value = 0.0
+        transferred += 1
+    return transferred
+
+
+def rename_vgroups_to_vrm(obj: bpy.types.Object) -> None:
+    keep_vrm = set(GAME_ENGINE_TO_VRM_BONE.values()) | {"leftEye", "rightEye"}
+    for vg in list(obj.vertex_groups):
+        if vg.name in GAME_ENGINE_TO_VRM_BONE:
+            vg.name = GAME_ENGINE_TO_VRM_BONE[vg.name]
+        elif vg.name not in keep_vrm:
+            obj.vertex_groups.remove(vg)
+
+
+def ensure_skinned_to_rig(obj: bpy.types.Object, rig: bpy.types.Object, fallback_bone: str = "head") -> None:
+    obj.parent = rig
+    obj.matrix_parent_inverse = rig.matrix_world.inverted()
+    if len(obj.vertex_groups) == 0:
+        vg = obj.vertex_groups.new(name=fallback_bone)
+        vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    has_arm = any(m.type == "ARMATURE" for m in obj.modifiers)
+    if not has_arm:
+        mod = obj.modifiers.new("Armature", "ARMATURE")
+        mod.object = rig
+
+
+def push_along_normals(obj: bpy.types.Object, amount: float) -> None:
+    if amount <= 0.0:
+        return
+    obj.data.update()
+    for v in obj.data.vertices:
+        v.co += v.normal * amount
+    obj.data.update()
+
+
+def apply_decimate_without_losing_shape_keys(
+    obj: bpy.types.Object,
+    ratio: float,
+    *,
+    max_verts: int = 2800,
+) -> None:
+    n_verts = len(obj.data.vertices)
+    if n_verts < 800:
+        return
+    if obj.data.shape_keys:
+        return  # Run BEFORE transferring shape keys!
+    effective_ratio = min(ratio, float(max_verts) / float(max(1, n_verts)))
+    if effective_ratio >= 0.98:
+        return
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    mod = obj.modifiers.new("CC03_Decimate", "DECIMATE")
+    mod.ratio = max(0.03, effective_ratio)
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def join_meshes(objs: List[bpy.types.Object], name: str) -> bpy.types.Object:
+    if len(objs) == 1:
+        objs[0].name = name
+        objs[0].data.name = name
+        return objs[0]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    joined = bpy.context.view_layer.objects.active
+    joined.name = name
+    joined.data.name = name
+    return joined
+
+
+# ---------------------------------------------------------------------------
+# Blender-Authored Outfit Hero Details (collars, trims, belts, pauldrons, LEDs)
+# ---------------------------------------------------------------------------
+
+
+def make_bmesh_object(name: str, bm: bmesh.types.BMesh, mat: bpy.types.Material, bone_name: str, rig: bpy.types.Object) -> bpy.types.Object:
+    mesh = bpy.data.meshes.new(name)
+    if len(bm.faces) > 0:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    vg = obj.vertex_groups.new(name=bone_name)
+    vg.add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
+    ensure_skinned_to_rig(obj, rig, bone_name)
+    return obj
+
+
+def add_torus_ring(
+    bm: bmesh.types.BMesh,
+    center: Vector,
+    rx: float,
+    ry: float,
+    tube_r: float,
+    tilt_x: float = 0.0,
+    segments: int = 24,
+    tube_segs: int = 8,
+    arc_start: float = 0.0,
+    arc_end: float = math.tau,
+    cap_ends: bool = False,
+) -> None:
+    rot = Euler((tilt_x, 0.0, 0.0)).to_matrix()
+    rings = []
+    closed = abs((arc_end - arc_start) - math.tau) < 1e-3
+    steps = segments if closed else segments + 1
+    for i in range(steps):
+        t = arc_start + (arc_end - arc_start) * (i / segments)
+        p = Vector((math.cos(t) * rx, math.sin(t) * ry, 0.0))
+        tang = Vector((-math.sin(t) * rx, math.cos(t) * ry, 0.0)).normalized()
+        up = Vector((0.0, 0.0, 1.0))
+        out = tang.cross(up).normalized()
+        ring_verts = []
+        for j in range(tube_segs):
+            a = math.tau * j / tube_segs
+            off = out * (math.cos(a) * tube_r) + up * (math.sin(a) * tube_r)
+            v = bm.verts.new(center + rot @ (p + off))
+            ring_verts.append(v)
+        rings.append(ring_verts)
+    limit = len(rings) if closed else len(rings) - 1
+    for i in range(limit):
+        r0 = rings[i]
+        r1 = rings[(i + 1) % len(rings)]
+        for j in range(tube_segs):
+            jn = (j + 1) % tube_segs
+            bm.faces.new((r0[j], r1[j], r1[jn], r0[jn]))
+    if cap_ends and not closed and len(rings) >= 2:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+
+
+def add_outfit_detail_parts(rig: bpy.types.Object, outfit_id: str, spec: dict, lm: Dict[str, Vector]) -> List[bpy.types.Object]:
+    detail = spec.get("detail")
+    if not detail:
+        return []
+    parts: List[bpy.types.Object] = []
+    neck_c = lm["neck_base"]
+    chest_c = lm["chest_center"]
+    waist_c = lm["waist_center"]
+    sh_w = lm["shoulder_half_w"]
+    chest_rx = lm["chest_rx"]
+    chest_ry = lm["chest_ry"]
+    waist_rx = lm["waist_rx"]
+    waist_ry = lm["waist_ry"]
+
+    accent = spec.get("accent", (0.85, 0.64, 0.24))
+    is_scifi = detail in ("street_synth", "marine_core", "corpo_accent", "cyber_collar", "void_trim")
+
+    if detail == "street_synth":
+        # High sculpted cyberpunk collar + glowing cyan LED rim + sleek waist strip
+        bm = bmesh.new()
+        add_torus_ring(bm, neck_c + Vector((0, 0.006, 0.018)), 0.084, 0.084, 0.018, tilt_x=0.18, segments=24, arc_start=-0.30, arc_end=math.pi + 0.30, cap_ends=True)
+        mat_col = make_mat("Synth_Collar_Trim", (0.06, 0.08, 0.12), roughness=0.28, metallic=0.72)
+        parts.append(make_bmesh_object(f"{outfit_id}_collar", bm, mat_col, "upperChest", rig))
+        bm_led = bmesh.new()
+        add_torus_ring(bm_led, neck_c + Vector((0, 0.006, 0.032)), 0.088, 0.088, 0.0045, tilt_x=0.18, segments=24, arc_start=-0.28, arc_end=math.pi + 0.28, cap_ends=True)
+        add_torus_ring(bm_led, waist_c + Vector((0, -0.003, 0.018)), waist_rx + 0.016, waist_ry + 0.016, 0.0045, segments=24)
+        mat_led = make_mat("Synth_Cyan_LED", accent, roughness=0.18, emission=accent, emission_strength=3.6)
+        parts.append(make_bmesh_object(f"{outfit_id}_led", bm_led, mat_led, "upperChest", rig))
+
+    elif detail == "mage_robe":
+        # Fitted gold collar ring sitting flush on upper chest/shoulders + waist sash
+        bm = bmesh.new()
+        add_torus_ring(bm, neck_c + Vector((0, 0.008, -0.022)), 0.088, 0.082, 0.0095, tilt_x=0.22, segments=24)
+        add_torus_ring(bm, waist_c, waist_rx + 0.026, waist_ry + 0.026, 0.015, segments=24)
+        mat_gold = make_mat("Robe_Gold_Trim", accent, roughness=0.28, metallic=0.88)
+        parts.append(make_bmesh_object(f"{outfit_id}_gold_trim", bm, mat_gold, "chest", rig))
+
+    elif detail == "fantasy_plate":
+        # Gold-trimmed pauldrons + chest crest
+        bm = bmesh.new()
+        # Adjust neck_base Z slightly lower and increase outer chest trim tightness for plate
+        for side in (-1.0, 1.0):
+            m = Matrix.Translation(Vector((side * (sh_w - 0.005), 0.0, lm["shoulder_z"] + 0.015)))
+            bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.068, matrix=m @ Matrix.Diagonal((1.05, 0.92, 0.62, 1.0)))
+        add_torus_ring(bm, neck_c + Vector((0, 0.006, -0.010)), 0.088, 0.085, 0.012, tilt_x=0.18, segments=20)
+        add_torus_ring(bm, waist_c, waist_rx + 0.018, waist_ry + 0.018, 0.016, segments=22)
+        mat_trim = make_mat("Plate_Gold_Trim", accent, roughness=0.26, metallic=0.90)
+        parts.append(make_bmesh_object(f"{outfit_id}_plate_trim", bm, mat_trim, "upperChest", rig))
+
+    elif detail == "marine_core":
+        # Glowing cyan chest core + shoulder armor trim
+        bm_core = bmesh.new()
+        m = Matrix.Translation(chest_c + Vector((0, -(chest_ry + 0.028), 0.055)))
+        bmesh.ops.create_uvsphere(bm_core, u_segments=14, v_segments=10, radius=0.032, matrix=m @ Matrix.Diagonal((1.15, 0.45, 0.85, 1.0)))
+        add_torus_ring(bm_core, neck_c + Vector((0, 0.0, 0.022)), 0.105, 0.105, 0.005, tilt_x=0.10, segments=22)
+        mat_core = make_mat("Marine_Cyan_Core", accent, roughness=0.15, emission=accent, emission_strength=3.8)
+        parts.append(make_bmesh_object(f"{outfit_id}_core", bm_core, mat_core, "upperChest", rig))
+
+    elif detail in ("leather_belt", "monk_sash", "noble_trim", "corpo_accent", "cyber_collar", "void_trim"):
+        bm = bmesh.new()
+        tube = 0.019 if detail == "monk_sash" else 0.012
+        add_torus_ring(bm, waist_c, waist_rx + 0.014, waist_ry + 0.014, tube, segments=22)
+        if detail in ("noble_trim", "cyber_collar", "void_trim"):
+            add_torus_ring(bm, neck_c + Vector((0, 0.008, -0.012)), 0.078, 0.078, 0.0065, tilt_x=0.22, segments=22)
+        if detail == "corpo_accent":
+            m = Matrix.Translation(chest_c + Vector((0, -(chest_ry + 0.022), 0.02)))
+            bmesh.ops.create_cube(bm, size=1.0, matrix=m @ Matrix.Diagonal((0.028, 0.009, 0.19, 1.0)))
+        em = accent if is_scifi and detail in ("corpo_accent", "void_trim") else None
+        mat_b = make_mat(f"{outfit_id}_Accent", accent, roughness=0.32 if not em else 0.22, metallic=0.68 if not em else 0.2, emission=em, emission_strength=2.2 if em else 0.0)
+        parts.append(make_bmesh_object(f"{outfit_id}_accent", bm, mat_b, "chest", rig))
+
+    return parts
+
+
+# ---------------------------------------------------------------------------
+# Measure Exact Anatomical Landmarks on Body_Base (per variant!)
+# ---------------------------------------------------------------------------
+
+
+def measure_landmarks(body: bpy.types.Object, rig: bpy.types.Object) -> Dict[str, Vector]:
+    bpy.context.view_layer.update()
+    # Read vertices belonging to 'body' vertex group (before helper strip) or all skin polys
+    body_vg = body.vertex_groups.get("body")
+    if body_vg:
+        pts = [v.co for v in body.data.vertices if any(g.group == body_vg.index and g.weight > 0.5 for g in v.groups)]
+    else:
+        pts = [v.co for v in body.data.vertices]
+    max_z = max(p.z for p in pts)
+    min_z = min(p.z for p in pts)
+    height = max_z - min_z
+
+    # Exact eye centers from VRM leftEye / rightEye bones (already placed accurately by CC-01)
+    def bone_world_head(name: str) -> Vector:
+        b = rig.data.bones.get(name)
+        return (rig.matrix_world @ b.head_local) if b else Vector((0, 0, max_z - 0.11))
+
+    eye_l = bone_world_head("leftEye")
+    eye_r = bone_world_head("rightEye")
+    head_bone = bone_world_head("head")
+    neck_bone = bone_world_head("neck")
+    chest_bone = bone_world_head("chest")
+    upper_chest = bone_world_head("upperChest")
+    sh_l = bone_world_head("leftUpperArm")
+    sh_r = bone_world_head("rightUpperArm")
+
+    # Head width & front/back at eye height
+    head_band = [p for p in pts if abs(p.z - eye_l.z) < 0.035]
+    head_rx = max(abs(p.x) for p in head_band) if head_band else 0.08
+    head_front_y = min(p.y for p in head_band) if head_band else -0.10
+    head_back_y = max(p.y for p in head_band) if head_band else 0.08
+
+    # Jaw bottom
+    jaw_band = [p for p in pts if eye_l.z - 0.12 < p.z < eye_l.z - 0.03 and p.y < 0.0]
+    jaw_z = min(p.z for p in jaw_band) if jaw_band else (eye_l.z - 0.095)
+    jaw_front_y = min(p.y for p in jaw_band) if jaw_band else (head_front_y + 0.01)
+
+    # Chest & waist ellipse radii
+    chest_band = [p for p in pts if abs(p.z - upper_chest.z) < 0.05 and abs(p.x) < abs(sh_l.x) * 0.85]
+    chest_rx = max(abs(p.x) for p in chest_band) if chest_band else 0.165
+    chest_ry = max(abs(p.y - upper_chest.y) for p in chest_band) if chest_band else 0.115
+
+    waist_z = (chest_bone.z + bone_world_head("spine").z) * 0.5
+    waist_band = [p for p in pts if abs(p.z - waist_z) < 0.04 and abs(p.x) < chest_rx * 1.1]
+    waist_rx = max(abs(p.x) for p in waist_band) if waist_band else 0.14
+    waist_ry = max(abs(p.y - chest_bone.y) for p in waist_band) if waist_band else 0.105
+
+    return {
+        "max_z": Vector((0, 0, max_z)),
+        "height": height,
+        "head_bone": head_bone,
+        "eye_l": eye_l,
+        "eye_r": eye_r,
+        "eye_mid": (eye_l + eye_r) * 0.5,
+        "head_center": Vector((0.0, (head_front_y + head_back_y) * 0.5, eye_l.z + 0.025)),
+        "head_rx": head_rx,
+        "head_front_y": head_front_y,
+        "head_back_y": head_back_y,
+        "jaw_z": jaw_z,
+        "jaw_front_y": jaw_front_y,
+        "crown_z": max_z,
+        "neck_base": neck_bone,
+        "chest_center": upper_chest,
+        "waist_center": Vector((0.0, chest_bone.y, waist_z)),
+        "shoulder_half_w": max(0.15, abs(sh_l.x)),
+        "shoulder_z": sh_l.z,
+        "chest_rx": chest_rx,
+        "chest_ry": chest_ry,
+        "waist_rx": waist_rx,
+        "waist_ry": waist_ry,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Blender-Authored Head Props & Cyberware (100% Skinned to head / upperChest)
+# ---------------------------------------------------------------------------
+
+
+def make_curved_tube(bm: bmesh.types.BMesh, points: Sequence[Vector], radii: Sequence[float], segs: int = 10) -> None:
+    rings = []
+    for i, p in enumerate(points):
+        r = radii[i]
+        if i == 0:
+            t = (points[1] - points[0]).normalized()
+        elif i == len(points) - 1:
+            t = (points[-1] - points[-2]).normalized()
+        else:
+            t = (points[i + 1] - points[i - 1]).normalized()
+        ref = Vector((0, 1, 0)) if abs(t.y) < 0.9 else Vector((1, 0, 0))
+        u = t.cross(ref).normalized()
+        v = t.cross(u).normalized()
+        ring = [bm.verts.new(p + (u * math.cos(math.tau * j / segs) + v * math.sin(math.tau * j / segs)) * r) for j in range(segs)]
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        for j in range(segs):
+            jn = (j + 1) % segs
+            bm.faces.new((rings[i][j], rings[i + 1][j], rings[i + 1][jn], rings[i][jn]))
+    # Re-create clean closed faces on caps
+    if len(rings) >= 2:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
+def build_procedural_prop(prop_id: str, rig: bpy.types.Object, lm: Dict[str, Vector]) -> Tuple[bpy.types.Object, str, str]:
+    """Returns (joined_mesh, category, display_label)."""
+    hc = lm["head_center"]
+    hr = lm["head_rx"]
+    eye_l = lm["eye_l"]
+    eye_r = lm["eye_r"]
+    eye_mid = lm["eye_mid"]
+    hy = lm["head_front_y"]
+    hb = lm["head_back_y"]
+    cz = lm["crown_z"]
+    jz = lm["jaw_z"]
+    jy = lm["jaw_front_y"]
+
+    parts: List[bpy.types.Object] = []
+    category = "head-props"
+    label = prop_id
+    bone = "head"
+
+    if prop_id == "horns-curved":
+        label = "Gebogene Hörner"
+        bm = bmesh.new()
+        for side in (-1.0, 1.0):
+            pts = [
+                Vector((side * hr * 0.56, hy + 0.092, eye_l.z + 0.056)),
+                Vector((side * hr * 0.88, hy + 0.115, eye_l.z + 0.102)),
+                Vector((side * hr * 1.18, hy + 0.168, eye_l.z + 0.130)),
+                Vector((side * hr * 1.24, hy + 0.228, eye_l.z + 0.100)),
+                Vector((side * hr * 1.12, hy + 0.258, eye_l.z + 0.055)),
+                Vector((side * hr * 1.26, hy + 0.242, eye_l.z + 0.022)),
+            ]
+            radii = [0.021, 0.017, 0.013, 0.0095, 0.0055, 0.0018]
+            make_curved_tube(bm, pts, radii, segs=14)
+        mat = make_mat("Horn_Obsidian", (0.16, 0.11, 0.09), roughness=0.46, metallic=0.06, double_sided=True)
+        parts.append(make_bmesh_object("horns_curved", bm, mat, bone, rig))
+
+    elif prop_id == "horns-small":
+        label = "Kleine Hörner"
+        bm = bmesh.new()
+        for side in (-1.0, 1.0):
+            pts = [
+                Vector((side * hr * 0.56, hy + 0.038, eye_l.z + 0.066)),
+                Vector((side * hr * 0.72, hy + 0.034, eye_l.z + 0.105)),
+                Vector((side * hr * 0.80, hy + 0.048, eye_l.z + 0.140)),
+                Vector((side * hr * 0.76, hy + 0.068, eye_l.z + 0.164)),
+            ]
+            radii = [0.015, 0.012, 0.007, 0.002]
+            make_curved_tube(bm, pts, radii, segs=10)
+        mat = make_mat("Horn_Crimson", (0.34, 0.12, 0.14), roughness=0.40, metallic=0.10)
+        parts.append(make_bmesh_object("horns_small", bm, mat, bone, rig))
+
+    elif prop_id == "antennae":
+        label = "Antennen"
+        bm = bmesh.new()
+        bm_tip = bmesh.new()
+        for side in (-1.0, 1.0):
+            pts = [
+                Vector((side * hr * 0.34, hy + 0.052, cz - 0.025)),
+                Vector((side * hr * 0.54, hy + 0.040, cz + 0.045)),
+                Vector((side * hr * 0.78, hy + 0.055, cz + 0.115)),
+                Vector((side * hr * 0.96, hy + 0.035, cz + 0.160)),
+            ]
+            make_curved_tube(bm, pts, [0.005, 0.004, 0.003, 0.0025], segs=8)
+            bmesh.ops.create_uvsphere(bm_tip, u_segments=10, v_segments=8, radius=0.009, matrix=Matrix.Translation(pts[-1]))
+        parts.append(make_bmesh_object("ant_stalks", bm, make_mat("Ant_Chitin", (0.09, 0.24, 0.28), roughness=0.35, metallic=0.40), bone, rig))
+        parts.append(make_bmesh_object("ant_tips", bm_tip, make_mat("Ant_Glow", (0.15, 0.95, 0.85), roughness=0.15, emission=(0.15, 0.95, 0.85), emission_strength=3.5), bone, rig))
+
+    elif prop_id == "tiara":
+        label = "Diadem"
+        bm = bmesh.new()
+        rx = hr * 1.04
+        ry = (hb - hy) * 0.51
+        add_torus_ring(bm, Vector((0, hc.y + 0.003, eye_l.z + 0.058)), rx, ry, 0.0048, tilt_x=0.12, segments=28)
+        # Central crown peak
+        crest_p = Vector((0, hy - 0.006, eye_l.z + 0.072))
+        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=4, radius1=0.015, radius2=0.002, depth=0.044, matrix=Matrix.Translation(crest_p) @ Matrix.Diagonal((0.8, 0.35, 1.0, 1.0)))
+        parts.append(make_bmesh_object("tiara_gold", bm, make_mat("Tiara_Gold", (0.86, 0.66, 0.22), roughness=0.22, metallic=0.92), bone, rig))
+        bm_gem = bmesh.new()
+        bmesh.ops.create_uvsphere(bm_gem, u_segments=10, v_segments=8, radius=0.0085, matrix=Matrix.Translation(crest_p + Vector((0, -0.004, -0.006))))
+        parts.append(make_bmesh_object("tiara_gem", bm_gem, make_mat("Tiara_Cyan_Gem", (0.10, 0.85, 0.95), roughness=0.10, emission=(0.10, 0.85, 0.95), emission_strength=2.8), bone, rig))
+
+    elif prop_id == "eyepatch":
+        label = "Augenklappe"
+        bm = bmesh.new()
+        patch_p = eye_l + Vector((0.002, -0.018, 0.001))
+        bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=10, radius=0.024, matrix=Matrix.Translation(patch_p) @ Matrix.Diagonal((1.05, 0.38, 0.92, 1.0)))
+        add_torus_ring(bm, Vector((0, hc.y, eye_l.z + 0.015)), hr * 1.05, (hb - hy) * 0.54, 0.004, tilt_x=0.28, segments=26)
+        parts.append(make_bmesh_object("eyepatch_leather", bm, make_mat("Eyepatch_Leather", (0.11, 0.08, 0.07), roughness=0.62, metallic=0.05), bone, rig))
+
+    elif prop_id == "goggles":
+        label = "Schutzbrille"
+        bm_frame = bmesh.new()
+        bm_lens = bmesh.new()
+        gy = hy - 0.010
+        gz = eye_l.z + 0.055
+        add_torus_ring(bm_frame, Vector((0, hc.y + 0.004, gz - 0.008)), hr * 1.06, (hb - hy) * 0.54, 0.008, tilt_x=0.12, segments=28)
+        for ex in (eye_l.x, eye_r.x):
+            m = Matrix.Translation(Vector((ex, gy, gz))) @ Euler((math.pi / 2, 0, 0)).to_matrix().to_4x4()
+            bmesh.ops.create_cone(bm_frame, cap_ends=True, segments=16, radius1=0.024, radius2=0.024, depth=0.022, matrix=m)
+            bmesh.ops.create_cone(bm_lens, cap_ends=True, segments=16, radius1=0.019, radius2=0.019, depth=0.025, matrix=m)
+        parts.append(make_bmesh_object("goggles_brass", bm_frame, make_mat("Goggles_Brass", (0.70, 0.50, 0.22), roughness=0.30, metallic=0.86), bone, rig))
+        parts.append(make_bmesh_object("goggles_lens", bm_lens, make_mat("Goggles_Cyan_Lens", (0.12, 0.85, 0.95), roughness=0.08, emission=(0.12, 0.85, 0.95), emission_strength=2.2), bone, rig))
+
+    elif prop_id == "earring":
+        label = "Ohrring"
+        bm = bmesh.new()
+        for side in (-1.0, 1.0):
+            add_torus_ring(bm, Vector((side * (hr + 0.009), hc.y - 0.004, eye_l.z - 0.032)), 0.009, 0.009, 0.0022, tilt_x=math.pi / 2, segments=16)
+        parts.append(make_bmesh_object("earring_gold", bm, make_mat("Earring_Gold", (0.88, 0.67, 0.22), roughness=0.20, metallic=0.95), bone, rig))
+
+    elif prop_id == "amulet":
+        label = "Amulett"
+        bone = "upperChest"
+        cc = lm["chest_center"]
+        cry = lm["chest_ry"]
+        bm_ch = bmesh.new()
+        add_torus_ring(bm_ch, lm["neck_base"] + Vector((0, -0.008, -0.004)), 0.086, 0.088, 0.0032, tilt_x=0.38, segments=26)
+        parts.append(make_bmesh_object("amulet_chain", bm_ch, make_mat("Amulet_Gold", (0.85, 0.64, 0.22), roughness=0.22, metallic=0.92), bone, rig))
+        bm_p = bmesh.new()
+        bmesh.ops.create_uvsphere(bm_p, u_segments=12, v_segments=10, radius=0.018, matrix=Matrix.Translation(cc + Vector((0, -(cry + 0.018), 0.055))) @ Matrix.Diagonal((0.85, 0.35, 1.15, 1.0)))
+        parts.append(make_bmesh_object("amulet_gem", bm_p, make_mat("Amulet_Cyan_Gem", (0.08, 0.85, 0.94), roughness=0.10, emission=(0.08, 0.85, 0.94), emission_strength=3.0), bone, rig))
+
+    # --- Cyberware ---
+    elif prop_id == "optic-implant":
+        category = "cyberware"
+        label = "Optik-Implantat"
+        bm_h = bmesh.new()
+        bm_l = bmesh.new()
+        op = eye_r + Vector((-0.002, -0.020, 0.0))
+        m = Matrix.Translation(op) @ Euler((math.pi / 2, 0, 0)).to_matrix().to_4x4()
+        bmesh.ops.create_cone(bm_h, cap_ends=True, segments=18, radius1=0.023, radius2=0.019, depth=0.020, matrix=m)
+        bmesh.ops.create_cone(bm_l, cap_ends=True, segments=16, radius1=0.011, radius2=0.011, depth=0.023, matrix=m)
+        # Temple housing arm
+        make_curved_tube(bm_h, [op + Vector((-0.018, 0.005, 0.004)), Vector((-hr * 1.03, eye_r.y + 0.015, eye_r.z + 0.008)), Vector((-hr * 0.98, hc.y + 0.055, eye_r.z + 0.018))], [0.009, 0.008, 0.006], segs=8)
+        parts.append(make_bmesh_object("optic_housing", bm_h, make_mat("Cyber_Chrome", (0.30, 0.34, 0.40), roughness=0.22, metallic=0.92), bone, rig))
+        parts.append(make_bmesh_object("optic_lens", bm_l, make_mat("Cyber_Optic_Cyan", (0.10, 0.92, 1.0), roughness=0.06, emission=(0.10, 0.92, 1.0), emission_strength=4.2), bone, rig))
+
+    elif prop_id == "jaw-plate":
+        category = "cyberware"
+        label = "Kieferplatte"
+        bm = bmesh.new()
+        pts = [
+            Vector((-hr * 0.88, hc.y + 0.012, jz + 0.052)),
+            Vector((-hr * 0.56, jy + 0.012, jz + 0.012)),
+            Vector((0.0, jy - 0.008, jz + 0.008)),
+            Vector((hr * 0.56, jy + 0.012, jz + 0.012)),
+            Vector((hr * 0.88, hc.y + 0.012, jz + 0.052)),
+        ]
+        make_curved_tube(bm, pts, [0.013, 0.016, 0.019, 0.016, 0.013], segs=10)
+        parts.append(make_bmesh_object("jaw_plate_chrome", bm, make_mat("Cyber_Jaw_Steel", (0.28, 0.31, 0.36), roughness=0.25, metallic=0.90), bone, rig))
+        bm_s = bmesh.new()
+        make_curved_tube(bm_s, [p + Vector((0, -0.014, 0.004)) for p in pts[1:4]], [0.003, 0.0035, 0.003], segs=6)
+        parts.append(make_bmesh_object("jaw_plate_led", bm_s, make_mat("Cyber_Jaw_LED", (0.13, 0.85, 0.96), roughness=0.15, emission=(0.13, 0.85, 0.96), emission_strength=3.2), bone, rig))
+
+    elif prop_id == "cranial-ports":
+        category = "cyberware"
+        label = "Schädelports"
+        bm_p = bmesh.new()
+        bm_l = bmesh.new()
+        for side in (-1.0, 1.0):
+            for idx, dz in enumerate((0.030, 0.008)):
+                base = Vector((side * hr * 0.96, hc.y - 0.015 + idx * 0.028, eye_l.z + dz))
+                m = Matrix.Translation(base) @ Euler((0, math.pi / 2, 0)).to_matrix().to_4x4()
+                bmesh.ops.create_cone(bm_p, cap_ends=True, segments=12, radius1=0.012, radius2=0.009, depth=0.022, matrix=m)
+                bmesh.ops.create_uvsphere(bm_l, u_segments=8, v_segments=6, radius=0.0045, matrix=Matrix.Translation(base + Vector((side * 0.012, 0, 0))))
+        parts.append(make_bmesh_object("cranial_ports_metal", bm_p, make_mat("Cyber_Port_Steel", (0.34, 0.37, 0.42), roughness=0.20, metallic=0.94), bone, rig))
+        parts.append(make_bmesh_object("cranial_ports_led", bm_l, make_mat("Cyber_Port_LED", (0.12, 0.90, 0.98), roughness=0.12, emission=(0.12, 0.90, 0.98), emission_strength=3.8), bone, rig))
+
+    elif prop_id == "hud-lens":
+        category = "cyberware"
+        label = "HUD-Linse"
+        bm_f = bmesh.new()
+        bm_v = bmesh.new()
+        visor_p = eye_mid + Vector((0, -0.044, 0.001))
+        m_v = Matrix.Translation(visor_p) @ Matrix.Diagonal((0.095, 0.006, 0.028, 1.0))
+        bmesh.ops.create_cube(bm_v, size=1.0, matrix=m_v)
+        # Side frame strut
+        make_curved_tube(bm_f, [visor_p + Vector((0.048, 0.002, 0)), Vector((hr * 1.02, eye_l.y + 0.012, eye_l.z + 0.006)), Vector((hr * 1.00, hc.y + 0.048, eye_l.z + 0.016))], [0.005, 0.0045, 0.004], segs=6)
+        parts.append(make_bmesh_object("hud_frame", bm_f, make_mat("HUD_Frame", (0.20, 0.24, 0.28), roughness=0.25, metallic=0.90), bone, rig))
+        parts.append(make_bmesh_object("hud_glass", bm_v, make_mat("HUD_Holo_Cyan", (0.12, 0.88, 0.98), roughness=0.05, emission=(0.12, 0.88, 0.98), emission_strength=2.4, alpha=0.58, double_sided=True), bone, rig))
+
+    elif prop_id == "neural-lace":
+        category = "cyberware"
+        label = "Neural Lace"
+        bm = bmesh.new()
+        add_torus_ring(bm, Vector((0, hc.y + 0.008, eye_l.z + 0.048)), hr * 1.03, (hb - hy) * 0.51, 0.0038, tilt_x=0.14, segments=28)
+        for side in (-1.0, 1.0):
+            pts = [
+                Vector((side * hr * 0.86, hy + 0.05, eye_l.z + 0.052)),
+                Vector((side * hr * 0.98, hc.y + 0.03, eye_l.z + 0.088)),
+                Vector((side * hr * 0.35, hc.y + 0.06, cz - 0.015)),
+            ]
+            make_curved_tube(bm, pts, [0.0035, 0.0032, 0.0028], segs=8)
+        parts.append(make_bmesh_object("neural_lace_gold", bm, make_mat("Neural_Gold_Cyan", (0.86, 0.68, 0.24), roughness=0.20, metallic=0.92, emission=(0.13, 0.83, 0.93), emission_strength=1.2), bone, rig))
+
+    else:
+        raise ValueError(f"Unknown procedural prop: {prop_id}")
+
+    joined = join_meshes(parts, f"Prop_{prop_id}")
+    return joined, category, label
+
+
+PROC_PROP_IDS: List[str] = [
+    "horns-curved",
+    "horns-small",
+    "antennae",
+    "tiara",
+    "eyepatch",
+    "goggles",
+    "earring",
+    "amulet",
+    "optic-implant",
+    "jaw-plate",
+    "cranial-ports",
+    "hud-lens",
+    "neural-lace",
+]
+
+
+# ---------------------------------------------------------------------------
+# Build Variant Batch
+# ---------------------------------------------------------------------------
+
+
+def export_glb(rig: bpy.types.Object, mesh_obj: bpy.types.Object, out_path: Path, sagatree_meta: dict) -> int:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    mesh_obj["sagatree"] = sagatree_meta
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    mesh_obj.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.gltf(
+        filepath=str(out_path),
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_apply=False,
+        export_texcoords=True,
+        export_normals=True,
+        export_materials="EXPORT",
+        export_skins=True,
+        export_all_influences=False,
+        export_def_bones=False,
+        export_morph=True,
+        export_morph_normal=False,
+        export_morph_tangent=False,
+        export_extras=True,
+    )
+    return out_path.stat().st_size
+
+
+def add_data_cables_to_hair(rig: bpy.types.Object, lm: Dict[str, Vector]) -> bpy.types.Object:
+    bm = bmesh.new()
+    bm_glow = bmesh.new()
+    hc = lm["head_center"]
+    hr = lm["head_rx"]
+    hb = lm["head_back_y"]
+    for side in (-1.0, 1.0):
+        for k in (0, 1, 2):
+            ang = 0.25 + k * 0.22
+            x0 = side * (hr * (0.45 + 0.18 * k))
+            y0 = hb - 0.01 - 0.018 * k
+            z0 = lm["crown_z"] - 0.055 - 0.025 * k
+            pts = [
+                Vector((x0, y0, z0)),
+                Vector((x0 + side * 0.025, y0 + 0.055, z0 - 0.045)),
+                Vector((x0 + side * 0.040, y0 + 0.072, z0 - 0.140)),
+                Vector((x0 + side * 0.030, y0 + 0.052, z0 - 0.255)),
+            ]
+            make_curved_tube(bm, pts, [0.0085, 0.0078, 0.0070, 0.0062], segs=8)
+            bmesh.ops.create_uvsphere(bm_glow, u_segments=8, v_segments=6, radius=0.0075, matrix=Matrix.Translation(pts[-1]))
+    cables = make_bmesh_object("data_cables_tubes", bm, make_mat("Cable_Black", (0.06, 0.07, 0.09), roughness=0.35, metallic=0.65), "head", rig)
+    tips = make_bmesh_object("data_cables_tips", bm_glow, make_mat("Cable_Cyan_Tip", (0.10, 0.90, 1.0), roughness=0.12, emission=(0.10, 0.90, 1.0), emission_strength=3.6), "head", rig)
+    return join_meshes([cables, tips], "Hair_data_cables_extra")
+
+
+def build_for_variant(
+    variant: str,
+    assets_dir: Path,
+    out_root: Path,
+    hs,
+    ts,
+    targets_root: Path,
+    only_cat: Optional[str],
+    manifest_entries: List[dict],
+) -> None:
+    t0 = time.time()
+    print(f"\n=== CC-03 Building variant: {variant} ===")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    macro = ts.get_default_macro_info_dict()
+    macro.update(VARIANT_MACRO_MAP[variant])
+    macro["race"] = {"asian": 0.25, "caucasian": 0.50, "african": 0.25}
+
+    human = hs.create_human(
+        mask_helpers=False,
+        detailed_helpers=True,
+        extra_vertex_groups=True,
+        feet_on_ground=True,
+        scale=0.1,
+        macro_detail_dict=macro,
+    )
+    human.name = "Body_Base"
+    bake_master_shape_keys_before_strip(human, targets_root)
+    rig = hs.add_builtin_rig(human, "game_engine", import_weights=True)
+    rig.name = "SagaTree_Master_Rig"
+    rename_rig_to_vrm_and_add_eyes(rig, human)
+    # Build KDTree on Body_Base Basis before stripping helpers
+    kd, _ = build_body_kdtree(human)
+    lm = measure_landmarks(human, rig)
+
+    def fit_mhclo(rel_path: str, asset_type: str) -> Tuple[bpy.types.Object, Dict[str, str]]:
+        p = assets_dir / rel_path
+        lic = verify_cc0_mhclo(p)
+        # Note: pass basemesh while helpers intact so MPFB2 mhclo indices match 1:1!
+        obj = hs.add_mhclo_asset(
+            str(p),
+            human,
+            asset_type=asset_type,
+            subdiv_levels=0,
+            set_up_rigging=True,
+            interpolate_weights=True,
+            import_subrig=False,
+            import_weights=True,
+        )
+        # Clear any imported helper materials/textures immediately (keeps GLBs lightweight!)
+        obj.data.materials.clear()
+        rename_vgroups_to_vrm(obj)
+        ensure_skinned_to_rig(obj, rig, "head" if asset_type == "Hair" else "chest")
+        return obj, lic
+
+    # 1) OUTFITS
+    if only_cat in (None, "outfits"):
+        for spec in OUTFIT_SPECS:
+            oid = spec["id"]
+            mhclos = spec.get(f"mhclo_{variant}", spec["mhclo"])
+            parts: List[bpy.types.Object] = []
+            sources = []
+            authors = []
+            for mrel in mhclos:
+                part, lic = fit_mhclo(mrel, "Clothes")
+                parts.append(part)
+                sources.append(mrel)
+                authors.append(lic["author"])
+            joined = join_meshes(parts, f"Outfit_{oid}")
+            apply_decimate_without_losing_shape_keys(joined, spec.get("decimate", 0.55), max_verts=2600)
+            push_along_normals(joined, spec.get("push", 0.008))
+            assign_styled_outfit_material(joined, oid, spec)
+            # Attach custom Blender-authored trim/LED/belt/collar details
+            detail_objs = add_outfit_detail_parts(rig, oid, spec, lm)
+            if detail_objs:
+                joined = join_meshes([joined] + detail_objs, f"Outfit_{oid}")
+            n_sk = transfer_shape_keys_knn(joined, human, kd, OUTFIT_MORPH_KEYS, k=4)
+            hide_regions = spec.get(f"hideRegions_{variant}", spec["hideRegions"])
+            out_path = out_root / "wearables" / "outfits" / oid / f"{variant}.glb"
+            meta = {
+                "contractVersion": "SagaTreeModularAvatarGlbV1",
+                "role": "wearable",
+                "slot": "torso",
+                "bodyFamily": "standard",
+                "hideRegions": hide_regions,
+                "displayName": spec["label"],
+            }
+            size = export_glb(rig, joined, out_path, meta)
+            manifest_entries.append({
+                "id": oid,
+                "category": "outfit",
+                "variant": variant,
+                "label": spec["label"],
+                "path": f"/assets/avatars/wearables/outfits/{oid}/{variant}.glb",
+                "bytes": size,
+                "verts": len(joined.data.vertices),
+                "shapeKeys": n_sk,
+                "hideRegions": hide_regions,
+                "sources": sources,
+                "authors": sorted(set(authors)),
+                "license": "CC0-1.0",
+            })
+            print(f"  [outfit] {oid}/{variant}: {size // 1024} KB, {len(joined.data.vertices)}v, {n_sk}sk")
+            bpy.data.objects.remove(joined, do_unlink=True)
+
+    # 2) HAIR
+    if only_cat in (None, "hair"):
+        for spec in HAIR_SPECS:
+            hid = spec["id"]
+            h_obj, lic = fit_mhclo(spec["mhclo"], "Hair")
+            h_obj.name = f"Hair_{hid}"
+            apply_decimate_without_losing_shape_keys(h_obj, spec.get("decimate", 0.65), max_verts=1600)
+            # Name material 'Hair' so CC-02's 3-color hair shader tints it live!
+            mat_h = make_hair_material("Hair", (0.28, 0.21, 0.16))
+            h_obj.data.materials.clear()
+            h_obj.data.materials.append(mat_h)
+            for p in h_obj.data.polygons:
+                p.material_index = 0
+                p.use_smooth = True
+            if spec.get("data_cables"):
+                extra = add_data_cables_to_hair(rig, lm)
+                h_obj = join_meshes([h_obj, extra], f"Hair_{hid}")
+            elif spec.get("accent_glow"):
+                bm_g = bmesh.new()
+                add_torus_ring(bm_g, Vector((0, lm["head_center"].y, lm["eye_l"].z + 0.055)), lm["head_rx"] * 1.04, (lm["head_back_y"] - lm["head_front_y"]) * 0.51, 0.004, tilt_x=0.14, segments=24)
+                band = make_bmesh_object("hair_neon_band", bm_g, make_mat("Hair_Neon_Accent", spec["accent_glow"], roughness=0.15, emission=spec["accent_glow"], emission_strength=3.0), "head", rig)
+                h_obj = join_meshes([h_obj, band], f"Hair_{hid}")
+            n_sk = transfer_shape_keys_knn(h_obj, human, kd, HEAD_MORPH_KEYS, rigid_head_group=True)
+            out_path = out_root / "traits" / "hair" / hid / f"{variant}.glb"
+            meta = {
+                "contractVersion": "SagaTreeModularAvatarGlbV1",
+                "role": "trait",
+                "slot": "hair",
+                "bodyFamily": "standard",
+                "displayName": spec["label"],
+            }
+            size = export_glb(rig, h_obj, out_path, meta)
+            manifest_entries.append({
+                "id": hid,
+                "category": "hair",
+                "variant": variant,
+                "label": spec["label"],
+                "path": f"/assets/avatars/traits/hair/{hid}/{variant}.glb",
+                "bytes": size,
+                "verts": len(h_obj.data.vertices),
+                "shapeKeys": n_sk,
+                "sources": [spec["mhclo"]],
+                "authors": [lic["author"]],
+                "license": "CC0-1.0",
+            })
+            print(f"  [hair]   {hid}/{variant}: {size // 1024} KB, {len(h_obj.data.vertices)}v, {n_sk}sk")
+            bpy.data.objects.remove(h_obj, do_unlink=True)
+
+    # 3) BEARDS
+    if only_cat in (None, "beard"):
+        for spec in BEARD_SPECS:
+            bid = spec["id"]
+            b_obj, lic = fit_mhclo(spec["mhclo"], "Hair")
+            b_obj.name = f"Beard_{bid}"
+            apply_decimate_without_losing_shape_keys(b_obj, spec.get("decimate", 0.75), max_verts=1000)
+            mat_b = make_hair_material("Beard", (0.24, 0.18, 0.14))
+            b_obj.data.materials.clear()
+            b_obj.data.materials.append(mat_b)
+            for p in b_obj.data.polygons:
+                p.material_index = 0
+                p.use_smooth = True
+            if spec.get("beard_rings"):
+                bm_r = bmesh.new()
+                for side in (-0.018, 0.018):
+                    add_torus_ring(bm_r, Vector((side, lm["jaw_front_y"] - 0.012, lm["jaw_z"] - 0.028)), 0.0085, 0.0085, 0.0028, segments=12)
+                rings_obj = make_bmesh_object("beard_rings", bm_r, make_mat("Beard_Gold_Ring", (0.86, 0.65, 0.22), roughness=0.22, metallic=0.92), "head", rig)
+                b_obj = join_meshes([b_obj, rings_obj], f"Beard_{bid}")
+            elif spec.get("cyber_chin"):
+                bm_c = bmesh.new()
+                bmesh.ops.create_cube(bm_c, size=1.0, matrix=Matrix.Translation(Vector((0, lm["jaw_front_y"] - 0.005, lm["jaw_z"] + 0.015))) @ Matrix.Diagonal((0.036, 0.008, 0.008, 1.0)))
+                c_obj = make_bmesh_object("cyber_chin_led", bm_c, make_mat("Beard_Cyber_LED", (0.12, 0.88, 0.98), roughness=0.15, emission=(0.12, 0.88, 0.98), emission_strength=3.0), "head", rig)
+                b_obj = join_meshes([b_obj, c_obj], f"Beard_{bid}")
+            n_sk = transfer_shape_keys_knn(b_obj, human, kd, HEAD_MORPH_KEYS, rigid_head_group=True)
+            out_path = out_root / "traits" / "beard" / bid / f"{variant}.glb"
+            meta = {
+                "contractVersion": "SagaTreeModularAvatarGlbV1",
+                "role": "trait",
+                "slot": "hair",
+                "bodyFamily": "standard",
+                "displayName": spec["label"],
+            }
+            size = export_glb(rig, b_obj, out_path, meta)
+            manifest_entries.append({
+                "id": bid,
+                "category": "beard",
+                "variant": variant,
+                "label": spec["label"],
+                "path": f"/assets/avatars/traits/beard/{bid}/{variant}.glb",
+                "bytes": size,
+                "verts": len(b_obj.data.vertices),
+                "shapeKeys": n_sk,
+                "sources": [spec["mhclo"]],
+                "authors": [lic["author"]],
+                "license": "CC0-1.0",
+            })
+            print(f"  [beard]  {bid}/{variant}: {size // 1024} KB, {len(b_obj.data.vertices)}v, {n_sk}sk")
+            bpy.data.objects.remove(b_obj, do_unlink=True)
+
+    # 4) BLENDER-AUTHORED HEAD PROPS & CYBERWARE
+    if only_cat in (None, "props"):
+        for pid in PROC_PROP_IDS:
+            p_obj, cat, label = build_procedural_prop(pid, rig, lm)
+            out_path = out_root / "traits" / cat / pid / f"{variant}.glb"
+            meta = {
+                "contractVersion": "SagaTreeModularAvatarGlbV1",
+                "role": "trait" if cat == "head-props" else "prop",
+                "slot": "ears" if pid in ("horns-curved", "horns-small", "antennae") else "accessory",
+                "bodyFamily": "standard",
+                "attachmentAnchor": "upperChest" if pid == "amulet" else "head",
+                "displayName": label,
+            }
+            size = export_glb(rig, p_obj, out_path, meta)
+            manifest_entries.append({
+                "id": pid,
+                "category": cat,
+                "variant": variant,
+                "label": label,
+                "path": f"/assets/avatars/traits/{cat}/{pid}/{variant}.glb",
+                "bytes": size,
+                "verts": len(p_obj.data.vertices),
+                "shapeKeys": 0,
+                "sources": ["blender-5.0-procedural"],
+                "authors": ["SagaTree 0-Credit Pipeline"],
+                "license": "CC0-1.0",
+            })
+            print(f"  [prop]   {cat}/{pid}/{variant}: {size // 1024} KB, {len(p_obj.data.vertices)}v")
+            bpy.data.objects.remove(p_obj, do_unlink=True)
+
+    print(f"=== Variant {variant} done in {time.time() - t0:.1f}s ===")
+
+
+def main() -> None:
+    args = parse_args()
+    hs, ts, targets_root = load_mpfb()
+    manifest_entries: List[dict] = []
+    for variant in args["variants"]:
+        if variant not in VARIANT_MACRO_MAP:
+            raise SystemExit(f"Unknown variant: {variant}")
+        build_for_variant(
+            variant,
+            args["assets_dir"],
+            args["out_root"],
+            hs,
+            ts,
+            targets_root,
+            args["only_cat"],
+            manifest_entries,
+        )
+    manifest_path = args["out_root"] / "traits" / "manifest.json"
+    if args["only_cat"] or set(args["variants"]) != {"masculine", "feminine", "neutral"}:
+        print(f"\nCC-03 filtered run complete ({len(manifest_entries)} GLBs) — skipping full manifest.json overwrite.")
+        return
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    total_bytes = sum(e["bytes"] for e in manifest_entries)
+    payload = {
+        "contractVersion": "SagaTreeModularContentPackV1",
+        "license": "CC0-1.0",
+        "meshyCreditsUsed": 0,
+        "count": len(manifest_entries),
+        "totalBytes": total_bytes,
+        "assets": manifest_entries,
+    }
+    manifest_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"\nCC-03 content pack complete: {len(manifest_entries)} GLBs, {total_bytes / (1024 * 1024):.2f} MB -> {manifest_path}")
+
+
+if __name__ == "__main__":
+    main()

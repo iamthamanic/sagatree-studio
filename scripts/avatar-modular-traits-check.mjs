@@ -54,7 +54,7 @@ check(/createTraitLifecycleThreeAdapter/.test(runtime), 'lifecycle wired into ru
 check(/traitLifecycle\.dispose/.test(runtime), 'lifecycle disposed with runtime');
 
 check(/AvatarTraitPanels/.test(panels), 'panels component');
-check(/avatar-traits-3d-status/.test(panels) && /3D-Wechsel-Meshes in Arbeit/.test(panels), 'honest 3D mesh-swap status notice');
+check(/avatar-traits-3d-status/.test(panels) && /3D-Wechsel-Meshes aktiv/.test(panels), 'honest 3D modular mesh status notice');
 check(/aria-pressed/.test(picker), 'selected state not color-only');
 check(/Erneut versuchen/.test(picker), 'retry on trait error');
 check(/grid-cols-2/.test(picker), 'max 2 card columns');

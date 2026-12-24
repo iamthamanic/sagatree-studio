@@ -62,7 +62,9 @@ export function AvatarTraitPanels({
       >
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
         <span className="min-w-0 break-words">
-          Merkmale werden am Charakterbogen gespeichert — 3D-Wechsel-Meshes in Arbeit.
+          3D-Wechsel-Meshes aktiv für mit <strong>3D</strong> markierte Frisuren, Bärte, Hörner/Antennen,
+          Outfits/Rüstung &amp; Cyberware. Optionen mit <strong>Tag</strong> (z. B. Gesichts-Presets,
+          Hautmarkierungen &amp; weitere Accessoires) werden am Charakterbogen gespeichert.
         </span>
       </div>
       {AVATAR_TRAIT_SECTIONS.map((section) => (
@@ -73,7 +75,7 @@ export function AvatarTraitPanels({
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">{section.description}</p>
           </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-2">
             {section.groups.map((groupId) => {
               const traitId = selection[groupId] ?? 'none';
               const fit = createDefaultTraitFitRange({

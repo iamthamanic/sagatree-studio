@@ -46,7 +46,7 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   const traitNotice = page.getByTestId('avatar-traits-3d-status');
   await expect(traitNotice).toBeVisible({ timeout: 15_000 });
   await expect(traitNotice).toContainText(
-    'Merkmale werden am Charakterbogen gespeichert — 3D-Wechsel-Meshes in Arbeit',
+    '3D-Wechsel-Meshes aktiv',
   );
 
   // Species-Preset uses themed Radix Select (not native <select>).
