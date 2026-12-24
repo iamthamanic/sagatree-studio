@@ -6,6 +6,7 @@
  * Optional morph drives #216 fit-range warnings (no silent incompatible render).
  */
 
+import { Info } from '@phosphor-icons/react';
 import {
   AVATAR_TRAIT_SECTIONS,
   createDefaultTraitFitRange,
@@ -54,6 +55,16 @@ export function AvatarTraitPanels({
 
   return (
     <div className="space-y-8">
+      <div
+        className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground/85"
+        role="status"
+        data-testid="avatar-traits-3d-status"
+      >
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+        <span className="min-w-0 break-words">
+          Merkmale werden am Charakterbogen gespeichert — 3D-Wechsel-Meshes in Arbeit.
+        </span>
+      </div>
       {AVATAR_TRAIT_SECTIONS.map((section) => (
         <section key={section.id} aria-labelledby={`avatar-trait-section-${section.id}`} className="space-y-4">
           <div>

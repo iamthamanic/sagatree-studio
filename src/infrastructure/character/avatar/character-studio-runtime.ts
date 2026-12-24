@@ -108,7 +108,7 @@ export type AvatarRuntimeState =
 export type AvatarCameraFrameId = 'full' | 'portrait' | 'face' | 'feet';
 
 type RuntimeStateListener = (state: AvatarRuntimeState) => void;
-type RigAnalysisListener = (analysis: AvatarRigAnalysisResult) => void;
+type RigAnalysisListener = (analysis: AvatarRigAnalysisResult | null) => void;
 type AnimationStateListener = (state: AvatarAnimationRuntimeState) => void;
 type FacialStateListener = (state: AvatarFacialRuntimeState) => void;
 
@@ -438,6 +438,8 @@ export class CharacterStudioRuntime {
       return;
     }
 
+    this.lastRigAnalysis = undefined;
+    this.onRigAnalysis?.(null);
     this.onStateChange({ status: 'loading', message: `Lade ${manifest.displayName} …` });
 
     try {
@@ -500,6 +502,8 @@ export class CharacterStudioRuntime {
       });
     } catch (error) {
       if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;
+      this.lastRigAnalysis = undefined;
+      this.onRigAnalysis?.(null);
       if (error instanceof AvatarModelPrecheckError) {
         this.onStateChange({ status: 'error', message: error.message });
         return;
@@ -1338,6 +1342,7 @@ export class CharacterStudioRuntime {
       const influences = object.morphTargetInfluences;
       if (!dictionary || !influences) return;
       for (const [targetName, weight] of Object.entries(weights)) {
+        if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) continue;
         const index = dictionary[targetName];
         if (typeof index !== 'number') continue;
         // Morph targets typically expect 0..1; map [-1,1] → [0,1] around neutral 0.5.
@@ -1564,6 +1569,8 @@ export class CharacterStudioRuntime {
     this.leftFootBone = null;
     this.rightFootBone = null;
     this.materialStyleSnapshots = [];
+    this.lastRigAnalysis = undefined;
+    this.onRigAnalysis?.(null);
     this.rigidEquipmentRuntime.bindAvatar(null, null);
     this.skinnedWearableRuntime.bindAvatar(null, null);
     if (!this.currentRoot) return;

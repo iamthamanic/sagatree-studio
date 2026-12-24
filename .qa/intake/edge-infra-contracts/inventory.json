@@ -29584,7 +29584,7 @@
           },
           {
             "path": "src/domains/character/avatar/rig-contract.ts",
-            "sha256": "4b3eb13f2704159dacd50d5e55302f467d85c12d1353327943c022ff3c4400ee"
+            "sha256": "5777464209e337882db5cac1905467d4d5bc4c4bba27457f9f967236f74ecd08"
           },
           {
             "path": "src/domains/character/avatar/rigging-provider-contract.ts",
@@ -29624,7 +29624,7 @@
           },
           {
             "path": "src/domains/character/avatar/trait-catalog.ts",
-            "sha256": "75eca716c4a9d42e9c9d9ed6326a2d2bbd51942b80b1b172e6ac68fb2f527332"
+            "sha256": "db50ecb28154e1273d583a8fd40d58cddf2dac2c55ece6e5310c5e797a62146e"
           },
           {
             "path": "src/domains/character/avatar/trait-layers.ts",
@@ -30256,7 +30256,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "a79549282e5ccd8ee3e4dadc2d17b7c1f4eefd81906be6684ecd64f47aa977d8"
+            "sha256": "4f2586d58a4acfd32db298be73bc4e86e9ba3f15fa09ffc846efc35c9946965f"
           },
           {
             "path": "src/infrastructure/character/avatar/face-anchor-runtime.ts",
@@ -30280,7 +30280,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
-            "sha256": "a9fc2d69f2bde15efe76839537a05b225bccd52822827590363384649ee9f757"
+            "sha256": "8790aa183d9ae1190413d131d09237403f87623c2e8aae286ef3fc008d007387"
           },
           {
             "path": "src/infrastructure/character/avatar/rig-bone-aliases.ts",
@@ -30584,7 +30584,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "b948ea578d782370b9b79903709b991304f5190cb04c3bc5cf0095e3c1b5ac26",
+      "sourceContractSha256": "1dc678c95d2312a0561585731dc439b30df276447ceabc57e2afea6a816d0e0a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -30696,8 +30696,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1487,
-          "endLine": 1487,
+          "line": 1492,
+          "endLine": 1492,
           "resolution": "dynamic-expression",
           "expression": "fetch(manifestUrl)",
           "chain": "fetch(manifestUrl)",
@@ -30706,8 +30706,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 1469,
-            "endLine": 1500,
+            "line": 1474,
+            "endLine": 1505,
             "text": "private async loadFaceAnchorsManifestForModel(\n    modelUrl: string,\n    characterOverride: SagaTreeFaceAnchorsManifestV1 | null = null,\n  ): Promise<void> {\n    const token = ++this.faceAnchorManifestLoadToken;\n    // Character-persisted anchors win over asset sidecar (#persist).\n    if (characterOverride) {\n      const parsed = parseFaceAnchorsManifestV1(characterOverride);\n      if (parsed.ok && token === this.faceAnchorManifestLoadToken) {\n        this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n        return;\n      }\n    }\n    this.liveActCharacterFaceDebug.bindManifest(null);\n    const candidates = listFaceAnchorsManifestUrlCandidates(modelUrl);\n    if (!candidates.length) return;\n    for (const manifestUrl of candidates) {\n      try {\n        const response = await fetch(manifestUrl);\n        if (!response.ok || token !== this.faceAnchorManifestLoadToken) continue;\n        const payload: unknown = await response.json();\n        if (token !== this.faceAnchorManifestLoadToken) return;\n        const parsed = parseFaceAnchorsManifestV1(payload);\n        if (parsed.ok) {\n          this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n          return;\n        }\n      } catch {\n        // Try next candidate — mapping stays unavailable if all fail (#400).\n      }\n    }\n  }"
           }
         },
@@ -30846,8 +30846,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1487,
-          "endLine": 1487,
+          "line": 1492,
+          "endLine": 1492,
           "resolution": "dynamic-expression",
           "expression": "fetch(manifestUrl)",
           "chain": "fetch(manifestUrl)",
@@ -30856,8 +30856,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 1469,
-            "endLine": 1500,
+            "line": 1474,
+            "endLine": 1505,
             "text": "private async loadFaceAnchorsManifestForModel(\n    modelUrl: string,\n    characterOverride: SagaTreeFaceAnchorsManifestV1 | null = null,\n  ): Promise<void> {\n    const token = ++this.faceAnchorManifestLoadToken;\n    // Character-persisted anchors win over asset sidecar (#persist).\n    if (characterOverride) {\n      const parsed = parseFaceAnchorsManifestV1(characterOverride);\n      if (parsed.ok && token === this.faceAnchorManifestLoadToken) {\n        this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n        return;\n      }\n    }\n    this.liveActCharacterFaceDebug.bindManifest(null);\n    const candidates = listFaceAnchorsManifestUrlCandidates(modelUrl);\n    if (!candidates.length) return;\n    for (const manifestUrl of candidates) {\n      try {\n        const response = await fetch(manifestUrl);\n        if (!response.ok || token !== this.faceAnchorManifestLoadToken) continue;\n        const payload: unknown = await response.json();\n        if (token !== this.faceAnchorManifestLoadToken) return;\n        const parsed = parseFaceAnchorsManifestV1(payload);\n        if (parsed.ok) {\n          this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n          return;\n        }\n      } catch {\n        // Try next candidate — mapping stays unavailable if all fail (#400).\n      }\n    }\n  }"
           }
         },
@@ -31642,373 +31642,373 @@
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 419,
-          "endLine": 510,
+          "endLine": 514,
           "name": "loadModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 515,
-          "endLine": 520,
+          "line": 519,
+          "endLine": 524,
           "name": "setRuntimeOverlays"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 522,
-          "endLine": 524,
+          "line": 526,
+          "endLine": 528,
           "name": "setRigidEquipmentUrlResolver"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 527,
-          "endLine": 529,
-          "name": "applyRigidEquipmentVisuals"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 531,
           "endLine": 533,
-          "name": "setSkinnedWearableUrlResolver"
+          "name": "applyRigidEquipmentVisuals"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 535,
           "endLine": 537,
-          "name": "applySkinnedWearableVisuals"
+          "name": "setSkinnedWearableUrlResolver"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 539,
           "endLine": 541,
-          "name": "getRigidEquipmentRuntime"
+          "name": "applySkinnedWearableVisuals"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 543,
           "endLine": 545,
-          "name": "getSkinnedWearableRuntime"
+          "name": "getRigidEquipmentRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 547,
           "endLine": 549,
-          "name": "getLastRigAnalysis"
+          "name": "getSkinnedWearableRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 551,
           "endLine": 553,
-          "name": "getTraitLifecycle"
+          "name": "getLastRigAnalysis"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 555,
           "endLine": 557,
-          "name": "getStyleCompatibility"
+          "name": "getTraitLifecycle"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 559,
           "endLine": 561,
+          "name": "getStyleCompatibility"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 563,
+          "endLine": 565,
           "name": "getStyleProfile"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 564,
-          "endLine": 566,
+          "line": 568,
+          "endLine": 570,
           "name": "isMtoonStyleEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 568,
-          "endLine": 574,
-          "name": "setMtoonStyleEnabled"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 576,
+          "line": 572,
           "endLine": 578,
-          "name": "getLookRuntime"
+          "name": "setMtoonStyleEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 580,
           "endLine": 582,
+          "name": "getLookRuntime"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 584,
+          "endLine": 586,
           "name": "getLastLookApplyResult"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 588,
-          "endLine": 627,
+          "line": 592,
+          "endLine": 631,
           "name": "applyLookProfile"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 630,
-          "endLine": 660,
-          "name": "restorePbrNeutralLook"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 662,
+          "line": 634,
           "endLine": 664,
-          "name": "playAnimation"
+          "name": "restorePbrNeutralLook"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 666,
           "endLine": 668,
-          "name": "getAnimationRuntime"
+          "name": "playAnimation"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 670,
           "endLine": 672,
-          "name": "setPrefersReducedMotion"
+          "name": "getAnimationRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 674,
           "endLine": 676,
-          "name": "setFacialWeight"
+          "name": "setPrefersReducedMotion"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 678,
           "endLine": 680,
-          "name": "resetFacialToNeutral"
+          "name": "setFacialWeight"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 682,
           "endLine": 684,
+          "name": "resetFacialToNeutral"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 686,
+          "endLine": 688,
           "name": "getFacialRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 687,
-          "endLine": 690,
+          "line": 691,
+          "endLine": 694,
           "name": "getLiveActAvatarOutput"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 693,
-          "endLine": 696,
+          "line": 697,
+          "endLine": 700,
           "name": "setLiveActDriveActive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 709,
-          "endLine": 711,
+          "line": 713,
+          "endLine": 715,
           "name": "getLiveActAvatarCapabilities"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 714,
-          "endLine": 716,
+          "line": 718,
+          "endLine": 720,
           "name": "hasLiveActSkeleton"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 719,
-          "endLine": 722,
+          "line": 723,
+          "endLine": 726,
           "name": "setLiveActRigDebugEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 725,
-          "endLine": 728,
+          "line": 729,
+          "endLine": 732,
           "name": "setLiveActCharacterFaceDebugEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 731,
-          "endLine": 733,
+          "line": 735,
+          "endLine": 737,
           "name": "hasLiveActCharacterFaceMapping"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 736,
-          "endLine": 738,
+          "line": 740,
+          "endLine": 742,
           "name": "getLiveActCharacterFaceDebugHandle"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 741,
-          "endLine": 743,
+          "line": 745,
+          "endLine": 747,
           "name": "getFaceAnchorsManifest"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 748,
-          "endLine": 751,
+          "line": 752,
+          "endLine": 755,
           "name": "bindFaceAnchorsManifestSession"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 754,
-          "endLine": 773,
+          "line": 758,
+          "endLine": 777,
           "name": "setFaceMappingAuthoringActive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 775,
-          "endLine": 777,
+          "line": 779,
+          "endLine": 781,
           "name": "isFaceMappingAuthoringActive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 783,
-          "endLine": 790,
+          "line": 787,
+          "endLine": 794,
           "name": "setOrbitControlsEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 796,
-          "endLine": 812,
+          "line": 800,
+          "endLine": 816,
           "name": "dollyFaceMappingCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 818,
-          "endLine": 842,
+          "line": 822,
+          "endLine": 846,
           "name": "panFaceMappingCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 865,
-          "endLine": 893,
+          "line": 869,
+          "endLine": 897,
           "name": "resolveFaceMappingFaceWidthWorld"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 900,
-          "endLine": 949,
+          "line": 904,
+          "endLine": 953,
           "name": "raycastFaceMappingAtCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 952,
-          "endLine": 968,
+          "line": 956,
+          "endLine": 972,
           "name": "listFaceMappingRaycastCandidatesAtCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 971,
-          "endLine": 992,
+          "line": 975,
+          "endLine": 996,
           "name": "projectWorldToFaceMappingCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 995,
-          "endLine": 1004,
+          "line": 999,
+          "endLine": 1008,
           "name": "evaluateFaceMappingBindingWorld"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1006,
-          "endLine": 1008,
+          "line": 1010,
+          "endLine": 1012,
           "name": "getFaceMappingCanvasElement"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1014,
-          "endLine": 1020,
+          "line": 1018,
+          "endLine": 1024,
           "name": "applyFaceMappingAutoCameraState"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1028,
-          "endLine": 1035,
+          "line": 1032,
+          "endLine": 1039,
           "name": "withFaceMappingBaseFaceCapture"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1073,
-          "endLine": 1097,
+          "line": 1077,
+          "endLine": 1101,
           "name": "captureFaceMappingAutoFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1120,
-          "endLine": 1141,
+          "line": 1124,
+          "endLine": 1145,
           "name": "applyFaceTrackingDrive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1143,
-          "endLine": 1148,
+          "line": 1147,
+          "endLine": 1152,
           "name": "resetFaceTrackingPose"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1150,
-          "endLine": 1152,
+          "line": 1154,
+          "endLine": 1156,
           "name": "resetLiveActPose"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1155,
-          "endLine": 1157,
-          "name": "isPortraitReady"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 1159,
           "endLine": 1161,
+          "name": "isPortraitReady"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1163,
+          "endLine": 1165,
           "name": "isInspectMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1167,
-          "endLine": 1172,
+          "line": 1171,
+          "endLine": 1176,
           "name": "setInspectMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1175,
-          "endLine": 1205,
+          "line": 1179,
+          "endLine": 1209,
           "name": "applyCameraFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1208,
-          "endLine": 1212,
+          "line": 1212,
+          "endLine": 1216,
           "name": "resetCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1218,
-          "endLine": 1240,
+          "line": 1222,
+          "endLine": 1244,
           "name": "capturePortraitDataUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1242,
-          "endLine": 1303,
+          "line": 1246,
+          "endLine": 1307,
           "name": "applyAppearance"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1305,
-          "endLine": 1310,
+          "line": 1309,
+          "endLine": 1314,
           "name": "renderNow"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1316,
-          "endLine": 1347,
+          "line": 1320,
+          "endLine": 1352,
           "name": "applyMorphState"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1516,
-          "endLine": 1517,
+          "line": 1521,
+          "endLine": 1522,
           "name": "pick"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1577,
-          "endLine": 1604,
+          "line": 1584,
+          "endLine": 1611,
           "name": "dispose"
         },
         {
@@ -32235,8 +32235,14 @@
         },
         {
           "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
-          "line": 42,
-          "endLine": 164,
+          "line": 44,
+          "endLine": 46,
+          "name": "isPriorityMorphTarget"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
+          "line": 48,
+          "endLine": 210,
           "name": "analyzeAvatarRigFromObject3D"
         },
         {
@@ -38540,7 +38546,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/index.ts",
-            "sha256": "c3e6b5914fbb4dda30278faa47cab3e718ad0ecbb1ba07d4a5ab497046c60b62"
+            "sha256": "2d446c709c2d6482a2cc4650dbcd191726bd8d946307fe2c6ccada315e2ce0f1"
           },
           {
             "path": "src/domains/world/auenwelt/role-placement.ts",
@@ -38564,7 +38570,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-            "sha256": "f275101a6dd9b6f6ff69ea3e0663302549ebfa6d70758b64c810ff3554c7240c"
+            "sha256": "4af12431e3fb2d0adec285f7cd5cf29875138ea65ede2a9cd079e8ae43b22909"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-political-map.ts",
@@ -38580,7 +38586,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
-            "sha256": "6ae3c0d6ec412129f458de39ffa636965214a2a2f7ac80203aa638cd1af32be3"
+            "sha256": "e9c028d3a45b70df6787231285e68a9eee132a08dc23cc43f239c76198beb5a3"
           },
           {
             "path": "src/domains/world/auenwelt/types.ts",
@@ -38784,7 +38790,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "7818c68e71ba213907681f75dc9f47ab0e1ae96a93b7f5721c0d8ef30b610d3b"
+            "sha256": "8975391699ee0c03354a7565f261d2284efe0cfa7dac016361afdb3ab09213e3"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene.ts",
@@ -38792,7 +38798,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-            "sha256": "135707a5ecdc98f36383eba0416750f286b2cee7170cd0679a6d964ccc8ad78e"
+            "sha256": "f6d6efc5ccce253f8f2a6d904d3603b2366b84e3750b54f42aff24639215c06f"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -38800,7 +38806,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-            "sha256": "5087e27a29d465e771a94dc94540e368c0f7b9c07c788274a981aa0bbec63ba6"
+            "sha256": "fa6728d06c52ff2ce54e7feb0b1bcec593571d362d56fdc42626ca6ac1e8c31a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-unified-input.ts",
@@ -38852,7 +38858,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "da57875562b386bd01b929b93e96bcdb99a94e35262277c3dcaab7a1fc31db7d",
+      "sourceContractSha256": "e260eb7c4d3b437c25a525c738c47d5783eaa8d850d1f56e83051153437dfae8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40194,13 +40200,13 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
           "line": 3145,
-          "endLine": 3314,
+          "endLine": 3318,
           "name": "tick"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-          "line": 3318,
-          "endLine": 3369,
+          "line": 3322,
+          "endLine": 3373,
           "name": "dispose"
         },
         {
@@ -40451,171 +40457,225 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 130,
-          "endLine": 132,
+          "line": 147,
+          "endLine": 149,
           "name": "addTex"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 134,
-          "endLine": 161,
+          "line": 151,
+          "endLine": 178,
           "name": "collectTextures"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 163,
-          "endLine": 172,
+          "line": 180,
+          "endLine": 189,
           "name": "disposeMaterialList"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 174,
-          "endLine": 216,
+          "line": 191,
+          "endLine": 233,
           "name": "createCobblestoneTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 191,
-          "endLine": 194,
+          "line": 208,
+          "endLine": 211,
           "name": "rand"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 218,
-          "endLine": 228,
+          "line": 235,
+          "endLine": 245,
           "name": "tuneStandardMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 241,
-          "endLine": 259,
+          "line": 258,
+          "endLine": 276,
           "name": "dequantizeGeometryToFloat32"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 261,
-          "endLine": 288,
+          "line": 278,
+          "endLine": 305,
           "name": "mergeRawParts"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 290,
-          "endLine": 345,
+          "line": 307,
+          "endLine": 362,
           "name": "buildTerrainConformingPlaza"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 347,
-          "endLine": 360,
+          "line": 364,
+          "endLine": 377,
           "name": "subdivideRoadPoints"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 362,
-          "endLine": 423,
+          "line": 379,
+          "endLine": 440,
           "name": "buildTerrainConformingRoadMesh"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 425,
-          "endLine": 440,
+          "line": 442,
+          "endLine": 455,
+          "name": "apronColorForStyle"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 457,
+          "endLine": 511,
+          "name": "buildTerrainConformingApron"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 513,
+          "endLine": 564,
+          "name": "buildTerrainConformingCanalMesh"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 566,
+          "endLine": 640,
+          "name": "buildTerrainConformingWallMesh"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 642,
+          "endLine": 653,
+          "name": "boundsOverlapCircle"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 663,
+          "endLine": 728,
+          "name": "lod2PaletteForStyle"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 730,
+          "endLine": 735,
+          "name": "buildLod2WallGeometry"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 737,
+          "endLine": 782,
+          "name": "buildLod2RoofGeometry"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 784,
+          "endLine": 799,
           "name": "crownColorForTree"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 442,
-          "endLine": 518,
+          "line": 801,
+          "endLine": 877,
           "name": "buildStylizedTreeCrown"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 691,
-          "endLine": 711,
+          "line": 1069,
+          "endLine": 1089,
           "name": "setHoveredBuilding"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 714,
-          "endLine": 721,
+          "line": 1092,
+          "endLine": 1099,
           "name": "canvasPointToWorld"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 723,
-          "endLine": 745,
+          "line": 1101,
+          "endLine": 1123,
           "name": "setSelectedBuilding"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 795,
-          "endLine": 806,
+          "line": 1173,
+          "endLine": 1184,
           "name": "pickBuilding"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 809,
-          "endLine": 827,
+          "line": 1187,
+          "endLine": 1205,
           "name": "listRenderedBuildings"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 829,
-          "endLine": 839,
+          "line": 1207,
+          "endLine": 1217,
           "name": "getBuildingHitById"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 842,
-          "endLine": 851,
+          "line": 1220,
+          "endLine": 1229,
           "name": "getBuildingCanvasTransform"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 900,
-          "endLine": 906,
+          "line": 1278,
+          "endLine": 1284,
           "name": "collect"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 1077,
-          "endLine": 1091,
+          "line": 1616,
+          "endLine": 1630,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 1093,
-          "endLine": 1117,
+          "line": 1632,
+          "endLine": 1656,
           "name": "getNearestCityHub"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 1119,
-          "endLine": 1130,
+          "line": 1658,
+          "endLine": 1669,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 1132,
-          "endLine": 1152,
+          "line": 1671,
+          "endLine": 1691,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 1208,
-          "endLine": 1212,
+          "line": 1746,
+          "endLine": 1750,
           "name": "finalizeSyncState"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 1342,
-          "endLine": 1383,
+          "line": 1901,
+          "endLine": 1969,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 1720,
-          "endLine": 1727,
+          "line": 2489,
+          "endLine": 2496,
           "name": "disposeCustomGroup"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
+          "line": 2594,
+          "endLine": 2600,
+          "name": "collect"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -40733,128 +40793,134 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 693,
-          "endLine": 702,
+          "line": 701,
+          "endLine": 711,
           "name": "invalidateMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 705,
-          "endLine": 716,
+          "line": 714,
+          "endLine": 726,
           "name": "setPresetId"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 719,
-          "endLine": 738,
+          "line": 729,
+          "endLine": 749,
           "name": "setAuthScope"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 740,
-          "endLine": 750,
+          "line": 751,
+          "endLine": 761,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 752,
-          "endLine": 754,
+          "line": 763,
+          "endLine": 765,
           "name": "hasTerraConaTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 775,
-          "endLine": 781,
+          "line": 786,
+          "endLine": 792,
           "name": "setTerraConaMapStyle"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 784,
-          "endLine": 798,
+          "line": 795,
+          "endLine": 809,
           "name": "setTerraConaEnabled"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 801,
-          "endLine": 815,
+          "line": 812,
+          "endLine": 826,
           "name": "updateTerraConaFrame"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 818,
-          "endLine": 835,
+          "line": 829,
+          "endLine": 846,
           "name": "applyStreamingBudget"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 867,
-          "endLine": 898,
+          "line": 878,
+          "endLine": 923,
           "name": "setSource"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 905,
-          "endLine": 949,
+          "line": 930,
+          "endLine": 988,
           "name": "setCatalog"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 951,
-          "endLine": 953,
+          "line": 990,
+          "endLine": 992,
           "name": "getSource"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 956,
-          "endLine": 958,
+          "line": 995,
+          "endLine": 997,
           "name": "getRevisionKey"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 960,
-          "endLine": 962,
+          "line": 1000,
+          "endLine": 1009,
+          "name": "getLastDirtyBounds"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
+          "line": 1011,
+          "endLine": 1013,
           "name": "getCatalog"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 965,
-          "endLine": 988,
+          "line": 1016,
+          "endLine": 1039,
           "name": "getHeightFieldTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1068,
-          "endLine": 1074,
+          "line": 1119,
+          "endLine": 1125,
           "name": "getChunkMeshes"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1076,
-          "endLine": 1094,
+          "line": 1127,
+          "endLine": 1145,
           "name": "isTerrainHitVisible"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1096,
-          "endLine": 1105,
+          "line": 1147,
+          "endLine": 1156,
           "name": "sampleElevation"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1107,
-          "endLine": 1325,
+          "line": 1158,
+          "endLine": 1376,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1327,
-          "endLine": 1346,
+          "line": 1378,
+          "endLine": 1397,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 1348,
-          "endLine": 1389,
+          "line": 1399,
+          "endLine": 1441,
           "name": "dispose"
         },
         {

@@ -42,6 +42,9 @@ check(/AvatarBodyConversionPanel/.test(importPanel), 'import mounts conversion')
 check(/onConverted/.test(importPanel) && /onConverted/.test(editor), 'editor wires conversion');
 check(/applyBodyConversion/.test(editor), 'editor handler');
 check(/Original behalten/.test(importPanel), 'keep remains');
+check(/avatar-import-vroid-hint/.test(importPanel) && /VRoid Studio/.test(importPanel) && /ARKit52/.test(importPanel), 'VRoid/ARKit52 import tip');
+check(/isAvatarDevToolsEnabled/.test(importPanel) && /showBodyConversionTool\s*&&/.test(importPanel), 'conversion panel gated behind dev tools flag');
+check(/avatar-body-conversion-honest-badge/.test(panel) && /keine 3D-Mesh-Umrechnung/.test(panel), 'honest metadata-only conversion badge');
 
 const outDir = join(root, 'node_modules/.cache/avatar-v2-body-conversion-flow-check');
 mkdirSync(outDir, { recursive: true });
