@@ -1,41 +1,17 @@
 /**
  * GmQuickImproToolbox — Compact zero-AI live GM improvisation toolbox (TOOL-02 / PERFORMANCE).
+ * Orchestrator composing focused tab sub-panels under `./impro/`.
  * Location: src/app/session/playtable/GmQuickImproToolbox.tsx
- *
- * Satisfies CE-04 (instant deterministic ack), CE-05/CE-06 (inline pending/saved/error state),
- * CE-08 (state distinction), CE-10 (motion-reduce), CE-11 / AU-02 (44px touch targets),
- * CE-13 (compact density), and AU-CONTENT-WIDTH.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowCounterClockwise,
-  CloudRain,
-  Compass,
-  Eye,
-  Lightning,
-  Pause,
-  Play,
-  Storefront,
-  Sword,
-  Timer,
-  TreasureChest,
-  UserPlus,
-} from '@phosphor-icons/react';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Eye, Lightning } from '@phosphor-icons/react';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
 import {
+  buildInstantNpcLoreDraft,
   calculateEncounterBalance,
   calculateTravelAndWeather,
   generateDangerTierLoot,
@@ -69,6 +45,19 @@ import {
 } from '../../../infrastructure/lorekeeper/lorekeeper-service';
 import type { RevealTarget } from '../../../domains/session/knowledge';
 import { useLocale } from '../../../lib/i18n';
+import {
+  EMPTY_NAMING_TAGS,
+  SECTION_ITEMS,
+  genreLabelKey,
+  isImproSection,
+  parseBoundedInt,
+  type ImproSection,
+} from './impro/impro-helpers';
+import { GmImproNpcTab } from './impro/GmImproNpcTab';
+import { GmImproShopLootTab } from './impro/GmImproShopLootTab';
+import { GmImproTravelTab } from './impro/GmImproTravelTab';
+import { GmImproEncounterTab } from './impro/GmImproEncounterTab';
+import { GmImproTimerTab } from './impro/GmImproTimerTab';
 
 export type GmQuickImproToolboxProps = {
   readonly sagaPublicId: string;
@@ -82,140 +71,6 @@ export type GmQuickImproToolboxProps = {
     characterId?: string | null;
   }) => Promise<boolean>;
 };
-
-type ImproSection = 'npc' | 'shop' | 'travel' | 'encounter' | 'timer';
-
-const IMPRO_SECTIONS: readonly ImproSection[] = ['npc', 'shop', 'travel', 'encounter', 'timer'];
-
-function isImproSection(value: string): value is ImproSection {
-  return (IMPRO_SECTIONS as readonly string[]).includes(value);
-}
-
-const SECTION_ITEMS: readonly {
-  readonly id: ImproSection;
-  readonly labelKey:
-    | 'common.liveTools.gm.sections.npc'
-    | 'common.liveTools.gm.sections.shopLoot'
-    | 'common.liveTools.gm.sections.travel'
-    | 'common.liveTools.gm.sections.encounter'
-    | 'common.liveTools.gm.sections.timer';
-}[] = [
-  { id: 'npc', labelKey: 'common.liveTools.gm.sections.npc' },
-  { id: 'shop', labelKey: 'common.liveTools.gm.sections.shopLoot' },
-  { id: 'travel', labelKey: 'common.liveTools.gm.sections.travel' },
-  { id: 'encounter', labelKey: 'common.liveTools.gm.sections.encounter' },
-  { id: 'timer', labelKey: 'common.liveTools.gm.sections.timer' },
-];
-
-const BIOME_OPTIONS: readonly TravelBiome[] = [
-  'auto',
-  'gras',
-  'wald',
-  'sumpf',
-  'fels',
-  'schnee',
-  'sand',
-  'wasser',
-  'stadt',
-  'erde',
-];
-
-const TRAVEL_MODES: readonly TravelMode[] = ['foot', 'mount', 'wagon', 'ship', 'vehicle', 'airship'];
-
-const EMPTY_NAMING_TAGS: readonly string[] = [];
-
-const SELECT_CLS =
-  'min-h-11 w-full min-w-0 rounded-md border border-input bg-input-background px-2 text-xs text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30';
-
-const TOOLTIP_STYLE = {
-  backgroundColor: 'var(--popover)',
-  borderColor: 'var(--border)',
-  borderRadius: '8px',
-  color: 'var(--popover-foreground)',
-  fontSize: '12px',
-} as const;
-
-const TOOLTIP_TEXT_STYLE = {
-  color: 'var(--popover-foreground)',
-} as const;
-
-function parseBoundedInt(raw: string, fallback: number, min: number, max: number): number {
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.max(min, Math.min(max, parsed));
-}
-
-function genreLabelKey(genre: string) {
-  switch (genre) {
-    case 'sci-fi':
-      return 'common.liveTools.gm.genres.sci-fi' as const;
-    case 'cyberpunk':
-      return 'common.liveTools.gm.genres.cyberpunk' as const;
-    case 'horror':
-      return 'common.liveTools.gm.genres.horror' as const;
-    case 'historical':
-      return 'common.liveTools.gm.genres.historical' as const;
-    case 'custom':
-      return 'common.liveTools.gm.genres.custom' as const;
-    case 'fantasy':
-    default:
-      return 'common.liveTools.gm.genres.fantasy' as const;
-  }
-}
-
-function biomeLabelKey(biome: TravelBiome) {
-  switch (biome) {
-    case 'auto':
-      return 'common.liveTools.gm.travel.biomes.auto' as const;
-    case 'gras':
-      return 'common.liveTools.gm.travel.biomes.gras' as const;
-    case 'wald':
-      return 'common.liveTools.gm.travel.biomes.wald' as const;
-    case 'sumpf':
-      return 'common.liveTools.gm.travel.biomes.sumpf' as const;
-    case 'fels':
-      return 'common.liveTools.gm.travel.biomes.fels' as const;
-    case 'schnee':
-      return 'common.liveTools.gm.travel.biomes.schnee' as const;
-    case 'sand':
-      return 'common.liveTools.gm.travel.biomes.sand' as const;
-    case 'wasser':
-      return 'common.liveTools.gm.travel.biomes.wasser' as const;
-    case 'stadt':
-      return 'common.liveTools.gm.travel.biomes.stadt' as const;
-    case 'erde':
-      return 'common.liveTools.gm.travel.biomes.erde' as const;
-  }
-}
-
-function travelModeLabelKey(mode: TravelMode) {
-  switch (mode) {
-    case 'foot':
-      return 'common.liveTools.gm.travel.modes.foot' as const;
-    case 'mount':
-      return 'common.liveTools.gm.travel.modes.mount' as const;
-    case 'wagon':
-      return 'common.liveTools.gm.travel.modes.wagon' as const;
-    case 'ship':
-      return 'common.liveTools.gm.travel.modes.ship' as const;
-    case 'vehicle':
-      return 'common.liveTools.gm.travel.modes.vehicle' as const;
-    case 'airship':
-      return 'common.liveTools.gm.travel.modes.airship' as const;
-  }
-}
-
-function enemyRoleLabelKey(role: 'standard' | 'elite' | 'boss') {
-  switch (role) {
-    case 'elite':
-      return 'common.liveTools.gm.encounter.roles.elite' as const;
-    case 'boss':
-      return 'common.liveTools.gm.encounter.roles.boss' as const;
-    case 'standard':
-    default:
-      return 'common.liveTools.gm.encounter.roles.standard' as const;
-  }
-}
 
 export function GmQuickImproToolbox({
   sagaPublicId,
@@ -236,7 +91,16 @@ export function GmQuickImproToolbox({
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const saveInFlightRef = useRef(false);
-  const savedNpcSignatureRef = useRef<string | null>(null);
+  const savedSeedKeyRef = useRef<string | null>(null);
+  const savedStepsRef = useRef<{
+    seedKey: string;
+    npcCreated: boolean;
+    npcName: string | null;
+    secretCreated: boolean;
+    partyCreated: boolean;
+  } | null>(null);
+  const pendingCreatedNamesRef = useRef<string[]>([]);
+  const contextEpochRef = useRef(0);
 
   // Shop / Loot state
   const [shopMode, setShopMode] = useState<'shop' | 'loot'>('shop');
@@ -285,6 +149,7 @@ export function GmQuickImproToolbox({
 
   // Reset world/saga-scoped transient state immediately when switching contexts.
   useEffect(() => {
+    contextEpochRef.current += 1;
     setWorldMeta(null);
     setExistingNpcNames([]);
     setCatalogItems([]);
@@ -296,7 +161,9 @@ export function GmQuickImproToolbox({
     setSaveMessage(null);
     setRevealText('');
     setRevealState('idle');
-    savedNpcSignatureRef.current = null;
+    savedSeedKeyRef.current = null;
+    savedStepsRef.current = null;
+    pendingCreatedNamesRef.current = [];
   }, [worldProfileId, sagaPublicId]);
 
   // Load active world metadata, NPC names, item catalog & Atlas places (best-effort, abort-safe)
@@ -476,6 +343,8 @@ export function GmQuickImproToolbox({
     locatedPlaces.length < 2 ||
     Boolean((fromPlace && !toPlace) || (!fromPlace && toPlace)) ||
     Boolean(fromPlace && toPlace && fromPlace.mapId !== toPlace.mapId);
+  const showCrossMapWarning =
+    locatedPlaces.length >= 2 && Boolean(fromPlace || toPlace) && !sameMapSelected;
 
   const travelResult = useMemo(() => {
     const parsedDist = Number.parseFloat(manualUnits);
@@ -556,66 +425,104 @@ export function GmQuickImproToolbox({
     [encounterResult, t],
   );
 
-  const npcSignature = `${sagaPublicId}:${worldProfileId ?? 'personal'}:${npcSeed}:${npcDraft.name}`;
-  const npcAlreadySaved = savedNpcSignatureRef.current === npcSignature;
+  const npcSeedKey = `${sagaPublicId}:${worldProfileId ?? 'personal'}:${npcSeed}`;
+  const currentSteps = savedStepsRef.current?.seedKey === npcSeedKey ? savedStepsRef.current : null;
+  const npcAlreadySaved =
+    savedSeedKeyRef.current === npcSeedKey &&
+    (!saveAlsoLore || !sagaPublicId || (currentSteps?.secretCreated && currentSteps?.partyCreated));
 
   const handleSaveNpc = async () => {
     if (saveInFlightRef.current || npcAlreadySaved) return;
     saveInFlightRef.current = true;
+    const epoch = contextEpochRef.current;
+    const seedKey = npcSeedKey;
+    const draftSnapshot = npcDraft;
     setSaveState('saving');
     setSaveMessage(null);
-    let createdName: string | null = null;
+
+    const steps =
+      savedStepsRef.current?.seedKey === seedKey
+        ? savedStepsRef.current
+        : {
+            seedKey,
+            npcCreated: false,
+            npcName: null as string | null,
+            secretCreated: false,
+            partyCreated: false,
+          };
+    savedStepsRef.current = steps;
+
     try {
-      const target = worldProfileId
-        ? ({ scope: 'world', worldProfileId } as const)
-        : ({ scope: 'personal' } as const);
-      const created = await createNpcCreatureDefinition({
-        target,
-        draft: {
-          name: npcDraft.name,
-          description: npcDraft.savePayload.description,
-          kind: 'npc',
-          category: 'npc',
-          sheetMode: 'compact',
-          level: assertSagaTreeNpcLevel(parseBoundedInt(partyLevel, 1, 1, 20)),
-          combatProfile: 'noncombat',
-          combatRole: normalizeCombatRoleForProfile('noncombat', 'standard'),
-          tags: [...npcDraft.savePayload.tags],
-        },
-      });
-      createdName = created.definition.name;
-      savedNpcSignatureRef.current = npcSignature;
-      if (mountedRef.current) {
-        setExistingNpcNames((prev) =>
-          prev.includes(created.definition.name) ? prev : [...prev, created.definition.name],
-        );
+      if (!steps.npcCreated) {
+        const target = worldProfileId
+          ? ({ scope: 'world', worldProfileId } as const)
+          : ({ scope: 'personal' } as const);
+        const created = await createNpcCreatureDefinition({
+          target,
+          draft: {
+            name: draftSnapshot.name,
+            description: draftSnapshot.savePayload.description,
+            kind: 'npc',
+            category: 'npc',
+            sheetMode: 'compact',
+            level: assertSagaTreeNpcLevel(parseBoundedInt(partyLevel, 1, 1, 20)),
+            combatProfile: 'noncombat',
+            combatRole: normalizeCombatRoleForProfile('noncombat', 'standard'),
+            tags: [...draftSnapshot.savePayload.tags],
+          },
+        });
+        if (!mountedRef.current || contextEpochRef.current !== epoch) return;
+        steps.npcCreated = true;
+        steps.npcName = created.definition.name;
+        savedSeedKeyRef.current = seedKey;
+        // Defer adding to existingNpcNames until Reroll so the displayed draft stays stable (R1-H1 / R2-M1).
+        if (!pendingCreatedNamesRef.current.includes(created.definition.name)) {
+          pendingCreatedNamesRef.current.push(created.definition.name);
+        }
       }
 
       if (saveAlsoLore && sagaPublicId) {
         try {
-          // Strictly save public face only — secretMotive NEVER goes into party article body.
-          await createArticle(sagaPublicId, {
-            title: npcDraft.name,
-            bodyMarkdown: locale === 'en' ? npcDraft.summaryEn : npcDraft.summaryDe,
-            visibility: 'party',
-            tags: [...npcDraft.savePayload.tags],
-          });
-        } catch (loreErr) {
-          if (mountedRef.current) {
-            const detail = loreErr instanceof Error ? ` (${loreErr.message})` : '';
+          const loreDraft = buildInstantNpcLoreDraft(draftSnapshot, locale);
+          // Write `gm_only` secret note BEFORE `party` article so a partial failure never leaves public lore without the GM secret (R1-M1).
+          if (!steps.secretCreated) {
+            if (loreDraft.gmSecretNote?.trim()) {
+              await createArticle(sagaPublicId, {
+                title: `${loreDraft.title} (${t('common.liveTools.gm.npc.secretLabel')})`,
+                bodyMarkdown: loreDraft.gmSecretNote,
+                visibility: 'gm_only',
+                tags: [...loreDraft.tags, 'gm-secret'],
+              });
+              if (!mountedRef.current || contextEpochRef.current !== epoch) return;
+            }
+            steps.secretCreated = true;
+          }
+          if (!steps.partyCreated) {
+            // Public face only — secretMotive NEVER goes into the party-visible article body.
+            await createArticle(sagaPublicId, {
+              title: loreDraft.title,
+              bodyMarkdown: loreDraft.content,
+              visibility: 'party',
+              tags: [...loreDraft.tags],
+            });
+            if (!mountedRef.current || contextEpochRef.current !== epoch) return;
+            steps.partyCreated = true;
+          }
+        } catch {
+          if (mountedRef.current && contextEpochRef.current === epoch) {
             setSaveState('error');
-            setSaveMessage(`${t('common.liveTools.gm.npc.savedLoreFailed')}: ${createdName}${detail}`);
+            setSaveMessage(`${t('common.liveTools.gm.npc.savedLoreFailed')}: ${steps.npcName ?? draftSnapshot.name}`);
           }
           return;
         }
       }
 
-      if (mountedRef.current) {
+      if (mountedRef.current && contextEpochRef.current === epoch) {
         setSaveState('saved');
-        setSaveMessage(`${t('common.liveTools.gm.npc.saved')}: ${createdName}`);
+        setSaveMessage(`${t('common.liveTools.gm.npc.saved')}: ${steps.npcName ?? draftSnapshot.name}`);
       }
     } catch (err) {
-      if (mountedRef.current) {
+      if (mountedRef.current && contextEpochRef.current === epoch) {
         setSaveState('error');
         setSaveMessage(err instanceof Error ? err.message : t('common.actions.error'));
       }
@@ -628,6 +535,7 @@ export function GmQuickImproToolbox({
     const text = revealText.trim();
     if (!text || !onRevealToParty || revealInFlightRef.current) return;
     revealInFlightRef.current = true;
+    const epoch = contextEpochRef.current;
     setRevealState('sending');
     try {
       const ok = await onRevealToParty({
@@ -637,7 +545,7 @@ export function GmQuickImproToolbox({
         body: text,
         visibility: 'discovered',
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || contextEpochRef.current !== epoch) return;
       if (ok) {
         setRevealText('');
         setRevealState('done');
@@ -645,7 +553,7 @@ export function GmQuickImproToolbox({
         setRevealState('error');
       }
     } catch {
-      if (mountedRef.current) setRevealState('error');
+      if (mountedRef.current && contextEpochRef.current === epoch) setRevealState('error');
     } finally {
       revealInFlightRef.current = false;
     }
@@ -671,7 +579,7 @@ export function GmQuickImproToolbox({
           </h3>
           <p className="text-xs text-muted-foreground">{t('common.liveTools.gm.subtitle')}</p>
         </div>
-        <Badge variant="outline" className="shrink-0 text-[11px]">
+        <Badge variant="outline" className="shrink-0 text-xs">
           {t(genreLabelKey(effectiveGenre))}
         </Badge>
       </div>
@@ -700,589 +608,116 @@ export function GmQuickImproToolbox({
           ))}
         </TabsList>
 
-        <TabsContent
-          value="npc"
-          forceMount
-          className="mt-0 space-y-2.5 data-[state=inactive]:hidden"
-          data-impro-panel="npc"
-        >
-          <div className="rounded-md border border-border bg-background p-2.5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <p className="text-sm font-bold text-foreground" data-impro-npc-name>
-                {npcDraft.name}
-              </p>
-              <Badge variant="secondary" className="text-[11px]">
-                {npcDraft.namingStyleUsed}
-              </Badge>
-            </div>
-            <p className="mt-0.5 font-medium text-muted-foreground">{npcDraft.roleOrProfession}</p>
-            <p className="mt-1.5 text-foreground">
-              <span className="font-semibold">{t('common.liveTools.gm.npc.traitLabel')}:</span>{' '}
-              {npcDraft.notableTrait}
-            </p>
-            <p className="mt-1 text-foreground">
-              <span className="font-semibold">{t('common.liveTools.gm.npc.quirkLabel')}:</span>{' '}
-              {npcDraft.speechQuirk}
-            </p>
-            {npcDraft.secretMotive ? (
-              <p className="mt-1.5 rounded border border-accent/50 bg-accent/10 px-2 py-1 text-foreground">
-                <span className="font-semibold">{t('common.liveTools.gm.npc.secretLabel')}:</span>{' '}
-                {npcDraft.secretMotive}
-              </p>
-            ) : null}
-          </div>
-
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-2.5 text-xs text-foreground">
-            <input
-              type="checkbox"
-              checked={saveAlsoLore}
-              onChange={(e) => setSaveAlsoLore(e.target.checked)}
-              className="h-4 w-4 shrink-0 accent-primary"
-            />
-            <span className="min-w-0 leading-snug">{t('common.liveTools.gm.npc.saveLoreToggle')}</span>
-          </label>
-
-          <div className="flex flex-col gap-2 @[240px]:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
-              data-impro-npc-reroll
-              onClick={() => {
-                setNpcSeed((s) => s + 1);
-                setSaveState('idle');
-                setSaveMessage(null);
-              }}
-            >
-              <ArrowCounterClockwise className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-              <span className="truncate">{t('common.liveTools.gm.npc.generate')}</span>
-            </Button>
-            <Button
-              type="button"
-              className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
-              disabled={saveState === 'saving' || npcAlreadySaved}
-              data-impro-save-npc
-              onClick={() => void handleSaveNpc()}
-            >
-              <UserPlus className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-              <span className="truncate">
-                {saveState === 'saving'
-                  ? t('common.liveTools.gm.npc.saving')
-                  : t('common.liveTools.gm.npc.saveWorld')}
-              </span>
-            </Button>
-          </div>
-          {saveMessage ? (
-            <p
-              role={saveState === 'error' ? 'alert' : 'status'}
-              data-impro-save-status={saveState}
-              className={`rounded-md border px-2 py-1.5 text-xs ${
-                saveState === 'error'
-                  ? 'border-destructive/50 bg-destructive/10 text-foreground'
-                  : 'border-primary/40 bg-primary/10 text-foreground'
-              }`}
-            >
-              {saveMessage}
-            </p>
-          ) : null}
-        </TabsContent>
-
-        <TabsContent
-          value="shop"
-          forceMount
-          className="mt-0 space-y-2.5 data-[state=inactive]:hidden"
-          data-impro-panel="shop"
-        >
-          <div className="flex flex-col gap-1.5 @[240px]:flex-row">
-            <Button
-              type="button"
-              size="sm"
-              variant={shopMode === 'shop' ? 'default' : 'outline'}
-              className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
-              onClick={() => setShopMode('shop')}
-            >
-              <Storefront className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-              <span className="truncate">{t('common.liveTools.gm.shop.modeShop')}</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={shopMode === 'loot' ? 'default' : 'outline'}
-              className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
-              onClick={() => setShopMode('loot')}
-            >
-              <TreasureChest className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-              <span className="truncate">{t('common.liveTools.gm.shop.modeLoot')}</span>
-            </Button>
-          </div>
-
-          {shopMode === 'loot' ? (
-            <div className="grid grid-cols-2 gap-1 @[260px]:grid-cols-4">
-              {(['low', 'standard', 'high', 'boss'] as const).map((tier) => (
-                <Button
-                  key={tier}
-                  type="button"
-                  size="sm"
-                  variant={lootTier === tier ? 'default' : 'outline'}
-                  className="min-h-11 px-2 text-xs"
-                  onClick={() => setLootTier(tier)}
-                >
-                  {t(
-                    tier === 'low'
-                      ? 'common.liveTools.gm.shop.tierLow'
-                      : tier === 'standard'
-                        ? 'common.liveTools.gm.shop.tierStandard'
-                        : tier === 'high'
-                          ? 'common.liveTools.gm.shop.tierHigh'
-                          : 'common.liveTools.gm.shop.tierBoss',
-                  )}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="rounded-md border border-border bg-background p-2.5 text-xs">
-            {shopMode === 'shop' ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-bold text-foreground">{shopResult.venueName}</p>
-                  <Badge variant="outline" className="text-[11px]">
-                    {shopResult.venueKind}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-muted-foreground">{shopResult.atmosphere}</p>
-                <ul className="mt-2 space-y-1">
-                  {shopResult.stock.map((entry, idx) => (
-                    <li
-                      key={`${entry.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 border-t border-border/60 pt-1"
-                    >
-                      <span className="min-w-0 truncate text-foreground">
-                        {entry.name}
-                        {entry.fromWorldCatalog ? (
-                          <span className="ml-1 inline-flex rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                            {t('common.liveTools.gm.shop.catalogBadge')}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="shrink-0 font-mono text-xs font-semibold text-foreground">
-                        {entry.price} {entry.currencyLabel}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <>
-                <p className="font-bold text-foreground">
-                  {lootResult.currencyAmount} {lootResult.currencyLabel}
-                </p>
-                <ul className="mt-2 space-y-1">
-                  {lootResult.items.map((item, idx) => (
-                    <li
-                      key={`${item.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 border-t border-border/60 pt-1"
-                    >
-                      <span className="min-w-0 truncate text-foreground">
-                        {item.quantity}× {item.name}
-                      </span>
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                        ~{item.estimatedValue} {item.currencyLabel}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 w-full text-xs"
-            onClick={() => setShopSeed((s) => s + 1)}
-          >
-            {t('common.liveTools.gm.shop.generate')}
-          </Button>
-        </TabsContent>
-
-        <TabsContent
-          value="travel"
-          forceMount
-          className="mt-0 space-y-2.5 data-[state=inactive]:hidden"
-          data-impro-panel="travel"
-        >
-          {locatedPlaces.length >= 2 ? (
-            <div className="grid grid-cols-1 gap-2 @[260px]:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="impro-from-place" className="text-xs">
-                  {t('common.liveTools.gm.travel.from')}
-                </Label>
-                <select
-                  id="impro-from-place"
-                  value={fromPlaceId}
-                  onChange={(e) => setFromPlaceId(e.target.value)}
-                  className={SELECT_CLS}
-                >
-                  <option value="">—</option>
-                  {locatedPlaces.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="impro-to-place" className="text-xs">
-                  {t('common.liveTools.gm.travel.to')}
-                </Label>
-                <select
-                  id="impro-to-place"
-                  value={toPlaceId}
-                  onChange={(e) => setToPlaceId(e.target.value)}
-                  className={SELECT_CLS}
-                >
-                  <option value="">—</option>
-                  {locatedPlaces.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          ) : null}
-
-          {needsManualFallback ? (
-            <div className="space-y-1.5">
-              {locatedPlaces.length >= 2 && (fromPlace || toPlace) && !sameMapSelected ? (
-                <p
-                  role="status"
-                  className="rounded-md border border-accent/50 bg-accent/10 px-2 py-1 text-xs text-foreground"
-                >
-                  {t('common.liveTools.gm.travel.crossMapFallback')}
-                </p>
-              ) : null}
-              <div className="space-y-1">
-                <Label htmlFor="impro-manual-units" className="text-xs">
-                  {t('common.liveTools.gm.travel.distanceLabel')}
-                </Label>
-                <Input
-                  id="impro-manual-units"
-                  type="number"
-                  min={0}
-                  value={manualUnits}
-                  onChange={(e) => setManualUnits(e.target.value)}
-                  className="min-h-11 text-xs"
-                />
-              </div>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 gap-2 @[260px]:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="impro-biome" className="text-xs">
-                {t('common.liveTools.gm.travel.biome')}
-              </Label>
-              <select
-                id="impro-biome"
-                value={biome}
-                onChange={(e) => setBiome(e.target.value as TravelBiome)}
-                className={SELECT_CLS}
-              >
-                {BIOME_OPTIONS.map((b) => (
-                  <option key={b} value={b}>
-                    {t(biomeLabelKey(b))}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="impro-mode" className="text-xs">
-                {t('common.liveTools.gm.travel.mode')}
-              </Label>
-              <select
-                id="impro-mode"
-                value={travelMode}
-                onChange={(e) => setTravelMode(e.target.value as TravelMode)}
-                className={SELECT_CLS}
-              >
-                {TRAVEL_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {t(travelModeLabelKey(m))}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="rounded-md border border-border bg-background p-2.5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-1 font-bold text-foreground">
-                <Compass className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
-                {travelResult.distanceKm} km
-              </span>
-              <span className="font-mono text-foreground">
-                {travelResult.durationHours} {t('common.liveTools.gm.travel.hours')} ·{' '}
-                {travelResult.durationDays} {t('common.liveTools.gm.travel.days')} ·{' '}
-                {travelResult.rationsNeeded} {t('common.liveTools.gm.travel.rations')}
-              </span>
-            </div>
-            <p className="mt-1.5 flex items-center gap-1.5 text-foreground">
-              <CloudRain className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
-              <span>{travelResult.weather}</span>
-            </p>
-            {travelResult.incompatibleModeBiome ? (
-              <p className="mt-1.5 rounded border border-accent/50 bg-accent/10 px-2 py-1 text-foreground">
-                {t('common.liveTools.gm.travel.incompatible')}
-              </p>
-            ) : null}
-            {travelResult.event ? (
-              <p className="mt-1.5 border-t border-border/60 pt-1.5 text-muted-foreground">
-                <strong className="text-foreground">{travelResult.event.title}:</strong>{' '}
-                {travelResult.event.detail} ({travelResult.event.mechanicalHint})
-              </p>
-            ) : null}
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 w-full text-xs"
-            onClick={() => setTravelSeed((s) => s + 1)}
-          >
-            {t('common.liveTools.gm.npc.generate')}
-          </Button>
-        </TabsContent>
-
-        <TabsContent
-          value="encounter"
-          forceMount
-          className="mt-0 space-y-2.5 data-[state=inactive]:hidden"
-          data-impro-panel="encounter"
-        >
-          <div className="grid grid-cols-1 gap-2 @[260px]:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="impro-party-count" className="text-xs">
-                {t('common.liveTools.gm.encounter.partyCount')}
-              </Label>
-              <Input
-                id="impro-party-count"
-                type="number"
-                min={1}
-                max={20}
-                value={partyCount}
-                onChange={(e) => setPartyCount(e.target.value)}
-                className="min-h-11 text-xs"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="impro-party-level" className="text-xs">
-                {t('common.liveTools.gm.encounter.partyLevel')}
-              </Label>
-              <Input
-                id="impro-party-level"
-                type="number"
-                min={1}
-                max={20}
-                value={partyLevel}
-                onChange={(e) => setPartyLevel(e.target.value)}
-                className="min-h-11 text-xs"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="impro-enemy-count" className="text-xs">
-                {t('common.liveTools.gm.encounter.enemyCount')}
-              </Label>
-              <Input
-                id="impro-enemy-count"
-                type="number"
-                min={1}
-                max={40}
-                value={enemyCount}
-                onChange={(e) => setEnemyCount(e.target.value)}
-                className="min-h-11 text-xs"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="impro-enemy-level" className="text-xs">
-                {t('common.liveTools.gm.encounter.enemyLevel')}
-              </Label>
-              <Input
-                id="impro-enemy-level"
-                type="number"
-                min={1}
-                max={20}
-                value={enemyLevel}
-                onChange={(e) => setEnemyLevel(e.target.value)}
-                className="min-h-11 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="impro-enemy-role" className="text-xs">
-              {t('common.liveTools.gm.encounter.enemyRole')}
-            </Label>
-            <select
-              id="impro-enemy-role"
-              value={enemyRole}
-              onChange={(e) => setEnemyRole(e.target.value as 'standard' | 'elite' | 'boss')}
-              className={SELECT_CLS}
-            >
-              {(['standard', 'elite', 'boss'] as const).map((role) => (
-                <option key={role} value={role}>
-                  {t(enemyRoleLabelKey(role))}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="rounded-md border border-border bg-background p-2.5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-bold text-foreground">
-                <Sword className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
-                {locale === 'en' ? encounterResult.labelEn : encounterResult.labelDe}
-              </span>
-              <Badge
-                variant={encounterResult.difficulty === 'deadly' ? 'destructive' : 'secondary'}
-                className="font-mono text-xs"
-              >
-                {encounterResult.ratio}×
-              </Badge>
-            </div>
-            <div className="mt-2 h-24 w-full min-w-0" data-impro-encounter-chart>
-              {section === 'encounter' ? (
-                <ResponsiveContainer width="100%" height="100%" minWidth={150} minHeight={96}>
-                  <BarChart
-                    data={encounterChartData}
-                    layout="vertical"
-                    margin={{ top: 4, right: 12, bottom: 4, left: 4 }}
-                  >
-                    <XAxis type="number" hide />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      width={52}
-                      tick={{ fontSize: 11, fill: 'var(--foreground)' }}
-                    />
-                    <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      itemStyle={TOOLTIP_TEXT_STYLE}
-                      labelStyle={TOOLTIP_TEXT_STYLE}
-                      cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
-                    />
-                    <Bar dataKey="power" radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                      {encounterChartData.map((entry) => (
-                        <Cell key={entry.id} fill={entry.fill} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : null}
-            </div>
-            <p className="mt-1 text-muted-foreground">
-              {locale === 'en' ? encounterResult.recommendationEn : encounterResult.recommendationDe}
-            </p>
-          </div>
-        </TabsContent>
-
-        <TabsContent
-          value="timer"
-          forceMount
-          className="mt-0 space-y-2.5 data-[state=inactive]:hidden"
-          data-impro-panel="timer"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background p-3">
-            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Timer className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
-              {timerTitle}
-            </span>
-            <span
-              data-impro-timer-display
-              className={`font-mono text-2xl font-bold tabular-nums ${
-                timerDone || timerDanger ? 'text-destructive' : 'text-foreground'
-              }`}
-            >
-              {String(secondsLeft).padStart(2, '0')}s
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {[30, 60, 90].map((preset) => (
-              <Button
-                key={preset}
-                type="button"
-                size="sm"
-                variant={timerPreset === preset ? 'default' : 'outline'}
-                className="min-h-11 min-w-11 flex-1 font-mono text-xs"
-                onClick={() => {
-                  deadlineMsRef.current = null;
-                  setTimerRunning(false);
-                  setTimerPreset(preset);
-                  setSecondsLeft(preset);
-                  setTimerNotice(null);
-                }}
-              >
-                {preset}s
-              </Button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
-              data-impro-timer-toggle
-              onClick={() => {
-                setTimerNotice(null);
-                if (timerRunning) {
-                  const deadline = deadlineMsRef.current;
-                  if (deadline !== null) {
-                    setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
-                  }
-                  deadlineMsRef.current = null;
-                  setTimerRunning(false);
-                } else {
-                  const baseSeconds = secondsLeft === 0 ? timerPreset : secondsLeft;
-                  if (secondsLeft === 0) setSecondsLeft(timerPreset);
-                  deadlineMsRef.current = Date.now() + baseSeconds * 1000;
-                  setTimerRunning(true);
+        <GmImproNpcTab
+          npcDraft={npcDraft}
+          saveAlsoLore={saveAlsoLore}
+          onSaveAlsoLoreChange={setSaveAlsoLore}
+          saveState={saveState}
+          saveMessage={saveMessage}
+          npcAlreadySaved={npcAlreadySaved}
+          onReroll={() => {
+            if (pendingCreatedNamesRef.current.length > 0) {
+              const createdBatch = pendingCreatedNamesRef.current;
+              pendingCreatedNamesRef.current = [];
+              setExistingNpcNames((prev) => {
+                const next = [...prev];
+                for (const name of createdBatch) {
+                  if (!next.includes(name)) next.push(name);
                 }
-              }}
-            >
-              {timerRunning ? (
-                <>
-                  <Pause className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-                  <span>{t('common.liveTools.gm.timer.pause')}</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-                  <span>{t('common.liveTools.gm.timer.start')}</span>
-                </>
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
-              data-impro-timer-reset
-              onClick={() => {
-                deadlineMsRef.current = null;
-                setTimerRunning(false);
-                setSecondsLeft(timerPreset);
-                setTimerNotice(null);
-              }}
-            >
-              <ArrowCounterClockwise className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-              <span>{t('common.liveTools.gm.timer.reset')}</span>
-            </Button>
-          </div>
-          {timerNotice ? (
-            <p role="status" aria-live="polite" className="text-center text-xs font-semibold text-destructive">
-              {timerNotice}
-            </p>
-          ) : null}
-        </TabsContent>
+                return next;
+              });
+            }
+            savedSeedKeyRef.current = null;
+            savedStepsRef.current = null;
+            setNpcSeed((s) => s + 1);
+            setSaveState('idle');
+            setSaveMessage(null);
+          }}
+          onSave={() => void handleSaveNpc()}
+        />
+
+        <GmImproShopLootTab
+          shopMode={shopMode}
+          onShopModeChange={setShopMode}
+          lootTier={lootTier}
+          onLootTierChange={setLootTier}
+          shopResult={shopResult}
+          lootResult={lootResult}
+          onGenerate={() => setShopSeed((s) => s + 1)}
+        />
+
+        <GmImproTravelTab
+          locatedPlaces={locatedPlaces}
+          fromPlaceId={fromPlaceId}
+          toPlaceId={toPlaceId}
+          onFromPlaceChange={setFromPlaceId}
+          onToPlaceChange={setToPlaceId}
+          needsManualFallback={needsManualFallback}
+          showCrossMapWarning={showCrossMapWarning}
+          manualUnits={manualUnits}
+          onManualUnitsChange={setManualUnits}
+          biome={biome}
+          onBiomeChange={setBiome}
+          travelMode={travelMode}
+          onTravelModeChange={setTravelMode}
+          travelResult={travelResult}
+          onReroll={() => setTravelSeed((s) => s + 1)}
+        />
+
+        <GmImproEncounterTab
+          active={section === 'encounter'}
+          partyCount={partyCount}
+          onPartyCountChange={setPartyCount}
+          partyLevel={partyLevel}
+          onPartyLevelChange={setPartyLevel}
+          enemyCount={enemyCount}
+          onEnemyCountChange={setEnemyCount}
+          enemyLevel={enemyLevel}
+          onEnemyLevelChange={setEnemyLevel}
+          enemyRole={enemyRole}
+          onEnemyRoleChange={setEnemyRole}
+          encounterResult={encounterResult}
+          encounterChartData={encounterChartData}
+        />
+
+        <GmImproTimerTab
+          timerTitle={timerTitle}
+          timerPreset={timerPreset}
+          secondsLeft={secondsLeft}
+          timerRunning={timerRunning}
+          timerDanger={timerDanger}
+          timerDone={timerDone}
+          timerNotice={timerNotice}
+          onSelectPreset={(preset) => {
+            deadlineMsRef.current = null;
+            setTimerRunning(false);
+            setTimerPreset(preset);
+            setSecondsLeft(preset);
+            setTimerNotice(null);
+          }}
+          onToggle={() => {
+            setTimerNotice(null);
+            if (timerRunning) {
+              const deadline = deadlineMsRef.current;
+              if (deadline !== null) {
+                setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+              }
+              deadlineMsRef.current = null;
+              setTimerRunning(false);
+            } else {
+              const baseSeconds = secondsLeft === 0 ? timerPreset : secondsLeft;
+              if (secondsLeft === 0) setSecondsLeft(timerPreset);
+              deadlineMsRef.current = Date.now() + baseSeconds * 1000;
+              setTimerRunning(true);
+            }
+          }}
+          onReset={() => {
+            deadlineMsRef.current = null;
+            setTimerRunning(false);
+            setSecondsLeft(timerPreset);
+            setTimerNotice(null);
+          }}
+        />
       </Tabs>
 
       {/* Quick Spoiler-Reveal strip (always reachable for GM) */}

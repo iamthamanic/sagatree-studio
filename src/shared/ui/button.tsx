@@ -16,7 +16,7 @@ const buttonVariants = cva(
         default: primaryActionClasses,
         accent: primaryActionClasses,
         destructive:
-          "bg-destructive text-destructive-foreground shadow-none hover:bg-destructive/90 active:bg-destructive/80 focus-visible:border-destructive focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/80 dark:hover:bg-destructive/70 dark:active:bg-destructive/60",
+          "bg-destructive text-destructive-foreground shadow-none hover:brightness-95 dark:hover:brightness-110 active:brightness-90 focus-visible:border-destructive focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
           "border border-border bg-transparent text-foreground shadow-none hover:border-accent hover:bg-accent/10 hover:text-accent active:bg-accent/15",
         secondary:

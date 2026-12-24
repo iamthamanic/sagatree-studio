@@ -103,6 +103,13 @@ export type AibertoSetupContextInput = {
   readonly sessionPhase?: string | null;
   readonly liveView?: string | null;
   readonly characterMode?: string | null;
+  /**
+   * Authoritative GM check for saga-scoped routes (`fetchLoreBootstrap(...).access.isGm`).
+   * - `true`: GM -> exposes `gm-prep` shortcuts.
+   * - `false` / `null` (loading or denied): fail-closed to `general` (no GM-prep shortcuts).
+   * - `undefined`: standalone route with no active saga -> keeps `gm-prep` shortcuts.
+   */
+  readonly isSagaGm?: boolean | null;
 };
 
 export function resolveAibertoSetupMode(
@@ -134,6 +141,19 @@ export function resolveAibertoSetupMode(
     return { isLiveSession: false, surface: 'character-build' };
   }
   if (GM_PREP_ROUTE_KINDS.has(routeKind) || GM_PREP_VIEWS.has(view)) {
+    // Phase 'auto' may resolve to a live PERFORMANCE route — fail closed until phase resolves.
+    if (routeKind === 'session-phase' && sessionPhase === 'auto') {
+      return { isLiveSession: false, surface: 'general' };
+    }
+    const isSagaScoped =
+      (routeKind === 'saga-section' && sagaSection !== 'characters') ||
+      (routeKind === 'session-phase' && sessionPhase !== 'live') ||
+      routeKind === 'lorekeeper' ||
+      routeKind === 'saga' ||
+      routeKind === 'world';
+    if (isSagaScoped && input.isSagaGm !== true) {
+      return { isLiveSession: false, surface: 'general' };
+    }
     return { isLiveSession: false, surface: 'gm-prep' };
   }
   return { isLiveSession: false, surface: 'general' };

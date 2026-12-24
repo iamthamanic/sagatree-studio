@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * TOOL-02 self-test — PERFORMANCE vs SETUP context resolution (all real route shapes),
+ * TOOL-02 self-test — PERFORMANCE vs SETUP context resolution (all real route shapes + role gating),
  * @-mention parsing/sanitization, server-side 'reveal' knowledge reduction & role projection,
- * and static DS/CE/AU/icon/boundary/i18n checks across new & modified files.
+ * global WCAG AA token contrast pins, and static DS/CE/AU/icon/boundary/i18n checks.
  * Location: scripts/tool-02-live-ui-and-setup-shortcuts.self-test.mjs
  */
 import { readFileSync } from 'node:fs';
@@ -23,6 +23,12 @@ function check(cond, msg) {
 console.log('TOOL-02: static DS, boundary & hygiene checks…');
 const newUi = [
   'src/app/session/playtable/GmQuickImproToolbox.tsx',
+  'src/app/session/playtable/impro/impro-helpers.ts',
+  'src/app/session/playtable/impro/GmImproNpcTab.tsx',
+  'src/app/session/playtable/impro/GmImproShopLootTab.tsx',
+  'src/app/session/playtable/impro/GmImproTravelTab.tsx',
+  'src/app/session/playtable/impro/GmImproEncounterTab.tsx',
+  'src/app/session/playtable/impro/GmImproTimerTab.tsx',
   'src/app/session/playtable/PlayerQuickToolsPanel.tsx',
   'src/app/ai-assistant/aiberto-setup-context.ts',
   'src/app/ai-assistant/AibertoSetupBarAndMentions.tsx',
@@ -69,46 +75,69 @@ check(
   'PlaytablePlayerDock uses balanced grid-cols-3 (no 5+1 orphan wrap)',
 );
 
-// Verify GmQuickImproToolbox uses direct recharts import, canonical Tabs, dark-mode Tooltip, reduced motion
+// Verify modular GmQuickImproToolbox orchestrator & sub-panels (R3-I-3, R3-I-5, R3-I-6, R1-#8)
 const gmSrc = readFileSync(join(root, 'src/app/session/playtable/GmQuickImproToolbox.tsx'), 'utf8');
-check(/from 'recharts'/.test(gmSrc), 'GmQuickImproToolbox imports recharts directly');
+const npcTabSrc = readFileSync(join(root, 'src/app/session/playtable/impro/GmImproNpcTab.tsx'), 'utf8');
+const travelTabSrc = readFileSync(join(root, 'src/app/session/playtable/impro/GmImproTravelTab.tsx'), 'utf8');
+const encounterTabSrc = readFileSync(join(root, 'src/app/session/playtable/impro/GmImproEncounterTab.tsx'), 'utf8');
 check(gmSrc.includes('from \'../../../shared/ui/tabs\''), 'GmQuickImproToolbox uses canonical shared/ui/tabs');
-check(gmSrc.includes('isAnimationActive={false}'), 'GmQuickImproToolbox disables bar animation for CE-10');
-check(gmSrc.includes('TOOLTIP_STYLE'), 'GmQuickImproToolbox themes Recharts Tooltip for dark mode');
 check(gmSrc.includes('data-gm-quick-impro-toolbox="tool-02"'), 'GmQuickImproToolbox marker present');
-check(gmSrc.includes('data-impro-save-npc'), 'GmQuickImproToolbox save-npc marker present');
 check(gmSrc.includes("visibility: 'discovered'"), 'GmQuickImproToolbox sends valid KnowledgeVisibility on reveal');
+check(gmSrc.includes('buildInstantNpcLoreDraft'), 'GmQuickImproToolbox uses buildInstantNpcLoreDraft');
+check(gmSrc.includes("visibility: 'gm_only'"), 'GmQuickImproToolbox persists secretMotive as separate gm_only article');
+check(npcTabSrc.includes('shared/ui/checkbox'), 'GmImproNpcTab uses canonical Checkbox primitive');
+check(npcTabSrc.includes('data-impro-save-npc'), 'GmImproNpcTab save-npc marker present');
+check(travelTabSrc.includes('common.liveTools.gm.actions.reroll'), 'GmImproTravelTab uses dedicated reroll key');
+check(/from 'recharts'/.test(encounterTabSrc), 'GmImproEncounterTab imports recharts directly');
+check(encounterTabSrc.includes('isAnimationActive={false}'), 'GmImproEncounterTab disables bar animation for CE-10');
+check(encounterTabSrc.includes('TOOLTIP_STYLE'), 'GmImproEncounterTab themes Recharts Tooltip for dark mode');
 
-// Verify PlayerQuickToolsPanel strictly pins viewerRole: 'player' and ARIA progressbar/live regions
+// Verify PlayerQuickToolsPanel pins viewerRole: 'player', ARIA progressbar/live regions & displays critChance (R3-L-9b)
 const plSrc = readFileSync(join(root, 'src/app/session/playtable/PlayerQuickToolsPanel.tsx'), 'utf8');
 check(plSrc.includes("viewerRole: 'player'"), 'PlayerQuickToolsPanel enforces viewerRole: player');
 check(plSrc.includes('role="progressbar"'), 'PlayerQuickToolsPanel encumbrance bar exposes role=progressbar');
 check(plSrc.includes('aria-live="polite"'), 'PlayerQuickToolsPanel calculator exposes aria-live=polite');
+check(plSrc.includes('common.liveTools.player.critChance'), 'PlayerQuickToolsPanel renders liveTools.player.critChance');
 
-// Verify AibertoSetupShortcutsBar hides during live sessions & AibertoChatPanel wires combobox ARIA
+// Verify AibertoSetupShortcutsBar hides in live sessions & AibertoChatPanel role-gates + SETUP-gates mentions
 const abSrc = readFileSync(join(root, 'src/app/ai-assistant/AibertoSetupBarAndMentions.tsx'), 'utf8');
 check(abSrc.includes('if (isLiveSession || shortcuts.length === 0) return null'), 'SETUP shortcut bar strictly hidden in live sessions');
 check(!abSrc.includes('text-primary-foreground/85'), 'AibertoMentionMenu avoids low-contrast /85 opacity');
 const cpSrc = readFileSync(join(root, 'src/app/ai-assistant/AibertoChatPanel.tsx'), 'utf8');
 check(cpSrc.includes('role="combobox"'), 'AibertoChatPanel wires ARIA combobox role');
 check(cpSrc.includes('aria-activedescendant'), 'AibertoChatPanel wires aria-activedescendant');
+check(cpSrc.includes('!setupMode.isLiveSession'), 'AibertoChatPanel gates @-autocomplete to SETUP mode only');
+check(cpSrc.includes('fetchLoreBootstrap'), 'AibertoChatPanel fetches Lorekeeper bootstrap for GM role gating');
+
+// Verify global WCAG AA token contrast fixes (R3-L-7)
+const globalsCss = readFileSync(join(root, 'src/styles/globals.css'), 'utf8');
+const lightBlock = globalsCss.split('\n.dark {')[0] ?? '';
+const darkBlock = globalsCss.split('\n.dark {')[1] ?? '';
+check(lightBlock.includes('--accent-foreground: #141618'), 'Light mode --accent-foreground must be #141618 (WCAG AA)');
+check(darkBlock.includes('--destructive-foreground: #030508'), 'Dark mode --destructive-foreground must be #030508 (WCAG AA)');
+const badgeSrc = readFileSync(join(root, 'src/shared/ui/badge.tsx'), 'utf8');
+check(!badgeSrc.includes('dark:bg-destructive/80'), 'Badge destructive variant must use solid dark bg-destructive');
+const buttonSrc = readFileSync(join(root, 'src/shared/ui/button.tsx'), 'utf8');
+check(!buttonSrc.includes('dark:bg-destructive/80'), 'Button destructive variant must use solid dark bg-destructive');
 
 // Verify i18n keys exist in both DE and EN
 for (const lang of ['de', 'en']) {
   const commonSrc = readFileSync(join(root, `src/lib/i18n/locales/${lang}/common.ts`), 'utf8');
   const aibertoSrc = readFileSync(join(root, `src/lib/i18n/locales/${lang}/aiberto.ts`), 'utf8');
   check(commonSrc.includes('liveTools.gm.title'), `${lang}/common.ts has liveTools.gm.title`);
+  check(commonSrc.includes('liveTools.gm.actions.reroll'), `${lang}/common.ts has actions.reroll`);
   check(commonSrc.includes('liveTools.gm.travel.biomes.erde'), `${lang}/common.ts has erde biome`);
   check(commonSrc.includes('liveTools.gm.npc.savedLoreFailed'), `${lang}/common.ts has savedLoreFailed`);
   check(commonSrc.includes('liveTools.gm.reveal.error'), `${lang}/common.ts has reveal.error`);
   check(commonSrc.includes('liveTools.player.recapTitle'), `${lang}/common.ts has liveTools.player.recapTitle`);
+  check(commonSrc.includes('liveTools.player.critChance'), `${lang}/common.ts has liveTools.player.critChance`);
   check(commonSrc.includes('liveTools.player.noConditionsMatch'), `${lang}/common.ts has noConditionsMatch`);
   check(aibertoSrc.includes('setupShortcuts.gmNpc'), `${lang}/aiberto.ts has setupShortcuts.gmNpc`);
   check(aibertoSrc.includes('mentions.listLabel'), `${lang}/aiberto.ts has mentions.listLabel`);
   check(aibertoSrc.includes('mentions.kinds.lore_article'), `${lang}/aiberto.ts has mention kind labels`);
 }
 
-console.log('TOOL-02: pure setup context & @-mention tests (real routes + sanitization)…');
+console.log('TOOL-02: pure setup context, role gating & @-mention tests…');
 const ctx = await import(
   pathToFileURL(join(root, 'src/app/ai-assistant/aiberto-setup-context.ts')).href
 );
@@ -135,9 +164,9 @@ for (const input of [
 
 // Real GM-Prep routes (saga-section lore/world, session-phase prepare, world-atlas, npc/item create)
 for (const input of [
-  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'lore' },
-  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'world' },
-  { routeKind: 'session-phase', currentView: 'session-phase', sessionPhase: 'prepare' },
+  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'lore', isSagaGm: true },
+  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'world', isSagaGm: true },
+  { routeKind: 'session-phase', currentView: 'session-phase', sessionPhase: 'prepare', isSagaGm: true },
   { routeKind: 'world-atlas', currentView: 'world-atlas' },
   { routeKind: 'npc-creature-create', currentView: 'npc-creature-create' },
   { routeKind: 'item-create', currentView: 'item-create' },
@@ -147,10 +176,24 @@ for (const input of [
   check(ctx.getSetupShortcuts(mode.surface).length === 5, 'gm-prep exposes 5 shortcuts');
 }
 
+// Fail-closed role gating for saga-scoped gm-prep routes (R1-#11, R1-M3, R1-L2)
+for (const input of [
+  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'lore', isSagaGm: false },
+  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'lore', isSagaGm: null },
+  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'lore' },
+  { routeKind: 'session-phase', currentView: 'session-phase', sessionPhase: 'prepare', isSagaGm: false },
+  { routeKind: 'session-phase', currentView: 'session-phase', sessionPhase: 'prepare', isSagaGm: null },
+  { routeKind: 'session-phase', currentView: 'session-phase', sessionPhase: 'auto', isSagaGm: true },
+]) {
+  const mode = ctx.resolveAibertoSetupMode(input);
+  check(!mode.isLiveSession && mode.surface === 'general', `Expected general (fail-closed) for ${JSON.stringify(input)}, got ${JSON.stringify(mode)}`);
+  check(ctx.getSetupShortcuts(mode.surface).length === 0, 'non-GM / loading saga-prep exposes zero GM shortcuts');
+}
+
 // Real Character-Build routes (character-public edit/view, saga-section characters, character-editor)
 for (const input of [
   { routeKind: 'character-public', currentView: 'character-public', characterMode: 'edit' },
-  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'characters' },
+  { routeKind: 'saga-section', currentView: 'saga-section', sagaSection: 'characters', isSagaGm: false },
   { currentView: 'character-editor' },
 ]) {
   const mode = ctx.resolveAibertoSetupMode(input);
@@ -212,7 +255,6 @@ db.exec(`
 const store = createSessionRuntimeStore(db);
 store.seedSession({ sessionId: 's1', projectId: 'p1', writers: ['gm-1'], readers: ['pl-1', 'sp-1'], initial: { status: 'active' } });
 
-// Player cannot issue reveal commands
 const playerReveal = store.applyCommand('pl-1', {
   sessionId: 's1',
   expectedRevision: 0,
@@ -221,7 +263,6 @@ const playerReveal = store.applyCommand('pl-1', {
 });
 check(!playerReveal.ok && playerReveal.error === 'FORBIDDEN', 'Player must be forbidden from issuing reveal');
 
-// GM reveals a discovered clue to players
 const gmReveal = store.applyCommand('gm-1', {
   sessionId: 's1',
   expectedRevision: 0,
@@ -240,7 +281,6 @@ const gmReveal = store.applyCommand('gm-1', {
 check(gmReveal.ok === true, 'GM reveal must succeed');
 check(gmReveal.snapshot.gameplay.shared.knowledge.facts.length === 1, 'Reveal stores fact in knowledge state');
 
-// GM also records a gm_only fact (unrevealed secret)
 const gmSecret = store.applyCommand('gm-1', {
   sessionId: 's1',
   expectedRevision: gmReveal.snapshot.revision,
@@ -271,10 +311,9 @@ check(!specFacts.some((f) => f.id === 'f-secret'), 'Spectator NEVER sees gm_only
 check(!JSON.stringify(specProj).includes('Geheime Falltür'), 'Spectator snapshot JSON hides players-only clue');
 check(!JSON.stringify(specProj).includes('GM_SECRET_ONLY'), 'Spectator snapshot JSON contains zero gm_only text');
 
-// Verify spectator event payload filtering too
 const specEvents = store.listEventsSince('gm-1', 's1', 0);
 check(specEvents.ok && specEvents.events.length === 2, 'GM sees 2 reveal events');
 const projSpecEvent = projectRuntimeSnapshotForRole(specEvents.events[0].payload, { actorId: 'sp-1', role: 'spectator' });
 check(!JSON.stringify(projSpecEvent).includes('Geheime Falltür'), 'Spectator reveal event payload hides players-only clue');
 
-console.log('PASS: TOOL-02 live UI, setup shortcuts, mention sanitizer & server reveal projection self-test.');
+console.log('PASS: TOOL-02 live UI, setup shortcuts, role-gating, WCAG tokens, mention sanitizer & server reveal projection self-test.');

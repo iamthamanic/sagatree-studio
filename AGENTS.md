@@ -161,7 +161,7 @@ If a ticket intentionally violates a contract baseline, the deviation and reason
    - Focus rings, links, navigation, progress/status
 
 2. **Gold / Amber = hover feedback and premium accents**
-   - Light (Warmes Papier): `#C48828` (`accent-foreground: #FFFFFF`)
+   - Light (Warmes Papier): `#C48828` (`accent-foreground: #141618`)
    - Dark (Tief-Obsidian): `#DBA038` (`accent-foreground: #030508`)
    - Hover on primary CTAs and active tabs
    - Hover for secondary, outline and ghost actions
