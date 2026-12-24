@@ -8,7 +8,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpenText, ChatCircleText, Gear, X } from '@phosphor-icons/react';
 import { AibertoGalaxyEgg } from './mascot/AibertoGalaxyEgg';
-import { getAibertoHatchCopy } from './mascot/aiberto-hatch-copy';
 import {
   AIBERTO_EGG_TRANSFORM_EVENT,
   clearAibertoEggHint,
@@ -56,6 +55,7 @@ import {
 } from '../../infrastructure/ai/aiberto-hardware-probe';
 import { AibertoHardwarePopover } from './AibertoHardwarePopover';
 import {
+  AIBERTO_DEFAULT_NAME,
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,
   clampAibertoDockWidth,
@@ -310,7 +310,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
             <div className="flex items-center gap-2">
               <AdaptiveSheetTitle className="flex min-w-0 flex-1 items-center gap-2">
                 <AibertoDotFace open={open} size="md" chrome="bare" />
-                <span className="truncate">Aiberto</span>
+                <span className="truncate">{prefs.customName || AIBERTO_DEFAULT_NAME}</span>
               </AdaptiveSheetTitle>
               <AibertoHardwarePopover report={hardwareReport} loading={hardwareLoading} />
               <AibertoSettingsGear />
@@ -329,7 +329,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
       data-aiberto-companion="dock"
       data-aiberto-motion={panelMotion}
       data-adaptive-band={band}
-      aria-label="Aiberto Companion"
+      aria-label={`${prefs.customName || AIBERTO_DEFAULT_NAME} Companion`}
       aria-hidden={!open}
       data-aiberto-open={open ? 'true' : 'false'}
       onAnimationEnd={(event) => {
@@ -352,12 +352,12 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
         type="button"
         role="slider"
         aria-orientation="vertical"
-        aria-label="Aiberto-Breite anpassen"
+        aria-label={t('aiberto.panel.resizeAria')}
         aria-valuemin={AIBERTO_DOCK_MIN_PX}
         aria-valuemax={AIBERTO_DOCK_MAX_PX}
         aria-valuenow={prefs.widthPx}
-        aria-valuetext={`${prefs.widthPx} Pixel`}
-        title="Breite ziehen oder Pfeiltasten (320–520px)"
+        aria-valuetext={`${prefs.widthPx}px`}
+        title={t('aiberto.panel.resizeTitle', { min: AIBERTO_DOCK_MIN_PX, max: AIBERTO_DOCK_MAX_PX })}
         className="absolute top-3 bottom-3 left-0 z-10 w-2 -translate-x-1 cursor-col-resize touch-none rounded-full hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onPointerDown={(event) => {
           event.preventDefault();
@@ -386,7 +386,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <AibertoDotFace open={open} size="md" chrome="bare" className="shrink-0" />
-          <span className="truncate">Aiberto</span>
+          <span className="truncate">{prefs.customName || AIBERTO_DEFAULT_NAME}</span>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <AibertoHardwarePopover report={hardwareReport} loading={hardwareLoading} />
@@ -405,7 +405,11 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
       </div>
       <div className="min-h-0 flex-1 overflow-hidden p-3">{body}</div>
       <p className="sr-only">
-        Panelbreite {prefs.widthPx}px, erlaubt {AIBERTO_DOCK_MIN_PX}–{AIBERTO_DOCK_MAX_PX}px.
+        {t('aiberto.panel.resizeSrOnly', {
+          width: prefs.widthPx,
+          min: AIBERTO_DOCK_MIN_PX,
+          max: AIBERTO_DOCK_MAX_PX,
+        })}
       </p>
     </aside>
   );
@@ -428,19 +432,23 @@ export function AibertoToggleButton({
   compact?: boolean;
   'data-aiberto-toggle'?: string | boolean;
 }) {
-  const [hatched, setHatched] = useState(() => readAibertoPrefs().hatched);
+  const { t } = useLocale();
+  const [prefsState, setPrefsState] = useState(() => readAibertoPrefs());
+  const hatched = prefsState.hatched;
+  const displayName = prefsState.customName || AIBERTO_DEFAULT_NAME;
   const [morphing, setMorphing] = useState(false);
   const [eggArrive, setEggArrive] = useState(false);
   const [sidebarArrive, setSidebarArrive] = useState(false);
   const [sidebarLanding, setSidebarLanding] = useState(false);
-  const eggCopy = getAibertoHatchCopy();
+  const eggLabel = t('aiberto.hatch.eggLabel');
+  const eggShort = t('aiberto.hatch.eggShort');
 
   useEffect(() => {
     return subscribeAibertoPrefs(() => {
-      const next = readAibertoPrefs().hatched;
-      setHatched((prev) => {
-        if (prev && !next) setEggArrive(true);
-        return next;
+      const nextPrefs = readAibertoPrefs();
+      setPrefsState((prev) => {
+        if (prev.hatched && !nextPrefs.hatched) setEggArrive(true);
+        return nextPrefs;
       });
     });
   }, []);
@@ -463,11 +471,13 @@ export function AibertoToggleButton({
   }, []);
 
   useEffect(() => {
+    let arriveTimer: number | null = null;
     const onArrive = () => {
       setSidebarArrive(true);
       setAibertoMotionMode('idle');
       previewAibertoGesture('hop');
-      window.setTimeout(() => setSidebarArrive(false), 550);
+      if (arriveTimer != null) window.clearTimeout(arriveTimer);
+      arriveTimer = window.setTimeout(() => setSidebarArrive(false), 550);
     };
     const onLanding = (event: Event) => {
       const detail = (event as CustomEvent<{ active?: boolean }>).detail;
@@ -476,6 +486,7 @@ export function AibertoToggleButton({
     window.addEventListener(AIBERTO_SIDEBAR_ARRIVE_EVENT, onArrive);
     window.addEventListener(AIBERTO_SIDEBAR_LANDING_EVENT, onLanding);
     return () => {
+      if (arriveTimer != null) window.clearTimeout(arriveTimer);
       window.removeEventListener(AIBERTO_SIDEBAR_ARRIVE_EVENT, onArrive);
       window.removeEventListener(AIBERTO_SIDEBAR_LANDING_EVENT, onLanding);
     };
@@ -535,8 +546,8 @@ export function AibertoToggleButton({
       onMouseLeave={onHoverLeave}
       onFocus={onHoverEnter}
       onBlur={onHoverLeave}
-      title={hatched ? 'Aiberto' : eggCopy.eggLabel}
-      aria-label={hatched ? 'Aiberto Companion' : eggCopy.eggLabel}
+      title={hatched ? displayName : eggLabel}
+      aria-label={hatched ? `${displayName} Companion` : eggLabel}
       aria-pressed={hatched ? open : undefined}
       aria-expanded={hatched ? open : hatchOpen}
       data-aiberto-toggle={toggleMarker}
@@ -576,7 +587,7 @@ export function AibertoToggleButton({
         )}
       </span>
       {!compact ? (
-        <span className="truncate font-medium">{hatched ? 'Aiberto' : 'Ei'}</span>
+        <span className="truncate font-medium">{hatched ? displayName : eggShort}</span>
       ) : null}
     </button>
   );

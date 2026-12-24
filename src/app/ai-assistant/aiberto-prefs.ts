@@ -14,12 +14,34 @@ export const AIBERTO_PREFS_KEY = 'sagatree-aiberto-prefs';
 export const AIBERTO_DOCK_MIN_PX = 320;
 export const AIBERTO_DOCK_MAX_PX = 520;
 export const AIBERTO_DOCK_DEFAULT_PX = 380;
+export const AIBERTO_DEFAULT_NAME = 'Aiberto';
+export const AIBERTO_MAX_NAME_LEN = 32;
+
+export function sanitizeAibertoName(raw: unknown): string {
+  if (typeof raw !== 'string') return AIBERTO_DEFAULT_NAME;
+  const bounded = raw.slice(0, 512);
+  let cleaned = '';
+  for (const ch of bounded) {
+    const code = ch.codePointAt(0) ?? 0;
+    const isControl = code < 0x20 || (code >= 0x7f && code <= 0x9f);
+    const isBidiOrZw =
+      (code >= 0x200b && code <= 0x200f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069) ||
+      code === 0xfeff;
+    if (!isControl && !isBidiOrZw) cleaned += ch;
+  }
+  const trimmed = Array.from(cleaned.trim()).slice(0, AIBERTO_MAX_NAME_LEN).join('').trim();
+  return trimmed || AIBERTO_DEFAULT_NAME;
+}
 
 export type AibertoPrefs = {
   open: boolean;
   widthPx: number;
   /** First-run hatch complete — false shows galaxy egg until intro modal. */
   hatched: boolean;
+  /** Optional user-chosen display name (sanitized, max 32 chars). */
+  customName: string;
   colorVariant: AibertoColorVariant;
   customHex: string;
   /** Zauberhut — null = Standard dunkelblau */
@@ -61,6 +83,7 @@ export function defaultAibertoPrefs(): AibertoPrefs {
     open: false,
     widthPx: AIBERTO_DOCK_DEFAULT_PX,
     hatched: false,
+    customName: AIBERTO_DEFAULT_NAME,
     colorVariant: 'custom',
     customHex: '#06B6D4',
     hatHex: null,
@@ -80,8 +103,8 @@ function parseVariant(value: unknown): AibertoColorVariant {
 }
 
 function parseOptionalHex(value: unknown): string | null {
-  if (value == null || value === '') return null;
-  return normalizeAibertoHex(String(value));
+  if (typeof value !== 'string' || value === '' || value.length > 32) return null;
+  return normalizeAibertoHex(value);
 }
 
 export function readAibertoPrefs(): AibertoPrefs {
@@ -92,16 +115,24 @@ export function readAibertoPrefs(): AibertoPrefs {
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
     const record = parsed as Partial<AibertoPrefs>;
-    const customHex = normalizeAibertoHex(String(record.customHex ?? defaults.customHex))
-      ?? defaults.customHex;
+    const rawCustomHex = typeof record.customHex === 'string' && record.customHex.length <= 32
+      ? record.customHex
+      : defaults.customHex;
+    const customHex = normalizeAibertoHex(rawCustomHex) ?? defaults.customHex;
     // Existing installs without `hatched` already know Aiberto — skip egg intro.
-    const hatched = typeof record.hatched === 'boolean' ? record.hatched : true;
+    const hatched =
+      record.hatched === undefined
+        ? true
+        : typeof record.hatched === 'boolean'
+          ? record.hatched
+          : defaults.hatched;
     return {
       open: Boolean(record.open),
       widthPx: clampAibertoDockWidth(
         typeof record.widthPx === 'number' ? record.widthPx : defaults.widthPx,
       ),
       hatched,
+      customName: sanitizeAibertoName(record.customName),
       colorVariant: parseVariant(record.colorVariant),
       customHex,
       hatHex: parseOptionalHex(record.hatHex),
@@ -123,35 +154,33 @@ export function readAibertoPrefs(): AibertoPrefs {
   }
 }
 
-export function writeAibertoPrefs(prefs: AibertoPrefs): void {
+export function writeAibertoPrefs(prefs: AibertoPrefs): AibertoPrefs {
+  const sanitized: AibertoPrefs = {
+    open: Boolean(prefs.open),
+    widthPx: clampAibertoDockWidth(prefs.widthPx),
+    hatched: Boolean(prefs.hatched),
+    customName: sanitizeAibertoName(prefs.customName),
+    colorVariant: parseVariant(prefs.colorVariant),
+    customHex: normalizeAibertoHex(prefs.customHex) ?? defaultAibertoPrefs().customHex,
+    hatHex: parseOptionalHex(prefs.hatHex),
+    bandHex: parseOptionalHex(prefs.bandHex),
+    starHex: parseOptionalHex(prefs.starHex),
+    eyeHex: parseOptionalHex(prefs.eyeHex),
+    playfulGestures: Boolean(prefs.playfulGestures),
+    mouseFollow: Boolean(prefs.mouseFollow),
+    reduceMotion: Boolean(prefs.reduceMotion),
+    tier: parseAibertoTier(prefs.tier),
+  };
   try {
-    const customHex = normalizeAibertoHex(prefs.customHex) ?? defaultAibertoPrefs().customHex;
-    localStorage.setItem(
-      AIBERTO_PREFS_KEY,
-      JSON.stringify({
-        open: Boolean(prefs.open),
-        widthPx: clampAibertoDockWidth(prefs.widthPx),
-        hatched: Boolean(prefs.hatched),
-        colorVariant: parseVariant(prefs.colorVariant),
-        customHex,
-        hatHex: parseOptionalHex(prefs.hatHex),
-        bandHex: parseOptionalHex(prefs.bandHex),
-        starHex: parseOptionalHex(prefs.starHex),
-        eyeHex: parseOptionalHex(prefs.eyeHex),
-        playfulGestures: Boolean(prefs.playfulGestures),
-        mouseFollow: Boolean(prefs.mouseFollow),
-        reduceMotion: Boolean(prefs.reduceMotion),
-        tier: parseAibertoTier(prefs.tier),
-      }),
-    );
+    localStorage.setItem(AIBERTO_PREFS_KEY, JSON.stringify(sanitized));
     emitPrefs();
   } catch {
     // private mode / quota — ignore
   }
+  return sanitized;
 }
 
 export function patchAibertoPrefs(patch: Partial<AibertoPrefs>): AibertoPrefs {
   const next = { ...readAibertoPrefs(), ...patch };
-  writeAibertoPrefs(next);
-  return next;
+  return writeAibertoPrefs(next);
 }
