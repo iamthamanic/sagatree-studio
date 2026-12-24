@@ -19,11 +19,21 @@ import {
 } from '../../modules/permissions/index.ts';
 import type { CharacterPorts } from '../../modules/character/index.ts';
 import type { InventoryPorts } from '../../modules/inventory/index.ts';
+import type { WorldPorts } from '../../modules/world/index.ts';
 import {
   consumeAibertoAskRateLimit,
   type AibertoRateLimitStore,
 } from '../../modules/ai/index.ts';
 import { getAibertoToolDef, isAibertoToolId, type AibertoToolId } from './registry.ts';
+import {
+  NON_DISCLOSING_MAP_FORBIDDEN_MSG,
+  buildAtlasUpsertPayload,
+  hasForbiddenKeyRecursive,
+  isAtlasWriteToolId,
+  loadEditableAtlasMapForActor,
+  parseAtlasWriteArgs,
+  proposeAtlasWriteTool,
+} from './atlas-tools.ts';
 import {
   AIBERTO_PROPOSAL_RETENTION_MS,
   canonicalizeArgs,
@@ -118,6 +128,7 @@ export type WriteHandlersDeps = {
   readonly authorize: (actor: Actor) => PolicyDecision;
   readonly character: CharacterPorts;
   readonly inventory: InventoryPorts;
+  readonly world: WorldPorts;
   readonly proposalStore: AibertoWriteProposalStore | null;
   readonly rateLimitStore: AibertoRateLimitStore;
   readonly budgetPerMinute: number;
@@ -126,6 +137,21 @@ export type WriteHandlersDeps = {
   readonly now: () => Date;
   readonly stripElevatedArgs: (args: Record<string, unknown>) => Record<string, unknown>;
 };
+
+function resolveTargetResource(
+  toolId: string,
+  rawArgs: Record<string, unknown>,
+): { readonly targetResourceType: 'character_inventory' | 'world_atlas_map'; readonly targetResourceId: string | null } {
+  if (isAtlasWriteToolId(toolId)) {
+    const mapId = typeof rawArgs.mapId === 'string' && rawArgs.mapId.trim() ? rawArgs.mapId.trim() : null;
+    return { targetResourceType: 'world_atlas_map', targetResourceId: mapId };
+  }
+  const characterId =
+    typeof rawArgs.characterId === 'string' && rawArgs.characterId.trim()
+      ? rawArgs.characterId.trim()
+      : null;
+  return { targetResourceType: 'character_inventory', targetResourceId: characterId };
+}
 
 function actorUserId(actor: Actor): string | null {
   const id = typeof actor?.actorId === 'string' ? actor.actorId.trim() : '';
@@ -381,14 +407,17 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
       const toolId = toolDef.id;
       const nowMs = deps.now().getTime();
       if (!isWriteToolAllowed(toolId, deps.envGet)) {
+        const deniedTarget = isRecord(input.args)
+          ? resolveTargetResource(toolId, input.args)
+          : { targetResourceType: null, targetResourceId: null };
         proposalStore.recordAudit({
           proposalId: null,
           actorId: userId,
           toolId,
           action: 'denied',
           argsHash: '',
-          targetResourceType: null,
-          targetResourceId: null,
+          targetResourceType: deniedTarget.targetResourceType,
+          targetResourceId: deniedTarget.targetResourceId,
           outcomeCode: 'TOOL_NOT_ALLOWLISTED',
           nowMs,
         });
@@ -408,6 +437,15 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
             status: 'error',
             code: 'INVALID_ARGS',
             message: 'args muss ein Objekt sein.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
+        if (hasForbiddenKeyRecursive(input.args)) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'Ungültige reservierte Schlüssel in den Argumenten.',
             httpStatus: 400,
             toolId,
           };
@@ -577,6 +615,19 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
         };
       }
 
+      if (isAtlasWriteToolId(toolId)) {
+        return proposeAtlasWriteTool({
+          world: deps.world,
+          proposalStore,
+          actor,
+          userId,
+          sessionId: actorSessionId(actor),
+          toolId,
+          args,
+          nowMs,
+        });
+      }
+
       return {
         status: 'error',
         code: 'TOOL_UNKNOWN',
@@ -719,8 +770,7 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
           toolId: proposal.toolId,
         };
       }
-      const targetCharacterId =
-        typeof rawArgs.characterId === 'string' ? rawArgs.characterId : null;
+      const target = resolveTargetResource(proposal.toolId, rawArgs);
       const idempotencyKeyHash = idempotencyKey ? sha256Hex(idempotencyKey) : null;
 
       if (
@@ -733,8 +783,8 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
           toolId: proposal.toolId,
           action: 'denied',
           argsHash: proposal.argsHash,
-          targetResourceType: 'character_inventory',
-          targetResourceId: targetCharacterId,
+          targetResourceType: target.targetResourceType,
+          targetResourceId: target.targetResourceId,
           outcomeCode: 'INVALID_CONFIRMATION',
           nowMs,
         });
@@ -760,15 +810,45 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
         );
         const revMatches = timingSafeEqualString(expectedRevision, proposal.expectedRevision);
         if (keyMatches && withinWindow && revMatches) {
-          if (targetCharacterId && !resolveOwnedCharacterForActor(actor, targetCharacterId).ok) {
+          if (isAtlasWriteToolId(proposal.toolId)) {
+            const worldProfileId =
+              typeof rawArgs.worldProfileId === 'string' ? rawArgs.worldProfileId.trim() : '';
+            if (
+              !worldProfileId ||
+              !deps.world.canEditWorld(actorIdsForGovernance(actor), worldProfileId)
+            ) {
+              proposalStore.recordAudit({
+                proposalId: proposal.id,
+                actorId: userId,
+                toolId: proposal.toolId,
+                action: 'denied',
+                argsHash: proposal.argsHash,
+                targetResourceType: target.targetResourceType,
+                targetResourceId: target.targetResourceId,
+                outcomeCode: 'FORBIDDEN',
+                nowMs,
+              });
+              return {
+                status: 'error',
+                code: 'FORBIDDEN',
+                message: 'Atlas-Karte nicht gefunden oder kein Zugriff.',
+                httpStatus: 403,
+                proposalId: proposal.id,
+                toolId: proposal.toolId,
+              };
+            }
+          } else if (
+            target.targetResourceId &&
+            !resolveOwnedCharacterForActor(actor, target.targetResourceId).ok
+          ) {
             proposalStore.recordAudit({
               proposalId: proposal.id,
               actorId: userId,
               toolId: proposal.toolId,
               action: 'denied',
               argsHash: proposal.argsHash,
-              targetResourceType: 'character_inventory',
-              targetResourceId: targetCharacterId,
+              targetResourceType: target.targetResourceType,
+              targetResourceId: target.targetResourceId,
               outcomeCode: 'FORBIDDEN',
               nowMs,
             });
@@ -793,8 +873,8 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
             toolId: proposal.toolId,
             action: 'replayed',
             argsHash: proposal.argsHash,
-            targetResourceType: 'character_inventory',
-            targetResourceId: targetCharacterId,
+            targetResourceType: target.targetResourceType,
+            targetResourceId: target.targetResourceId,
             outcomeCode: 'IDEMPOTENT_REPLAY',
             nowMs,
           });
@@ -812,8 +892,8 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
           toolId: proposal.toolId,
           action: 'denied',
           argsHash: proposal.argsHash,
-          targetResourceType: 'character_inventory',
-          targetResourceId: targetCharacterId,
+          targetResourceType: target.targetResourceType,
+          targetResourceId: target.targetResourceId,
           outcomeCode: 'PROPOSAL_ALREADY_CONSUMED',
           nowMs,
         });
@@ -834,8 +914,8 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
           toolId: proposal.toolId,
           action: 'denied',
           argsHash: proposal.argsHash,
-          targetResourceType: 'character_inventory',
-          targetResourceId: targetCharacterId,
+          targetResourceType: target.targetResourceType,
+          targetResourceId: target.targetResourceId,
           outcomeCode: 'TOOL_NOT_ALLOWLISTED',
           nowMs,
         });
@@ -870,8 +950,8 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
           toolId: proposal.toolId,
           action: 'expired',
           argsHash: proposal.argsHash,
-          targetResourceType: 'character_inventory',
-          targetResourceId: targetCharacterId,
+          targetResourceType: target.targetResourceType,
+          targetResourceId: target.targetResourceId,
           outcomeCode: 'PROPOSAL_EXPIRED',
           nowMs,
         });
@@ -892,8 +972,8 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
           toolId: proposal.toolId,
           action: 'stale',
           argsHash: proposal.argsHash,
-          targetResourceType: 'character_inventory',
-          targetResourceId: targetCharacterId,
+          targetResourceType: target.targetResourceType,
+          targetResourceId: target.targetResourceId,
           outcomeCode: 'STALE_REVISION',
           nowMs,
         });
@@ -916,8 +996,8 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
             toolId: proposal.toolId,
             action: 'failed',
             argsHash: proposal.argsHash,
-            targetResourceType: 'character_inventory',
-            targetResourceId: targetCharacterId,
+            targetResourceType: target.targetResourceType,
+            targetResourceId: target.targetResourceId,
             outcomeCode: 'INVALID_ARGS',
             nowMs,
           });
@@ -1282,6 +1362,310 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
         };
       }
 
+      if (isAtlasWriteToolId(proposal.toolId)) {
+        const parsedRes = parseAtlasWriteArgs(proposal.toolId, rawArgs, { generatePinId: false });
+        if (!parsedRes.ok) {
+          proposalStore.recordAudit({
+            proposalId: proposal.id,
+            actorId: userId,
+            toolId: proposal.toolId,
+            action: 'failed',
+            argsHash: proposal.argsHash,
+            targetResourceType: target.targetResourceType,
+            targetResourceId: target.targetResourceId,
+            outcomeCode: 'INVALID_ARGS',
+            nowMs,
+          });
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: parsedRes.message,
+            httpStatus: 400,
+            proposalId: proposal.id,
+            toolId: proposal.toolId,
+          };
+        }
+        const parsed = parsedRes.value;
+        // Fresh re-AuthZ at commit time (GM / world owner + same worldProfileId).
+        const editable = loadEditableAtlasMapForActor(
+          deps.world,
+          actor,
+          parsed.worldProfileId,
+          parsed.mapId,
+        );
+        if (!editable.ok) {
+          proposalStore.recordAudit({
+            proposalId: proposal.id,
+            actorId: userId,
+            toolId: proposal.toolId,
+            action: editable.code === 'FORBIDDEN' ? 'denied' : 'failed',
+            argsHash: proposal.argsHash,
+            targetResourceType: 'world_atlas_map',
+            targetResourceId: parsed.mapId,
+            outcomeCode: editable.code,
+            nowMs,
+          });
+          return {
+            status: 'error',
+            code: editable.code,
+            message:
+              editable.code === 'FORBIDDEN'
+                ? NON_DISCLOSING_MAP_FORBIDDEN_MSG
+                : 'Atlas-Speicher ist nicht verfügbar.',
+            httpStatus: editable.httpStatus,
+            proposalId: proposal.id,
+            toolId: proposal.toolId,
+          };
+        }
+        if (String(editable.map.revision) !== proposal.expectedRevision) {
+          if (proposalStore.markStatus(proposal.id, 'stale', nowIso)) {
+            proposalStore.recordAudit({
+              proposalId: proposal.id,
+              actorId: userId,
+              toolId: proposal.toolId,
+              action: 'stale',
+              argsHash: proposal.argsHash,
+              targetResourceType: 'world_atlas_map',
+              targetResourceId: parsed.mapId,
+              outcomeCode: 'STALE_REVISION',
+              nowMs,
+            });
+          }
+          return {
+            status: 'error',
+            code: 'STALE_REVISION',
+            message: 'Die Atlas-Karte wurde seit dem Vorschlag verändert. Bitte neu vorschlagen.',
+            httpStatus: 409,
+            proposalId: proposal.id,
+            toolId: proposal.toolId,
+          };
+        }
+        const payloadRes = buildAtlasUpsertPayload(editable.map, parsed);
+        if (!payloadRes.ok) {
+          proposalStore.recordAudit({
+            proposalId: proposal.id,
+            actorId: userId,
+            toolId: proposal.toolId,
+            action: 'failed',
+            argsHash: proposal.argsHash,
+            targetResourceType: 'world_atlas_map',
+            targetResourceId: parsed.mapId,
+            outcomeCode: payloadRes.code,
+            nowMs,
+          });
+          return {
+            status: 'error',
+            code: payloadRes.code,
+            message: payloadRes.message,
+            httpStatus: payloadRes.httpStatus,
+            proposalId: proposal.id,
+            toolId: proposal.toolId,
+          };
+        }
+
+        const writeRes = deps.world.upsertWorldAtlasMap(actor, payloadRes.input);
+        if (!writeRes.ok) {
+          if (writeRes.error === '40001') {
+            const latest = proposalStore.getProposal(proposal.id);
+            if (latest?.status === 'applied') {
+              const updatedMs = Date.parse(latest.updatedAt);
+              const withinWindow =
+                Number.isFinite(updatedMs) && nowMs - updatedMs <= AIBERTO_PROPOSAL_RETENTION_MS;
+              const keyMatches = Boolean(
+                idempotencyKeyHash &&
+                  latest.confirmIdempotencyKeyHash &&
+                  timingSafeEqualString(idempotencyKeyHash, latest.confirmIdempotencyKeyHash),
+              );
+              if (
+                keyMatches &&
+                withinWindow &&
+                deps.world.canEditWorld(actorIdsForGovernance(actor), parsed.worldProfileId)
+              ) {
+                let parsedResult: unknown = {};
+                try {
+                  parsedResult = latest.resultJson ? JSON.parse(latest.resultJson) : {};
+                } catch {
+                  parsedResult = {};
+                }
+                proposalStore.recordAudit({
+                  proposalId: proposal.id,
+                  actorId: userId,
+                  toolId: proposal.toolId,
+                  action: 'replayed',
+                  argsHash: proposal.argsHash,
+                  targetResourceType: 'world_atlas_map',
+                  targetResourceId: parsed.mapId,
+                  outcomeCode: 'IDEMPOTENT_REPLAY',
+                  nowMs,
+                });
+                return {
+                  status: 'ok',
+                  idempotentReplay: true,
+                  proposalId: proposal.id,
+                  toolId: proposal.toolId as AibertoToolId,
+                  data: parsedResult,
+                };
+              }
+              proposalStore.recordAudit({
+                proposalId: proposal.id,
+                actorId: userId,
+                toolId: proposal.toolId,
+                action: 'denied',
+                argsHash: proposal.argsHash,
+                targetResourceType: 'world_atlas_map',
+                targetResourceId: parsed.mapId,
+                outcomeCode: 'PROPOSAL_ALREADY_CONSUMED',
+                nowMs,
+              });
+              return {
+                status: 'error',
+                code: 'PROPOSAL_ALREADY_CONSUMED',
+                message: 'Dieser Vorschlag wurde bereits ausgeführt.',
+                httpStatus: 409,
+                proposalId: proposal.id,
+                toolId: proposal.toolId,
+              };
+            }
+            if (proposalStore.markStatus(proposal.id, 'stale', nowIso)) {
+              proposalStore.recordAudit({
+                proposalId: proposal.id,
+                actorId: userId,
+                toolId: proposal.toolId,
+                action: 'stale',
+                argsHash: proposal.argsHash,
+                targetResourceType: 'world_atlas_map',
+                targetResourceId: parsed.mapId,
+                outcomeCode: 'STALE_REVISION',
+                nowMs,
+              });
+            }
+            return {
+              status: 'error',
+              code: 'STALE_REVISION',
+              message: 'Die Atlas-Karte wurde zwischenzeitlich verändert.',
+              httpStatus: 409,
+              proposalId: proposal.id,
+              toolId: proposal.toolId,
+            };
+          }
+          if (writeRes.error === '22023' || writeRes.error === '23514') {
+            proposalStore.recordAudit({
+              proposalId: proposal.id,
+              actorId: userId,
+              toolId: proposal.toolId,
+              action: 'failed',
+              argsHash: proposal.argsHash,
+              targetResourceType: 'world_atlas_map',
+              targetResourceId: parsed.mapId,
+              outcomeCode: 'INVALID_ARGS',
+              nowMs,
+            });
+            return {
+              status: 'error',
+              code: 'INVALID_ARGS',
+              message: 'Ungültige Atlas-Kartendaten.',
+              httpStatus: 400,
+              proposalId: proposal.id,
+              toolId: proposal.toolId,
+            };
+          }
+          if (writeRes.error === '42501') {
+            proposalStore.recordAudit({
+              proposalId: proposal.id,
+              actorId: userId,
+              toolId: proposal.toolId,
+              action: 'denied',
+              argsHash: proposal.argsHash,
+              targetResourceType: 'world_atlas_map',
+              targetResourceId: parsed.mapId,
+              outcomeCode: 'FORBIDDEN',
+              nowMs,
+            });
+            return {
+              status: 'error',
+              code: 'FORBIDDEN',
+              message: NON_DISCLOSING_MAP_FORBIDDEN_MSG,
+              httpStatus: 403,
+              proposalId: proposal.id,
+              toolId: proposal.toolId,
+            };
+          }
+          const isUnavailable = writeRes.error === 'store-unavailable';
+          proposalStore.recordAudit({
+            proposalId: proposal.id,
+            actorId: userId,
+            toolId: proposal.toolId,
+            action: 'failed',
+            argsHash: proposal.argsHash,
+            targetResourceType: 'world_atlas_map',
+            targetResourceId: parsed.mapId,
+            outcomeCode: isUnavailable ? 'STORE_UNAVAILABLE' : 'WRITE_FAILED',
+            nowMs,
+          });
+          return {
+            status: 'error',
+            code: 'INTERNAL',
+            message: isUnavailable
+              ? 'Atlas-Speicher ist nicht verfügbar.'
+              : 'Atlas-Änderung fehlgeschlagen.',
+            httpStatus: isUnavailable ? 503 : 500,
+            proposalId: proposal.id,
+            toolId: proposal.toolId,
+          };
+        }
+
+        const appliedData = {
+          ...payloadRes.resultMeta,
+          newRevision: String(writeRes.value.revision),
+          revision: writeRes.value.revision,
+        };
+        const transitioned = proposalStore.markApplied(
+          proposal.id,
+          idempotencyKeyHash,
+          JSON.stringify(appliedData),
+          nowIso,
+        );
+        if (!transitioned) {
+          proposalStore.recordAudit({
+            proposalId: proposal.id,
+            actorId: userId,
+            toolId: proposal.toolId,
+            action: 'failed',
+            argsHash: proposal.argsHash,
+            targetResourceType: 'world_atlas_map',
+            targetResourceId: parsed.mapId,
+            outcomeCode: 'PROPOSAL_ALREADY_CONSUMED',
+            nowMs,
+          });
+          return {
+            status: 'error',
+            code: 'PROPOSAL_ALREADY_CONSUMED',
+            message: 'Dieser Vorschlag wurde bereits verarbeitet.',
+            httpStatus: 409,
+            proposalId: proposal.id,
+            toolId: proposal.toolId,
+          };
+        }
+        proposalStore.recordAudit({
+          proposalId: proposal.id,
+          actorId: userId,
+          toolId: proposal.toolId,
+          action: 'confirmed',
+          argsHash: proposal.argsHash,
+          targetResourceType: 'world_atlas_map',
+          targetResourceId: parsed.mapId,
+          outcomeCode: 'APPLIED',
+          nowMs,
+        });
+        return {
+          status: 'ok',
+          idempotentReplay: false,
+          proposalId: proposal.id,
+          toolId: proposal.toolId as AibertoToolId,
+          data: appliedData,
+        };
+      }
+
       return {
         status: 'error',
         code: 'TOOL_UNKNOWN',
@@ -1385,14 +1769,22 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
           httpStatus: 409,
         };
       }
+      let rawArgs: Record<string, unknown> = {};
+      try {
+        const parsedRaw: unknown = JSON.parse(proposal.argsJson);
+        if (isRecord(parsedRaw)) rawArgs = parsedRaw;
+      } catch {
+        rawArgs = {};
+      }
+      const target = resolveTargetResource(proposal.toolId, rawArgs);
       proposalStore.recordAudit({
         proposalId: proposal.id,
         actorId: userId,
         toolId: proposal.toolId,
         action: 'dismissed',
         argsHash: proposal.argsHash,
-        targetResourceType: 'character_inventory',
-        targetResourceId: null,
+        targetResourceType: target.targetResourceType,
+        targetResourceId: target.targetResourceId,
         outcomeCode: 'DISMISSED',
         nowMs,
       });
