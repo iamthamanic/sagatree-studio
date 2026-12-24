@@ -23,6 +23,13 @@ import {
   isAllowlistedAibertoNavigateTarget,
   type AibertoReplyBlock,
 } from './aiberto-widget-contract';
+import {
+  composeNovicePhrase,
+  detectNoviceConversationalCategory,
+  isStandaloneGreeting,
+  sanitizeNoviceParam,
+  type NoviceTableContext,
+} from './novice-phrase-bank';
 
 export type NoviceAttributeKey = 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH';
 
@@ -55,6 +62,8 @@ export type NoviceEngineInput = {
   readonly index: RulebookIndex;
   readonly character?: NoviceCharacterContext | null;
   readonly activeTier?: AibertoTier;
+  readonly recentPhraseIds?: readonly string[];
+  readonly tableContext?: NoviceTableContext | null;
 };
 
 export type NoviceCitation = {
@@ -71,6 +80,7 @@ export type NoviceEngineResult = {
   readonly hits: readonly RulebookSearchHit[];
   readonly usedFallbackCharacter: boolean;
   readonly ruleFactsForRag: string;
+  readonly usedPhraseIds: readonly string[];
 };
 
 /** Default sample hero shown clearly labeled when no active character context is provided. */
@@ -439,12 +449,49 @@ function isInventoryQuery(prompt: string): boolean {
  * Execute the offline Novice engine for any German or English prompt.
  */
 export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineResult {
-  const locale = input.locale;
+  const locale: AibertoTierLocale = input.locale === 'en' ? 'en' : 'de';
   const activeTier = input.activeTier ?? 'novice';
-  const prompt = input.prompt.trim();
+  const prompt = (typeof input.prompt === 'string' ? input.prompt : '').trim().slice(0, MAX_NOVICE_PROMPT_CHARS);
   const intent = classifyAibertoIntent(prompt, activeTier, locale);
   const usedFallbackCharacter = !input.character || input.character.isExample === true;
   const character = input.character ?? DEFAULT_NOVICE_EXAMPLE_CHARACTER;
+  const recentPhraseIds = input.recentPhraseIds ?? [];
+  const tableContext: NoviceTableContext = {
+    sagaName: input.tableContext?.sagaName,
+    worldName: input.tableContext?.worldName,
+    characterName: input.tableContext?.characterName ?? (usedFallbackCharacter ? null : character.name),
+    activeRoute: input.tableContext?.activeRoute,
+    query: prompt,
+  };
+
+  // 0) Standalone greeting short-circuit (fast, warm, never triggers false rule hits).
+  if (isStandaloneGreeting(prompt)) {
+    const greet = composeNovicePhrase({
+      category: 'greeting',
+      locale,
+      seed: prompt,
+      recentPhraseIds,
+      context: tableContext,
+      includeOpener: false,
+    });
+    return {
+      intent,
+      summaryText: greet.text,
+      blocks: [
+        { type: 'markdown', text: greet.text },
+        {
+          type: 'quick-actions',
+          title: locale === 'en' ? 'Next steps:' : 'Weiter geht’s:',
+          actions: [...greet.followUpActions],
+        },
+      ],
+      citations: [],
+      hits: [],
+      usedFallbackCharacter,
+      ruleFactsForRag: '',
+      usedPhraseIds: greet.usedPhraseIds,
+    };
+  }
 
   // Search rulebook once using hybrid BM25/synonym/fuzzy search.
   const searchQuery =
@@ -485,12 +532,23 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
         ? 'Switch to Scholar'
         : 'Zu Gelehrter wechseln';
 
+    const upgradePhrase = composeNovicePhrase({
+      category: 'llm_upgrade_hint',
+      locale,
+      seed: prompt,
+      recentPhraseIds,
+      context: tableContext,
+      includeOpener: false,
+      requiredTier: req,
+    });
+    const combinedExplanation = `${explanation} ${upgradePhrase.text}`.slice(0, 600);
+
     const blocks: AibertoReplyBlock[] = [
       {
         type: 'upgrade-card',
         requiredTier: req,
         title,
-        explanation,
+        explanation: combinedExplanation,
         ctaLabel,
       },
       ...(hits.length > 0 && intent.intent !== 'write_action' && intent.intent !== 'story_longform'
@@ -499,12 +557,14 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
     ];
     return {
       intent,
-      summaryText: explanation,
+      // Keep summaryText empty when upgrade-card is primary so AibertoChatPanel doesn't duplicate text.
+      summaryText: '',
       blocks,
       citations: intent.intent === 'write_action' ? [] : citations.slice(0, 1),
       hits,
       usedFallbackCharacter,
       ruleFactsForRag,
+      usedPhraseIds: upgradePhrase.usedPhraseIds,
     };
   }
 
@@ -547,8 +607,8 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
       usedFallbackCharacter && character.isExample
         ? locale === 'en'
           ? `Example Hero (Lv. ${character.level})`
-          : character.name
-        : character.name;
+          : sanitizeNoviceParam(character.name, 60) || 'Beispiel-Held'
+        : sanitizeNoviceParam(character.name, 60) || 'Held';
 
     const summaryText =
       locale === 'en'
@@ -611,6 +671,7 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
       hits,
       usedFallbackCharacter,
       ruleFactsForRag,
+      usedPhraseIds: recentPhraseIds,
     };
   }
 
@@ -620,8 +681,8 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
       usedFallbackCharacter && character.isExample
         ? locale === 'en'
           ? `Example Hero (Lv. ${character.level})`
-          : character.name
-        : character.name;
+          : sanitizeNoviceParam(character.name, 60) || 'Beispiel-Held'
+        : sanitizeNoviceParam(character.name, 60) || 'Held';
 
     if (isInventoryQuery(prompt)) {
       const items = (character.inventoryItems ?? DEFAULT_NOVICE_EXAMPLE_CHARACTER.inventoryItems ?? []).slice(0, 50);
@@ -686,6 +747,7 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
         hits,
         usedFallbackCharacter,
         ruleFactsForRag,
+        usedPhraseIds: recentPhraseIds,
       };
     }
 
@@ -761,6 +823,7 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
       hits,
       usedFallbackCharacter,
       ruleFactsForRag,
+      usedPhraseIds: recentPhraseIds,
     };
   }
 
@@ -792,51 +855,88 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
       hits,
       usedFallbackCharacter,
       ruleFactsForRag,
+      usedPhraseIds: recentPhraseIds,
+    };
+  }
+
+  // 4b) Conversational companion intents (tips, smalltalk, builder encouragement).
+  // Runs only when no explicit rule/roll/sheet keyword exists so real rule queries are never hijacked.
+  const conversationalCategory = detectNoviceConversationalCategory(prompt);
+  if (conversationalCategory) {
+    const composed = composeNovicePhrase({
+      category: conversationalCategory,
+      locale,
+      seed: prompt,
+      recentPhraseIds,
+      context: tableContext,
+    });
+    const blocks: AibertoReplyBlock[] = [
+      { type: 'markdown', text: composed.text },
+      ...(composed.followUpActions.length > 0
+        ? [
+            {
+              type: 'quick-actions' as const,
+              title: locale === 'en' ? 'Next steps:' : 'Weiter geht’s:',
+              actions: [...composed.followUpActions],
+            },
+          ]
+        : []),
+    ];
+    return {
+      intent,
+      summaryText: composed.text,
+      blocks,
+      citations: [],
+      hits,
+      usedFallbackCharacter,
+      ruleFactsForRag,
+      usedPhraseIds: composed.usedPhraseIds,
     };
   }
 
   // 5) Default: Rulebook Lookup with hybrid synonym/BM25/fuzzy hits.
   if (hits.length === 0) {
-    const summaryText =
-      locale === 'en'
-        ? 'I found no matching entry in the offline SagaTree Core rulebook. Try a rules keyword (e.g. *stealth*, *initiative*, *crit*, *drive*) or switch to **Scholar** / **Sage** for open-ended answers.'
-        : 'Im Offline-Regelbuch (SagaTree Core) habe ich dazu keinen Treffer gefunden. Versuche einen Regelbegriff (z. B. *Schleichen*, *Initiative*, *Kritisch*, *Drive*) oder wechsle zu **Gelehrter** / **Weiser** für freie Antworten.';
+    const miss = composeNovicePhrase({
+      category: 'no_hit',
+      locale,
+      seed: prompt,
+      recentPhraseIds,
+      context: tableContext,
+      includeOpener: false,
+    });
     return {
       intent,
-      summaryText,
+      summaryText: miss.text,
       blocks: [
-        { type: 'markdown', text: summaryText },
+        { type: 'markdown', text: miss.text },
         {
           type: 'quick-actions',
           title: locale === 'en' ? 'Try asking:' : 'Beispiel-Fragen:',
-          actions: [
-            {
-              id: 'try-stealth',
-              label: locale === 'en' ? 'How do I roll stealth?' : 'Wie würfle ich auf Schleichen?',
-              kind: 'prompt',
-              target: locale === 'en' ? 'How do I roll stealth?' : 'Wie würfle ich auf Schleichen?',
-            },
-            {
-              id: 'try-stats',
-              label: locale === 'en' ? 'Show character attributes' : 'Zeige Charakter-Attribute',
-              kind: 'prompt',
-              target: locale === 'en' ? 'Show character attributes' : 'Zeige Charakter-Attribute',
-            },
-          ],
+          actions: [...miss.followUpActions],
         },
       ],
       citations: [],
       hits: [],
       usedFallbackCharacter,
       ruleFactsForRag: '',
+      usedPhraseIds: miss.usedPhraseIds,
     };
   }
 
   const top = hits[0]!;
+  const cleanTopTitle = stripLeadingSectionNumber(top.title, top.number);
+  const intro = composeNovicePhrase({
+    category: 'rule_intro',
+    locale,
+    seed: `${prompt}:${top.sectionId}`,
+    recentPhraseIds,
+    context: tableContext,
+    includeOpener: false,
+  });
   const summaryText =
     locale === 'en'
-      ? `Found **${hits.length}** matching rule section${hits.length === 1 ? '' : 's'}. Top match: **${top.title}**${top.number ? ` (§${top.number})` : ''}.\n\n${top.snippet}`
-      : `**${hits.length}** passende Regelabschnitte gefunden. Top-Treffer: **${top.title}**${top.number ? ` (§${top.number})` : ''}.\n\n${top.snippet}`;
+      ? `${intro.text} (**${hits.length}** match${hits.length === 1 ? '' : 'es'}, top: **${cleanTopTitle}**${top.number ? ` §${top.number}` : ''})\n\n${top.snippet}`
+      : `${intro.text} (**${hits.length}** Treffer, top: **${cleanTopTitle}**${top.number ? ` §${top.number}` : ''})\n\n${top.snippet}`;
 
   const blocks: AibertoReplyBlock[] = [
     { type: 'markdown', text: summaryText },
@@ -851,5 +951,6 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
     hits,
     usedFallbackCharacter,
     ruleFactsForRag,
+    usedPhraseIds: intro.usedPhraseIds,
   };
 }

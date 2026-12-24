@@ -19,6 +19,7 @@ import {
   type AibertoTierLocale,
   type NoviceCharacterContext,
   type NoviceCitation,
+  type NoviceTableContext,
 } from '../../domains/ai-providers/aiberto-tiers';
 import type { RulebookIndex } from '../../domains/rulebook';
 import {
@@ -42,6 +43,7 @@ export type AibertoOrchestratorResult = {
   readonly modeBadge?: AibertoOrchestratorBadge;
   readonly bannerMessage?: string;
   readonly droppedWidgetCount?: number;
+  readonly usedPhraseIds?: readonly string[];
 };
 
 export type AibertoOrchestratorInput = {
@@ -51,6 +53,8 @@ export type AibertoOrchestratorInput = {
   readonly locale: AibertoTierLocale;
   readonly index: RulebookIndex;
   readonly character?: NoviceCharacterContext | null;
+  readonly recentPhraseIds?: readonly string[];
+  readonly tableContext?: NoviceTableContext | null;
   readonly chatAiEnabled: boolean;
   readonly scholarRuntime: AibertoScholarRuntime;
   readonly signal?: AbortSignal;
@@ -169,6 +173,8 @@ function buildSageFallbackResult(input: AibertoOrchestratorInput): AibertoOrches
       index: input.index,
       character: input.character,
       activeTier: 'novice',
+      recentPhraseIds: input.recentPhraseIds,
+      tableContext: input.tableContext,
     });
     const notice = buildSmartFallbackNotice(input.locale, true);
     const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: notice }, ...novice.blocks, setupAction];
@@ -178,6 +184,7 @@ function buildSageFallbackResult(input: AibertoOrchestratorInput): AibertoOrches
       blocks,
       citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(novice.citations)),
       modeBadge: { kind: 'novice-fallback' },
+      usedPhraseIds: novice.usedPhraseIds,
     };
   }
 
@@ -202,6 +209,8 @@ export async function runAibertoOrchestrator(
       index: input.index,
       character: input.character,
       activeTier: 'novice',
+      recentPhraseIds: input.recentPhraseIds,
+      tableContext: input.tableContext,
     });
     return {
       status: 'ok',
@@ -209,6 +218,7 @@ export async function runAibertoOrchestrator(
       blocks: novice.blocks,
       citations: dedupeCitationsAgainstRuleCards(novice.blocks, mapCitations(novice.citations)),
       modeBadge: { kind: 'novice' },
+      usedPhraseIds: novice.usedPhraseIds,
     };
   }
 
@@ -222,6 +232,8 @@ export async function runAibertoOrchestrator(
         index: input.index,
         character: input.character,
         activeTier: 'scholar',
+        recentPhraseIds: input.recentPhraseIds,
+        tableContext: input.tableContext,
       });
       const safeBlocks = noviceFallback.blocks.filter(
         (b) => !(b.type === 'upgrade-card' && b.requiredTier === 'scholar'),
@@ -237,6 +249,7 @@ export async function runAibertoOrchestrator(
         blocks,
         citations: dedupeCitationsAgainstRuleCards(blocks, mapCitations(noviceFallback.citations)),
         modeBadge: { kind: 'novice-fallback' },
+        usedPhraseIds: noviceFallback.usedPhraseIds,
       };
     }
 

@@ -4035,6 +4035,14 @@ function checkAibertoUxColorpickerHatch() {
   });
 }
 
+function checkAibertoNovicePhrases() {
+  console.log('Aiberto PR 2: bilingual offline Novice phrase bank (450 phrases, 12-turn anti-repeat)...');
+  execFileSync(process.execPath, ['scripts/aiberto-novice-phrases.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkI18n01CoreFoundation() {
   console.log('I18N-01 core foundation: locale detection, interpolation, de/en key parity...');
   execFileSync(process.execPath, ['scripts/i18n-01-core-foundation.self-test.mjs'], {
@@ -4794,6 +4802,7 @@ checkAibertoMcpAtlasTools();
 checkI18n01CoreFoundation();
 checkAibertoT1TiersNovice();
 checkAibertoUxColorpickerHatch();
+checkAibertoNovicePhrases();
 checkAibertoT2ScholarWebgpu();
 checkAibertoT3SageOrchestrator();
 function checkSwsSharedWorldSpace() {
