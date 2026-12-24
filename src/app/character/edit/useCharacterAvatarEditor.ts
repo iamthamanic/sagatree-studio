@@ -41,6 +41,7 @@ import type {
 import {
   applySpeciesTemplateIngress,
   buildGenerateEditorSeed,
+  createDefaultAvatarCreatorStyle,
   createDefaultAvatarMorphState,
   createSpeciesTemplateV1,
   evaluateAvatarSourceSwitch,
@@ -57,11 +58,14 @@ import {
   resolveLiveActHumanMeshVariantModelUrl,
   resolveSpeciesTemplateModel,
   resolveSpeciesTemplateModelUrl,
+  withAvatarCreatorStyle,
   runModularGenerateFlow,
   SAGA_HUMAN_CANONICAL_V1_ID,
+  validateAvatarCreatorStyle,
   validateAvatarMorphInput,
   validateFaceAnchorsManifestV1,
   withAvatarMorphState,
+  type AvatarCreatorStyleV1,
   type LiveActHumanMeshVariantId,
   type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
@@ -116,6 +120,10 @@ export type CharacterAvatarEditorApi = {
   setSagaTreeDirty: Dispatch<SetStateAction<boolean>>;
   avatarMorph: SagaTreeAvatarMorphStateV1;
   setAvatarMorph: Dispatch<SetStateAction<SagaTreeAvatarMorphStateV1>>;
+  creatorStyle: AvatarCreatorStyleV1;
+  handleCreatorStyleChange: (
+    next: AvatarCreatorStyleV1 | ((prev: AvatarCreatorStyleV1) => AvatarCreatorStyleV1),
+  ) => void;
   speciesTemplateId: string | null;
   avatarBodyFamily: CanonicalBodyFamilyId | null;
   starterWardrobeIds: readonly string[];
@@ -237,6 +245,9 @@ export function useCharacterAvatarEditor({
   const [avatarMorph, setAvatarMorph] = useState<SagaTreeAvatarMorphStateV1>(() =>
     createDefaultAvatarMorphState(),
   );
+  const [creatorStyle, setCreatorStyle] = useState<AvatarCreatorStyleV1>(() =>
+    createDefaultAvatarCreatorStyle(),
+  );
   const [speciesTemplateId, setSpeciesTemplateId] = useState<string | null>(null);
   /** Session comparison: SagaTree Human vs Reference VRM vs Canonical candidate (not persisted). */
   const [humanMeshVariant, setHumanMeshVariant] =
@@ -336,14 +347,24 @@ export function useCharacterAvatarEditor({
       modelUrl,
       source: avatarSource,
     });
-    const withMorph = withAvatarMorphState(base, {
-      ...avatarMorph,
-      colors: {
-        ...avatarMorph.colors,
-        hair: hairColor,
-        skin: skinTone,
+    const withMorph = withAvatarCreatorStyle(
+      withAvatarMorphState(base, {
+        ...avatarMorph,
+        colors: {
+          ...avatarMorph.colors,
+          hair: hairColor,
+          skin: skinTone,
+          eyes: creatorStyle.eyes.leftIrisColor,
+        },
+      }),
+      {
+        ...creatorStyle,
+        hair: {
+          ...creatorStyle.hair,
+          baseColor: hairColor,
+        },
       },
-    });
+    );
     if (avatarSource === 'import' && importComposition) {
       return {
         ...withMorph,
@@ -391,6 +412,7 @@ export function useCharacterAvatarEditor({
     clothing,
     comparisonFaceAnchorsManifest,
     comparisonModelUrl,
+    creatorStyle,
     ears,
     faceAnchorsManifest,
     hairColor,
@@ -558,6 +580,9 @@ export function useCharacterAvatarEditor({
     setAccessory(result.traits.accessory === 'none' ? 'none' : result.traits.accessory);
     setHairColor(result.colors.hair);
     setSkinTone(result.colors.skin);
+    setCreatorStyle((prev) =>
+      validateAvatarCreatorStyle({ ...prev, hair: { ...prev.hair, baseColor: result.colors.hair } }),
+    );
     setBodySize([morphToLegacySlider(result.morphState.body.build)]);
     setHeight([morphToLegacySlider(result.morphState.body.height)]);
     setSagaTreeDirty(true);
@@ -596,6 +621,9 @@ export function useCharacterAvatarEditor({
     setAccessory(seed.traits.accessory ?? 'none');
     setHairColor(seed.colors.hair);
     setSkinTone(seed.colors.skin);
+    setCreatorStyle((prev) =>
+      validateAvatarCreatorStyle({ ...prev, hair: { ...prev.hair, baseColor: seed.colors.hair } }),
+    );
     setBodySize([morphToLegacySlider(seed.morphState.body.build)]);
     setHeight([morphToLegacySlider(seed.morphState.body.height)]);
     setSagaTreeDirty(true);
@@ -642,6 +670,9 @@ export function useCharacterAvatarEditor({
     setHairStyle(preset.hair);
     setHairColor(preset.hairColor);
     setSkinTone(preset.skinTone);
+    setCreatorStyle((prev) =>
+      validateAvatarCreatorStyle({ ...prev, hair: { ...prev.hair, baseColor: preset.hairColor } }),
+    );
     setClothing(preset.clothing);
     setAccessory(preset.accessory ?? 'none');
   };
@@ -769,6 +800,15 @@ export function useCharacterAvatarEditor({
     setSagaTreeDirty(true);
     setHairColor(next.colors.hair);
     setSkinTone(next.colors.skin);
+    setCreatorStyle((prev) =>
+      validateAvatarCreatorStyle({
+        ...prev,
+        hair: { ...prev.hair, baseColor: next.colors.hair },
+        eyes: prev.eyes.heterochromia
+          ? prev.eyes
+          : { ...prev.eyes, leftIrisColor: next.colors.eyes, rightIrisColor: next.colors.eyes },
+      }),
+    );
     setBodySize([morphToLegacySlider(next.body.build)]);
     setHeight([morphToLegacySlider(next.body.height)]);
   };
@@ -802,11 +842,27 @@ export function useCharacterAvatarEditor({
 
   const setHairColorDirty = (value: string) => {
     setHairColor(value);
+    if (/^#[0-9A-Fa-f]{6}$/.test(value.trim())) {
+      const normalized = value.trim().toUpperCase();
+      setCreatorStyle((prev) =>
+        validateAvatarCreatorStyle({ ...prev, hair: { ...prev.hair, baseColor: normalized } }),
+      );
+    }
     setSagaTreeDirty(true);
   };
 
   const setSkinToneDirty = (value: string) => {
     setSkinTone(value);
+    setSagaTreeDirty(true);
+  };
+
+  const handleCreatorStyleChange = (
+    next: AvatarCreatorStyleV1 | ((prev: AvatarCreatorStyleV1) => AvatarCreatorStyleV1),
+  ) => {
+    setCreatorStyle((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      return validateAvatarCreatorStyle(resolved);
+    });
     setSagaTreeDirty(true);
   };
 
@@ -862,6 +918,24 @@ export function useCharacterAvatarEditor({
         ? validateAvatarMorphInput(appearance.avatar.morph).state
         : migrateCharacterAvatarDtoToMorph(appearance.avatar ?? null),
     );
+    const restoredHairHex = appearance.hair_color || appearance.avatar?.colors.hair || '#3f2a1d';
+    const restoredEyesHex = appearance.avatar?.colors.eyes || '#3B9AD9';
+    if (appearance.avatar?.creator_style) {
+      setCreatorStyle(validateAvatarCreatorStyle(appearance.avatar.creator_style));
+    } else {
+      const seeded = createDefaultAvatarCreatorStyle();
+      setCreatorStyle(
+        validateAvatarCreatorStyle({
+          ...seeded,
+          hair: { ...seeded.hair, baseColor: restoredHairHex },
+          eyes: {
+            ...seeded.eyes,
+            leftIrisColor: restoredEyesHex,
+            rightIrisColor: restoredEyesHex,
+          },
+        }),
+      );
+    }
     const restoredTemplateId =
       typeof appearance.avatar?.template_id === 'string' ? appearance.avatar.template_id : null;
     const restoredSpecies = parseSpeciesTemplatePersistenceId(restoredTemplateId);
@@ -1111,6 +1185,8 @@ export function useCharacterAvatarEditor({
     setSagaTreeDirty,
     avatarMorph,
     setAvatarMorph,
+    creatorStyle,
+    handleCreatorStyleChange,
     speciesTemplateId,
     avatarBodyFamily,
     starterWardrobeIds,

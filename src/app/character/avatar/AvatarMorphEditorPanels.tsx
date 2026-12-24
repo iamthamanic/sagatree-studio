@@ -12,9 +12,12 @@ import {
   AVATAR_MORPH_BODY_META,
   AVATAR_MORPH_FACE_META,
   BASE_BODY_SPECIES_PRESETS,
+  FACE_PRESET_CATALOG,
   createDefaultAvatarMorphState,
   deriveSpeciesMorphState,
+  generateSimilarFaceVariation,
   validateAvatarMorphInput,
+  type AvatarFaceTriangleStateV1,
   type AvatarMorphBodyKey,
   type AvatarMorphCapabilityFlag,
   type AvatarMorphFaceKey,
@@ -22,6 +25,7 @@ import {
   type BaseBodySpeciesId,
   type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
+import { AvatarFaceTrianglePicker } from './AvatarFaceTrianglePicker';
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
 import {
@@ -41,6 +45,13 @@ interface AvatarMorphEditorPanelsProps {
   presentMorphTargetNames?: readonly string[];
   /** True when no 3D model is loaded or the model failed to load (avoids infinite analyzing copy). */
   analysisUnavailable?: boolean;
+  /** Optional CC-02 3-face morph triangle state. */
+  faceTriangle?: AvatarFaceTriangleStateV1;
+  onFaceTriangleChange?: (next: AvatarFaceTriangleStateV1) => void;
+  /** Optional CC-02 smart auto-camera focus callback (`face` vs `full`). */
+  onFocusRegion?: (region: 'face' | 'full') => void;
+  /** Hide legacy Skin/Eyes/Hair color pickers when `AvatarCreatorStylePanels` renders them below. */
+  hideLegacyColors?: boolean;
   disabled?: boolean;
 }
 
@@ -157,10 +168,15 @@ export function AvatarMorphEditorPanels({
   capabilities,
   presentMorphTargetNames,
   analysisUnavailable = false,
+  faceTriangle,
+  onFaceTriangleChange,
+  onFocusRegion,
+  hideLegacyColors = false,
   disabled = false,
 }: AvatarMorphEditorPanelsProps) {
   const [speciesId, setSpeciesId] = useState<BaseBodySpeciesId>('human');
   const [pendingSpecies, setPendingSpecies] = useState<BaseBodySpeciesId | null>(null);
+  const [expertFaceOpen, setExpertFaceOpen] = useState(false);
   const debounceRef = useRef<number | null>(null);
   const pendingCommitRef = useRef<SagaTreeAvatarMorphStateV1 | null>(null);
   const draftRef = useRef(morph);
@@ -277,6 +293,15 @@ export function AvatarMorphEditorPanels({
     publish({ ...current, body: nextBody });
   };
 
+  const resetFaceTriangleNeutral = () => {
+    if (!onFaceTriangleChange) return;
+    onFaceTriangleChange({
+      enabled: false,
+      corners: ['heroic', 'noble', 'soft'],
+      weights: [1 / 3, 1 / 3, 1 / 3],
+    });
+  };
+
   const resetSupportedFace = () => {
     const defaults = createDefaultAvatarMorphState().face;
     const current = draftRef.current;
@@ -285,8 +310,13 @@ export function AvatarMorphEditorPanels({
       const key = meta.key as AvatarMorphFaceKey;
       nextFace[key] = defaults[key];
     }
+    resetFaceTriangleNeutral();
     publish({ ...current, face: nextFace });
   };
+
+  const allFacePresetsAvailable = Boolean(
+    targetSet && FACE_PRESET_CATALOG.every((p) => targetSet.has(p.targetName)),
+  );
 
   if (!bodyEnabled && !faceEnabled) {
     return (
@@ -301,7 +331,7 @@ export function AvatarMorphEditorPanels({
   }
 
   return (
-    <div className="space-y-6" data-testid="avatar-morph-editor">
+    <div className="w-full min-w-0 space-y-6" data-testid="avatar-morph-editor">
       <section className="space-y-3 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1 basis-48 space-y-1.5">
@@ -418,7 +448,7 @@ export function AvatarMorphEditorPanels({
               disabled={disabled || ageValue === 0}
               onClick={() => setAge(0)}
             >
-              Reset
+              Zurücksetzen
             </Button>
           </div>
           <Slider
@@ -503,18 +533,85 @@ export function AvatarMorphEditorPanels({
               </Button>
             ) : null}
           </div>
+          {faceTriangle && onFaceTriangleChange && allFacePresetsAvailable ? (
+            <AvatarFaceTrianglePicker
+              triangle={faceTriangle}
+              disabled={disabled}
+              onFocusFace={() => onFocusRegion?.('face')}
+              onChange={(next) => {
+                onFaceTriangleChange(next);
+              }}
+              onSimilarVariation={() => {
+                onFocusRegion?.('face');
+                const supportedDraftFace: Partial<Record<AvatarMorphFaceKey, number>> = {};
+                for (const meta of supportedFaceMeta) {
+                  const k = meta.key as AvatarMorphFaceKey;
+                  supportedDraftFace[k] = draftRef.current.face[k];
+                }
+                const variation = generateSimilarFaceVariation(faceTriangle, supportedDraftFace);
+                onFaceTriangleChange(variation.triangle);
+                publish({
+                  ...draftRef.current,
+                  face: { ...draftRef.current.face, ...variation.faceOverrides },
+                });
+              }}
+            />
+          ) : null}
           {supportedFaceMeta.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {supportedFaceMeta.map((meta) => (
-                <MorphSliderRow
-                  key={meta.key}
-                  meta={meta}
-                  value={draft.face[meta.key as AvatarMorphFaceKey]}
-                  disabled={disabled}
-                  onChange={(value) => setFace(meta.key as AvatarMorphFaceKey, value)}
-                />
-              ))}
-            </div>
+            faceTriangle && onFaceTriangleChange && allFacePresetsAvailable ? (
+              <div className="rounded-lg border border-border bg-muted/15">
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  data-testid="avatar-face-expert-toggle"
+                  aria-expanded={expertFaceOpen}
+                  aria-controls="avatar-face-expert-panel"
+                  onClick={() => {
+                    onFocusRegion?.('face');
+                    setExpertFaceOpen((prev) => !prev);
+                  }}
+                >
+                  {expertFaceOpen ? (
+                    <CaretDown className="h-4 w-4 text-primary" aria-hidden />
+                  ) : (
+                    <CaretRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+                  )}
+                  <span>Experten-Feintuning ({supportedFaceMeta.length} Regler)</span>
+                </button>
+                {expertFaceOpen ? (
+                  <div
+                    id="avatar-face-expert-panel"
+                    className="grid grid-cols-1 gap-4 border-t border-border p-4 md:grid-cols-2"
+                  >
+                    {supportedFaceMeta.map((meta) => (
+                      <MorphSliderRow
+                        key={meta.key}
+                        meta={meta}
+                        value={draft.face[meta.key as AvatarMorphFaceKey]}
+                        disabled={disabled}
+                        onChange={(value) => {
+                          setFace(meta.key as AvatarMorphFaceKey, value);
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {supportedFaceMeta.map((meta) => (
+                  <MorphSliderRow
+                    key={meta.key}
+                    meta={meta}
+                    value={draft.face[meta.key as AvatarMorphFaceKey]}
+                    disabled={disabled}
+                    onChange={(value) => {
+                      setFace(meta.key as AvatarMorphFaceKey, value);
+                    }}
+                  />
+                ))}
+              </div>
+            )
           ) : null}
           {morphAnalysisReady ? (
             <UnsupportedMorphDisclosure
@@ -528,38 +625,40 @@ export function AvatarMorphEditorPanels({
         </section>
       ) : null}
 
-      <section className="space-y-3" aria-labelledby="morph-colors-heading">
-        <h3 id="morph-colors-heading" className="font-medium">
-          Farben
-        </h3>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {(
-            [
-              ['skin', 'Haut'],
-              ['eyes', 'Augen'],
-              ['hair', 'Haare'],
-            ] as const
-          ).map(([key, label]) => (
-            <label key={key} className="flex min-h-11 items-center gap-3">
-              <span className="w-16 text-sm">{label}</span>
-              <input
-                type="color"
-                className="h-11 w-16 cursor-pointer rounded border border-border bg-transparent"
-                value={draft.colors[key].toLowerCase()}
-                disabled={disabled}
-                aria-label={label}
-                onChange={(event) => {
-                  const current = draftRef.current;
-                  publish({
-                    ...current,
-                    colors: { ...current.colors, [key]: event.target.value.toUpperCase() },
-                  });
-                }}
-              />
-            </label>
-          ))}
-        </div>
-      </section>
+      {!hideLegacyColors ? (
+        <section className="space-y-3" aria-labelledby="morph-colors-heading">
+          <h3 id="morph-colors-heading" className="font-medium">
+            Farben
+          </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {(
+              [
+                ['skin', 'Haut'],
+                ['eyes', 'Augen'],
+                ['hair', 'Haare'],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="flex min-h-11 items-center gap-3">
+                <span className="w-16 text-sm">{label}</span>
+                <input
+                  type="color"
+                  className="h-11 w-16 cursor-pointer rounded border border-border bg-transparent"
+                  value={draft.colors[key].toLowerCase()}
+                  disabled={disabled}
+                  aria-label={label}
+                  onChange={(event) => {
+                    const current = draftRef.current;
+                    publish({
+                      ...current,
+                      colors: { ...current.colors, [key]: event.target.value.toUpperCase() },
+                    });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <Button
         type="button"
@@ -569,6 +668,7 @@ export function AvatarMorphEditorPanels({
         data-testid="avatar-morph-reset-all"
         onClick={() => {
           if (window.confirm('Gesamten Avatar-Morph auf Defaults zurücksetzen?')) {
+            resetFaceTriangleNeutral();
             publish(createDefaultAvatarMorphState());
           }
         }}

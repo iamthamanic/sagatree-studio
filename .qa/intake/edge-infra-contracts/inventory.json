@@ -29335,8 +29335,10 @@
       "files": [
         "src/infrastructure/character/avatar/avatar-animation-runtime.ts",
         "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
+        "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
         "src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts",
         "src/infrastructure/character/avatar/avatar-facial-runtime.ts",
+        "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
         "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
         "src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts",
         "src/infrastructure/character/avatar/avatar-structure-scanner.ts",
@@ -29451,6 +29453,10 @@
             "sha256": "b4a44ed3104126621b1860f96cafd1c90b2c043d816d392d5a44ca8125165816"
           },
           {
+            "path": "src/domains/character/avatar/creator-style-contract.ts",
+            "sha256": "d4e47cc227c81930df1a1d3f6435cb28084f413bb50d781770cb6729727d5741"
+          },
+          {
             "path": "src/domains/character/avatar/custom-creature-flow-v1.ts",
             "sha256": "96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda"
           },
@@ -29544,7 +29550,7 @@
           },
           {
             "path": "src/domains/character/avatar/index.ts",
-            "sha256": "0a5a71889515824e1a06a3dbcf420a3722fbc12bbc8a8786126f9c300b0927e7"
+            "sha256": "410b7ead329c1cf01290f2561b42b7f4103b163bfc2fc23aea38a5232e93e0d8"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -29660,7 +29666,7 @@
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
-            "sha256": "56e76a478531eb46ae523b1b1c3d8fd4d076af742baf2ef1edea5dac70768120"
+            "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
           },
           {
             "path": "src/domains/character/domain/sagatree-profile.entity.ts",
@@ -30207,12 +30213,20 @@
             "sha256": "2f10a4976588ac2224a57422b6088cc2c827bcd4828fcbd489d89ad29b8072e9"
           },
           {
+            "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+            "sha256": "dc370664a7dba5ca3c1161344ed229acb03c61556a36ca5fd33543f173647bdb"
+          },
+          {
             "path": "src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts",
             "sha256": "1410dc1918343c56aba38affcfa3d78a0f07c23db676066e648b9bcaa4793f90"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-facial-runtime.ts",
             "sha256": "ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec"
+          },
+          {
+            "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+            "sha256": "a15a34be3c9e3456bffc8595365f847b6ee551f595d94395df29052e40c579a7"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
@@ -30256,7 +30270,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "bc2ec0674f775f9d24a358fe7fc162e94bfac3724f3d72bfe2eb1e198cc8bae5"
+            "sha256": "961eae8c2ae124ad008d3e3c915d232a94fec1a155251da6c7b6550bf56b1e47"
           },
           {
             "path": "src/infrastructure/character/avatar/face-anchor-runtime.ts",
@@ -30584,7 +30598,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "325798e713b7fec760bedd9b310dd18920db6baffff946f0a9a50a2eacfc072d",
+      "sourceContractSha256": "fe73a274e032a1036653508b9e11be63e9653a1ae794ccbddcc543cb0f6db67f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -30656,8 +30670,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 201,
-          "endLine": 201,
+          "line": 209,
+          "endLine": 209,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
           "chain": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
@@ -30667,8 +30681,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 189,
-            "endLine": 265,
+            "line": 197,
+            "endLine": 273,
             "text": "async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -30676,8 +30690,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 209,
-          "endLine": 214,
+          "line": 217,
+          "endLine": 222,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
           "chain": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
@@ -30687,8 +30701,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 189,
-            "endLine": 265,
+            "line": 197,
+            "endLine": 273,
             "text": "async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -30696,8 +30710,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1612,
-          "endLine": 1612,
+          "line": 1893,
+          "endLine": 1893,
           "resolution": "dynamic-expression",
           "expression": "fetch(manifestUrl)",
           "chain": "fetch(manifestUrl)",
@@ -30706,8 +30720,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 1594,
-            "endLine": 1625,
+            "line": 1875,
+            "endLine": 1906,
             "text": "private async loadFaceAnchorsManifestForModel(\n    modelUrl: string,\n    characterOverride: SagaTreeFaceAnchorsManifestV1 | null = null,\n  ): Promise<void> {\n    const token = ++this.faceAnchorManifestLoadToken;\n    // Character-persisted anchors win over asset sidecar (#persist).\n    if (characterOverride) {\n      const parsed = parseFaceAnchorsManifestV1(characterOverride);\n      if (parsed.ok && token === this.faceAnchorManifestLoadToken) {\n        this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n        return;\n      }\n    }\n    this.liveActCharacterFaceDebug.bindManifest(null);\n    const candidates = listFaceAnchorsManifestUrlCandidates(modelUrl);\n    if (!candidates.length) return;\n    for (const manifestUrl of candidates) {\n      try {\n        const response = await fetch(manifestUrl);\n        if (!response.ok || token !== this.faceAnchorManifestLoadToken) continue;\n        const payload: unknown = await response.json();\n        if (token !== this.faceAnchorManifestLoadToken) return;\n        const parsed = parseFaceAnchorsManifestV1(payload);\n        if (parsed.ok) {\n          this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n          return;\n        }\n      } catch {\n        // Try next candidate — mapping stays unavailable if all fail (#400).\n      }\n    }\n  }"
           }
         },
@@ -30806,8 +30820,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 201,
-          "endLine": 201,
+          "line": 209,
+          "endLine": 209,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
           "chain": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
@@ -30817,8 +30831,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 189,
-            "endLine": 265,
+            "line": 197,
+            "endLine": 273,
             "text": "async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -30826,8 +30840,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 209,
-          "endLine": 214,
+          "line": 217,
+          "endLine": 222,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
           "chain": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
@@ -30837,8 +30851,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 189,
-            "endLine": 265,
+            "line": 197,
+            "endLine": 273,
             "text": "async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -30846,8 +30860,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1612,
-          "endLine": 1612,
+          "line": 1893,
+          "endLine": 1893,
           "resolution": "dynamic-expression",
           "expression": "fetch(manifestUrl)",
           "chain": "fetch(manifestUrl)",
@@ -30856,8 +30870,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "line": 1594,
-            "endLine": 1625,
+            "line": 1875,
+            "endLine": 1906,
             "text": "private async loadFaceAnchorsManifestForModel(\n    modelUrl: string,\n    characterOverride: SagaTreeFaceAnchorsManifestV1 | null = null,\n  ): Promise<void> {\n    const token = ++this.faceAnchorManifestLoadToken;\n    // Character-persisted anchors win over asset sidecar (#persist).\n    if (characterOverride) {\n      const parsed = parseFaceAnchorsManifestV1(characterOverride);\n      if (parsed.ok && token === this.faceAnchorManifestLoadToken) {\n        this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n        return;\n      }\n    }\n    this.liveActCharacterFaceDebug.bindManifest(null);\n    const candidates = listFaceAnchorsManifestUrlCandidates(modelUrl);\n    if (!candidates.length) return;\n    for (const manifestUrl of candidates) {\n      try {\n        const response = await fetch(manifestUrl);\n        if (!response.ok || token !== this.faceAnchorManifestLoadToken) continue;\n        const payload: unknown = await response.json();\n        if (token !== this.faceAnchorManifestLoadToken) return;\n        const parsed = parseFaceAnchorsManifestV1(payload);\n        if (parsed.ok) {\n          this.liveActCharacterFaceDebug.bindManifest(parsed.manifest);\n          return;\n        }\n      } catch {\n        // Try next candidate — mapping stays unavailable if all fail (#400).\n      }\n    }\n  }"
           }
         },
@@ -31028,6 +31042,144 @@
           "name": "resolveAvatarModelUrl"
         },
         {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 63,
+          "endLine": 65,
+          "name": "materialsOf"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 67,
+          "endLine": 81,
+          "name": "captureBaseline"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 83,
+          "endLine": 111,
+          "name": "restoreBaseline"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 113,
+          "endLine": 137,
+          "name": "setMatTextures"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 139,
+          "endLine": 145,
+          "name": "createOffscreenCanvas"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 147,
+          "endLine": 151,
+          "name": "sanitizeColorHex"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 153,
+          "endLine": 157,
+          "name": "hexToRgb"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 159,
+          "endLine": 170,
+          "name": "mixRgb"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 172,
+          "endLine": 174,
+          "name": "rgbCss"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 181,
+          "endLine": 311,
+          "name": "buildFaceUvLut"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 313,
+          "endLine": 359,
+          "name": "drawWrinkles"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 361,
+          "endLine": 553,
+          "name": "drawSkinLayerOnFace"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 376,
+          "endLine": 380,
+          "name": "applyTransform"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 420,
+          "endLine": 438,
+          "name": "drawRune"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 497,
+          "endLine": 529,
+          "name": "drawSeams"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 555,
+          "endLine": 668,
+          "name": "drawEyeTexture"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 670,
+          "endLine": 701,
+          "name": "drawHairGradient"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 738,
+          "endLine": 801,
+          "name": "bind"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 742,
+          "endLine": 746,
+          "name": "registerBaseline"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 803,
+          "endLine": 1046,
+          "name": "applyStyle"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 1049,
+          "endLine": 1055,
+          "name": "invalidateDirtyKeys"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 1116,
+          "endLine": 1133,
+          "name": "unbind"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 1148,
+          "endLine": 1157,
+          "name": "dispose"
+        },
+        {
           "path": "src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts",
           "line": 66,
           "endLine": 69,
@@ -31157,6 +31309,66 @@
           "path": "src/infrastructure/character/avatar/avatar-facial-runtime.ts",
           "line": 162,
           "endLine": 166,
+          "name": "dispose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 113,
+          "endLine": 137,
+          "name": "findBoneNode"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 157,
+          "endLine": 197,
+          "name": "bind"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 199,
+          "endLine": 201,
+          "name": "setPose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 203,
+          "endLine": 205,
+          "name": "getPose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 207,
+          "endLine": 209,
+          "name": "setPrefersReducedMotion"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 212,
+          "endLine": 225,
+          "name": "applyImmediate"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 227,
+          "endLine": 310,
+          "name": "update"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 329,
+          "endLine": 338,
+          "name": "restoreRest"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 340,
+          "endLine": 346,
+          "name": "unbind"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
+          "line": 348,
+          "endLine": 350,
           "name": "dispose"
         },
         {
@@ -31587,428 +31799,476 @@
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 115,
-          "endLine": 118,
+          "line": 123,
+          "endLine": 126,
           "name": "includesHint"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 120,
-          "endLine": 133,
+          "line": 128,
+          "endLine": 141,
           "name": "clothingTint"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 135,
-          "endLine": 137,
+          "line": 143,
+          "endLine": 145,
           "name": "materialsOf"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 139,
-          "endLine": 146,
+          "line": 147,
+          "endLine": 154,
           "name": "prepareModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 148,
-          "endLine": 157,
+          "line": 156,
+          "endLine": 165,
           "name": "centerModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 159,
-          "endLine": 163,
+          "line": 167,
+          "endLine": 171,
           "name": "getVrm"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 172,
-          "endLine": 175,
+          "line": 180,
+          "endLine": 183,
           "name": "looksLikeHtmlPrefix"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 177,
-          "endLine": 182,
+          "line": 185,
+          "endLine": 190,
           "name": "isAbortError"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 189,
-          "endLine": 265,
+          "line": 197,
+          "endLine": 273,
           "name": "assertAvatarModelResponseIsNotHtml"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 445,
-          "endLine": 562,
+          "line": 504,
+          "endLine": 632,
           "name": "loadModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 567,
-          "endLine": 572,
+          "line": 637,
+          "endLine": 642,
           "name": "setRuntimeOverlays"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 574,
-          "endLine": 576,
+          "line": 644,
+          "endLine": 646,
           "name": "setRigidEquipmentUrlResolver"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 579,
-          "endLine": 581,
+          "line": 649,
+          "endLine": 651,
           "name": "applyRigidEquipmentVisuals"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 583,
-          "endLine": 585,
+          "line": 653,
+          "endLine": 655,
           "name": "setSkinnedWearableUrlResolver"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 587,
-          "endLine": 589,
+          "line": 657,
+          "endLine": 659,
           "name": "applySkinnedWearableVisuals"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 591,
-          "endLine": 593,
+          "line": 661,
+          "endLine": 663,
           "name": "getRigidEquipmentRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 595,
-          "endLine": 597,
+          "line": 665,
+          "endLine": 667,
           "name": "getSkinnedWearableRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 599,
-          "endLine": 601,
+          "line": 669,
+          "endLine": 671,
           "name": "getLastRigAnalysis"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 603,
-          "endLine": 605,
+          "line": 673,
+          "endLine": 675,
           "name": "getTraitLifecycle"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 607,
-          "endLine": 609,
+          "line": 677,
+          "endLine": 679,
           "name": "getStyleCompatibility"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 611,
-          "endLine": 613,
+          "line": 681,
+          "endLine": 683,
           "name": "getStyleProfile"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 616,
-          "endLine": 618,
+          "line": 686,
+          "endLine": 688,
           "name": "isMtoonStyleEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 620,
-          "endLine": 626,
+          "line": 690,
+          "endLine": 696,
           "name": "setMtoonStyleEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 628,
-          "endLine": 630,
+          "line": 698,
+          "endLine": 700,
           "name": "getLookRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 632,
-          "endLine": 634,
+          "line": 702,
+          "endLine": 704,
           "name": "getLastLookApplyResult"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 640,
-          "endLine": 679,
+          "line": 710,
+          "endLine": 749,
           "name": "applyLookProfile"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 682,
-          "endLine": 712,
+          "line": 752,
+          "endLine": 782,
           "name": "restorePbrNeutralLook"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 714,
-          "endLine": 716,
+          "line": 784,
+          "endLine": 786,
           "name": "playAnimation"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 718,
-          "endLine": 720,
-          "name": "getAnimationRuntime"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 722,
-          "endLine": 724,
-          "name": "setPrefersReducedMotion"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 726,
-          "endLine": 728,
-          "name": "setFacialWeight"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 730,
-          "endLine": 732,
-          "name": "resetFacialToNeutral"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 734,
-          "endLine": 736,
-          "name": "getFacialRuntime"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 739,
-          "endLine": 742,
-          "name": "getLiveActAvatarOutput"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 745,
-          "endLine": 748,
-          "name": "setLiveActDriveActive"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 761,
-          "endLine": 763,
-          "name": "getLiveActAvatarCapabilities"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 766,
-          "endLine": 768,
-          "name": "hasLiveActSkeleton"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 771,
-          "endLine": 774,
-          "name": "setLiveActRigDebugEnabled"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 777,
-          "endLine": 780,
-          "name": "setLiveActCharacterFaceDebugEnabled"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 783,
-          "endLine": 785,
-          "name": "hasLiveActCharacterFaceMapping"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 788,
           "endLine": 790,
-          "name": "getLiveActCharacterFaceDebugHandle"
+          "name": "getAnimationRuntime"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 793,
-          "endLine": 795,
-          "name": "getFaceAnchorsManifest"
+          "line": 792,
+          "endLine": 796,
+          "name": "setPrefersReducedMotion"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 800,
-          "endLine": 803,
-          "name": "bindFaceAnchorsManifestSession"
+          "line": 799,
+          "endLine": 804,
+          "name": "setLightingMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 806,
-          "endLine": 825,
+          "endLine": 808,
+          "name": "getLightingMode"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 811,
+          "endLine": 818,
+          "name": "applyBgAndFog"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 871,
+          "endLine": 890,
+          "name": "setIdlePose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 892,
+          "endLine": 894,
+          "name": "getIdlePose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 897,
+          "endLine": 902,
+          "name": "setViewportOutfitMode"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 904,
+          "endLine": 906,
+          "name": "hasToggleableOutfitMeshes"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 943,
+          "endLine": 958,
+          "name": "animateCameraToFrame"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 960,
+          "endLine": 962,
+          "name": "setFacialWeight"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 964,
+          "endLine": 966,
+          "name": "resetFacialToNeutral"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 968,
+          "endLine": 970,
+          "name": "getFacialRuntime"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 973,
+          "endLine": 976,
+          "name": "getLiveActAvatarOutput"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 979,
+          "endLine": 982,
+          "name": "setLiveActDriveActive"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 995,
+          "endLine": 997,
+          "name": "getLiveActAvatarCapabilities"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1000,
+          "endLine": 1002,
+          "name": "hasLiveActSkeleton"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1005,
+          "endLine": 1008,
+          "name": "setLiveActRigDebugEnabled"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1011,
+          "endLine": 1014,
+          "name": "setLiveActCharacterFaceDebugEnabled"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1017,
+          "endLine": 1019,
+          "name": "hasLiveActCharacterFaceMapping"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1022,
+          "endLine": 1024,
+          "name": "getLiveActCharacterFaceDebugHandle"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1027,
+          "endLine": 1029,
+          "name": "getFaceAnchorsManifest"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1034,
+          "endLine": 1037,
+          "name": "bindFaceAnchorsManifestSession"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 1040,
+          "endLine": 1060,
           "name": "setFaceMappingAuthoringActive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 827,
-          "endLine": 829,
+          "line": 1062,
+          "endLine": 1064,
           "name": "isFaceMappingAuthoringActive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 835,
-          "endLine": 842,
+          "line": 1070,
+          "endLine": 1077,
           "name": "setOrbitControlsEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 848,
-          "endLine": 864,
+          "line": 1083,
+          "endLine": 1099,
           "name": "dollyFaceMappingCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 870,
-          "endLine": 894,
+          "line": 1105,
+          "endLine": 1129,
           "name": "panFaceMappingCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 917,
-          "endLine": 945,
+          "line": 1152,
+          "endLine": 1180,
           "name": "resolveFaceMappingFaceWidthWorld"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 952,
-          "endLine": 1001,
+          "line": 1187,
+          "endLine": 1236,
           "name": "raycastFaceMappingAtCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1004,
-          "endLine": 1020,
+          "line": 1239,
+          "endLine": 1255,
           "name": "listFaceMappingRaycastCandidatesAtCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1023,
-          "endLine": 1044,
+          "line": 1258,
+          "endLine": 1279,
           "name": "projectWorldToFaceMappingCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1047,
-          "endLine": 1056,
+          "line": 1282,
+          "endLine": 1291,
           "name": "evaluateFaceMappingBindingWorld"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1058,
-          "endLine": 1060,
+          "line": 1293,
+          "endLine": 1295,
           "name": "getFaceMappingCanvasElement"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1066,
-          "endLine": 1072,
+          "line": 1301,
+          "endLine": 1307,
           "name": "applyFaceMappingAutoCameraState"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1080,
-          "endLine": 1087,
+          "line": 1315,
+          "endLine": 1322,
           "name": "withFaceMappingBaseFaceCapture"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1125,
-          "endLine": 1149,
+          "line": 1360,
+          "endLine": 1384,
           "name": "captureFaceMappingAutoFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1172,
-          "endLine": 1193,
+          "line": 1407,
+          "endLine": 1431,
           "name": "applyFaceTrackingDrive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1195,
-          "endLine": 1200,
+          "line": 1433,
+          "endLine": 1438,
           "name": "resetFaceTrackingPose"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1202,
-          "endLine": 1204,
+          "line": 1440,
+          "endLine": 1442,
           "name": "resetLiveActPose"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1207,
-          "endLine": 1209,
+          "line": 1445,
+          "endLine": 1447,
           "name": "isPortraitReady"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1211,
-          "endLine": 1213,
+          "line": 1449,
+          "endLine": 1451,
           "name": "isInspectMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1219,
-          "endLine": 1224,
+          "line": 1457,
+          "endLine": 1462,
           "name": "setInspectMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1227,
-          "endLine": 1257,
+          "line": 1465,
+          "endLine": 1497,
           "name": "applyCameraFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1260,
-          "endLine": 1264,
+          "line": 1500,
+          "endLine": 1506,
           "name": "resetCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1270,
-          "endLine": 1292,
+          "line": 1512,
+          "endLine": 1535,
           "name": "capturePortraitDataUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1294,
-          "endLine": 1361,
+          "line": 1537,
+          "endLine": 1627,
           "name": "applyAppearance"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1363,
-          "endLine": 1368,
+          "line": 1629,
+          "endLine": 1634,
           "name": "renderNow"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1375,
-          "endLine": 1469,
+          "line": 1641,
+          "endLine": 1749,
           "name": "applyMorphState"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1641,
-          "endLine": 1642,
+          "line": 1922,
+          "endLine": 1923,
           "name": "pick"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 1709,
-          "endLine": 1736,
+          "line": 1993,
+          "endLine": 2023,
           "name": "dispose"
         },
         {
@@ -33481,6 +33741,10 @@
         "baselineSha": "3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248",
         "sourceFiles": [
           {
+            "path": "src/domains/character/avatar/creator-style-contract.ts",
+            "sha256": "d4e47cc227c81930df1a1d3f6435cb28084f413bb50d781770cb6729727d5741"
+          },
+          {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
             "sha256": "e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a"
           },
@@ -33490,7 +33754,7 @@
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
-            "sha256": "56e76a478531eb46ae523b1b1c3d8fd4d076af742baf2ef1edea5dac70768120"
+            "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
           },
           {
             "path": "src/domains/character/domain/sagatree-profile.entity.ts",
@@ -33814,7 +34078,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "e097a5999e06addd7f4c2fc23cd5aa31f84a3d53a6c9e21579c1900d3e811763",
+      "sourceContractSha256": "000b5d8b14d4f4ce198166d35efb80ce5dc5e49b3690c523f210db569083af2f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35383,6 +35647,10 @@
         "baselineSha": "3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248",
         "sourceFiles": [
           {
+            "path": "src/domains/character/avatar/creator-style-contract.ts",
+            "sha256": "d4e47cc227c81930df1a1d3f6435cb28084f413bb50d781770cb6729727d5741"
+          },
+          {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
             "sha256": "e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a"
           },
@@ -35392,7 +35660,7 @@
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
-            "sha256": "56e76a478531eb46ae523b1b1c3d8fd4d076af742baf2ef1edea5dac70768120"
+            "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
           },
           {
             "path": "src/domains/npc-creature/contracts.ts",
@@ -35576,7 +35844,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "b78cf502ca3a434496e973122f3e6dca6f77e75fbaec9c87b76ed1aa175add02",
+      "sourceContractSha256": "e85aa4791fc5b29a13cf23d4ae2d3f8f3fb55af9342c53c08ca072449a355673",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

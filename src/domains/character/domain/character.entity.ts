@@ -5,6 +5,7 @@
 import type { CharacterRulesetKey, SagaTreeSkillKey } from '../../rules/sagatree/character-creation';
 import type { SagaTreeFaceAnchorsManifestV1 } from '../avatar/face-anchor-contract';
 import type { SagaTreeAvatarMorphStateV1 } from '../avatar/morph-contract';
+import type { AvatarCreatorStyleV1 } from '../avatar/creator-style-contract';
 
 export interface CharacterAttributesDto {
   strength: number;
@@ -66,6 +67,11 @@ export interface CharacterAvatarDto {
    * Optional; ignored by legacy readers. Wins over sibling face-anchors.json sidecar.
    */
   face_anchors?: SagaTreeFaceAnchorsManifestV1;
+  /**
+   * Optional CC-02 creator style (face triangle, skin metallic/wrinkles, Eye Studio heterochromia,
+   * Canvas skin decal layers, 3-color hair shader). Ignored by legacy readers.
+   */
+  creator_style?: AvatarCreatorStyleV1;
 }
 
 export type CharacterGenderReading = 'masculine-read' | 'feminine-read' | 'diverse';

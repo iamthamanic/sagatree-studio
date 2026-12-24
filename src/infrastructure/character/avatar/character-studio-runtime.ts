@@ -9,10 +9,18 @@ import { VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import {
   parseFaceAnchorsManifestV1,
   resolveEffectiveTraits,
+  resolveFacePresetTargetWeights,
+  validateAvatarCreatorStyle,
+  type AvatarCreatorStyleV1,
+  type AvatarIdlePoseId,
+  type AvatarLightingModeId,
   type AvatarRigAnalysisResult,
+  type AvatarViewportOutfitMode,
   type BaseTraitSelection,
   type RuntimeTraitOverlay,
 } from '../../../domains/character/avatar';
+import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
+import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime';
 import { normalizeAvatarModelUrl } from '../../../domains/character/use-cases/avatar-presets';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import type { AvatarAssetManifest } from './avatar-asset-manifests';
@@ -323,8 +331,29 @@ export class CharacterStudioRuntime {
   private lastLookApply: LookRuntimeApplyResult | null = null;
   private readonly animationRuntime: AvatarAnimationRuntime;
   private readonly facialRuntime: AvatarFacialRuntime;
+  private readonly creatorShaderRuntime = new AvatarCreatorShaderRuntime();
+  private readonly idlePoseRuntime = new AvatarIdlePoseRuntime();
   private readonly rigidEquipmentRuntime: AvatarRigidEquipmentRuntime;
   private readonly skinnedWearableRuntime: AvatarSkinnedWearableRuntime;
+  private lightingMode: AvatarLightingModeId = 'daylight';
+  private outfitMode: AvatarViewportOutfitMode = 'armor';
+  private hasToggleableOutfits = false;
+  private prefersReducedMotion = false;
+  private floorMaterial?: THREE.MeshStandardMaterial;
+  private floorRingMaterial?: THREE.MeshBasicMaterial;
+  private readonly bgColorScratch = new THREE.Color('#0B1424');
+  private readonly fogScratch = new THREE.Fog('#0B1424', 8, 24);
+  private isModelLoading = false;
+  private lastFaceTrackingDriveAt = -Infinity;
+  private cameraTween: {
+    targetPos: THREE.Vector3;
+    targetLook: THREE.Vector3;
+  } | null = null;
+  private readonly onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void;
+  private readonly handleControlsStart = () => {
+    // Cancel any smart auto-camera tween immediately so user orbit/zoom always wins.
+    this.cameraTween = null;
+  };
   private headBone: THREE.Object3D | null = null;
   private leftFootBone: THREE.Object3D | null = null;
   private rightFootBone: THREE.Object3D | null = null;
@@ -358,15 +387,18 @@ export class CharacterStudioRuntime {
     private readonly onRigAnalysis?: RigAnalysisListener,
     private readonly onAnimationState?: AnimationStateListener,
     private readonly onFacialState?: FacialStateListener,
+    onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,
   ) {
+    this.onCameraFrameChange = onCameraFrameChange;
     this.animationRuntime = new AvatarAnimationRuntime(this.onAnimationState);
     this.facialRuntime = new AvatarFacialRuntime(this.onFacialState);
     this.rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime();
     this.skinnedWearableRuntime = new AvatarSkinnedWearableRuntime();
     if (typeof window !== 'undefined' && window.matchMedia) {
-      this.animationRuntime.setPrefersReducedMotion(
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      );
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.prefersReducedMotion = reduced;
+      this.animationRuntime.setPrefersReducedMotion(reduced);
+      this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -404,6 +436,7 @@ export class CharacterStudioRuntime {
       roughness: 0.82,
       metalness: 0.12,
     });
+    this.floorMaterial = floorMaterial;
     const floor = new THREE.Mesh(new THREE.CircleGeometry(2.8, 64), floorMaterial);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -415,6 +448,7 @@ export class CharacterStudioRuntime {
       opacity: 0.28,
       side: THREE.DoubleSide,
     });
+    this.floorRingMaterial = ringMaterial;
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.52, 1.57, 96), ringMaterial);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.006;
@@ -424,6 +458,7 @@ export class CharacterStudioRuntime {
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
+    this.controls.addEventListener('start', this.handleControlsStart);
     this.applyOrbitLimits('default');
     this.controls.target.set(0, 1, 0);
     this.controls.update();
@@ -433,9 +468,33 @@ export class CharacterStudioRuntime {
 
     this.renderer.setAnimationLoop(() => {
       if (this.disposed) return;
-      const delta = this.clock.getDelta();
-      this.currentVrm?.update(delta);
+      const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));
+      const faceDriveActive =
+        typeof performance !== 'undefined' && performance.now() - this.lastFaceTrackingDriveAt < 1500;
+      const shouldYieldIdle =
+        this.animationRuntime.getActiveAction() !== null ||
+        this.liveActDriveSuspendReason ||
+        this.faceMappingSuspendReason ||
+        this.faceMappingAuthoringActive ||
+        faceDriveActive;
+      // Pose normalized bones BEFORE AnimationMixer & VRMHumanoid.update() so clips win on yield
+      // and zero 1-frame pose/blink lag reaches the renderer.
+      this.idlePoseRuntime.update(delta, shouldYieldIdle);
       this.animationRuntime.update(delta);
+      this.currentVrm?.update(delta);
+      if (this.cameraTween) {
+        const lerpAlpha = this.prefersReducedMotion ? 1 : 1 - Math.exp(-6.5 * delta);
+        this.camera.position.lerp(this.cameraTween.targetPos, lerpAlpha);
+        this.controls.target.lerp(this.cameraTween.targetLook, lerpAlpha);
+        if (
+          this.camera.position.distanceTo(this.cameraTween.targetPos) < 0.008 &&
+          this.controls.target.distanceTo(this.cameraTween.targetLook) < 0.008
+        ) {
+          this.camera.position.copy(this.cameraTween.targetPos);
+          this.controls.target.copy(this.cameraTween.targetLook);
+          this.cameraTween = null;
+        }
+      }
       this.controls.update();
       this.resize();
       this.renderer.render(this.scene, this.camera);
@@ -449,6 +508,7 @@ export class CharacterStudioRuntime {
     this.loadAbortController?.abort();
     const abortController = new AbortController();
     this.loadAbortController = abortController;
+    this.isModelLoading = true;
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
     // Anchors of the incoming model must not be bound onto the outgoing mesh mid-load.
@@ -456,6 +516,7 @@ export class CharacterStudioRuntime {
 
     const safeUrl = normalizeAvatarModelUrl(url);
     if (!safeUrl) {
+      this.isModelLoading = false;
       this.removeCurrentModel();
       this.onStateChange({
         status: 'error',
@@ -515,6 +576,7 @@ export class CharacterStudioRuntime {
       }
 
       this.removeCurrentModel();
+      this.isModelLoading = false;
       this.currentRoot = root;
       this.currentVrm = vrm;
       this.modelContainer.add(root);
@@ -526,8 +588,15 @@ export class CharacterStudioRuntime {
       const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
       this.hasNativeHeightMorph = morphSet.has('sd_body_height');
       this.hasNativeBuildMorph = morphSet.has('sd_body_build');
-      this.applyAppearance(this.currentAvatar ?? avatar, this.currentManifest ?? manifest);
+      this.creatorShaderRuntime.bind(root, vrm);
+      this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);
       const morphToApply = this.pendingMorph ?? this.currentAvatar?.morph ?? { body: {}, face: {}, age: 0 };
+      const avatarWithAge = this.currentAvatar ?? avatar;
+      this.currentAvatar =
+        morphToApply?.age !== undefined && avatarWithAge.morph
+          ? { ...avatarWithAge, morph: { ...avatarWithAge.morph, age: morphToApply.age } }
+          : avatarWithAge;
+      this.applyAppearance(this.currentAvatar ?? avatar, this.currentManifest ?? manifest);
       if (morphToApply || this.currentSpeciesId) {
         this.applyMorphState(morphToApply, this.currentSpeciesId);
       }
@@ -550,6 +619,7 @@ export class CharacterStudioRuntime {
       });
     } catch (error) {
       if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;
+      this.isModelLoading = false;
       this.lastRigAnalysis = undefined;
       this.onRigAnalysis?.(null);
       if (error instanceof AvatarModelPrecheckError) {
@@ -720,7 +790,171 @@ export class CharacterStudioRuntime {
   }
 
   setPrefersReducedMotion(value: boolean): void {
+    this.prefersReducedMotion = value;
     this.animationRuntime.setPrefersReducedMotion(value);
+    this.idlePoseRuntime.setPrefersReducedMotion(value);
+  }
+
+  /** CC-02: Switch 3-point studio lighting mode (`Tageslicht` | `Taverne` | `Cyberpunk-Neon`). */
+  setLightingMode(mode: AvatarLightingModeId): void {
+    if (this.disposed) return;
+    this.lightingMode = mode;
+    this.applyLightingRig(mode);
+    this.renderNow();
+  }
+
+  getLightingMode(): AvatarLightingModeId {
+    return this.lightingMode;
+  }
+
+  private applyLightingRig(mode: AvatarLightingModeId): void {
+    const applyBgAndFog = (hex: string, near: number, far: number) => {
+      this.bgColorScratch.set(hex);
+      this.scene.background = this.bgColorScratch;
+      this.fogScratch.color.set(hex);
+      this.fogScratch.near = near;
+      this.fogScratch.far = far;
+      this.scene.fog = this.fogScratch;
+    };
+    if (mode === 'tavern') {
+      applyBgAndFog('#19110B', 7, 22);
+      this.styleLights.hemisphere.color.set('#E2B57B');
+      this.styleLights.hemisphere.groundColor.set('#2B190E');
+      this.styleLights.hemisphere.intensity = 0.65;
+      this.styleLights.key.color.set('#FFB766');
+      this.styleLights.key.intensity = 2.15;
+      this.styleLights.key.position.set(2.4, 3.1, 2.2);
+      this.styleLights.fill.color.set('#8A5A3A');
+      this.styleLights.fill.intensity = 0.72;
+      this.styleLights.rim.color.set('#F59E0B');
+      this.styleLights.rim.intensity = 1.4;
+      this.floorMaterial?.color.set('#1F150E');
+      this.floorRingMaterial?.color.set('#DBA038');
+      this.renderer.toneMappingExposure = 1.06;
+      return;
+    }
+    if (mode === 'cyberpunk_neon') {
+      applyBgAndFog('#070614', 6, 20);
+      this.styleLights.hemisphere.color.set('#4338CA');
+      this.styleLights.hemisphere.groundColor.set('#180828');
+      this.styleLights.hemisphere.intensity = 0.75;
+      this.styleLights.key.color.set('#22D3EE');
+      this.styleLights.key.intensity = 2.1;
+      this.styleLights.key.position.set(-2.6, 2.8, 2.5);
+      this.styleLights.fill.color.set('#F43F5E');
+      this.styleLights.fill.intensity = 1.15;
+      this.styleLights.rim.color.set('#E879F9');
+      this.styleLights.rim.intensity = 2.1;
+      this.floorMaterial?.color.set('#0B0A1F');
+      this.floorRingMaterial?.color.set('#22D3EE');
+      this.renderer.toneMappingExposure = 1.14;
+      return;
+    }
+    // Default: daylight crisp studio 3-point lighting (reusing scratch Color/Fog)
+    applyBgAndFog('#0B1424', 8, 24);
+    this.styleLights.hemisphere.color.set('#D8E6F7');
+    this.styleLights.hemisphere.groundColor.set('#1E293B');
+    this.styleLights.hemisphere.intensity = 0.92;
+    this.styleLights.key.color.set('#FFF6E8');
+    this.styleLights.key.intensity = 1.9;
+    this.styleLights.key.position.set(2.2, 3.6, 2.8);
+    this.styleLights.fill.color.set('#7FB5E8');
+    this.styleLights.fill.intensity = 0.85;
+    this.styleLights.rim.color.set('#09A8C2');
+    this.styleLights.rim.intensity = 1.25;
+    this.floorMaterial?.color.set('#111C2E');
+    this.floorRingMaterial?.color.set('#097D92');
+    this.renderer.toneMappingExposure = 1.05;
+  }
+
+  /** CC-02: Switch procedural idle stance (`Entspannt` | `Stolz` | `Kampfbereit` | `Schleichend` | `Arkan`). */
+  setIdlePose(poseId: AvatarIdlePoseId): void {
+    if (this.disposed) return;
+    if (this.animationRuntime.getActiveAction() !== null) {
+      this.animationRuntime.stopAll();
+    }
+    this.idlePoseRuntime.setPose(poseId);
+    const faceDriveActive =
+      typeof performance !== 'undefined' && performance.now() - this.lastFaceTrackingDriveAt < 1500;
+    const shouldYield =
+      this.animationRuntime.getActiveAction() !== null ||
+      this.liveActDriveSuspendReason ||
+      this.faceMappingSuspendReason ||
+      this.faceMappingAuthoringActive ||
+      faceDriveActive;
+    if (!shouldYield) {
+      this.idlePoseRuntime.applyImmediate();
+      this.currentVrm?.update(0);
+      this.renderNow();
+    }
+  }
+
+  getIdlePose(): AvatarIdlePoseId {
+    return this.idlePoseRuntime.getPose();
+  }
+
+  /** CC-02: BG3 viewport toggle (`Rüstung / Outfit` | `Alltag` | `Basis (Unterwäsche)`). */
+  setViewportOutfitMode(mode: AvatarViewportOutfitMode): void {
+    if (this.disposed) return;
+    this.outfitMode = mode;
+    this.applyViewportOutfitVisibility();
+    this.renderNow();
+  }
+
+  hasToggleableOutfitMeshes(): boolean {
+    return this.hasToggleableOutfits;
+  }
+
+  private applyViewportOutfitVisibility(): void {
+    if (this.faceMappingBaseFaceCaptureDepth > 0) return;
+    const showOverlays = this.outfitMode !== 'base_underwear';
+    this.overlaysGroup.visible = showOverlays;
+    let foundToggleable = this.overlaysGroup.children.length > 0;
+    if (this.currentRoot) {
+      this.currentRoot.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const lower = obj.name.toLowerCase();
+        if (lower.includes('underwear')) {
+          obj.visible = true;
+        } else if (
+          lower.includes('armor') ||
+          lower.includes('outfit') ||
+          lower.includes('wearable') ||
+          lower.includes('robe') ||
+          lower.includes('jacket') ||
+          lower.includes('cloak') ||
+          lower.includes('helmet')
+        ) {
+          foundToggleable = true;
+          if (this.outfitMode === 'base_underwear') {
+            obj.visible = false;
+          } else if (this.outfitMode === 'casual') {
+            obj.visible = !lower.includes('armor') && !lower.includes('helmet');
+          } else {
+            obj.visible = true;
+          }
+        }
+      });
+    }
+    this.hasToggleableOutfits = foundToggleable;
+  }
+
+  /** CC-02: Smooth damped smart auto-camera (cancels immediately on manual orbit/zoom). */
+  animateCameraToFrame(frame: AvatarCameraFrameId): void {
+    if (this.disposed || !this.currentRoot) return;
+    const prevPos = this.camera.position.clone();
+    const prevTarget = this.controls.target.clone();
+    this.applyCameraFrame(frame);
+    const goalPos = this.camera.position.clone();
+    const goalTarget = this.controls.target.clone();
+    if (this.prefersReducedMotion) {
+      this.cameraTween = null;
+      return;
+    }
+    this.camera.position.copy(prevPos);
+    this.controls.target.copy(prevTarget);
+    this.controls.update();
+    this.cameraTween = { targetPos: goalPos, targetLook: goalTarget };
   }
 
   setFacialWeight(key: FacialCanonicalKey, weight: number): boolean {
@@ -810,6 +1044,7 @@ export class CharacterStudioRuntime {
     this.faceMappingSuspendReason = active;
     this.syncAnimationSuspendReasons();
     if (active) {
+      this.cameraTween = null;
       this.resetLiveActPose();
       this.resetFaceTrackingPose();
       this.setLiveActCharacterFaceDebugEnabled(false);
@@ -1171,6 +1406,9 @@ export class CharacterStudioRuntime {
    */
   applyFaceTrackingDrive(drive: FaceTrackingDrive): void {
     if (this.disposed || this.faceMappingAuthoringActive) return;
+    if (typeof performance !== 'undefined') {
+      this.lastFaceTrackingDriveAt = performance.now();
+    }
     if (this.headBone) {
       this.headScratchEuler.set(drive.head.pitch, drive.head.yaw, drive.head.roll, 'YXZ');
       this.headScratchQuaternion.setFromEuler(this.headScratchEuler);
@@ -1226,9 +1464,11 @@ export class CharacterStudioRuntime {
   /** Jump orbit target to a body region; close frames auto-enable inspect. */
   applyCameraFrame(frame: AvatarCameraFrameId): void {
     if (this.disposed || !this.currentRoot) return;
+    this.cameraTween = null;
     if (frame === 'face' || frame === 'feet' || frame === 'portrait') {
       this.setInspectMode(true);
     }
+    this.onCameraFrameChange?.(frame, this.inspectMode);
     if (frame === 'full') {
       this.fitCamera();
       return;
@@ -1259,7 +1499,9 @@ export class CharacterStudioRuntime {
   /** Exit inspect limits and restore full-body framing. */
   resetCamera(): void {
     if (this.disposed) return;
+    this.cameraTween = null;
     this.setInspectMode(false);
+    this.onCameraFrameChange?.('full', false);
     this.fitCamera();
   }
 
@@ -1268,6 +1510,7 @@ export class CharacterStudioRuntime {
    * Temporarily frames head + upper torso, then restores the live camera.
    */
   capturePortraitDataUrl(): string {
+    this.cameraTween = null;
     const prevTarget = this.controls.target.clone();
     const prevPosition = this.camera.position.clone();
     const prevNear = this.camera.near;
@@ -1292,8 +1535,10 @@ export class CharacterStudioRuntime {
   }
 
   applyAppearance(avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): void {
+    if (this.disposed) return;
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
+    if (this.isModelLoading) return;
     this.syncCharacterFaceAnchors(avatar);
     const root = this.currentRoot;
     if (!root) return;
@@ -1351,13 +1596,34 @@ export class CharacterStudioRuntime {
         },
       });
       this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;
+      // Preserve active CC-02 studio lighting rig instead of snapping back to static MToon lights.
+      this.applyLightingRig(this.lightingMode);
     } else {
       applyNeutralPreviewLights(this.scene, this.styleLights);
+      if (this.lightingMode !== 'daylight') {
+        this.applyLightingRig(this.lightingMode);
+      }
       this.styleCompatibility = {
         path: 'pbr-fallback',
         noticeDe: null,
       };
     }
+
+    // CC-02: Apply real-time Canvas2D skin/eye/hair creator style on top of baseline materials.
+    // Force re-apply after restoreMaterialStyleSnapshots so cached dirty keys don't skip re-binding.
+    if (isFirstPartyMaster) {
+      const creatorStyle: AvatarCreatorStyleV1 = validateAvatarCreatorStyle(avatar.creator_style);
+      this.creatorShaderRuntime.invalidateDirtyKeys();
+      this.creatorShaderRuntime.applyStyle({
+        style: creatorStyle,
+        skinColorHex: avatar.colors.skin || '#F5E6D3',
+        hairColorHex: avatar.colors.hair || '#231D1A',
+        age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,
+      });
+    } else {
+      this.creatorShaderRuntime.unbind();
+    }
+    this.applyViewportOutfitVisibility();
   }
 
   renderNow(): void {
@@ -1386,6 +1652,7 @@ export class CharacterStudioRuntime {
     if (speciesId !== undefined) {
       this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
     }
+    if (this.isModelLoading) return;
     const root = this.currentRoot;
     if (!root) return;
     const speciesChanged =
@@ -1410,6 +1677,10 @@ export class CharacterStudioRuntime {
       this.currentSpeciesId && this.currentSpeciesId !== 'human'
         ? `sd_species_${this.currentSpeciesId}`
         : null;
+    // CC-02: Hoist 3-face morph triangle weights once outside `root.traverse`.
+    const presetWeights = resolveFacePresetTargetWeights(
+      this.currentAvatar?.creator_style?.faceTriangle,
+    );
 
     root.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
@@ -1460,6 +1731,15 @@ export class CharacterStudioRuntime {
           influences[spIdx] = activeSpeciesTarget === name ? 1 : 0;
         }
       }
+
+      // CC-02: 3-face morph triangle weights -> `sd_face_preset_0..7`
+      for (const [targetName, weight] of Object.entries(presetWeights)) {
+        if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) continue;
+        const pIdx = dictionary[targetName];
+        if (typeof pIdx === 'number' && pIdx >= 0 && pIdx < influences.length) {
+          influences[pIdx] = Math.max(0, Math.min(1, weight));
+        }
+      }
     });
 
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
@@ -1470,6 +1750,7 @@ export class CharacterStudioRuntime {
 
   private fitCamera(): void {
     if (!this.currentRoot) return;
+    this.cameraTween = null;
     this.modelContainer.updateWorldMatrix(true, true);
     const bounds = new THREE.Box3().setFromObject(this.modelContainer);
     if (bounds.isEmpty()) return;
@@ -1676,6 +1957,9 @@ export class CharacterStudioRuntime {
 
   private removeCurrentModel(): void {
     this.animationRuntime.stopAll();
+    this.idlePoseRuntime.unbind();
+    this.creatorShaderRuntime.unbind();
+    this.cameraTween = null;
     this.facialRuntime.resetToNeutral();
     this.liveActRigDebug.bindModelRoot(null);
     this.faceAnchorManifestLoadToken += 1;
@@ -1713,8 +1997,11 @@ export class CharacterStudioRuntime {
     this.loadAbortController?.abort();
     this.loadAbortController = null;
     this.renderer.setAnimationLoop(null);
+    this.controls.removeEventListener('start', this.handleControlsStart);
     this.controls.dispose();
     this.animationRuntime.dispose();
+    this.idlePoseRuntime.dispose();
+    this.creatorShaderRuntime.dispose();
     this.facialRuntime.dispose();
     this.rigidEquipmentRuntime.dispose();
     this.skinnedWearableRuntime.dispose();

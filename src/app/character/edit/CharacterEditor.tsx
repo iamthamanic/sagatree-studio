@@ -22,6 +22,7 @@ import { AvatarSourceSelector } from '../avatar/AvatarSourceSelector';
 import { AvatarSpeciesTemplatePicker } from '../avatar/AvatarSpeciesTemplatePicker';
 import { HumanLiveActMeshVariantSelect } from '../avatar/HumanLiveActMeshVariantSelect';
 import { AvatarTraitPanels } from '../avatar/AvatarTraitPanels';
+import { AvatarCreatorStylePanels } from '../avatar/AvatarCreatorStylePanels';
 import { BaseBodyMorphFixture } from '../avatar/BaseBodyMorphFixture';
 import { AvatarMorphEditorPanels } from '../avatar/AvatarMorphEditorPanels';
 import {
@@ -359,6 +360,8 @@ export function CharacterEditor() {
     setMeshyUi,
     setSagaTreeDirty,
     avatarMorph,
+    creatorStyle,
+    handleCreatorStyleChange,
     speciesTemplateId,
     starterWardrobeIds,
     templateWarningsDe,
@@ -1952,12 +1955,40 @@ export function CharacterEditor() {
                       capabilities={morphCapabilities}
                       presentMorphTargetNames={rigAnalysis?.presentMorphTargetNames}
                       analysisUnavailable={avatarLoadFailed || !resolvedAvatarModelUrl}
+                      faceTriangle={creatorStyle.faceTriangle}
+                      onFaceTriangleChange={(nextTriangle) => {
+                        handleCreatorStyleChange((prev) => ({
+                          ...prev,
+                          faceTriangle: nextTriangle,
+                        }));
+                      }}
+                      onFocusRegion={(region) => {
+                        studioRuntimeRef.current?.animateCameraToFrame(region);
+                      }}
+                      hideLegacyColors={editorSurfaces.surfaces.colors}
                       disabled={
                         saving ||
                         (!editorSurfaces.surfaces.morphBody &&
                           !editorSurfaces.surfaces.morphFace)
                       }
                       onMorphChange={handleMorphChange}
+                    />
+                  ) : null}
+                  {editorSurfaces.surfaces.colors ? (
+                    <AvatarCreatorStylePanels
+                      style={creatorStyle}
+                      skinTone={skinTone}
+                      hairColor={hairColor}
+                      onSkinToneChange={setSkinToneDirty}
+                      onHairColorChange={setHairColorDirty}
+                      onStyleChange={handleCreatorStyleChange}
+                      onFocusRegion={(region) => {
+                        studioRuntimeRef.current?.animateCameraToFrame(region);
+                      }}
+                      supportedOnCurrentModel={Boolean(
+                        resolvedAvatarModelUrl?.startsWith('/assets/avatars/species/sagatree-master-'),
+                      )}
+                      disabled={saving}
                     />
                   ) : null}
                   {editorSurfaces.surfaces.traits ? (
@@ -1972,9 +2003,6 @@ export function CharacterEditor() {
                       morph={avatarMorph}
                       onBaseTraitChange={handleBaseTraitChange}
                     />
-                  ) : null}
-                  {editorSurfaces.surfaces.colors ? (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2"><div className="space-y-2"><Label htmlFor="hairColor">Haarfarbe</Label><div className="flex gap-2"><Input id="hairColor" type="color" value={/^#[0-9a-fA-F]{6}$/.test(hairColor) ? hairColor : '#000000'} onChange={(event) => { setHairColorDirty(event.target.value); }} className="h-10 w-20" disabled={saving} /><Input value={hairColor} onChange={(event) => { setHairColorDirty(event.target.value); }} aria-label="Haarfarbe als Hexwert" disabled={saving} /></div></div><div className="space-y-2"><Label htmlFor="skinTone">Hautfarbe</Label><div className="flex gap-2"><Input id="skinTone" type="color" value={/^#[0-9a-fA-F]{6}$/.test(skinTone) ? skinTone : '#F5E6D3'} onChange={(event) => { setSkinToneDirty(event.target.value); }} className="h-10 w-20" disabled={saving} /><Input value={skinTone} onChange={(event) => { setSkinToneDirty(event.target.value); }} aria-label="Hautfarbe als Hexwert" disabled={saving} /></div></div></div>
                   ) : null}
                 </TabsContent>
 
