@@ -14,6 +14,7 @@ import {
   type AvatarTraitGroupId,
   type ContentPackSetting,
 } from '../../../domains/character/avatar';
+import { hasModular3dAsset } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
 import { Button } from '../../../shared/ui/button';
 
 export type TraitGroupLoadState =
@@ -37,6 +38,12 @@ function traitSwatchClass(groupId: AvatarTraitGroupId, traitId: string): string 
   for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
   const hue = Math.abs(hash) % 360;
   return `hsl(${hue} 42% 38%)`;
+}
+
+function formatSettingLabel(setting: ContentPackSetting | 'neutral'): string {
+  if (setting === 'fantasy') return 'Fantasy';
+  if (setting === 'sci-fi') return 'Sci-Fi';
+  return 'Neutral';
 }
 
 export function TraitCardPicker({
@@ -69,15 +76,19 @@ export function TraitCardPicker({
     <div className="space-y-2" data-trait-group={groupId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">{label}</p>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Setting-Filter">
+        <div
+          className="flex flex-wrap gap-1"
+          role="group"
+          aria-label={`Setting-Filter für ${label}`}
+        >
           {(['all', 'fantasy', 'sci-fi'] as const).map((setting) => (
             <button
               key={setting}
               type="button"
-              className={`min-h-9 rounded border px-2 py-1 text-[11px] font-medium ${
+              className={`min-h-11 rounded border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                 localSetting === setting
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-background'
+                  ? 'border-primary bg-primary text-primary-foreground hover:border-accent'
+                  : 'border-border bg-background hover:border-accent hover:text-foreground'
               }`}
               data-content-pack-setting={setting}
               aria-pressed={localSetting === setting}
@@ -107,43 +118,59 @@ export function TraitCardPicker({
         ref={listRef}
         data-trait-card-picker
         data-content-pack-picker
-        role="listbox"
+        role="group"
         aria-label={label}
         className="grid max-w-full grid-cols-2 gap-2 overflow-x-hidden sm:grid-cols-2"
       >
         {options.map((option) => {
           const selected = option.id === value;
+          const isGroupLoading = loadState.status === 'loading';
           const loadingThis =
-            loadState.status === 'loading' && loadState.traitId === option.id;
+            isGroupLoading && loadState.traitId === option.id;
+          const is3d = hasModular3dAsset(groupId, option.id);
           return (
             <button
               key={option.id}
               type="button"
-              role="option"
-              aria-selected={selected}
+              data-trait-id={option.id}
+              data-trait-asset-kind={is3d ? '3d' : 'tag'}
               aria-pressed={selected}
-              disabled={loadState.status === 'loading'}
+              aria-busy={loadingThis}
+              aria-disabled={isGroupLoading || undefined}
               onClick={() => {
+                if (isGroupLoading) return;
                 if (!isAllowedTraitId(groupId, option.id)) return;
                 onChange(option.id);
               }}
-              className={`flex min-h-14 touch-manipulation flex-col items-stretch gap-1 rounded-lg border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 ${
+              className={`flex min-h-14 touch-manipulation flex-col items-stretch gap-1 rounded-lg border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-disabled:opacity-60 ${
                 selected
                   ? 'border-primary ring-2 ring-primary/70 bg-primary/10'
-                  : 'border-border bg-card hover:border-primary/40'
+                  : 'border-border bg-card hover:border-accent'
               }`}
             >
               <span
-                className="h-8 w-full rounded-md"
+                className="relative h-8 w-full rounded-md"
                 style={{ background: traitSwatchClass(groupId, option.id) }}
                 aria-hidden
-              />
+              >
+                <span
+                  className={`absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                    is3d
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-background/85 text-foreground/80'
+                  }`}
+                >
+                  {is3d ? '3D' : 'Tag'}
+                </span>
+              </span>
               <span className="text-sm font-medium leading-tight">{option.label}</span>
               {option.setting ? (
-                <span className="text-[10px] text-muted-foreground">{option.setting}</span>
+                <span className="text-[10px] text-muted-foreground">
+                  {formatSettingLabel(option.setting)}
+                </span>
               ) : null}
               {loadingThis && (
-                <span className="text-[10px] text-amber-600 dark:text-amber-300">Wird angewendet …</span>
+                <span className="text-[10px] text-accent">Wird angewendet …</span>
               )}
             </button>
           );
@@ -153,7 +180,7 @@ export function TraitCardPicker({
 
       {loadState.status === 'error' && (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-md border border-red-400/40 bg-red-500/10 px-2.5 py-2 text-xs text-red-100"
+          className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-xs text-destructive"
           role="alert"
         >
           <span className="min-w-0 flex-1">{loadState.message}</span>
@@ -185,12 +212,28 @@ export function useTraitApplyController(
     Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>
   >({});
   const generationRef = useRef<Partial<Record<AvatarTraitGroupId, number>>>({});
+  const timersRef = useRef<Partial<Record<AvatarTraitGroupId, number>>>({});
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timerId of Object.values(timers)) {
+        if (typeof timerId === 'number') window.clearTimeout(timerId);
+      }
+    };
+  }, []);
 
   const setIdle = (groupId: AvatarTraitGroupId) => {
     setStates((prev) => ({ ...prev, [groupId]: { status: 'idle' } }));
   };
 
   const requestApply = (groupId: AvatarTraitGroupId, traitId: string) => {
+    const prevTimer = timersRef.current[groupId];
+    if (typeof prevTimer === 'number') {
+      window.clearTimeout(prevTimer);
+      delete timersRef.current[groupId];
+    }
+
     if (!isAllowedTraitId(groupId, traitId)) {
       setStates((prev) => ({
         ...prev,
@@ -210,7 +253,8 @@ export function useTraitApplyController(
       [groupId]: { status: 'loading', traitId },
     }));
 
-    window.setTimeout(() => {
+    timersRef.current[groupId] = window.setTimeout(() => {
+      delete timersRef.current[groupId];
       if (generationRef.current[groupId] !== generation) return;
       try {
         apply(groupId, traitId);

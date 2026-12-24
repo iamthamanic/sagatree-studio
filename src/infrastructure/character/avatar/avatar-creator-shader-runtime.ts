@@ -734,6 +734,108 @@ export class AvatarCreatorShaderRuntime {
   private lastEyeLeftKey = '';
   private lastEyeRightKey = '';
   private lastHairKey = '';
+  private disposed = false;
+  private lastStyleInput: {
+    style: AvatarCreatorStyleV1;
+    skinColorHex: string;
+    hairColorHex: string;
+    age: number;
+  } | null = null;
+
+  /**
+   * Register materials from a dynamically mounted modular hair/beard mesh (CC-03)
+   * so CC-02's 3-color hair shader tints it live without rebuilding skin/eye/lip maps.
+   */
+  registerAdditionalMaterials(root: THREE.Object3D): void {
+    if (this.disposed) return;
+    let addedHairTex = false;
+    let addedFacialHair = false;
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      for (const mat of materialsOf(obj)) {
+        const lower = (mat.name ?? '').toLowerCase();
+        if (lower.includes('eyebrow') || lower.includes('beard')) {
+          if (!this.facialHairMaterials.includes(mat)) {
+            this.facialHairMaterials.push(mat);
+            addedFacialHair = true;
+          }
+          if (!this.baselineMap.has(mat)) {
+            this.baselineMap.set(mat, captureBaseline(mat));
+          }
+        } else if (lower.includes('hair')) {
+          if (!this.hairMaterials.includes(mat)) {
+            this.hairMaterials.push(mat);
+            addedHairTex = true;
+          }
+          if (!this.baselineMap.has(mat)) {
+            this.baselineMap.set(mat, captureBaseline(mat));
+          }
+        }
+      }
+    });
+    if ((addedHairTex || addedFacialHair) && this.lastStyleInput) {
+      if (addedHairTex) this.lastHairKey = '';
+      this.applyHairOnly(this.lastStyleInput.style, this.lastStyleInput.hairColorHex);
+    }
+  }
+
+  /** Remove material references belonging to an unmounted modular hair/beard root (CC-03). */
+  unregisterAdditionalRoot(root: THREE.Object3D): void {
+    const mats = new Set<THREE.Material>();
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      for (const m of materialsOf(obj)) mats.add(m);
+    });
+    if (mats.size === 0) return;
+    this.hairMaterials = this.hairMaterials.filter((m) => !mats.has(m));
+    this.facialHairMaterials = this.facialHairMaterials.filter((m) => !mats.has(m));
+    for (const m of mats) {
+      const b = this.baselineMap.get(m);
+      if (b) {
+        restoreBaseline(b);
+        this.baselineMap.delete(m);
+      }
+    }
+  }
+
+  private applyHairOnly(style: AvatarCreatorStyleV1, hairColorHex: string): void {
+    const safeHairHex = sanitizeColorHex(hairColorHex, '#231D1A');
+    const hairBase = sanitizeColorHex(style.hair.baseColor || safeHairHex, safeHairHex);
+    const hairHi = sanitizeColorHex(style.hair.highlightColor, '#6C5442');
+    const hairKey = `${hairBase}|${hairHi}|${style.hair.highlightStrength}|${style.hair.graying}`;
+    if (this.hairMaterials.length > 0 && hairKey !== this.lastHairKey) {
+      this.lastHairKey = hairKey;
+      const hCanvas = this.ensureCanvas('hair', HAIR_SIZE);
+      const ctx = hCanvas?.getContext('2d');
+      if (hCanvas && ctx) {
+        drawHairGradient(ctx, hairBase, hairHi, style.hair.highlightStrength, style.hair.graying);
+        this.hairTex = this.ensureTexture('hair', hCanvas);
+        this.hairTex.needsUpdate = true;
+      }
+    }
+    if (this.hairMaterials.length > 0 && this.hairTex) {
+      const hairShade = new THREE.Color(hairBase).multiplyScalar(0.72);
+      for (const mat of this.hairMaterials) {
+        const m = mat as MutableMat;
+        const defineChanged = setMatTextures(m, {
+          map: this.hairTex,
+          shadeMultiplyTexture: this.hairTex,
+        });
+        m.color?.set('#ffffff');
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShade);
+        if (defineChanged) mat.needsUpdate = true;
+      }
+    }
+    if (this.facialHairMaterials.length > 0) {
+      const effectiveFacial = mixRgb(hexToRgb(hairBase), [208, 212, 218], style.hair.graying * 0.78);
+      const tint = new THREE.Color(effectiveFacial[0] / 255, effectiveFacial[1] / 255, effectiveFacial[2] / 255);
+      for (const mat of this.facialHairMaterials) {
+        const m = mat as MutableMat;
+        m.color?.copy(tint);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(tint).multiplyScalar(0.72);
+      }
+    }
+  }
 
   bind(root: THREE.Object3D, vrm?: VRM): void {
     this.unbind();
@@ -806,6 +908,8 @@ export class AvatarCreatorShaderRuntime {
     hairColorHex: string;
     age: number;
   }): void {
+    if (this.disposed) return;
+    this.lastStyleInput = input;
     const { style } = input;
     const safeSkinHex = sanitizeColorHex(input.skinColorHex, '#F5E6D3');
     const safeHairHex = sanitizeColorHex(input.hairColorHex, '#231D1A');
@@ -1007,42 +1111,8 @@ export class AvatarCreatorShaderRuntime {
       this.applyEyeMaterial(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow);
     }
 
-    // 4. 3-Color Hair Shader (ready for CC-03 hair meshes; brows/beards tinted softly without overwriting texture)
-    const hairBase = sanitizeColorHex(style.hair.baseColor || safeHairHex, safeHairHex);
-    const hairHi = sanitizeColorHex(style.hair.highlightColor, '#6C5442');
-    const hairKey = `${hairBase}|${hairHi}|${style.hair.highlightStrength}|${style.hair.graying}`;
-    if (this.hairMaterials.length > 0 && hairKey !== this.lastHairKey) {
-      this.lastHairKey = hairKey;
-      const hCanvas = this.ensureCanvas('hair', HAIR_SIZE);
-      const ctx = hCanvas?.getContext('2d');
-      if (hCanvas && ctx) {
-        drawHairGradient(ctx, hairBase, hairHi, style.hair.highlightStrength, style.hair.graying);
-        this.hairTex = this.ensureTexture('hair', hCanvas);
-        this.hairTex.needsUpdate = true;
-      }
-    }
-    if (this.hairMaterials.length > 0 && this.hairTex) {
-      const hairShade = new THREE.Color(hairBase).multiplyScalar(0.72);
-      for (const mat of this.hairMaterials) {
-        const m = mat as MutableMat;
-        const defineChanged = setMatTextures(m, {
-          map: this.hairTex,
-          shadeMultiplyTexture: this.hairTex,
-        });
-        m.color?.set('#ffffff');
-        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShade);
-        if (defineChanged) mat.needsUpdate = true;
-      }
-    }
-    if (this.facialHairMaterials.length > 0) {
-      const effectiveFacial = mixRgb(hexToRgb(hairBase), [208, 212, 218], style.hair.graying * 0.78);
-      const tint = new THREE.Color(effectiveFacial[0] / 255, effectiveFacial[1] / 255, effectiveFacial[2] / 255);
-      for (const mat of this.facialHairMaterials) {
-        const m = mat as MutableMat;
-        m.color?.copy(tint);
-        if (m.shadeColorFactor) m.shadeColorFactor.copy(tint).multiplyScalar(0.72);
-      }
-    }
+    // 4. 3-Color Hair Shader (modular CC-03 hair/beard meshes)
+    this.applyHairOnly(style, safeHairHex);
   }
 
   /** Force re-apply after external baseline restore (e.g. Look/MToon toggle). */
@@ -1128,6 +1198,7 @@ export class AvatarCreatorShaderRuntime {
     this.uvFeather = null;
     this.coveredTexels = null;
     this.skinEmissiveImageData = null;
+    this.lastStyleInput = null;
     this.invalidateDirtyKeys();
     this.disposeTextures();
   }
@@ -1146,6 +1217,7 @@ export class AvatarCreatorShaderRuntime {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.unbind();
     this.skinAlbedoCanvas = null;
     this.skinEmissiveCanvas = null;

@@ -115,7 +115,7 @@ export const AVATAR_TRAIT_SECTIONS: readonly AvatarTraitSection[] = [
   {
     id: 'clothing',
     title: 'Kleidung',
-    description: 'Basis-Outfit. Ausrüstung aus dem Inventar kommt später als Overlay.',
+    description: 'Basis-Outfit. Angelegte Rüstung aus dem Inventar wird im Modus ‚Rüstung / Outfit‘ automatisch angezeigt.',
     groups: ['clothing'],
   },
   {

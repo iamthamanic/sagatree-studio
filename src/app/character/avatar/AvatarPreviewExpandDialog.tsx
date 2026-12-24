@@ -29,6 +29,7 @@ interface AvatarPreviewExpandDialogProps {
   onOpenChange: (open: boolean) => void;
   avatar: CharacterAvatarDto | null;
   speciesId?: string | null;
+  equippedArmorOutfitId?: string | null;
   displayName?: string;
   liveAct: UseLiveActViewportResult;
   capabilities: LiveActCapabilitiesV1 | null;
@@ -44,6 +45,7 @@ export function AvatarPreviewExpandDialog({
   onOpenChange,
   avatar,
   speciesId = null,
+  equippedArmorOutfitId = null,
   displayName,
   liveAct,
   capabilities,
@@ -118,6 +120,7 @@ export function AvatarPreviewExpandDialog({
             <AvatarCanvas
               avatar={avatar}
               speciesId={speciesId}
+              equippedArmorOutfitId={equippedArmorOutfitId}
               controlMode="editor"
               hideMtoonToggle
               hideEditorFaceTrackingBar
