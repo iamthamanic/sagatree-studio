@@ -12,6 +12,7 @@ export const TERRA_CONA_BASEMAP_FALLBACK_URL = '/auenwelt/terra-cona-basemap.png
 export const TERRA_CONA_LABELED_MAP_URL = '/auenwelt/terra-cona-world-map-final-labeled.jpg' as const;
 export const TERRA_CONA_GAME_GLB_ROOT = '/auenwelt/terra-cona-3d/game' as const;
 export const TERRA_CONA_LOD1_GLB_ROOT = '/auenwelt/terra-cona-3d/lod1' as const;
+export const TERRA_CONA_THUMBS_ROOT = '/auenwelt/terra-cona-thumbs' as const;
 
 export type TerraConaGeoType = 'festland' | 'insel' | 'halbinsel' | 'halbinsel / fjord' | 'insel wie tasmanien';
 
@@ -67,85 +68,125 @@ export type TerraConaGeographyFeature = {
   readonly y: number;
 };
 
+export type TerraConaAssetStyleGroup =
+  | 'europa'
+  | 'mittelmeer'
+  | 'japan'
+  | 'steppe'
+  | 'latam'
+  | 'afrika'
+  | 'orkland';
+
 export type TerraConaAssetDef = {
   readonly id: string;
   readonly pack: string;
   readonly role: 'fabric' | 'landmark' | 'infra';
+  readonly styleGroup: TerraConaAssetStyleGroup;
+  readonly labelDe: string;
+  readonly thumbnailUrl: string;
   readonly gameUrl: string;
   readonly lod1Url: string;
 };
 
-function asset(pack: string, id: string, role: TerraConaAssetDef['role']): TerraConaAssetDef {
+function asset(
+  pack: string,
+  id: string,
+  role: TerraConaAssetDef['role'],
+  styleGroup: TerraConaAssetStyleGroup,
+  labelDe: string,
+): TerraConaAssetDef {
   return {
     id,
     pack,
     role,
+    styleGroup,
+    labelDe,
+    thumbnailUrl: `${TERRA_CONA_THUMBS_ROOT}/${id}.webp`,
     gameUrl: `${TERRA_CONA_GAME_GLB_ROOT}/${pack}/${id}.glb`,
     lod1Url: `${TERRA_CONA_LOD1_GLB_ROOT}/${pack}/${id}.glb`,
   };
 }
 
-/** All 54 modular Meshopt assets (game + lod1 share the same ids). */
+/** All 54 unique modular Meshopt assets (game + lod1 + studio thumbnail share the same ids). */
 export const TERRA_CONA_ASSET_CATALOG: readonly TerraConaAssetDef[] = [
-  asset('wave-1', 'desert-windtower-house-v1', 'fabric'),
-  asset('wave-1', 'euro-canal-brick-v1', 'fabric'),
-  asset('wave-1', 'euro-canal-brick-v2', 'fabric'),
-  asset('wave-1', 'euro-cathedral-dome-v1', 'landmark'),
-  asset('wave-1', 'euro-cathedral-gothic-v1', 'landmark'),
-  asset('wave-1', 'euro-karree-corner-90', 'fabric'),
-  asset('wave-1', 'euro-karree-corner-chamfer', 'fabric'),
-  asset('wave-1', 'euro-karree-haussmann-v1', 'fabric'),
-  asset('wave-1', 'euro-karree-straight-v1', 'fabric'),
-  asset('wave-1', 'euro-karree-straight-v2', 'fabric'),
-  asset('wave-1', 'euro-rathaus-bavaria-v1', 'landmark'),
-  asset('wave-1', 'euro-triumph-gate-v1', 'landmark'),
-  asset('wave-1', 'infra-city-bridge-arch', 'infra'),
-  asset('wave-1', 'infra-quay-wall-stone', 'infra'),
-  asset('wave-1', 'medit-amphitheater-v1', 'landmark'),
-  asset('wave-1', 'medit-aqueduct-segment', 'infra'),
-  asset('wave-2a-japan-steppe', 'p2-jp-castle-keep', 'landmark'),
-  asset('wave-2a-japan-steppe', 'p2-jp-harbor-pier', 'infra'),
-  asset('wave-2a-japan-steppe', 'p2-jp-machiya-corner', 'fabric'),
-  asset('wave-2a-japan-steppe', 'p2-jp-machiya-narrow', 'fabric'),
-  asset('wave-2a-japan-steppe', 'p2-jp-pagoda-tall', 'landmark'),
-  asset('wave-2a-japan-steppe', 'p2-jp-teahouse-courtyard', 'fabric'),
-  asset('wave-2a-japan-steppe', 'p2-jp-torii-grand', 'landmark'),
-  asset('wave-2a-japan-steppe', 'p3-st-boyar-manor', 'fabric'),
-  asset('wave-2a-japan-steppe', 'p3-st-caravan-pavilion', 'fabric'),
-  asset('wave-2a-japan-steppe', 'p3-st-citadel-domes', 'landmark'),
-  asset('wave-2a-japan-steppe', 'p3-st-fortress-gate', 'landmark'),
-  asset('wave-2a-japan-steppe', 'p3-st-izba-small', 'fabric'),
-  asset('wave-2a-japan-steppe', 'p3-st-izba-two-story', 'fabric'),
-  asset('wave-2a-japan-steppe', 'p3-st-steppe-yurt-grand', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p4-la-colonial-house-ochre', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p4-la-colonial-house-teal', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p4-la-colonial-house-terracotta', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p4-la-hill-citadel', 'landmark'),
-  asset('wave-2b-latam-tropics', 'p4-la-hillside-house-a', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p4-la-hillside-house-b', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p4-la-lagoon-causeway', 'infra'),
-  asset('wave-2b-latam-tropics', 'p4-la-plaza-church', 'landmark'),
-  asset('wave-2b-latam-tropics', 'p4-la-stepped-pyramid', 'landmark'),
-  asset('wave-2b-latam-tropics', 'p5-af-adobe-palace', 'landmark'),
-  asset('wave-2b-latam-tropics', 'p5-af-compound-wide', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p5-af-market-terrace', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p5-af-tower-house-a', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p5-af-tower-house-b', 'fabric'),
-  asset('wave-2b-latam-tropics', 'p5-af-tropical-pier', 'infra'),
-  asset('wave-2c-orkland-landmarks', 'p7-lm-dornell-gate', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-lm-elven-spire', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-lm-gaudi-cathedral', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-lm-marble-duomo', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-lm-portabell-harbor-crane', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-ork-basalt-citadel', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-ork-foundry-forge', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-ork-spiked-gate', 'landmark'),
-  asset('wave-2c-orkland-landmarks', 'p7-ork-warhall-grand', 'landmark'),
+  asset('wave-1', 'desert-windtower-house-v1', 'fabric', 'afrika', 'Windturm-Kaufmannshaus (Wüste)'),
+  asset('wave-1', 'euro-canal-brick-v1', 'fabric', 'europa', 'Grachten-Kontor (Roter Backstein)'),
+  asset('wave-1', 'euro-canal-brick-v2', 'fabric', 'europa', 'Speicherstadt-Giebelhaus (Dunkel)'),
+  asset('wave-1', 'euro-cathedral-dome-v1', 'landmark', 'europa', 'Kuppelkathedrale (Klassizistisch)'),
+  asset('wave-1', 'euro-cathedral-gothic-v1', 'landmark', 'europa', 'Gotische Kathedrale (Doppelturm)'),
+  asset('wave-1', 'euro-karree-corner-90', 'fabric', 'europa', 'Gründerzeit-Eckhaus (90°-Ecke)'),
+  asset('wave-1', 'euro-karree-corner-chamfer', 'fabric', 'europa', 'Eixample-Eckblock (Abgeschrägt)'),
+  asset('wave-1', 'euro-karree-haussmann-v1', 'fabric', 'europa', 'Haussmann-Stadthaus (Kalkstein)'),
+  asset('wave-1', 'euro-karree-straight-v1', 'fabric', 'europa', 'Gründerzeit-Altbau (Sandstein)'),
+  asset('wave-1', 'euro-karree-straight-v2', 'fabric', 'europa', 'Altbau-Bürgerhaus (Balkone)'),
+  asset('wave-1', 'euro-rathaus-bavaria-v1', 'landmark', 'europa', 'Historisches Rathaus (Arkaden)'),
+  asset('wave-1', 'euro-triumph-gate-v1', 'landmark', 'europa', 'Triumphbogen-Stadttor (Säulen)'),
+  asset('wave-1', 'infra-city-bridge-arch', 'infra', 'europa', 'Dreibogen-Steinbrücke (Fluss)'),
+  asset('wave-1', 'infra-quay-wall-stone', 'infra', 'europa', 'Kaimauer-Segment (Werkstein)'),
+  asset('wave-1', 'medit-amphitheater-v1', 'landmark', 'mittelmeer', 'Römisches Amphitheater (Arena)'),
+  asset('wave-1', 'medit-aqueduct-segment', 'infra', 'mittelmeer', 'Zweigeschoss-Aquädukt (Bögen)'),
+  asset('wave-2a-japan-steppe', 'p2-jp-castle-keep', 'landmark', 'japan', 'Burg-Bergfried Tenshu (4 Stufen)'),
+  asset('wave-2a-japan-steppe', 'p2-jp-harbor-pier', 'infra', 'japan', 'Holz-Hafensteg (Laternen)'),
+  asset('wave-2a-japan-steppe', 'p2-jp-machiya-corner', 'fabric', 'japan', 'Machiya-Eckhaus (Shoji-Fenster)'),
+  asset('wave-2a-japan-steppe', 'p2-jp-machiya-narrow', 'fabric', 'japan', 'Machiya-Reihenhaus (Holzgitter)'),
+  asset('wave-2a-japan-steppe', 'p2-jp-pagoda-tall', 'landmark', 'japan', 'Fünfstöckige Pagode (Zinnober)'),
+  asset('wave-2a-japan-steppe', 'p2-jp-teahouse-courtyard', 'fabric', 'japan', 'Teehaus-Gasthof (Innenhof)'),
+  asset('wave-2a-japan-steppe', 'p2-jp-torii-grand', 'landmark', 'japan', 'Großes Torii-Schreintor'),
+  asset('wave-2a-japan-steppe', 'p3-st-boyar-manor', 'fabric', 'steppe', 'Bojaren-Herrenhaus (Buntgiebel)'),
+  asset('wave-2a-japan-steppe', 'p3-st-caravan-pavilion', 'fabric', 'steppe', 'Karawanen-Basarpavillon (Zelt)'),
+  asset('wave-2a-japan-steppe', 'p3-st-citadel-domes', 'landmark', 'steppe', 'Zwiebelturm-Zitadelle (Kreml)'),
+  asset('wave-2a-japan-steppe', 'p3-st-fortress-gate', 'landmark', 'steppe', 'Kreml-Festungstor (Backstein)'),
+  asset('wave-2a-japan-steppe', 'p3-st-izba-small', 'fabric', 'steppe', 'Kleines Blockhaus Izba (Holz)'),
+  asset('wave-2a-japan-steppe', 'p3-st-izba-two-story', 'fabric', 'steppe', 'Zweistöckige Kaufmanns-Izba'),
+  asset('wave-2a-japan-steppe', 'p3-st-steppe-yurt-grand', 'fabric', 'steppe', 'Große Häuptlings-Jurte (Filz)'),
+  asset('wave-2b-latam-tropics', 'p4-la-colonial-house-ochre', 'fabric', 'latam', 'Kolonialhaus (Ocker-Stuck)'),
+  asset('wave-2b-latam-tropics', 'p4-la-colonial-house-teal', 'fabric', 'latam', 'Kolonial-Eckhaus (Türkis)'),
+  asset('wave-2b-latam-tropics', 'p4-la-colonial-house-terracotta', 'fabric', 'latam', 'Barock-Kolonialhaus (Terrakotta)'),
+  asset('wave-2b-latam-tropics', 'p4-la-hill-citadel', 'landmark', 'latam', 'Anden-Höhenzitadelle (Bastion)'),
+  asset('wave-2b-latam-tropics', 'p4-la-hillside-house-a', 'fabric', 'latam', 'Hanghaus Pfirsich (Terrasse)'),
+  asset('wave-2b-latam-tropics', 'p4-la-hillside-house-b', 'fabric', 'latam', 'Hangresidenz Veranda (Doppelt)'),
+  asset('wave-2b-latam-tropics', 'p4-la-lagoon-causeway', 'infra', 'latam', 'Lagunen-Dammbrücke (Sandstein)'),
+  asset('wave-2b-latam-tropics', 'p4-la-plaza-church', 'landmark', 'latam', 'Kolonial-Kapelle (Glockengiebel)'),
+  asset('wave-2b-latam-tropics', 'p4-la-stepped-pyramid', 'landmark', 'latam', 'Sonnen-Stufenpyramide (5 Stufen)'),
+  asset('wave-2b-latam-tropics', 'p5-af-adobe-palace', 'landmark', 'afrika', 'Sahel-Lehmpalast (Adobe)'),
+  asset('wave-2b-latam-tropics', 'p5-af-compound-wide', 'fabric', 'afrika', 'Handels-Gehöft (L-Form, Lehm)'),
+  asset('wave-2b-latam-tropics', 'p5-af-market-terrace', 'fabric', 'afrika', 'Markt-Terrasse (Sonnensegel)'),
+  asset('wave-2b-latam-tropics', 'p5-af-tower-house-a', 'fabric', 'afrika', 'Lehmturmhaus (Schlank, Ocker)'),
+  asset('wave-2b-latam-tropics', 'p5-af-tower-house-b', 'fabric', 'afrika', 'Hofhaus (Dachterrasse & Tuch)'),
+  asset('wave-2b-latam-tropics', 'p5-af-tropical-pier', 'infra', 'afrika', 'Tropen-Hafenpier (Marktdach)'),
+  asset('wave-2c-orkland-landmarks', 'p7-lm-dornell-gate', 'landmark', 'europa', 'Dorneller Tor (Neoklassisch)'),
+  asset('wave-2c-orkland-landmarks', 'p7-lm-elven-spire', 'landmark', 'europa', 'Elfen-Palastturm (Elfenbein)'),
+  asset('wave-2c-orkland-landmarks', 'p7-lm-gaudi-cathedral', 'landmark', 'mittelmeer', 'Mosaik-Kathedrale (Katalanisch)'),
+  asset('wave-2c-orkland-landmarks', 'p7-lm-marble-duomo', 'landmark', 'europa', 'Marmor-Dom (Fialen-Gotik)'),
+  asset('wave-2c-orkland-landmarks', 'p7-lm-portabell-harbor-crane', 'landmark', 'mittelmeer', 'Hafenkran-Turm (Portabell)'),
+  asset('wave-2c-orkland-landmarks', 'p7-ork-basalt-citadel', 'landmark', 'orkland', 'Ork-Basaltzitadelle (Eisenspitzen)'),
+  asset('wave-2c-orkland-landmarks', 'p7-ork-foundry-forge', 'landmark', 'orkland', 'Vulkaneisen-Schmiede (Esse)'),
+  asset('wave-2c-orkland-landmarks', 'p7-ork-spiked-gate', 'landmark', 'orkland', 'Stachel-Festungstor (Palisade)'),
+  asset('wave-2c-orkland-landmarks', 'p7-ork-warhall-grand', 'landmark', 'orkland', 'Große Kriegshalle (Basalt & Holz)'),
 ];
 
 export const TERRA_CONA_ASSET_BY_ID: ReadonlyMap<string, TerraConaAssetDef> = new Map(
   TERRA_CONA_ASSET_CATALOG.map((entry) => [entry.id, entry]),
 );
+
+/**
+ * Resolves a human-readable German label for any Terra Cona asset ID.
+ * Returns the deduplicated catalog `labelDe` for known assets and a consistent
+ * readable fallback (preserving `-vN` variant suffixes) for unknown IDs.
+ */
+export function resolveTerraConaAssetLabel(assetId: string): string {
+  const trimmed = assetId.trim();
+  if (!trimmed) return 'Unbekanntes Gebäude';
+  const catalogMatch = TERRA_CONA_ASSET_BY_ID.get(trimmed);
+  if (catalogMatch?.labelDe) return catalogMatch.labelDe;
+  const formatted = trimmed
+    .replace(/^p\d+-[a-z]+-/i, '')
+    .split('-')
+    .filter(Boolean)
+    .map((part) => (/^v\d+$/i.test(part) ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
+    .join(' ');
+  return formatted || 'Unbekanntes Gebäude';
+}
 
 export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
   {

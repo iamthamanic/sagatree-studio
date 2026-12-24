@@ -218,7 +218,7 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
     await addFloorBtn.click();
   } else {
     // Fallback: activate stamp tool and click center of canvas
-    await page.getByRole('button', { name: /Stempel|Möbel|Objekt/i }).first().click();
+    await toolsDrawer.locator('[data-atlas-3d-tool="stamp"]').first().click();
     await toolsBtn.click();
     await page.mouse.click(canvasBox!.x + canvasBox!.width * 0.5, canvasBox!.y + canvasBox!.height * 0.5);
   }
