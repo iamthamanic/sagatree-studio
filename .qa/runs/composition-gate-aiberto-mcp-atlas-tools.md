@@ -1,7 +1,7 @@
 # Composition Gate — aiberto-mcp-atlas-tools (Atlas Tool-Pack over AIBERTO_TOOL_REGISTRY & MCP)
 
-- HEAD_SHA: dfcb905785f3804ec647eb96977dc333ba4dc427
-- BASE_SHA: f2b9448238f3a0482f24dd059597dc59511f6265
+- HEAD_SHA: ac948bd0b918cb0ffa9c472fbc868fd5136e166b
+- BASE_SHA: 6603b2ada813ac4568090a9651a249de281e7a34
 - Date: 2026-12-23
 - Verdict: CLEAR
 - Note: Registers the Atlas Tool-Pack (3 read tools: `atlas.list_maps`, `atlas.get_map`, `atlas.list_places`; 4 reversible proposal/confirm write tools: `atlas.upsert_map_metadata`, `atlas.update_fog_of_war`, `atlas.upsert_building_override`, `atlas.add_pin_or_poi`) in the exact same `AIBERTO_TOOL_REGISTRY` and MCP facade (`POST /api/v1/mcp`), strictly over public `WorldPorts` (`server/src/modules/world/index.ts`), with zero changes to forbidden Atlas UI/3D paths (`src/app/world/atlas/**`, `src/infrastructure/world/atlas-three/**`, `src/domains/world/auenwelt/**`, `scripts/browser-e2e-shard.mjs`), zero `world/internal` imports, zero direct SQLite access, and zero new migrations.
