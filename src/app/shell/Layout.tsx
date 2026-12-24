@@ -8,17 +8,19 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Books,
   CaretLeft,
   CaretRight,
-  Chalkboard,
   SignOut,
-  Gear,
-  Storefront,
-  User
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
 import { toast } from 'sonner';
+import {
+  SagaDashboardIcon,
+  SagaLibraryIcon,
+  SagaMarketplaceIcon,
+  SagaProfileIcon,
+  SagaSettingsIcon,
+} from '../../shared/ui';
 import { Badge } from '../../shared/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '../../shared/ui/avatar';
 import { isCompactBand, useAdaptiveBand } from '../../shared/ui/adaptive';
@@ -166,16 +168,16 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
 
   // Editors are reached via Bibliothek (create/edit), not as top-level nav
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Chalkboard },
-    { id: 'library', label: 'Bibliothek', icon: Books },
-    { id: 'marketplace', label: 'Marktplatz', icon: Storefront },
+    { id: 'dashboard', label: 'Dashboard', icon: SagaDashboardIcon },
+    { id: 'library', label: 'Bibliothek', icon: SagaLibraryIcon },
+    { id: 'marketplace', label: 'Marktplatz', icon: SagaMarketplaceIcon },
   ];
 
   const mobileNavItems = [
-    { id: 'dashboard', label: 'Home', icon: Chalkboard },
-    { id: 'library', label: 'Bibliothek', icon: Books },
-    { id: 'marketplace', label: 'Markt', icon: Storefront },
-    { id: 'profile', label: 'Profil', icon: User },
+    { id: 'dashboard', label: 'Home', icon: SagaDashboardIcon },
+    { id: 'library', label: 'Bibliothek', icon: SagaLibraryIcon },
+    { id: 'marketplace', label: 'Markt', icon: SagaMarketplaceIcon },
+    { id: 'profile', label: 'Profil', icon: SagaProfileIcon },
   ];
 
   const CollapseIcon = sidebarCollapsed ? CaretRight : CaretLeft;
@@ -307,7 +309,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   title="Einstellungen"
                   aria-label="Einstellungen"
                 >
-                  <Gear
+                  <SagaSettingsIcon
                     className="w-5 h-5"
                     size={20}
                     weight="regular"
@@ -357,7 +359,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     title="Einstellungen"
                     aria-label="Einstellungen"
                   >
-                    <Gear
+                    <SagaSettingsIcon
                       className="w-5 h-5"
                       size={20}
                       weight="regular"
@@ -429,7 +431,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   title="Einstellungen"
                   aria-label="Einstellungen"
                 >
-                  <Gear className="w-5 h-5" size={20} weight="regular" aria-hidden />
+                  <SagaSettingsIcon className="w-5 h-5" size={20} weight="regular" aria-hidden />
                 </button>
                 <button
                   type="button"
