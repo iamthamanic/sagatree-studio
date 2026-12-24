@@ -3265,6 +3265,10 @@ export class AtlasThreeRuntime {
               this.worldMaps.length > 0
                 ? (this.multiMap.worldTerrain.getRevisionKey() ?? '')
                 : 'fallback',
+            terrainDirtyBounds:
+              this.worldMaps.length > 0
+                ? this.multiMap.worldTerrain.getLastDirtyBounds()
+                : null,
             mapReady: this.multiMap.worldTerrain.hasTerraConaTexture(),
             mapStyle: this.terraConaMapStyle,
             sampleGroundY: (x, z) => {

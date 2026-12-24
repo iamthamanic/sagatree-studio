@@ -648,6 +648,14 @@ export class AtlasThreeWorldTerrain {
   private dirtyRemeshCount = 0;
   private readonly stitchSignatures = new Map<string, string>();
   private readonly dirtyChunkInvalidations = new Set<string>();
+  private lastDirtyBounds: {
+    readonly prevRevisionKey: string;
+    readonly revisionKey: string;
+    readonly minX: number;
+    readonly minZ: number;
+    readonly maxX: number;
+    readonly maxZ: number;
+  } | null = null;
   private preserveNonDirtyOnRevisionChange = false;
   private preserveCacheOnNextSync = false;
   private forceFullRemesh = false;
@@ -698,6 +706,7 @@ export class AtlasThreeWorldTerrain {
     this.chunks.clear();
     this.stitchSignatures.clear();
     this.lastPlan = null;
+    this.lastDirtyBounds = null;
     this.forceFullRemesh = true;
   }
 
@@ -712,6 +721,7 @@ export class AtlasThreeWorldTerrain {
     this.chunks.clear();
     this.stitchSignatures.clear();
     this.lastPlan = null;
+    this.lastDirtyBounds = null;
     this.forceFullRemesh = true;
   }
 
@@ -730,6 +740,7 @@ export class AtlasThreeWorldTerrain {
     this.dirtyChunkInvalidations.clear();
     this.disposeEnhancedMaterial();
     this.lastPlan = null;
+    this.lastDirtyBounds = null;
     this.heightTexRevision = '';
     this.preserveNonDirtyOnRevisionChange = false;
     this.preserveCacheOnNextSync = false;
@@ -876,10 +887,24 @@ export class AtlasThreeWorldTerrain {
     ) {
       return;
     }
+    const prevRevKey = this.catalog?.revisionKey ?? this.source?.revisionKey ?? '';
     if (source && (this.catalog !== null || this.source)) {
-      this.markDirtyBounds(this.catalog !== null ? null : dirtyWorldBounds, opts);
+      const effectiveDirty = this.catalog !== null ? null : dirtyWorldBounds;
+      this.markDirtyBounds(effectiveDirty, opts);
+      this.lastDirtyBounds =
+        effectiveDirty && !this.forceFullRemesh
+          ? {
+              prevRevisionKey: prevRevKey,
+              revisionKey: source.revisionKey,
+              minX: effectiveDirty.minX,
+              minZ: effectiveDirty.minZ,
+              maxX: effectiveDirty.maxX,
+              maxZ: effectiveDirty.maxZ,
+            }
+          : null;
     } else {
       this.dirtyChunkInvalidations.clear();
+      this.lastDirtyBounds = null;
       this.preserveNonDirtyOnRevisionChange = false;
       this.preserveCacheOnNextSync = false;
       this.forceFullRemesh = false;
@@ -910,10 +935,24 @@ export class AtlasThreeWorldTerrain {
     if (this.catalog?.revisionKey === catalog?.revisionKey && Boolean(this.catalog) === Boolean(catalog)) {
       return;
     }
+    const prevRevKey = this.catalog?.revisionKey ?? this.source?.revisionKey ?? '';
     if (catalog && (this.catalog || this.source)) {
-      this.markDirtyBounds(this.catalog ? dirtyWorldBounds : null, opts);
+      const effectiveDirty = this.catalog ? dirtyWorldBounds : null;
+      this.markDirtyBounds(effectiveDirty, opts);
+      this.lastDirtyBounds =
+        effectiveDirty && !this.forceFullRemesh
+          ? {
+              prevRevisionKey: prevRevKey,
+              revisionKey: catalog.revisionKey,
+              minX: effectiveDirty.minX,
+              minZ: effectiveDirty.minZ,
+              maxX: effectiveDirty.maxX,
+              maxZ: effectiveDirty.maxZ,
+            }
+          : null;
     } else {
       this.dirtyChunkInvalidations.clear();
+      this.lastDirtyBounds = null;
       this.preserveNonDirtyOnRevisionChange = false;
       this.preserveCacheOnNextSync = false;
       this.forceFullRemesh = false;
@@ -955,6 +994,18 @@ export class AtlasThreeWorldTerrain {
   /** O(1) active terrain revision key for render-path caches without allocating getStats(). */
   getRevisionKey(): string | null {
     return this.catalog?.revisionKey ?? this.source?.revisionKey ?? null;
+  }
+
+  /** Last incremental dirty world rect associated with the current revisionKey (null on full reset). */
+  getLastDirtyBounds(): {
+    readonly prevRevisionKey: string;
+    readonly revisionKey: string;
+    readonly minX: number;
+    readonly minZ: number;
+    readonly maxX: number;
+    readonly maxZ: number;
+  } | null {
+    return this.lastDirtyBounds ? { ...this.lastDirtyBounds } : null;
   }
 
   getCatalog(): AtlasTerrainRegionCatalog | null {
@@ -1353,6 +1404,7 @@ export class AtlasThreeWorldTerrain {
     this.chunks.clear();
     this.stitchSignatures.clear();
     this.dirtyChunkInvalidations.clear();
+    this.lastDirtyBounds = null;
     this.preserveCacheOnNextSync = false;
     this.preserveNonDirtyOnRevisionChange = false;
     this.forceFullRemesh = false;
