@@ -14,6 +14,8 @@ import {
 } from '../../modules/permissions/index.ts';
 import type { CharacterPorts } from '../../modules/character/index.ts';
 import type { InventoryPorts } from '../../modules/inventory/index.ts';
+import type { LorekeeperPorts } from '../../modules/lorekeeper/index.ts';
+import type { NpcCreaturePorts } from '../../modules/npc-creature/index.ts';
 import type { WorldPorts } from '../../modules/world/index.ts';
 import type { SessionPorts } from '../../modules/session/index.ts';
 import {
@@ -58,8 +60,12 @@ import {
   hasForbiddenKeyRecursive,
   isAtlasWriteToolId,
 } from './atlas-tools.ts';
+import {
+  LIVE_TOOL_READ_IDS,
+  dispatchLiveReadTool,
+} from './live-tools.ts';
 
-export { ATLAS_READ_TOOL_IDS, ATLAS_WRITE_TOOL_IDS, isAtlasWriteToolId };
+export { ATLAS_READ_TOOL_IDS, ATLAS_WRITE_TOOL_IDS, LIVE_TOOL_READ_IDS, isAtlasWriteToolId };
 
 export {
   AIBERTO_TOOL_IDS,
@@ -154,6 +160,7 @@ function stripElevatedArgs(args: Record<string, unknown>): Record<string, unknow
       lower === 'owneruserid' ||
       lower === 'owner_user_id' ||
       lower === 'role' ||
+      lower === 'viewerrole' ||
       lower === 'actorid' ||
       lower === 'actor_id' ||
       lower === 'canwrite' ||
@@ -283,6 +290,8 @@ export type AibertoToolsDeps = {
   readonly inventory: InventoryPorts;
   readonly world: WorldPorts;
   readonly session: SessionPorts | null;
+  readonly npcCreature?: NpcCreaturePorts | null;
+  readonly lorekeeper?: LorekeeperPorts | null;
   readonly db?: HostDatabase;
   readonly proposalStore?: AibertoWriteProposalStore;
   readonly now?: () => Date;
@@ -896,6 +905,27 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
                 projectId: snap.projectId,
               };
         return { status: 'ok', toolId, data: { state: projected } };
+      }
+      case 'live_tools.instant_npc':
+      case 'live_tools.shop_or_loot':
+      case 'live_tools.travel_weather':
+      case 'live_tools.quick_math':
+      case 'live_tools.session_recap':
+      case 'lorekeeper.search': {
+        return dispatchLiveReadTool(
+          {
+            world: deps.world,
+            character: deps.character,
+            inventory: deps.inventory,
+            session: deps.session,
+            npcCreature: deps.npcCreature ?? null,
+            lorekeeper: deps.lorekeeper ?? null,
+          },
+          toolId,
+          actor,
+          userId,
+          args,
+        );
       }
       case 'app.navigate': {
         const resolved = resolveNavigateAllowlist(args.route);
