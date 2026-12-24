@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `325798e713b7fec760bedd9b310dd18920db6baffff946f0a9a50a2eacfc072d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `fe73a274e032a1036653508b9e11be63e9653a1ae794ccbddcc543cb0f6db67f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -91,17 +91,17 @@ fetch(safeUrl, {
 Enclosing operation: `src/infrastructure/character/avatar/character-studio-manifest.ts:109`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: safeUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:201` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:209` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(safeUrl, { method: 'HEAD', credentials, signal })
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:189`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:197`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: safeUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:209` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:217` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
@@ -113,17 +113,17 @@ fetch(safeUrl, {
       })
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:189`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:197`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: manifestUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:1612` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:1893` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(manifestUrl)
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:1594`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:1875`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: requestUrl
 
 `src/infrastructure/character/character-lore-service.ts:92` — dynamic-expression.
@@ -546,6 +546,467 @@ export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | unde
   }
 
   return normalizeAvatarModelUrl(manifest.fallbackUrl);
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:703
+
+```ts
+export class AvatarCreatorShaderRuntime {
+  private skinMaterials: THREE.Material[] = [];
+  private lipMaterials: THREE.Material[] = [];
+  private eyeLeftMaterials: THREE.Material[] = [];
+  private eyeRightMaterials: THREE.Material[] = [];
+  private hairMaterials: THREE.Material[] = [];
+  private facialHairMaterials: THREE.Material[] = [];
+  private baselineMap = new Map<THREE.Material, MaterialBaseline>();
+
+  private uvLut: Int32Array | null = null;
+  private uvFeather: Uint8Array | null = null;
+  private coveredTexels: Int32Array | null = null;
+  private skinEmissiveImageData: ImageData | null = null;
+
+  private skinAlbedoCanvas: HTMLCanvasElement | null = null;
+  private skinEmissiveCanvas: HTMLCanvasElement | null = null;
+  private faceAlbedoCanvas: HTMLCanvasElement | null = null;
+  private faceEmissiveCanvas: HTMLCanvasElement | null = null;
+  private eyeLeftCanvas: HTMLCanvasElement | null = null;
+  private eyeRightCanvas: HTMLCanvasElement | null = null;
+  private hairCanvas: HTMLCanvasElement | null = null;
+
+  private skinAlbedoTex: THREE.CanvasTexture | null = null;
+  private skinEmissiveTex: THREE.CanvasTexture | null = null;
+  private eyeLeftTex: THREE.CanvasTexture | null = null;
+  private eyeRightTex: THREE.CanvasTexture | null = null;
+  private hairTex: THREE.CanvasTexture | null = null;
+
+  private lastSkinKey = '';
+  private lastSkinHasEmissive = false;
+  private lastLipsKey = '';
+  private lastEyeLeftKey = '';
+  private lastEyeRightKey = '';
+  private lastHairKey = '';
+
+  bind(root: THREE.Object3D, vrm?: VRM): void {
+    this.unbind();
+
+    const skinMeshes: THREE.Mesh[] = [];
+    const registerBaseline = (mat: THREE.Material) => {
+      if (!this.baselineMap.has(mat)) {
+        this.baselineMap.set(mat, captureBaseline(mat));
+      }
+    };
+
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      for (const mat of materialsOf(obj)) {
+        const lower = (mat.name ?? '').toLowerCase();
+        if (lower === 'skin' || lower.startsWith('skin ')) {
+          if (!this.skinMaterials.includes(mat)) this.skinMaterials.push(mat);
+          if (!skinMeshes.includes(obj)) skinMeshes.push(obj);
+          registerBaseline(mat);
+        } else if (lower === 'lips' || lower.includes('lip')) {
+          if (!this.lipMaterials.includes(mat)) this.lipMaterials.push(mat);
+          registerBaseline(mat);
+        } else if (lower === 'eye_left' || lower.includes('eye_left')) {
+          if (!this.eyeLeftMaterials.includes(mat)) this.eyeLeftMaterials.push(mat);
+          registerBaseline(mat);
+        } else if (lower === 'eye_right' || lower.includes('eye_right')) {
+          if (!this.eyeRightMaterials.includes(mat)) this.eyeRightMaterials.push(mat);
+          registerBaseline(mat);
+        } else if (lower.includes('eyebrow') || lower.includes('beard')) {
+          if (!this.facialHairMaterials.includes(mat)) this.facialHairMaterials.push(mat);
+          registerBaseline(mat);
+        } else if (lower.includes('hair')) {
+          if (!this.hairMaterials.includes(mat)) this.hairMaterials.push(mat);
+          registerBaseline(mat);
+        }
+      }
+    });
+
+    if (skinMeshes.length > 0) {
+      const unionBox = new THREE.Box3();
+      for (const sm of skinMeshes) {
+        unionBox.expandByObject(sm);
+      }
+      const maxHeadY = unionBox.isEmpty() ? 1.75 : unionBox.max.y;
+      const headBoneWorld = new THREE.Vector3(0, maxHeadY - 0.16, 0);
+      const humanoid = vrm?.humanoid as
+        | { getRawBoneNode?: (n: string) => THREE.Object3D | null }
+        | undefined;
+      const headNode = humanoid?.getRawBoneNode?.('head');
+      if (headNode) {
+        headNode.updateWorldMatrix(true, false);
+        headNode.getWorldPosition(headBoneWorld);
+      }
+      const { lut, feather, coveredTexels, hasCoverage } = buildFaceUvLut(
+        skinMeshes,
+        headBoneWorld,
+        maxHeadY,
+      );
+      if (hasCoverage) {
+        this.uvLut = lut;
+        this.uvFeather = feather;
+        this.coveredTexels = coveredTexels;
+      }
+    }
+  }
+
+  applyStyle(input: {
+    style: AvatarCreatorStyleV1;
+    skinColorHex: string;
+    hairColorHex: string;
+    age: number;
+  }): void {
+    const { style } = input;
+    const safeSkinHex = sanitizeColorHex(input.skinColorHex, '#F5E6D3');
+    const safeHairHex = sanitizeColorHex(input.hairColorHex, '#231D1A');
+    const safeAge = Number.isFinite(input.age) ? Math.max(0, Math.min(1, input.age)) : 0;
+    const baseRgb = hexToRgb(safeSkinHex);
+
+    // 1. Skin Albedo + Emissive + Metallic + Wrinkles (dirty-tracked + sparse LUT blit)
+    const effectiveWrinkles = Math.max(style.skin.wrinkleIntensity, safeAge * 0.85);
+    const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips');
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers]);
+    if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
+      this.lastSkinKey = skinKey;
+      const skinCanvas = this.ensureCanvas('skinAlbedo', SKIN_SIZE);
+      const skinEmCanvas = this.ensureCanvas('skinEmissive', SKIN_SIZE);
+      const faceCanvas = this.ensureCanvas('faceAlbedo', FACE_SIZE);
+      const faceEmCanvas = this.ensureCanvas('faceEmissive', FACE_SIZE);
+      if (skinCanvas && skinEmCanvas && faceCanvas && faceEmCanvas) {
+        const sCtx = skinCanvas.getContext('2d');
+        const seCtx = skinEmCanvas.getContext('2d');
+        const fCtx = faceCanvas.getContext('2d');
+        const feCtx = faceEmCanvas.getContext('2d');
+        if (sCtx && seCtx && fCtx && feCtx) {
+          sCtx.fillStyle = safeSkinHex;
+          sCtx.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+
+          fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
+          feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+          drawWrinkles(fCtx, effectiveWrinkles, baseRgb);
+
+          let hasEmissive = false;
+          for (const layer of faceLayers) {
+            if (drawSkinLayerOnFace(fCtx, feCtx, layer)) {
+              hasEmissive = true;
+            }
+          }
+          this.lastSkinHasEmissive = hasEmissive;
+
+          if (this.uvLut && this.uvFeather && this.coveredTexels) {
+            const skinImg = sCtx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
+            const faceImg = fCtx.getImageData(0, 0, FACE_SIZE, FACE_SIZE);
+            const sd = skinImg.data;
+            const fd = faceImg.data;
+            const feImg = hasEmissive ? feCtx.getImageData(0, 0, FACE_SIZE, FACE_SIZE) : null;
+            if (hasEmissive) {
+              if (!this.skinEmissiveImageData) {
+                this.skinEmissiveImageData = seCtx.createImageData(SKIN_SIZE, SKIN_SIZE);
+              } else {
+                this.skinEmissiveImageData.data.fill(0);
+              }
+            }
+            const sed = hasEmissive && this.skinEmissiveImageData ? this.skinEmissiveImageData.data : null;
+
+            for (let k = 0; k < this.coveredTexels.length; k += 1) {
+              const i = this.coveredTexels[k];
+              const fIdx = this.uvLut[i];
+              if (fIdx < 0) continue;
+              const feather = this.uvFeather[i] / 255;
+              const p = i * 4;
+              const fp = fIdx * 4;
+              const fa = (fd[fp + 3] / 255) * feather;
+              if (fa > 0.004) {
+                sd[p] = Math.round(sd[p] * (1 - fa) + fd[fp] * fa);
+                sd[p + 1] = Math.round(sd[p + 1] * (1 - fa) + fd[fp + 1] * fa);
+                sd[p + 2] = Math.round(sd[p + 2] * (1 - fa) + fd[fp + 2] * fa);
+              }
+              if (feImg && sed) {
+                const ea = (feImg.data[fp + 3] / 255) * feather;
+                if (ea > 0.004) {
+                  sed[p] = Math.round(feImg.data[fp] * ea);
+                  sed[p + 1] = Math.round(feImg.data[fp + 1] * ea);
+                  sed[p + 2] = Math.round(feImg.data[fp + 2] * ea);
+                  sed[p + 3] = 255;
+                }
+              }
+            }
+            sCtx.putImageData(skinImg, 0, 0);
+            if (hasEmissive && this.skinEmissiveImageData) {
+              seCtx.putImageData(this.skinEmissiveImageData, 0, 0);
+            } else {
+              seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+            }
+          }
+
+          this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas);
+          this.skinAlbedoTex.needsUpdate = true;
+          if (hasEmissive) {
+            this.skinEmissiveTex = this.ensureTexture('skinEmissive', skinEmCanvas);
+            this.skinEmissiveTex.needsUpdate = true;
+          }
+        }
+      }
+    }
+    if (this.skinMaterials.length > 0 && this.skinAlbedoTex) {
+      const shadeTint = new THREE.Color(safeSkinHex).multiplyScalar(0.76);
+      for (const mat of this.skinMaterials) {
+        const m = mat as MutableMat;
+        const defineChanged = setMatTextures(m, {
+          map: this.skinAlbedoTex,
+          shadeMultiplyTexture: this.skinAlbedoTex,
+          emissiveMap: this.lastSkinHasEmissive ? this.skinEmissiveTex : null,
+        });
+        if (m.color) m.color.set('#ffffff');
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(shadeTint);
+        if ('metalness' in m) m.metalness = style.skin.metallic;
+        if ('roughness' in m) {
+          m.roughness = Math.max(0.24, 0.72 - style.skin.metallic * 0.44);
+        }
+        if (this.lastSkinHasEmissive && this.skinEmissiveTex) {
+          m.emissive?.set('#ffffff');
+          m.emissiveIntensity = 1.15;
+        } else {
+          m.emissive?.set('#000000');
+          m.emissiveIntensity = 0;
+        }
+        if (defineChanged) mat.needsUpdate = true;
+      }
+    }
+
+    // 2. Lip makeup layers (composite all enabled in order)
+    const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
+    const lipsKey = JSON.stringify(lipLayers);
+    if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
+      this.lastLipsKey = lipsKey;
+      for (const mat of this.lipMaterials) {
+        const base = this.baselineMap.get(mat);
+        const m = mat as MutableMat;
+        if (!m.color) continue;
+        if (lipLayers.length > 0) {
+          const composite = (base?.originalColor ?? new THREE.Color('#B86D68')).clone();
+          let maxOpacity = 0;
+          for (const layer of lipLayers) {
+            composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), layer.opacity);
+            if (layer.opacity > maxOpacity) maxOpacity = layer.opacity;
+          }
+          m.color.copy(composite);
+          if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.72);
+          if ('roughness' in m) m.roughness = Math.max(0.22, 0.55 - maxOpacity * 0.25);
+        } else if (base?.originalColor) {
+          m.color.copy(base.originalColor);
+          if (m.shadeColorFactor && base.originalShadeColorFactor) {
+            m.shadeColorFactor.copy(base.originalShadeColorFactor);
+          }
+          if ('roughness' in m) m.roughness = base.originalRoughness;
+        }
+      }
+    }
+
+    // 3. Eye Studio (Left + Right independent for heterochromia!)
+    const scleraHex = EYE_SCLERA_HEX[style.eyes.scleraColor];
+    const leftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
+    const rightIris = style.eyes.heterochromia
+      ? sanitizeColorHex(style.eyes.rightIrisColor, leftIris)
+      : leftIris;
+    const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
+    const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
+
+    if (this.eyeLeftMaterials.length > 0 && eyeLeftKey !== this.lastEyeLeftKey) {
+      this.lastEyeLeftKey = eyeLeftKey;
+      const leftCanvas = this.ensureCanvas('eyeLeft', EYE_SIZE);
+      const ctx = leftCanvas?.getContext('2d');
+      if (leftCanvas && ctx) {
+        drawEyeTexture(
+          ctx,
+          EYE_LEFT_UV_CENTER.u,
+          EYE_LEFT_UV_CENTER.v,
+          leftIris,
+          style.eyes.pupilType,
+          scleraHex,
+          style.eyes.emissiveGlow,
+        );
+        this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas);
+        this.eyeLeftTex.needsUpdate = true;
+      }
+    }
+    if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) {
+      this.applyEyeMaterial(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow);
+    }
+
+    if (this.eyeRightMaterials.length > 0 && eyeRightKey !== this.lastEyeRightKey) {
+      this.lastEyeRightKey = eyeRightKey;
+      const rightCanvas = this.ensureCanvas('eyeRight', EYE_SIZE);
+      const ctx = rightCanvas?.getContext('2d');
+      if (rightCanvas && ctx) {
+        drawEyeTexture(
+          ctx,
+          EYE_RIGHT_UV_CENTER.u,
+          EYE_RIGHT_UV_CENTER.v,
+          rightIris,
+          style.eyes.pupilType,
+          scleraHex,
+          style.eyes.emissiveGlow,
+        );
+        this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas);
+        this.eyeRightTex.needsUpdate = true;
+      }
+    }
+    if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) {
+      this.applyEyeMaterial(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow);
+    }
+
+    // 4. 3-Color Hair Shader (ready for CC-03 hair meshes; brows/beards tinted softly without overwriting texture)
+    const hairBase = sanitizeColorHex(style.hair.baseColor || safeHairHex, safeHairHex);
+    const hairHi = sanitizeColorHex(style.hair.highlightColor, '#6C5442');
+    const hairKey = `${hairBase}|${hairHi}|${style.hair.highlightStrength}|${style.hair.graying}`;
+    if (this.hairMaterials.length > 0 && hairKey !== this.lastHairKey) {
+      this.lastHairKey = hairKey;
+      const hCanvas = this.ensureCanvas('hair', HAIR_SIZE);
+      const ctx = hCanvas?.getContext('2d');
+      if (hCanvas && ctx) {
+        drawHairGradient(ctx, hairBase, hairHi, style.hair.highlightStrength, style.hair.graying);
+        this.hairTex = this.ensureTexture('hair', hCanvas);
+        this.hairTex.needsUpdate = true;
+      }
+    }
+    if (this.hairMaterials.length > 0 && this.hairTex) {
+      const hairShade = new THREE.Color(hairBase).multiplyScalar(0.72);
+      for (const mat of this.hairMaterials) {
+        const m = mat as MutableMat;
+        const defineChanged = setMatTextures(m, {
+          map: this.hairTex,
+          shadeMultiplyTexture: this.hairTex,
+        });
+        m.color?.set('#ffffff');
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShade);
+        if (defineChanged) mat.needsUpdate = true;
+      }
+    }
+    if (this.facialHairMaterials.length > 0) {
+      const effectiveFacial = mixRgb(hexToRgb(hairBase), [208, 212, 218], style.hair.graying * 0.78);
+      const tint = new THREE.Color(effectiveFacial[0] / 255, effectiveFacial[1] / 255, effectiveFacial[2] / 255);
+      for (const mat of this.facialHairMaterials) {
+        const m = mat as MutableMat;
+        m.color?.copy(tint);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(tint).multiplyScalar(0.72);
+      }
+    }
+  }
+
+  /** Force re-apply after external baseline restore (e.g. Look/MToon toggle). */
+  invalidateDirtyKeys(): void {
+    this.lastSkinKey = '';
+    this.lastLipsKey = '';
+    this.lastEyeLeftKey = '';
+    this.lastEyeRightKey = '';
+    this.lastHairKey = '';
+  }
+
+  private applyEyeMaterial(
+    mats: THREE.Material[],
+    tex: THREE.CanvasTexture,
+    irisHex: string,
+    glow: number,
+  ): void {
+    for (const mat of mats) {
+      const m = mat as MutableMat;
+      const defineChanged = setMatTextures(m, {
+        map: tex,
+        shadeMultiplyTexture: tex,
+        emissiveMap: glow > 0.01 ? tex : null,
+      });
+      m.color?.set('#ffffff');
+      if (m.shadeColorFactor) m.shadeColorFactor.set('#d9e0ea');
+      if ('roughness' in m) m.roughness = 0.18;
+      if (glow > 0.01) {
+        m.emissive?.set(irisHex);
+        m.emissiveIntensity = glow * 1.4;
+      } else {
+        m.emissive?.set('#000000');
+        m.emissiveIntensity = 0;
+      }
+      if (defineChanged) mat.needsUpdate = true;
+    }
+  }
+
+  private ensureCanvas(
+    slot:
+      | 'skinAlbedo'
+      | 'skinEmissive'
+      | 'faceAlbedo'
+      | 'faceEmissive'
+      | 'eyeLeft'
+      | 'eyeRight'
+      | 'hair',
+    size: number,
+  ): HTMLCanvasElement | null {
+    const key = `${slot}Canvas` as const;
+    if (!this[key]) this[key] = createOffscreenCanvas(size);
+    return this[key];
+  }
+
+  private ensureTexture(
+    slot: 'skinAlbedo' | 'skinEmissive' | 'eyeLeft' | 'eyeRight' | 'hair',
+    canvas: HTMLCanvasElement,
+  ): THREE.CanvasTexture {
+    const key = `${slot}Tex` as const;
+    if (!this[key]) {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.flipY = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      this[key] = tex;
+    }
+    return this[key];
+  }
+
+  unbind(): void {
+    for (const b of this.baselineMap.values()) {
+      restoreBaseline(b);
+    }
+    this.baselineMap.clear();
+    this.skinMaterials = [];
+    this.lipMaterials = [];
+    this.eyeLeftMaterials = [];
+    this.eyeRightMaterials = [];
+    this.hairMaterials = [];
+    this.facialHairMaterials = [];
+    this.uvLut = null;
+    this.uvFeather = null;
+    this.coveredTexels = null;
+    this.skinEmissiveImageData = null;
+    this.invalidateDirtyKeys();
+    this.disposeTextures();
+  }
+
+  private disposeTextures(): void {
+    for (const key of [
+      'skinAlbedoTex',
+      'skinEmissiveTex',
+      'eyeLeftTex',
+      'eyeRightTex',
+      'hairTex',
+    ] as const) {
+      this[key]?.dispose();
+      this[key] = null;
+    }
+  }
+
+  dispose(): void {
+    this.unbind();
+    this.skinAlbedoCanvas = null;
+    this.skinEmissiveCanvas = null;
+    this.faceAlbedoCanvas = null;
+    this.faceEmissiveCanvas = null;
+    this.eyeLeftCanvas = null;
+    this.eyeRightCanvas = null;
+    this.hairCanvas = null;
+  }
 }
 ```
 
@@ -1155,6 +1616,224 @@ export class AvatarFacialRuntime {
       weights: this.weights,
       message,
     });
+  }
+}
+```
+
+### src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts:139
+
+```ts
+export class AvatarIdlePoseRuntime {
+  private readonly bones = new Map<SagaTreeHumanoidBoneId, BoundBone>();
+  private readonly blinkTargets: BlinkTarget[] = [];
+  private vrm?: VRM;
+  private activePose: AvatarIdlePoseId = 'relaxed';
+  private prefersReducedMotion = false;
+  private elapsed = 0;
+  private nextBlinkAt = 2.8;
+  private blinkTimer = -1;
+  private idleBlinkActive = false;
+  private hasVrmSplitBlink = false;
+  private hasVrmMergedBlink = false;
+  private wasYielded = false;
+  private readonly tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  private readonly tmpQuat = new THREE.Quaternion();
+  private readonly identity = new THREE.Quaternion();
+  private readonly targetPoseQuat = new THREE.Quaternion();
+
+  bind(
+    root: THREE.Object3D,
+    vrm: VRM | undefined,
+    rigAnalysis: AvatarRigAnalysisResult | undefined,
+  ): void {
+    this.unbind();
+    this.vrm = vrm;
+    for (const boneId of POSED_BONES) {
+      const node = findBoneNode(root, vrm, rigAnalysis, boneId);
+      if (!node) continue;
+      this.bones.set(boneId, {
+        node,
+        restQuat: node.quaternion.clone(),
+        currentOffset: new THREE.Quaternion(),
+      });
+    }
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const dict = obj.morphTargetDictionary;
+      const infl = obj.morphTargetInfluences;
+      if (!dict || !infl) return;
+      for (const name of ['eyeBlinkLeft', 'eyeBlinkRight']) {
+        if (Object.prototype.hasOwnProperty.call(dict, name)) {
+          const idx = dict[name];
+          if (typeof idx === 'number' && idx >= 0 && idx < infl.length) {
+            this.blinkTargets.push({ influences: infl, idx });
+          }
+        }
+      }
+    });
+    const em = vrm?.expressionManager as
+      | { getExpression?: (name: string) => unknown }
+      | undefined;
+    this.hasVrmSplitBlink = Boolean(em?.getExpression?.('blinkLeft') && em?.getExpression?.('blinkRight'));
+    this.hasVrmMergedBlink = Boolean(em?.getExpression?.('blink'));
+    this.elapsed = 0;
+    this.nextBlinkAt = 2.8;
+    this.blinkTimer = -1;
+    this.idleBlinkActive = false;
+    this.wasYielded = false;
+  }
+
+  setPose(poseId: AvatarIdlePoseId): void {
+    this.activePose = poseId;
+  }
+
+  getPose(): AvatarIdlePoseId {
+    return this.activePose;
+  }
+
+  setPrefersReducedMotion(reduced: boolean): void {
+    this.prefersReducedMotion = reduced;
+  }
+
+  /** Snap the current idle pose immediately (used in tests and reduced-motion mode). */
+  applyImmediate(): void {
+    const def = POSE_DEFINITIONS[this.activePose];
+    for (const [boneId, entry] of this.bones.entries()) {
+      const euler = def[boneId];
+      if (euler) {
+        this.tmpEuler.set(euler[0], euler[1], euler[2], 'YXZ');
+        entry.currentOffset.setFromEuler(this.tmpEuler);
+      } else {
+        entry.currentOffset.copy(this.identity);
+      }
+      entry.node.quaternion.copy(entry.restQuat).multiply(entry.currentOffset);
+    }
+    this.setBlinkWeight(0);
+  }
+
+  update(delta: number, shouldYield: boolean): void {
+    if (this.bones.size === 0) return;
+
+    if (shouldYield) {
+      if (!this.wasYielded) {
+        this.restoreRest(false);
+        this.wasYielded = true;
+      }
+      return;
+    }
+    this.wasYielded = false;
+
+    const safeDelta = Math.min(0.1, Math.max(0, delta));
+    if (!this.prefersReducedMotion) {
+      this.elapsed += safeDelta;
+    }
+    const def = POSE_DEFINITIONS[this.activePose];
+    const blend = this.prefersReducedMotion ? 1 : 1 - Math.exp(-7.5 * safeDelta);
+    const breathPhase = this.prefersReducedMotion ? 0 : Math.sin(this.elapsed * 1.9);
+    const swayPhase = this.prefersReducedMotion ? 0 : Math.sin(this.elapsed * 0.95);
+
+    for (const [boneId, entry] of this.bones.entries()) {
+      const base = def[boneId] ?? [0, 0, 0];
+      let bx = base[0];
+      let by = base[1];
+      let bz = base[2];
+
+      if (!this.prefersReducedMotion) {
+        if (boneId === 'spine') {
+          bx += breathPhase * 0.018;
+        } else if (boneId === 'chest') {
+          bx -= breathPhase * 0.022;
+          by += swayPhase * 0.012;
+        } else if (boneId === 'head') {
+          bx += breathPhase * 0.009;
+          by -= swayPhase * 0.014;
+        } else if (boneId === 'leftUpperArm') {
+          bz += breathPhase * 0.018;
+        } else if (boneId === 'rightUpperArm') {
+          bz -= breathPhase * 0.018;
+        }
+      }
+
+      this.tmpEuler.set(bx, by, bz, 'YXZ');
+      this.targetPoseQuat.setFromEuler(this.tmpEuler);
+      if (blend >= 1) {
+        entry.currentOffset.copy(this.targetPoseQuat);
+      } else {
+        entry.currentOffset.slerp(this.targetPoseQuat, blend);
+      }
+      this.tmpQuat.copy(entry.restQuat).multiply(entry.currentOffset);
+      entry.node.quaternion.copy(this.tmpQuat);
+    }
+
+    if (this.prefersReducedMotion) {
+      if (this.idleBlinkActive) {
+        this.setBlinkWeight(0);
+        this.idleBlinkActive = false;
+      }
+      return;
+    }
+
+    // Periodic gentle blink (~160ms close/open every 3.4..5.6s).
+    if (this.blinkTimer < 0) {
+      if (this.elapsed >= this.nextBlinkAt) {
+        this.blinkTimer = 0;
+      }
+    } else {
+      this.blinkTimer += safeDelta;
+      const dur = 0.16;
+      if (this.blinkTimer >= dur) {
+        this.blinkTimer = -1;
+        this.nextBlinkAt = this.elapsed + 3.4 + ((Math.sin(this.elapsed * 3.1) + 1) * 1.1);
+        if (this.idleBlinkActive) {
+          this.setBlinkWeight(0);
+          this.idleBlinkActive = false;
+        }
+      } else {
+        const w = Math.sin((this.blinkTimer / dur) * Math.PI);
+        this.idleBlinkActive = true;
+        this.setBlinkWeight(w);
+      }
+    }
+  }
+
+  private setBlinkWeight(weight: number): void {
+    const w = Math.max(0, Math.min(1, weight));
+    const em = this.vrm?.expressionManager;
+    if (em && this.hasVrmSplitBlink) {
+      em.setValue('blinkLeft', w);
+      em.setValue('blinkRight', w);
+      return;
+    }
+    if (em && this.hasVrmMergedBlink) {
+      em.setValue('blink', w);
+      return;
+    }
+    for (const target of this.blinkTargets) {
+      target.influences[target.idx] = w;
+    }
+  }
+
+  restoreRest(clearBlink = true): void {
+    for (const entry of this.bones.values()) {
+      entry.node.quaternion.copy(entry.restQuat);
+      entry.currentOffset.copy(this.identity);
+    }
+    if (clearBlink && this.idleBlinkActive) {
+      this.setBlinkWeight(0);
+      this.idleBlinkActive = false;
+    }
+  }
+
+  unbind(): void {
+    this.restoreRest();
+    this.bones.clear();
+    this.blinkTargets.length = 0;
+    this.vrm = undefined;
+    this.wasYielded = false;
+  }
+
+  dispose(): void {
+    this.unbind();
   }
 }
 ```
@@ -2720,7 +3399,7 @@ export async function loadCharacterStudioManifest(url: string, signal?: AbortSig
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:102
+### src/infrastructure/character/avatar/character-studio-runtime.ts:110
 
 ```ts
 export type AvatarRuntimeState =
@@ -2729,13 +3408,13 @@ export type AvatarRuntimeState =
   | { status: 'error'; message: string };
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:108
+### src/infrastructure/character/avatar/character-studio-runtime.ts:116
 
 ```ts
 export type AvatarCameraFrameId = 'full' | 'portrait' | 'face' | 'feet';
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:267
+### src/infrastructure/character/avatar/character-studio-runtime.ts:275
 
 ```ts
 export class CharacterStudioRuntime {
@@ -2797,8 +3476,29 @@ export class CharacterStudioRuntime {
   private lastLookApply: LookRuntimeApplyResult | null = null;
   private readonly animationRuntime: AvatarAnimationRuntime;
   private readonly facialRuntime: AvatarFacialRuntime;
+  private readonly creatorShaderRuntime = new AvatarCreatorShaderRuntime();
+  private readonly idlePoseRuntime = new AvatarIdlePoseRuntime();
   private readonly rigidEquipmentRuntime: AvatarRigidEquipmentRuntime;
   private readonly skinnedWearableRuntime: AvatarSkinnedWearableRuntime;
+  private lightingMode: AvatarLightingModeId = 'daylight';
+  private outfitMode: AvatarViewportOutfitMode = 'armor';
+  private hasToggleableOutfits = false;
+  private prefersReducedMotion = false;
+  private floorMaterial?: THREE.MeshStandardMaterial;
+  private floorRingMaterial?: THREE.MeshBasicMaterial;
+  private readonly bgColorScratch = new THREE.Color('#0B1424');
+  private readonly fogScratch = new THREE.Fog('#0B1424', 8, 24);
+  private isModelLoading = false;
+  private lastFaceTrackingDriveAt = -Infinity;
+  private cameraTween: {
+    targetPos: THREE.Vector3;
+    targetLook: THREE.Vector3;
+  } | null = null;
+  private readonly onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void;
+  private readonly handleControlsStart = () => {
+    // Cancel any smart auto-camera tween immediately so user orbit/zoom always wins.
+    this.cameraTween = null;
+  };
   private headBone: THREE.Object3D | null = null;
   private leftFootBone: THREE.Object3D | null = null;
   private rightFootBone: THREE.Object3D | null = null;
@@ -2832,15 +3532,18 @@ export class CharacterStudioRuntime {
     private readonly onRigAnalysis?: RigAnalysisListener,
     private readonly onAnimationState?: AnimationStateListener,
     private readonly onFacialState?: FacialStateListener,
+    onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,
   ) {
+    this.onCameraFrameChange = onCameraFrameChange;
     this.animationRuntime = new AvatarAnimationRuntime(this.onAnimationState);
     this.facialRuntime = new AvatarFacialRuntime(this.onFacialState);
     this.rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime();
     this.skinnedWearableRuntime = new AvatarSkinnedWearableRuntime();
     if (typeof window !== 'undefined' && window.matchMedia) {
-      this.animationRuntime.setPrefersReducedMotion(
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      );
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.prefersReducedMotion = reduced;
+      this.animationRuntime.setPrefersReducedMotion(reduced);
+      this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -2878,6 +3581,7 @@ export class CharacterStudioRuntime {
       roughness: 0.82,
       metalness: 0.12,
     });
+    this.floorMaterial = floorMaterial;
     const floor = new THREE.Mesh(new THREE.CircleGeometry(2.8, 64), floorMaterial);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -2889,6 +3593,7 @@ export class CharacterStudioRuntime {
       opacity: 0.28,
       side: THREE.DoubleSide,
     });
+    this.floorRingMaterial = ringMaterial;
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.52, 1.57, 96), ringMaterial);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.006;
@@ -2898,6 +3603,7 @@ export class CharacterStudioRuntime {
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
+    this.controls.addEventListener('start', this.handleControlsStart);
     this.applyOrbitLimits('default');
     this.controls.target.set(0, 1, 0);
     this.controls.update();
@@ -2907,9 +3613,33 @@ export class CharacterStudioRuntime {
 
     this.renderer.setAnimationLoop(() => {
       if (this.disposed) return;
-      const delta = this.clock.getDelta();
-      this.currentVrm?.update(delta);
+      const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));
+      const faceDriveActive =
+        typeof performance !== 'undefined' && performance.now() - this.lastFaceTrackingDriveAt < 1500;
+      const shouldYieldIdle =
+        this.animationRuntime.getActiveAction() !== null ||
+        this.liveActDriveSuspendReason ||
+        this.faceMappingSuspendReason ||
+        this.faceMappingAuthoringActive ||
+        faceDriveActive;
+      // Pose normalized bones BEFORE AnimationMixer & VRMHumanoid.update() so clips win on yield
+      // and zero 1-frame pose/blink lag reaches the renderer.
+      this.idlePoseRuntime.update(delta, shouldYieldIdle);
       this.animationRuntime.update(delta);
+      this.currentVrm?.update(delta);
+      if (this.cameraTween) {
+        const lerpAlpha = this.prefersReducedMotion ? 1 : 1 - Math.exp(-6.5 * delta);
+        this.camera.position.lerp(this.cameraTween.targetPos, lerpAlpha);
+        this.controls.target.lerp(this.cameraTween.targetLook, lerpAlpha);
+        if (
+          this.camera.position.distanceTo(this.cameraTween.targetPos) < 0.008 &&
+          this.controls.target.distanceTo(this.cameraTween.targetLook) < 0.008
+        ) {
+          this.camera.position.copy(this.cameraTween.targetPos);
+          this.controls.target.copy(this.cameraTween.targetLook);
+          this.cameraTween = null;
+        }
+      }
       this.controls.update();
       this.resize();
       this.renderer.render(this.scene, this.camera);
@@ -2923,6 +3653,7 @@ export class CharacterStudioRuntime {
     this.loadAbortController?.abort();
     const abortController = new AbortController();
     this.loadAbortController = abortController;
+    this.isModelLoading = true;
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
     // Anchors of the incoming model must not be bound onto the outgoing mesh mid-load.
@@ -2930,6 +3661,7 @@ export class CharacterStudioRuntime {
 
     const safeUrl = normalizeAvatarModelUrl(url);
     if (!safeUrl) {
+      this.isModelLoading = false;
       this.removeCurrentModel();
       this.onStateChange({
         status: 'error',
@@ -2989,6 +3721,7 @@ export class CharacterStudioRuntime {
       }
 
       this.removeCurrentModel();
+      this.isModelLoading = false;
       this.currentRoot = root;
       this.currentVrm = vrm;
       this.modelContainer.add(root);
@@ -3000,8 +3733,15 @@ export class CharacterStudioRuntime {
       const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
       this.hasNativeHeightMorph = morphSet.has('sd_body_height');
       this.hasNativeBuildMorph = morphSet.has('sd_body_build');
-      this.applyAppearance(this.currentAvatar ?? avatar, this.currentManifest ?? manifest);
+      this.creatorShaderRuntime.bind(root, vrm);
+      this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);
       const morphToApply = this.pendingMorph ?? this.currentAvatar?.morph ?? { body: {}, face: {}, age: 0 };
+      const avatarWithAge = this.currentAvatar ?? avatar;
+      this.currentAvatar =
+        morphToApply?.age !== undefined && avatarWithAge.morph
+          ? { ...avatarWithAge, morph: { ...avatarWithAge.morph, age: morphToApply.age } }
+          : avatarWithAge;
+      this.applyAppearance(this.currentAvatar ?? avatar, this.currentManifest ?? manifest);
       if (morphToApply || this.currentSpeciesId) {
         this.applyMorphState(morphToApply, this.currentSpeciesId);
       }
@@ -3024,6 +3764,7 @@ export class CharacterStudioRuntime {
       });
     } catch (error) {
       if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;
+      this.isModelLoading = false;
       this.lastRigAnalysis = undefined;
       this.onRigAnalysis?.(null);
       if (error instanceof AvatarModelPrecheckError) {
@@ -3194,7 +3935,171 @@ export class CharacterStudioRuntime {
   }
 
   setPrefersReducedMotion(value: boolean): void {
+    this.prefersReducedMotion = value;
     this.animationRuntime.setPrefersReducedMotion(value);
+    this.idlePoseRuntime.setPrefersReducedMotion(value);
+  }
+
+  /** CC-02: Switch 3-point studio lighting mode (`Tageslicht` | `Taverne` | `Cyberpunk-Neon`). */
+  setLightingMode(mode: AvatarLightingModeId): void {
+    if (this.disposed) return;
+    this.lightingMode = mode;
+    this.applyLightingRig(mode);
+    this.renderNow();
+  }
+
+  getLightingMode(): AvatarLightingModeId {
+    return this.lightingMode;
+  }
+
+  private applyLightingRig(mode: AvatarLightingModeId): void {
+    const applyBgAndFog = (hex: string, near: number, far: number) => {
+      this.bgColorScratch.set(hex);
+      this.scene.background = this.bgColorScratch;
+      this.fogScratch.color.set(hex);
+      this.fogScratch.near = near;
+      this.fogScratch.far = far;
+      this.scene.fog = this.fogScratch;
+    };
+    if (mode === 'tavern') {
+      applyBgAndFog('#19110B', 7, 22);
+      this.styleLights.hemisphere.color.set('#E2B57B');
+      this.styleLights.hemisphere.groundColor.set('#2B190E');
+      this.styleLights.hemisphere.intensity = 0.65;
+      this.styleLights.key.color.set('#FFB766');
+      this.styleLights.key.intensity = 2.15;
+      this.styleLights.key.position.set(2.4, 3.1, 2.2);
+      this.styleLights.fill.color.set('#8A5A3A');
+      this.styleLights.fill.intensity = 0.72;
+      this.styleLights.rim.color.set('#F59E0B');
+      this.styleLights.rim.intensity = 1.4;
+      this.floorMaterial?.color.set('#1F150E');
+      this.floorRingMaterial?.color.set('#DBA038');
+      this.renderer.toneMappingExposure = 1.06;
+      return;
+    }
+    if (mode === 'cyberpunk_neon') {
+      applyBgAndFog('#070614', 6, 20);
+      this.styleLights.hemisphere.color.set('#4338CA');
+      this.styleLights.hemisphere.groundColor.set('#180828');
+      this.styleLights.hemisphere.intensity = 0.75;
+      this.styleLights.key.color.set('#22D3EE');
+      this.styleLights.key.intensity = 2.1;
+      this.styleLights.key.position.set(-2.6, 2.8, 2.5);
+      this.styleLights.fill.color.set('#F43F5E');
+      this.styleLights.fill.intensity = 1.15;
+      this.styleLights.rim.color.set('#E879F9');
+      this.styleLights.rim.intensity = 2.1;
+      this.floorMaterial?.color.set('#0B0A1F');
+      this.floorRingMaterial?.color.set('#22D3EE');
+      this.renderer.toneMappingExposure = 1.14;
+      return;
+    }
+    // Default: daylight crisp studio 3-point lighting (reusing scratch Color/Fog)
+    applyBgAndFog('#0B1424', 8, 24);
+    this.styleLights.hemisphere.color.set('#D8E6F7');
+    this.styleLights.hemisphere.groundColor.set('#1E293B');
+    this.styleLights.hemisphere.intensity = 0.92;
+    this.styleLights.key.color.set('#FFF6E8');
+    this.styleLights.key.intensity = 1.9;
+    this.styleLights.key.position.set(2.2, 3.6, 2.8);
+    this.styleLights.fill.color.set('#7FB5E8');
+    this.styleLights.fill.intensity = 0.85;
+    this.styleLights.rim.color.set('#09A8C2');
+    this.styleLights.rim.intensity = 1.25;
+    this.floorMaterial?.color.set('#111C2E');
+    this.floorRingMaterial?.color.set('#097D92');
+    this.renderer.toneMappingExposure = 1.05;
+  }
+
+  /** CC-02: Switch procedural idle stance (`Entspannt` | `Stolz` | `Kampfbereit` | `Schleichend` | `Arkan`). */
+  setIdlePose(poseId: AvatarIdlePoseId): void {
+    if (this.disposed) return;
+    if (this.animationRuntime.getActiveAction() !== null) {
+      this.animationRuntime.stopAll();
+    }
+    this.idlePoseRuntime.setPose(poseId);
+    const faceDriveActive =
+      typeof performance !== 'undefined' && performance.now() - this.lastFaceTrackingDriveAt < 1500;
+    const shouldYield =
+      this.animationRuntime.getActiveAction() !== null ||
+      this.liveActDriveSuspendReason ||
+      this.faceMappingSuspendReason ||
+      this.faceMappingAuthoringActive ||
+      faceDriveActive;
+    if (!shouldYield) {
+      this.idlePoseRuntime.applyImmediate();
+      this.currentVrm?.update(0);
+      this.renderNow();
+    }
+  }
+
+  getIdlePose(): AvatarIdlePoseId {
+    return this.idlePoseRuntime.getPose();
+  }
+
+  /** CC-02: BG3 viewport toggle (`Rüstung / Outfit` | `Alltag` | `Basis (Unterwäsche)`). */
+  setViewportOutfitMode(mode: AvatarViewportOutfitMode): void {
+    if (this.disposed) return;
+    this.outfitMode = mode;
+    this.applyViewportOutfitVisibility();
+    this.renderNow();
+  }
+
+  hasToggleableOutfitMeshes(): boolean {
+    return this.hasToggleableOutfits;
+  }
+
+  private applyViewportOutfitVisibility(): void {
+    if (this.faceMappingBaseFaceCaptureDepth > 0) return;
+    const showOverlays = this.outfitMode !== 'base_underwear';
+    this.overlaysGroup.visible = showOverlays;
+    let foundToggleable = this.overlaysGroup.children.length > 0;
+    if (this.currentRoot) {
+      this.currentRoot.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const lower = obj.name.toLowerCase();
+        if (lower.includes('underwear')) {
+          obj.visible = true;
+        } else if (
+          lower.includes('armor') ||
+          lower.includes('outfit') ||
+          lower.includes('wearable') ||
+          lower.includes('robe') ||
+          lower.includes('jacket') ||
+          lower.includes('cloak') ||
+          lower.includes('helmet')
+        ) {
+          foundToggleable = true;
+          if (this.outfitMode === 'base_underwear') {
+            obj.visible = false;
+          } else if (this.outfitMode === 'casual') {
+            obj.visible = !lower.includes('armor') && !lower.includes('helmet');
+          } else {
+            obj.visible = true;
+          }
+        }
+      });
+    }
+    this.hasToggleableOutfits = foundToggleable;
+  }
+
+  /** CC-02: Smooth damped smart auto-camera (cancels immediately on manual orbit/zoom). */
+  animateCameraToFrame(frame: AvatarCameraFrameId): void {
+    if (this.disposed || !this.currentRoot) return;
+    const prevPos = this.camera.position.clone();
+    const prevTarget = this.controls.target.clone();
+    this.applyCameraFrame(frame);
+    const goalPos = this.camera.position.clone();
+    const goalTarget = this.controls.target.clone();
+    if (this.prefersReducedMotion) {
+      this.cameraTween = null;
+      return;
+    }
+    this.camera.position.copy(prevPos);
+    this.controls.target.copy(prevTarget);
+    this.controls.update();
+    this.cameraTween = { targetPos: goalPos, targetLook: goalTarget };
   }
 
   setFacialWeight(key: FacialCanonicalKey, weight: number): boolean {
@@ -3284,6 +4189,7 @@ export class CharacterStudioRuntime {
     this.faceMappingSuspendReason = active;
     this.syncAnimationSuspendReasons();
     if (active) {
+      this.cameraTween = null;
       this.resetLiveActPose();
       this.resetFaceTrackingPose();
       this.setLiveActCharacterFaceDebugEnabled(false);
@@ -3645,6 +4551,9 @@ export class CharacterStudioRuntime {
    */
   applyFaceTrackingDrive(drive: FaceTrackingDrive): void {
     if (this.disposed || this.faceMappingAuthoringActive) return;
+    if (typeof performance !== 'undefined') {
+      this.lastFaceTrackingDriveAt = performance.now();
+    }
     if (this.headBone) {
       this.headScratchEuler.set(drive.head.pitch, drive.head.yaw, drive.head.roll, 'YXZ');
       this.headScratchQuaternion.setFromEuler(this.headScratchEuler);
@@ -3700,9 +4609,11 @@ export class CharacterStudioRuntime {
   /** Jump orbit target to a body region; close frames auto-enable inspect. */
   applyCameraFrame(frame: AvatarCameraFrameId): void {
     if (this.disposed || !this.currentRoot) return;
+    this.cameraTween = null;
     if (frame === 'face' || frame === 'feet' || frame === 'portrait') {
       this.setInspectMode(true);
     }
+    this.onCameraFrameChange?.(frame, this.inspectMode);
     if (frame === 'full') {
       this.fitCamera();
       return;
@@ -3733,7 +4644,9 @@ export class CharacterStudioRuntime {
   /** Exit inspect limits and restore full-body framing. */
   resetCamera(): void {
     if (this.disposed) return;
+    this.cameraTween = null;
     this.setInspectMode(false);
+    this.onCameraFrameChange?.('full', false);
     this.fitCamera();
   }
 
@@ -3742,6 +4655,7 @@ export class CharacterStudioRuntime {
    * Temporarily frames head + upper torso, then restores the live camera.
    */
   capturePortraitDataUrl(): string {
+    this.cameraTween = null;
     const prevTarget = this.controls.target.clone();
     const prevPosition = this.camera.position.clone();
     const prevNear = this.camera.near;
@@ -3766,8 +4680,10 @@ export class CharacterStudioRuntime {
   }
 
   applyAppearance(avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): void {
+    if (this.disposed) return;
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
+    if (this.isModelLoading) return;
     this.syncCharacterFaceAnchors(avatar);
     const root = this.currentRoot;
     if (!root) return;
@@ -3825,13 +4741,34 @@ export class CharacterStudioRuntime {
         },
       });
       this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;
+      // Preserve active CC-02 studio lighting rig instead of snapping back to static MToon lights.
+      this.applyLightingRig(this.lightingMode);
     } else {
       applyNeutralPreviewLights(this.scene, this.styleLights);
+      if (this.lightingMode !== 'daylight') {
+        this.applyLightingRig(this.lightingMode);
+      }
       this.styleCompatibility = {
         path: 'pbr-fallback',
         noticeDe: null,
       };
     }
+
+    // CC-02: Apply real-time Canvas2D skin/eye/hair creator style on top of baseline materials.
+    // Force re-apply after restoreMaterialStyleSnapshots so cached dirty keys don't skip re-binding.
+    if (isFirstPartyMaster) {
+      const creatorStyle: AvatarCreatorStyleV1 = validateAvatarCreatorStyle(avatar.creator_style);
+      this.creatorShaderRuntime.invalidateDirtyKeys();
+      this.creatorShaderRuntime.applyStyle({
+        style: creatorStyle,
+        skinColorHex: avatar.colors.skin || '#F5E6D3',
+        hairColorHex: avatar.colors.hair || '#231D1A',
+        age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,
+      });
+    } else {
+      this.creatorShaderRuntime.unbind();
+    }
+    this.applyViewportOutfitVisibility();
   }
 
   renderNow(): void {
@@ -3860,6 +4797,7 @@ export class CharacterStudioRuntime {
     if (speciesId !== undefined) {
       this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
     }
+    if (this.isModelLoading) return;
     const root = this.currentRoot;
     if (!root) return;
     const speciesChanged =
@@ -3884,6 +4822,10 @@ export class CharacterStudioRuntime {
       this.currentSpeciesId && this.currentSpeciesId !== 'human'
         ? `sd_species_${this.currentSpeciesId}`
         : null;
+    // CC-02: Hoist 3-face morph triangle weights once outside `root.traverse`.
+    const presetWeights = resolveFacePresetTargetWeights(
+      this.currentAvatar?.creator_style?.faceTriangle,
+    );
 
     root.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
@@ -3934,6 +4876,15 @@ export class CharacterStudioRuntime {
           influences[spIdx] = activeSpeciesTarget === name ? 1 : 0;
         }
       }
+
+      // CC-02: 3-face morph triangle weights -> `sd_face_preset_0..7`
+      for (const [targetName, weight] of Object.entries(presetWeights)) {
+        if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) continue;
+        const pIdx = dictionary[targetName];
+        if (typeof pIdx === 'number' && pIdx >= 0 && pIdx < influences.length) {
+          influences[pIdx] = Math.max(0, Math.min(1, weight));
+        }
+      }
     });
 
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
@@ -3944,6 +4895,7 @@ export class CharacterStudioRuntime {
 
   private fitCamera(): void {
     if (!this.currentRoot) return;
+    this.cameraTween = null;
     this.modelContainer.updateWorldMatrix(true, true);
     const bounds = new THREE.Box3().setFromObject(this.modelContainer);
     if (bounds.isEmpty()) return;
@@ -4150,6 +5102,9 @@ export class CharacterStudioRuntime {
 
   private removeCurrentModel(): void {
     this.animationRuntime.stopAll();
+    this.idlePoseRuntime.unbind();
+    this.creatorShaderRuntime.unbind();
+    this.cameraTween = null;
     this.facialRuntime.resetToNeutral();
     this.liveActRigDebug.bindModelRoot(null);
     this.faceAnchorManifestLoadToken += 1;
@@ -4187,8 +5142,11 @@ export class CharacterStudioRuntime {
     this.loadAbortController?.abort();
     this.loadAbortController = null;
     this.renderer.setAnimationLoop(null);
+    this.controls.removeEventListener('start', this.handleControlsStart);
     this.controls.dispose();
     this.animationRuntime.dispose();
+    this.idlePoseRuntime.dispose();
+    this.creatorShaderRuntime.dispose();
     this.facialRuntime.dispose();
     this.rigidEquipmentRuntime.dispose();
     this.skinnedWearableRuntime.dispose();
@@ -9889,7 +10847,7 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:189
+### src/infrastructure/character/avatar/character-studio-runtime.ts:197
 
 ```ts
 async function assertAvatarModelResponseIsNotHtml(
@@ -10042,6 +11000,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/canonical-body-families-v1.ts` | `0640921ac722240e6ac203a057601c6cc006b9bcc5603986f0b2307b7ae5f76f` |
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
 | `src/domains/character/avatar/content-pack-v1.ts` | `b4a44ed3104126621b1860f96cafd1c90b2c043d816d392d5a44ca8125165816` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `d4e47cc227c81930df1a1d3f6435cb28084f413bb50d781770cb6729727d5741` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
 | `src/domains/character/avatar/editor-surface-resolver-v1.ts` | `f4e882a343eccf7568912b7919d100f9e55231d31c6129f2395e021b8f15ac18` |
@@ -10065,7 +11024,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/generation/types.ts` | `2ec5ffd3bd6cbbb70fe2073c1352745b18c14c34bb750308094908b71c5ec201` |
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
-| `src/domains/character/avatar/index.ts` | `0a5a71889515824e1a06a3dbcf420a3722fbc12bbc8a8786126f9c300b0927e7` |
+| `src/domains/character/avatar/index.ts` | `410b7ead329c1cf01290f2561b42b7f4103b163bfc2fc23aea38a5232e93e0d8` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
@@ -10094,7 +11053,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/contracts/character-preset.types.ts` | `0ddf8611dd2686eedd2b9b7bb5708bca900c250397d5c7beb5a3cefc01d89aa5` |
 | `src/domains/character/contracts/character.commands.ts` | `b186af193502c4be7c0d0dc5b5ad53ac3955f4be87fc65ff7439b1c27d17fce9` |
 | `src/domains/character/contracts/character.views.ts` | `719d6744010c3ae71c84a0c36c186284d53bbd7c8a91ab21ab6775670acaba1f` |
-| `src/domains/character/domain/character.entity.ts` | `56e76a478531eb46ae523b1b1c3d8fd4d076af742baf2ef1edea5dac70768120` |
+| `src/domains/character/domain/character.entity.ts` | `296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84` |
 | `src/domains/character/domain/sagatree-profile.entity.ts` | `05e8ef0db1b750a537db5ef30456e6e7ec18ce49583d64f3e6c4d296cfde7f2f` |
 | `src/domains/character/index.ts` | `7cd01341945c32463c762f0cda627d7af7dacb4c1cd6a7dfd9fcf4d353f15ef3` |
 | `src/domains/character/inventory-v2/catalog.ts` | `f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d` |
@@ -10231,8 +11190,10 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `2f10a4976588ac2224a57422b6088cc2c827bcd4828fcbd489d89ad29b8072e9` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `dc370664a7dba5ca3c1161344ed229acb03c61556a36ca5fd33543f173647bdb` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `1410dc1918343c56aba38affcfa3d78a0f07c23db676066e648b9bcaa4793f90` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
+| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `a15a34be3c9e3456bffc8595365f847b6ee551f595d94395df29052e40c579a7` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `00db49e8644bc5c0d2d1a4d3189da0d2a19a528672eb65a7ed982b0869f137c4` |
 | `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `cc11e81ae75bc762c66a86df78e69b85e4cac88b590ff4878ab695c1855a1c7c` |
 | `src/infrastructure/character/avatar/avatar-structure-scanner.ts` | `9b824439400cd99d35ecca9cabb9f1b945870a7b28feaf1d999f9ea85c41d6c1` |
@@ -10243,7 +11204,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-import-service.ts` | `4710e74cf60e361730d8e5da3f8b9a3345603303ba06fffb2c43397b9c4ebaed` |
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `bc2ec0674f775f9d24a358fe7fc162e94bfac3724f3d72bfe2eb1e198cc8bae5` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `961eae8c2ae124ad008d3e3c915d232a94fec1a155251da6c7b6550bf56b1e47` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |

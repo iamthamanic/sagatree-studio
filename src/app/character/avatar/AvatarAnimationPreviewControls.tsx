@@ -42,7 +42,21 @@ export function AvatarAnimationPreviewControls({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (disabled || !support) return;
+      if (disabled || !support || event.defaultPrevented) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable ||
+          target.closest('[role="application"]') !== null
+        ) {
+          return;
+        }
+      }
       const map: Record<string, AvatarAnimationActionId> = {
         '1': 'idle',
         '2': 'walk',

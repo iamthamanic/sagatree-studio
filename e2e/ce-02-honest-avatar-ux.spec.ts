@@ -61,6 +61,12 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-preset-no-visible-effect')).toHaveCount(0);
+  // CC-02 collapses the 13 expert face sliders behind `avatar-face-expert-toggle`.
+  const expertToggle = page.getByTestId('avatar-face-expert-toggle');
+  await expect(expertToggle).toBeVisible({ timeout: 15_000 });
+  if ((await expertToggle.getAttribute('aria-expanded')) !== 'true') {
+    await expertToggle.click();
+  }
   await expect(morphEditor.locator('[role="slider"]')).toHaveCount(24);
 
   // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 23-of-23 count.
@@ -73,10 +79,11 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   await confirmDialog.getByRole('button', { name: 'Eigene Werte behalten' }).click();
   await expect(confirmDialog).toHaveCount(0);
 
-  // Colors section remains active and editable (scoped to morph editor to avoid colliding with trait listbox "Haare").
-  const skinColor = morphEditor.locator('input[type="color"][aria-label="Haut"]');
-  const eyeColor = morphEditor.locator('input[type="color"][aria-label="Augen"]');
-  const hairColor = morphEditor.locator('input[type="color"][aria-label="Haare"]');
+  // CC-02 replaces the legacy 3-input Farben strip with AvatarCreatorStylePanels color controls.
+  const stylePanels = page.getByTestId('avatar-creator-style-panels');
+  const skinColor = stylePanels.locator('#creator-skin-hex');
+  const eyeColor = stylePanels.locator('#eye-left-color');
+  const hairColor = stylePanels.locator('#hair-base-color');
   await expect(skinColor).toBeEnabled();
   await expect(eyeColor).toBeEnabled();
   await expect(hairColor).toBeEnabled();

@@ -9,11 +9,15 @@ import type { CharacterAvatarDto } from '../../../domains/character/domain/chara
 import type {
   AvatarAnimationActionId,
   AvatarAnimationSupportResult,
+  AvatarIdlePoseId,
+  AvatarLightingModeId,
   AvatarRigAnalysisResult,
+  AvatarViewportOutfitMode,
   FacialAvailability,
   FacialCanonicalKey,
   MtoonStyleCompatibility,
 } from '../../../domains/character/avatar';
+import { AvatarStageControls } from './AvatarStageControls';
 import { CharacterStudioRuntime, type AvatarRuntimeState, type AvatarCameraFrameId } from '../../../infrastructure/character/avatar/character-studio-runtime';
 import type { AvatarAnimationRuntimeState } from '../../../infrastructure/character/avatar/avatar-animation-runtime';
 import type { AvatarFacialRuntimeState } from '../../../infrastructure/character/avatar/avatar-facial-runtime';
@@ -125,6 +129,10 @@ export function AvatarCanvas({
   const [inspectMode, setInspectMode] = useState(false);
   const [activeFrame, setActiveFrame] = useState<AvatarCameraFrameId | null>(initialCameraFrame);
   const [mtoonStyleEnabled, setMtoonStyleEnabled] = useState(true);
+  const [lightingMode, setLightingMode] = useState<AvatarLightingModeId>('daylight');
+  const [idlePose, setIdlePose] = useState<AvatarIdlePoseId>('relaxed');
+  const [outfitMode, setOutfitMode] = useState<AvatarViewportOutfitMode>('armor');
+  const [hasToggleableOutfits, setHasToggleableOutfits] = useState(true);
   const manifest = getAvatarAssetManifest(avatar.preset);
   const manifestRef = useRef(manifest);
   manifestRef.current = manifest;
@@ -155,6 +163,7 @@ export function AvatarCanvas({
     const onStateChange = (state: AvatarRuntimeState) => {
       setRuntimeState(state);
       if (state.status === 'ready') {
+        setHasToggleableOutfits(runtimeRef.current?.hasToggleableOutfitMeshes() ?? false);
         const frame = initialCameraFrameRef.current;
         if (frame && frame !== 'full') {
           runtimeRef.current?.applyCameraFrame(frame);
@@ -174,12 +183,18 @@ export function AvatarCanvas({
       onRigAnalysisRef.current?.(analysis);
     };
 
+    const handleCameraFrameChange = (frame: AvatarCameraFrameId, nextInspectMode: boolean) => {
+      setActiveFrame(frame);
+      setInspectMode(nextInspectMode);
+    };
+
     const runtime = new CharacterStudioRuntime(
       canvas,
       onStateChange,
       handleRigAnalysis,
       onAnimation,
       onFacial,
+      handleCameraFrameChange,
     );
     runtimeRef.current = runtime;
     if (studioRuntimeRef) studioRuntimeRef.current = runtime;
@@ -353,6 +368,28 @@ export function AvatarCanvas({
             setInspectMode(false);
             setActiveFrame('full');
           }}
+        />
+      ) : null}
+      {showEditorControls ? (
+        <AvatarStageControls
+          lightingMode={lightingMode}
+          onLightingModeChange={(mode) => {
+            setLightingMode(mode);
+            runtimeRef.current?.setLightingMode(mode);
+          }}
+          idlePose={idlePose}
+          onIdlePoseChange={(pose) => {
+            setIdlePose(pose);
+            runtimeRef.current?.setIdlePose(pose);
+          }}
+          outfitMode={outfitMode}
+          onOutfitModeChange={(mode) => {
+            setOutfitMode(mode);
+            runtimeRef.current?.setViewportOutfitMode(mode);
+            setHasToggleableOutfits(runtimeRef.current?.hasToggleableOutfitMeshes() ?? false);
+          }}
+          hasToggleableOutfits={hasToggleableOutfits}
+          disabled={runtimeState.status !== 'ready'}
         />
       ) : null}
       {showEditorControls ? (

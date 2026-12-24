@@ -55,7 +55,6 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await openBlankCharacterEditor(page);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -64,6 +63,9 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
       consoleErrors.push(msg.text());
     }
   });
+  await openBlankCharacterEditor(page);
+  // Ignore pre-login /api/auth/get-session 401 and pre-existing Dashboard DialogOverlay warnings.
+  consoleErrors.length = 0;
 
   // Start on masculine master so Orc tusks, Dwarf stature, etc. read crisply.
   await page.getByRole('combobox', { name: /Geschlecht wählen/i }).click();
@@ -144,10 +146,16 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
   await expect(page.getByTestId('avatar-morph-age')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
+  // CC-02: Require collapsible Experten-Feintuning and expand it before asserting all 24 morph sliders.
+  const expertToggle = page.getByTestId('avatar-face-expert-toggle');
+  await expect(expertToggle).toBeVisible({ timeout: 30_000 });
+  if ((await expertToggle.getAttribute('aria-expanded')) !== 'true') {
+    await expertToggle.click();
+  }
   await expect(morphEditor.locator('[role="slider"]')).toHaveCount(24);
 
   // Switch camera to face close-up and test isolated Alter (sd_age).
-  await page.getByRole('button', { name: /Gesicht/i }).first().click().catch(() => undefined);
+  await page.getByTestId('avatar-camera-frame-face').click();
   await waitForReadyCanvas(page);
   const beforeAge = await sampleCanvasBytes(canvas);
   const ageSlider = page.getByTestId('avatar-morph-age').getByRole('slider');
@@ -163,7 +171,7 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
   ).toBeGreaterThan(0.05);
 
   // Reset camera to full body and test extreme positive & negative bipolar morphs.
-  await page.getByRole('button', { name: /Reset|Ganzkörper/i }).first().click().catch(() => undefined);
+  await page.getByTestId('avatar-camera-frame-full').click();
   await page.waitForTimeout(200);
   await waitForReadyCanvas(page);
   const beforeMorph = await sampleCanvasBytes(canvas);
