@@ -177,7 +177,7 @@ const MATERIAL_PROFILES: Record<MtoonMaterialClass, MtoonMaterialClassProfile> =
   cybernetic: {
     classId: 'cybernetic',
     labelDe: 'Cybernetics',
-    nameHints: ['cyber', 'synth', 'robot', 'chrome', 'implant', 'visior'],
+    nameHints: ['cyber', 'synth', 'robot', 'chrome', 'implant', 'visor'],
     shadingToonyFactor: 0.5,
     shadingShiftFactor: 0.08,
     shadeColorMultiply: 0.3,
@@ -247,13 +247,13 @@ export function classifyMtoonMaterialClass(
   profile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1(),
 ): MtoonMaterialClass {
   const normalized = materialOrMeshName.toLowerCase();
-  // Prefer more specific classes before broad ones (metal/cyber before cloth/skin).
+  // Prefer more specific classes before broad ones (hair/eyebrows/eyelashes before eyes).
   const order: MtoonMaterialClass[] = [
+    'hair',
     'eyes',
     'cybernetic',
     'metal',
     'leather',
-    'hair',
     'cloth',
     'skin',
   ];

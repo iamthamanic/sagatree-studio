@@ -38,7 +38,12 @@ const pairs = [
 ];
 
 const domain = readFileSync(join(root, 'src/domains/character/avatar/species-template-models-v1.ts'), 'utf8');
-check(/m5-face3\.vrm/.test(domain) && /f5-face3\.vrm/.test(domain), 'both templates wired as VRM primary');
+check(
+  /sagatree-master-masculine-v1\.vrm/.test(domain) &&
+    /sagatree-master-feminine-v1\.vrm/.test(domain) &&
+    /sagatree-master-neutral-v1\.vrm/.test(domain),
+  'CC-01 canonical master templates wired as VRM primary',
+);
 check(
   existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')) &&
     existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),

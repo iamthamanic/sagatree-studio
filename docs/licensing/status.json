@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-10-16T20:04:51.722Z",
+  "updated_at": "2026-12-24T08:13:46.564Z",
   "open_source_release_ready": false,
   "contributor_rights": "pending_owner_attestation",
   "asset_inventory": {
-    "total": 431,
-    "cleared": 0,
+    "total": 434,
+    "cleared": 3,
     "reserved": 9,
     "excluded": 214,
     "owner_pending": 208,
@@ -17,7 +17,7 @@
     "Owner attestation for Raccoovaclaw / agent Git identities (docs/licensing/OWNER_ATTESTATIONS.md § A)",
     "Owner attestation for Figma Make import (OWNER_ATTESTATIONS.md § B)",
     "Owner license declaration for first-party media currently owner_pending (OWNER_ATTESTATIONS.md § C)",
-    "Separate review of embedded SRD/OGL-shaped data and Open5e usage in supabase/functions/rulesets/index.ts"
+    "Separate review of embedded SRD/OGL-shaped data and Open5e usage in archive/supabase-legacy/supabase/functions/rulesets/index.ts"
   ],
   "evidence": [
     "docs/licensing/contributor-provenance.md",
