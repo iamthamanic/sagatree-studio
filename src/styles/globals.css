@@ -54,7 +54,7 @@
   --card-foreground: #E8EEF5;
   --popover: #0A0E17;
   --popover-foreground: #E8EEF5;
-  --primary: #0B95AE;
+  --primary: #097D92;
   --primary-foreground: #F8FAFC;
   --secondary: #101724;
   --secondary-foreground: #E8EEF5;
@@ -68,10 +68,10 @@
   --input: #06090F;
   --input-background: #06090F;
   --switch-background: #182233;
-  --ring: #0B95AE;
+  --ring: #097D92;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: #0B95AE;
+  --chart-1: #097D92;
   --chart-2: #DBA038;
   --chart-3: #14B8A6;
   --chart-4: #E8BE68;
@@ -80,12 +80,12 @@
   /* Sidebar - Tief-Obsidian */
   --sidebar: #06090F;
   --sidebar-foreground: #E8EEF5;
-  --sidebar-primary: #0B95AE;
+  --sidebar-primary: #097D92;
   --sidebar-primary-foreground: #F8FAFC;
   --sidebar-accent: #101724;
   --sidebar-accent-foreground: #E8EEF5;
   --sidebar-border: #182233;
-  --sidebar-ring: #0B95AE;
+  --sidebar-ring: #097D92;
 }
 
 @theme inline {

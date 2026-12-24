@@ -46,7 +46,7 @@ Diese Experience-Vertraege sind keine optionalen Designhinweise. Relevante UI-/V
 | Secondary / Elevated | Elevated Slate | `#101724` |
 | Foreground | Ice White | `#E8EEF5` |
 | Muted Foreground | Cool Slate | `#7C8CA3` |
-| Brand Selection / CTA | Petrol | `#0B95AE` |
+| Brand Selection / CTA | Petrol | `#097D92` |
 | Primary Foreground | Off-White | `#F8FAFC` |
 | Brand Hover / Accent | Gold / Amber | `#DBA038` |
 | Accent Foreground | Tief-Obsidian | `#030508` |
@@ -122,7 +122,7 @@ Die vorhandenen Basis-Tokens bleiben bestehen:
   --background: #030508;
   --foreground: #E8EEF5;
   --card: #0A0E17;
-  --primary: #0B95AE;
+  --primary: #097D92;
   --primary-foreground: #F8FAFC;
   --accent: #DBA038;
   --accent-foreground: #030508;

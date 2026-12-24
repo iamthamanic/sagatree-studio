@@ -155,7 +155,7 @@ If a ticket intentionally violates a contract baseline, the deviation and reason
 
 1. **Petrol / Teal = selected or most important action**
    - Light (Warmes Papier): `#0A7385` (`primary-foreground: #FFFFFF`)
-   - Dark (Tief-Obsidian): `#0B95AE` (`primary-foreground: #F8FAFC`)
+   - Dark (Tief-Obsidian): `#097D92` (`primary-foreground: #F8FAFC`)
    - Primary CTA
    - Active tab / selected segmented control (volle Petrol-Tabs, keine 2px-Underline-Tabs)
    - Focus rings, links, navigation, progress/status
