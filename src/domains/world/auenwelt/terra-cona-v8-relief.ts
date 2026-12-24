@@ -7,8 +7,6 @@
  * Regenerate with: `python3 scripts/generate-terra-cona-v8-relief.py`
  */
 import {
-  ATLAS_HEIGHTFIELD_FORMAT,
-  ATLAS_HEIGHTFIELD_VERSION,
   emptyAtlasHeightfield,
   heightfieldContentFingerprint,
   sampleHeightfield,
@@ -20,12 +18,14 @@ import {
   type AtlasWorldTerrainBounds,
 } from '../atlas/atlas-world-terrain-chunks';
 
+import { applyTerraConaHydrologyElevation } from './terra-cona-hydrology';
+
 export const TERRA_CONA_RELIEF_GRID_SIZE = 128 as const;
 export const TERRA_CONA_RELIEF_WORLD_EXTENT = 1000 as const;
 export const TERRA_CONA_RELIEF_CELL_SIZE = TERRA_CONA_RELIEF_WORLD_EXTENT / (TERRA_CONA_RELIEF_GRID_SIZE - 1);
 export const TERRA_CONA_RELIEF_WATER_LEVEL = 0 as const;
 export const TERRA_CONA_RELIEF_WATER_BYTE = 25 as const;
-export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-2' as const;
+export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-3' as const;
 
 /** Expandable 3400x3400 world bounds giving Terra Cona wide open 3D ocean for new islands/continents. */
 export const TERRA_CONA_WORLD_BOUNDS: AtlasWorldTerrainBounds = {
@@ -533,39 +533,115 @@ function biomeBytes(): Uint8Array {
   return cachedBiomeBytes;
 }
 
-export function terraConaReliefHeights(): readonly number[] {
-  if (!cachedHeights) {
+let cachedHeightsF32: Float32Array | null = null;
+
+function ensureReliefHeightsF32(): Float32Array {
+  if (!cachedHeightsF32) {
     const bytes = reliefBytes();
-    const out = new Array<number>(bytes.length);
+    const out = new Float32Array(bytes.length);
     for (let i = 0; i < bytes.length; i += 1) {
       out[i] = byteToElevationWu(bytes[i]!);
+    }
+    cachedHeightsF32 = out;
+  }
+  return cachedHeightsF32;
+}
+
+function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+  );
+}
+
+function fastCoastWave(x: number, z: number): number {
+  return (
+    Math.sin(x * 0.13 + z * 0.087) * 0.24 +
+    Math.cos(x * 0.21 - z * 0.173) * 0.15 +
+    Math.sin(x * 0.37 + z * 0.29) * 0.07
+  );
+}
+
+/**
+ * Deterministic ridged-multifractal ridge amplification for mountain peaks & chains.
+ * Strictly zero on low plains/coasts (`elev <= 9.5`) so cities stay flat & buildable.
+ */
+function mountainRidgeBoost(baseElev: number, x: number, z: number): number {
+  if (baseElev <= 9.5) return 0;
+  const maskT = Math.min(1, (baseElev - 9.5) / 14.0);
+  const mask = maskT * maskT * (3 - 2 * maskT);
+  const r1 = 1 - Math.abs(Math.sin(x * 0.052 + Math.cos(z * 0.041) * 1.15));
+  const r2 = 1 - Math.abs(Math.sin(z * 0.094 - x * 0.073 + r1 * 1.1));
+  const r3 = 1 - Math.abs(Math.cos((x + z) * 0.145 - r2 * 0.8));
+  const ridge = r1 * r1 * 0.56 + r2 * r2 * 0.30 + r3 * r3 * 0.14;
+  return mask * (6.0 + ridge * 21.0 + (baseElev - 9.5) * 0.38);
+}
+
+export function terraConaReliefHeights(): readonly number[] {
+  if (!cachedHeights) {
+    const f32 = ensureReliefHeightsF32();
+    const out = new Array<number>(f32.length);
+    for (let i = 0; i < f32.length; i += 1) {
+      out[i] = f32[i]!;
     }
     cachedHeights = out;
   }
   return cachedHeights;
 }
 
-/** Bilinear terrain elevation (world units) inside Terra Cona core `[0..1000]` (clamped). */
+/**
+ * Smooth Catmull-Rom bicubic terrain elevation (world units) inside Terra Cona core `[0..1000]`,
+ * enriched with organic coastline detail, ridged 3D mountain peaks, and carved canonical
+ * lakes (with sanctuary islands) & rivers from `terra-cona-hydrology.ts`.
+ */
 export function sampleTerraConaReliefElevation(x: number, z: number): number {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return -12;
   const max = TERRA_CONA_RELIEF_GRID_SIZE - 1;
+  const s = TERRA_CONA_RELIEF_GRID_SIZE;
   const gx = Math.max(0, Math.min(max, (x / TERRA_CONA_RELIEF_WORLD_EXTENT) * max));
   const gz = Math.max(0, Math.min(max, (z / TERRA_CONA_RELIEF_WORLD_EXTENT) * max));
-  const c0 = Math.floor(gx);
-  const r0 = Math.floor(gz);
-  const c1 = Math.min(max, c0 + 1);
-  const r1 = Math.min(max, r0 + 1);
-  const tx = gx - c0;
-  const tz = gz - r0;
-  const h = terraConaReliefHeights();
-  const s = TERRA_CONA_RELIEF_GRID_SIZE;
-  const h00 = h[r0 * s + c0] ?? -12;
-  const h10 = h[r0 * s + c1] ?? -12;
-  const h01 = h[r1 * s + c0] ?? -12;
-  const h11 = h[r1 * s + c1] ?? -12;
-  const top = h00 + (h10 - h00) * tx;
-  const bot = h01 + (h11 - h01) * tx;
-  return top + (bot - top) * tz;
+  const c1 = Math.floor(gx);
+  const r1 = Math.floor(gz);
+  const tx = gx - c1;
+  const tz = gz - r1;
+  const h = ensureReliefHeightsF32();
+
+  const c0 = c1 > 0 ? c1 - 1 : 0;
+  const c2 = c1 < max ? c1 + 1 : max;
+  const c3 = c1 + 2 <= max ? c1 + 2 : max;
+
+  const r0 = r1 > 0 ? r1 - 1 : 0;
+  const r2 = r1 < max ? r1 + 1 : max;
+  const r3 = r1 + 2 <= max ? r1 + 2 : max;
+
+  const o0 = r0 * s;
+  const o1 = r1 * s;
+  const o2 = r2 * s;
+  const o3 = r3 * s;
+
+  const v0 = catmullRom(h[o0 + c0]!, h[o0 + c1]!, h[o0 + c2]!, h[o0 + c3]!, tx);
+  const v1 = catmullRom(h[o1 + c0]!, h[o1 + c1]!, h[o1 + c2]!, h[o1 + c3]!, tx);
+  const v2 = catmullRom(h[o2 + c0]!, h[o2 + c1]!, h[o2 + c2]!, h[o2 + c3]!, tx);
+  const v3 = catmullRom(h[o3 + c0]!, h[o3 + c1]!, h[o3 + c2]!, h[o3 + c3]!, tx);
+  let elev = catmullRom(v0, v1, v2, v3, tz);
+
+  // Subtle fractal coastline break-up strictly near sea level so shores never look polygonal
+  if (elev > -2.5 && elev < 3.5) {
+    const shoreAmt = 1 - Math.min(1, Math.abs(elev) / 3.0);
+    elev += fastCoastWave(x, z) * shoreAmt;
+  }
+
+  // Ridged-multifractal alpine mountain chains & volcanic silhouettes
+  elev += mountainRidgeBoost(elev, x, z);
+
+  // Carve canonical lakes (with sanctuary islands) & rivers directly into the 3D terrain;
+  // clamp minor Catmull-Rom negative overshoot cleanly to ocean floor floor (-12).
+  return Math.max(-12.0, applyTerraConaHydrologyElevation(elev, x, z));
 }
 
 /** Base elevation across the entire expandable `3400x3400` ocean/continent world (`-10` outside `[0..1000]`). */

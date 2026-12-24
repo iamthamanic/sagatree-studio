@@ -32,6 +32,32 @@ export async function waitAtlas3dReady(page: Page): Promise<void> {
     .toBe('webgl');
 }
 
+/** Read the active graphics preset value from the Radix `<Select>` trigger. */
+export async function getAtlasGraphicsPresetValue(page: Page): Promise<string> {
+  const trigger = page.locator('[data-atlas-graphics-preset-select]').first();
+  await expect(trigger).toBeVisible({ timeout: 30_000 });
+  return (await trigger.getAttribute('data-atlas-graphics-preset-value'))?.trim() ?? '';
+}
+
+/** Switch graphics preset via the Radix `<Select>` product dropdown. */
+export async function selectAtlasGraphicsPreset(
+  page: Page,
+  preset: 'lite' | 'balanced' | 'high',
+): Promise<void> {
+  const trigger = page.locator('[data-atlas-graphics-preset-select]').first();
+  await expect(trigger).toBeVisible({ timeout: 30_000 });
+  if ((await trigger.getAttribute('data-atlas-graphics-preset-value')) === preset) {
+    return;
+  }
+  await trigger.click();
+  const option = page.locator(`[data-atlas-graphics-preset-option="${preset}"]`).first();
+  await expect(option).toBeVisible({ timeout: 10_000 });
+  await option.click();
+  await expect(trigger).toHaveAttribute('data-atlas-graphics-preset-value', preset, {
+    timeout: 15_000,
+  });
+}
+
 /**
  * ADR-ST-11: high/balanced mount Three.js. Specs that still assert the native
  * host/bridge (`data-atlas-native-3d-host`, `bridge.orbit`, …) select Sparsam.
@@ -39,11 +65,7 @@ export async function waitAtlas3dReady(page: Page): Promise<void> {
  * non-Three native host path — never boot Three first then remount.
  */
 export async function forceAtlasCustomWebglLite(page: Page): Promise<void> {
-  const select = page.locator('[data-atlas-graphics-preset-select]').first();
-  await expect(select).toBeVisible({ timeout: 30_000 });
-  if ((await select.inputValue()) !== 'lite') {
-    await select.selectOption('lite');
-  }
+  await selectAtlasGraphicsPreset(page, 'lite');
   await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 90_000 });
   await expect(page.locator('[data-atlas-three-workstation]')).toHaveCount(0);
   await waitAtlas3dReady(page);

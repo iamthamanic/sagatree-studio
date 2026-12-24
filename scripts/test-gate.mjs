@@ -691,6 +691,14 @@ function checkTerraConaCanonicalWorld() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/terra-cona-s5-ui-pbr.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkRpcSessionRuntime() {

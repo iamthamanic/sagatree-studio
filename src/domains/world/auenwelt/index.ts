@@ -159,6 +159,21 @@ export {
 } from './terra-cona-world-pois';
 
 export {
+  TERRA_CONA_CANONICAL_LAKES,
+  TERRA_CONA_CANONICAL_RIVERS,
+  applyTerraConaHydrologyElevation,
+  distanceToTerraConaRiver,
+  findTerraConaLakeById,
+  findTerraConaLakeIslandOwner,
+  findTerraConaRiverById,
+  pointToSegmentDistanceSq,
+  sampleTerraConaHydrologyMask,
+  type TerraConaCanonicalLake,
+  type TerraConaCanonicalRiver,
+  type TerraConaLakeIsland,
+} from './terra-cona-hydrology';
+
+export {
   TERRA_CONA_DEFAULT_OCEAN_ELEVATION,
   TERRA_CONA_RELIEF_CELL_SIZE,
   TERRA_CONA_RELIEF_GRID_SIZE,

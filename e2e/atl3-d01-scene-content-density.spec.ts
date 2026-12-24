@@ -14,7 +14,11 @@
 
 import { expect, test, type ConsoleMessage, type Page, type Response } from '@playwright/test';
 import { z } from 'zod';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import {
+  openDornhainAtlas3d,
+  selectAtlasGraphicsPreset,
+  waitAtlas3dReady,
+} from './helpers/atlas-host';
 import {
   dashboardReadyLocator,
   E2E_LOCAL_ADMIN_PASSWORD,
@@ -576,10 +580,7 @@ async function selectThreePreset(
   page: Page,
   preset: 'high' | 'balanced',
 ): Promise<AtlasBridgeState> {
-  const presetSelect = page.locator('[data-atlas-graphics-preset-select]').first();
-  await expect(presetSelect).toBeVisible({ timeout: 15_000 });
-  await presetSelect.selectOption(preset);
-  await expect(presetSelect).toHaveValue(preset, { timeout: 15_000 });
+  await selectAtlasGraphicsPreset(page, preset);
   await ensureThreeWorkstationReady(page);
   await expect
     .poll(async () => (await getMaterialSummary(page))?.presetId ?? null, {
@@ -703,9 +704,7 @@ test.describe.serial('ATL3-D01 (#1327) — Scene Content Density (Host E2E)', ()
       }
 
       // Lite preset: lower scatter budget when Three stays mounted, or clean AtlasLite3D fallback.
-      const presetSelect = page.locator('[data-atlas-graphics-preset-select]').first();
-      await presetSelect.selectOption('lite');
-      await expect(presetSelect).toHaveValue('lite', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'lite');
       await expect
         .poll(
           async () =>

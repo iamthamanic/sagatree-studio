@@ -1,0 +1,403 @@
+/**
+ * terra-cona-hydrology — Canonical Terra Cona lakes, lake sanctuary islands & rivers.
+ * Location: src/domains/world/auenwelt/terra-cona-hydrology.ts
+ *
+ * Pure domain — NO React, NO Three.js, NO Host SDKs.
+ * Single Source of Truth shared by:
+ *   1. `terra-cona-v8-relief.ts` (3D heightfield carving + raised lake islands)
+ *   2. `terra-cona-political-map.ts` (smooth anti-aliased `Karte` rendering)
+ *   3. `terra-cona-world-pois.ts` (topologically valid lake-island & river POIs)
+ */
+
+export type TerraConaLakeIsland = {
+  readonly cx: number;
+  readonly cz: number;
+  readonly radius: number;
+  readonly peakHeight: number;
+  readonly ownerRealmId: number;
+};
+
+export type TerraConaCanonicalLake = {
+  readonly id: string;
+  readonly name: string;
+  readonly cx: number;
+  readonly cz: number;
+  readonly rx: number;
+  readonly rz: number;
+  readonly maxDepth: number;
+  readonly island: TerraConaLakeIsland | null;
+};
+
+export type TerraConaCanonicalRiver = {
+  readonly id: string;
+  readonly name: string;
+  readonly halfWidthWu: number;
+  readonly bankWidthWu: number;
+  readonly maxDepth: number;
+  readonly points: readonly (readonly [number, number])[];
+};
+
+/** 3 canonical inland lakes (Edal See & Sinobellen Seenplatte include central sanctuary islands). */
+export const TERRA_CONA_CANONICAL_LAKES: readonly TerraConaCanonicalLake[] = [
+  {
+    id: 'geo-edal-see',
+    name: 'Der Edal See',
+    cx: 400,
+    cz: 175,
+    rx: 18,
+    rz: 12,
+    maxDepth: 3.8,
+    island: { cx: 400, cz: 175, radius: 4.4, peakHeight: 4.2, ownerRealmId: 16 }, // Valyr
+  },
+  {
+    id: 'geo-sinobellen',
+    name: 'Die Sinobellen Seenplatte',
+    cx: 340,
+    cz: 400,
+    rx: 22,
+    rz: 13.5,
+    maxDepth: 4.0,
+    island: { cx: 340, cz: 400, radius: 4.6, peakHeight: 4.5, ownerRealmId: 11 }, // Sinor
+  },
+  {
+    id: 'geo-mora-see',
+    name: 'Der Mora See',
+    cx: 400,
+    cz: 640,
+    rx: 19,
+    rz: 13,
+    maxDepth: 3.2,
+    island: null,
+  },
+];
+
+/** 6 canonical rivers routed with safe clearance around all 23 capital centers. */
+export const TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
+  {
+    id: 'geo-astrom',
+    name: 'Der Astrom',
+    halfWidthWu: 3.1,
+    bankWidthWu: 6.8,
+    maxDepth: 2.7,
+    points: [
+      [718, 686],
+      [756, 610],
+      [790, 540],
+      [818, 468],
+      [852, 408],
+    ],
+  },
+  {
+    id: 'geo-glastar',
+    name: 'Der Glastar',
+    halfWidthWu: 2.9,
+    bankWidthWu: 6.4,
+    maxDepth: 2.5,
+    points: [
+      [416, 174],
+      [468, 162],
+      [530, 150],
+      [594, 126],
+      [626, 76],
+    ],
+  },
+  {
+    id: 'geo-silvesse',
+    name: 'Die Silvesse',
+    halfWidthWu: 3.2,
+    bankWidthWu: 6.8,
+    maxDepth: 2.8,
+    // Curves gracefully east of Durgai (363.1, 437.1) so the capital stays solidly dry.
+    points: [
+      [400, 186],
+      [400, 250],
+      [402, 326],
+      [388, 396],
+      [380, 444],
+      [356, 486],
+    ],
+  },
+  {
+    id: 'geo-elvenach',
+    name: 'Die Elvenach',
+    halfWidthWu: 2.9,
+    bankWidthWu: 6.5,
+    maxDepth: 2.6,
+    points: [
+      [320, 404],
+      [268, 452],
+      [216, 518],
+      [194, 588],
+      [184, 654],
+    ],
+  },
+  {
+    id: 'geo-zinn',
+    name: 'Der Zinn',
+    halfWidthWu: 2.8,
+    bankWidthWu: 6.2,
+    maxDepth: 2.4,
+    points: [
+      [662, 558],
+      [622, 516],
+      [578, 496],
+      [524, 470],
+    ],
+  },
+  {
+    id: 'geo-katamas',
+    name: 'Der Katamas',
+    halfWidthWu: 3.0,
+    bankWidthWu: 6.6,
+    maxDepth: 2.6,
+    points: [
+      [726, 738],
+      [744, 770],
+      [762, 814],
+      [776, 862],
+    ],
+  },
+];
+
+// Generous AABBs (factor 1.50 covers max shoreWobble ±0.14 with nd < 1.32).
+const LAKE_AABBS = TERRA_CONA_CANONICAL_LAKES.map((l) => ({
+  minX: l.cx - l.rx * 1.5,
+  maxX: l.cx + l.rx * 1.5,
+  minZ: l.cz - l.rz * 1.5,
+  maxZ: l.cz + l.rz * 1.5,
+}));
+
+const RIVER_BASE_AABBS = TERRA_CONA_CANONICAL_RIVERS.map((rv) => {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const [px, pz] of rv.points) {
+    if (px < minX) minX = px;
+    if (px > maxX) maxX = px;
+    if (pz < minZ) minZ = pz;
+    if (pz > maxZ) maxZ = pz;
+  }
+  return { minX, maxX, minZ, maxZ };
+});
+
+function smooth01(t: number): number {
+  const c = t <= 0 ? 0 : t >= 1 ? 1 : t;
+  return c * c * (3 - 2 * c);
+}
+
+/** Squared distance from point `(px, pz)` to segment `AB`. */
+export function pointToSegmentDistanceSq(
+  px: number,
+  pz: number,
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+): number {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq < 1e-6) {
+    const ex = px - ax;
+    const ez = pz - az;
+    return ex * ex + ez * ez;
+  }
+  let t = ((px - ax) * dx + (pz - az) * dz) / lenSq;
+  if (t < 0) t = 0;
+  else if (t > 1) t = 1;
+  const ex = px - (ax + dx * t);
+  const ez = pz - (az + dz * t);
+  return ex * ex + ez * ez;
+}
+
+/** Shortest world-unit distance from `(x, z)` to a canonical river polyline (or Infinity if unknown). */
+export function distanceToTerraConaRiver(riverId: string, x: number, z: number): number {
+  const river = TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === riverId);
+  if (!river) return Infinity;
+  let bestSq = Infinity;
+  const pts = river.points;
+  for (let i = 0; i + 1 < pts.length; i += 1) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
+    if (dSq < bestSq) bestSq = dSq;
+  }
+  return Math.sqrt(bestSq);
+}
+
+export function findTerraConaLakeById(lakeId: string): TerraConaCanonicalLake | null {
+  return TERRA_CONA_CANONICAL_LAKES.find((l) => l.id === lakeId) ?? null;
+}
+
+export function findTerraConaRiverById(riverId: string): TerraConaCanonicalRiver | null {
+  return TERRA_CONA_CANONICAL_RIVERS.find((r) => r.id === riverId) ?? null;
+}
+
+/**
+ * Returns the owning realm id if `(x, z)` lies on a canonical lake sanctuary island.
+ */
+export function findTerraConaLakeIslandOwner(x: number, z: number): number | null {
+  for (let i = 0; i < TERRA_CONA_CANONICAL_LAKES.length; i += 1) {
+    const isl = TERRA_CONA_CANONICAL_LAKES[i]!.island;
+    if (!isl) continue;
+    const d = Math.hypot(x - isl.cx, z - isl.cz);
+    if (d <= isl.radius * 1.45) return isl.ownerRealmId;
+  }
+  return null;
+}
+
+function shoreWobble(x: number, z: number): number {
+  return Math.sin(x * 0.17 + z * 0.11) * 0.08 + Math.cos(x * 0.09 - z * 0.19) * 0.06;
+}
+
+/**
+ * Applies canonical Terra Cona lakes, raised central sanctuary islands, and carved rivers
+ * onto a base land elevation. Zero heap allocations so it is fast enough for 1024x1024 builds.
+ */
+export function applyTerraConaHydrologyElevation(
+  baseElev: number,
+  x: number,
+  z: number,
+): number {
+  if (x < 160 || x > 875 || z < 65 || z > 880) return baseElev;
+
+  let out = baseElev;
+
+  // 1) Lakes (with raised central islands inside Edal See & Sinobellen Seenplatte)
+  for (let i = 0; i < TERRA_CONA_CANONICAL_LAKES.length; i += 1) {
+    const box = LAKE_AABBS[i]!;
+    if (x < box.minX || x > box.maxX || z < box.minZ || z > box.maxZ) continue;
+    const lake = TERRA_CONA_CANONICAL_LAKES[i]!;
+    const nx = (x - lake.cx) / lake.rx;
+    const nz = (z - lake.cz) / lake.rz;
+    const nd = Math.sqrt(nx * nx + nz * nz) + shoreWobble(x, z);
+    if (nd < 1.32) {
+      // Smooth bowl bottoms out at nd <= 0.72 and blends gently back to baseElev by nd = 1.32.
+      const carveT = 1 - smooth01((nd - 0.72) / 0.6);
+      const lakeTarget = -lake.maxDepth;
+      let next = out * (1 - carveT) + Math.min(out, lakeTarget) * carveT;
+
+      if (lake.island) {
+        const dx = x - lake.island.cx;
+        const dz = z - lake.island.cz;
+        const dist = Math.hypot(dx, dz) * (1 + shoreWobble(x * 1.4, z * 1.4) * 0.45);
+        const r = lake.island.radius;
+        if (dist < r * 1.38) {
+          const islT = 1 - smooth01((dist - r * 0.55) / (r * 0.83));
+          const islElev = -lake.maxDepth + (lake.island.peakHeight + lake.maxDepth) * islT;
+          if (islElev > next) next = islElev;
+        }
+      }
+      out = next;
+    }
+  }
+
+  // 2) Rivers (carve gently across wide banks so diagonal terrain triangles stay smooth)
+  if (out > -3.0) {
+    for (let i = 0; i < TERRA_CONA_CANONICAL_RIVERS.length; i += 1) {
+      const river = TERRA_CONA_CANONICAL_RIVERS[i]!;
+      const box = RIVER_BASE_AABBS[i]!;
+      const pad = river.bankWidthWu + 1.0;
+      if (x < box.minX - pad || x > box.maxX + pad || z < box.minZ - pad || z > box.maxZ + pad) {
+        continue;
+      }
+      const pts = river.points;
+      let bestSq = Infinity;
+      for (let s = 0; s + 1 < pts.length; s += 1) {
+        const a = pts[s]!;
+        const b = pts[s + 1]!;
+        const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
+        if (dSq < bestSq) bestSq = dSq;
+      }
+      const bank = river.bankWidthWu;
+      if (bestSq < bank * bank) {
+        const d = Math.sqrt(bestSq);
+        const half = river.halfWidthWu;
+        const channelT = 1 - smooth01((d - half * 0.45) / (bank - half * 0.45));
+        const bedTarget = -river.maxDepth;
+        const carved = out * (1 - channelT) + Math.min(out, bedTarget) * channelT;
+        if (carved < out) out = carved;
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Samples signed hydrology mask at `(x, z)` for anti-aliased `Karte` rendering.
+ * `waterBlend`: `0` on dry land, `1` inside lake/river water (excluding raised lake islands).
+ */
+export function sampleTerraConaHydrologyMask(
+  x: number,
+  z: number,
+  aaWu: number,
+): { readonly waterBlend: number; readonly bankBlend: number } {
+  if (x < 150 || x > 885 || z < 55 || z > 890) {
+    return { waterBlend: 0, bankBlend: 0 };
+  }
+  const safeAa = Math.max(0.25, aaWu);
+  let waterBlend = 0;
+  let bankBlend = 0;
+
+  for (let i = 0; i < TERRA_CONA_CANONICAL_LAKES.length; i += 1) {
+    const box = LAKE_AABBS[i]!;
+    if (
+      x < box.minX - safeAa * 2 ||
+      x > box.maxX + safeAa * 2 ||
+      z < box.minZ - safeAa * 2 ||
+      z > box.maxZ + safeAa * 2
+    ) {
+      continue;
+    }
+    const lake = TERRA_CONA_CANONICAL_LAKES[i]!;
+    const nx = (x - lake.cx) / lake.rx;
+    const nz = (z - lake.cz) / lake.rz;
+    const nd = Math.sqrt(nx * nx + nz * nz) + shoreWobble(x, z);
+    const avgR = 0.5 * (lake.rx + lake.rz);
+    const edgeAa = safeAa / avgR;
+    let w = 1 - smooth01((nd - (0.94 - edgeAa)) / (edgeAa * 2.2));
+    const b = (1 - smooth01(Math.abs(nd - 0.94) / (edgeAa * 2.4))) * 0.85;
+
+    if (lake.island) {
+      const dist =
+        Math.hypot(x - lake.island.cx, z - lake.island.cz) *
+        (1 + shoreWobble(x * 1.4, z * 1.4) * 0.45);
+      const r = lake.island.radius * 0.92;
+      const islMask = 1 - smooth01((dist - (r - safeAa)) / (safeAa * 2.2));
+      const islEdge = 1 - smooth01(Math.abs(dist - r) / (safeAa * 2.0));
+      w *= 1 - islMask;
+      if (islEdge * 0.8 > bankBlend) bankBlend = islEdge * 0.8;
+    }
+    if (w > waterBlend) waterBlend = w;
+    if (b > bankBlend) bankBlend = b;
+  }
+
+  for (let i = 0; i < TERRA_CONA_CANONICAL_RIVERS.length; i += 1) {
+    const river = TERRA_CONA_CANONICAL_RIVERS[i]!;
+    const box = RIVER_BASE_AABBS[i]!;
+    const maxR = river.halfWidthWu + safeAa * 2.6;
+    if (x < box.minX - maxR || x > box.maxX + maxR || z < box.minZ - maxR || z > box.maxZ + maxR) {
+      continue;
+    }
+    const pts = river.points;
+    let bestSq = Infinity;
+    for (let s = 0; s + 1 < pts.length; s += 1) {
+      const a = pts[s]!;
+      const b = pts[s + 1]!;
+      const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
+      if (dSq < bestSq) bestSq = dSq;
+    }
+    if (bestSq < maxR * maxR) {
+      const d = Math.sqrt(bestSq);
+      const hw = river.halfWidthWu * 0.92;
+      const w = 1 - smooth01((d - (hw - safeAa * 0.6)) / (safeAa * 1.6));
+      const b = (1 - smooth01(Math.abs(d - hw) / (safeAa * 1.5))) * 0.62;
+      if (w > waterBlend) waterBlend = w;
+      if (b > bankBlend) bankBlend = b;
+    }
+  }
+
+  return { waterBlend, bankBlend };
+}
