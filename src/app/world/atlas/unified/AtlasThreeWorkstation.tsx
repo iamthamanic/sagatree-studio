@@ -46,6 +46,7 @@ import {
   Magnet,
   MagnifyingGlass,
   MapPin,
+  MapTrifold,
   Moon,
   Mountains,
   PaintBrush,
@@ -154,10 +155,19 @@ import {
   TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_REALMS,
   emptyTerraConaDeltaHeightfield,
+  filterVisibleTerraConaMapLabels,
+  listTerraConaCanonicalMapLabels,
+  resolveTerraConaLabelVisibility,
   sampleTerraConaBaseElevation,
   sampleTerraConaCombinedElevation,
   terraConaBuildingKey,
+  type TerraConaHierarchyBuildingNode,
+  type TerraConaHierarchyGeoNode,
+  type TerraConaHierarchyRealmNode,
+  type TerraConaHierarchySiteNode,
+  type TerraConaMapStyle,
 } from '../../../../domains/world/auenwelt';
+import { TerraConaHierarchyTree } from './TerraConaHierarchyTree';
 import { TerraConaInspectorPanel } from './TerraConaInspectorPanel';
 import {
   TerraConaAssetLibraryPanel,
@@ -1164,6 +1174,15 @@ export function AtlasThreeWorkstation({
     autoAtlasThreePitchForSpan('diorama-oblique', defaultSpanForScale(mapScale)),
   );
   const [hudYawDeg, setHudYawDeg] = useState(24);
+  const [terraConaMapStyle, setTerraConaMapStyleState] = useState<TerraConaMapStyle>('satellite');
+  const terraConaMapStyleRef = useRef<TerraConaMapStyle>('satellite');
+  terraConaMapStyleRef.current = terraConaMapStyle;
+  const setTerraConaMapStyle = useCallback((style: TerraConaMapStyle) => {
+    terraConaMapStyleRef.current = style;
+    setTerraConaMapStyleState(style);
+    runtimeRef.current?.setTerraConaMapStyle(style);
+  }, []);
+  const canonicalTerraConaLabels = useMemo(() => listTerraConaCanonicalMapLabels(), []);
   const [ready, setReady] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [portalTransition, setPortalTransition] = useState<AtlasPortalTransitionState | null>(null);
@@ -1779,6 +1798,7 @@ export function AtlasThreeWorkstation({
             readonly hitKind: 'surface' | 'terrain' | 'plane';
           } | null;
           listTerraConaBuildings: (capital?: string) => readonly TerraConaBuildingPickHit[];
+          setTerraConaMapStyle?: (style: TerraConaMapStyle) => void;
           projectTerraConaBuildingToScreen: (
             buildingId: string,
           ) => { readonly px: number; readonly py: number; readonly visible: boolean } | null;
@@ -2041,18 +2061,21 @@ export function AtlasThreeWorkstation({
             activeMapCount: stats.activeMapCount,
             lodTier: stats.lodTier,
             scatterInstances: stats.scatterInstances,
-            terraCona: rt?.getTerraConaStats() ?? {
-              enabled: false,
-              lod: 'hidden',
-              visibleCities: 0,
-              visibleSites: 0,
-              customBuildingCount: 0,
-              instanceCount: 0,
-              roadCount: 0,
-              treeCount: 0,
-              loadedAssets: 0,
-              mapReady: false,
-              highlightDisposedCount: 0,
+            terraCona: {
+              ...(rt?.getTerraConaStats() ?? {
+                enabled: false,
+                lod: 'hidden',
+                visibleCities: 0,
+                visibleSites: 0,
+                customBuildingCount: 0,
+                instanceCount: 0,
+                roadCount: 0,
+                treeCount: 0,
+                loadedAssets: 0,
+                mapReady: false,
+                highlightDisposedCount: 0,
+              }),
+              mapStyle: terraConaMapStyleRef.current,
             },
             cameraMode: stats.cameraMode,
             pitchRad: stats.pitchRad,
@@ -2100,6 +2123,7 @@ export function AtlasThreeWorkstation({
         projectFeatureIdToScreen: (featureId) => rt?.projectFeatureIdToScreen(featureId) ?? null,
         pickWorldPointAtScreen: (px, py) => rt?.pickWorldPointAtScreen(px, py) ?? null,
         listTerraConaBuildings: (capital) => rt?.listTerraConaBuildings(capital) ?? [],
+        setTerraConaMapStyle: (style) => setTerraConaMapStyle(style),
         projectTerraConaBuildingToScreen: (buildingId) =>
           rt?.projectTerraConaBuildingToScreen(buildingId) ?? null,
         getStats: () =>
@@ -2463,6 +2487,9 @@ export function AtlasThreeWorkstation({
       settlementCapital: terraConaSettlementCapital,
       buildingEdits: doc.terraConaEdits ?? null,
     });
+    if (terraConaEnabled) {
+      runtimeRef.current?.setTerraConaMapStyle(terraConaMapStyleRef.current);
+    }
     runtimeRef.current?.setReferenceImagePresentation({
       layer: doc.referenceImage,
       resolvedUrl: referenceImageUrl ?? null,
@@ -4225,6 +4252,144 @@ export function AtlasThreeWorkstation({
 
       {/* Google-Maps Hierarchical Zoom-Tier Progressive Pin Labels + Smart 2D Collision Declutter */}
       {(() => {
+        if (terraConaEnabled && mapScale === 'world') {
+          const rt = runtimeRef.current;
+          if (!rt) return null;
+          const isPolitical = terraConaMapStyle === 'political';
+          const eligible = filterVisibleTerraConaMapLabels(
+            canonicalTerraConaLabels,
+            doc.terraConaEdits ?? null,
+            isPlayerView || !canEdit,
+          )
+            .map((label) => ({
+              label,
+              vis: resolveTerraConaLabelVisibility(label.kind, hudSpan),
+            }))
+            .filter((entry) => entry.vis.visible);
+          if (eligible.length === 0) return null;
+          const projected = rt.projectWorldPoints(
+            eligible.map((entry) => ({ id: entry.label.id, x: entry.label.x, z: entry.label.z })),
+          );
+          const projById = new Map(projected.map((p) => [p.id, p]));
+          const placed = eligible
+            .map(({ label, vis }) => {
+              const p = projById.get(label.id);
+              if (!p || !p.visible) return null;
+              const estW =
+                label.kind === 'state'
+                  ? Math.max(58, label.text.length * 8.2)
+                  : label.kind === 'capital'
+                    ? Math.max(54, label.text.length * 7.2 + 16)
+                    : Math.max(60, label.text.length * 6.2);
+              const estH = label.kind === 'state' ? 20 : 18;
+              return { label, vis, x: p.left, y: p.top, w: estW, h: estH };
+            })
+            .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+          // Gentle collision nudge only — NEVER drops a canonical realm, capital, or geography label!
+          const priority = (kind: string): number =>
+            kind === 'capital' ? 3 : kind === 'state' ? 2 : kind === 'geography' ? 1 : 0;
+          for (let iter = 0; iter < 5; iter += 1) {
+            let moved = false;
+            for (let i = 0; i < placed.length; i += 1) {
+              for (let j = i + 1; j < placed.length; j += 1) {
+                const a = placed[i]!;
+                const b = placed[j]!;
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const ox = (a.w + b.w) * 0.48 - Math.abs(dx);
+                const oy = (a.h + b.h) * 0.56 - Math.abs(dy);
+                if (ox > 0 && oy > 0) {
+                  moved = true;
+                  const dir = dy >= 0 ? 1 : -1;
+                  const pa = priority(a.label.kind);
+                  const pb = priority(b.label.kind);
+                  if (pa > pb) {
+                    b.y += dir * oy;
+                  } else if (pb > pa) {
+                    a.y -= dir * oy;
+                  } else {
+                    a.y -= dir * oy * 0.52;
+                    b.y += dir * oy * 0.52;
+                  }
+                }
+              }
+            }
+            if (!moved) break;
+          }
+
+          return (
+            <div
+              className="pointer-events-none absolute inset-0 z-[3] overflow-hidden"
+              data-terra-cona-label-layer={terraConaMapStyle}
+            >
+              {placed.map(({ label, vis, x, y }) => {
+                const textClass =
+                  label.kind === 'state'
+                    ? isPolitical
+                      ? 'text-[11px] font-bold uppercase tracking-[0.11em] text-slate-900 [text-shadow:0_1px_2px_rgba(255,255,255,0.95),0_0_5px_rgba(255,255,255,0.9)]'
+                      : 'text-[11px] font-bold uppercase tracking-[0.11em] text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.96),0_0_8px_rgba(15,23,42,0.88)]'
+                    : label.kind === 'capital'
+                      ? isPolitical
+                        ? 'text-[11px] font-semibold text-slate-950 [text-shadow:0_1px_2px_rgba(255,255,255,0.95),0_0_5px_rgba(255,255,255,0.9)]'
+                        : 'text-[11px] font-semibold text-cyan-50 [text-shadow:0_1px_3px_rgba(15,23,42,0.98),0_0_7px_rgba(15,23,42,0.9)]'
+                      : label.kind === 'geography'
+                        ? isPolitical
+                          ? 'text-[10px] font-medium italic tracking-wide text-sky-900/90 [text-shadow:0_1px_2px_rgba(255,255,255,0.95),0_0_4px_rgba(255,255,255,0.9)]'
+                          : 'text-[10px] font-medium italic tracking-wide text-sky-100/90 [text-shadow:0_1px_3px_rgba(15,23,42,0.96),0_0_6px_rgba(15,23,42,0.88)]'
+                        : isPolitical
+                          ? 'text-[10px] font-medium text-slate-800 [text-shadow:0_1px_2px_rgba(255,255,255,0.95)]'
+                          : 'text-[10px] font-medium text-amber-100 [text-shadow:0_1px_3px_rgba(15,23,42,0.96)]';
+
+                return (
+                  <button
+                    key={label.id}
+                    type="button"
+                    data-terra-cona-label={label.text}
+                    data-terra-cona-label-kind={label.kind}
+                    tabIndex={activeTool === 'hand' ? 0 : -1}
+                    aria-hidden={activeTool !== 'hand'}
+                    className={`${activeTool === 'hand' ? 'pointer-events-auto' : 'pointer-events-none'} group absolute inline-flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 whitespace-nowrap bg-transparent px-1.5 py-0.5 transition-opacity duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+                    style={{
+                      left: Math.round(x),
+                      top: Math.round(y),
+                      opacity: activeTool === 'hand' ? vis.opacity : vis.opacity * 0.5,
+                    }}
+                    onClick={() => {
+                      const targetSpan =
+                        label.kind === 'state'
+                          ? 240
+                          : label.kind === 'capital'
+                            ? 85
+                            : label.kind === 'geography'
+                              ? 220
+                              : 60;
+                      runtimeRef.current?.setView(
+                        { x: label.x, z: label.z, span: targetSpan },
+                        true,
+                      );
+                    }}
+                  >
+                    {vis.showDot ? (
+                      <span
+                        className={`size-2 shrink-0 rounded-full border shadow-sm ${
+                          label.kind === 'capital'
+                            ? isPolitical
+                              ? 'border-white bg-slate-900 group-hover:bg-accent'
+                              : 'border-slate-950 bg-primary group-hover:bg-accent'
+                            : 'border-slate-950 bg-accent'
+                        }`}
+                        aria-hidden
+                      />
+                    ) : null}
+                    <span className={`${textClass} group-hover:text-accent`}>{label.text}</span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        }
+
         const isWorldMode = Boolean(worldSceneGraph && worldSceneGraph.maps.length > 0);
         const focusedPlaceId =
           focusIntent?.targetPlaceId ?? zoomLayerState.activePlaceId ?? activePlaceId;
@@ -4531,6 +4696,7 @@ export function AtlasThreeWorkstation({
         className="pointer-events-none relative order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[56rem]/atlas-stage:max-w-none @[56rem]/atlas-stage:shrink-0"
         data-atlas-three-layers
       >
+        <div className="flex max-w-full flex-wrap items-center gap-1.5">
         <button
           type="button"
           data-atlas-panel-fold="layers"
@@ -4561,6 +4727,43 @@ export function AtlasThreeWorkstation({
             aria-hidden
           />
         </button>
+
+        {terraConaEnabled && mapScale === 'world' ? (
+          <div
+            role="group"
+            aria-label="Kartenstil"
+            className="pointer-events-auto flex shrink-0 items-center rounded-lg border border-border/90 bg-card/90 p-0.5 shadow-lg backdrop-blur-md"
+            data-terra-cona-map-style-toggle
+          >
+            {(
+              [
+                { id: 'political', label: 'Karte', aria: 'Kartenansicht: Karte', Icon: MapTrifold },
+                { id: 'satellite', label: 'Satellit', aria: 'Kartenansicht: Satellit', Icon: Mountains },
+              ] as const
+            ).map(({ id, label, aria, Icon }) => {
+              const active = terraConaMapStyle === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-terra-cona-map-style={id}
+                  aria-label={aria}
+                  aria-pressed={active}
+                  className={`flex min-h-11 min-w-11 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    active
+                      ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                      : 'text-muted-foreground hover:text-accent'
+                  }`}
+                  onClick={() => setTerraConaMapStyle(id)}
+                >
+                  <Icon className="size-3.5 shrink-0" aria-hidden />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        </div>
 
         {layersOpen ? (
           <aside
@@ -4652,7 +4855,91 @@ export function AtlasThreeWorkstation({
                   </div>
                 </div>
               ) : null}
-              {externalNav ? (
+              {terraConaEnabled && mapScale === 'world' ? (
+                <TerraConaHierarchyTree
+                  searchQuery={navSearch}
+                  buildingEdits={doc.terraConaEdits ?? null}
+                  isPlayerView={isPlayerView || !canEdit}
+                  activeLabel={zoomLayerState.activeLabelDe}
+                  onFocusWorld={() => {
+                    runtimeRef.current?.setView(
+                      { x: 500, z: 500, span: 1380 },
+                      true,
+                    );
+                  }}
+                  onFocusRealm={(realm: TerraConaHierarchyRealmNode) => {
+                    runtimeRef.current?.setView(
+                      { x: realm.realmX, z: realm.realmY, span: 240 },
+                      true,
+                    );
+                  }}
+                  onFocusCapital={(realm: TerraConaHierarchyRealmNode) => {
+                    runtimeRef.current?.setView(
+                      { x: realm.capital.x, z: realm.capital.z, span: 85 },
+                      true,
+                    );
+                  }}
+                  onFocusBuilding={(building: TerraConaHierarchyBuildingNode) => {
+                    if (terraConaMapStyleRef.current === 'political') {
+                      setTerraConaMapStyle('satellite');
+                    }
+                    runtimeRef.current?.setView(
+                      { x: building.x, z: building.z, span: 48 },
+                      true,
+                    );
+                    const allowGm = canEditRef.current && !isPlayerViewRef.current;
+                    const existingHit = runtimeRef.current?.getTerraConaBuildingHitById(building.id) ?? null;
+                    if (existingHit) {
+                      const hit = sanitizeTerraConaHitForView(existingHit, allowGm);
+                      if (hit) {
+                        userSelectionSeqRef.current += 1;
+                        setSelectedId(null);
+                        setSelectedTerraConaBuilding(hit);
+                        runtimeRef.current?.setTerraConaBuildingHighlight('selected', hit);
+                      }
+                    } else {
+                      const synthHit: TerraConaBuildingPickHit = {
+                        buildingId: building.id,
+                        capital: building.capital,
+                        realm: building.realmName,
+                        assetId: building.assetId,
+                        landmark: true,
+                        kind: building.isCustom ? 'custom_building' : 'capital_building',
+                        worldX: building.x,
+                        worldY: Math.max(0.5, sampleTerraConaBaseElevation(building.x, building.z)),
+                        worldZ: building.z,
+                        rotationRad: 0,
+                        scale: 1,
+                        radiusWu: 3,
+                        customName: building.label,
+                        isCustom: building.isCustom,
+                        hasOverride: building.isEdited,
+                        interiorUpperFloors: building.upperFloors,
+                        interiorHasCellar: building.hasCellar,
+                        interiorSecretForPlayers: allowGm ? building.hasSecretInterior : false,
+                      };
+                      const sanitized = sanitizeTerraConaHitForView(synthHit, allowGm);
+                      userSelectionSeqRef.current += 1;
+                      setSelectedId(null);
+                      setSelectedTerraConaBuilding(sanitized);
+                      runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
+                    }
+                    setToolsOpen(true);
+                  }}
+                  onFocusSite={(site: TerraConaHierarchySiteNode) => {
+                    runtimeRef.current?.setView(
+                      { x: site.x, z: site.z, span: 62 },
+                      true,
+                    );
+                  }}
+                  onFocusGeo={(geo: TerraConaHierarchyGeoNode) => {
+                    runtimeRef.current?.setView(
+                      { x: geo.x, z: geo.z, span: 220 },
+                      true,
+                    );
+                  }}
+                />
+              ) : externalNav ? (
                 <div className="space-y-1" data-atlas-nav-source="db">
                   <button
                     type="button"
@@ -4820,7 +5107,7 @@ export function AtlasThreeWorkstation({
                 {(
                   [
                     { id: 'diorama-oblique', label: 'Diorama' },
-                    { id: 'ortho-topdown', label: 'Satellit' },
+                    { id: 'ortho-topdown', label: terraConaEnabled && mapScale === 'world' ? 'Draufsicht' : 'Satellit' },
                     { id: 'perspective', label: 'Perspektive' },
                   ] as const
                 ).map((m) => (

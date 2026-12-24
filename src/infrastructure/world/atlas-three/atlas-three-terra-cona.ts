@@ -31,6 +31,7 @@ import {
   type TerraConaBuildingKind,
   type TerraConaCityBlueprint,
   type TerraConaLodBand,
+  type TerraConaMapStyle,
   type TerraConaRealm,
   type TerraConaRoadSegment,
   type TerraConaSiteBlueprint,
@@ -122,6 +123,7 @@ export type AtlasThreeTerraConaSyncInput = {
   readonly buildingEdits?: TerraConaBuildingEditsState | null;
   readonly terrainRevisionKey?: string;
   readonly mapReady?: boolean;
+  readonly mapStyle?: TerraConaMapStyle;
   readonly sampleGroundY?: (x: number, z: number) => number;
 };
 
@@ -1154,15 +1156,19 @@ export class AtlasThreeTerraConaLayer {
     if (typeof input.mapReady === 'boolean') {
       this.lastMapReady = input.mapReady;
     }
-    const lod = input.enabled
-      ? resolveTerraConaCityLod({ span: input.span, mapScale: input.mapScale })
-      : 'hidden';
+    const mapStyle: TerraConaMapStyle = input.mapStyle ?? 'satellite';
+    const hiddenForPolitical =
+      mapStyle === 'political' && input.mapScale === 'world' && input.span >= 140;
+    const lod =
+      input.enabled && !hiddenForPolitical
+        ? resolveTerraConaCityLod({ span: input.span, mapScale: input.mapScale })
+        : 'hidden';
     const terrainRev = input.terrainRevisionKey ?? '';
     const geomFp = fingerprintTerraConaGeometryEdits(input.buildingEdits);
     const metaFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
     const spanBucket = Math.round(input.span / 20);
     const syncKey = input.enabled
-      ? `${input.mapScale}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
+      ? `${input.mapScale}:${mapStyle}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
       : 'disabled';
     if (syncKey === this.lastSyncKey && this.enabled === input.enabled && this.lastLod === lod) {
       if (metaFp !== this.lastMetadataFp) {
@@ -1258,7 +1264,7 @@ export class AtlasThreeTerraConaLayer {
       } else if (this.cityGroups.has(realm.capital)) {
         instanceCount += mountedCount;
         roadCount += blueprint.roads.length;
-        treeCount += blueprint.trees.length;
+        treeCount += mapStyle === 'political' ? 0 : blueprint.trees.length;
       }
     }
 
@@ -1287,7 +1293,7 @@ export class AtlasThreeTerraConaLayer {
         } else if (this.siteGroups.has(site.id)) {
           instanceCount += mountedSiteCount;
           roadCount += bp.roads.length;
-          treeCount += bp.trees.length;
+          treeCount += mapStyle === 'political' ? 0 : bp.trees.length;
         }
       }
     }
@@ -1476,7 +1482,8 @@ export class AtlasThreeTerraConaLayer {
       cityScale,
       overrides,
     );
-    const key = `${realm.capital}:${lod}:${input.mapScale}:${input.terrainRevisionKey ?? ''}:${editsFp}:${resolvedItems.length}:${Math.round(anchorX)}:${Math.round(anchorZ)}`;
+    const mapStyle: TerraConaMapStyle = input.mapStyle ?? 'satellite';
+    const key = `${realm.capital}:${lod}:${mapStyle}:${input.mapScale}:${input.terrainRevisionKey ?? ''}:${editsFp}:${resolvedItems.length}:${Math.round(anchorX)}:${Math.round(anchorZ)}`;
     const existing = this.cityGroups.get(realm.capital);
     if (existing && existing.userData.terraKey === key) {
       return resolvedItems.length;
@@ -1527,7 +1534,9 @@ export class AtlasThreeTerraConaLayer {
     }
 
     // 3) Biome-matched 3D trees in parks & outskirts
-    this.mountTrees(city, blueprint.trees, realm.capital, anchorX, anchorZ, cityScale, sampleY);
+    if (input.mapStyle !== 'political') {
+      this.mountTrees(city, blueprint.trees, realm.capital, anchorX, anchorZ, cityScale, sampleY);
+    }
 
     this.cityGroups.set(realm.capital, city);
     this.cityAnchors.set(realm.capital, {
@@ -1623,7 +1632,8 @@ export class AtlasThreeTerraConaLayer {
       1.0,
       overrides,
     );
-    const key = `${site.id}:${lod}:${input.terrainRevisionKey ?? ''}:${editsFp}:${resolvedItems.length}`;
+    const mapStyle: TerraConaMapStyle = input.mapStyle ?? 'satellite';
+    const key = `${site.id}:${lod}:${mapStyle}:${input.terrainRevisionKey ?? ''}:${editsFp}:${resolvedItems.length}`;
     const existing = this.siteGroups.get(site.id);
     if (existing && existing.userData.terraKey === key) return resolvedItems.length;
 
@@ -1686,7 +1696,9 @@ export class AtlasThreeTerraConaLayer {
       });
       return null;
     }
-    this.mountTrees(group, blueprint.trees, site.id, site.x, site.z, 1.0, sampleY);
+    if (input.mapStyle !== 'political') {
+      this.mountTrees(group, blueprint.trees, site.id, site.x, site.z, 1.0, sampleY);
+    }
     this.siteGroups.set(site.id, group);
     this.group.add(group);
     this.group.updateMatrixWorld(true);
