@@ -4,16 +4,18 @@
  *
  * Library-style TabsList grid; deep-link sections map via resolveSagaWorkspaceTop.
  */
-import {
-  BookOpen,
-  Layout,
-  Gear
-} from '@phosphor-icons/react';
+import type { ComponentType } from 'react';
 import {
   pathSectionForTop,
   resolveSagaWorkspaceTop,
   type SagaWorkspaceTopId,
 } from '../../domains/project/contracts/saga-workspace-nav';
+import {
+  SagaChronicleIcon,
+  SagaDashboardIcon,
+  SagaSettingsIcon,
+  type SagaIconProps,
+} from '../../shared/ui';
 import { Tabs, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import type { SagaSectionId } from '../shell';
 import { pathForSagaSection } from '../shell';
@@ -21,11 +23,11 @@ import { pathForSagaSection } from '../shell';
 const TOP_TABS: readonly {
   id: SagaWorkspaceTopId;
   label: string;
-  icon: typeof Layout;
+  icon: ComponentType<SagaIconProps>;
 }[] = [
-  { id: 'overview', label: 'Übersicht', icon: Layout },
-  { id: 'world', label: 'Welt', icon: BookOpen },
-  { id: 'settings', label: 'Einstellungen', icon: Gear },
+  { id: 'overview', label: 'Übersicht', icon: SagaDashboardIcon },
+  { id: 'world', label: 'Welt', icon: SagaChronicleIcon },
+  { id: 'settings', label: 'Einstellungen', icon: SagaSettingsIcon },
 ];
 
 export type SagaWorkspaceNavProps = {
