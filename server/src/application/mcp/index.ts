@@ -221,6 +221,139 @@ function argsSchemaToJsonSchema(
       schema = { type: 'string', minLength: 1, maxLength: 60 };
     } else if (toolId === 'atlas.add_pin_or_poi' && key === 'description') {
       schema = { type: 'string', maxLength: 500 };
+    } else if (toolId === 'live_tools.instant_npc' && key === 'namingStyleTags') {
+      schema = {
+        type: 'array',
+        maxItems: 10,
+        items: {
+          type: 'string',
+          enum: [
+            'nordic',
+            'mediterranean',
+            'oriental',
+            'slavic',
+            'elvish',
+            'orcish',
+            'cyber-street',
+            'corpo',
+            'alien',
+            'neutral',
+          ],
+        },
+      };
+    } else if (toolId === 'live_tools.instant_npc' && key === 'roleHint') {
+      schema = { type: 'string', maxLength: 80 };
+    } else if (toolId.startsWith('live_tools.') && key === 'settingGenre') {
+      schema = {
+        type: 'string',
+        enum: ['fantasy', 'sci-fi', 'cyberpunk', 'horror', 'historical', 'custom'],
+      };
+    } else if (toolId === 'live_tools.shop_or_loot' && key === 'currencyLabel') {
+      schema = { type: 'string', maxLength: 40 };
+    } else if (toolId === 'live_tools.shop_or_loot' && key === 'mode') {
+      schema = { type: 'string', enum: ['shop', 'loot'] };
+    } else if (toolId === 'live_tools.shop_or_loot' && key === 'tier') {
+      schema = { type: 'string', enum: ['low', 'standard', 'high', 'boss'] };
+    } else if (toolId === 'live_tools.shop_or_loot' && key === 'stockSize') {
+      schema = { type: 'integer', minimum: 2, maximum: 12 };
+    } else if (toolId === 'live_tools.travel_weather' && (key === 'fromX' || key === 'fromY' || key === 'toX' || key === 'toY')) {
+      schema = { type: 'number', minimum: -1_000_000, maximum: 1_000_000 };
+    } else if (toolId === 'live_tools.travel_weather' && key === 'unitsPerKm') {
+      schema = { type: 'number', exclusiveMinimum: 0, minimum: 0.0001, maximum: 100_000 };
+    } else if (toolId === 'live_tools.travel_weather' && (key === 'fromName' || key === 'toName')) {
+      schema = { type: 'string', maxLength: 80 };
+    } else if (toolId === 'live_tools.travel_weather' && key === 'mapScale') {
+      schema = { type: 'string', enum: ['world', 'region', 'settlement', 'scene'] };
+    } else if (toolId === 'live_tools.travel_weather' && key === 'biome') {
+      schema = {
+        type: 'string',
+        enum: ['gras', 'wald', 'sumpf', 'fels', 'schnee', 'sand', 'erde', 'wasser', 'stadt', 'auto'],
+      };
+    } else if (toolId === 'live_tools.travel_weather' && key === 'mode') {
+      schema = { type: 'string', enum: ['foot', 'mount', 'wagon', 'ship', 'vehicle', 'airship'] };
+    } else if (toolId === 'live_tools.travel_weather' && key === 'pace') {
+      schema = { type: 'string', enum: ['cautious', 'normal', 'forced'] };
+    } else if (toolId === 'live_tools.travel_weather' && key === 'partySize') {
+      schema = { type: 'integer', minimum: 1, maximum: 20 };
+    } else if (toolId === 'live_tools.quick_math' && key === 'mode') {
+      schema = {
+        type: 'string',
+        enum: ['check', 'encounter', 'conditions', 'dice', 'oracle', 'encumbrance'],
+      };
+    } else if (toolId === 'live_tools.quick_math' && key === 'circumstances') {
+      schema = {
+        type: 'object',
+        properties: {
+          advantage: { type: 'boolean' },
+          disadvantage: { type: 'boolean' },
+          opportunity: { type: 'boolean' },
+          coverHalf: { type: 'boolean' },
+          coverThreeQuarters: { type: 'boolean' },
+          exhausted: { type: 'boolean' },
+          customModifier: { type: 'integer', minimum: -20, maximum: 20 },
+        },
+        additionalProperties: false,
+      };
+    } else if (toolId === 'live_tools.quick_math' && key === 'party') {
+      schema = {
+        type: 'array',
+        maxItems: 20,
+        items: {
+          type: 'object',
+          required: ['level'],
+          properties: {
+            level: { type: 'integer', minimum: 1, maximum: 20 },
+            count: { type: 'integer', minimum: 1, maximum: 20 },
+          },
+          additionalProperties: false,
+        },
+      };
+    } else if (toolId === 'live_tools.quick_math' && key === 'enemies') {
+      schema = {
+        type: 'array',
+        maxItems: 40,
+        items: {
+          type: 'object',
+          required: ['level'],
+          properties: {
+            name: { type: 'string', maxLength: 80 },
+            level: { type: 'integer', minimum: 1, maximum: 20 },
+            role: { type: 'string', enum: ['standard', 'elite', 'boss'] },
+            count: { type: 'integer', minimum: 1, maximum: 40 },
+          },
+          additionalProperties: false,
+        },
+      };
+    } else if (toolId === 'live_tools.quick_math' && key === 'odds') {
+      schema = {
+        type: 'string',
+        enum: ['very_unlikely', 'unlikely', 'even', 'likely', 'very_likely'],
+      };
+    } else if (toolId === 'live_tools.quick_math' && key === 'expression') {
+      schema = { type: 'string', minLength: 1, maxLength: 120 };
+    } else if (toolId === 'live_tools.quick_math' && key === 'conditionId') {
+      schema = { type: 'string', maxLength: 40 };
+    } else if (toolId === 'live_tools.session_recap' && key === 'sessionName') {
+      schema = { type: 'string', maxLength: 100 };
+    } else if (toolId === 'lorekeeper.search' && key === 'query') {
+      schema = { type: 'string', minLength: 1, maxLength: 200 };
+    } else if (
+      (toolId === 'lorekeeper.search' || toolId.startsWith('live_tools.')) &&
+      key === 'sagaPublicId'
+    ) {
+      schema = { type: 'string', minLength: 1, maxLength: 64 };
+    } else if (
+      toolId.startsWith('live_tools.') &&
+      (key === 'worldProfileId' ||
+        key === 'placeId' ||
+        key === 'fromPlaceId' ||
+        key === 'toPlaceId' ||
+        key === 'characterId' ||
+        key === 'sessionId')
+    ) {
+      schema = { type: 'string', minLength: 1, maxLength: 120 };
+    } else if (toolId.startsWith('live_tools.') && key === 'locale') {
+      schema = { type: 'string', enum: ['de', 'en'] };
     }
     properties[key] = schema;
     if (!optional) required.push(key);
