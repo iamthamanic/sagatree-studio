@@ -39,6 +39,12 @@ function deriveAnchors(
   return anchors;
 }
 
+const RIG_ANALYSIS_MAX_MORPH_TARGETS = 512;
+
+function isPriorityMorphTarget(name: string): boolean {
+  return name.startsWith('sd_body_') || name.startsWith('sd_face_');
+}
+
 export function analyzeAvatarRigFromObject3D(
   root: THREE.Object3D,
   options: { vrm?: VRM; claimedProviderSuccess?: boolean } = {},
@@ -47,6 +53,9 @@ export function analyzeAvatarRigFromObject3D(
   void options.claimedProviderSuccess;
 
   const mappedBones: Partial<Record<SagaTreeHumanoidBoneId, string>> = {};
+  const morphTargetNames = new Set<string>();
+  const priorityMorphTargetNames = new Set<string>();
+  let morphTargetsTruncated = false;
   let boneCount = 0;
   let nodeCount = 0;
   let hasSkinnedMesh = false;
@@ -58,6 +67,29 @@ export function analyzeAvatarRigFromObject3D(
     if (nodeCount > RIG_ANALYSIS_MAX_NODES) {
       truncated = true;
       return;
+    }
+    if (
+      object instanceof THREE.Mesh &&
+      object.morphTargetDictionary &&
+      Array.isArray(object.morphTargetInfluences)
+    ) {
+      const dictionary = object.morphTargetDictionary;
+      const influenceCount = object.morphTargetInfluences.length;
+      for (const name of Object.keys(dictionary)) {
+        const index = dictionary[name];
+        if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= influenceCount) {
+          continue;
+        }
+        if (isPriorityMorphTarget(name)) {
+          priorityMorphTargetNames.add(name);
+          continue;
+        }
+        if (morphTargetNames.size >= RIG_ANALYSIS_MAX_MORPH_TARGETS) {
+          morphTargetsTruncated = true;
+          continue;
+        }
+        morphTargetNames.add(name);
+      }
     }
     if (object instanceof THREE.SkinnedMesh) {
       hasSkinnedMesh = true;
@@ -132,12 +164,15 @@ export function analyzeAvatarRigFromObject3D(
     hasSkinnedMesh,
     scaleFactor,
   });
-  const limitations = truncated
-    ? [
-        ...capabilities.limitations,
-        'Analyse abgebrochen (Knoten-/Knochen-Limit) — Ergebnis eingeschränkt.',
-      ]
-    : [...capabilities.limitations];
+  const limitations = [...capabilities.limitations];
+  if (truncated) {
+    limitations.push('Analyse abgebrochen (Knoten-/Knochen-Limit) — Ergebnis eingeschränkt.');
+  }
+  if (morphTargetsTruncated) {
+    limitations.push(
+      `Morph-Target-Liste gekürzt (Limit: ${RIG_ANALYSIS_MAX_MORPH_TARGETS} Nicht-SagaTree-Targets); SagaTree-Morphs blieben priorisiert erhalten.`,
+    );
+  }
   const finalCapabilities = { ...capabilities, limitations };
 
   const rig: SagaTreeHumanoidRigV1 = {
@@ -160,5 +195,16 @@ export function analyzeAvatarRigFromObject3D(
           ? 'Rig-Analyse läuft …'
           : 'Rig-Analyse fehlgeschlagen.';
 
-  return { status, capabilities: finalCapabilities, rig, message };
+  const combinedMorphTargetNames = new Set<string>([
+    ...priorityMorphTargetNames,
+    ...morphTargetNames,
+  ]);
+
+  return {
+    status,
+    capabilities: finalCapabilities,
+    rig,
+    message,
+    presentMorphTargetNames: [...combinedMorphTargetNames].sort(),
+  };
 }

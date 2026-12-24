@@ -38,6 +38,8 @@ interface AvatarCanvasProps {
   onRuntimeReady?: () => void;
   /** Fires when the 3D runtime fails to load the active model. */
   onRuntimeError?: (message: string) => void;
+  /** Fires whenever rig analysis updates or resets (e.g. morph target gating). */
+  onRigAnalysis?: (analysis: AvatarRigAnalysisResult | null) => void;
   className?: string;
   /**
    * editor = full preview controls; live = compact chrome only (Session/Player #244 / #334 LiveAct).
@@ -85,6 +87,7 @@ export function AvatarCanvas({
   captureApiRef,
   onRuntimeReady,
   onRuntimeError,
+  onRigAnalysis,
   className,
   controlMode = 'editor',
   enableFaceTracking: _enableFaceTracking = false,
@@ -102,6 +105,8 @@ export function AvatarCanvas({
   onRuntimeReadyRef.current = onRuntimeReady;
   const onRuntimeErrorRef = useRef(onRuntimeError);
   onRuntimeErrorRef.current = onRuntimeError;
+  const onRigAnalysisRef = useRef(onRigAnalysis);
+  onRigAnalysisRef.current = onRigAnalysis;
   const initialCameraFrameRef = useRef(initialCameraFrame);
   initialCameraFrameRef.current = initialCameraFrame;
   const [runtimeState, setRuntimeState] = useState<AvatarRuntimeState>(initialState);
@@ -153,14 +158,21 @@ export function AvatarCanvas({
         }
         onRuntimeReadyRef.current?.();
       } else if (state.status === 'error') {
+        setRigAnalysis(null);
+        onRigAnalysisRef.current?.(null);
         onRuntimeErrorRef.current?.(state.message);
       }
+    };
+
+    const handleRigAnalysis = (analysis: AvatarRigAnalysisResult | null) => {
+      setRigAnalysis(analysis);
+      onRigAnalysisRef.current?.(analysis);
     };
 
     const runtime = new CharacterStudioRuntime(
       canvas,
       onStateChange,
-      setRigAnalysis,
+      handleRigAnalysis,
       onAnimation,
       onFacial,
     );
@@ -188,6 +200,8 @@ export function AvatarCanvas({
       runtime.dispose();
       runtimeRef.current = undefined;
       if (studioRuntimeRef) studioRuntimeRef.current = null;
+      setRigAnalysis(null);
+      onRigAnalysisRef.current?.(null);
     };
   }, [targetRef, captureApiRef, studioRuntimeRef]);
 
@@ -211,6 +225,7 @@ export function AvatarCanvas({
         message: missingMessage,
       });
       setRigAnalysis(null);
+      onRigAnalysisRef.current?.(null);
       setAnimationSupport(null);
       setActiveAnimation(null);
       setFacialAvailability(null);
@@ -219,6 +234,8 @@ export function AvatarCanvas({
       return;
     }
 
+    setRigAnalysis(null);
+    onRigAnalysisRef.current?.(null);
     void runtime.loadModel(modelUrl, avatarRef.current, manifestRef.current);
     setInspectMode(false);
     setActiveFrame(initialCameraFrameRef.current);

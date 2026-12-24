@@ -14,6 +14,7 @@ import {
   type ImportAnalysisSummaryV1,
   type ImportOriginalKeepSeedV1,
 } from '../../../domains/character/avatar';
+import { Info } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
 
 interface AvatarBodyConversionPanelProps {
@@ -70,6 +71,16 @@ export function AvatarBodyConversionPanel({
       aria-label="Auf SagaTree-Körper übertragen"
       data-avatar-body-conversion-panel
     >
+      <div
+        className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-2 text-xs text-foreground/85"
+        role="status"
+        data-testid="avatar-body-conversion-honest-badge"
+      >
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+        <span className="min-w-0 break-words">
+          Profil-Zuordnung (Metadaten — keine 3D-Mesh-Umrechnung)
+        </span>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -86,8 +97,9 @@ export function AvatarBodyConversionPanel({
       {open ? (
         <div className="space-y-3" data-avatar-conversion-chooser>
           <p className="text-xs text-muted-foreground">
-            Look wird übertragen; Proportionen können sich verändern — dafür volle SagaTree-Kleidung
-            und Körperbearbeitung. Das Original bleibt erhalten.
+            Ordnet das Körper-Profil (Standard / Compact / Heavy) als Metadaten zu und wechselt
+            auf die kanonische SagaTree-Vorlage. Es findet keine automatische 3D-Mesh-Umrechnung
+            statt; das importierte Original bleibt unverändert erhalten.
           </p>
           {summary.anatomy === 'custom-creature' ? (
             <p

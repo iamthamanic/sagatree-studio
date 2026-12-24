@@ -24,7 +24,10 @@ import { HumanLiveActMeshVariantSelect } from '../avatar/HumanLiveActMeshVariant
 import { AvatarTraitPanels } from '../avatar/AvatarTraitPanels';
 import { BaseBodyMorphFixture } from '../avatar/BaseBodyMorphFixture';
 import { AvatarMorphEditorPanels } from '../avatar/AvatarMorphEditorPanels';
-import { isMeshyAvatarJobBusy } from '../../../domains/character/avatar';
+import {
+  isMeshyAvatarJobBusy,
+  type AvatarRigAnalysisResult,
+} from '../../../domains/character/avatar';
 import { useCharacterAvatarEditor } from './useCharacterAvatarEditor';
 import { characterService } from '../../../infrastructure/character/character-service';
 import { materializeAvatarSaveExport } from '../../../infrastructure/character/avatar/character-avatar-export-service';
@@ -406,6 +409,12 @@ export function CharacterEditor() {
   });
 
   const showAvatarDevTools = useMemo(() => isAvatarDevToolsEnabled(), []);
+  const [rigAnalysis, setRigAnalysis] = useState<AvatarRigAnalysisResult | null>(null);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+  const resolvedAvatarModelUrl = importedModelUrl ?? currentAvatar.model_url;
+  useEffect(() => {
+    setAvatarLoadFailed(false);
+  }, [resolvedAvatarModelUrl]);
 
   const {
     inventory,
@@ -1433,10 +1442,15 @@ export function CharacterEditor() {
                   captureApiRef={portraitCaptureRef}
                   studioRuntimeRef={studioRuntimeRef}
                   onRuntimeReady={() => {
+                    setAvatarLoadFailed(false);
                     setLookRuntimeReady(true);
                     handleAvatarRuntimeReady();
                   }}
-                  onRuntimeError={handleAvatarRuntimeError}
+                  onRuntimeError={(message) => {
+                    setAvatarLoadFailed(true);
+                    handleAvatarRuntimeError(message);
+                  }}
+                  onRigAnalysis={setRigAnalysis}
                   onFaceAnchorsCommitted={commitFaceAnchors}
                   size="lg"
                   className="w-full border-0"
@@ -1934,6 +1948,8 @@ export function CharacterEditor() {
                     <AvatarMorphEditorPanels
                       morph={avatarMorph}
                       capabilities={morphCapabilities}
+                      presentMorphTargetNames={rigAnalysis?.presentMorphTargetNames}
+                      analysisUnavailable={avatarLoadFailed || !resolvedAvatarModelUrl}
                       disabled={
                         saving ||
                         (!editorSurfaces.surfaces.morphBody &&

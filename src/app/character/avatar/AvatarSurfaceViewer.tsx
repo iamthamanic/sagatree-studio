@@ -9,7 +9,10 @@
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import type { LiveActCapabilitiesV1 } from '../../../domains/character/liveact';
-import type { SagaTreeFaceAnchorsManifestV1 } from '../../../domains/character/avatar';
+import type {
+  AvatarRigAnalysisResult,
+  SagaTreeFaceAnchorsManifestV1,
+} from '../../../domains/character/avatar';
 import {
   resolveAvatarSurfaceView,
   type AvatarRenderMode,
@@ -40,6 +43,8 @@ interface AvatarSurfaceViewerProps {
   onRuntimeReady?: () => void;
   /** Fires when the 3D runtime fails to load the active model. */
   onRuntimeError?: (message: string) => void;
+  /** Fires whenever rig analysis updates or resets (e.g. morph target gating). */
+  onRigAnalysis?: (analysis: AvatarRigAnalysisResult | null) => void;
   /** Optional external handle for LookRuntime apply/restore (#347). */
   studioRuntimeRef?: MutableRefObject<CharacterStudioRuntime | null>;
   /** Portrait/list density — fixed aspect box to avoid layout jump. */
@@ -76,6 +81,7 @@ export function AvatarSurfaceViewer({
   captureApiRef,
   onRuntimeReady,
   onRuntimeError,
+  onRigAnalysis,
   studioRuntimeRef: studioRuntimeRefProp,
   size = 'md',
   enableFaceTracking,
@@ -319,6 +325,7 @@ export function AvatarSurfaceViewer({
             captureApiRef={captureApiRef}
             onRuntimeReady={handleRuntimeReady}
             onRuntimeError={onRuntimeError}
+            onRigAnalysis={onRigAnalysis}
             className="relative flex w-full flex-col gap-2"
             controlMode={controlMode}
             enableFaceTracking={false}
