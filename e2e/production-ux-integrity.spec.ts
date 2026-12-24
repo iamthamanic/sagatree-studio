@@ -30,16 +30,20 @@ test.describe('Production UX Integrity (#493)', () => {
     await expect(page.getByText(/DEV ·/)).toHaveCount(0);
   });
 
-  test('profile: deferred settings disabled; sign-out remains', async ({ page }) => {
-    test.setTimeout(90_000);
-    await ensureLoggedIn(page);
-    await page.goto('/profile');
-    await expect(
-      page.getByRole('heading', { name: 'Profil & Einstellungen' }),
-    ).toBeVisible({ timeout: 20_000 });
-    await page.getByRole('tab', { name: /Benachrichtigungen/i }).click();
-    await expect(page.locator('[data-settings-deferred="session-invites"]')).toBeDisabled();
-    await page.getByRole('tab', { name: /^Profil$/i }).click();
-    await expect(page.locator('[data-profile-sign-out]')).toBeEnabled();
+  test.describe('profile (de-DE)', () => {
+    test.use({ locale: 'de-DE' });
+
+    test('profile: deferred settings disabled; sign-out remains', async ({ page }) => {
+      test.setTimeout(90_000);
+      await ensureLoggedIn(page);
+      await page.goto('/profile');
+      await expect(
+        page.getByRole('heading', { name: 'Profil & Einstellungen' }),
+      ).toBeVisible({ timeout: 20_000 });
+      await page.getByRole('tab', { name: /Benachrichtigungen/i }).click();
+      await expect(page.locator('[data-settings-deferred="session-invites"]')).toBeDisabled();
+      await page.getByRole('tab', { name: /^Profil$/i }).click();
+      await expect(page.locator('[data-profile-sign-out]')).toBeEnabled();
+    });
   });
 });

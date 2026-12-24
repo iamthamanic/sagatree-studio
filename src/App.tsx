@@ -7,6 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { AuthProvider } from './lib/auth-context';
+import { I18nProvider } from './lib/i18n';
 import { ThemeProvider } from './lib/theme-provider';
 import { AuthGate, Layout, ViewLoadingFallback, useAppLocation } from './app/shell';
 import { DownloadScreen, PublicAppGate } from './app/download';
@@ -457,12 +458,14 @@ export default function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <PublicAppGate>
-          <AuthGate>
-            <AppShell />
-          </AuthGate>
-        </PublicAppGate>
-        <Toaster />
+        <I18nProvider>
+          <PublicAppGate>
+            <AuthGate>
+              <AppShell />
+            </AuthGate>
+          </PublicAppGate>
+          <Toaster />
+        </I18nProvider>
       </ThemeProvider>
     </AuthProvider>
   );
