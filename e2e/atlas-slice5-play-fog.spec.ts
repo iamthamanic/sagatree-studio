@@ -7,7 +7,11 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import {
+  openDornhainAtlas3d,
+  selectAtlasGraphicsPreset,
+  waitAtlas3dReady,
+} from './helpers/atlas-host';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
 
@@ -319,17 +323,25 @@ test.describe.serial('Atlas Slice 5 — 3D Play Objects, Token Interaction & Fog
       expect(doors.length).toBeGreaterThan(0);
       await page.locator('[data-atlas-3d-tool="select"]').first().click();
       const zoomOutBtn = page.getByRole('button', { name: 'Herauszoomen' }).first();
-      for (let zoomStep = 0; zoomStep < 5 && !toggledDoorId; zoomStep += 1) {
+      for (let zoomStep = 0; zoomStep < 8 && !toggledDoorId; zoomStep += 1) {
         for (const door of doors) {
           const proj = await projectFeature(page, door.id);
-          if (
+          const clickX = proj && cBox ? cBox.x + proj.px : -1;
+          const clickY = proj && cBox ? cBox.y + proj.py : -1;
+          const onCanvas =
             proj?.visible &&
+            cBox &&
             proj.px > 16 &&
-            proj.px < cBox!.width - 16 &&
+            proj.px < cBox.width - 16 &&
             proj.py > 16 &&
-            proj.py < cBox!.height - 16
-          ) {
-            await page.mouse.click(cBox!.x + proj.px, cBox!.y + proj.py);
+            proj.py < cBox.height - 16
+              ? await page.evaluate(
+                  ({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS',
+                  { x: clickX, y: clickY },
+                )
+              : false;
+          if (onCanvas) {
+            await page.mouse.click(clickX, clickY);
             if (await page.locator('[data-atlas-door-inspector]').isVisible().catch(() => false)) {
               toggledDoorId = door.id;
               break;
@@ -338,7 +350,7 @@ test.describe.serial('Atlas Slice 5 — 3D Play Objects, Token Interaction & Fog
         }
         if (!toggledDoorId && (await zoomOutBtn.isVisible().catch(() => false))) {
           await zoomOutBtn.click();
-          await page.waitForTimeout(250);
+          await page.waitForTimeout(350);
         }
       }
       expect(toggledDoorId, 'should pick a visible Tavern door in 3D scene').toBeTruthy();
@@ -417,10 +429,9 @@ test.describe.serial('Atlas Slice 5 — 3D Play Objects, Token Interaction & Fog
       expect(reloadedPc?.label).toBe('Alrik Sturmfels');
 
       // 10) Graphics Preset switch (lite -> balanced) preserves all play-object & fog state
-      const presetSel = page.locator('[data-atlas-graphics-preset-select]').first();
-      await presetSel.selectOption('lite');
+      await selectAtlasGraphicsPreset(page, 'lite');
       await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 30_000 });
-      await presetSel.selectOption('balanced');
+      await selectAtlasGraphicsPreset(page, 'balanced');
       await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({ timeout: 45_000 });
       await waitAtlas3dReady(page);
       const postLite = await getPlaySummary(page);

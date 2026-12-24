@@ -23,9 +23,13 @@ import {
   TERRA_CONA_REALMS,
   buildTerraConaCityBlueprint,
   buildTerraConaSiteBlueprint,
+  findNearestTerraConaDryLand,
   getTerraConaCityMorphology,
+  isTerraConaLand,
   listTerraConaWorldSites,
   resolveTerraConaCityLod,
+  sampleTerraConaCanonicalBiomeCode,
+  sampleTerraConaReliefElevation,
   terraConaCityInstanceBudget,
   terraConaCityWorldRadius,
   terraConaRealmByCapital,
@@ -896,6 +900,8 @@ export class AtlasThreeTerraConaLayer {
   private readonly cityGroups = new Map<string, THREE.Group>();
   private readonly siteGroups = new Map<string, THREE.Group>();
   private customGroup: THREE.Group | null = null;
+  private forestGroup: THREE.Group | null = null;
+  private lastForestKey = '';
   private readonly cityAnchors = new Map<string, { x: number; z: number; radius: number }>();
   private readonly pickableMeshes: THREE.InstancedMesh[] = [];
   private readonly tmpMat = new THREE.Matrix4();
@@ -947,6 +953,7 @@ export class AtlasThreeTerraConaLayer {
   private lastMapReady = false;
   private lastSyncKey = '';
   private lastMetadataFp = '';
+  private cachedCityExclusions: readonly { x: number; z: number; rSq: number }[] | null = null;
   private disposed = false;
   private syncing = false;
   private pendingSync: AtlasThreeTerraConaSyncInput | null = null;
@@ -1720,7 +1727,10 @@ export class AtlasThreeTerraConaLayer {
     this.group.visible = input.enabled;
     if (!input.enabled || lod === 'hidden') {
       const hadAny =
-        this.cityGroups.size > 0 || this.siteGroups.size > 0 || this.customGroup !== null;
+        this.cityGroups.size > 0 ||
+        this.siteGroups.size > 0 ||
+        this.customGroup !== null ||
+        this.forestGroup !== null;
       this.clearCities();
       this.lastSyncKey = syncKey;
       this.lastLod = lod;
@@ -1872,6 +1882,10 @@ export class AtlasThreeTerraConaLayer {
     } else {
       instanceCount += mountedCustomCount;
     }
+
+    // 4) Lush regional 3D forest clusters on forested biomes near the camera (span < 420, satellite mode)
+    const regionalTreeCount = this.syncRegionalForests(input, mapStyle, terrainRev);
+    treeCount += regionalTreeCount;
 
     for (const [capital, group] of [...this.cityGroups.entries()]) {
       if (!needed.has(capital)) {
@@ -2318,21 +2332,30 @@ export class AtlasThreeTerraConaLayer {
       const autumnTints = [0xffffff, 0xe8a45c, 0xc85d3b, 0xf2c96d];
       const cherryTints = [0xffffff, 0xf7b9ce, 0xfce0ea];
       const tintColor = new THREE.Color();
+      const hashTreeId = (id: string): number => {
+        let h = 2166136261;
+        for (let i = 0; i < id.length; i += 1) {
+          h ^= id.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      };
       list.forEach((tree, index) => {
         const lx = tree.x * scale;
         const lz = tree.z * scale;
         const wy = sampleY(anchorX + lx, anchorZ + lz) - 0.08 * scale;
+        const h = hashTreeId(tree.id);
         dummy.position.set(lx, wy, lz);
-        dummy.rotation.set(0, (index * 2.39996) % (Math.PI * 2), 0);
+        dummy.rotation.set(0, ((h % 3600) / 3600) * Math.PI * 2, 0);
         dummy.scale.setScalar(tree.scale * scale);
         dummy.updateMatrix();
         trunks.setMatrixAt(index, dummy.matrix);
         crowns.setMatrixAt(index, dummy.matrix);
         if (kind === 'autumn') {
-          tintColor.setHex(autumnTints[index % autumnTints.length]!);
+          tintColor.setHex(autumnTints[h % autumnTints.length]!);
           crowns.setColorAt(index, tintColor);
         } else if (kind === 'cherry') {
-          tintColor.setHex(cherryTints[index % cherryTints.length]!);
+          tintColor.setHex(cherryTints[h % cherryTints.length]!);
           crowns.setColorAt(index, tintColor);
         }
       });
@@ -2747,7 +2770,162 @@ export class AtlasThreeTerraConaLayer {
     }
   }
 
+  private disposeForests(): void {
+    if (this.forestGroup) {
+      this.forestGroup.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) obj.dispose();
+      });
+      this.group.remove(this.forestGroup);
+      this.forestGroup = null;
+    }
+    this.lastForestKey = '';
+  }
+
+  /**
+   * Deterministic lush regional 3D forest cluster scatter around visible wooded biomes
+   * (`span < 420`, `Satellit` mode only). Excludes all water, steep peaks, capitals & world sites.
+   */
+  private syncRegionalForests(
+    input: AtlasThreeTerraConaSyncInput,
+    mapStyle: TerraConaMapStyle,
+    terrainRev: string,
+  ): number {
+    if (input.mapScale !== 'world' || mapStyle === 'political' || input.span >= 420) {
+      this.disposeForests();
+      return 0;
+    }
+    const maxTrees =
+      input.presetId === 'high' ? 1100 : input.presetId === 'balanced' ? 620 : 220;
+    const reach = Math.min(260, Math.max(95, input.span * 0.92));
+    const cellSize = 18;
+    const cxCell = Math.round(input.cameraX / cellSize);
+    const czCell = Math.round(input.cameraZ / cellSize);
+    const forestKey = `${input.presetId}:${terrainRev}:${Math.round(reach / 45)}:${cxCell}:${czCell}`;
+    if (forestKey === this.lastForestKey && this.forestGroup) {
+      let existing = 0;
+      this.forestGroup.traverse((o) => {
+        if (o instanceof THREE.InstancedMesh && o.name.includes('-crowns:')) existing += o.count;
+      });
+      return existing;
+    }
+
+    this.disposeForests();
+    const minCellX = Math.floor((input.cameraX - reach) / cellSize);
+    const maxCellX = Math.ceil((input.cameraX + reach) / cellSize);
+    const minCellZ = Math.floor((input.cameraZ - reach) / cellSize);
+    const maxCellZ = Math.ceil((input.cameraZ + reach) / cellSize);
+
+    if (!this.cachedCityExclusions) {
+      this.cachedCityExclusions = TERRA_CONA_REALMS.map((r) => {
+        const dry = findNearestTerraConaDryLand(r.capitalX, r.capitalY);
+        const ax = dry ? dry.x : r.capitalX;
+        const az = dry ? dry.z : r.capitalY;
+        return {
+          x: ax,
+          z: az,
+          rSq: Math.pow(terraConaCityWorldRadius(r) + 4.5, 2),
+        };
+      });
+    }
+    const cityExclusions = this.cachedCityExclusions;
+    const siteExclusions = listTerraConaWorldSites().map((s) => ({
+      x: s.x,
+      z: s.z,
+      rSq: Math.pow(s.radiusWu + 3.0, 2),
+    }));
+
+    const hash2 = (ix: number, iz: number, salt: number): number => {
+      let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(salt, 1442695041)) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+
+    // Sort candidate cells radially around camera so maxTrees never biases to NW corner
+    const candidateCells: { gx: number; gz: number; baseX: number; baseZ: number; dSq: number }[] = [];
+    const reachSq = reach * reach;
+    for (let gz = minCellZ; gz <= maxCellZ; gz += 1) {
+      for (let gx = minCellX; gx <= maxCellX; gx += 1) {
+        const baseX = (gx + 0.5) * cellSize;
+        const baseZ = (gz + 0.5) * cellSize;
+        const dSq = (baseX - input.cameraX) ** 2 + (baseZ - input.cameraZ) ** 2;
+        if (dSq <= reachSq) candidateCells.push({ gx, gz, baseX, baseZ, dSq });
+      }
+    }
+    candidateCells.sort((a, b) => a.dSq - b.dSq);
+
+    const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
+    const trees: TerraConaTreeInstance[] = [];
+    const slopeEps = 2.0;
+    for (let c = 0; c < candidateCells.length && trees.length < maxTrees; c += 1) {
+      const { gx, gz, baseX, baseZ } = candidateCells[c]!;
+      const biome = sampleTerraConaCanonicalBiomeCode(baseX, baseZ);
+      const clusterCount =
+        biome === 2
+          ? 3 + Math.floor(hash2(gx, gz, 1) * 4)
+          : biome === 1 && hash2(gx, gz, 2) > 0.58
+            ? 2
+            : 0;
+      if (clusterCount === 0) continue;
+
+      for (let k = 0; k < clusterCount && trees.length < maxTrees; k += 1) {
+        const ox = (hash2(gx, gz, 10 + k * 3) - 0.5) * cellSize * 0.92;
+        const oz = (hash2(gx, gz, 11 + k * 3) - 0.5) * cellSize * 0.92;
+        const wx = baseX + ox;
+        const wz = baseZ + oz;
+        if (!isTerraConaLand(wx, wz, 0.55)) continue;
+        const wy = sampleY(wx, wz);
+        if (wy < 0.65 || wy > 18.5) continue;
+        // Skip vertical cliffs via local finite-difference slope check
+        const dx = (sampleY(wx + slopeEps, wz) - sampleY(wx - slopeEps, wz)) / (2 * slopeEps);
+        const dz = (sampleY(wx, wz + slopeEps) - sampleY(wx, wz - slopeEps)) / (2 * slopeEps);
+        if (Math.hypot(dx, dz) > 0.34) continue;
+
+        let blocked = false;
+        for (let i = 0; i < cityExclusions.length; i += 1) {
+          const ex = cityExclusions[i]!;
+          if ((wx - ex.x) ** 2 + (wz - ex.z) ** 2 < ex.rSq) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
+        for (let i = 0; i < siteExclusions.length; i += 1) {
+          const ex = siteExclusions[i]!;
+          if ((wx - ex.x) ** 2 + (wz - ex.z) ** 2 < ex.rSq) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
+
+        const pick = hash2(gx, gz, 12 + k * 3);
+        const kind: TerraConaTreeKind =
+          wz < 260 ? (pick > 0.25 ? 'pine' : 'broadleaf') : pick > 0.55 ? 'pine' : pick > 0.14 ? 'broadleaf' : 'autumn';
+        trees.push({
+          id: `reg:${gx}:${gz}:${k}`,
+          x: wx,
+          z: wz,
+          kind,
+          scale: 0.95 + hash2(gx, gz, 40 + k) * 0.85,
+        });
+      }
+    }
+
+    if (trees.length === 0) {
+      this.lastForestKey = forestKey;
+      return 0;
+    }
+    const group = new THREE.Group();
+    group.name = 'atlas3:terra-cona-regional-forests';
+    this.mountTrees(group, trees, 'regional', 0, 0, 1.0, sampleY);
+    this.group.add(group);
+    this.forestGroup = group;
+    this.lastForestKey = forestKey;
+    return trees.length;
+  }
+
   private clearCities(): void {
+    this.disposeForests();
     for (const [capital, group] of [...this.cityGroups.entries()]) {
       this.disposeCity(capital, group, false);
     }

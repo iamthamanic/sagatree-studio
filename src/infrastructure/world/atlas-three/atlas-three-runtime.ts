@@ -342,22 +342,38 @@ void main() {
     float edgeDeep = smoothstep(0.0, 0.05, edgeProx);
     bedH = mix(uHeightMin, bedH, edgeDeep * outsideFade);
     float depth = uWaterLevel - bedH;
-    // Mid-depth pale shelf killed at overview; only beach band may tint.
-    float shoreGate = overview > 0.5
-      ? (1.0 - smoothstep(0.0, 1.4, max(0.0, depth)))
-      : (1.0 - smoothstep(0.0, 8.5, max(0.0, depth)));
+    // Smooth overview transition avoids popping at mid-zoom; only beach band tints far out.
+    float shoreGate = 1.0 - smoothstep(0.0, mix(8.5, 1.4, overview), max(0.0, depth));
     coastal = shoreGate * outsideFade * edgeDeep;
-    float shoreBand = (1.0 - smoothstep(0.0, 1.1, abs(depth - 0.18))) * outsideFade * edgeDeep;
-    float surfWave = 0.5 + 0.5 * sin(depth * 2.4 - uTime * 1.3 + h1 * 4.2);
-    foam = shoreBand * smoothstep(0.45, 0.92, surfWave) * mix(0.26, 0.08, overview);
+    if (uPolitical > 0.5) {
+      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
+      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
+      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
+      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+    float shoreBand = (1.0 - smoothstep(0.0, 1.35, abs(depth - 0.14))) * outsideFade * edgeDeep;
+    float surfWave = 0.5 + 0.5 * sin(depth * 2.8 - uTime * 1.45 + h1 * 4.6);
+    foam = shoreBand * smoothstep(0.32, 0.88, surfWave) * mix(0.42, 0.12, overview);
   } else {
     float centerDist = length(vWorld.xz - uFocus);
     coastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, centerDist);
+    if (uPolitical > 0.5) {
+      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
+      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
+      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
+      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
   }
 
   float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
   float waveAmt = mix(1.0, 0.08, overview) * (1.0 - smoothstep(100.0, 380.0, uSpan) * 0.85);
-  float shallowMix = clamp(coastal * mix(0.50, 0.20, overview) + 0.03 * h1 * waveAmt + 0.02 * swell * waveAmt, 0.0, 1.0);
+  float shallowMix = clamp(coastal * mix(0.68, 0.24, overview) + 0.04 * h1 * waveAmt + 0.025 * swell * waveAmt, 0.0, 1.0);
   vec3 col = mix(uDeep, uShallow, shallowMix);
   col = mix(col, uSky, clamp(fres * mix(0.34, 0.22, overview), 0.0, 0.5));
   col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foam, 0.0, 0.48));
@@ -369,12 +385,6 @@ void main() {
   float fogF = smoothstep(fogStart, fogEnd, horizDist);
   float topDownFogScale = mix(1.0, 0.12, clamp(uTopDown, 0.0, 1.0));
   col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview) * topDownFogScale, 0.0, 1.0));
-  if (uPolitical > 0.5) {
-    // Rich calm cartographic atlas ocean making pastel land territories pop crisply
-    vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
-    vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
-    col = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
-  }
   gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -107,12 +107,12 @@ for (const r of TERRA_CONA_REALMS) {
 const elapsedMs = performance.now() - t0;
 assert.ok(elapsedMs < 1500, `all 23 high-preset builds took ${elapsedMs.toFixed(1)}ms (expected <1500ms)`);
 
-// Spot-check hero metropolis density & features
-assert.ok(counts.Uson >= 2000, `Uson >= 2000 buildings, got ${counts.Uson}`);
-assert.ok(counts.Shulkrag >= 1800, `Shulkrag >= 1800 buildings, got ${counts.Shulkrag}`);
-assert.ok(counts.Dornell >= 1600, `Dornell >= 1600 buildings, got ${counts.Dornell}`);
-assert.ok(counts['Biton Axa'] >= 1300, `Biton Axa >= 1300 buildings, got ${counts['Biton Axa']}`);
-assert.ok(counts['Shima Bay'] >= 600, `Shima Bay >= 600 buildings, got ${counts['Shima Bay']}`);
+// Spot-check hero metropolis density & features (scaled proportionally to decompressed S5 radii)
+assert.ok(counts.Uson >= 1300, `Uson >= 1300 buildings, got ${counts.Uson}`);
+assert.ok(counts.Shulkrag >= 1100, `Shulkrag >= 1100 buildings, got ${counts.Shulkrag}`);
+assert.ok(counts.Dornell >= 850, `Dornell >= 850 buildings, got ${counts.Dornell}`);
+assert.ok(counts['Biton Axa'] >= 750, `Biton Axa >= 750 buildings, got ${counts['Biton Axa']}`);
+assert.ok(counts['Shima Bay'] >= 400, `Shima Bay >= 400 buildings, got ${counts['Shima Bay']}`);
 
 // Verify organic asymmetry on hero organic capitals
 for (const cap of ['Dornell', 'Uson', 'Shulkrag', 'Shima Bay', 'Biton Axa', 'Nurgond']) {

@@ -553,12 +553,12 @@ export function getTerraConaCityMorphology(capital: string): TerraConaCityMorpho
 export function terraConaCityWorldRadius(realm: TerraConaRealm): number {
   const morph = getTerraConaCityMorphology(realm.capital);
   if (morph.sizeTier === 'large') {
-    return Math.max(44, realm.cityRadiusWu * 1.48);
+    return Math.max(34, realm.cityRadiusWu * 1.12);
   }
   if (morph.sizeTier === 'small') {
-    return Math.max(32, realm.cityRadiusWu * 1.35);
+    return Math.max(25, realm.cityRadiusWu * 1.02);
   }
-  return Math.max(38, realm.cityRadiusWu * 1.42);
+  return Math.max(29, realm.cityRadiusWu * 1.08);
 }
 
 function hashSeed(text: string): number {
@@ -1404,15 +1404,22 @@ export function terraConaBlueprintIsAsymmetric(blueprint: TerraConaCityBlueprint
   if (blueprint.instances.length < 12) return false;
   let left = 0;
   let right = 0;
+  let north = 0;
+  let south = 0;
   let axisAligned = 0;
   for (const inst of blueprint.instances) {
     if (inst.x < 0) left += 1;
     else right += 1;
+    if (inst.z < 0) north += 1;
+    else south += 1;
     const deg = ((inst.rotationRad * 180) / Math.PI) % 90;
     const absDeg = Math.abs(deg);
     if (absDeg < 6 || absDeg > 84) axisAligned += 1;
   }
-  const imbalance = Math.abs(left - right) / blueprint.instances.length;
+  const imbalance = Math.max(
+    Math.abs(left - right) / blueprint.instances.length,
+    Math.abs(north - south) / blueprint.instances.length,
+  );
   const alignedRatio = axisAligned / blueprint.instances.length;
   return imbalance > 0.01 && alignedRatio < 0.65;
 }

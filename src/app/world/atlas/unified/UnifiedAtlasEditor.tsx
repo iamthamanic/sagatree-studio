@@ -168,6 +168,13 @@ import { Button } from '../../../../shared/ui/button';
 import { Input } from '../../../../shared/ui/input';
 import { Label } from '../../../../shared/ui/label';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../../shared/ui/select';
+import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -3658,23 +3665,35 @@ export function UnifiedAtlasEditor({
             </button>
           </div>
         ) : null}
-        <select
-          className="min-h-11 rounded-lg border border-border/80 bg-background/70 px-2 text-xs text-foreground"
-          data-atlas-graphics-preset-select
-          aria-label="Grafikqualität der 3D-Ansicht"
-          title="Grafikqualität (nur dieses Gerät)"
+        <Select
           value={graphicsPresetId}
-          onChange={(e) => {
-            const next = parseAtlasGraphicsPresetId(e.target.value);
+          onValueChange={(value) => {
+            const next = parseAtlasGraphicsPresetId(value);
             if (next) setGraphicsPresetId(next);
           }}
         >
-          {ATLAS_GRAPHICS_PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.labelDe.split(' — ')[0]}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            data-atlas-graphics-preset-select
+            data-atlas-graphics-preset-value={graphicsPresetId}
+            aria-label="Grafikqualität der 3D-Ansicht"
+            title="Grafikqualität (nur dieses Gerät)"
+            className="h-11 w-auto min-w-[5.9rem] gap-1 rounded-lg border-border/80 bg-background/70 px-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:h-9"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end" className="min-w-[8rem]">
+            {ATLAS_GRAPHICS_PRESETS.map((p) => (
+              <SelectItem
+                key={p.id}
+                value={p.id}
+                data-atlas-graphics-preset-option={p.id}
+                className="min-h-11 text-xs font-medium lg:min-h-9"
+              >
+                {p.labelDe.split(' — ')[0]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {surfaceActions ? (
           <div className="flex items-center gap-1.5" data-atlas-surface-actions>
             {surfaceActions}

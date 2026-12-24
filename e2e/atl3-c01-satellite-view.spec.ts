@@ -16,7 +16,11 @@
  */
 
 import { expect, test, type ConsoleMessage, type Page, type Response } from '@playwright/test';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import {
+  openDornhainAtlas3d,
+  selectAtlasGraphicsPreset,
+  waitAtlas3dReady,
+} from './helpers/atlas-host';
 import { dashboardReadyLocator, E2E_LOCAL_ADMIN_PASSWORD, E2E_LOCAL_ADMIN_USER } from './helpers/auth';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
@@ -774,8 +778,7 @@ test.describe.serial('ATL3-C01 (#1299) — Synthetic Satellite Top-Down View (Ho
       await expect(presetSelect).toBeVisible({ timeout: 15_000 });
 
       for (const preset of ['high', 'balanced'] as const) {
-        await presetSelect.selectOption(preset);
-        await expect(presetSelect).toHaveValue(preset, { timeout: 15_000 });
+        await selectAtlasGraphicsPreset(page, preset);
         await ensureThreeWorkstationReady(page);
         await expect
           .poll(async () => (await getMaterialSummary(page))?.presetId ?? null, {
@@ -795,8 +798,7 @@ test.describe.serial('ATL3-C01 (#1299) — Synthetic Satellite Top-Down View (Ho
       );
       await waitRaf(page, 6);
 
-      await presetSelect.selectOption('lite');
-      await expect(presetSelect).toHaveValue('lite', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'lite');
       await expect
         .poll(
           async () =>
@@ -830,8 +832,7 @@ test.describe.serial('ATL3-C01 (#1299) — Synthetic Satellite Top-Down View (Ho
         expect(litePixels.lumaStdDev, 'lite fallback non-blank contrast').toBeGreaterThanOrEqual(2);
       }
 
-      await presetSelect.selectOption('balanced');
-      await expect(presetSelect).toHaveValue('balanced', { timeout: 15_000 });
+      await selectAtlasGraphicsPreset(page, 'balanced');
       await ensureThreeWorkstationReady(page);
 
       // Reload continuity: page restores cleanly with zero fatal errors.

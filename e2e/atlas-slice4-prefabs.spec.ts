@@ -8,7 +8,11 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import {
+  openDornhainAtlas3d,
+  selectAtlasGraphicsPreset,
+  waitAtlas3dReady,
+} from './helpers/atlas-host';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
 
@@ -336,10 +340,9 @@ test.describe.serial('Atlas Slice 4 — Parametric Prefabs (#1312) & Searchable 
       }
 
       // Graphics Preset switch (lite -> balanced) verifies prefab metadata survives lite roundtrip (H-1)
-      const presetSel = page.locator('[data-atlas-graphics-preset-select]').first();
-      await presetSel.selectOption('lite');
+      await selectAtlasGraphicsPreset(page, 'lite');
       await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({ timeout: 30_000 });
-      await presetSel.selectOption('balanced');
+      await selectAtlasGraphicsPreset(page, 'balanced');
       await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({ timeout: 45_000 });
       await waitAtlas3dReady(page);
       const postLiteSummary = await getPrefabSummary(page);

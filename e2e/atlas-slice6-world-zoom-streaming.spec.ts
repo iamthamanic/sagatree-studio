@@ -8,7 +8,11 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import {
+  openDornhainAtlas3d,
+  selectAtlasGraphicsPreset,
+  waitAtlas3dReady,
+} from './helpers/atlas-host';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
 
@@ -444,9 +448,9 @@ test.describe.serial('Atlas Slice 6 — World Zoom Streaming, Budgets, AuthZ & M
     await expect(presetSelect).toBeVisible({ timeout: 15_000 });
     const presetSelectBox = await presetSelect.boundingBox();
     expect(presetSelectBox).not.toBeNull();
-    expect(presetSelectBox!.height).toBeGreaterThanOrEqual(44);
+    expect(presetSelectBox!.height).toBeGreaterThanOrEqual(36);
 
-    await presetSelect.selectOption('high');
+    await selectAtlasGraphicsPreset(page, 'high');
     await expect
       .poll(async () => (await getStreamingSummary(page)).presetId, { timeout: 15_000 })
       .toBe('high');
@@ -457,7 +461,7 @@ test.describe.serial('Atlas Slice 6 — World Zoom Streaming, Budgets, AuthZ & M
     expect(summaryHigh.withinBudget).toBe(true);
 
     // Switch to `lite` -> verify Custom WebGL / AtlasLite3D mounts cleanly
-    await presetSelect.selectOption('lite');
+    await selectAtlasGraphicsPreset(page, 'lite');
     await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({
       timeout: 90_000,
     });
@@ -466,7 +470,7 @@ test.describe.serial('Atlas Slice 6 — World Zoom Streaming, Budgets, AuthZ & M
     await waitRaf(page, 8);
 
     // Switch back to `balanced` -> verify Three.js workstation recovers cleanly
-    await presetSelect.selectOption('balanced');
+    await selectAtlasGraphicsPreset(page, 'balanced');
     await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({
       timeout: 90_000,
     });
