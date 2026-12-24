@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type {
   AvatarEquipmentVisual,
   RigidEquipmentAttachOp,
@@ -44,6 +45,7 @@ export class AvatarRigidEquipmentRuntime {
   constructor(resolveUrl: ResolveRigidEquipmentUrl = () => null) {
     this.group.name = 'saga-rigid-equipment';
     this.resolveUrl = resolveUrl;
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
   }
 
   getGroup(): THREE.Group {
@@ -89,6 +91,8 @@ export class AvatarRigidEquipmentRuntime {
   }
 
   bindAvatar(root: THREE.Object3D | null, analysis: AvatarRigAnalysisResult | null): void {
+    this.generation += 1;
+    this.loadTokens.clear();
     this.clearAll(true);
     this.avatarRoot = root;
     this.analysis = analysis;
@@ -164,6 +168,9 @@ export class AvatarRigidEquipmentRuntime {
     let template = this.cache.get(op.assetKey);
     if (!template) {
       const url = await this.resolveUrl(op.assetKey);
+      if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
+        return;
+      }
       const safe = url ? normalizeSafeUrl(url) : undefined;
       if (!safe) return;
       try {

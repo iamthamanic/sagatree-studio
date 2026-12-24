@@ -55,6 +55,8 @@ interface AvatarSurfaceViewerProps {
   onFaceAnchorsCommitted?: (manifest: SagaTreeFaceAnchorsManifestV1) => void;
   /** Active species id driving `sd_species_*` morphs on canonical CC-01 master rigs. */
   speciesId?: string | null;
+  /** CC-03: Equipped armor outfit id derived from Inventory v2 `body` slot. */
+  equippedArmorOutfitId?: string | null;
 }
 
 const SIZE_CLASS = {
@@ -89,6 +91,7 @@ export function AvatarSurfaceViewer({
   enableFaceTracking,
   onFaceAnchorsCommitted,
   speciesId = null,
+  equippedArmorOutfitId = null,
 }: AvatarSurfaceViewerProps) {
   const [webGlAvailable, setWebGlAvailable] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
@@ -325,6 +328,7 @@ export function AvatarSurfaceViewer({
           <AvatarCanvas
             avatar={avatar}
             speciesId={speciesId}
+            equippedArmorOutfitId={equippedArmorOutfitId}
             canvasRef={canvasRef}
             captureApiRef={captureApiRef}
             onRuntimeReady={handleRuntimeReady}
@@ -436,6 +440,7 @@ export function AvatarSurfaceViewer({
           }}
           avatar={show3d && avatar ? avatar : null}
           speciesId={speciesId}
+          equippedArmorOutfitId={equippedArmorOutfitId}
           displayName={view.displayName}
           liveAct={liveAct}
           capabilities={liveActCapabilities}

@@ -69,7 +69,8 @@ import {
   RuleHelp,
   type InventoryLoadInfo,
 } from '../progression';
-import type { InventoryState } from '../../../domains/character/inventory-v2';
+import { getCoreItemDefinition, type InventoryState } from '../../../domains/character/inventory-v2';
+import { resolveInventoryArmorOutfitId } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
 import {
   type CharacterAbstractResources,
 } from '../../../domains/rules/sagatree/items';
@@ -476,6 +477,19 @@ export function CharacterEditor() {
     && (characterRace !== 'alien' || Boolean(speciesProfileName.trim()));
   const carryCapacity = 5 + 2 * attributes.strength;
   const overloaded = inventoryLoad > carryCapacity;
+
+  const equippedArmorOutfitId = useMemo(() => {
+    const bodyInstanceId = inventoryV2?.equipment?.body;
+    if (!bodyInstanceId) return null;
+    const inst = inventoryV2.instances?.[bodyInstanceId];
+    if (!inst) return null;
+    const def = getCoreItemDefinition(inst.definitionId);
+    return resolveInventoryArmorOutfitId({
+      id: inst.definitionId,
+      name: def?.name,
+      category: def?.type,
+    });
+  }, [inventoryV2]);
   const movement = overloaded ? 6 : 9;
   const experienceBonus = getSagaTreeExperienceBonus(characterLevel);
   const health = 12 + 2 * attributes.endurance + 2 * experienceBonus;
@@ -1443,6 +1457,7 @@ export function CharacterEditor() {
                   }}
                   avatar={currentAvatar}
                   speciesId={effectiveTemplateSpeciesId}
+                  equippedArmorOutfitId={equippedArmorOutfitId}
                   canvasRef={avatarCanvasRef}
                   captureApiRef={portraitCaptureRef}
                   studioRuntimeRef={studioRuntimeRef}

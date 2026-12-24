@@ -69,6 +69,8 @@ interface AvatarCanvasProps {
   initialCameraFrame?: AvatarCameraFrameId;
   /** Active species id driving `sd_species_*` morphs on canonical CC-01 master rigs. */
   speciesId?: string | null;
+  /** CC-03: Optional equipped armor outfit id derived from Inventory v2 `body` slot. */
+  equippedArmorOutfitId?: string | null;
 }
 
 async function dataUrlToPngBlob(dataUrl: string): Promise<Blob | null> {
@@ -104,6 +106,7 @@ export function AvatarCanvas({
   belowViewportSlot,
   initialCameraFrame = 'full',
   speciesId = null,
+  equippedArmorOutfitId = null,
 }: AvatarCanvasProps) {
   const localRef = useRef<HTMLCanvasElement>(null);
   const targetRef = canvasRef ?? localRef;
@@ -195,8 +198,10 @@ export function AvatarCanvas({
       onAnimation,
       onFacial,
       handleCameraFrameChange,
+      (hasOutfits) => setHasToggleableOutfits(hasOutfits),
     );
     runtimeRef.current = runtime;
+    runtime.setEquippedArmorOutfitId(equippedArmorOutfitId);
     if (studioRuntimeRef) studioRuntimeRef.current = runtime;
 
     if (captureApiRef) {
@@ -263,6 +268,10 @@ export function AvatarCanvas({
     setActiveFrame(initialCameraFrameRef.current);
     setMtoonStyleEnabled(true);
   }, [modelUrl, reloadAttempt]);
+
+  useEffect(() => {
+    runtimeRef.current?.setEquippedArmorOutfitId(equippedArmorOutfitId);
+  }, [equippedArmorOutfitId]);
 
   useEffect(() => {
     runtimeRef.current?.applyAppearance(avatar, manifest);

@@ -4971,12 +4971,25 @@ function checkTool02LiveUi() {
   );
 }
 
+function checkCc03ModularAssets() {
+  console.log('CC-03: 0-credit modular CC0-1.0 hair, beards, outfits, cyberware & hideRegions...');
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-03-modular-assets-check.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
 checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkCc02CreatorStyle();
+checkCc03ModularAssets();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
 checkTool02LiveUi();

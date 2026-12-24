@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+/**
+ * cc-03-modular-assets-check — deterministic tests for CC-03 0-credit modular CC0-1.0 assets.
+ * Location: scripts/cc-03-modular-assets-check.mjs
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import esbuild from 'esbuild';
+
+const ROOT = process.cwd();
+const CACHE_OUT = path.join(ROOT, 'node_modules/.cache/cc-03-modular-assets-check/allowlist.mjs');
+fs.mkdirSync(path.dirname(CACHE_OUT), { recursive: true });
+await esbuild.build({
+  entryPoints: [path.join(ROOT, 'src/infrastructure/character/avatar/trait-asset-allowlist.ts')],
+  outfile: CACHE_OUT,
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  target: 'node22',
+});
+const {
+  listAllShippedModularAssetSpecs,
+  resolveInventoryArmorOutfitId,
+  resolveModularBodyVariantFromModelUrl,
+  resolveModularTraitAssetSpec,
+  resolveModularTraitGlbUrl,
+} = await import(`${pathToFileURL(CACHE_OUT).href}?t=${Date.now()}`);
+
+const MANIFEST_PATH = path.join(ROOT, 'public/assets/avatars/traits/manifest.json');
+const PROVENANCE_PATH = path.join(ROOT, 'public/assets/avatars/traits/PROVENANCE.md');
+const VARIANTS = ['masculine', 'feminine', 'neutral'];
+const MAX_GLB_BYTES = 700 * 1024; // <= 700 KB per asset after EXT_meshopt_compression
+
+function readGlbJson(absPath) {
+  const buf = fs.readFileSync(absPath);
+  assert.ok(buf.length > 1024, `GLB unexpectedly small: ${absPath} (${buf.length} B)`);
+  assert.equal(buf.readUInt32LE(0), 0x46546c67, `invalid GLB magic: ${absPath}`);
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+  return { buf, gltf };
+}
+
+function collectGlbsRecursive(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectGlbsRecursive(full, out);
+    else if (entry.isFile() && entry.name.endsWith('.glb')) out.push(full);
+  }
+  return out;
+}
+
+assert.ok(fs.existsSync(MANIFEST_PATH), 'manifest.json must exist');
+assert.ok(fs.existsSync(PROVENANCE_PATH), 'PROVENANCE.md must exist');
+
+const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+assert.equal(manifest.license, 'CC0-1.0', 'manifest license must be CC0-1.0');
+assert.equal(manifest.meshyCreditsUsed, 0, 'CC-03 must use 0 Meshy credits');
+assert.ok(manifest.count >= 141, `expected >= 141 modular GLBs, got ${manifest.count}`);
+assert.equal(manifest.assets.length, manifest.count, 'manifest.count must match manifest.assets.length');
+
+const provenance = fs.readFileSync(PROVENANCE_PATH, 'utf8');
+assert.match(provenance, /CC0-1\.0/, 'PROVENANCE.md must document CC0-1.0');
+assert.match(provenance, /Meshy credits used:\*\*\s*`0`/, 'PROVENANCE.md must document 0 Meshy credits');
+
+// Load node names from the 3 CC-01 master VRMs for exact joint parity validation
+const masterNodeNamesByVariant = new Map();
+for (const variant of VARIANTS) {
+  const masterAbs = path.join(
+    ROOT,
+    `public/assets/avatars/species/sagatree-master-${variant}-v1.vrm`,
+  );
+  assert.ok(fs.existsSync(masterAbs), `missing CC-01 master VRM: ${masterAbs}`);
+  const { gltf: masterGltf } = readGlbJson(masterAbs);
+  const names = new Set(
+    (masterGltf.nodes ?? []).map((n) => n?.name).filter((n) => typeof n === 'string' && n.length > 0),
+  );
+  masterNodeNamesByVariant.set(variant, names);
+}
+
+// Verify 1:1 manifest <-> disk parity (zero orphans, zero missing, every entry CC0-1.0)
+const manifestPaths = new Set();
+const uniqueSources = new Set();
+for (const entry of manifest.assets) {
+  assert.equal(entry.license, 'CC0-1.0', `manifest entry must be CC0-1.0: ${entry.path}`);
+  const relNorm = `/${entry.path.replace(/^\/+/, '')}`;
+  assert.ok(!manifestPaths.has(relNorm), `duplicate manifest path: ${relNorm}`);
+  manifestPaths.add(relNorm);
+  const abs = path.join(ROOT, 'public', relNorm.slice(1));
+  assert.ok(fs.existsSync(abs), `manifest GLB missing on disk: ${relNorm}`);
+  for (const src of entry.sources ?? []) {
+    if (src) uniqueSources.add(src);
+  }
+}
+
+for (const src of uniqueSources) {
+  assert.ok(
+    provenance.includes(src),
+    `PROVENANCE.md missing source cited in manifest.json: ${src}`,
+  );
+}
+
+const diskGlbs = [
+  ...collectGlbsRecursive(path.join(ROOT, 'public/assets/avatars/traits')),
+  ...collectGlbsRecursive(path.join(ROOT, 'public/assets/avatars/wearables')),
+];
+const diskRelPaths = new Set(
+  diskGlbs.map((abs) => `/${path.relative(path.join(ROOT, 'public'), abs).replace(/\\/g, '/')}`),
+);
+for (const rel of diskRelPaths) {
+  assert.ok(manifestPaths.has(rel), `orphan GLB on disk not listed in manifest.json: ${rel}`);
+}
+assert.equal(diskRelPaths.size, manifestPaths.size, 'manifest and disk GLB counts must match 1:1');
+
+const specs = listAllShippedModularAssetSpecs();
+assert.ok(specs.length >= 47, `expected >= 47 modular asset specs, got ${specs.length}`);
+
+let checkedFiles = 0;
+const allowlistPaths = new Set();
+for (const spec of specs) {
+  for (const variant of VARIANTS) {
+    const relUrl = resolveModularTraitGlbUrl(spec, variant);
+    allowlistPaths.add(relUrl);
+    const abs = path.join(ROOT, 'public', relUrl.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(abs), `missing GLB on disk: ${relUrl}`);
+    const { buf, gltf } = readGlbJson(abs);
+    assert.ok(
+      buf.length <= MAX_GLB_BYTES,
+      `GLB exceeds ${MAX_GLB_BYTES} B budget: ${relUrl} (${buf.length} B)`,
+    );
+    const extraNode = (gltf.nodes ?? []).find((n) => n?.extras?.sagatree);
+    assert.ok(extraNode, `missing extras.sagatree node in ${relUrl}`);
+    const sagatreeMeta = extraNode.extras.sagatree;
+    assert.equal(
+      sagatreeMeta.contractVersion,
+      'SagaTreeModularAvatarGlbV1',
+      `invalid contractVersion in ${relUrl}`,
+    );
+
+    // hideRegions parity between extras.sagatree and allowlist spec per variant
+    const expectedHideRegions = [
+      ...(spec.hideRegionsByVariant?.[variant] ?? spec.hideRegions),
+    ].sort();
+    const actualHideRegions = [...(sagatreeMeta.hideRegions ?? [])].sort();
+    assert.deepEqual(
+      actualHideRegions,
+      expectedHideRegions,
+      `hideRegions mismatch between allowlist and GLB metadata in ${relUrl}`,
+    );
+
+    assert.ok(
+      Array.isArray(gltf.skins) && gltf.skins.length >= 1,
+      `modular GLB must carry skinning for master rig rebind: ${relUrl}`,
+    );
+
+    // Verify every joint name referenced by skin[0].joints exists on the matching CC-01 master VRM
+    const masterNames = masterNodeNamesByVariant.get(variant);
+    for (const jointIdx of gltf.skins[0].joints ?? []) {
+      const jointName = gltf.nodes?.[jointIdx]?.name;
+      assert.ok(
+        jointName && masterNames.has(jointName),
+        `joint "${jointName}" in ${relUrl} missing from CC-01 master VRM (${variant})`,
+      );
+    }
+    checkedFiles += 1;
+  }
+}
+
+assert.equal(
+  allowlistPaths.size,
+  manifestPaths.size,
+  'allowlist URL set must match manifest.json 1:1',
+);
+
+// Verify allowlist helpers & variant resolution
+assert.equal(
+  resolveModularBodyVariantFromModelUrl('/assets/avatars/species/sagatree-master-feminine-v1.vrm'),
+  'feminine',
+);
+assert.equal(
+  resolveModularBodyVariantFromModelUrl('/assets/avatars/species/sagatree-master-neutral-v1.vrm'),
+  'neutral',
+);
+assert.equal(
+  resolveModularBodyVariantFromModelUrl('/assets/avatars/species/sagatree-master-masculine-v1.vrm'),
+  'masculine',
+);
+assert.equal(resolveModularTraitAssetSpec('hair', 'bald'), null);
+assert.equal(resolveModularTraitAssetSpec('clothing', 'unknown-xyz'), null);
+
+// Verify Inventory-v2 armor visual resolver (including core IDs & false-positive guards)
+assert.equal(resolveInventoryArmorOutfitId({ id: 'core.armor.light' }), 'leather');
+assert.equal(resolveInventoryArmorOutfitId({ id: 'core.armor.medium' }), 'armor');
+assert.equal(resolveInventoryArmorOutfitId({ id: 'core.armor.heavy' }), 'armor');
+assert.equal(resolveInventoryArmorOutfitId({ id: 'core.armor.robe' }), 'robe');
+assert.equal(resolveInventoryArmorOutfitId({ name: 'Plattenrüstung', category: 'armor' }), 'armor');
+assert.equal(resolveInventoryArmorOutfitId({ name: 'Marine Exo Armor', category: 'armor' }), 'marine-armor');
+assert.equal(resolveInventoryArmorOutfitId({ name: 'Lederwams', category: 'armor' }), 'leather');
+assert.equal(resolveInventoryArmorOutfitId({ name: 'Magierrobe', category: 'armor' }), 'robe');
+assert.equal(resolveInventoryArmorOutfitId({ name: 'Heiltrank', category: 'consumable' }), null);
+assert.equal(resolveInventoryArmorOutfitId({ id: 'core.weapon.armor-piercing', name: 'Panzerbrecher', category: 'weapon' }), null);
+assert.equal(resolveInventoryArmorOutfitId({ name: 'Heiltrank der Felle', category: 'consumable' }), null);
+assert.equal(resolveInventoryArmorOutfitId({ name: 'Eisenschwert', category: 'weapon' }), null);
+
+// Verify hideRegions runtime reversibility contract in source
+const runtimeSrc = fs.readFileSync(
+  path.join(ROOT, 'src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts'),
+  'utf8',
+);
+assert.match(runtimeSrc, /restoreBodyAndUnderwear/, 'must restore Body_Base & Underwear_Base on unequip/base mode');
+assert.match(runtimeSrc, /setMeshoptDecoder\(MeshoptDecoder\)/, 'must register MeshoptDecoder');
+assert.match(runtimeSrc, /text\/html/, 'must reject Vite HTML fallback content-type');
+assert.match(runtimeSrc, /0x46546c67/, 'must verify glTF binary magic header');
+assert.match(runtimeSrc, /onHairRootMounted/, 'must notify CreatorShaderRuntime for live hair tinting');
+
+// Verify no remote URLs crept into trait-asset-allowlist.ts
+const allowlistSrc = fs.readFileSync(
+  path.join(ROOT, 'src/infrastructure/character/avatar/trait-asset-allowlist.ts'),
+  'utf8',
+);
+assert.doesNotMatch(allowlistSrc, /https?:\/\//, 'trait-asset-allowlist.ts must not contain remote URLs');
+
+console.log(`cc-03-modular-assets-check PASS (${checkedFiles} GLBs validated, 1:1 manifest/disk/master-bone parity, 0 Meshy credits)`);

@@ -21,6 +21,8 @@ import {
 } from '../../../domains/character/avatar';
 import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
 import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime';
+import { AvatarModularTraitsRuntime } from './avatar-modular-traits-runtime';
+import { resolveModularBodyVariantFromModelUrl } from './trait-asset-allowlist';
 import { normalizeAvatarModelUrl } from '../../../domains/character/use-cases/avatar-presets';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import type { AvatarAssetManifest } from './avatar-asset-manifests';
@@ -119,6 +121,21 @@ type RuntimeStateListener = (state: AvatarRuntimeState) => void;
 type RigAnalysisListener = (analysis: AvatarRigAnalysisResult | null) => void;
 type AnimationStateListener = (state: AvatarAnimationRuntimeState) => void;
 type FacialStateListener = (state: AvatarFacialRuntimeState) => void;
+
+function isFirstPartyMasterModelUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  const clean = url.split(/[?#]/)[0] ?? '';
+  return /(^|\/)assets\/avatars\/species\/sagatree-master-[a-z0-9-]+-v\d+\.vrm$/i.test(clean);
+}
+
+function isInsideCc03Subtree(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (cur.name.startsWith('cc03-')) return true;
+    cur = cur.parent;
+  }
+  return false;
+}
 
 function includesHint(value: string, hints: readonly string[]): boolean {
   const normalized = value.toLowerCase();
@@ -333,8 +350,11 @@ export class CharacterStudioRuntime {
   private readonly facialRuntime: AvatarFacialRuntime;
   private readonly creatorShaderRuntime = new AvatarCreatorShaderRuntime();
   private readonly idlePoseRuntime = new AvatarIdlePoseRuntime();
+  private readonly modularTraitsRuntime: AvatarModularTraitsRuntime;
   private readonly rigidEquipmentRuntime: AvatarRigidEquipmentRuntime;
   private readonly skinnedWearableRuntime: AvatarSkinnedWearableRuntime;
+  private equippedArmorOutfitId: string | null = null;
+  private readonly onToggleableOutfitsChange?: (hasOutfits: boolean) => void;
   private lightingMode: AvatarLightingModeId = 'daylight';
   private outfitMode: AvatarViewportOutfitMode = 'armor';
   private hasToggleableOutfits = false;
@@ -388,8 +408,25 @@ export class CharacterStudioRuntime {
     private readonly onAnimationState?: AnimationStateListener,
     private readonly onFacialState?: FacialStateListener,
     onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,
+    onToggleableOutfitsChange?: (hasOutfits: boolean) => void,
   ) {
     this.onCameraFrameChange = onCameraFrameChange;
+    this.onToggleableOutfitsChange = onToggleableOutfitsChange;
+    this.modularTraitsRuntime = new AvatarModularTraitsRuntime({
+      onHairRootMounted: (hairRoot) => {
+        this.creatorShaderRuntime.registerAdditionalMaterials(hairRoot);
+        this.renderNow();
+      },
+      onHairRootUnmounted: (hairRoot) => {
+        this.creatorShaderRuntime.unregisterAdditionalRoot(hairRoot);
+      },
+      onToggleableOutfitsChanged: (hasModular) => {
+        const next = hasModular || this.overlaysGroup.children.length > 0;
+        this.hasToggleableOutfits = next;
+        this.onToggleableOutfitsChange?.(next);
+        this.renderNow();
+      },
+    });
     this.animationRuntime = new AvatarAnimationRuntime(this.onAnimationState);
     this.facialRuntime = new AvatarFacialRuntime(this.onFacialState);
     this.rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime();
@@ -590,6 +627,12 @@ export class CharacterStudioRuntime {
       this.hasNativeBuildMorph = morphSet.has('sd_body_build');
       this.creatorShaderRuntime.bind(root, vrm);
       this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);
+      const isMasterVrm = isFirstPartyMasterModelUrl(safeUrl);
+      if (isMasterVrm) {
+        this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));
+      } else {
+        this.modularTraitsRuntime.unbind();
+      }
       const morphToApply = this.pendingMorph ?? this.currentAvatar?.morph ?? { body: {}, face: {}, age: 0 };
       const avatarWithAge = this.currentAvatar ?? avatar;
       this.currentAvatar =
@@ -893,6 +936,27 @@ export class CharacterStudioRuntime {
     return this.idlePoseRuntime.getPose();
   }
 
+  /** CC-03: Sync equipped Inventory-v2 armor onto the modular 3D wearable runtime (no shader rebuild). */
+  setEquippedArmorOutfitId(outfitId: string | null): void {
+    if (this.disposed) return;
+    if (this.equippedArmorOutfitId === outfitId) return;
+    this.equippedArmorOutfitId = outfitId;
+    if (this.isModelLoading || !this.currentAvatar || !this.currentRoot) return;
+    const base: BaseTraitSelection = {
+      head: this.currentAvatar.traits.head,
+      ears: this.currentAvatar.traits.ears,
+      hair: this.currentAvatar.traits.hair,
+      clothing: this.currentAvatar.traits.clothing,
+      accessory: this.currentAvatar.traits.accessory,
+    };
+    const effective = resolveEffectiveTraits(base, this.runtimeOverlays);
+    void this.modularTraitsRuntime.syncDesiredTraits({
+      traits: effective.traits,
+      equippedArmorOutfitId: this.equippedArmorOutfitId,
+      enabled: isFirstPartyMasterModelUrl(this.currentAvatar.model_url),
+    });
+  }
+
   /** CC-02: BG3 viewport toggle (`Rüstung / Outfit` | `Alltag` | `Basis (Unterwäsche)`). */
   setViewportOutfitMode(mode: AvatarViewportOutfitMode): void {
     if (this.disposed) return;
@@ -909,13 +973,17 @@ export class CharacterStudioRuntime {
     if (this.faceMappingBaseFaceCaptureDepth > 0) return;
     const showOverlays = this.outfitMode !== 'base_underwear';
     this.overlaysGroup.visible = showOverlays;
-    let foundToggleable = this.overlaysGroup.children.length > 0;
+    let foundToggleable =
+      this.overlaysGroup.children.length > 0 ||
+      this.modularTraitsRuntime.hasToggleableOutfitMeshes();
+    this.modularTraitsRuntime.setViewportOutfitMode(this.outfitMode);
     if (this.currentRoot) {
       this.currentRoot.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh)) return;
+        if (isInsideCc03Subtree(obj)) return;
         const lower = obj.name.toLowerCase();
         if (lower.includes('underwear')) {
-          obj.visible = true;
+          return; // Underwear_Base visibility is controlled by modularTraitsRuntime hideRegions.
         } else if (
           lower.includes('armor') ||
           lower.includes('outfit') ||
@@ -1328,9 +1396,11 @@ export class CharacterStudioRuntime {
       } else {
         const restoreRigid = this.rigidEquipmentRuntime.beginFaceMappingBaseFaceCapture();
         const restoreSkinned = this.skinnedWearableRuntime.beginFaceMappingBaseFaceCapture();
+        const restoreModular = this.modularTraitsRuntime.beginFaceMappingBaseFaceCapture();
         const restoreExcludedMarkers = this.beginFaceMappingExcludedMarkerCapture(this.currentRoot);
         this.faceMappingBaseFaceCaptureRestore = () => {
           restoreExcludedMarkers();
+          restoreModular();
           restoreSkinned();
           restoreRigid();
         };
@@ -1578,9 +1648,7 @@ export class CharacterStudioRuntime {
       restoreMaterialStyleSnapshots(this.materialStyleSnapshots);
     }
 
-    const isFirstPartyMaster = Boolean(
-      avatar.model_url?.startsWith('/assets/avatars/species/sagatree-master-'),
-    );
+    const isFirstPartyMaster = isFirstPartyMasterModelUrl(avatar.model_url);
     const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;
     if (this.mtoonStyleEnabled) {
       applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
@@ -1623,6 +1691,11 @@ export class CharacterStudioRuntime {
     } else {
       this.creatorShaderRuntime.unbind();
     }
+    void this.modularTraitsRuntime.syncDesiredTraits({
+      traits: effective.traits,
+      equippedArmorOutfitId: this.equippedArmorOutfitId,
+      enabled: isFirstPartyMaster,
+    });
     this.applyViewportOutfitVisibility();
   }
 
@@ -1684,6 +1757,7 @@ export class CharacterStudioRuntime {
 
     root.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
+      if (isInsideCc03Subtree(object)) return;
       if (object.name === 'Orc_Tusks' || object.name.startsWith('Orc_Tusks')) {
         object.visible = activeSpeciesTarget === 'sd_species_orc';
       }
@@ -1741,6 +1815,8 @@ export class CharacterStudioRuntime {
         }
       }
     });
+
+    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
 
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
       this.lastFramedSpeciesId = this.currentSpeciesId;
@@ -1958,6 +2034,7 @@ export class CharacterStudioRuntime {
   private removeCurrentModel(): void {
     this.animationRuntime.stopAll();
     this.idlePoseRuntime.unbind();
+    this.modularTraitsRuntime.unbind();
     this.creatorShaderRuntime.unbind();
     this.cameraTween = null;
     this.facialRuntime.resetToNeutral();
@@ -2001,6 +2078,7 @@ export class CharacterStudioRuntime {
     this.controls.dispose();
     this.animationRuntime.dispose();
     this.idlePoseRuntime.dispose();
+    this.modularTraitsRuntime.dispose();
     this.creatorShaderRuntime.dispose();
     this.facialRuntime.dispose();
     this.rigidEquipmentRuntime.dispose();
