@@ -13,6 +13,7 @@ import {
   Sparkle,
   Sword,
   UserCircle,
+  Wrench,
 } from '@phosphor-icons/react';
 import type { SagaTreeSkillKey } from '../../../domains/rules/sagatree/character-creation';
 import type {
@@ -28,8 +29,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '../../../shared/ui/avatar';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
+import { useLocale } from '../../../lib/i18n';
 
-export type PlaytablePlayerDockTab = 'play' | 'skills' | 'inventory' | 'knowledge' | 'roster';
+export type PlaytablePlayerDockTab = 'play' | 'skills' | 'inventory' | 'knowledge' | 'roster' | 'tools';
 
 const PLAYTABLE_PLAYER_DOCK_TABS: readonly PlaytablePlayerDockTab[] = [
   'play',
@@ -37,6 +39,7 @@ const PLAYTABLE_PLAYER_DOCK_TABS: readonly PlaytablePlayerDockTab[] = [
   'inventory',
   'knowledge',
   'roster',
+  'tools',
 ] as const;
 
 function isPlaytablePlayerDockTab(value: string): value is PlaytablePlayerDockTab {
@@ -50,6 +53,7 @@ type PlaytablePlayerDockProps = {
   readonly playPanelSlot: React.ReactNode;
   readonly knowledgeSlot: React.ReactNode;
   readonly rosterSlot: React.ReactNode;
+  readonly toolsSlot?: React.ReactNode;
   readonly readOnly?: boolean;
   readonly canRoll?: boolean;
   readonly rollingSkillKey?: string | null;
@@ -64,12 +68,14 @@ export function PlaytablePlayerDock({
   playPanelSlot,
   knowledgeSlot,
   rosterSlot,
+  toolsSlot,
   readOnly = false,
   canRoll = false,
   rollingSkillKey = null,
   onQuickSkillRoll,
   onOpenFullSheet,
 }: PlaytablePlayerDockProps) {
+  const { t } = useLocale();
   const [sheetModalOpen, setSheetModalOpen] = React.useState(false);
 
   const skills: readonly PlayerPanelSkillLine[] = model.skills;
@@ -186,7 +192,7 @@ export function PlaytablePlayerDock({
         className="flex min-h-0 flex-1 flex-col"
         data-player-live-private-tabs="v1"
       >
-        <TabsList className="mx-2 mt-2 flex h-auto w-auto flex-wrap gap-1 p-1">
+        <TabsList className="mx-2 mt-2 grid h-auto w-auto grid-cols-3 gap-1 p-1">
           <TabsTrigger
             value="play"
             aria-label="Würfel"
@@ -238,6 +244,19 @@ export function PlaytablePlayerDock({
             <UserCircle className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
             <span className="sr-only">Tisch</span>
           </TabsTrigger>
+          {toolsSlot ? (
+            <TabsTrigger
+              value="tools"
+              aria-label={t('common.liveTools.player.tabLabel')}
+              title={t('common.liveTools.player.tabLabel')}
+              className="min-h-11 min-w-11 flex-1 gap-1 px-1.5 text-xs"
+              data-player-live-tab="tools"
+              data-player-dock-tab="tools"
+            >
+              <Wrench className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+              <span className="sr-only">{t('common.liveTools.player.tabLabel')}</span>
+            </TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="play" className="mt-0 min-h-0 flex-1 overflow-y-auto">
@@ -364,6 +383,12 @@ export function PlaytablePlayerDock({
         <TabsContent value="roster" className="mt-0 min-h-0 flex-1 overflow-y-auto p-3">
           {rosterSlot}
         </TabsContent>
+
+        {toolsSlot ? (
+          <TabsContent value="tools" className="mt-0 min-h-0 flex-1 overflow-y-auto p-3">
+            {toolsSlot}
+          </TabsContent>
+        ) : null}
       </Tabs>
     </div>
   );
