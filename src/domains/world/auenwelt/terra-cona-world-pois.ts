@@ -15,12 +15,13 @@ import {
   type TerraConaRealm,
   type TerraConaStylePackId,
 } from './terra-cona-canonical-world';
-import type {
-  TerraConaBuildingInstance,
-  TerraConaCityPlaza,
-  TerraConaRoadSegment,
-  TerraConaTreeInstance,
-  TerraConaTreeKind,
+import {
+  terraConaCityWorldRadius,
+  type TerraConaBuildingInstance,
+  type TerraConaCityPlaza,
+  type TerraConaRoadSegment,
+  type TerraConaTreeInstance,
+  type TerraConaTreeKind,
 } from './terra-cona-metropolis';
 import { findNearestTerraConaDryLand, isTerraConaLand } from './terra-cona-v8-relief';
 
@@ -177,11 +178,17 @@ function buildAllSites(): {
   readonly list: readonly TerraConaWorldSite[];
   readonly byId: ReadonlyMap<string, TerraConaWorldSite>;
 } {
-  const placedPoints: Array<{ x: number; z: number; minR: number }> = TERRA_CONA_REALMS.map((r) => ({
-    x: r.capitalX,
-    z: r.capitalY,
-    minR: Math.max(28, r.cityRadiusWu * 0.95 + 5),
-  }));
+  const capitalAnchors = new Map<string, { x: number; z: number }>();
+  const placedPoints: Array<{ x: number; z: number; minR: number }> = TERRA_CONA_REALMS.map((r) => {
+    const plazaR = Math.max(3.6, Math.min(7.2, terraConaCityWorldRadius(r) * 0.145));
+    const dry = findNearestTerraConaDryLand(r.capitalX, r.capitalY, 64, 0.35, plazaR);
+    capitalAnchors.set(r.capital, { x: dry.x, z: dry.z });
+    return {
+      x: dry.x,
+      z: dry.z,
+      minR: Math.max(38, terraConaCityWorldRadius(r) + 4),
+    };
+  });
 
   const farEnough = (x: number, z: number, minGap: number): boolean => {
     for (const p of placedPoints) {
@@ -203,8 +210,8 @@ function buildAllSites(): {
     const cy = realm.realmY;
     const baseAngle = rng() * Math.PI * 2;
     const isIsland = /insel/i.test(realm.geoType);
-    const maxDist = isIsland ? 46 : 74;
-    const minDist = isIsland ? 14 : 26;
+    const maxDist = isIsland ? 52 : 92;
+    const minDist = isIsland ? 24 : 44;
 
     // Pass 1: well-separated verified dry land around realm center/capital
     for (let attempt = 0; attempt < 64; attempt += 1) {
@@ -238,11 +245,13 @@ function buildAllSites(): {
       const tx = Math.max(22, Math.min(978, realm.capitalX + Math.cos(ang) * dist));
       const tz = Math.max(22, Math.min(978, realm.capitalY + Math.sin(ang) * dist));
       if (!isTerraConaLand(tx, tz, 0.22, Math.max(1.2, siteRadius * 0.35))) continue;
+      if (!farEnough(tx, tz, Math.max(6.5, siteRadius + 1.0))) continue;
       let clearOfCapitals = true;
       for (const r of TERRA_CONA_REALMS) {
-        const minC = Math.max(20, r.cityRadiusWu * 0.88) + siteRadius + 1;
-        const dx = tx - r.capitalX;
-        const dz = tz - r.capitalY;
+        const anchor = capitalAnchors.get(r.capital) ?? { x: r.capitalX, z: r.capitalY };
+        const minC = terraConaCityWorldRadius(r) + siteRadius + 2;
+        const dx = tx - anchor.x;
+        const dz = tz - anchor.z;
         if (dx * dx + dz * dz < minC * minC) {
           clearOfCapitals = false;
           break;
