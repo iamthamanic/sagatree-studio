@@ -56,10 +56,10 @@ test('Owner uses the real product WebGL atlas and persisted world navigation', a
   await page.goto(`/library/worlds/${f.worldPublicId}/map`);
   // Host atlas may resolve by public id; assert the composed product surface rather than a brittle RPC URL.
   await expectProductAtlasSurface(page);
-  await page.getByRole('button', { name: 'Ebenen', exact: true }).click();
+  await page.locator('[data-atlas-panel-fold="layers"]').click();
   const nav = page.locator('[data-atlas-nav-source="db"]');
   await expect(nav).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Werkzeuge', exact: true }).click();
+  await page.locator('[data-atlas-panel-fold="tools"]').click();
   await expect(page.locator('#tools[data-atlas-tool-source="registry"]')).toBeVisible();
 });
 
