@@ -4922,6 +4922,18 @@ function checkLore01LorekeeperUpgrade() {
   );
 }
 
+function checkTool01LiveTools() {
+  console.log('TOOL-01: world-agnostic zero-AI live-tools domain, host tools & MCP scopes...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/tool-01-live-tools.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -4929,6 +4941,7 @@ checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkCc02CreatorStyle();
 checkLore01LorekeeperUpgrade();
+checkTool01LiveTools();
 checkSwsSharedWorldSpace();
 checkAssetLicenseInventory();
 scanAddedLinesForSecrets();

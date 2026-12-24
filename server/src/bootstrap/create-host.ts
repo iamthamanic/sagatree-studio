@@ -828,6 +828,8 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       inventory,
       world,
       session: sessionPorts,
+      npcCreature,
+      lorekeeper,
       ...(db ? { db } : {}),
       rateLimitStore: createAibertoRateLimitStore(),
       budgetPerMinute: resolveAibertoToolsBudget(env.AIBERTO_TOOLS_RATE_LIMIT_PER_MINUTE),
