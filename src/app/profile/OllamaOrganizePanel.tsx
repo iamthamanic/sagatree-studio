@@ -14,6 +14,7 @@ import {
 } from '../../domains/ai-providers';
 import { aiProviderCredentialsService } from '../../infrastructure/ai/ai-provider-credentials-service';
 import { ollamaSettingsService } from '../../infrastructure/ai/ollama-settings-service';
+import { resetAibertoHardwareProbeCache } from '../../infrastructure/ai/aiberto-hardware-probe';
 import {
   ProviderChip,
   ProviderListCard,
@@ -28,6 +29,7 @@ import { LlmProviderConnectDialog } from './LlmProviderConnectDialog';
 import { AiConnectionChoice } from './AiConnectionChoice';
 import {
   AI_ROUTE_EVENT,
+  AibertoHardwareDiagnosticCard,
   readAiRoute,
   type AiRoute,
 } from '../ai-assistant';
@@ -199,6 +201,7 @@ export function OllamaOrganizePanel() {
 
   return (
     <div className="space-y-3" data-ollama-organize-panel data-aiberto-organize-panel>
+      <AibertoHardwareDiagnosticCard />
       <AiConnectionChoice />
 
       {route === 'external' ? null : (
@@ -239,7 +242,10 @@ export function OllamaOrganizePanel() {
           open={editOllama}
           onOpenChange={setEditOllama}
           initial={ollama}
-          onSaved={(next) => setOllama(next)}
+          onSaved={(next) => {
+            resetAibertoHardwareProbeCache();
+            setOllama(next);
+          }}
         />
       ) : null}
 
@@ -251,6 +257,7 @@ export function OllamaOrganizePanel() {
         definition={editDefinition && editLlmId !== 'ollama' ? editDefinition : null}
         existing={editCredential}
         onSaved={(provider) => {
+          resetAibertoHardwareProbeCache();
           setCredentials((prev) => {
             const without = prev.filter((row) => row.providerId !== provider.providerId);
             return [...without, provider];
