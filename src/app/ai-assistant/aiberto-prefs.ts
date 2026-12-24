@@ -3,6 +3,7 @@
  * Location: src/app/ai-assistant/aiberto-prefs.ts
  */
 
+import { parseAibertoTier, type AibertoTier } from '../../domains/ai-providers/aiberto-tier-contract';
 import {
   normalizeAibertoHex,
   type AibertoColorVariant,
@@ -32,6 +33,8 @@ export type AibertoPrefs = {
   playfulGestures: boolean;
   mouseFollow: boolean;
   reduceMotion: boolean;
+  /** Active Aiberto capability tier (default novice — works offline without API key). */
+  tier: AibertoTier;
 };
 
 type PrefsListener = () => void;
@@ -67,6 +70,7 @@ export function defaultAibertoPrefs(): AibertoPrefs {
     playfulGestures: true,
     mouseFollow: true,
     reduceMotion: false,
+    tier: 'novice',
   };
 }
 
@@ -85,31 +89,34 @@ export function readAibertoPrefs(): AibertoPrefs {
   try {
     const raw = localStorage.getItem(AIBERTO_PREFS_KEY);
     if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<AibertoPrefs>;
-    const customHex = normalizeAibertoHex(String(parsed.customHex ?? defaults.customHex))
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
+    const record = parsed as Partial<AibertoPrefs>;
+    const customHex = normalizeAibertoHex(String(record.customHex ?? defaults.customHex))
       ?? defaults.customHex;
     // Existing installs without `hatched` already know Aiberto — skip egg intro.
-    const hatched = typeof parsed.hatched === 'boolean' ? parsed.hatched : true;
+    const hatched = typeof record.hatched === 'boolean' ? record.hatched : true;
     return {
-      open: Boolean(parsed.open),
+      open: Boolean(record.open),
       widthPx: clampAibertoDockWidth(
-        typeof parsed.widthPx === 'number' ? parsed.widthPx : defaults.widthPx,
+        typeof record.widthPx === 'number' ? record.widthPx : defaults.widthPx,
       ),
       hatched,
-      colorVariant: parseVariant(parsed.colorVariant),
+      colorVariant: parseVariant(record.colorVariant),
       customHex,
-      hatHex: parseOptionalHex(parsed.hatHex),
-      bandHex: parseOptionalHex(parsed.bandHex),
-      starHex: parseOptionalHex(parsed.starHex),
-      eyeHex: parseOptionalHex(parsed.eyeHex),
+      hatHex: parseOptionalHex(record.hatHex),
+      bandHex: parseOptionalHex(record.bandHex),
+      starHex: parseOptionalHex(record.starHex),
+      eyeHex: parseOptionalHex(record.eyeHex),
       playfulGestures:
-        typeof parsed.playfulGestures === 'boolean'
-          ? parsed.playfulGestures
+        typeof record.playfulGestures === 'boolean'
+          ? record.playfulGestures
           : defaults.playfulGestures,
       mouseFollow:
-        typeof parsed.mouseFollow === 'boolean' ? parsed.mouseFollow : defaults.mouseFollow,
+        typeof record.mouseFollow === 'boolean' ? record.mouseFollow : defaults.mouseFollow,
       reduceMotion:
-        typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : defaults.reduceMotion,
+        typeof record.reduceMotion === 'boolean' ? record.reduceMotion : defaults.reduceMotion,
+      tier: parseAibertoTier(record.tier),
     };
   } catch {
     return defaults;
@@ -134,6 +141,7 @@ export function writeAibertoPrefs(prefs: AibertoPrefs): void {
         playfulGestures: Boolean(prefs.playfulGestures),
         mouseFollow: Boolean(prefs.mouseFollow),
         reduceMotion: Boolean(prefs.reduceMotion),
+        tier: parseAibertoTier(prefs.tier),
       }),
     );
     emitPrefs();

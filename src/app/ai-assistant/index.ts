@@ -14,6 +14,15 @@ export {
 } from './mascot/aiberto-tutorial';
 export { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
 export { AibertoChatPanel } from './AibertoChatPanel';
+export {
+  AibertoModeBadge,
+  AibertoTierSelector,
+  type AibertoModeBadgeInfo,
+} from './AibertoTierHeader';
+export {
+  AibertoWidgetRenderer,
+  type AibertoWidgetRendererProps,
+} from './widgets/AibertoWidgetRenderer';
 export { RulebookBrowser } from './RulebookBrowser';
 export {
   AibertoToolActivityCard,
