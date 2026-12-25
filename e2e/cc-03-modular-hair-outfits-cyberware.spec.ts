@@ -220,3 +220,116 @@ test('CC-03: modular Fantasy Hero, Cyberpunk Character, feminine fit & BG3 toggl
   expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
   expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
 });
+
+test('CC-03 follow-ups: live GLB error/retry recovery & MToon↔PBR toggle on modular traits', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  const cc03Warnings: string[] = [];
+  const failedAssetUrls: string[] = [];
+  const braidedStatuses: number[] = [];
+  let robeLoadedOk = false;
+  let expectOneStubbedBraided500 = true;
+
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    const text = msg.text();
+    if (text.includes('[CC-03]') && (msg.type() === 'warning' || msg.type() === 'error')) {
+      if (expectOneStubbedBraided500 && text.includes('hair/braided/')) return;
+      if (text.includes('hair/braided/') && text.includes('HTTP 500')) return;
+      cc03Warnings.push(`${msg.type()}: ${text}`);
+    }
+    if (msg.type() === 'error') {
+      if (/401|Failed to load resource:.*401/i.test(text)) return;
+      if (expectOneStubbedBraided500 && /Failed to load resource:.*500/i.test(text)) {
+        expectOneStubbedBraided500 = false;
+        return;
+      }
+      consoleErrors.push(text);
+    }
+  });
+  page.on('response', (res) => {
+    const url = res.url();
+    if (url.includes('/assets/avatars/traits/hair/braided/')) {
+      braidedStatuses.push(res.status());
+      return;
+    }
+    if (url.includes('/assets/avatars/wearables/outfits/robe/') && res.status() === 200) {
+      robeLoadedOk = true;
+      return;
+    }
+    if (url.includes('/assets/avatars/') && res.status() >= 400) {
+      failedAssetUrls.push(`${res.status()} ${url}`);
+    }
+  });
+
+  await openBlankCharacterEditor(page);
+  consoleErrors.length = 0;
+
+  await expect(page.locator('[data-avatar-surface="sheet"]').first()).toHaveAttribute(
+    'data-avatar-use-webgl',
+    'true',
+    { timeout: 35_000 },
+  );
+  await page.getByRole('tab', { name: /^Look$/i }).click();
+  await expect(page.getByTestId('avatar-traits-3d-status')).toBeVisible({ timeout: 60_000 });
+  await waitForCanvasSettle(page, 1800);
+
+  // Equip Mage Robe first so MToon↔PBR toggle exercises a cc03-* outfit subtree
+  await selectTraitCard(page, 'clothing', 'robe');
+  await page.getByRole('button', { name: /Ganzkörper|Full/i }).first().click();
+  await waitForCanvasSettle(page, 2500);
+  expect(robeLoadedOk, 'Expected Mage Robe GLB to load with HTTP 200').toBe(true);
+
+  // 1) Live GLB error + Retry recovery via route stub (no fake 120ms timeout!)
+  const routePattern = '**/assets/avatars/traits/hair/braided/*.glb';
+  let failOnce = true;
+  await page.route(routePattern, async (route) => {
+    if (failOnce) {
+      failOnce = false;
+      await route.fulfill({ status: 500, contentType: 'text/plain', body: 'boom' });
+      return;
+    }
+    await route.continue();
+  });
+
+  try {
+    await selectTraitCard(page, 'hair', 'braided');
+    const hairGroup = page.locator('[data-trait-group="hair"]');
+    const errorAlert = hairGroup.getByRole('alert');
+    await expect(errorAlert).toBeVisible({ timeout: 15_000 });
+    await expect(errorAlert).toContainText('3D-Merkmal konnte nicht geladen werden.');
+
+    const retryBtn = errorAlert.getByRole('button', { name: 'Erneut versuchen' });
+    await expect(retryBtn).toBeVisible();
+    await retryBtn.click();
+    await expect(errorAlert).toHaveCount(0, { timeout: 15_000 });
+    await waitForCanvasSettle(page, 1500);
+  } finally {
+    await page.unroute(routePattern);
+  }
+  expect(braidedStatuses, 'Expected stubbed 500 then recovered 200 for braided hair GLB').toEqual([500, 200]);
+
+  // 2) MToon ↔ PBR toggle round-trip with mounted cc03-* outfit & hair
+  await page.getByTestId('avatar-preview-settings').click();
+  await page
+    .getByTestId('avatar-preview-settings-accordion')
+    .getByRole('button', { name: /^Darstellung$/i })
+    .click();
+  const mtoonSwitch = page.getByTestId('avatar-mtoon-toggle').getByRole('switch');
+  await expect(mtoonSwitch).toBeVisible();
+  await expect(mtoonSwitch).toHaveAttribute('aria-checked', 'true');
+  await mtoonSwitch.click();
+  await waitForCanvasSettle(page, 800);
+  await expect(mtoonSwitch).toHaveAttribute('aria-checked', 'false');
+  await mtoonSwitch.click();
+  await waitForCanvasSettle(page, 800);
+  await expect(mtoonSwitch).toHaveAttribute('aria-checked', 'true');
+
+  expect(cc03Warnings, `Unexpected CC-03 warnings: ${cc03Warnings.join(' | ')}`).toEqual([]);
+  expect(failedAssetUrls, `Failed avatar GLB loads: ${failedAssetUrls.join(', ')}`).toEqual([]);
+  expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+});

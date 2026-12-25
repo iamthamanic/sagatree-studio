@@ -15,13 +15,17 @@ import {
   type AvatarIdlePoseId,
   type AvatarLightingModeId,
   type AvatarRigAnalysisResult,
+  type AvatarTraitGroupId,
   type AvatarViewportOutfitMode,
   type BaseTraitSelection,
   type RuntimeTraitOverlay,
 } from '../../../domains/character/avatar';
 import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
 import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime';
-import { AvatarModularTraitsRuntime } from './avatar-modular-traits-runtime';
+import {
+  AvatarModularTraitsRuntime,
+  type ModularTraitLoadStateEvent,
+} from './avatar-modular-traits-runtime';
 import { resolveModularBodyVariantFromModelUrl } from './trait-asset-allowlist';
 import { normalizeAvatarModelUrl } from '../../../domains/character/use-cases/avatar-presets';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
@@ -343,6 +347,7 @@ export class CharacterStudioRuntime {
   /** Editor preview: SagaTree MToon profile on/off. Default off until loadModel sets VRM vs GLB. Not persisted. */
   private mtoonStyleEnabled = false;
   private materialStyleSnapshots: MaterialStyleSnapshot[] = [];
+  private readonly cc03MaterialSnapshots = new Map<THREE.Object3D, MaterialStyleSnapshot[]>();
   /** Provider-neutral LookRuntime (#342) — ToonLab never imported here. */
   private readonly lookRuntime: LookRuntime = createLookRuntime();
   private lastLookApply: LookRuntimeApplyResult | null = null;
@@ -409,10 +414,36 @@ export class CharacterStudioRuntime {
     private readonly onFacialState?: FacialStateListener,
     onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,
     onToggleableOutfitsChange?: (hasOutfits: boolean) => void,
+    private readonly onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void,
   ) {
     this.onCameraFrameChange = onCameraFrameChange;
     this.onToggleableOutfitsChange = onToggleableOutfitsChange;
     this.modularTraitsRuntime = new AvatarModularTraitsRuntime({
+      onSlotMounted: (slotRoot) => {
+        // Capture pristine baseline BEFORE hair shader / MToon mutates any material fields.
+        const snaps = captureMaterialStyleSnapshots(slotRoot);
+        this.cc03MaterialSnapshots.set(slotRoot, snaps);
+        if (this.mtoonStyleEnabled && this.currentAvatar) {
+          applyMtoonProfileToModel({
+            root: slotRoot,
+            profile: this.styleProfile,
+            isImportModel: false,
+            colors: {},
+          });
+        }
+        this.renderNow();
+      },
+      onSlotUnmounted: (slotRoot) => {
+        const snaps = this.cc03MaterialSnapshots.get(slotRoot);
+        if (snaps) {
+          // Restore cached template's shared material instances to pristine baseline.
+          restoreMaterialStyleSnapshots(snaps);
+          this.cc03MaterialSnapshots.delete(slotRoot);
+        }
+      },
+      onSlotLoadStateChange: (event) => {
+        this.onModularTraitLoadState?.(event);
+      },
       onHairRootMounted: (hairRoot) => {
         this.creatorShaderRuntime.registerAdditionalMaterials(hairRoot);
         this.renderNow();
@@ -738,6 +769,35 @@ export class CharacterStudioRuntime {
     }
   }
 
+  /** Clear cached/failed desired URL for a modular trait slot and re-trigger loading. */
+  retryModularTraitLoad(groupId: AvatarTraitGroupId, traitIdOverride?: string): void {
+    if (this.disposed || this.isModelLoading || !this.currentRoot || !this.currentAvatar) return;
+    this.modularTraitsRuntime.clearSlotDesiredUrl(groupId);
+    const base: BaseTraitSelection = {
+      head: this.currentAvatar.traits.head,
+      ears: this.currentAvatar.traits.ears,
+      hair: this.currentAvatar.traits.hair,
+      clothing: this.currentAvatar.traits.clothing,
+      accessory: this.currentAvatar.traits.accessory,
+      ...(traitIdOverride ? { [groupId]: traitIdOverride } : {}),
+    };
+    const effective = resolveEffectiveTraits(base, this.runtimeOverlays);
+    void this.modularTraitsRuntime.syncDesiredTraits({
+      traits: effective.traits,
+      equippedArmorOutfitId: this.equippedArmorOutfitId,
+      enabled: isFirstPartyMasterModelUrl(this.currentAvatar.model_url),
+    });
+  }
+
+  private getAllMaterialStyleSnapshots(): MaterialStyleSnapshot[] {
+    if (this.cc03MaterialSnapshots.size === 0) return this.materialStyleSnapshots;
+    const out = [...this.materialStyleSnapshots];
+    for (const snaps of this.cc03MaterialSnapshots.values()) {
+      for (const snap of snaps) out.push(snap);
+    }
+    return out;
+  }
+
   getLookRuntime(): LookRuntime {
     return this.lookRuntime;
   }
@@ -768,14 +828,16 @@ export class CharacterStudioRuntime {
       return empty;
     }
     const clothingColor = clothingTint(this.currentAvatar.traits.clothing);
+    const isFirstPartyMaster = isFirstPartyMasterModelUrl(this.currentAvatar.model_url);
+    const isImportModel = Boolean(this.currentAvatar.model_url) && !isFirstPartyMaster;
     const result = this.lookRuntime.applyLookProfile(
       version,
       {
         root: this.currentRoot,
         scene: this.scene,
         styleLights: this.styleLights,
-        materialSnapshots: this.materialStyleSnapshots,
-        isImportModel: Boolean(this.currentAvatar.model_url),
+        materialSnapshots: this.getAllMaterialStyleSnapshots(),
+        isImportModel,
         colors: {
           skin: this.currentAvatar.colors.skin,
           hair: this.currentAvatar.colors.hair,
@@ -787,6 +849,19 @@ export class CharacterStudioRuntime {
     );
     this.lastLookApply = result;
     this.mtoonStyleEnabled = result.status === 'applied' || result.status === 'partial';
+    this.applyLightingRig(this.lightingMode);
+    if (isFirstPartyMaster) {
+      const creatorStyle: AvatarCreatorStyleV1 = validateAvatarCreatorStyle(
+        this.currentAvatar.creator_style,
+      );
+      this.creatorShaderRuntime.invalidateDirtyKeys();
+      this.creatorShaderRuntime.applyStyle({
+        style: creatorStyle,
+        skinColorHex: this.currentAvatar.colors.skin || '#F5E6D3',
+        hairColorHex: this.currentAvatar.colors.hair || '#231D1A',
+        age: this.pendingMorph?.age ?? this.currentAvatar.morph?.age ?? 0,
+      });
+    }
     this.renderNow();
     return result;
   }
@@ -810,7 +885,7 @@ export class CharacterStudioRuntime {
       root: this.currentRoot,
       scene: this.scene,
       styleLights: this.styleLights,
-      materialSnapshots: this.materialStyleSnapshots,
+      materialSnapshots: this.getAllMaterialStyleSnapshots(),
       isImportModel: Boolean(this.currentAvatar?.model_url),
       colors: {},
     });
@@ -1644,8 +1719,9 @@ export class CharacterStudioRuntime {
     });
 
     // Always restore load-time baseline before (re)applying profile — keeps toggle + re-tint stable.
-    if (this.materialStyleSnapshots.length > 0) {
-      restoreMaterialStyleSnapshots(this.materialStyleSnapshots);
+    const allSnapshots = this.getAllMaterialStyleSnapshots();
+    if (allSnapshots.length > 0) {
+      restoreMaterialStyleSnapshots(allSnapshots);
     }
 
     const isFirstPartyMaster = isFirstPartyMasterModelUrl(avatar.model_url);
@@ -2050,6 +2126,7 @@ export class CharacterStudioRuntime {
     this.leftFootBone = null;
     this.rightFootBone = null;
     this.materialStyleSnapshots = [];
+    this.cc03MaterialSnapshots.clear();
     this.hasNativeHeightMorph = false;
     this.hasNativeBuildMorph = false;
     this.pendingMorph = null;

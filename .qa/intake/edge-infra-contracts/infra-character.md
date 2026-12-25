@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `a04305765df3b26b1f8d56ff1a016de4c01c4c9eaca3e8fd27f4c6303c0602c9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `da5eeff9e36fe218f255310bd15ead141e1f2f229d027e966fbe78ca240b2a17`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -101,17 +101,17 @@ fetch(safeUrl, {
 Enclosing operation: `src/infrastructure/character/avatar/character-studio-manifest.ts:109`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: safeUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:226` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:230` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(safeUrl, { method: 'HEAD', credentials, signal })
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:214`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:218`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: safeUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:234` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:238` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
@@ -123,17 +123,17 @@ fetch(safeUrl, {
       })
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:214`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:218`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: manifestUrl
 
-`src/infrastructure/character/avatar/character-studio-runtime.ts:1969` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-runtime.ts:2045` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(manifestUrl)
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:1951`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-runtime.ts:2027`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: requestUrl
 
 `src/infrastructure/character/character-lore-service.ts:92` — dynamic-expression.
@@ -1920,17 +1920,29 @@ export class AvatarIdlePoseRuntime {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:181
+### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:184
+
+```ts
+export type ModularTraitLoadStateEvent =
+  | { groupId: AvatarTraitGroupId; status: 'idle'; traitId?: string }
+  | { groupId: AvatarTraitGroupId; status: 'loading'; traitId: string }
+  | { groupId: AvatarTraitGroupId; status: 'error'; traitId: string; message: string };
+```
+
+### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:213
 
 ```ts
 export interface ModularTraitsRuntimeCallbacks {
   onHairRootMounted?: (root: THREE.Object3D) => void;
   onHairRootUnmounted?: (root: THREE.Object3D) => void;
+  onSlotMounted?: (root: THREE.Object3D, layerKind: ModularAssetLayerKind) => void;
+  onSlotUnmounted?: (root: THREE.Object3D, layerKind: ModularAssetLayerKind) => void;
+  onSlotLoadStateChange?: (event: ModularTraitLoadStateEvent) => void;
   onToggleableOutfitsChanged?: (hasOutfits: boolean) => void;
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:187
+### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:222
 
 ```ts
 export class AvatarModularTraitsRuntime {
@@ -1939,6 +1951,10 @@ export class AvatarModularTraitsRuntime {
   private readonly inFlight = new Map<string, Promise<THREE.Object3D>>();
   private readonly mounted = new Map<string, MountedSlot>();
   private readonly activeDesiredUrls = new Map<string, string>();
+  private readonly failedUrls = new Map<string, string>();
+  private readonly slotAbortControllers = new Map<string, AbortController>();
+  private readonly slotLoadEntries = new Map<string, SlotLoadEntry>();
+  private readonly lastEmittedGroupStatus = new Map<AvatarTraitGroupId, 'idle' | 'loading' | 'error'>();
   private readonly callbacks: ModularTraitsRuntimeCallbacks;
   private avatarRoot: THREE.Object3D | null = null;
   private hostSkeleton: THREE.Skeleton | null = null;
@@ -1949,7 +1965,6 @@ export class AvatarModularTraitsRuntime {
   private outfitMode: AvatarViewportOutfitMode = 'armor';
   private captureDepth = 0;
   private generation = 0;
-  private abortController: AbortController | null = null;
   private lastMorph: MorphSnapshot = { body: {}, face: {}, age: 0 };
   private lastSpeciesId: string | null = null;
   private lastMaskBits = -1;
@@ -2003,14 +2018,18 @@ export class AvatarModularTraitsRuntime {
 
   unbind(): void {
     this.generation += 1;
-    this.abortController?.abort();
-    this.abortController = null;
+    for (const ac of this.slotAbortControllers.values()) {
+      ac.abort();
+    }
+    this.slotAbortControllers.clear();
     this.restoreBodyAndUnderwear();
     for (const slot of this.mounted.values()) {
       this.removeMountedSlot(slot);
     }
     this.mounted.clear();
     this.activeDesiredUrls.clear();
+    this.failedUrls.clear();
+    this.slotLoadEntries.clear();
     if (this.bodyMaskData) {
       for (const attr of this.bodyMaskData.cachedIndices.values()) {
         // Detach before GC; Three.js releases geometry's active index via VRMUtils.deepDispose.
@@ -2027,6 +2046,60 @@ export class AvatarModularTraitsRuntime {
     this.lastSpeciesId = null;
     this.lastMaskBits = -1;
     this.captureDepth = 0;
+    if (!this.disposed) {
+      this.emitAllIdle();
+    }
+  }
+
+  /** Clear cached desired/failed URLs for a trait group so the next sync re-attempts loading. */
+  clearSlotDesiredUrl(groupId: AvatarTraitGroupId): void {
+    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : [groupId];
+    for (const key of keys) {
+      this.slotAbortControllers.get(key)?.abort();
+      this.slotAbortControllers.delete(key);
+      this.activeDesiredUrls.delete(key);
+      this.failedUrls.delete(key);
+      this.slotLoadEntries.delete(key);
+    }
+    this.emitGroupStatus(groupId);
+  }
+
+  private setSlotEntry(slotKey: string, entry: SlotLoadEntry | null): void {
+    if (entry) this.slotLoadEntries.set(slotKey, entry);
+    else this.slotLoadEntries.delete(slotKey);
+    const groupId = slotKeyToTraitGroupId(slotKey);
+    if (groupId) this.emitGroupStatus(groupId);
+  }
+
+  private emitGroupStatus(groupId: AvatarTraitGroupId): void {
+    if (this.disposed) return;
+    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : [groupId];
+    let errorEntry: { status: 'error'; traitId: string; message: string } | null = null;
+    let loadingEntry: { status: 'loading'; traitId: string } | null = null;
+    for (const key of keys) {
+      const entry = this.slotLoadEntries.get(key);
+      if (!entry) continue;
+      if (entry.status === 'error' && !errorEntry) errorEntry = entry;
+      if (entry.status === 'loading' && !loadingEntry) loadingEntry = entry;
+    }
+    if (errorEntry) {
+      this.lastEmittedGroupStatus.set(groupId, 'error');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, ...errorEntry });
+    } else if (loadingEntry) {
+      this.lastEmittedGroupStatus.set(groupId, 'loading');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, ...loadingEntry });
+    } else if (this.lastEmittedGroupStatus.get(groupId) !== 'idle') {
+      this.lastEmittedGroupStatus.set(groupId, 'idle');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, status: 'idle' });
+    }
+  }
+
+  private emitAllIdle(): void {
+    for (const groupId of MODULAR_TRAIT_GROUP_IDS) {
+      if (this.lastEmittedGroupStatus.get(groupId) === 'idle') continue;
+      this.lastEmittedGroupStatus.set(groupId, 'idle');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, status: 'idle' });
+    }
   }
 
   dispose(): void {
@@ -2082,16 +2155,25 @@ export class AvatarModularTraitsRuntime {
     if (this.disposed || !this.avatarRoot || !this.hostSkeleton) return;
 
     if (!input.enabled) {
-      const hadAny = this.mounted.size > 0 || this.activeDesiredUrls.size > 0;
+      const hadAny =
+        this.mounted.size > 0 ||
+        this.activeDesiredUrls.size > 0 ||
+        this.failedUrls.size > 0 ||
+        this.slotLoadEntries.size > 0;
       if (!hadAny) return;
       this.generation += 1;
-      this.abortController?.abort();
-      this.abortController = null;
+      for (const ac of this.slotAbortControllers.values()) {
+        ac.abort();
+      }
+      this.slotAbortControllers.clear();
       for (const key of [...this.mounted.keys()]) {
         this.unmountSlotKey(key);
       }
       this.activeDesiredUrls.clear();
+      this.failedUrls.clear();
+      this.slotLoadEntries.clear();
       this.syncBodyMaskAndVisibility();
+      this.emitAllIdle();
       this.callbacks.onToggleableOutfitsChanged?.(false);
       return;
     }
@@ -2123,32 +2205,61 @@ export class AvatarModularTraitsRuntime {
       addSlot('clothing', 'clothing', traitOutfitId);
     }
 
-    // Diff desired map before aborting in-flight loads (prevents unrelated color/light tweaks from cancelling downloads).
-    const keepKeys = new Set(desired.map((d) => d.slotKey));
+    // Per-slot reconciliation: changing slot B never aborts slot A.
+    const desiredByKey = new Map(desired.map((d) => [d.slotKey, d]));
     let removedOrChanged = false;
     for (const existingKey of [...this.mounted.keys()]) {
-      if (!keepKeys.has(existingKey)) {
+      if (!desiredByKey.has(existingKey)) {
         this.unmountSlotKey(existingKey);
+        this.slotAbortControllers.get(existingKey)?.abort();
+        this.slotAbortControllers.delete(existingKey);
         this.activeDesiredUrls.delete(existingKey);
+        this.failedUrls.delete(existingKey);
+        this.setSlotEntry(existingKey, null);
         removedOrChanged = true;
       }
     }
-    for (const [k, prevUrl] of [...this.activeDesiredUrls.entries()]) {
-      if (!keepKeys.has(k)) {
-        this.activeDesiredUrls.delete(k);
+    for (const key of [...new Set([
+      ...this.activeDesiredUrls.keys(),
+      ...this.failedUrls.keys(),
+      ...this.slotLoadEntries.keys(),
+    ])]) {
+      const nextItem = desiredByKey.get(key);
+      if (!nextItem) {
+        this.slotAbortControllers.get(key)?.abort();
+        this.slotAbortControllers.delete(key);
+        this.activeDesiredUrls.delete(key);
+        this.failedUrls.delete(key);
+        this.setSlotEntry(key, null);
         removedOrChanged = true;
-      } else {
-        const nextItem = desired.find((d) => d.slotKey === k);
-        if (nextItem && nextItem.url !== prevUrl) {
-          removedOrChanged = true;
-        }
+        continue;
+      }
+      const prevUrl = this.activeDesiredUrls.get(key);
+      const prevFailed = this.failedUrls.get(key);
+      if (prevUrl && prevUrl !== nextItem.url) {
+        this.slotAbortControllers.get(key)?.abort();
+        this.slotAbortControllers.delete(key);
+        this.activeDesiredUrls.delete(key);
+        this.setSlotEntry(key, null);
+        removedOrChanged = true;
+      }
+      if (prevFailed && prevFailed !== nextItem.url) {
+        this.failedUrls.delete(key);
+        this.setSlotEntry(key, null);
+      }
+      // Clear stale error/loading if desired URL matches what is already mounted.
+      const mountedSlot = this.mounted.get(key);
+      if (mountedSlot && mountedSlot.assetUrl === nextItem.url && this.slotLoadEntries.has(key)) {
+        this.setSlotEntry(key, null);
       }
     }
 
     const toLoad = desired.filter((d) => {
       const prev = this.mounted.get(d.slotKey);
       if (prev && prev.assetUrl === d.url) return false;
-      if (this.activeDesiredUrls.get(d.slotKey) === d.url && this.abortController && !this.abortController.signal.aborted) {
+      if (this.failedUrls.get(d.slotKey) === d.url) return false;
+      const existingAc = this.slotAbortControllers.get(d.slotKey);
+      if (this.activeDesiredUrls.get(d.slotKey) === d.url && existingAc && !existingAc.signal.aborted) {
         return false; // Already loading this exact URL for this slot
       }
       return true;
@@ -2162,24 +2273,21 @@ export class AvatarModularTraitsRuntime {
       return;
     }
 
-    if (removedOrChanged) {
-      this.generation += 1;
-      this.abortController?.abort();
-      this.abortController = new AbortController();
-    } else if (!this.abortController || this.abortController.signal.aborted) {
-      this.abortController = new AbortController();
-    }
     const gen = this.generation;
-    const ac = this.abortController;
-
-    for (const item of toLoad) {
+    const slotRuns = toLoad.map((item) => {
+      this.slotAbortControllers.get(item.slotKey)?.abort();
+      const ac = new AbortController();
+      this.slotAbortControllers.set(item.slotKey, ac);
       this.activeDesiredUrls.set(item.slotKey, item.url);
-    }
+      this.failedUrls.delete(item.slotKey);
+      this.setSlotEntry(item.slotKey, { status: 'loading', traitId: item.spec.id });
+      return { item, ac };
+    });
 
     await Promise.all(
-      toLoad.map(async (item) => {
+      slotRuns.map(async ({ item, ac }) => {
         try {
-          const template = await this.loadTemplate(item.url, ac.signal);
+          const template = await this.loadTemplate(item.url);
           if (
             this.disposed ||
             gen !== this.generation ||
@@ -2195,7 +2303,19 @@ export class AvatarModularTraitsRuntime {
           const rebound = this.rebindCloneToHostSkeleton(clone);
           if (!rebound) {
             disposeCloneSkeletons(clone);
-            console.warn('[CC-03] Failed to rebind skeleton for', item.url);
+            if (!this.disposed && gen === this.generation && !ac.signal.aborted) {
+              if (this.activeDesiredUrls.get(item.slotKey) === item.url) {
+                this.activeDesiredUrls.delete(item.slotKey);
+              }
+              this.failedUrls.set(item.slotKey, item.url);
+              this.slotAbortControllers.delete(item.slotKey);
+              console.warn('[CC-03] Failed to rebind skeleton for', item.url);
+              this.setSlotEntry(item.slotKey, {
+                status: 'error',
+                traitId: item.spec.id,
+                message: '3D-Skelett für dieses Merkmal nicht kompatibel.',
+              });
+            }
             return;
           }
 
@@ -2218,17 +2338,38 @@ export class AvatarModularTraitsRuntime {
           };
           this.mounted.set(item.slotKey, slot);
           this.applyMorphToRoot(clone, this.lastMorph, this.lastSpeciesId);
+          // Snapshot pristine material state BEFORE hair shader / MToon mutates it.
+          this.callbacks.onSlotMounted?.(clone, item.spec.layerKind);
           if (item.spec.layerKind === 'hair' || item.spec.layerKind === 'beard') {
             this.callbacks.onHairRootMounted?.(clone);
           }
+          if (this.disposed || gen !== this.generation || ac.signal.aborted) return;
+          this.slotAbortControllers.delete(item.slotKey);
           if (this.captureDepth === 0) {
             this.syncBodyMaskAndVisibility();
           }
+          this.setSlotEntry(item.slotKey, null);
           this.callbacks.onToggleableOutfitsChanged?.(this.hasToggleableOutfitMeshes());
         } catch (err) {
-          if (!isAbortError(err) && !ac.signal.aborted) {
-            console.warn('[CC-03] Failed to load modular asset', item.url, err);
+          if (
+            this.disposed ||
+            gen !== this.generation ||
+            ac.signal.aborted ||
+            isAbortError(err)
+          ) {
+            return;
           }
+          if (this.activeDesiredUrls.get(item.slotKey) === item.url) {
+            this.activeDesiredUrls.delete(item.slotKey);
+          }
+          this.failedUrls.set(item.slotKey, item.url);
+          this.slotAbortControllers.delete(item.slotKey);
+          console.warn('[CC-03] Failed to load modular asset', item.url, err);
+          this.setSlotEntry(item.slotKey, {
+            status: 'error',
+            traitId: item.spec.id,
+            message: '3D-Merkmal konnte nicht geladen werden.',
+          });
         }
       }),
     );
@@ -2386,7 +2527,11 @@ export class AvatarModularTraitsRuntime {
     };
   }
 
-  private async loadTemplate(url: string, signal: AbortSignal): Promise<THREE.Object3D> {
+  /**
+   * Decoupled from per-slot AbortSignals so rapid switches across slots sharing the same
+   * in-flight URL never swallow AbortError for a newer caller generation (H2).
+   */
+  private async loadTemplate(url: string): Promise<THREE.Object3D> {
     const cached = this.cache.get(url);
     if (cached) {
       this.cache.delete(url);
@@ -2398,7 +2543,8 @@ export class AvatarModularTraitsRuntime {
       return existing;
     }
     const promise = (async () => {
-      const buf = await fetchGlbArrayBuffer(url, signal);
+      const fetchAc = new AbortController();
+      const buf = await fetchGlbArrayBuffer(url, fetchAc.signal);
       const gltf = await this.loader.parseAsync(buf, '');
       if (this.disposed) {
         disposeObject3DGpu(gltf.scene);
@@ -2428,6 +2574,7 @@ export class AvatarModularTraitsRuntime {
     const pinned = new Set<string>();
     for (const s of this.mounted.values()) pinned.add(s.assetUrl);
     for (const u of this.activeDesiredUrls.values()) pinned.add(u);
+    for (const u of this.inFlight.keys()) pinned.add(u);
     for (const key of [...this.cache.keys()]) {
       if (this.cache.size <= MAX_CACHE_ENTRIES) break;
       if (pinned.has(key)) continue;
@@ -2565,6 +2712,7 @@ export class AvatarModularTraitsRuntime {
     if (slot.layerKind === 'hair' || slot.layerKind === 'beard') {
       this.callbacks.onHairRootUnmounted?.(slot.root);
     }
+    this.callbacks.onSlotUnmounted?.(slot.root, slot.layerKind);
     disposeCloneSkeletons(slot.root);
     slot.root.removeFromParent();
   }
@@ -4149,7 +4297,7 @@ export async function loadCharacterStudioManifest(url: string, signal?: AbortSig
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:112
+### src/infrastructure/character/avatar/character-studio-runtime.ts:116
 
 ```ts
 export type AvatarRuntimeState =
@@ -4158,13 +4306,13 @@ export type AvatarRuntimeState =
   | { status: 'error'; message: string };
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:118
+### src/infrastructure/character/avatar/character-studio-runtime.ts:122
 
 ```ts
 export type AvatarCameraFrameId = 'full' | 'portrait' | 'face' | 'feet';
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:292
+### src/infrastructure/character/avatar/character-studio-runtime.ts:296
 
 ```ts
 export class CharacterStudioRuntime {
@@ -4221,6 +4369,7 @@ export class CharacterStudioRuntime {
   /** Editor preview: SagaTree MToon profile on/off. Default off until loadModel sets VRM vs GLB. Not persisted. */
   private mtoonStyleEnabled = false;
   private materialStyleSnapshots: MaterialStyleSnapshot[] = [];
+  private readonly cc03MaterialSnapshots = new Map<THREE.Object3D, MaterialStyleSnapshot[]>();
   /** Provider-neutral LookRuntime (#342) — ToonLab never imported here. */
   private readonly lookRuntime: LookRuntime = createLookRuntime();
   private lastLookApply: LookRuntimeApplyResult | null = null;
@@ -4287,10 +4436,36 @@ export class CharacterStudioRuntime {
     private readonly onFacialState?: FacialStateListener,
     onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,
     onToggleableOutfitsChange?: (hasOutfits: boolean) => void,
+    private readonly onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void,
   ) {
     this.onCameraFrameChange = onCameraFrameChange;
     this.onToggleableOutfitsChange = onToggleableOutfitsChange;
     this.modularTraitsRuntime = new AvatarModularTraitsRuntime({
+      onSlotMounted: (slotRoot) => {
+        // Capture pristine baseline BEFORE hair shader / MToon mutates any material fields.
+        const snaps = captureMaterialStyleSnapshots(slotRoot);
+        this.cc03MaterialSnapshots.set(slotRoot, snaps);
+        if (this.mtoonStyleEnabled && this.currentAvatar) {
+          applyMtoonProfileToModel({
+            root: slotRoot,
+            profile: this.styleProfile,
+            isImportModel: false,
+            colors: {},
+          });
+        }
+        this.renderNow();
+      },
+      onSlotUnmounted: (slotRoot) => {
+        const snaps = this.cc03MaterialSnapshots.get(slotRoot);
+        if (snaps) {
+          // Restore cached template's shared material instances to pristine baseline.
+          restoreMaterialStyleSnapshots(snaps);
+          this.cc03MaterialSnapshots.delete(slotRoot);
+        }
+      },
+      onSlotLoadStateChange: (event) => {
+        this.onModularTraitLoadState?.(event);
+      },
       onHairRootMounted: (hairRoot) => {
         this.creatorShaderRuntime.registerAdditionalMaterials(hairRoot);
         this.renderNow();
@@ -4616,6 +4791,35 @@ export class CharacterStudioRuntime {
     }
   }
 
+  /** Clear cached/failed desired URL for a modular trait slot and re-trigger loading. */
+  retryModularTraitLoad(groupId: AvatarTraitGroupId, traitIdOverride?: string): void {
+    if (this.disposed || this.isModelLoading || !this.currentRoot || !this.currentAvatar) return;
+    this.modularTraitsRuntime.clearSlotDesiredUrl(groupId);
+    const base: BaseTraitSelection = {
+      head: this.currentAvatar.traits.head,
+      ears: this.currentAvatar.traits.ears,
+      hair: this.currentAvatar.traits.hair,
+      clothing: this.currentAvatar.traits.clothing,
+      accessory: this.currentAvatar.traits.accessory,
+      ...(traitIdOverride ? { [groupId]: traitIdOverride } : {}),
+    };
+    const effective = resolveEffectiveTraits(base, this.runtimeOverlays);
+    void this.modularTraitsRuntime.syncDesiredTraits({
+      traits: effective.traits,
+      equippedArmorOutfitId: this.equippedArmorOutfitId,
+      enabled: isFirstPartyMasterModelUrl(this.currentAvatar.model_url),
+    });
+  }
+
+  private getAllMaterialStyleSnapshots(): MaterialStyleSnapshot[] {
+    if (this.cc03MaterialSnapshots.size === 0) return this.materialStyleSnapshots;
+    const out = [...this.materialStyleSnapshots];
+    for (const snaps of this.cc03MaterialSnapshots.values()) {
+      for (const snap of snaps) out.push(snap);
+    }
+    return out;
+  }
+
   getLookRuntime(): LookRuntime {
     return this.lookRuntime;
   }
@@ -4646,14 +4850,16 @@ export class CharacterStudioRuntime {
       return empty;
     }
     const clothingColor = clothingTint(this.currentAvatar.traits.clothing);
+    const isFirstPartyMaster = isFirstPartyMasterModelUrl(this.currentAvatar.model_url);
+    const isImportModel = Boolean(this.currentAvatar.model_url) && !isFirstPartyMaster;
     const result = this.lookRuntime.applyLookProfile(
       version,
       {
         root: this.currentRoot,
         scene: this.scene,
         styleLights: this.styleLights,
-        materialSnapshots: this.materialStyleSnapshots,
-        isImportModel: Boolean(this.currentAvatar.model_url),
+        materialSnapshots: this.getAllMaterialStyleSnapshots(),
+        isImportModel,
         colors: {
           skin: this.currentAvatar.colors.skin,
           hair: this.currentAvatar.colors.hair,
@@ -4665,6 +4871,19 @@ export class CharacterStudioRuntime {
     );
     this.lastLookApply = result;
     this.mtoonStyleEnabled = result.status === 'applied' || result.status === 'partial';
+    this.applyLightingRig(this.lightingMode);
+    if (isFirstPartyMaster) {
+      const creatorStyle: AvatarCreatorStyleV1 = validateAvatarCreatorStyle(
+        this.currentAvatar.creator_style,
+      );
+      this.creatorShaderRuntime.invalidateDirtyKeys();
+      this.creatorShaderRuntime.applyStyle({
+        style: creatorStyle,
+        skinColorHex: this.currentAvatar.colors.skin || '#F5E6D3',
+        hairColorHex: this.currentAvatar.colors.hair || '#231D1A',
+        age: this.pendingMorph?.age ?? this.currentAvatar.morph?.age ?? 0,
+      });
+    }
     this.renderNow();
     return result;
   }
@@ -4688,7 +4907,7 @@ export class CharacterStudioRuntime {
       root: this.currentRoot,
       scene: this.scene,
       styleLights: this.styleLights,
-      materialSnapshots: this.materialStyleSnapshots,
+      materialSnapshots: this.getAllMaterialStyleSnapshots(),
       isImportModel: Boolean(this.currentAvatar?.model_url),
       colors: {},
     });
@@ -5522,8 +5741,9 @@ export class CharacterStudioRuntime {
     });
 
     // Always restore load-time baseline before (re)applying profile — keeps toggle + re-tint stable.
-    if (this.materialStyleSnapshots.length > 0) {
-      restoreMaterialStyleSnapshots(this.materialStyleSnapshots);
+    const allSnapshots = this.getAllMaterialStyleSnapshots();
+    if (allSnapshots.length > 0) {
+      restoreMaterialStyleSnapshots(allSnapshots);
     }
 
     const isFirstPartyMaster = isFirstPartyMasterModelUrl(avatar.model_url);
@@ -5928,6 +6148,7 @@ export class CharacterStudioRuntime {
     this.leftFootBone = null;
     this.rightFootBone = null;
     this.materialStyleSnapshots = [];
+    this.cc03MaterialSnapshots.clear();
     this.hasNativeHeightMorph = false;
     this.hasNativeBuildMorph = false;
     this.pendingMorph = null;
@@ -6761,7 +6982,7 @@ export function applyMtoonProfileToScene(
 }
 ```
 
-### src/infrastructure/character/avatar/mtoon-style-applier.ts:232
+### src/infrastructure/character/avatar/mtoon-style-applier.ts:241
 
 ```ts
 export function applyMtoonProfileToModel(input: {
@@ -6786,6 +7007,7 @@ export function applyMtoonProfileToModel(input: {
 
   input.root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
+    const isCc03Mesh = isInsideCc03Subtree(object);
     for (const material of materialsOf(object)) {
       const matName = material.name ?? '';
       const isNonTintableDetail = NON_TINTABLE_FACIAL_MATERIAL_RE.test(matName);
@@ -6796,7 +7018,13 @@ export function applyMtoonProfileToModel(input: {
           ? classifyMtoonMaterialClass(matName, profile)
           : classifyMtoonMaterialClass(matName || object.name, profile);
       let baseColor: string | undefined;
-      if (isNonTintableDetail) {
+      if (isCc03Mesh) {
+        // CC-03 modular assets ship bespoke authored multi-material PBR finishes
+        // (e.g. petrol robe + gold trim, burgundy skirt, obsidian suit + cyan LEDs).
+        // Preserve PBR color/roughness/metalness untouched; only adjust native MToon fields if present.
+        if (!isMtoonMaterial(material)) continue;
+        baseColor = undefined;
+      } else if (isNonTintableDetail) {
         baseColor = undefined;
       } else if (classId === 'skin') {
         baseColor = !matName || isExactSkinMaterial(matName) ? input.colors?.skin : undefined;
@@ -6815,7 +7043,7 @@ export function applyMtoonProfileToModel(input: {
 }
 ```
 
-### src/infrastructure/character/avatar/mtoon-style-applier.ts:283
+### src/infrastructure/character/avatar/mtoon-style-applier.ts:299
 
 ```ts
 export function capturePortraitFromRenderer(renderer: THREE.WebGLRenderer): string {
@@ -6823,7 +7051,7 @@ export function capturePortraitFromRenderer(renderer: THREE.WebGLRenderer): stri
 }
 ```
 
-### src/infrastructure/character/avatar/mtoon-style-applier.ts:288
+### src/infrastructure/character/avatar/mtoon-style-applier.ts:304
 
 ```ts
 export interface MaterialStyleSnapshot {
@@ -6836,18 +7064,23 @@ export interface MaterialStyleSnapshot {
   shadingShiftFactor?: number;
   outlineWidthMode?: string;
   outlineWidthFactor?: number;
+  outlineColorFactor?: string;
+  parametricRimColorFactor?: string;
   parametricRimFresnelPowerFactor?: number;
 }
 ```
 
-### src/infrastructure/character/avatar/mtoon-style-applier.ts:305
+### src/infrastructure/character/avatar/mtoon-style-applier.ts:323
 
 ```ts
 export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialStyleSnapshot[] {
   const snapshots: MaterialStyleSnapshot[] = [];
+  const seen = new Set<THREE.Material>();
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     for (const material of materialsOf(object)) {
+      if (seen.has(material)) continue;
+      seen.add(material);
       const record = material as THREE.Material & {
         color?: THREE.Color;
         roughness?: number;
@@ -6857,6 +7090,8 @@ export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialSty
         shadingShiftFactor?: number;
         outlineWidthMode?: string;
         outlineWidthFactor?: number;
+        outlineColorFactor?: THREE.Color;
+        parametricRimColorFactor?: THREE.Color;
         parametricRimFresnelPowerFactor?: number;
       };
       snapshots.push({
@@ -6876,6 +7111,14 @@ export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialSty
           typeof record.outlineWidthMode === 'string' ? record.outlineWidthMode : undefined,
         outlineWidthFactor:
           typeof record.outlineWidthFactor === 'number' ? record.outlineWidthFactor : undefined,
+        outlineColorFactor:
+          record.outlineColorFactor instanceof THREE.Color
+            ? `#${record.outlineColorFactor.getHexString()}`
+            : undefined,
+        parametricRimColorFactor:
+          record.parametricRimColorFactor instanceof THREE.Color
+            ? `#${record.parametricRimColorFactor.getHexString()}`
+            : undefined,
         parametricRimFresnelPowerFactor:
           typeof record.parametricRimFresnelPowerFactor === 'number'
             ? record.parametricRimFresnelPowerFactor
@@ -6887,7 +7130,7 @@ export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialSty
 }
 ```
 
-### src/infrastructure/character/avatar/mtoon-style-applier.ts:348
+### src/infrastructure/character/avatar/mtoon-style-applier.ts:379
 
 ```ts
 export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleSnapshot[]): void {
@@ -6903,6 +7146,8 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
       shadingShiftFactor?: number;
       outlineWidthMode?: string;
       outlineWidthFactor?: number;
+      outlineColorFactor?: THREE.Color;
+      parametricRimColorFactor?: THREE.Color;
       parametricRimFresnelPowerFactor?: number;
       needsUpdate: boolean;
     };
@@ -6928,6 +7173,12 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
     if (typeof snap.outlineWidthFactor === 'number' && typeof record.outlineWidthFactor === 'number') {
       record.outlineWidthFactor = snap.outlineWidthFactor;
     }
+    if (snap.outlineColorFactor && record.outlineColorFactor instanceof THREE.Color) {
+      record.outlineColorFactor.set(snap.outlineColorFactor);
+    }
+    if (snap.parametricRimColorFactor && record.parametricRimColorFactor instanceof THREE.Color) {
+      record.parametricRimColorFactor.set(snap.parametricRimColorFactor);
+    }
     if (
       typeof snap.parametricRimFresnelPowerFactor === 'number' &&
       typeof record.parametricRimFresnelPowerFactor === 'number'
@@ -6939,7 +7190,7 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
 }
 ```
 
-### src/infrastructure/character/avatar/mtoon-style-applier.ts:397
+### src/infrastructure/character/avatar/mtoon-style-applier.ts:436
 
 ```ts
 export function applyNeutralPreviewLights(scene: THREE.Scene, lights: MtoonStyleLights): void {
@@ -11871,6 +12122,9 @@ async function fetchGlbArrayBuffer(url: string, signal: AbortSignal): Promise<Ar
     throw new Error('Ungültiges Dateiformat (HTML statt GLB)');
   }
   const buf = await res.arrayBuffer();
+  if (signal.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
   if (buf.byteLength < 12) {
     throw new Error('Ungültiges Dateiformat (GLB zu kurz)');
   }
@@ -11932,7 +12186,7 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:214
+### src/infrastructure/character/avatar/character-studio-runtime.ts:218
 
 ```ts
 async function assertAvatarModelResponseIsNotHtml(
@@ -12279,7 +12533,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `1410dc1918343c56aba38affcfa3d78a0f07c23db676066e648b9bcaa4793f90` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `a15a34be3c9e3456bffc8595365f847b6ee551f595d94395df29052e40c579a7` |
-| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `c4383b674d4b31a380a755993a0461cd6cac01dfb2f5f1c4b7867e1086ee5bbc` |
+| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `a26bfdfc56ed569c6d5c94871ceef0870b45f32c53e89feb811cd5a58e658a50` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `0f449296f0714070ca5e0b378b8cdc5d2437f0e77b293c304a4e8410dd0bd64b` |
 | `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `9cab6ad8ae8e5c2eba3a740a06cd774717e15fed17044c015a1a1ed96788bb75` |
 | `src/infrastructure/character/avatar/avatar-structure-scanner.ts` | `9b824439400cd99d35ecca9cabb9f1b945870a7b28feaf1d999f9ea85c41d6c1` |
@@ -12290,12 +12544,12 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-import-service.ts` | `4710e74cf60e361730d8e5da3f8b9a3345603303ba06fffb2c43397b9c4ebaed` |
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `21ed1de518789cc7f78b7d05501c745008da769d137047a244fa64a2807b544a` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `a7931b1238e1b40ca92956c58de29cdb33a22369a3541a0b0d2b768d6841042c` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
 | `src/infrastructure/character/avatar/face-mapping-raycast.ts` | `b5539da8ede65e334c68db68ed526c788253725773e06c4b992246b5ed322bc6` |
-| `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `f366329762a403d5caf2640cd7571f309b8f073a890bada24e8b2690fd33e036` |
+| `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `867ba18753b69ee28344586d8e8a65409632e1c14667c6352dc36944c094346e` |
 | `src/infrastructure/character/avatar/rig-analyzer.ts` | `80a055c0e9330321e6c0b7c0c77f0098cf04ef726773867abaf8550aed876e1b` |
 | `src/infrastructure/character/avatar/rig-bone-aliases.ts` | `350285728959b192ee514de5379df638c28db9e665cfa88cff43915c4871c508` |
 | `src/infrastructure/character/avatar/toonlab-compatibility-spike.ts` | `e896927b2a2fa4c4ad74550b0909a681596d41bdc356980a31afd42b493f5d30` |

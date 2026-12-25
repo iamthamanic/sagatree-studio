@@ -19,6 +19,7 @@ import type {
 } from '../../../domains/character/avatar';
 import { AvatarStageControls } from './AvatarStageControls';
 import { CharacterStudioRuntime, type AvatarRuntimeState, type AvatarCameraFrameId } from '../../../infrastructure/character/avatar/character-studio-runtime';
+import type { ModularTraitLoadStateEvent } from '../../../infrastructure/character/avatar/avatar-modular-traits-runtime';
 import type { AvatarAnimationRuntimeState } from '../../../infrastructure/character/avatar/avatar-animation-runtime';
 import type { AvatarFacialRuntimeState } from '../../../infrastructure/character/avatar/avatar-facial-runtime';
 import { getAvatarAssetManifest, resolveAvatarModelUrl } from '../../../infrastructure/character/avatar/avatar-asset-manifests';
@@ -71,6 +72,8 @@ interface AvatarCanvasProps {
   speciesId?: string | null;
   /** CC-03: Optional equipped armor outfit id derived from Inventory v2 `body` slot. */
   equippedArmorOutfitId?: string | null;
+  /** CC-03 follow-up: live GLB load/error state events from AvatarModularTraitsRuntime. */
+  onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void;
 }
 
 async function dataUrlToPngBlob(dataUrl: string): Promise<Blob | null> {
@@ -107,6 +110,7 @@ export function AvatarCanvas({
   initialCameraFrame = 'full',
   speciesId = null,
   equippedArmorOutfitId = null,
+  onModularTraitLoadState,
 }: AvatarCanvasProps) {
   const localRef = useRef<HTMLCanvasElement>(null);
   const targetRef = canvasRef ?? localRef;
@@ -117,6 +121,8 @@ export function AvatarCanvas({
   onRuntimeErrorRef.current = onRuntimeError;
   const onRigAnalysisRef = useRef(onRigAnalysis);
   onRigAnalysisRef.current = onRigAnalysis;
+  const onModularTraitLoadStateRef = useRef(onModularTraitLoadState);
+  onModularTraitLoadStateRef.current = onModularTraitLoadState;
   const initialCameraFrameRef = useRef(initialCameraFrame);
   initialCameraFrameRef.current = initialCameraFrame;
   const [runtimeState, setRuntimeState] = useState<AvatarRuntimeState>(initialState);
@@ -199,6 +205,7 @@ export function AvatarCanvas({
       onFacial,
       handleCameraFrameChange,
       (hasOutfits) => setHasToggleableOutfits(hasOutfits),
+      (event) => onModularTraitLoadStateRef.current?.(event),
     );
     runtimeRef.current = runtime;
     runtime.setEquippedArmorOutfitId(equippedArmorOutfitId);

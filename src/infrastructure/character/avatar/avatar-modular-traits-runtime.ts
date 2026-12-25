@@ -168,6 +168,9 @@ async function fetchGlbArrayBuffer(url: string, signal: AbortSignal): Promise<Ar
     throw new Error('Ungültiges Dateiformat (HTML statt GLB)');
   }
   const buf = await res.arrayBuffer();
+  if (signal.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
   if (buf.byteLength < 12) {
     throw new Error('Ungültiges Dateiformat (GLB zu kurz)');
   }
@@ -178,9 +181,41 @@ async function fetchGlbArrayBuffer(url: string, signal: AbortSignal): Promise<Ar
   return buf;
 }
 
+export type ModularTraitLoadStateEvent =
+  | { groupId: AvatarTraitGroupId; status: 'idle'; traitId?: string }
+  | { groupId: AvatarTraitGroupId; status: 'loading'; traitId: string }
+  | { groupId: AvatarTraitGroupId; status: 'error'; traitId: string; message: string };
+
+const MODULAR_TRAIT_GROUP_IDS: readonly AvatarTraitGroupId[] = [
+  'hair',
+  'ears',
+  'clothing',
+  'accessory',
+];
+
+function slotKeyToTraitGroupId(slotKey: string): AvatarTraitGroupId | null {
+  if (slotKey === 'inv-armor') return 'clothing';
+  if (
+    slotKey === 'hair' ||
+    slotKey === 'ears' ||
+    slotKey === 'clothing' ||
+    slotKey === 'accessory'
+  ) {
+    return slotKey;
+  }
+  return null;
+}
+
+type SlotLoadEntry =
+  | { status: 'loading'; traitId: string }
+  | { status: 'error'; traitId: string; message: string };
+
 export interface ModularTraitsRuntimeCallbacks {
   onHairRootMounted?: (root: THREE.Object3D) => void;
   onHairRootUnmounted?: (root: THREE.Object3D) => void;
+  onSlotMounted?: (root: THREE.Object3D, layerKind: ModularAssetLayerKind) => void;
+  onSlotUnmounted?: (root: THREE.Object3D, layerKind: ModularAssetLayerKind) => void;
+  onSlotLoadStateChange?: (event: ModularTraitLoadStateEvent) => void;
   onToggleableOutfitsChanged?: (hasOutfits: boolean) => void;
 }
 
@@ -190,6 +225,10 @@ export class AvatarModularTraitsRuntime {
   private readonly inFlight = new Map<string, Promise<THREE.Object3D>>();
   private readonly mounted = new Map<string, MountedSlot>();
   private readonly activeDesiredUrls = new Map<string, string>();
+  private readonly failedUrls = new Map<string, string>();
+  private readonly slotAbortControllers = new Map<string, AbortController>();
+  private readonly slotLoadEntries = new Map<string, SlotLoadEntry>();
+  private readonly lastEmittedGroupStatus = new Map<AvatarTraitGroupId, 'idle' | 'loading' | 'error'>();
   private readonly callbacks: ModularTraitsRuntimeCallbacks;
   private avatarRoot: THREE.Object3D | null = null;
   private hostSkeleton: THREE.Skeleton | null = null;
@@ -200,7 +239,6 @@ export class AvatarModularTraitsRuntime {
   private outfitMode: AvatarViewportOutfitMode = 'armor';
   private captureDepth = 0;
   private generation = 0;
-  private abortController: AbortController | null = null;
   private lastMorph: MorphSnapshot = { body: {}, face: {}, age: 0 };
   private lastSpeciesId: string | null = null;
   private lastMaskBits = -1;
@@ -254,14 +292,18 @@ export class AvatarModularTraitsRuntime {
 
   unbind(): void {
     this.generation += 1;
-    this.abortController?.abort();
-    this.abortController = null;
+    for (const ac of this.slotAbortControllers.values()) {
+      ac.abort();
+    }
+    this.slotAbortControllers.clear();
     this.restoreBodyAndUnderwear();
     for (const slot of this.mounted.values()) {
       this.removeMountedSlot(slot);
     }
     this.mounted.clear();
     this.activeDesiredUrls.clear();
+    this.failedUrls.clear();
+    this.slotLoadEntries.clear();
     if (this.bodyMaskData) {
       for (const attr of this.bodyMaskData.cachedIndices.values()) {
         // Detach before GC; Three.js releases geometry's active index via VRMUtils.deepDispose.
@@ -278,6 +320,60 @@ export class AvatarModularTraitsRuntime {
     this.lastSpeciesId = null;
     this.lastMaskBits = -1;
     this.captureDepth = 0;
+    if (!this.disposed) {
+      this.emitAllIdle();
+    }
+  }
+
+  /** Clear cached desired/failed URLs for a trait group so the next sync re-attempts loading. */
+  clearSlotDesiredUrl(groupId: AvatarTraitGroupId): void {
+    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : [groupId];
+    for (const key of keys) {
+      this.slotAbortControllers.get(key)?.abort();
+      this.slotAbortControllers.delete(key);
+      this.activeDesiredUrls.delete(key);
+      this.failedUrls.delete(key);
+      this.slotLoadEntries.delete(key);
+    }
+    this.emitGroupStatus(groupId);
+  }
+
+  private setSlotEntry(slotKey: string, entry: SlotLoadEntry | null): void {
+    if (entry) this.slotLoadEntries.set(slotKey, entry);
+    else this.slotLoadEntries.delete(slotKey);
+    const groupId = slotKeyToTraitGroupId(slotKey);
+    if (groupId) this.emitGroupStatus(groupId);
+  }
+
+  private emitGroupStatus(groupId: AvatarTraitGroupId): void {
+    if (this.disposed) return;
+    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : [groupId];
+    let errorEntry: { status: 'error'; traitId: string; message: string } | null = null;
+    let loadingEntry: { status: 'loading'; traitId: string } | null = null;
+    for (const key of keys) {
+      const entry = this.slotLoadEntries.get(key);
+      if (!entry) continue;
+      if (entry.status === 'error' && !errorEntry) errorEntry = entry;
+      if (entry.status === 'loading' && !loadingEntry) loadingEntry = entry;
+    }
+    if (errorEntry) {
+      this.lastEmittedGroupStatus.set(groupId, 'error');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, ...errorEntry });
+    } else if (loadingEntry) {
+      this.lastEmittedGroupStatus.set(groupId, 'loading');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, ...loadingEntry });
+    } else if (this.lastEmittedGroupStatus.get(groupId) !== 'idle') {
+      this.lastEmittedGroupStatus.set(groupId, 'idle');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, status: 'idle' });
+    }
+  }
+
+  private emitAllIdle(): void {
+    for (const groupId of MODULAR_TRAIT_GROUP_IDS) {
+      if (this.lastEmittedGroupStatus.get(groupId) === 'idle') continue;
+      this.lastEmittedGroupStatus.set(groupId, 'idle');
+      this.callbacks.onSlotLoadStateChange?.({ groupId, status: 'idle' });
+    }
   }
 
   dispose(): void {
@@ -333,16 +429,25 @@ export class AvatarModularTraitsRuntime {
     if (this.disposed || !this.avatarRoot || !this.hostSkeleton) return;
 
     if (!input.enabled) {
-      const hadAny = this.mounted.size > 0 || this.activeDesiredUrls.size > 0;
+      const hadAny =
+        this.mounted.size > 0 ||
+        this.activeDesiredUrls.size > 0 ||
+        this.failedUrls.size > 0 ||
+        this.slotLoadEntries.size > 0;
       if (!hadAny) return;
       this.generation += 1;
-      this.abortController?.abort();
-      this.abortController = null;
+      for (const ac of this.slotAbortControllers.values()) {
+        ac.abort();
+      }
+      this.slotAbortControllers.clear();
       for (const key of [...this.mounted.keys()]) {
         this.unmountSlotKey(key);
       }
       this.activeDesiredUrls.clear();
+      this.failedUrls.clear();
+      this.slotLoadEntries.clear();
       this.syncBodyMaskAndVisibility();
+      this.emitAllIdle();
       this.callbacks.onToggleableOutfitsChanged?.(false);
       return;
     }
@@ -374,32 +479,61 @@ export class AvatarModularTraitsRuntime {
       addSlot('clothing', 'clothing', traitOutfitId);
     }
 
-    // Diff desired map before aborting in-flight loads (prevents unrelated color/light tweaks from cancelling downloads).
-    const keepKeys = new Set(desired.map((d) => d.slotKey));
+    // Per-slot reconciliation: changing slot B never aborts slot A.
+    const desiredByKey = new Map(desired.map((d) => [d.slotKey, d]));
     let removedOrChanged = false;
     for (const existingKey of [...this.mounted.keys()]) {
-      if (!keepKeys.has(existingKey)) {
+      if (!desiredByKey.has(existingKey)) {
         this.unmountSlotKey(existingKey);
+        this.slotAbortControllers.get(existingKey)?.abort();
+        this.slotAbortControllers.delete(existingKey);
         this.activeDesiredUrls.delete(existingKey);
+        this.failedUrls.delete(existingKey);
+        this.setSlotEntry(existingKey, null);
         removedOrChanged = true;
       }
     }
-    for (const [k, prevUrl] of [...this.activeDesiredUrls.entries()]) {
-      if (!keepKeys.has(k)) {
-        this.activeDesiredUrls.delete(k);
+    for (const key of [...new Set([
+      ...this.activeDesiredUrls.keys(),
+      ...this.failedUrls.keys(),
+      ...this.slotLoadEntries.keys(),
+    ])]) {
+      const nextItem = desiredByKey.get(key);
+      if (!nextItem) {
+        this.slotAbortControllers.get(key)?.abort();
+        this.slotAbortControllers.delete(key);
+        this.activeDesiredUrls.delete(key);
+        this.failedUrls.delete(key);
+        this.setSlotEntry(key, null);
         removedOrChanged = true;
-      } else {
-        const nextItem = desired.find((d) => d.slotKey === k);
-        if (nextItem && nextItem.url !== prevUrl) {
-          removedOrChanged = true;
-        }
+        continue;
+      }
+      const prevUrl = this.activeDesiredUrls.get(key);
+      const prevFailed = this.failedUrls.get(key);
+      if (prevUrl && prevUrl !== nextItem.url) {
+        this.slotAbortControllers.get(key)?.abort();
+        this.slotAbortControllers.delete(key);
+        this.activeDesiredUrls.delete(key);
+        this.setSlotEntry(key, null);
+        removedOrChanged = true;
+      }
+      if (prevFailed && prevFailed !== nextItem.url) {
+        this.failedUrls.delete(key);
+        this.setSlotEntry(key, null);
+      }
+      // Clear stale error/loading if desired URL matches what is already mounted.
+      const mountedSlot = this.mounted.get(key);
+      if (mountedSlot && mountedSlot.assetUrl === nextItem.url && this.slotLoadEntries.has(key)) {
+        this.setSlotEntry(key, null);
       }
     }
 
     const toLoad = desired.filter((d) => {
       const prev = this.mounted.get(d.slotKey);
       if (prev && prev.assetUrl === d.url) return false;
-      if (this.activeDesiredUrls.get(d.slotKey) === d.url && this.abortController && !this.abortController.signal.aborted) {
+      if (this.failedUrls.get(d.slotKey) === d.url) return false;
+      const existingAc = this.slotAbortControllers.get(d.slotKey);
+      if (this.activeDesiredUrls.get(d.slotKey) === d.url && existingAc && !existingAc.signal.aborted) {
         return false; // Already loading this exact URL for this slot
       }
       return true;
@@ -413,24 +547,21 @@ export class AvatarModularTraitsRuntime {
       return;
     }
 
-    if (removedOrChanged) {
-      this.generation += 1;
-      this.abortController?.abort();
-      this.abortController = new AbortController();
-    } else if (!this.abortController || this.abortController.signal.aborted) {
-      this.abortController = new AbortController();
-    }
     const gen = this.generation;
-    const ac = this.abortController;
-
-    for (const item of toLoad) {
+    const slotRuns = toLoad.map((item) => {
+      this.slotAbortControllers.get(item.slotKey)?.abort();
+      const ac = new AbortController();
+      this.slotAbortControllers.set(item.slotKey, ac);
       this.activeDesiredUrls.set(item.slotKey, item.url);
-    }
+      this.failedUrls.delete(item.slotKey);
+      this.setSlotEntry(item.slotKey, { status: 'loading', traitId: item.spec.id });
+      return { item, ac };
+    });
 
     await Promise.all(
-      toLoad.map(async (item) => {
+      slotRuns.map(async ({ item, ac }) => {
         try {
-          const template = await this.loadTemplate(item.url, ac.signal);
+          const template = await this.loadTemplate(item.url);
           if (
             this.disposed ||
             gen !== this.generation ||
@@ -446,7 +577,19 @@ export class AvatarModularTraitsRuntime {
           const rebound = this.rebindCloneToHostSkeleton(clone);
           if (!rebound) {
             disposeCloneSkeletons(clone);
-            console.warn('[CC-03] Failed to rebind skeleton for', item.url);
+            if (!this.disposed && gen === this.generation && !ac.signal.aborted) {
+              if (this.activeDesiredUrls.get(item.slotKey) === item.url) {
+                this.activeDesiredUrls.delete(item.slotKey);
+              }
+              this.failedUrls.set(item.slotKey, item.url);
+              this.slotAbortControllers.delete(item.slotKey);
+              console.warn('[CC-03] Failed to rebind skeleton for', item.url);
+              this.setSlotEntry(item.slotKey, {
+                status: 'error',
+                traitId: item.spec.id,
+                message: '3D-Skelett für dieses Merkmal nicht kompatibel.',
+              });
+            }
             return;
           }
 
@@ -469,17 +612,38 @@ export class AvatarModularTraitsRuntime {
           };
           this.mounted.set(item.slotKey, slot);
           this.applyMorphToRoot(clone, this.lastMorph, this.lastSpeciesId);
+          // Snapshot pristine material state BEFORE hair shader / MToon mutates it.
+          this.callbacks.onSlotMounted?.(clone, item.spec.layerKind);
           if (item.spec.layerKind === 'hair' || item.spec.layerKind === 'beard') {
             this.callbacks.onHairRootMounted?.(clone);
           }
+          if (this.disposed || gen !== this.generation || ac.signal.aborted) return;
+          this.slotAbortControllers.delete(item.slotKey);
           if (this.captureDepth === 0) {
             this.syncBodyMaskAndVisibility();
           }
+          this.setSlotEntry(item.slotKey, null);
           this.callbacks.onToggleableOutfitsChanged?.(this.hasToggleableOutfitMeshes());
         } catch (err) {
-          if (!isAbortError(err) && !ac.signal.aborted) {
-            console.warn('[CC-03] Failed to load modular asset', item.url, err);
+          if (
+            this.disposed ||
+            gen !== this.generation ||
+            ac.signal.aborted ||
+            isAbortError(err)
+          ) {
+            return;
           }
+          if (this.activeDesiredUrls.get(item.slotKey) === item.url) {
+            this.activeDesiredUrls.delete(item.slotKey);
+          }
+          this.failedUrls.set(item.slotKey, item.url);
+          this.slotAbortControllers.delete(item.slotKey);
+          console.warn('[CC-03] Failed to load modular asset', item.url, err);
+          this.setSlotEntry(item.slotKey, {
+            status: 'error',
+            traitId: item.spec.id,
+            message: '3D-Merkmal konnte nicht geladen werden.',
+          });
         }
       }),
     );
@@ -637,7 +801,11 @@ export class AvatarModularTraitsRuntime {
     };
   }
 
-  private async loadTemplate(url: string, signal: AbortSignal): Promise<THREE.Object3D> {
+  /**
+   * Decoupled from per-slot AbortSignals so rapid switches across slots sharing the same
+   * in-flight URL never swallow AbortError for a newer caller generation (H2).
+   */
+  private async loadTemplate(url: string): Promise<THREE.Object3D> {
     const cached = this.cache.get(url);
     if (cached) {
       this.cache.delete(url);
@@ -649,7 +817,8 @@ export class AvatarModularTraitsRuntime {
       return existing;
     }
     const promise = (async () => {
-      const buf = await fetchGlbArrayBuffer(url, signal);
+      const fetchAc = new AbortController();
+      const buf = await fetchGlbArrayBuffer(url, fetchAc.signal);
       const gltf = await this.loader.parseAsync(buf, '');
       if (this.disposed) {
         disposeObject3DGpu(gltf.scene);
@@ -679,6 +848,7 @@ export class AvatarModularTraitsRuntime {
     const pinned = new Set<string>();
     for (const s of this.mounted.values()) pinned.add(s.assetUrl);
     for (const u of this.activeDesiredUrls.values()) pinned.add(u);
+    for (const u of this.inFlight.keys()) pinned.add(u);
     for (const key of [...this.cache.keys()]) {
       if (this.cache.size <= MAX_CACHE_ENTRIES) break;
       if (pinned.has(key)) continue;
@@ -816,6 +986,7 @@ export class AvatarModularTraitsRuntime {
     if (slot.layerKind === 'hair' || slot.layerKind === 'beard') {
       this.callbacks.onHairRootUnmounted?.(slot.root);
     }
+    this.callbacks.onSlotUnmounted?.(slot.root, slot.layerKind);
     disposeCloneSkeletons(slot.root);
     slot.root.removeFromParent();
   }

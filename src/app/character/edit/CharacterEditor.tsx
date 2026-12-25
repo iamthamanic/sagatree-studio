@@ -22,12 +22,14 @@ import { AvatarSourceSelector } from '../avatar/AvatarSourceSelector';
 import { AvatarSpeciesTemplatePicker } from '../avatar/AvatarSpeciesTemplatePicker';
 import { HumanLiveActMeshVariantSelect } from '../avatar/HumanLiveActMeshVariantSelect';
 import { AvatarTraitPanels } from '../avatar/AvatarTraitPanels';
+import type { TraitGroupLoadState } from '../avatar/TraitCardPicker';
 import { AvatarCreatorStylePanels } from '../avatar/AvatarCreatorStylePanels';
 import { BaseBodyMorphFixture } from '../avatar/BaseBodyMorphFixture';
 import { AvatarMorphEditorPanels } from '../avatar/AvatarMorphEditorPanels';
 import {
   isMeshyAvatarJobBusy,
   type AvatarRigAnalysisResult,
+  type AvatarTraitGroupId,
 } from '../../../domains/character/avatar';
 import { useCharacterAvatarEditor } from './useCharacterAvatarEditor';
 import { characterService } from '../../../infrastructure/character/character-service';
@@ -69,7 +71,12 @@ import {
   RuleHelp,
   type InventoryLoadInfo,
 } from '../progression';
-import { getCoreItemDefinition, type InventoryState } from '../../../domains/character/inventory-v2';
+import {
+  getCoreItemDefinition,
+  type InventoryState,
+  type ItemDefinitionLookup,
+} from '../../../domains/character/inventory-v2';
+import { loadCharacterItemCatalog } from '../../../infrastructure/inventory/item-catalog-service';
 import { resolveInventoryArmorOutfitId } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
 import {
   type CharacterAbstractResources,
@@ -418,6 +425,15 @@ export function CharacterEditor() {
   const showAvatarDevTools = useMemo(() => isAvatarDevToolsEnabled(), []);
   const [rigAnalysis, setRigAnalysis] = useState<AvatarRigAnalysisResult | null>(null);
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+  const [modularTraitLoadStates, setModularTraitLoadStates] = useState<
+    Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>
+  >({});
+  const [itemCatalogLookup, setItemCatalogLookup] = useState<ItemDefinitionLookup | null>(null);
+  const attemptedCatalogKeyRef = useRef<string | null>(null);
+  const prevCatalogScopeRef = useRef<{ userId: string; charId: string | null }>({
+    userId: '',
+    charId: null,
+  });
   const resolvedAvatarModelUrl = importedModelUrl ?? currentAvatar.model_url;
   useEffect(() => {
     setAvatarLoadFailed(false);
@@ -480,18 +496,62 @@ export function CharacterEditor() {
   const carryCapacity = 5 + 2 * attributes.strength;
   const overloaded = inventoryLoad > carryCapacity;
 
+  useEffect(() => {
+    const prev = prevCatalogScopeRef.current;
+    const isInitialDraftSave =
+      prev.userId === editorUserId && prev.charId === null && savedCharacterId !== null;
+    prevCatalogScopeRef.current = { userId: editorUserId, charId: savedCharacterId };
+    if (isInitialDraftSave) return;
+    if (prev.userId !== editorUserId || prev.charId !== savedCharacterId) {
+      setItemCatalogLookup(null);
+      setModularTraitLoadStates({});
+      attemptedCatalogKeyRef.current = null;
+    }
+  }, [editorUserId, savedCharacterId]);
+
+  const equippedBodyDefId = useMemo(() => {
+    const bodyInstanceId = inventoryV2?.equipment?.body;
+    if (!bodyInstanceId) return undefined;
+    return inventoryV2.instances?.[bodyInstanceId]?.definitionId;
+  }, [inventoryV2]);
+
+  useEffect(() => {
+    if (!editorUserId || !equippedBodyDefId) return;
+    if (getCoreItemDefinition(equippedBodyDefId) || itemCatalogLookup?.(equippedBodyDefId)) return;
+    const fetchKey = `${editorUserId}:${savedCharacterId ?? ''}:${equippedBodyDefId}`;
+    if (attemptedCatalogKeyRef.current === fetchKey) return;
+    attemptedCatalogKeyRef.current = fetchKey;
+    let cancelled = false;
+    let settled = false;
+    void loadCharacterItemCatalog(savedCharacterId, editorUserId)
+      .then((next) => {
+        settled = true;
+        if (!cancelled) setItemCatalogLookup(() => next.lookup);
+      })
+      .catch(() => {
+        settled = true;
+        // Fail-soft: keep core-only fallback when Personal/World catalog is unreachable.
+      });
+    return () => {
+      cancelled = true;
+      if (!settled && attemptedCatalogKeyRef.current === fetchKey) {
+        attemptedCatalogKeyRef.current = null;
+      }
+    };
+  }, [editorUserId, savedCharacterId, equippedBodyDefId, itemCatalogLookup]);
+
   const equippedArmorOutfitId = useMemo(() => {
     const bodyInstanceId = inventoryV2?.equipment?.body;
     if (!bodyInstanceId) return null;
     const inst = inventoryV2.instances?.[bodyInstanceId];
     if (!inst) return null;
-    const def = getCoreItemDefinition(inst.definitionId);
+    const def = itemCatalogLookup?.(inst.definitionId) ?? getCoreItemDefinition(inst.definitionId);
     return resolveInventoryArmorOutfitId({
       id: inst.definitionId,
       name: def?.name,
       category: def?.type,
     });
-  }, [inventoryV2]);
+  }, [inventoryV2, itemCatalogLookup]);
   const movement = overloaded ? 6 : 9;
   const experienceBonus = getSagaTreeExperienceBonus(characterLevel);
   const health = 12 + 2 * attributes.endurance + 2 * experienceBonus;
@@ -1460,6 +1520,21 @@ export function CharacterEditor() {
                   avatar={currentAvatar}
                   speciesId={effectiveTemplateSpeciesId}
                   equippedArmorOutfitId={equippedArmorOutfitId}
+                  onModularTraitLoadState={(event) => {
+                    setModularTraitLoadStates((prev) => ({
+                      ...prev,
+                      [event.groupId]:
+                        event.status === 'idle'
+                          ? { status: 'idle' }
+                          : event.status === 'loading'
+                            ? { status: 'loading', traitId: event.traitId }
+                            : {
+                                status: 'error',
+                                traitId: event.traitId,
+                                message: event.message,
+                              },
+                    }));
+                  }}
                   canvasRef={avatarCanvasRef}
                   captureApiRef={portraitCaptureRef}
                   studioRuntimeRef={studioRuntimeRef}
@@ -2018,7 +2093,12 @@ export function CharacterEditor() {
                         accessory,
                       }}
                       morph={avatarMorph}
+                      runtimeLoadStates={modularTraitLoadStates}
                       onBaseTraitChange={handleBaseTraitChange}
+                      onRetryTrait={(groupId, traitId) => {
+                        handleBaseTraitChange(groupId, traitId);
+                        studioRuntimeRef.current?.retryModularTraitLoad(groupId, traitId);
+                      }}
                     />
                   ) : null}
                 </TabsContent>
@@ -2032,6 +2112,7 @@ export function CharacterEditor() {
                       characterId={savedCharacterId}
                       userId={editorUserId}
                       onLoadInfoChange={setInventoryLoadInfo}
+                      onCatalogLookupChange={(lookup) => setItemCatalogLookup(() => lookup)}
                       resources={abstractResources.current}
                       onResourcesChange={handleResourcesChange}
                     />

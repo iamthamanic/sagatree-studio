@@ -60,6 +60,8 @@ export interface CharacterInventoryV2PanelProps {
   characterId: string | null;
   userId: string;
   onLoadInfoChange?: (info: InventoryLoadInfo) => void;
+  /** Notify parent (e.g. CharacterEditor 3D armor visual resolver) when a non-fallback catalog loads. */
+  onCatalogLookupChange?: (lookup: ItemDefinitionLookup) => void;
   /** Character abstract resources 0–5 (#32). */
   resources?: AbstractResourceLevel;
   onResourcesChange?: (next: AbstractResourceLevel) => void;
@@ -111,6 +113,7 @@ export function CharacterInventoryV2Panel({
   characterId,
   userId,
   onLoadInfoChange,
+  onCatalogLookupChange,
   resources: resourcesProp,
   onResourcesChange: onResourcesChangeProp,
 }: CharacterInventoryV2PanelProps) {
@@ -120,6 +123,7 @@ export function CharacterInventoryV2Panel({
   const resources = resourcesProp ?? localResources;
   const onResourcesChange = onResourcesChangeProp ?? setLocalResources;
   const [catalog, setCatalog] = useState<CharacterItemCatalog | null>(null);
+  const [catalogIsFallback, setCatalogIsFallback] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState('');
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -139,15 +143,31 @@ export function CharacterInventoryV2Panel({
   const totalLoad = calculateTotalLoad(state, lookup);
   const onLoadInfoChangeRef = useRef(onLoadInfoChange);
   onLoadInfoChangeRef.current = onLoadInfoChange;
+  const onCatalogLookupChangeRef = useRef(onCatalogLookupChange);
+  onCatalogLookupChangeRef.current = onCatalogLookupChange;
 
   useEffect(() => {
     onLoadInfoChangeRef.current?.({ totalLoad, occupied });
   }, [totalLoad, occupied]);
 
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!catalog || catalogIsFallback) return;
+    onCatalogLookupChangeRef.current?.(catalog.lookup);
+  }, [catalog, catalogIsFallback]);
+
   const refreshCatalog = () => {
     catalogRefreshKey.current += 1;
     const refreshId = catalogRefreshKey.current;
     if (!userId) {
+      setCatalogIsFallback(true);
       setCatalog(coreOnlyCatalog('anonymous'));
       setCatalogError('Benutzer nicht angemeldet — nur Core-Katalog verfügbar.');
       return;
@@ -156,12 +176,14 @@ export function CharacterInventoryV2Panel({
     setCatalogError('');
     void loadCharacterItemCatalog(characterId, userId)
       .then((next) => {
-        if (refreshId !== catalogRefreshKey.current) return;
+        if (!isMountedRef.current || refreshId !== catalogRefreshKey.current) return;
+        setCatalogIsFallback(false);
         setCatalog(next);
       })
       .catch((error) => {
         console.error('[inventory] catalog load failed', error);
-        if (refreshId !== catalogRefreshKey.current) return;
+        if (!isMountedRef.current || refreshId !== catalogRefreshKey.current) return;
+        setCatalogIsFallback(true);
         setCatalog(coreOnlyCatalog(userId));
         setCatalogError(
           error instanceof Error
@@ -170,14 +192,16 @@ export function CharacterInventoryV2Panel({
         );
       })
       .finally(() => {
-        if (refreshId === catalogRefreshKey.current) setCatalogLoading(false);
+        if (isMountedRef.current && refreshId === catalogRefreshKey.current) setCatalogLoading(false);
       });
   };
 
   useEffect(() => {
     catalogRefreshKey.current += 1;
     const refreshId = catalogRefreshKey.current;
+    setCatalog(null);
     if (!userId) {
+      setCatalogIsFallback(true);
       setCatalog(coreOnlyCatalog('anonymous'));
       setCatalogError('Benutzer nicht angemeldet — nur Core-Katalog verfügbar.');
       return;
@@ -188,11 +212,13 @@ export function CharacterInventoryV2Panel({
     void loadCharacterItemCatalog(characterId, userId)
       .then((next) => {
         if (cancelled || refreshId !== catalogRefreshKey.current) return;
+        setCatalogIsFallback(false);
         setCatalog(next);
       })
       .catch((error) => {
         console.error('[inventory] catalog load failed', error);
         if (cancelled || refreshId !== catalogRefreshKey.current) return;
+        setCatalogIsFallback(true);
         setCatalog(coreOnlyCatalog(userId));
         setCatalogError(
           error instanceof Error
