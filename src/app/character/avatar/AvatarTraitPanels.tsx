@@ -10,19 +10,26 @@ import { Info } from '@phosphor-icons/react';
 import {
   AVATAR_TRAIT_SECTIONS,
   createDefaultTraitFitRange,
+  isAllowedTraitId,
   resolveAvatarFitCompatibility,
   type AvatarTraitGroupId,
   type BaseBodyTraitSocket,
   type BaseTraitSelection,
   type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
-import { TraitCardPicker, useTraitApplyController } from './TraitCardPicker';
+import {
+  TraitCardPicker,
+  useTraitApplyController,
+  type TraitGroupLoadState,
+} from './TraitCardPicker';
 import { AvatarFitRangeNotice } from './AvatarFitRangeNotice';
 
 interface AvatarTraitPanelsProps {
   selection: BaseTraitSelection;
   onBaseTraitChange: (groupId: AvatarTraitGroupId, traitId: string) => void;
   morph?: SagaTreeAvatarMorphStateV1;
+  runtimeLoadStates?: Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>;
+  onRetryTrait?: (groupId: AvatarTraitGroupId, traitId: string) => void;
 }
 
 function socketForGroup(groupId: AvatarTraitGroupId): BaseBodyTraitSocket {
@@ -48,10 +55,15 @@ export function AvatarTraitPanels({
   selection,
   onBaseTraitChange,
   morph,
+  runtimeLoadStates,
+  onRetryTrait,
 }: AvatarTraitPanelsProps) {
-  const controller = useTraitApplyController((groupId, traitId) => {
-    onBaseTraitChange(groupId, traitId);
-  });
+  const controller = useTraitApplyController(
+    (groupId, traitId) => {
+      onBaseTraitChange(groupId, traitId);
+    },
+    runtimeLoadStates,
+  );
 
   return (
     <div className="space-y-8">
@@ -101,7 +113,16 @@ export function AvatarTraitPanels({
                       if (compatibility.status === 'incompatible') return;
                       controller.requestApply(groupId, nextId);
                     }}
-                    onRetry={(retryId) => controller.requestApply(groupId, retryId)}
+                    onRetry={(retryId) => {
+                      if (compatibility.status === 'incompatible') return;
+                      if (!isAllowedTraitId(groupId, retryId)) return;
+                      controller.clearLocalError(groupId);
+                      if (onRetryTrait) {
+                        onRetryTrait(groupId, retryId);
+                      } else {
+                        controller.requestApply(groupId, retryId);
+                      }
+                    }}
                   />
                   <AvatarFitRangeNotice result={compatibility} />
                 </div>

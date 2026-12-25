@@ -223,6 +223,15 @@ function applyMtoonClassToMaterial(
 const NON_TINTABLE_FACIAL_MATERIAL_RE =
   /(?:^|[\s_-])(?:lips?|teeth|tooth|tongue|nails?|tusks?|eyelash(?:es)?|lash(?:es)?|underwear|garment)(?:$|[\s_-])/i;
 
+function isInsideCc03Subtree(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (cur.name.startsWith('cc03-')) return true;
+    cur = cur.parent;
+  }
+  return false;
+}
+
 function isExactSkinMaterial(materialName: string): boolean {
   const lower = materialName.trim().toLowerCase();
   if (!lower || NON_TINTABLE_FACIAL_MATERIAL_RE.test(lower)) return false;
@@ -251,6 +260,7 @@ export function applyMtoonProfileToModel(input: {
 
   input.root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
+    const isCc03Mesh = isInsideCc03Subtree(object);
     for (const material of materialsOf(object)) {
       const matName = material.name ?? '';
       const isNonTintableDetail = NON_TINTABLE_FACIAL_MATERIAL_RE.test(matName);
@@ -261,7 +271,13 @@ export function applyMtoonProfileToModel(input: {
           ? classifyMtoonMaterialClass(matName, profile)
           : classifyMtoonMaterialClass(matName || object.name, profile);
       let baseColor: string | undefined;
-      if (isNonTintableDetail) {
+      if (isCc03Mesh) {
+        // CC-03 modular assets ship bespoke authored multi-material PBR finishes
+        // (e.g. petrol robe + gold trim, burgundy skirt, obsidian suit + cyan LEDs).
+        // Preserve PBR color/roughness/metalness untouched; only adjust native MToon fields if present.
+        if (!isMtoonMaterial(material)) continue;
+        baseColor = undefined;
+      } else if (isNonTintableDetail) {
         baseColor = undefined;
       } else if (classId === 'skin') {
         baseColor = !matName || isExactSkinMaterial(matName) ? input.colors?.skin : undefined;
@@ -295,6 +311,8 @@ export interface MaterialStyleSnapshot {
   shadingShiftFactor?: number;
   outlineWidthMode?: string;
   outlineWidthFactor?: number;
+  outlineColorFactor?: string;
+  parametricRimColorFactor?: string;
   parametricRimFresnelPowerFactor?: number;
 }
 
@@ -304,9 +322,12 @@ export interface MaterialStyleSnapshot {
  */
 export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialStyleSnapshot[] {
   const snapshots: MaterialStyleSnapshot[] = [];
+  const seen = new Set<THREE.Material>();
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     for (const material of materialsOf(object)) {
+      if (seen.has(material)) continue;
+      seen.add(material);
       const record = material as THREE.Material & {
         color?: THREE.Color;
         roughness?: number;
@@ -316,6 +337,8 @@ export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialSty
         shadingShiftFactor?: number;
         outlineWidthMode?: string;
         outlineWidthFactor?: number;
+        outlineColorFactor?: THREE.Color;
+        parametricRimColorFactor?: THREE.Color;
         parametricRimFresnelPowerFactor?: number;
       };
       snapshots.push({
@@ -335,6 +358,14 @@ export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialSty
           typeof record.outlineWidthMode === 'string' ? record.outlineWidthMode : undefined,
         outlineWidthFactor:
           typeof record.outlineWidthFactor === 'number' ? record.outlineWidthFactor : undefined,
+        outlineColorFactor:
+          record.outlineColorFactor instanceof THREE.Color
+            ? `#${record.outlineColorFactor.getHexString()}`
+            : undefined,
+        parametricRimColorFactor:
+          record.parametricRimColorFactor instanceof THREE.Color
+            ? `#${record.parametricRimColorFactor.getHexString()}`
+            : undefined,
         parametricRimFresnelPowerFactor:
           typeof record.parametricRimFresnelPowerFactor === 'number'
             ? record.parametricRimFresnelPowerFactor
@@ -358,6 +389,8 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
       shadingShiftFactor?: number;
       outlineWidthMode?: string;
       outlineWidthFactor?: number;
+      outlineColorFactor?: THREE.Color;
+      parametricRimColorFactor?: THREE.Color;
       parametricRimFresnelPowerFactor?: number;
       needsUpdate: boolean;
     };
@@ -382,6 +415,12 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
     }
     if (typeof snap.outlineWidthFactor === 'number' && typeof record.outlineWidthFactor === 'number') {
       record.outlineWidthFactor = snap.outlineWidthFactor;
+    }
+    if (snap.outlineColorFactor && record.outlineColorFactor instanceof THREE.Color) {
+      record.outlineColorFactor.set(snap.outlineColorFactor);
+    }
+    if (snap.parametricRimColorFactor && record.parametricRimColorFactor instanceof THREE.Color) {
+      record.parametricRimColorFactor.set(snap.parametricRimColorFactor);
     }
     if (
       typeof snap.parametricRimFresnelPowerFactor === 'number' &&

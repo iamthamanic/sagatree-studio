@@ -29,6 +29,7 @@ import {
   useLiveActViewport,
 } from '../liveact';
 import type { CharacterStudioRuntime } from '../../../infrastructure/character/avatar/character-studio-runtime';
+import type { ModularTraitLoadStateEvent } from '../../../infrastructure/character/avatar/avatar-modular-traits-runtime';
 
 interface AvatarSurfaceViewerProps {
   surface: AvatarSurfaceId;
@@ -57,6 +58,8 @@ interface AvatarSurfaceViewerProps {
   speciesId?: string | null;
   /** CC-03: Equipped armor outfit id derived from Inventory v2 `body` slot. */
   equippedArmorOutfitId?: string | null;
+  /** CC-03 follow-up: live GLB load/error state events from AvatarModularTraitsRuntime. */
+  onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void;
 }
 
 const SIZE_CLASS = {
@@ -92,6 +95,7 @@ export function AvatarSurfaceViewer({
   onFaceAnchorsCommitted,
   speciesId = null,
   equippedArmorOutfitId = null,
+  onModularTraitLoadState,
 }: AvatarSurfaceViewerProps) {
   const [webGlAvailable, setWebGlAvailable] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
@@ -329,6 +333,7 @@ export function AvatarSurfaceViewer({
             avatar={avatar}
             speciesId={speciesId}
             equippedArmorOutfitId={equippedArmorOutfitId}
+            onModularTraitLoadState={onModularTraitLoadState}
             canvasRef={canvasRef}
             captureApiRef={captureApiRef}
             onRuntimeReady={handleRuntimeReady}
@@ -441,6 +446,7 @@ export function AvatarSurfaceViewer({
           avatar={show3d && avatar ? avatar : null}
           speciesId={speciesId}
           equippedArmorOutfitId={equippedArmorOutfitId}
+          onModularTraitLoadState={onModularTraitLoadState}
           displayName={view.displayName}
           liveAct={liveAct}
           capabilities={liveActCapabilities}
