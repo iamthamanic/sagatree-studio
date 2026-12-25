@@ -371,7 +371,7 @@ row('soll-ist-matrix', 'PASS', `criteria=${contract.criteria.length} ${JSON.stri
   assert.deepEqual(contract.qualityProfiles.map((q) => q.id), target.ATLAS_GRAPHICS_PRESETS.map((p) => p.id));
   assert.ok(contract.qualityProfiles.every((q) => q.captured === true), 'all profiles captured');
   assert.equal(contract.qualityProfiles.filter((q) => q.default).map((q) => q.id).join(), contract.qualitySwitch.default);
-  const editorSrc = read('src/app/world/atlas/unified/UnifiedAtlasEditor.tsx');
+  const editorSrc = (read('src/app/world/atlas/unified/UnifiedAtlasEditor.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasTypes.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasPointerOps.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasForges.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasKeyboard.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'));
   const hookSrc = read('src/app/world/atlas/unified/useAtlasGraphicsPreset.ts');
   assert.ok(editorSrc.includes('data-atlas-graphics-preset-select'), 'switch rendered in the 3D editor');
   assert.ok(editorSrc.includes('graphicsPresetId={graphicsPresetId}'), 'switch drives AtlasNative3dEditor');

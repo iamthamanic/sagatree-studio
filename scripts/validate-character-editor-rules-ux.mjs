@@ -42,7 +42,12 @@ function mustMatch(source, regex, label) {
 
 // ─── Source contracts ────────────────────────────────────────────────────────
 
-const editorSrc = read('src/app/character/edit/CharacterEditor.tsx');
+const editorSrc =
+  read('src/app/character/edit/CharacterEditor.tsx') +
+  '\n' +
+  read('src/app/character/edit/CharacterAttributesTab.tsx') +
+  '\n' +
+  read('src/app/character/edit/characterEditorHelpers.ts');
 const e2eRules = existsSync('e2e/validate-character-editor-rules-ux.spec.ts')
   ? read('e2e/validate-character-editor-rules-ux.spec.ts')
   : '';

@@ -115,10 +115,7 @@ const valyr = world.terraConaRealmByName('Valyr');
 assert.ok(valyr && metro.terraConaCityWorldRadius(valyr) < 55, 'city radii decompressed for breathing room');
 
 // 4) UI: Radix <Select> replaced native <select>; PBR default
-const editorSrc = readFileSync(
-  join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'),
-  'utf8',
-);
+const editorSrc = (readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
 assert.ok(editorSrc.includes('<SelectTrigger'), 'Radix SelectTrigger used for graphics preset');
 assert.ok(editorSrc.includes('data-atlas-graphics-preset-option={p.id}'), 'Radix SelectItem option selector');
 assert.ok(!/<select\b[^>]*data-atlas-graphics-preset-select/.test(editorSrc), 'native select removed');

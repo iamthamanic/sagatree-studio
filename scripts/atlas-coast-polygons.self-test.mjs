@@ -51,11 +51,8 @@ mustInclude('src/domains/world/atlas/atlas-default-world.ts', [
   'mustPoly',
   'w.west-core',
 ]);
-mustInclude('src/app/world/atlas/unified/UnifiedAtlasEditor.tsx', [
-  'roomFromValidatedPolygon',
-  "tool === 'area'",
-  'areaDraft',
-]);
+const unifiedCoastText = (readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
+for (const n of ['roomFromValidatedPolygon', "tool === 'area'", 'areaDraft']) { if (!unifiedCoastText.includes(n)) throw new Error('atlas-coast-polygons self-test failed: missing ' + n); }
 mustInclude('src/domains/world/atlas/unified-canvas-doc.ts', [
   'roomFromValidatedPolygon',
   'validateClosedPolygon',

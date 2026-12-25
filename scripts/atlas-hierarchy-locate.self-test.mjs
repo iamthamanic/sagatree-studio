@@ -63,10 +63,7 @@ assert.match(workbenchSrc, /data-atlas-locate-start/);
 assert.match(workbenchSrc, /Ausschnitt verorten/);
 assert.match(workbenchSrc, /locateChildOnParent/);
 
-const unifiedSrc = readFileSync(
-  join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'),
-  'utf8',
-);
+const unifiedSrc = (readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
 assert.match(unifiedSrc, /locateSession/);
 assert.match(unifiedSrc, /mode: 'locate'/);
 assert.match(unifiedSrc, /data-atlas-locate-session/);

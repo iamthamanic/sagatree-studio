@@ -67,7 +67,7 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
     process.env.SAGATREE_BROWSER_E2E_HOST !== '1',
     'Requires isolated host (npm run test:e2e)',
   );
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
 
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));

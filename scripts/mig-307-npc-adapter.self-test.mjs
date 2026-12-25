@@ -401,7 +401,9 @@ try {
   assert(/isHostLibraryEnabled/.test(serviceSrc), 'FE-HOST-05 host library gate');
   assert(/createHostLibraryNpcCreature/.test(serviceSrc), 'FE-HOST-05 create via host HTTP');
 
-  const libraryRoutes = readFileSync(join(root, 'server/src/api/library-routes.ts'), 'utf8');
+  const libraryRoutes =
+    readFileSync(join(root, 'server/src/api/library-routes.ts'), 'utf8') +
+    readFileSync(join(root, 'server/src/api/library/npcs-routes.ts'), 'utf8');
   assert(
     /\/api\/v1\/library\/npc-creatures/.test(libraryRoutes) &&
       /createDefinition/.test(libraryRoutes),

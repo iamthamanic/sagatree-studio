@@ -76,7 +76,9 @@ assert(
     /'dashboard\.hostSession':\s*'Session hosten'/.test(shellDe),
   'Dashboard CTA Session hosten',
 );
-const libRoutes = readFileSync(join(root, 'server/src/api/library-routes.ts'), 'utf8');
+const libRoutes =
+  readFileSync(join(root, 'server/src/api/library-routes.ts'), 'utf8') +
+  readFileSync(join(root, 'server/src/api/library/shared.ts'), 'utf8');
 assert(/libraryActorIds/.test(libRoutes), 'library routes honor linked solo ids');
 
 const { createHost } = await import(createHostUrl);

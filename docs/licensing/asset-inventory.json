@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T10:21:59.954Z",
+  "generated_at": "2026-12-25T18:15:17.287Z",
   "rules_version": 1,
-  "count": 596,
+  "count": 594,
   "assets": [
     {
       "path": "assets/item-icon-style-refs/style-ref-potion.png",
@@ -3202,19 +3202,6 @@
       "rule_id": "species-avatar-meshes"
     },
     {
-      "path": "public/assets/avatars/species/human-female-quality-20260921-f5-face1.vrm",
-      "sha256": "929d711ac4695ece95a71b0ed9964bbf0a95064be5dae1a66b9b55e2c5c7cd4d",
-      "source": "Meshy image-to-3d + face authoring (see provenance.json)",
-      "creator": "iamthamanic / Meshy tasks recorded in provenance",
-      "license": "UNDECLARED-first-party",
-      "evidence": "assets/species-3d/human/provenance.json; OWNER_ATTESTATIONS.md § C",
-      "redistributable": true,
-      "attribution_required": false,
-      "runtime_required": true,
-      "status": "owner_pending",
-      "rule_id": "species-avatar-meshes"
-    },
-    {
       "path": "public/assets/avatars/species/human-female-quality-20260921-f5-face3.glb",
       "sha256": "871e38a7327480277fc39e9394deccb3ffb84ffd0d1b25b4c7377b160f3267ee",
       "source": "Meshy image-to-3d + face authoring (see provenance.json)",
@@ -3321,19 +3308,6 @@
     {
       "path": "public/assets/avatars/species/human-preview-lod-v1.vrm",
       "sha256": "4628e5edca861d7d28f1f42e4e9ddb878afadc41e33de25c881fe3d14d05f3eb",
-      "source": "Meshy image-to-3d + face authoring (see provenance.json)",
-      "creator": "iamthamanic / Meshy tasks recorded in provenance",
-      "license": "UNDECLARED-first-party",
-      "evidence": "assets/species-3d/human/provenance.json; OWNER_ATTESTATIONS.md § C",
-      "redistributable": true,
-      "attribution_required": false,
-      "runtime_required": true,
-      "status": "owner_pending",
-      "rule_id": "species-avatar-meshes"
-    },
-    {
-      "path": "public/assets/avatars/species/human.glb",
-      "sha256": "f46fc0e3bede31a13ad69a65b8887fc7e272a9332b246a0b77b0bc300ecda24a",
       "source": "Meshy image-to-3d + face authoring (see provenance.json)",
       "creator": "iamthamanic / Meshy tasks recorded in provenance",
       "license": "UNDECLARED-first-party",

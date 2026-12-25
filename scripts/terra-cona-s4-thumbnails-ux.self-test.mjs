@@ -190,10 +190,7 @@ for (const group of VALID_STYLE_GROUPS) {
 }
 
 // 3) Workstation Werkzeuge UX split, helper texts, no bare Stempel, fail-closed isPlayerView locks
-const wsSrc = readFileSync(
-  join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'),
-  'utf8',
-);
+const wsSrc = (readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWorkstationTypes.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeDebugBridgeHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWindowBridge.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeTerraConaEdits.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeNavDerived.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeFocusOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeInspectorData.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeCameraControls.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerDown.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerMoveUp.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePinOverlay.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeBottomTaskbar.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeTopHud.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeLayersDrawer.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeAtmosphereAndSearch.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorldbuildingPanels.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePlayAndInspectors.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeNavBranch.tsx'), 'utf8'));
 const editorsDeSrc = readFileSync(
   join(root, 'src/lib/i18n/locales/de/editors.ts'),
   'utf8',
@@ -234,7 +231,7 @@ assert.ok(
   'updateAtmosphere guarded during isPlayerView',
 );
 assert.ok(
-  wsSrc.includes('if (!canEdit || isPlayerViewRef.current) return;'),
+  wsSrc.includes('if (!ctx.canEdit || ctx.isPlayerViewRef.current) return;'),
   'keyboard shortcut edit guard checks isPlayerView',
 );
 for (const toolId of [

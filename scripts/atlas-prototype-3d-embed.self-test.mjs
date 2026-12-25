@@ -80,10 +80,7 @@ assert(
   'stamp meshes honor persisted elevation',
 );
 
-const editor = fs.readFileSync(
-  path.join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'),
-  'utf8',
-);
+const editor = (fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
 assert(editor.includes('AtlasNative3dEditor'), 'editor uses native host');
 assert(!editor.includes('AtlasPrototype3dEmbed'), 'iframe embed removed');
 // Codex P2 (#1195): selection delete distinguishes rooms vs objects.

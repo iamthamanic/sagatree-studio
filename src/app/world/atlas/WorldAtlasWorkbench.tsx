@@ -7,39 +7,18 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowCounterClockwise,
   CaretDown,
   CaretRight,
-  DownloadSimple,
   CircleNotch,
-  Eye,
-  EyeSlash,
   MapTrifold as MapIcon,
-  Plus,
-  FloppyDisk,
-  UploadSimple,
-  Users,
 } from '@phosphor-icons/react';
 import { AtlasCollabConflictDialog } from './AtlasCollabConflictDialog';
 import { Button } from '../../../shared/ui/button';
 import { AtlasReferenceImagePanel } from './AtlasReferenceImagePanel';
-import { Input } from '../../../shared/ui/input';
-import { Label } from '../../../shared/ui/label';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '../../../shared/ui/sheet';
-import {
-  buildAtlasPlaceNav,
   buildAtlasWebglNavTree,
   worldNodeKindFromWebglNavUiKind,
-  type AtlasPlaceNavItem,
-  type AtlasWebglNavTreeStatus,
   type WorldPlaceKind,
-  type WorldPlaceMapLinkVm,
   type WorldPlaceVm,
 } from '../../../domains/world/places';
 import {
@@ -49,21 +28,14 @@ import {
 import {
   TERRA_CONA_CAPITAL_NAMES,
   TERRA_CONA_REALM_NAMES,
-  buildTerraConaBuildingInteriorDoc,
   isTerraConaBasemapUrl,
-  isValidTerraConaBuildingKey,
   parseAtlasGeneratorLabels,
-  terraConaBuildingKey,
-  type TerraConaBuildingRef,
 } from '../../../domains/world/auenwelt';
 import {
   HIERARCHY_NAV_BACK_DE,
   LOD_TRANSITION_BUSY_DE,
   UNLOCATED_DRILL_BLOCKED_DE,
   UNLOCATED_MAP_HINT_DE,
-  atlasMapOwnerPlace,
-  atlasMapScaleForKind,
-  atlasPersistStatusLabelDe,
   buildAtlasMapPins,
   buildAtlasWorldPins,
   buildSpatialWorldFromMapSources,
@@ -76,20 +48,13 @@ import {
   executeSpatialWorldOperation,
   extractMapCalibrationMetersPerUnit,
   extractMapFrameFromGeneratorMeta,
-  extractSpatialArchiveFromGeneratorMeta,
   isDornhainGoldenRootMap,
   lodBandFromBreadcrumbDepth,
-  mergeMapFrameIntoGeneratorMeta,
-  mergeSpatialArchiveIntoGeneratorMeta,
-  mergeUnifiedCanvasIntoGeneratorMeta,
   navigateBack,
   navigateToAncestor,
-  nextTerraConaInteriorSeedOffset,
-  parseUnifiedCanvasDoc,
   redactUnifiedCanvasForParty,
   peekRestoredCamera,
   planPropagation,
-  projectSpatialOperationToMapUpdates,
   redoSpatialWorldOperation,
   atlasWorkstationSurfaceLabelDe,
   resolveAtlasWorkstationComposition,
@@ -99,14 +64,9 @@ import {
   type AtlasHierarchyNavState,
   type AtlasNavCameraView,
   type AtlasWorldCameraState,
-  type AtlasWorldSceneMapInput,
-  type AtlasWorldSpaceNode,
   type DornhainGoldenResetMode,
-  type SpatialArchiveMeta,
   type SpatialEditIntent,
   type SpatialMapPersistSnapshot,
-  type SpatialMapSourceInput,
-  type SpatialStructureRole,
   type SpatialWorldModel,
   type SpatialWorldTransactionHistory,
   type UnifiedCanvasDoc,
@@ -115,13 +75,33 @@ import {
 } from '../../../domains/world/atlas';
 import type {
   AtlasThreeWorldMapSource,
-  TerraConaBuildingPickHit,
 } from '../../../infrastructure/world/atlas-three';
 import { useAdaptiveContentBand } from '../../../shared/ui/adaptive';
 import { WorldMapEditorScreen } from '../map';
 import { WorldPlacesPanel } from '../places/WorldPlacesPanel';
 import { AtlasGoldenResetDialog } from './AtlasGoldenResetDialog';
 import { useWorldAtlasEditor } from './useWorldAtlasEditor';
+import { useWorldAtlasChildSceneMaps } from './useWorldAtlasChildSceneMaps';
+import {
+  createAtlasDetailMapForPlace,
+  createAtlasPlaceFromCanvas,
+  useWorldAtlasPlaceNav,
+  useWorldAtlasReferenceImageUrl,
+} from './useWorldAtlasPlaceNav';
+import {
+  buildSpatialWorldSourceInputs,
+  captureWorldAtlasMapSnapshots,
+  buildChildLocateFrame,
+  prepareSpatialMapMutations,
+  rollbackCommittedSpatialMaps,
+} from './worldAtlasSpatialHelpers';
+import { useWorldAtlasTerraConaBuildings } from './useWorldAtlasTerraConaBuildings';
+import {
+  WorldAtlasHierarchyList,
+  WorldAtlasMetaPanel,
+  WorldAtlasProtoActions,
+  WorldAtlasWorkbenchHeader,
+} from './WorldAtlasWorkbenchChrome';
 import { UnifiedAtlasEditor, type AtlasSpatialContainmentAdapter } from './unified';
 import {
   WebglNavTreeActionHost,
@@ -132,19 +112,6 @@ import { isHostLibraryEnabled } from '../../../infrastructure/host/host-library-
 import { worldAtlasService } from '../../../infrastructure/world/world-atlas-service';
 import { worldPlaceService } from '../../../infrastructure/world/world-place-service';
 
-function detailUsageForPlace(kind: WorldPlaceKind) {
-  if (kind === 'dungeon') return 'dungeon' as const;
-  if (kind === 'building' || kind === 'interior') return 'interior' as const;
-  if (kind === 'settlement') return 'footprint' as const;
-  return 'battlemap' as const;
-}
-
-function mapKindForPlace(kind: WorldPlaceKind) {
-  if (kind === 'settlement') return 'settlement' as const;
-  if (kind === 'region' || kind === 'area' || kind === 'realm') return 'region' as const;
-  return 'scene' as const;
-}
-
 export type WorldAtlasWorkbenchProps = {
   readonly worldProfileId: string;
   readonly canEdit: boolean;
@@ -154,14 +121,6 @@ export type WorldAtlasWorkbenchProps = {
   readonly onBack?: () => void;
   readonly title?: string;
 };
-
-function readMapBuildingKey(
-  meta: Readonly<Record<string, unknown>> | undefined,
-  isPlayer: boolean,
-): string | null {
-  const raw = isPlayer ? meta?.partyBuildingKey : meta?.terraConaBuildingKey;
-  return isValidTerraConaBuildingKey(raw) ? raw : null;
-}
 
 export function WorldAtlasWorkbench({
   worldProfileId,
@@ -185,47 +144,16 @@ export function WorldAtlasWorkbench({
     playerView: effectivePlayerView,
     sagaPublicId,
   });
-  const [resolvedReferenceImage, setResolvedReferenceImage] = useState<{
-    readonly path: string;
-    readonly url: string;
-  } | null>(null);
-  const activeRefLayer = editor.canvasDoc.referenceImage;
-  const activeRefPath = activeRefLayer?.storagePath?.trim() ?? '';
-  const activeRefAllowed =
-    Boolean(activeRefPath) && (!effectivePlayerView || activeRefLayer?.playerVisible === true);
-  useEffect(() => {
-    if (!activeRefAllowed) {
-      setResolvedReferenceImage(null);
-      return;
-    }
-    let cancelled = false;
-    setResolvedReferenceImage(null);
-    void worldAtlasService
-      .createSignedUrl(activeRefPath)
-      .then((url) => {
-        if (!cancelled) setResolvedReferenceImage({ path: activeRefPath, url });
-      })
-      .catch(() => {
-        if (!cancelled) setResolvedReferenceImage(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeRefAllowed, activeRefPath]);
-  const resolvedReferenceImageUrl =
-    activeRefAllowed && resolvedReferenceImage?.path === activeRefPath
-      ? resolvedReferenceImage.url
-      : null;
+  const resolvedReferenceImageUrl = useWorldAtlasReferenceImageUrl({
+    storagePath: editor.canvasDoc.referenceImage?.storagePath,
+    playerVisible: editor.canvasDoc.referenceImage?.playerVisible,
+    effectivePlayerView,
+  });
   const fileRef = useRef<HTMLInputElement>(null);
   const [childTitle, setChildTitle] = useState('Detailkarte');
   const [hierarchyOpen, setHierarchyOpen] = useState(false);
   const [mapsRailExpanded, setMapsRailExpanded] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [placeNav, setPlaceNav] = useState<readonly AtlasPlaceNavItem[]>([]);
-  const [worldPlaces, setWorldPlaces] = useState<readonly WorldPlaceVm[]>([]);
-  const [worldLinks, setWorldLinks] = useState<readonly WorldPlaceMapLinkVm[]>([]);
-  const [placeNavStatus, setPlaceNavStatus] = useState<AtlasWebglNavTreeStatus>('loading');
-  const [placeNavError, setPlaceNavError] = useState<string | undefined>(undefined);
   const [placeNavTick, setPlaceNavTick] = useState(0);
   const [activePlaceId, setActivePlaceId] = useState<string | null>(null);
   const [atlasSurfaceMode, setAtlasSurfaceMode] = useState<'3d' | '2d'>('3d');
@@ -335,16 +263,40 @@ export function WorldAtlasWorkbench({
     });
   }, [editor.activeMapId]);
 
+  const worldPrimaryMapId = useMemo(() => {
+    const worldSummary = editor.summaries.find((s) => s.kind === 'world');
+    return worldSummary?.id ?? editor.summaries[0]?.id ?? null;
+  }, [editor.summaries]);
+  const terraConaBasemapUrl =
+    typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
+      ? editor.map.generatorMeta.basemapPublicUrl
+      : null;
+  const terraConaActive =
+    isTerraConaBasemapUrl(terraConaBasemapUrl) || editor.map?.generatorMeta?.auenwelt === true;
+  const {
+    placeNav,
+    worldPlaces,
+    worldLinks,
+    placeNavStatus,
+    placeNavError,
+    activeMapOwner,
+    activeMapScale,
+    activeNodeKind,
+  } = useWorldAtlasPlaceNav({
+    worldProfileId,
+    effectivePlayerView,
+    sagaPublicId,
+    placeNavTick,
+    activeMapId: editor.activeMapId,
+    activePlaceId,
+    setActivePlaceId,
+    worldPrimaryMapId,
+  });
+
   const openMapWithHierarchy = useCallback(
     (nextMapId: string, mode: 'child' | 'ancestor' | 'raw') => {
       if (virtualBuildingMetaRef.current) {
-        virtualBuildingDocRef.current = null;
-        virtualBuildingMetaRef.current = null;
-        transitioningBuildingSavedRef.current = null;
-        setTransitioningBuildingMapId(null);
-        setAdoptedBuildingTransition(null);
-        setVirtualBuilding(null);
-        setVirtualSaveError(null);
+        clearVirtualBuilding();
       }
       const camera = liveNavCameraRef.current;
       const base =
@@ -377,25 +329,7 @@ export function WorldAtlasWorkbench({
       const parentId = editor.activeMapId;
       const childSummary = editor.summaries.find((s) => s.id === nextMapId);
       const childParentMapId = childSummary?.parentMapId ?? null;
-      // Only build a locate frame when the summary is a direct child — never rewrite parent.
-      const navItem =
-        childParentMapId === parentId
-          ? placeNav.find((n) => n.mapId === nextMapId && n.located)
-          : undefined;
-      const childFrame = navItem
-        ? {
-          status: 'ready' as const,
-          parentAnchor: {
-            parentMapId: parentId,
-            centerX: navItem.x,
-            centerY: navItem.y,
-            extentX: Math.max(1e-6, navItem.focusRect.width / 2),
-            extentY: Math.max(1e-6, navItem.focusRect.height / 2),
-            rotationRad: 0,
-            metersPerUnit: null,
-          },
-        }
-        : null;
+      const childFrame = buildChildLocateFrame({ parentId, nextMapId, childParentMapId, placeNav });
       const result = enterChildMap({
         state: base,
         childMapId: nextMapId,
@@ -526,205 +460,48 @@ export function WorldAtlasWorkbench({
         : '',
     [worldRootSummaryId, editor.summaries],
   );
-  const childMapLoadContextRef = useRef<
-    readonly [boolean, string | null | undefined, string | null, string] | null
-  >(null);
   const childMapVmsRef = useRef<readonly WorldAtlasMapVm[]>(childMapVms);
   const spatialPersistInFlightRef = useRef(false);
   if (!spatialPersistInFlightRef.current) {
     childMapVmsRef.current = childMapVms;
   }
-  const [childLoadRetryTick, setChildLoadRetryTick] = useState(0);
-  const childLoadRetryCountRef = useRef(0);
-  useEffect(() => {
-    childLoadRetryCountRef.current = 0;
-  }, [childSummaryKey, effectivePlayerView, sagaPublicId, worldRootSummaryId, worldProfileId]);
-  useEffect(() => {
-    if (!childSummaryKey || !worldRootSummaryId || !isHostLibraryEnabled()) {
-      childMapLoadContextRef.current = null;
-      setChildMapVms([]);
-      return;
-    }
-    let cancelled = false;
-    let retryTimer: number | null = null;
-    const context = [effectivePlayerView, sagaPublicId, worldRootSummaryId, worldProfileId] as const;
-    const prevCtx = childMapLoadContextRef.current;
-    const contextChanged =
-      !prevCtx ||
-      prevCtx[0] !== context[0] ||
-      prevCtx[1] !== context[1] ||
-      prevCtx[2] !== context[2] ||
-      prevCtx[3] !== context[3];
-    childMapLoadContextRef.current = context;
-    if (contextChanged) {
-      setChildMapVms([]);
-    }
-
-    const otherSummaries = editor.summaries.filter((s) => s.id !== worldRootSummaryId);
-    const wantedIds = new Set(otherSummaries.map((s) => s.id));
-    const existingById = new Map(
-      childMapVmsRef.current.map((vm) => [vm.id, vm] as const),
-    );
-    const idsToLoad = contextChanged
-      ? otherSummaries.map((s) => s.id)
-      : otherSummaries
-        .filter((s) => {
-          const existing = existingById.get(s.id);
-          return !existing || String(existing.revision) !== String(s.revision);
-        })
-        .map((s) => s.id);
-
-    if (idsToLoad.length === 0) {
-      setChildMapVms((prev) => {
-        const next = prev.filter((vm) => wantedIds.has(vm.id));
-        return next.length === prev.length ? prev : next;
-      });
-      return;
-    }
-
-    void Promise.allSettled(
-      idsToLoad.map((id) => worldAtlasService.getMap(id, effectivePlayerView, sagaPublicId)),
-    ).then((results) => {
-      if (cancelled) return;
-      const loadedById = new Map<string, WorldAtlasMapVm>();
-      let hadRejection = false;
-      results.forEach((result, index) => {
-        const id = idsToLoad[index];
-        if (id && result.status === 'fulfilled' && wantedIds.has(id)) {
-          loadedById.set(id, result.value);
-        } else if (result.status === 'rejected') {
-          hadRejection = true;
-        }
-      });
-      setChildMapVms((prev) => {
-        const nextById = new Map<string, WorldAtlasMapVm>();
-        if (!contextChanged) {
-          for (const vm of prev) {
-            if (wantedIds.has(vm.id) && !loadedById.has(vm.id)) {
-              nextById.set(vm.id, vm);
-            }
-          }
-        }
-        for (const [id, vm] of loadedById) {
-          nextById.set(id, vm);
-        }
-        const next: WorldAtlasMapVm[] = [];
-        for (const summary of otherSummaries) {
-          const vm = nextById.get(summary.id);
-          if (vm) next.push(vm);
-        }
-        return next;
-      });
-      if (hadRejection && childLoadRetryCountRef.current < 3) {
-        childLoadRetryCountRef.current += 1;
-        const delayMs = 1500 * Math.pow(2, childLoadRetryCountRef.current - 1);
-        retryTimer = window.setTimeout(() => {
-          if (!cancelled) setChildLoadRetryTick((t) => t + 1);
-        }, delayMs);
-      }
+  const { editorCanvasDocLatestRef, rootDocSyncVersion, worldSceneGraph } =
+    useWorldAtlasChildSceneMaps({
+      worldProfileId,
+      effectivePlayerView,
+      sagaPublicId,
+      worldRootSummaryId,
+      childSummaryKey,
+      summaries: editor.summaries,
+      activeMap: editor.map,
+      contentEpoch: editor.contentEpoch,
+      canvasDoc: editor.canvasDoc,
+      childMapVms,
+      setChildMapVms,
+      childMapVmsRef,
+      worldPlaces,
+      worldLinks,
     });
-    return () => {
-      cancelled = true;
-      if (retryTimer !== null) window.clearTimeout(retryTimer);
-    };
-  }, [childSummaryKey, childLoadRetryTick, effectivePlayerView, sagaPublicId, worldRootSummaryId, worldProfileId]);
 
-  const childWorldSceneEntries = useMemo(() => {
-    const resolveMapScale = (mapId: string, kind: WorldAtlasMapVm['kind']) => {
-      const owner = atlasMapOwnerPlace(mapId, worldPlaces, worldLinks);
-      if (owner) return atlasMapScaleForKind(tryNodeKindFromPlaceKind(owner.kind));
-      if (kind === 'scene') return 'interior' as const;
-      if (kind === 'settlement') return 'settlement' as const;
-      return 'world' as const;
-    };
-    const maps: AtlasWorldSceneMapInput[] = [];
-    const sources: AtlasThreeWorldMapSource[] = [];
-    for (const vm of childMapVms) {
-      const frame = extractMapFrameFromGeneratorMeta(vm.generatorMeta);
-      const parsedDoc = parseUnifiedCanvasDoc(vm.generatorMeta?.unifiedCanvas);
-      const scale = resolveMapScale(vm.id, vm.kind);
-      // Always register the map metadata (including unlocated / unsketched maps like `new type city`)
-      // so `resolveWorldFocusTarget` and the Ebenen tree can surface honest `unlocated` state!
-      maps.push({
-        id: vm.id,
-        parentAnchor: frame.parentAnchor,
-        bounds: vm.bounds,
-        status: frame.status,
-      });
-      if (!parsedDoc) continue;
-      const anchorKey = frame.parentAnchor
-        ? `${frame.parentAnchor.centerX},${frame.parentAnchor.centerY},${frame.parentAnchor.extentX},${frame.parentAnchor.extentY},${frame.parentAnchor.rotationRad}`
-        : 'none';
-      sources.push({
-        mapId: vm.id,
-        doc: parsedDoc,
-        mapScale: scale,
-        look: scale === 'interior' ? 'indoor' : 'outdoor',
-        bounds: vm.bounds,
-        revisionKey: `${vm.revision}:${String(vm.updatedAt ?? '')}:${vm.bounds.minX},${vm.bounds.minY},${vm.bounds.maxX},${vm.bounds.maxY}:${anchorKey}`,
-      });
-    }
-    return { maps, sources };
-  }, [childMapVms, worldLinks, worldPlaces]);
-
-  const editorCanvasDocLatestRef = useRef<UnifiedCanvasDoc>(editor.canvasDoc);
-  editorCanvasDocLatestRef.current = editor.canvasDoc;
-  // Debounced root-doc revision: propagates live root edits into worldSceneGraph & SCM
-  // without rebuilding all child scenes or wiping SCM history on every 60fps pointermove.
-  const [rootDocSyncVersion, setRootDocSyncVersion] = useState(0);
-  const lastSyncedRootDocRef = useRef<UnifiedCanvasDoc>(editor.canvasDoc);
-  const worldSceneGraphBuiltDocRef = useRef<UnifiedCanvasDoc | null>(null);
-  useEffect(() => {
-    if (
-      editor.canvasDoc === lastSyncedRootDocRef.current &&
-      (worldSceneGraphBuiltDocRef.current === null ||
-        worldSceneGraphBuiltDocRef.current === editor.canvasDoc)
-    ) {
-      return;
-    }
-    const handle = window.setTimeout(() => {
-      lastSyncedRootDocRef.current = editor.canvasDoc;
-      setRootDocSyncVersion((v) => v + 1);
-    }, 120);
-    return () => window.clearTimeout(handle);
-  }, [editor.canvasDoc]);
-
-  const worldSceneGraph = useMemo(() => {
-    if (!editor.map || editor.map.parentMapId !== null || childWorldSceneEntries.maps.length === 0) {
-      worldSceneGraphBuiltDocRef.current = null;
-      return null;
-    }
-    worldSceneGraphBuiltDocRef.current = editorCanvasDocLatestRef.current;
-    const owner = atlasMapOwnerPlace(editor.map.id, worldPlaces, worldLinks);
-    const rootScale = owner
-      ? atlasMapScaleForKind(tryNodeKindFromPlaceKind(owner.kind))
-      : editor.map.kind === 'scene'
-        ? ('interior' as const)
-        : editor.map.kind === 'settlement'
-          ? ('settlement' as const)
-          : ('world' as const);
-    const maps: AtlasWorldSceneMapInput[] = [
-      {
-        id: editor.map.id,
-        parentAnchor: null,
-        bounds: editor.map.bounds,
-        status: 'ready',
-      },
-      ...childWorldSceneEntries.maps,
-    ];
-    const sources: AtlasThreeWorldMapSource[] = [
-      {
-        mapId: editor.map.id,
-        doc: editorCanvasDocLatestRef.current,
-        mapScale: rootScale,
-        look: rootScale === 'interior' ? 'indoor' : 'outdoor',
-        bounds: editor.map.bounds,
-        revisionKey: `${editor.map.revision}:${editor.contentEpoch}:${rootDocSyncVersion}`,
-      },
-      ...childWorldSceneEntries.sources,
-    ];
-    return maps.length > 1 ? { maps, sources } : null;
-  }, [childWorldSceneEntries, editor.contentEpoch, editor.map, rootDocSyncVersion, worldLinks, worldPlaces]);
+  const activeMapPins = useMemo(() => {
+    const pins =
+      worldSceneGraph && editor.map?.parentMapId === null
+        ? buildAtlasWorldPins({
+            maps: worldSceneGraph.maps,
+            places: worldPlaces,
+            links: worldLinks,
+            rootMapId: editor.map.id,
+          })
+        : buildAtlasMapPins({ mapId: editor.activeMapId, places: worldPlaces, links: worldLinks });
+    if (!terraConaActive || editor.map?.parentMapId !== null) return pins;
+    return pins.filter(
+      (pin) =>
+        pin.kind === 'continent' ||
+        pin.kind === 'country' ||
+        TERRA_CONA_CAPITAL_NAMES.has(pin.label) ||
+        TERRA_CONA_REALM_NAMES.has(pin.label),
+    );
+  }, [editor.activeMapId, editor.map?.id, editor.map?.parentMapId, terraConaActive, worldLinks, worldPlaces, worldSceneGraph]);
 
   // SCM-04: Minimal Multi-Map Commit Adapter (rules live strictly in `src/domains/world/atlas/`).
   const [spatialWorld, setSpatialWorld] = useState<SpatialWorldModel | null>(null);
@@ -780,46 +557,14 @@ export function WorldAtlasWorkbench({
     ) {
       return;
     }
-    const roleForVm = (vm: WorldAtlasMapVm): SpatialStructureRole => {
-      if (vm.parentMapId === null) return 'world';
-      const owner = atlasMapOwnerPlace(vm.id, worldPlaces, worldLinks);
-      const nk = owner ? tryNodeKindFromPlaceKind(owner.kind) : null;
-      if (nk === 'continent') return 'continent';
-      if (nk === 'country') return 'country';
-      if (nk === 'place') return 'settlement';
-      if (nk === 'building') return 'building';
-      if (nk === 'room') return 'room';
-      if (vm.kind === 'scene') return 'room';
-      if (vm.kind === 'settlement') return 'settlement';
-      return 'landmass';
-    };
-    const inputs: SpatialMapSourceInput[] = [
-      {
-        mapId: editor.map.id,
-        title: editor.map.title || title,
-        role: 'world',
-        parentMapId: null,
-        parentAnchor: null,
-        bounds: editor.map.bounds,
-        doc: currentRootDoc,
-        spatialArchive: extractSpatialArchiveFromGeneratorMeta(editor.map.generatorMeta),
-      },
-    ];
-    for (const vm of childMapVms) {
-      const frame = extractMapFrameFromGeneratorMeta(vm.generatorMeta);
-      const parsed = parseUnifiedCanvasDoc(vm.generatorMeta?.unifiedCanvas);
-      if (!parsed || !frame.parentAnchor) continue;
-      inputs.push({
-        mapId: vm.id,
-        title: vm.title,
-        role: roleForVm(vm),
-        parentMapId: vm.parentMapId,
-        parentAnchor: frame.parentAnchor,
-        bounds: vm.bounds,
-        doc: parsed,
-        spatialArchive: extractSpatialArchiveFromGeneratorMeta(vm.generatorMeta),
-      });
-    }
+    const inputs = buildSpatialWorldSourceInputs({
+      rootMap: editor.map,
+      rootTitle: title,
+      rootDoc: currentRootDoc,
+      childMapVms,
+      worldPlaces,
+      worldLinks,
+    });
     const built = buildSpatialWorldFromMapSources(inputs);
     if (built) {
       spatialHydrationStateRef.current = {
@@ -834,29 +579,13 @@ export function WorldAtlasWorkbench({
   }, [childMapVms, editor.map, rootDocSyncVersion, title, worldLinks, worldPlaces]);
 
   const captureMapSnapshots = useCallback(
-    (mapIds: readonly string[]): Readonly<Record<string, SpatialMapPersistSnapshot>> => {
-      const rootMap = editorMapRef.current;
-      const out: Record<string, SpatialMapPersistSnapshot> = {};
-      const byId = new Map<string, WorldAtlasMapVm>();
-      if (rootMap) byId.set(rootMap.id, rootMap);
-      for (const vm of childMapVmsRef.current) byId.set(vm.id, vm);
-      for (const id of mapIds) {
-        const vm = byId.get(id);
-        if (!vm) continue;
-        const frame = extractMapFrameFromGeneratorMeta(vm.generatorMeta);
-        const doc =
-          rootMap && vm.id === rootMap.id
-            ? editorCanvasDocRef.current
-            : (parseUnifiedCanvasDoc(vm.generatorMeta?.unifiedCanvas) ?? editorCanvasDocRef.current);
-        out[id] = {
-          doc,
-          parentAnchor: frame.parentAnchor,
-          bounds: vm.bounds,
-          spatialArchive: extractSpatialArchiveFromGeneratorMeta(vm.generatorMeta),
-        };
-      }
-      return out;
-    },
+    (mapIds: readonly string[]): Readonly<Record<string, SpatialMapPersistSnapshot>> =>
+      captureWorldAtlasMapSnapshots({
+        rootMap: editorMapRef.current,
+        rootDoc: editorCanvasDocRef.current,
+        childMapVms: childMapVmsRef.current,
+        mapIds,
+      }),
     [],
   );
 
@@ -872,86 +601,17 @@ export function WorldAtlasWorkbench({
       const prevRootDoc = editorCanvasDocRef.current;
       const prevChildren = childMapVmsRef.current;
 
-      const docsByMapId: Record<string, UnifiedCanvasDoc> = {
-        [rootMap.id]: prevRootDoc,
-      };
-      const spatialArchiveByMapId: Record<string, SpatialArchiveMeta> = {
-        [rootMap.id]: extractSpatialArchiveFromGeneratorMeta(rootMap.generatorMeta),
-      };
-      const mapNodes: Record<string, AtlasWorldSpaceNode> = {
-        [rootMap.id]: {
-          id: rootMap.id,
-          parentAnchor: null,
-          bounds: rootMap.bounds,
-        },
-      };
-      const vmById = new Map<string, WorldAtlasMapVm>([[rootMap.id, rootMap]]);
-      for (const vm of prevChildren) {
-        vmById.set(vm.id, vm);
-        const frame = extractMapFrameFromGeneratorMeta(vm.generatorMeta);
-        const parsed = parseUnifiedCanvasDoc(vm.generatorMeta?.unifiedCanvas);
-        if (parsed) docsByMapId[vm.id] = parsed;
-        spatialArchiveByMapId[vm.id] = extractSpatialArchiveFromGeneratorMeta(vm.generatorMeta);
-        mapNodes[vm.id] = {
-          id: vm.id,
-          parentAnchor: frame.parentAnchor,
-          bounds: vm.bounds,
-        };
-      }
-
-      const mutations = explicitSnapshots
-        ? Object.entries(explicitSnapshots).map(([mapId, snap]) => ({
-          mapId,
-          nextDoc: snap.doc,
-          nextParentAnchor: snap.parentAnchor,
-          nextSpatialArchive: snap.spatialArchive,
-          nextBounds: snap.bounds,
-        }))
-        : projectSpatialOperationToMapUpdates({
-          world: nextWorld,
-          plan,
-          docsByMapId,
-          mapNodes,
-          spatialArchiveByMapId,
-        });
-
-      const updatedChildMap = new Map<string, WorldAtlasMapVm>();
-      const prepared: Array<{
-        readonly mapId: string;
-        readonly vm: WorldAtlasMapVm;
-        readonly nextMeta: Record<string, unknown>;
-        readonly nextBounds: WorldAtlasMapVm['bounds'] | undefined;
-      }> = [];
-      let nextRootDoc = prevRootDoc;
-      for (const m of mutations) {
-        const vm = vmById.get(m.mapId);
-        if (!vm) continue;
-        if (m.mapId === rootMap.id) {
-          nextRootDoc = m.nextDoc;
-          editorCanvasDocRef.current = m.nextDoc;
-          editor.updateCanvasDoc(m.nextDoc);
-        }
-        let nextMeta = mergeUnifiedCanvasIntoGeneratorMeta(vm.generatorMeta, m.nextDoc);
-        if (m.nextParentAnchor !== undefined) {
-          const prevFrame = extractMapFrameFromGeneratorMeta(nextMeta);
-          nextMeta = mergeMapFrameIntoGeneratorMeta(nextMeta, {
-            ...prevFrame,
-            parentAnchor: m.nextParentAnchor,
-          });
-        }
-        if (m.nextSpatialArchive !== undefined) {
-          nextMeta = mergeSpatialArchiveIntoGeneratorMeta(nextMeta, m.nextSpatialArchive);
-        }
-        const nextBounds = m.nextBounds;
-        const localUpdated: WorldAtlasMapVm = {
-          ...vm,
-          generatorMeta: nextMeta,
-          ...(nextBounds ? { bounds: nextBounds } : {}),
-        };
-        if (m.mapId !== rootMap.id) {
-          updatedChildMap.set(m.mapId, localUpdated);
-        }
-        prepared.push({ mapId: m.mapId, vm, nextMeta, nextBounds });
+      const { nextRootDoc, updatedChildMap, prepared } = prepareSpatialMapMutations({
+        rootMap,
+        prevRootDoc,
+        prevChildren,
+        nextWorld,
+        plan,
+        explicitSnapshots,
+      });
+      if (nextRootDoc !== prevRootDoc) {
+        editorCanvasDocRef.current = nextRootDoc;
+        editor.updateCanvasDoc(nextRootDoc);
       }
 
       // Sync ref before async HTTP persistence so rapid back-to-back Undo/Redo captures the latest doc/anchor
@@ -1011,27 +671,14 @@ export function WorldAtlasWorkbench({
           return { ok: true };
         } catch (err) {
           console.warn('[atlas] SCM multi-map upsert failed — rolling back transaction:', err);
-          // Compensating rollback for already-committed maps in reverse order
-          const restoredById = new Map<string, WorldAtlasMapVm>();
-          let rollbackFailed = false;
-          for (let i = committed.length - 1; i >= 0; i -= 1) {
-            const entry = committed[i]!;
-            try {
-              const restored = await editor.persistMapMeta(
-                entry.savedVm,
-                entry.prevVm.generatorMeta,
-                entry.prevVm.bounds,
-              );
-              restoredById.set(entry.mapId, restored);
-              if (entry.mapId === rootMap.id) {
-                editorMapRef.current = restored;
-              }
-            } catch (rbErr) {
-              rollbackFailed = true;
-              console.warn('[atlas] SCM compensating rollback failed for map', entry.mapId, rbErr);
-              restoredById.set(entry.mapId, entry.savedVm);
-            }
-          }
+          const { restoredById, rollbackFailed } = await rollbackCommittedSpatialMaps({
+            committed,
+            rootMapId: rootMap.id,
+            persistMapMeta: editor.persistMapMeta,
+            onRootRestored: (restored) => {
+              editorMapRef.current = restored;
+            },
+          });
           // Restore local root & child state to pre-operation snapshots (with updated server revisions),
           // preserving any concurrent user canvas edit made while the failed SCM save was in flight.
           const restoredRoot = restoredById.get(rootMap.id) ?? prevRootVm;
@@ -1224,11 +871,6 @@ export function WorldAtlasWorkbench({
   );
   const workstationSurfaceLabelDe = atlasWorkstationSurfaceLabelDe(workstationSurfaceState);
 
-  const worldPrimaryMapId = useMemo(() => {
-    const worldSummary = editor.summaries.find((s) => s.kind === 'world');
-    return worldSummary?.id ?? editor.summaries[0]?.id ?? null;
-  }, [editor.summaries]);
-
   const handleRequestEditMap = useCallback(
     (payload: {
       readonly mapId: string;
@@ -1289,600 +931,42 @@ export function WorldAtlasWorkbench({
     ],
   );
 
-  const reloadPlaceNav = useCallback(async () => {
-    const id = worldProfileId.trim();
-    if (!id) {
-      setPlaceNav([]);
-      setWorldPlaces([]);
-      setWorldLinks([]);
-      setPlaceNavStatus('empty');
-      setPlaceNavError(undefined);
-      return;
-    }
-    setPlaceNavStatus('loading');
-    setPlaceNavError(undefined);
-    try {
-      const listOpts = { playerView: effectivePlayerView, sagaPublicId };
-      const [places, links] = await Promise.all([
-        worldPlaceService.listPlaces(id, listOpts),
-        worldPlaceService.listMapLinks(id, listOpts),
-      ]);
-      setWorldPlaces(places);
-      setWorldLinks(links);
-      setPlaceNav(buildAtlasPlaceNav(places, links));
-      setPlaceNavStatus(places.some((p) => p.status !== 'archived') ? 'ready' : 'empty');
-    } catch (err) {
-      console.warn('[atlas] place nav:', err);
-      setPlaceNav([]);
-      setWorldPlaces([]);
-      setWorldLinks([]);
-      setPlaceNavStatus('error');
-      setPlaceNavError(
-        err instanceof Error ? err.message : 'Weltstruktur konnte nicht geladen werden.',
-      );
-    }
-  }, [worldProfileId, effectivePlayerView, sagaPublicId, placeNavTick]);
-
-  useEffect(() => {
-    void reloadPlaceNav();
-  }, [reloadPlaceNav, placeNavTick, editor.map?.id]);
-
-  /** Place owning the active map via a primary link — null on the world root map. */
-  const activeMapOwner = useMemo(
-    () => atlasMapOwnerPlace(editor.activeMapId, worldPlaces, worldLinks),
-    [editor.activeMapId, worldPlaces, worldLinks],
-  );
-  /** Rendering scale follows the map itself, never the tree selection. */
-  const activeMapScale = atlasMapScaleForKind(
-    activeMapOwner ? tryNodeKindFromPlaceKind(activeMapOwner.kind) : null,
-  );
-  /** Tool palette follows the selected node, else the map owner (world root → null). */
-  const activeNodeKind = useMemo(() => {
-    const selected = activePlaceId ? worldPlaces.find((p) => p.id === activePlaceId) : null;
-    return tryNodeKindFromPlaceKind(selected?.kind ?? activeMapOwner?.kind ?? '');
-  }, [activePlaceId, worldPlaces, activeMapOwner]);
-  const terraConaBasemapUrl =
-    typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
-      ? editor.map.generatorMeta.basemapPublicUrl
-      : null;
-  const terraConaActive =
-    isTerraConaBasemapUrl(terraConaBasemapUrl) || editor.map?.generatorMeta?.auenwelt === true;
-  const activeMapPins = useMemo(() => {
-    const pins =
-      worldSceneGraph && editor.map?.parentMapId === null
-        ? buildAtlasWorldPins({
-            maps: worldSceneGraph.maps,
-            places: worldPlaces,
-            links: worldLinks,
-            rootMapId: editor.map.id,
-          })
-        : buildAtlasMapPins({ mapId: editor.activeMapId, places: worldPlaces, links: worldLinks });
-    if (!terraConaActive || editor.map?.parentMapId !== null) return pins;
-    return pins.filter(
-      (pin) =>
-        pin.kind === 'continent' ||
-        pin.kind === 'country' ||
-        TERRA_CONA_CAPITAL_NAMES.has(pin.label) ||
-        TERRA_CONA_REALM_NAMES.has(pin.label),
-    );
-  }, [
-    editor.activeMapId,
-    editor.map?.id,
-    editor.map?.parentMapId,
-    terraConaActive,
-    worldLinks,
-    worldPlaces,
-    worldSceneGraph,
-  ]);
-
   const activeMapMetersPerUnit = useMemo(
     () => extractMapCalibrationMetersPerUnit(editor.map?.generatorMeta),
     [editor.map?.generatorMeta],
   );
 
-  // Terra Cona on-demand city building interiors: ZERO pre-seeded SQLite rows;
-  // persist lazily on the first GM edit (idempotent by `terraConaBuildingKey`).
-  const [virtualBuilding, setVirtualBuilding] = useState<{
-    readonly key: string;
-    readonly ref: TerraConaBuildingRef;
-    readonly title: string;
-    readonly returnMapId: string;
-    readonly doc: UnifiedCanvasDoc;
-    readonly saving: boolean;
-  } | null>(null);
-  const virtualBuildingDocRef = useRef<UnifiedCanvasDoc | null>(null);
-  const virtualBuildingMetaRef = useRef<{
-    readonly key: string;
-    readonly ref: TerraConaBuildingRef;
-    readonly title: string;
-    readonly returnMapId: string;
-  } | null>(null);
-  const virtualPersistInflightRef = useRef(false);
-  const virtualEnterSessionIdRef = useRef(0);
-  const [transitioningBuildingMapId, setTransitioningBuildingMapId] = useState<string | null>(null);
-  const transitioningBuildingSavedRef = useRef<WorldAtlasMapVm | null>(null);
-  const [adoptedBuildingTransition, setAdoptedBuildingTransition] = useState<{
-    readonly key: string;
-    readonly baseEpoch: number;
-  } | null>(null);
-  const [cityReturnSnapshot, setCityReturnSnapshot] = useState<{
-    readonly mapId: string;
-    readonly centerX: number;
-    readonly centerY: number;
-    readonly span: number;
-    readonly mode: AtlasNavCameraView['mode'];
-    readonly selectedBuildingId?: string;
-  } | null>(null);
-  const [pendingCityRestore, setPendingCityRestore] = useState<{
-    readonly mapId: string;
-    readonly centerX: number;
-    readonly centerY: number;
-    readonly span: number;
-    readonly mode: AtlasNavCameraView['mode'];
-    readonly selectedBuildingId?: string;
-  } | null>(null);
-  const [pendingBuildingRestore, setPendingBuildingRestore] = useState<{
-    readonly mapId: string;
-    readonly buildingId: string;
-  } | null>(null);
-  const reforgeInflightRef = useRef(false);
-  const [virtualSaveError, setVirtualSaveError] = useState<string | null>(null);
-
-  const persistedBuildingMapByKey = useMemo(() => {
-    const map = new Map<string, WorldAtlasMapVm>();
-    for (const vm of childMapVms) {
-      const k = readMapBuildingKey(vm.generatorMeta, effectivePlayerView);
-      if (k) {
-        map.set(k, vm);
-      }
-    }
-    return map;
-  }, [childMapVms, effectivePlayerView]);
-
-  const persistedBuildingKeys = useMemo(
-    () => new Set(persistedBuildingMapByKey.keys()),
-    [persistedBuildingMapByKey],
-  );
-
-  const persistedTerraConaSeedOffsets = useMemo(() => {
-    const out = new Map<string, number>();
-    if (effectivePlayerView) return out;
-    for (const [k, vm] of persistedBuildingMapByKey.entries()) {
-      const tc = vm.generatorMeta?.terraConaBuilding as Record<string, unknown> | undefined;
-      const offset = tc?.interiorSeedOffset;
-      if (typeof offset === 'number' && Number.isFinite(offset) && offset >= 0) {
-        out.set(k, Math.round(offset));
-      }
-    }
-    return out;
-  }, [effectivePlayerView, persistedBuildingMapByKey]);
-
-  const latestReforgeGuardRef = useRef({
+  const {
+    virtualBuilding,
+    virtualBuildingMetaRef,
+    virtualSaveError,
+    clearVirtualBuilding,
+    persistedBuildingKeys,
+    persistedTerraConaSeedOffsets,
+    pendingCityRestore,
+    pendingBuildingRestore,
+    handleRestoreTerraConaBuildingConsumed,
+    handleEnterTerraConaBuilding,
+    persistVirtualBuilding,
+    handleVirtualBuildingDocChange,
+    isPersistedBuildingActive,
+    activeTerraConaBackHandler,
+    handleReforgePersistedTerraConaBuilding,
+    unifiedEditorInstanceKey,
+  } = useWorldAtlasTerraConaBuildings({
+    worldProfileId,
     editingAllowed,
     effectivePlayerView,
-    activeMapId: editor.activeMapId,
+    editor,
+    childMapVms,
+    setChildMapVms,
+    worldPrimaryMapId,
+    liveNavCameraRef,
   });
-  latestReforgeGuardRef.current = {
-    editingAllowed,
-    effectivePlayerView,
-    activeMapId: editor.activeMapId,
-  };
-
-  // Fail-closed: if Player View turns ON while inside a virtual on-demand interior, clear immediately!
-  useEffect(() => {
-    if (!effectivePlayerView || !virtualBuilding) return;
-    virtualEnterSessionIdRef.current += 1;
-    virtualBuildingDocRef.current = null;
-    virtualBuildingMetaRef.current = null;
-    transitioningBuildingSavedRef.current = null;
-    setTransitioningBuildingMapId(null);
-    setAdoptedBuildingTransition(null);
-    setVirtualBuilding(null);
-    setVirtualSaveError(null);
-  }, [effectivePlayerView, virtualBuilding]);
-
-  const handleRestoreTerraConaBuildingConsumed = useCallback(() => {
-    setPendingBuildingRestore(null);
-  }, []);
-
-  const handleEnterTerraConaBuilding = useCallback(
-    (hit: TerraConaBuildingPickHit) => {
-      if (effectivePlayerView && hit.interiorSecretForPlayers === true) return;
-      const returnMapId = editor.activeMapId ?? worldPrimaryMapId;
-      if (!returnMapId) return;
-      const cam = liveNavCameraRef.current;
-      const snapshot = {
-        mapId: returnMapId,
-        centerX: Number.isFinite(cam.centerX) ? cam.centerX : hit.worldX,
-        centerY: Number.isFinite(cam.centerY) ? cam.centerY : hit.worldZ,
-        span: Number.isFinite(cam.span) && cam.span > 0 ? cam.span : 55,
-        mode: cam.mode,
-        selectedBuildingId: hit.buildingId,
-      };
-
-      const ref: TerraConaBuildingRef = {
-        capital: hit.capital,
-        buildingId: hit.buildingId,
-        assetId: hit.assetId,
-        landmark: hit.landmark,
-        ...(hit.customName ? { customName: hit.customName } : {}),
-        kind: hit.kind,
-        ...(hit.siteName ? { siteName: hit.siteName } : {}),
-        ...(hit.interiorUpperFloors !== undefined ? { interiorUpperFloors: hit.interiorUpperFloors } : {}),
-        ...(hit.interiorHasCellar !== undefined ? { interiorHasCellar: hit.interiorHasCellar } : {}),
-        ...(hit.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: hit.interiorHasSecretDungeon } : {}),
-        ...(hit.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: hit.interiorDungeonTheme } : {}),
-        ...(hit.interiorSeedOffset !== undefined ? { interiorSeedOffset: hit.interiorSeedOffset } : {}),
-        ...(hit.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: hit.interiorSecretForPlayers } : {}),
-      };
-      const key = terraConaBuildingKey(ref);
-      const existing = persistedBuildingMapByKey.get(key);
-      // Fail-closed for Player View: players may ONLY enter server-revealed maps, NEVER client-synthesize unpersisted/unrevealed interiors!
-      if (effectivePlayerView && !existing) return;
-      if (existing) {
-        if (!editor.setActiveMapId(existing.id)) return;
-        setCityReturnSnapshot(snapshot);
-        setPendingCityRestore(null);
-        setPendingBuildingRestore(null);
-        setVirtualSaveError(null);
-        virtualEnterSessionIdRef.current += 1;
-        transitioningBuildingSavedRef.current = null;
-        setTransitioningBuildingMapId(null);
-        setAdoptedBuildingTransition(null);
-        virtualBuildingDocRef.current = null;
-        virtualBuildingMetaRef.current = null;
-        setVirtualBuilding(null);
-        return;
-      }
-
-      setCityReturnSnapshot(snapshot);
-      setPendingCityRestore(null);
-      setPendingBuildingRestore(null);
-      setVirtualSaveError(null);
-      virtualEnterSessionIdRef.current += 1;
-      transitioningBuildingSavedRef.current = null;
-      setTransitioningBuildingMapId(null);
-      setAdoptedBuildingTransition(null);
-
-      const spec = buildTerraConaBuildingInteriorDoc(ref);
-      const initialDoc = effectivePlayerView
-        ? (redactUnifiedCanvasForParty(spec.doc) as UnifiedCanvasDoc)
-        : spec.doc;
-      // Never retain unredacted GM document inside player-view refs or state.
-      virtualBuildingDocRef.current = effectivePlayerView ? null : spec.doc;
-      virtualBuildingMetaRef.current = {
-        key: spec.key,
-        ref: spec.ref,
-        title: spec.title,
-        returnMapId,
-      };
-      setVirtualBuilding({
-        key: spec.key,
-        ref: spec.ref,
-        title: spec.title,
-        returnMapId,
-        doc: initialDoc,
-        saving: false,
-      });
-    },
-    [editor, effectivePlayerView, persistedBuildingMapByKey, worldPrimaryMapId],
-  );
-
-  const persistVirtualBuilding = useCallback(async () => {
-    const meta = virtualBuildingMetaRef.current;
-    const latestDoc = virtualBuildingDocRef.current;
-    if (!meta || !latestDoc || !editingAllowed || virtualPersistInflightRef.current) return;
-    const sessionId = virtualEnterSessionIdRef.current;
-    virtualPersistInflightRef.current = true;
-    setVirtualSaveError(null);
-    setVirtualBuilding((prev) => (prev ? { ...prev, saving: true } : prev));
-    try {
-      let lastSentDoc = latestDoc;
-      const existingTransition = transitioningBuildingSavedRef.current;
-      let saved = existingTransition
-        ? await editor.upsertBuildingInteriorMap({
-            worldProfileId,
-            mapId: existingTransition.id,
-            parentMapId: existingTransition.parentMapId,
-            kind: existingTransition.kind === 'legacy_tiles' ? 'scene' : existingTransition.kind,
-            title: existingTransition.title,
-            sortOrder: existingTransition.sortOrder,
-            bounds: existingTransition.bounds,
-            layers: existingTransition.layers,
-            basemapStoragePath: existingTransition.basemapStoragePath,
-            azgaarMapStoragePath: existingTransition.azgaarMapStoragePath,
-            generatorMeta: {
-              ...existingTransition.generatorMeta,
-              unifiedCanvas: lastSentDoc,
-            },
-            expectedRevision: existingTransition.revision,
-          })
-        : await editor.upsertBuildingInteriorMap({
-            worldProfileId,
-            mapId: null,
-            parentMapId: meta.returnMapId,
-            kind: 'scene',
-            title: meta.title,
-            sortOrder: null,
-            bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
-            layers: { type: 'FeatureCollection', features: [] },
-            basemapStoragePath: null,
-            azgaarMapStoragePath: null,
-            generatorMeta: {
-              engine: 'unified_canvas',
-              auenwelt: false,
-              terraConaBuildingKey: meta.key,
-              terraConaBuilding: meta.ref,
-              unifiedCanvas: lastSentDoc,
-            },
-            expectedRevision: null,
-          });
-      if (
-        virtualEnterSessionIdRef.current === sessionId &&
-        virtualBuildingMetaRef.current?.key === meta.key
-      ) {
-        transitioningBuildingSavedRef.current = saved;
-      }
-      // Flush all concurrent GM edits that landed while saves were in flight via CAS.
-      while (
-        virtualBuildingDocRef.current &&
-        virtualBuildingDocRef.current !== lastSentDoc &&
-        virtualEnterSessionIdRef.current === sessionId &&
-        virtualBuildingMetaRef.current?.key === meta.key
-      ) {
-        lastSentDoc = virtualBuildingDocRef.current;
-        saved = await editor.upsertBuildingInteriorMap({
-          worldProfileId,
-          mapId: saved.id,
-          parentMapId: saved.parentMapId,
-          kind: saved.kind === 'legacy_tiles' ? 'scene' : saved.kind,
-          title: saved.title,
-          sortOrder: saved.sortOrder,
-          bounds: saved.bounds,
-          layers: saved.layers,
-          basemapStoragePath: saved.basemapStoragePath,
-          azgaarMapStoragePath: saved.azgaarMapStoragePath,
-          generatorMeta: {
-            ...saved.generatorMeta,
-            unifiedCanvas: lastSentDoc,
-          },
-          expectedRevision: saved.revision,
-        });
-        transitioningBuildingSavedRef.current = saved;
-      }
-      try {
-        await editor.reloadList();
-      } catch {
-        // List refresh failure must not lose the already-persisted map handle.
-      }
-      if (
-        virtualEnterSessionIdRef.current === sessionId &&
-        virtualBuildingMetaRef.current?.key === meta.key
-      ) {
-        // Keep virtualBuilding mounted until editor.map?.id === saved.id so terraConaEnabled
-        // does not flash true for 1 frame and detach [data-terra-cona-back-to-city].
-        transitioningBuildingSavedRef.current = saved;
-        setTransitioningBuildingMapId(saved.id);
-        setVirtualBuilding((prev) => (prev ? { ...prev, saving: false } : prev));
-        if (!editor.setActiveMapId(saved.id)) {
-          transitioningBuildingSavedRef.current = null;
-          setTransitioningBuildingMapId(null);
-        }
-      }
-    } catch (err) {
-      if (virtualEnterSessionIdRef.current === sessionId) {
-        setVirtualSaveError(
-          err instanceof Error ? err.message : 'Gebäude konnte nicht gespeichert werden.',
-        );
-        setVirtualBuilding((prev) => (prev ? { ...prev, saving: false } : prev));
-      }
-    } finally {
-      virtualPersistInflightRef.current = false;
-    }
-  }, [editingAllowed, editor, worldProfileId]);
-
-  const handleVirtualBuildingDocChange = useCallback(
-    (nextDoc: UnifiedCanvasDoc) => {
-      if (!editingAllowed || !virtualBuildingMetaRef.current) return;
-      virtualBuildingDocRef.current = nextDoc;
-      setVirtualBuilding((prev) => (prev ? { ...prev, doc: nextDoc } : prev));
-      void persistVirtualBuilding();
-    },
-    [editingAllowed, persistVirtualBuilding],
-  );
-
-  const isPersistedBuildingActive =
-    !virtualBuilding && readMapBuildingKey(editor.map?.generatorMeta, effectivePlayerView) !== null;
   const effectiveHierarchyLodBand =
     virtualBuilding || isPersistedBuildingActive || activeMapScale === 'interior'
       ? 'room'
       : hierarchyLodBand;
-
-  useEffect(() => {
-    if (!transitioningBuildingMapId) return;
-    if (editor.map?.id !== transitioningBuildingMapId) return;
-    const adoptedKey = virtualBuildingMetaRef.current?.key ?? null;
-    virtualBuildingDocRef.current = null;
-    virtualBuildingMetaRef.current = null;
-    transitioningBuildingSavedRef.current = null;
-    if (adoptedKey) {
-      setAdoptedBuildingTransition({ key: adoptedKey, baseEpoch: editor.contentEpoch });
-    }
-    setVirtualBuilding(null);
-    setTransitioningBuildingMapId(null);
-  }, [editor.map?.id, editor.contentEpoch, transitioningBuildingMapId]);
-
-  const handleBackToTerraConaCity = useCallback(() => {
-    const targetMapId =
-      cityReturnSnapshot?.mapId ??
-      editor.map?.parentMapId ??
-      worldPrimaryMapId;
-    if (targetMapId && targetMapId !== editor.activeMapId && !editor.setActiveMapId(targetMapId)) {
-      return;
-    }
-    virtualEnterSessionIdRef.current += 1;
-    virtualBuildingDocRef.current = null;
-    virtualBuildingMetaRef.current = null;
-    transitioningBuildingSavedRef.current = null;
-    setTransitioningBuildingMapId(null);
-    setAdoptedBuildingTransition(null);
-    setVirtualBuilding(null);
-    setVirtualSaveError(null);
-    if (cityReturnSnapshot && targetMapId === cityReturnSnapshot.mapId) {
-      setPendingCityRestore(cityReturnSnapshot);
-      setPendingBuildingRestore(
-        cityReturnSnapshot.selectedBuildingId
-          ? { mapId: cityReturnSnapshot.mapId, buildingId: cityReturnSnapshot.selectedBuildingId }
-          : null,
-      );
-    } else {
-      setPendingCityRestore(null);
-      setPendingBuildingRestore(null);
-    }
-  }, [cityReturnSnapshot, editor, worldPrimaryMapId]);
-
-  const handleReforgePersistedTerraConaBuilding = useCallback(
-    (hit: TerraConaBuildingPickHit) => {
-      if (!editingAllowed || effectivePlayerView || reforgeInflightRef.current) return;
-      const returnMapId = editor.activeMapId ?? worldPrimaryMapId;
-      if (!returnMapId) return;
-      const key = terraConaBuildingKey({ capital: hit.capital, buildingId: hit.buildingId });
-      const existing = persistedBuildingMapByKey.get(key);
-      if (!existing) return;
-      const existingTc = existing.generatorMeta?.terraConaBuilding as
-        | Record<string, unknown>
-        | undefined;
-      const existingOffset =
-        typeof existingTc?.interiorSeedOffset === 'number' &&
-        Number.isFinite(existingTc.interiorSeedOffset)
-          ? existingTc.interiorSeedOffset
-          : 0;
-      const nextSeedOffset = nextTerraConaInteriorSeedOffset(
-        Math.max(existingOffset, hit.interiorSeedOffset ?? 0),
-      );
-      const cam = liveNavCameraRef.current;
-      const snapshot = {
-        mapId: returnMapId,
-        centerX: Number.isFinite(cam.centerX) ? cam.centerX : hit.worldX,
-        centerY: Number.isFinite(cam.centerY) ? cam.centerY : hit.worldZ,
-        span: Number.isFinite(cam.span) && cam.span > 0 ? cam.span : 55,
-        mode: cam.mode,
-        selectedBuildingId: hit.buildingId,
-      };
-      const ref: TerraConaBuildingRef = {
-        capital: hit.capital,
-        buildingId: hit.buildingId,
-        assetId: hit.assetId,
-        landmark: hit.landmark,
-        ...(hit.customName ? { customName: hit.customName } : {}),
-        kind: hit.kind,
-        ...(hit.siteName ? { siteName: hit.siteName } : {}),
-        ...(hit.interiorUpperFloors !== undefined ? { interiorUpperFloors: hit.interiorUpperFloors } : {}),
-        ...(hit.interiorHasCellar !== undefined ? { interiorHasCellar: hit.interiorHasCellar } : {}),
-        ...(hit.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: hit.interiorHasSecretDungeon } : {}),
-        ...(hit.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: hit.interiorDungeonTheme } : {}),
-        interiorSeedOffset: nextSeedOffset,
-        ...(hit.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: hit.interiorSecretForPlayers } : {}),
-      };
-      const spec = buildTerraConaBuildingInteriorDoc(ref);
-      setVirtualSaveError(null);
-      reforgeInflightRef.current = true;
-      void editor
-        .upsertBuildingInteriorMap({
-          worldProfileId,
-          mapId: existing.id,
-          parentMapId: existing.parentMapId,
-          kind: existing.kind === 'legacy_tiles' ? 'scene' : existing.kind,
-          title: spec.title,
-          sortOrder: existing.sortOrder,
-          bounds: existing.bounds,
-          layers: existing.layers,
-          basemapStoragePath: existing.basemapStoragePath,
-          azgaarMapStoragePath: existing.azgaarMapStoragePath,
-          generatorMeta: {
-            ...existing.generatorMeta,
-            terraConaBuildingKey: spec.key,
-            terraConaBuilding: spec.ref,
-            unifiedCanvas: spec.doc,
-          },
-          expectedRevision: existing.revision,
-        })
-        .then(async (saved) => {
-          setChildMapVms((prev) => prev.map((vm) => (vm.id === saved.id ? saved : vm)));
-          await editor.reloadList().catch(() => {
-            /* keep freshly saved VM handle */
-          });
-          const g = latestReforgeGuardRef.current;
-          if (!g.editingAllowed || g.effectivePlayerView || g.activeMapId !== returnMapId) return;
-          if (editor.setActiveMapId(saved.id)) {
-            setCityReturnSnapshot(snapshot);
-            setPendingCityRestore(null);
-            setPendingBuildingRestore(null);
-          }
-        })
-        .catch((err) => {
-          setVirtualSaveError(
-            err instanceof Error ? err.message : 'Innenraum konnte nicht neu generiert werden.',
-          );
-        })
-        .finally(() => {
-          reforgeInflightRef.current = false;
-        });
-    },
-    [
-      editingAllowed,
-      effectivePlayerView,
-      editor,
-      persistedBuildingMapByKey,
-      worldPrimaryMapId,
-      worldProfileId,
-    ],
-  );
-
-  const activeTerraConaBackHandler =
-    virtualBuilding || isPersistedBuildingActive ? handleBackToTerraConaCity : undefined;
-
-  const persistedMapBuildingKey = readMapBuildingKey(
-    editor.map?.generatorMeta,
-    effectivePlayerView,
-  );
-  const adoptedBuildingEpoch =
-    !virtualBuilding &&
-    persistedMapBuildingKey &&
-    adoptedBuildingTransition?.key === persistedMapBuildingKey
-      ? Math.max(0, editor.contentEpoch - adoptedBuildingTransition.baseEpoch)
-      : null;
-  const unifiedEditorInstanceKey = virtualBuilding
-    ? `tc-building:${virtualBuilding.key}:0:${effectivePlayerView ? 'p' : 'gm'}`
-    : adoptedBuildingEpoch !== null && persistedMapBuildingKey
-      ? `tc-building:${persistedMapBuildingKey}:${adoptedBuildingEpoch}:${effectivePlayerView ? 'p' : 'gm'}`
-      : `${editor.map?.id ?? 'none'}:${editor.contentEpoch}:${effectivePlayerView ? 'p' : 'gm'}`;
-
-  useEffect(() => {
-    if (!pendingCityRestore || virtualBuilding) return;
-    if (
-      editor.activeMapId === pendingCityRestore.mapId &&
-      editor.map?.id === pendingCityRestore.mapId
-    ) {
-      const timer = window.setTimeout(() => setPendingCityRestore(null), 1200);
-      return () => window.clearTimeout(timer);
-    }
-  }, [editor.activeMapId, editor.map?.id, pendingCityRestore, virtualBuilding]);
-
-  // Keep WebGL nav highlight in sync with the active primary map's true shallowest owner
-  // (never drift to a child landmark like Whisper Road / Marktplatz sharing the same map!).
-  useEffect(() => {
-    const mapId = editor.activeMapId;
-    if (!mapId) return;
-    const owner = atlasMapOwnerPlace(mapId, worldPlaces, worldLinks);
-    if (owner) {
-      setActivePlaceId(owner.id);
-      return;
-    }
-    if (mapId === worldPrimaryMapId) {
-      setActivePlaceId(null);
-    }
-  }, [editor.activeMapId, worldPlaces, worldLinks, worldPrimaryMapId]);
 
   // Autosave — ATL2-C04: max-pending-ops may fire immediately; else debounce inactivity.
   useEffect(() => {
@@ -1929,25 +1013,11 @@ export function WorldAtlasWorkbench({
 
   const handleCreateDetailMap = async (place: WorldPlaceVm) => {
     if (!editingAllowed) return;
-    const created = await editor.createChildMap(`${place.name} (Detail)`, {
-      kind: mapKindForPlace(place.kind),
-      generatorMeta: {
-        placeId: place.id,
-        placeSeedKey: place.seedKey,
-        detailMissing: false,
-      },
+    await createAtlasDetailMapForPlace({
+      worldProfileId,
+      place,
+      createChildMap: editor.createChildMap,
     });
-    if (!created) return;
-    try {
-      await worldPlaceService.linkMap({
-        worldProfileId,
-        placeId: place.id,
-        mapId: created.id,
-        usage: detailUsageForPlace(place.kind),
-      });
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   const handleCreatePlaceFromAtlas = async (input: {
@@ -1958,66 +1028,25 @@ export function WorldAtlasWorkbench({
     readonly y: number;
   }) => {
     if (!editingAllowed) return;
-    const place = await worldPlaceService.upsertPlace({
+    await createAtlasPlaceFromCanvas({
       worldProfileId,
-      kind: input.placeKind,
-      name: input.name,
-      seedKey: input.seedKey,
-      description: `Atlas-Anker X=${Math.round(input.x)} Y=${Math.round(input.y)}`,
-      status: 'draft',
+      activeMapId: editor.map?.id,
+      input,
     });
-    if (editor.map?.id) {
-      try {
-        await worldPlaceService.linkMap({
-          worldProfileId,
-          placeId: place.id,
-          mapId: editor.map.id,
-          usage:
-            input.placeKind === 'settlement'
-              ? 'overview'
-              : input.placeKind === 'building'
-                ? 'footprint'
-                : 'overview',
-          anchor: { x: input.x, y: input.y, source: 'unified-atlas' },
-        });
-      } catch (err) {
-        console.warn('[atlas] place map link:', err);
-      }
-    }
     setPlaceNavTick((n) => n + 1);
   };
 
   const hierarchyList = (
-    <ul className="space-y-1" data-world-atlas-hierarchy>
-      {editor.summaries.map((item) => (
-        <li key={item.id}>
-          <button
-            type="button"
-            className={`flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm ${item.id === editor.activeMapId
-              ? 'bg-primary text-primary-foreground'
-              : 'hover:bg-muted'
-              }`}
-            onClick={() => {
-              const crumb = editor.breadcrumb.some((c) => c.id === item.id);
-              const isDirect =
-                !!editor.activeMapId && item.parentMapId === editor.activeMapId;
-              openMapWithHierarchy(
-                item.id,
-                crumb ? 'ancestor' : isDirect ? 'child' : 'raw',
-              );
-              setHierarchyOpen(false);
-              setMapsRailExpanded(false);
-            }}
-          >
-            <span className="truncate">{item.title}</span>
-            <span className="ml-auto shrink-0 text-xs opacity-70">{item.kind}</span>
-          </button>
-        </li>
-      ))}
-      {editor.summaries.length === 0 && (
-        <li className="px-3 py-2 text-sm text-muted-foreground">Noch keine Karten.</li>
-      )}
-    </ul>
+    <WorldAtlasHierarchyList
+      summaries={editor.summaries}
+      activeMapId={editor.activeMapId}
+      breadcrumb={editor.breadcrumb}
+      onOpenMap={(mapId, mode) => {
+        openMapWithHierarchy(mapId, mode);
+        setHierarchyOpen(false);
+        setMapsRailExpanded(false);
+      }}
+    />
   );
 
   // 3D floats these over the canvas; the Draufsicht shows them in its surface bar (left rail).
@@ -2028,180 +1057,46 @@ export function WorldAtlasWorkbench({
     editor.persistStatus !== 'conflict';
   const protoActions =
     showUnified &&
-      protoExact &&
-      !atlasBooting &&
-      !onBack &&
-      (showPlayerPreviewToggle || (editingAllowed && goldenRootEligible) || showProtoSave) ? (
-      <>
-        {showPlayerPreviewToggle ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="pointer-events-auto min-h-11 shadow-lg"
-            data-atlas-view-toggle
-            aria-pressed={gmPlayerPreview}
-            aria-label={
-              gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'
-            }
-            title={gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'}
-            onClick={() => setGmPlayerPreview((v) => !v)}
-          >
-            {gmPlayerPreview ? (
-              <EyeSlash className="size-4" aria-hidden />
-            ) : (
-              <Eye className="size-4" aria-hidden />
-            )}
-            {gmPlayerPreview ? 'Spieleransicht' : 'GM-Ansicht'}
-          </Button>
-        ) : null}
-        {editingAllowed && !effectivePlayerView && editor.activePresence.length > 1 ? (
-        <span
-          data-atlas-collab-presence
-          className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/60 bg-card/95 px-3 text-xs font-semibold text-primary shadow-lg backdrop-blur-md"
-          role="status"
-          aria-live="polite"
-          aria-label={`${editor.activePresence.length} aktive Editoren: ${editor.activePresence.map((p) => p.displayName).join(', ')}`}
-        >
-          <Users className="size-4 shrink-0" aria-hidden />
-          {editor.activePresence.length} aktiv
-        </span>
-      ) : null}
-      {editingAllowed && goldenRootEligible ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="pointer-events-auto min-h-11 shadow-lg"
-            data-atlas-golden-reset-open
-            disabled={editor.saving || !editor.map}
-            onClick={() => {
-              setGoldenResetNote(null);
-              setGoldenResetOpen(true);
-            }}
-          >
-            <ArrowCounterClockwise className="size-4" aria-hidden />
-            Golden
-          </Button>
-        ) : null}
-        {showProtoSave ? (
-          <Button
-            type="button"
-            className="pointer-events-auto min-h-11 shadow-lg"
-            data-atlas-explicit-save
-            disabled={editor.saving}
-            onClick={() => {
-              void editor.saveCanvas();
-            }}
-          >
-            {editor.saving ? (
-              <CircleNotch className="size-4 animate-spin" aria-hidden />
-            ) : (
-              <FloppyDisk className="size-4" aria-hidden />
-            )}
-            Speichern
-          </Button>
-        ) : null}
-      </>
+    protoExact &&
+    !atlasBooting &&
+    !onBack &&
+    (showPlayerPreviewToggle || (editingAllowed && goldenRootEligible) || showProtoSave) ? (
+      <WorldAtlasProtoActions
+        showPlayerPreviewToggle={showPlayerPreviewToggle}
+        gmPlayerPreview={gmPlayerPreview}
+        onToggleGmPlayerPreview={() => setGmPlayerPreview((v) => !v)}
+        editingAllowed={editingAllowed}
+        effectivePlayerView={effectivePlayerView}
+        activePresence={editor.activePresence}
+        goldenRootEligible={goldenRootEligible}
+        saving={editor.saving}
+        hasMap={Boolean(editor.map)}
+        onOpenGoldenReset={() => {
+          setGoldenResetNote(null);
+          setGoldenResetOpen(true);
+        }}
+        showProtoSave={showProtoSave}
+        onExplicitSave={() => {
+          void editor.saveCanvas();
+        }}
+      />
     ) : null;
 
   const metaPanel = (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Eigenschaften
-        </p>
-        {editor.map ? (
-          <dl className="mt-2 space-y-1 text-sm">
-            <div>
-              <dt className="text-muted-foreground">Titel</dt>
-              <dd className="font-medium">{editor.map.title}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Typ</dt>
-              <dd>{editor.map.kind}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Revision</dt>
-              <dd>{editor.map.revision}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="mt-2 text-sm text-muted-foreground">Keine Auswahl.</p>
-        )}
-      </div>
-
-      {editingAllowed ? (
-        <div className="space-y-2 border-t border-border pt-3">
-          <Label htmlFor="atlas-child-title">Detailkarte anlegen</Label>
-          <Input
-            id="atlas-child-title"
-            className="min-h-11"
-            value={childTitle}
-            onChange={(e) => setChildTitle(e.target.value)}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 w-full"
-            disabled={editor.saving || !editor.map}
-            onClick={() => void editor.createChildMap(childTitle)}
-          >
-            <Plus className="size-4" aria-hidden />
-            Detailkarte verknüpfen
-          </Button>
-        </div>
-      ) : null}
-
-      {editingAllowed ? (
-        <div className="space-y-2 border-t border-border pt-3">
-          <p className="text-sm font-medium">Azgaar Fantasy Map</p>
-          <p className="text-xs text-muted-foreground">
-            Speichert die native <code>.map</code>-Datei in Storage. Zum Weiterbearbeiten
-            herunterladen und erneut importieren.
-          </p>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".map,.zip,application/octet-stream"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void editor.importAzgaarMap(file);
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 w-full"
-            disabled={editor.saving || !editor.map}
-            onClick={() => fileRef.current?.click()}
-          >
-            <UploadSimple className="size-4" aria-hidden />
-            .map importieren
-          </Button>
-          {editor.map?.azgaarMapStoragePath ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 w-full"
-              onClick={() => {
-                void worldAtlasService
-                  .createSignedUrl(editor.map!.azgaarMapStoragePath!)
-                  .then((url) => {
-                    window.open(url, '_blank', 'noopener,noreferrer');
-                  })
-                  .catch((err: unknown) => {
-                    console.error(err);
-                  });
-              }}
-            >
-              <DownloadSimple className="size-4" aria-hidden />
-              .map herunterladen
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    <WorldAtlasMetaPanel
+      map={editor.map}
+      editingAllowed={editingAllowed}
+      saving={editor.saving}
+      childTitle={childTitle}
+      onChildTitleChange={setChildTitle}
+      onCreateChildMap={() => {
+        void editor.createChildMap(childTitle);
+      }}
+      fileRef={fileRef}
+      onImportAzgaarMap={(file) => {
+        void editor.importAzgaarMap(file);
+      }}
+    />
   );
 
   return (
@@ -2231,149 +1126,37 @@ export function WorldAtlasWorkbench({
       </p>
       {/* Skip title/rail chrome while booting — avoids <1s menu flash before 3D map. */}
       {(!protoExact && !atlasBooting) || onBack ? (
-        <header
-          className={`flex flex-wrap items-center gap-2 px-[max(0px,env(safe-area-inset-left))] pr-[max(0px,env(safe-area-inset-right))] ${protoExact ? 'pb-2' : 'border-b border-border pb-3'
-            }`}
-          data-atlas-prototype-bar
-        >
-          {onBack ? (
-            <Button type="button" variant="outline" className="min-h-11" onClick={onBack}>
-              Zurück
-            </Button>
-          ) : null}
-          {!protoExact && !atlasBooting ? (
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-xl font-bold leading-tight text-foreground">
-                {editor.map?.title?.trim() || title}
-              </h1>
-              <p
-                className="truncate text-xs text-muted-foreground"
-                data-atlas-persist-status={editor.persistStatus}
-              >
-                {atlasPersistStatusLabelDe(editor.persistStatus)}
-              </p>
-            </div>
-          ) : null}
-          {!showUnified && !atlasBooting ? (
-            <Sheet open={hierarchyOpen} onOpenChange={setHierarchyOpen}>
-              <SheetTrigger asChild>
-                <Button type="button" variant="outline" className="min-h-11 @[48rem]:hidden">
-                  <MapIcon className="size-4" aria-hidden />
-                  Karten
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[min(100%,20rem)]">
-                <SheetHeader>
-                  <SheetTitle>Kartenhierarchie</SheetTitle>
-                </SheetHeader>
-                <div className="mt-4">{hierarchyList}</div>
-              </SheetContent>
-            </Sheet>
-          ) : null}
-          {showUnified && !protoExact ? (
-            <Sheet open={toolsOpen} onOpenChange={setToolsOpen}>
-              <SheetTrigger asChild>
-                <Button type="button" variant="outline" className="min-h-11 @[64rem]:hidden">
-                  Meta
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-[min(100%,20rem)]">
-                <SheetHeader>
-                  <SheetTitle>Atlas</SheetTitle>
-                </SheetHeader>
-                <div className="mt-4">{metaPanel}</div>
-              </SheetContent>
-            </Sheet>
-          ) : null}
-          {editingAllowed && !effectivePlayerView && editor.activePresence.length > 1 ? (
-            <span
-              data-atlas-collab-presence
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/15 px-2.5 text-xs font-semibold text-primary"
-              title={`Aktive Bearbeiter: ${editor.activePresence.map((p) => p.displayName).join(', ')}`}
-              role="status"
-            >
-              <Users className="size-3.5" aria-hidden />
-              {editor.activePresence.length} GMs aktiv
-            </span>
-          ) : null}
-          {showPlayerPreviewToggle ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              data-atlas-view-toggle
-              aria-pressed={gmPlayerPreview}
-              aria-label={
-                gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'
-              }
-              title={gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'}
-              onClick={() => setGmPlayerPreview((v) => !v)}
-            >
-              {gmPlayerPreview ? (
-                <EyeSlash className="size-4" aria-hidden />
-              ) : (
-                <Eye className="size-4" aria-hidden />
-              )}
-              {gmPlayerPreview ? 'Spieleransicht' : 'GM-Ansicht'}
-            </Button>
-          ) : null}
-          {editingAllowed && editor.map && showUnified && goldenRootEligible ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              data-atlas-golden-reset-open
-              disabled={editor.saving}
-              onClick={() => {
-                setGoldenResetNote(null);
-                setGoldenResetOpen(true);
-              }}
-            >
-              <ArrowCounterClockwise className="size-4" aria-hidden />
-              Golden
-            </Button>
-          ) : null}
-          {editingAllowed && editor.map && showUnified && !protoExact ? (
-            <Button
-              type="button"
-              className="min-h-11"
-              disabled={editor.saving || !editor.dirtyCanvas}
-              onClick={() => {
-                void editor.saveCanvas();
-              }}
-            >
-              {editor.saving ? (
-                <CircleNotch className="size-4 animate-spin" aria-hidden />
-              ) : (
-                <FloppyDisk className="size-4" aria-hidden />
-              )}
-              Speichern
-            </Button>
-          ) : null}
-          {editingAllowed &&
-            editor.map &&
-            showUnified &&
-            protoExact &&
-            editor.dirtyCanvas &&
-            editor.persistStatus !== 'conflict' ? (
-            <Button
-              type="button"
-              className="min-h-11"
-              data-atlas-explicit-save
-              disabled={editor.saving}
-              onClick={() => {
-                void editor.saveCanvas();
-              }}
-            >
-              {editor.saving ? (
-                <CircleNotch className="size-4 animate-spin" aria-hidden />
-              ) : (
-                <FloppyDisk className="size-4" aria-hidden />
-              )}
-              Speichern
-            </Button>
-          ) : null}
-        </header>
+        <WorldAtlasWorkbenchHeader
+          protoExact={protoExact}
+          atlasBooting={atlasBooting}
+          onBack={onBack}
+          mapTitle={editor.map?.title?.trim() || title}
+          persistStatus={editor.persistStatus}
+          showUnified={showUnified}
+          hierarchyOpen={hierarchyOpen}
+          onHierarchyOpenChange={setHierarchyOpen}
+          hierarchyList={hierarchyList}
+          toolsOpen={toolsOpen}
+          onToolsOpenChange={setToolsOpen}
+          metaPanel={metaPanel}
+          editingAllowed={editingAllowed}
+          effectivePlayerView={effectivePlayerView}
+          activePresence={editor.activePresence}
+          showPlayerPreviewToggle={showPlayerPreviewToggle}
+          gmPlayerPreview={gmPlayerPreview}
+          onToggleGmPlayerPreview={() => setGmPlayerPreview((v) => !v)}
+          hasMap={Boolean(editor.map)}
+          goldenRootEligible={goldenRootEligible}
+          saving={editor.saving}
+          dirtyCanvas={editor.dirtyCanvas}
+          onOpenGoldenReset={() => {
+            setGoldenResetNote(null);
+            setGoldenResetOpen(true);
+          }}
+          onSaveCanvas={() => {
+            void editor.saveCanvas();
+          }}
+        />
       ) : null}
 
       {protoActions && atlasSurfaceMode === '3d' ? (
@@ -3118,12 +1901,8 @@ export function WorldAtlasWorkbench({
 
       {showUnified && !protoExact ? (
         <aside className="hidden rounded-lg border border-border p-2 @[48rem]:block @[64rem]:hidden">
-          <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Gespeicherte Karten
-          </p>
-          <p className="mb-2 px-2 text-[11px] text-muted-foreground">
-            Persistierte DB-Karten (Demo-Eldoria ist nicht kanonisch).
-          </p>
+          <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gespeicherte Karten</p>
+          <p className="mb-2 px-2 text-[11px] text-muted-foreground">Persistierte DB-Karten (Demo-Eldoria ist nicht kanonisch).</p>
           {hierarchyList}
           <div className="mt-3 border-t border-border pt-2">
             <WorldPlacesPanel
@@ -3134,10 +1913,7 @@ export function WorldAtlasWorkbench({
               activeMapId={editor.activeMapId}
               onOpenMap={(mapId) => editor.setActiveMapId(mapId)}
               onCreateDetailMap={editingAllowed ? handleCreateDetailMap : undefined}
-              onCreatedNode={(info) => {
-                setPlaceNavTick((n) => n + 1);
-                if (info.targetMapId) editor.setActiveMapId(info.targetMapId);
-              }}
+              onCreatedNode={(info) => { setPlaceNavTick((n) => n + 1); if (info.targetMapId) editor.setActiveMapId(info.targetMapId); }}
             />
           </div>
         </aside>

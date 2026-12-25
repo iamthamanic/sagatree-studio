@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-12-25T10:21:59.961Z",
+  "updated_at": "2026-12-25T18:15:17.289Z",
   "open_source_release_ready": false,
   "contributor_rights": "pending_owner_attestation",
   "asset_inventory": {
-    "total": 596,
+    "total": 594,
     "cleared": 165,
     "reserved": 9,
     "excluded": 214,
-    "owner_pending": 208,
+    "owner_pending": 206,
     "uncleared": 0,
     "other": 0,
-    "runtime_required_pending": 200,
+    "runtime_required_pending": 198,
     "uncleared_paths": []
   },
   "blockers": [
