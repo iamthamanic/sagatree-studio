@@ -470,6 +470,7 @@ export function WorldAtlasWorkbench({
       worldProfileId,
       effectivePlayerView,
       sagaPublicId,
+      isListScopeSynced: editor.isListScopeSynced,
       worldRootSummaryId,
       childSummaryKey,
       summaries: editor.summaries,

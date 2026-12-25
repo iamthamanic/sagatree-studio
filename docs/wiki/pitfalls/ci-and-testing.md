@@ -16,7 +16,7 @@ sources:
 
 ## 1. SwiftShader Software WebGL Timeout (`atlas-product.spec.ts:73`)
 - **Symptom:** `Atlas isolated real product journey` failed with `Test timeout of 90000ms exceeded` in `scripts/stack-migration-db/atlas-product.spec.ts:73` (`Second remote player keeps an isolated Dornhain atlas copy`), e.g. CI run `51762605170`.
-- **Root cause:** `ownerContext` stayed open (`document.hidden === false`) while `playerContext` opened a second concurrent Three.js WebGL Dornhain atlas on the same SwiftShader software GPU process (2 vCPUs). `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` (L3159, L3242) continued rendering idle frames every `250ms` in `ownerContext`, causing contention until teardown hit 90s (`ownerContext.close()`).
+- **Root cause:** `ownerContext` stayed open (`document.hidden === false`) while `playerContext` opened a second concurrent Three.js WebGL Dornhain atlas on the same SwiftShader software GPU process (2 vCPUs). `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` (L1810, L1893) continued rendering idle frames every `250ms` in `ownerContext`, causing contention until teardown hit 90s (`ownerContext.close()`).
 - **Fix:** `ownerContext` is now closed in its own `try/finally` before opening `playerContext`, `expectProductAtlasSurface` uses a `60s` surface wait, and Test 3 sets `test.setTimeout(150_000)` for two sequential SwiftShader boots with zero overlap. Never open concurrent live WebGL contexts in SwiftShader CI specs.
 
 ## 2. Stack-Migration Contract Hashes (`mig-002.json`)
@@ -37,3 +37,9 @@ sources:
 - Required GitHub check name stays `Browser E2E` via the lightweight aggregator job (`needs: [changes, browser-e2e-shard]`).
 - `.qa/merge-gate.yaml` sets `requireKodusReview: false` (owner decision 2026-12-22, PR `#1383`): `ECC Merge Gate` skips Kody polling immediately while keeping unresolved review threads and required checks fail-closed.
 - `scripts/stack-migration-db/product-run.mjs` enforces fail-closed reporting (`expected >= 3`, `unexpected === 0`, `skipped === 0`, `flaky === 0`; tested by `scripts/atlas-product-fail-closed.test.mjs`).
+
+## 6. Hardening Sprint Pitfalls (PRs `#1438`–`#1440` & Slice 4)
+- **Vite `__vitePreload` hoist (`vite.config.ts`):** Rollup can hoist Vite's preload helper into a heavy manual chunk (e.g. `gltf-transform`), forcing an eager `<link rel="modulepreload">` on boot. Always route `vite/preload-helper` and `\0vite/` to `'vendor'`.
+- **Reused `<canvas>` + `forceContextLoss()`:** Calling `renderer.forceContextLoss()` inside `dispose()` kills subsequent runtimes mounted onto the same DOM element (e.g. `ItemModelPreview` on `modelUrl` change) unless keyed (`key={modelUrl}`) or recreated.
+- **Asset/doc retention (`#1328`):** `archive/supabase-legacy/` is ruleset-locked by ECC required checks, and `public/auenwelt/`, `provision_auenwelt_test_saga`, and `dornhain-default-world-mirror.ts` are active runtime/test fixtures — do not delete them.
+- **Legacy `isInertSupabaseEnv()` E2E skip:** `e2e/saga-workspace-phase-2-3-verify-ui.spec.ts` still skips under the Node/SQLite host due to a legacy Supabase guard (tracked as Tech-Debt under `#568`).

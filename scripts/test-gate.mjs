@@ -5037,6 +5037,18 @@ function checkHardeningS3WebglDispose() {
   );
 }
 
+function checkHardeningS4UxAnd404() {
+  console.log('Hardening S4 (#1411): H2 Gilden-Portal icon & Spieleransicht 404-storm contracts...');
+  execFileSync(
+    process.execPath,
+    ['scripts/hardening-s4-ux-and-404.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5045,6 +5057,7 @@ checkMpU05Board2d();
 checkCc02CreatorStyle();
 checkCc03ModularAssets();
 checkHardeningS3WebglDispose();
+checkHardeningS4UxAnd404();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
 checkTool02LiveUi();

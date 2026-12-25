@@ -174,6 +174,10 @@ export function useWorldAtlasEditor({
   cacheScopeKeyRef.current = cacheScopeKey;
   const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null);
   const [listScopeKey, setListScopeKey] = useState<string | null>(null);
+  const listScopeKeyRef = useRef<string | null>(null);
+  listScopeKeyRef.current = listScopeKey;
+  const summariesRef = useRef<readonly WorldAtlasMapSummary[]>(summaries);
+  summariesRef.current = summaries;
   const prefetchedVmRef = useRef<Record<string, WorldAtlasMapVm>>({});
   const listGenRef = useRef(0);
   const activeMapIdRef = useRef(activeMapId);
@@ -475,7 +479,11 @@ export function useWorldAtlasEditor({
       readonly contentFingerprint?: string;
     }): Promise<PrefetchChildDecision> => {
       const id = input.childMapId.trim();
-      const reqScopeKey = cacheScopeKeyRef.current;
+      const reqScopeKey = buildAtlasStreamingAuthScopeKey({
+        worldId: worldProfileId ?? '',
+        isPlayerView: playerView,
+        sagaPublicId,
+      });
       const prefetchKey = `${reqScopeKey}::${id}`;
       const fingerprintHint = `${reqScopeKey}:${(input.contentFingerprint ?? id).trim() || id}`;
       const decision = decidePrefetchChildMap({
@@ -486,12 +494,19 @@ export function useWorldAtlasEditor({
         cacheEpoch: lodSessionRef.current.cacheEpoch,
       });
       if (!decision.ok) return decision;
+      if (
+        reqScopeKey !== cacheScopeKeyRef.current ||
+        listScopeKeyRef.current !== reqScopeKey ||
+        !summariesRef.current.some((s) => s.id === id)
+      ) {
+        return { ok: false, reasonDe: LOD_LOAD_FAILED_DE };
+      }
       if (decision.reason === 'cache-hit' && prefetchedVmRef.current[prefetchKey]) {
         return decision;
       }
       try {
         const vm = await worldAtlasService.getMap(id, playerView, sagaPublicId);
-        if (reqScopeKey !== cacheScopeKeyRef.current) {
+        if (reqScopeKey !== cacheScopeKeyRef.current || listScopeKeyRef.current !== reqScopeKey) {
           return { ok: false, reasonDe: LOD_LOAD_FAILED_DE };
         }
         const fingerprint = `${reqScopeKey}:${vm.id}:${String(vm.updatedAt ?? '')}:${
@@ -515,7 +530,7 @@ export function useWorldAtlasEditor({
         return { ok: false, reasonDe: LOD_LOAD_FAILED_DE };
       }
     },
-    [playerView, sagaPublicId],
+    [worldProfileId, playerView, sagaPublicId],
   );
 
   const updateCanvasDoc = useCallback(
@@ -602,11 +617,23 @@ export function useWorldAtlasEditor({
   const reloadActiveMap = useCallback(async () => {
     const id = activeMapId?.trim();
     if (!id) return;
+    const reqScopeKey = buildAtlasStreamingAuthScopeKey({
+      worldId: worldProfileId ?? '',
+      isPlayerView: playerView,
+      sagaPublicId,
+    });
+    if (reqScopeKey !== cacheScopeKeyRef.current || listScopeKeyRef.current !== reqScopeKey) return;
     setLoading(true);
     setError(null);
     try {
       const next = await worldAtlasService.getMap(id, playerView, sagaPublicId);
-      if (activeMapIdRef.current !== id) return;
+      if (
+        activeMapIdRef.current !== id ||
+        reqScopeKey !== cacheScopeKeyRef.current ||
+        listScopeKeyRef.current !== reqScopeKey
+      ) {
+        return;
+      }
       invalidateMapLodCache(id);
       setMap(next);
       setCollabConflict(null);
@@ -628,7 +655,7 @@ export function useWorldAtlasEditor({
     } finally {
       setLoading(false);
     }
-  }, [activeMapId, playerView, sagaPublicId, bumpPersist, bumpContentEpoch]);
+  }, [activeMapId, worldProfileId, playerView, sagaPublicId, bumpPersist, bumpContentEpoch]);
 
   const persistActiveCanvas = useCallback(
     async (onlyIfDirty: boolean) => {
@@ -1579,6 +1606,7 @@ export function useWorldAtlasEditor({
     prefetchChildMap,
     persistMapMeta,
     isScopeSynced: loadedScopeKey === cacheScopeKey,
+    isListScopeSynced: listScopeKey === cacheScopeKey,
     collabConflict,
     activePresence,
     resolveCollabConflict,

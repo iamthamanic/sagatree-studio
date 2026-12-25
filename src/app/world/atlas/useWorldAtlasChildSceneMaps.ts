@@ -18,10 +18,24 @@ import type { AtlasThreeWorldMapSource } from '../../../infrastructure/world/atl
 import { isHostLibraryEnabled } from '../../../infrastructure/host/host-library-http';
 import { worldAtlasService } from '../../../infrastructure/world/world-atlas-service';
 
+function isNonRetryableAtlasError(reason: unknown): boolean {
+  if (reason && typeof reason === 'object' && 'status' in reason) {
+    const status = (reason as { status?: unknown }).status;
+    if (typeof status === 'number') {
+      return status === 401 || status === 403 || status === 404;
+    }
+  }
+  const msg = reason instanceof Error ? reason.message : String(reason ?? '');
+  return /\b(42501|P0002|UNAUTHENTICATED|FORBIDDEN|not-authorized|map-not-found|world-not-found|missing-world)\b/i.test(
+    msg,
+  );
+}
+
 export function useWorldAtlasChildSceneMaps(params: {
   readonly worldProfileId: string;
   readonly effectivePlayerView: boolean;
   readonly sagaPublicId: string | null;
+  readonly isListScopeSynced: boolean;
   readonly worldRootSummaryId: string | null;
   readonly childSummaryKey: string;
   readonly summaries: readonly { readonly id: string; readonly revision: number }[];
@@ -38,6 +52,7 @@ export function useWorldAtlasChildSceneMaps(params: {
     worldProfileId,
     effectivePlayerView,
     sagaPublicId,
+    isListScopeSynced,
     worldRootSummaryId,
     childSummaryKey,
     summaries,
@@ -61,10 +76,10 @@ export function useWorldAtlasChildSceneMaps(params: {
 
   useEffect(() => {
     childLoadRetryCountRef.current = 0;
-  }, [childSummaryKey, effectivePlayerView, sagaPublicId, worldRootSummaryId, worldProfileId]);
+  }, [childSummaryKey, effectivePlayerView, sagaPublicId, isListScopeSynced, worldRootSummaryId, worldProfileId]);
 
   useEffect(() => {
-    if (!childSummaryKey || !worldRootSummaryId || !isHostLibraryEnabled()) {
+    if (!isListScopeSynced || !childSummaryKey || !worldRootSummaryId || !isHostLibraryEnabled()) {
       childMapLoadContextRef.current = null;
       setChildMapVms([]);
       return;
@@ -84,7 +99,7 @@ export function useWorldAtlasChildSceneMaps(params: {
       setChildMapVms([]);
     }
 
-    const otherSummaries = summaries.filter((s) => s.id !== worldRootSummaryId);
+    const otherSummaries = summariesRef.current.filter((s) => s.id !== worldRootSummaryId);
     const wantedIds = new Set(otherSummaries.map((s) => s.id));
     const existingById = new Map(childMapVmsRef.current.map((vm) => [vm.id, vm] as const));
     const idsToLoad = contextChanged
@@ -109,20 +124,25 @@ export function useWorldAtlasChildSceneMaps(params: {
     ).then((results) => {
       if (cancelled) return;
       const loadedById = new Map<string, WorldAtlasMapVm>();
-      let hadRejection = false;
+      const revokedIds = new Set<string>();
+      let hadRetryableRejection = false;
       results.forEach((result, index) => {
         const id = idsToLoad[index];
         if (id && result.status === 'fulfilled' && wantedIds.has(id)) {
           loadedById.set(id, result.value);
         } else if (result.status === 'rejected') {
-          hadRejection = true;
+          if (isNonRetryableAtlasError(result.reason)) {
+            if (id) revokedIds.add(id);
+          } else {
+            hadRetryableRejection = true;
+          }
         }
       });
       setChildMapVms((prev) => {
         const nextById = new Map<string, WorldAtlasMapVm>();
         if (!contextChanged) {
           for (const vm of prev) {
-            if (wantedIds.has(vm.id) && !loadedById.has(vm.id)) {
+            if (wantedIds.has(vm.id) && !loadedById.has(vm.id) && !revokedIds.has(vm.id)) {
               nextById.set(vm.id, vm);
             }
           }
@@ -137,7 +157,7 @@ export function useWorldAtlasChildSceneMaps(params: {
         }
         return next;
       });
-      if (hadRejection && childLoadRetryCountRef.current < 3) {
+      if (hadRetryableRejection && childLoadRetryCountRef.current < 3) {
         childLoadRetryCountRef.current += 1;
         const delayMs = 1500 * Math.pow(2, childLoadRetryCountRef.current - 1);
         retryTimer = window.setTimeout(() => {
@@ -154,6 +174,7 @@ export function useWorldAtlasChildSceneMaps(params: {
     childLoadRetryTick,
     effectivePlayerView,
     sagaPublicId,
+    isListScopeSynced,
     worldRootSummaryId,
     worldProfileId,
     childMapVmsRef,

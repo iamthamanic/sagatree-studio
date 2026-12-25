@@ -32,6 +32,10 @@ function qs(params: Record<string, string | boolean | null | undefined>): string
   return out ? `?${out}` : '';
 }
 
+function httpStatusError(message: string, status: number): Error & { status: number } {
+  return Object.assign(new Error(message), { status });
+}
+
 async function hostGetJson<T>(
   path: string,
   unreachableMessage: string,
@@ -60,7 +64,10 @@ async function hostGetJson<T>(
     } catch {
       /* ignore */
     }
-    throw new Error(detail ? `${unreachableMessage}: ${detail}` : unreachableMessage);
+    throw httpStatusError(
+      detail ? `${unreachableMessage}: ${detail}` : unreachableMessage,
+      response.status,
+    );
   }
   return (await response.json()) as T;
 }
@@ -122,7 +129,10 @@ async function hostMutateJson<T>(
         typeof revRaw === 'number' && Number.isFinite(revRaw) ? revRaw : null;
       throw new HostAtlasRevisionConflictError(currentRevision, errObj?.serverMap ?? null);
     }
-    throw new Error(detail ? `${unreachableMessage}: ${detail}` : unreachableMessage);
+    throw httpStatusError(
+      detail ? `${unreachableMessage}: ${detail}` : unreachableMessage,
+      response.status,
+    );
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

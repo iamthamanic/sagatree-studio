@@ -11,3 +11,8 @@ Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 - Updated: `docs/wiki/pitfalls/ci-and-testing.md`
 - Source: `scripts/stack-migration-db/atlas-product.spec.ts`, `scripts/ci-docs-only-check.mjs`, `.github/workflows/verify.yml`
 - Note: Eliminated SwiftShader GPU contention between `ownerContext` and `playerContext` and added a fail-closed docs-only fast-path skipping the 8 Browser E2E shards on pure Markdown PRs.
+
+## [2026-12-25] fix | Post-Feature 4-Skill Hardening Sprint (#1411, PRs #1438–#1440 + S4)
+- Updated: `docs/wiki/architecture/atlas-3d-stack.md`, `docs/wiki/decisions/design-tief-obsidian-and-style-c.md`, `docs/wiki/pitfalls/ci-and-testing.md`
+- Source: PR `#1438` (`099b4b58d`, `#667` closed), PR `#1439` (`08617f6a8`, `#1328` updated), PR `#1440` (`317585101`), Slice 4 (`feat/hardening-s4-e2e-ux-finish`)
+- Note: Completed McCandless 7 security hardening, decomposed all 6 >2,000 LOC god-files under 2,000 LOC + removed 54 MB unreferenced assets, cut initial `index.js` by 60.6% (3,662 → 1,440 kB) and fixed 13 WebGL/media leaks, replaced `SagaMarketplaceIcon` with `H2 · Gilden-Portal`, eliminated the 46× HTTP 404 storm on 3D-Atlas `Spieleransicht` toggle via `isListScopeSynced` gating + non-retryable 403/404 handling, and verified end-to-end flows + Host Parity `#568` against Node/SQLite.

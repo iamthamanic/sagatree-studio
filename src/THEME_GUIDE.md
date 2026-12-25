@@ -174,7 +174,7 @@ SagaTree trennt Produkt-Icons sauber in drei Ebenen:
    | `SagaLorekeeperIcon` | Runenbuch mit `R`-Rune & Lesezeichen | Welt-Tab Lorekeeper |
    | `SagaInventoryIcon` | Truhe mit Schlüsselloch-Schließe | Bibliothek Items, Welt-Tab Gegenstände |
    | `SagaLibraryIcon` | 4-Bände-Buchreihe | Sidebar / Mobile Bibliothek |
-   | `SagaMarketplaceIcon` | Skulpturales Basar-/Marktzelt | Sidebar / Mobile Marktplatz |
+   | `SagaMarketplaceIcon` | H2 · Gilden-Portal (Torbogen mit Nexus-Stern) | Sidebar / Mobile Marktplatz |
    | `SagaNpcCreatureIcon` | Doppel-`C7`-Unisex-Büste | Bibliothek NPCs & Kreaturen, Welt-Tab NPCs |
    | `SagaChronicleIcon` | Aufgeschlagene Chronik mit Lesezeichen | Bibliothek Sagas, Saga-Tab Welt |
    | `SagaQuestIcon` | Entrollte Pergament-Rolle mit Rauten-`!` | Welt-Tab Quests |
