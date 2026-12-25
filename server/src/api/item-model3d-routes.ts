@@ -16,6 +16,7 @@ import {
 } from '../modules/inventory/item-model3d.ts';
 import { isLoopbackHost } from '../auth/solo/bind-guard.ts';
 import { authDenyStatus } from './errors.ts';
+import { isJsonMediaType, readBoundedRequestText } from '../http/request-security.ts';
 
 export type ItemModel3dHttpDeps = {
   readonly identity: IdentityPorts;
@@ -35,8 +36,7 @@ function isRecord(value: unknown): value is JsonBody {
 }
 
 function contentTypeIsJson(c: Context): boolean {
-  const raw = c.req.header('content-type') ?? '';
-  return raw.toLowerCase().includes('application/json');
+  return isJsonMediaType(c.req.header('content-type'));
 }
 
 function requestHostName(headers: Headers): string {
@@ -91,15 +91,16 @@ async function readJsonBody(
   if (!contentTypeIsJson(c)) {
     return { ok: false, status: 415, message: 'Content-Type application/json erforderlich.' };
   }
-  const headerSize = checkItemModel3dContentLengthHeader(c.req.header('content-length') ?? null);
-  if (!headerSize.ok) {
-    return { ok: false, status: headerSize.status, message: headerSize.message };
+  const bounded = await readBoundedRequestText(
+    c.req,
+    ITEM_MODEL3D_HEADER_MAX_BYTES,
+    'Request body too large',
+  );
+  if (!bounded.ok) {
+    return { ok: false, status: bounded.status, message: bounded.message };
   }
   try {
-    const text = await c.req.text();
-    if (Buffer.byteLength(text, 'utf8') > ITEM_MODEL3D_HEADER_MAX_BYTES) {
-      return { ok: false, status: 413, message: 'Request body too large' };
-    }
+    const text = bounded.text;
     if (!text || text.trim().length === 0) return { ok: true, body: {} };
     const parsed: unknown = JSON.parse(text);
     if (!isRecord(parsed)) {

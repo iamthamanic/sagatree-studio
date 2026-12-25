@@ -25,6 +25,10 @@ const SECRET_KEYS = new Set([
   'gmOnly',
   'gm_only',
   'secret',
+  'hidden',
+  'isHidden',
+  'privateNotes',
+  'secretNotes',
   'gmNotes',
   'gm_notes',
   'gmNotesByCharacter',
@@ -32,6 +36,14 @@ const SECRET_KEYS = new Set([
   'hidden_notes',
   'hiddenFromPlayers',
   '__gmOnly',
+]);
+
+const HIDDEN_VISIBILITIES = new Set([
+  'gm_only',
+  'gm',
+  'private',
+  'hidden',
+  'secret',
 ]);
 
 const SECRET_MARKER = '__SECRET_MARKER__';
@@ -51,10 +63,16 @@ function revealedSet(actor: ProjectionActor): ReadonlySet<string> {
 export function isGmOnlyContainer(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
+  const vis =
+    typeof record.visibility === 'string' ? record.visibility.trim().toLowerCase() : '';
   return (
     record.gmOnly === true ||
+    record.gm_only === true ||
+    record.hidden === true ||
+    record.isHidden === true ||
+    record.hiddenFromPlayers === true ||
     record.secret === true ||
-    record.visibility === 'gm_only' ||
+    HIDDEN_VISIBILITIES.has(vis) ||
     record.__gmOnly === true
   );
 }
@@ -153,6 +171,9 @@ function projectEventItem(
   }
   if (actor.role !== 'gm' && isGmOnlyContainer(item)) return undefined;
   const record = item as Record<string, unknown>;
+  const vis =
+    typeof record.visibility === 'string' ? record.visibility.trim().toLowerCase() : '';
+  if (actor.role !== 'gm' && vis === 'selected_players') return undefined;
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(record)) {
     if (actor.role !== 'gm' && isSecretKey(key)) continue;

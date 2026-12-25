@@ -73,8 +73,14 @@ export function resolveNavigateAllowlist(
   if (!raw || raw.length > 200) {
     return { ok: false, code: 'INVALID_ARGS', message: 'Ungültige Navigations-Route.' };
   }
-  // Block absolute / protocol-relative / escapes.
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) || raw.startsWith('//') || raw.includes('..')) {
+  // Block absolute / protocol-relative / backslash / control chars / encoded traversal or separators.
+  if (
+    /[\u0000-\u001f\u007f\\]/.test(raw) ||
+    /%2e|%2f|%5c/i.test(raw) ||
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) ||
+    raw.startsWith('//') ||
+    raw.includes('..')
+  ) {
     return { ok: false, code: 'INVALID_ARGS', message: 'Route nicht in der Allowlist.' };
   }
   const path = normalizePath(raw);

@@ -4,6 +4,7 @@
  * Location: server/src/auth/wrap-auth-handler.ts
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { resolveNodeClientIp } from '../http/request-security.ts';
 
 const SESSION_BEARER_KEYS = new Set([
   'token',
@@ -48,13 +49,74 @@ function scrubAuthResponseHeaders(
 
 export type NodeAuthHandler = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>;
 
+const AUTH_RATE_WINDOW_MS = 60_000;
+const AUTH_RATE_MAX_BUCKETS = 2000;
+
+function resolveAuthRateLimitMax(): number {
+  const raw = Number.parseInt(process.env.SAGATREE_AUTH_RATE_LIMIT_MAX || '', 10);
+  if (Number.isFinite(raw) && raw >= 1 && raw <= 1000) return Math.floor(raw);
+  return process.env.NODE_ENV === 'production' ? 15 : 30;
+}
+
+const RATE_LIMITED_AUTH_PREFIXES = [
+  '/api/auth/sign-in',
+  '/api/auth/sign-up',
+  '/api/auth/forget-password',
+  '/api/auth/request-password-reset',
+  '/api/auth/reset-password',
+  '/api/auth/change-password',
+  '/api/auth/change-email',
+  '/api/auth/send-verification-email',
+  '/api/auth/email-otp/',
+  '/api/auth/phone-number/request-password-reset',
+] as const;
+
+function isRateLimitedAuthPath(method: string | undefined, pathname: string): boolean {
+  if ((method ?? 'GET').toUpperCase() !== 'POST') return false;
+  const normalized = pathname.toLowerCase();
+  return RATE_LIMITED_AUTH_PREFIXES.some((prefix) =>
+    prefix.endsWith('/')
+      ? normalized.startsWith(prefix)
+      : normalized === prefix || normalized.startsWith(`${prefix}/`),
+  );
+}
+
+function pruneExpiredAuthBuckets(buckets: Map<string, number[]>, cutoff: number): void {
+  for (const [k, timestamps] of buckets) {
+    const active = timestamps.filter((t) => t > cutoff);
+    if (active.length === 0) buckets.delete(k);
+    else if (active.length !== timestamps.length) buckets.set(k, active);
+  }
+}
+
 /**
  * Wrap Better Auth's toNodeHandler for the cookie-only profile.
  * `/api/auth/token` is always 404 JWT_ISSUANCE_DISABLED (not UA/Origin sniffing).
+ * Enforces per-IP sliding-window rate limiting on auth POST mutations.
  */
-export function wrapCookieAuthHandler(handler: NodeAuthHandler, origin: string): NodeAuthHandler {
+export function wrapCookieAuthHandler(
+  handler: NodeAuthHandler,
+  origin: string,
+  options?: { readonly rateLimitMax?: number; readonly now?: () => number },
+): NodeAuthHandler {
+  const buckets = new Map<string, number[]>();
+  const nowFn = options?.now ?? (() => Date.now());
+
   return (request, response) => {
-    const pathname = new URL(request.url ?? '/', origin).pathname;
+    const maxPerWindow = options?.rateLimitMax ?? resolveAuthRateLimitMax();
+    let pathname: string;
+    try {
+      pathname = new URL(request.url ?? '/', origin).pathname;
+    } catch {
+      const body = JSON.stringify({ error: { code: 'INVALID_REQUEST_TARGET' } });
+      response.writeHead(400, {
+        'content-type': 'application/json',
+        'cache-control': 'no-store',
+        'content-length': Buffer.byteLength(body),
+      });
+      response.end(body);
+      return;
+    }
     if (pathname === '/api/auth/token' || pathname.startsWith('/api/auth/token/')) {
       const body = JSON.stringify({ error: { code: 'JWT_ISSUANCE_DISABLED' } });
       response.writeHead(404, {
@@ -64,6 +126,38 @@ export function wrapCookieAuthHandler(handler: NodeAuthHandler, origin: string):
       });
       response.end(body);
       return;
+    }
+
+    if (isRateLimitedAuthPath(request.method, pathname)) {
+      const now = nowFn();
+      const cutoff = now - AUTH_RATE_WINDOW_MS;
+      const key = resolveNodeClientIp(request);
+      const existing = buckets.get(key) ?? [];
+      const active = existing.filter((t) => t > cutoff);
+      if (active.length >= maxPerWindow) {
+        // Move active throttled bucket to tail (LRU).
+        buckets.delete(key);
+        buckets.set(key, active);
+        const body = JSON.stringify({ error: { code: 'RATE_LIMITED' } });
+        response.writeHead(429, {
+          'content-type': 'application/json',
+          'cache-control': 'no-store',
+          'retry-after': String(Math.ceil(AUTH_RATE_WINDOW_MS / 1000)),
+          'content-length': Buffer.byteLength(body),
+        });
+        response.end(body);
+        return;
+      }
+      if (!buckets.has(key) && buckets.size >= AUTH_RATE_MAX_BUCKETS) {
+        pruneExpiredAuthBuckets(buckets, cutoff);
+        if (buckets.size >= AUTH_RATE_MAX_BUCKETS) {
+          const oldestKey = buckets.keys().next().value;
+          if (oldestKey !== undefined) buckets.delete(oldestKey);
+        }
+      }
+      active.push(now);
+      buckets.delete(key);
+      buckets.set(key, active);
     }
 
     const setHeader = response.setHeader.bind(response);

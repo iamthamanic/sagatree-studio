@@ -7,6 +7,8 @@
  */
 
 /** CUT-14: public host route activation authorized with validated policies + tests. */
+import { assertSafeOllamaBaseUrl } from '../../ai/index.ts';
+
 export const SESSION_RECAP_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 
 export const SESSION_RECAP_PROMPT_VERSION = 'episode-summary-v1' as const;
@@ -496,9 +498,11 @@ export function resolveSessionRecapProviderConfig(
       ''
     ).trim();
     if (!baseUrl || !apiKey) return null;
+    const safe = assertSafeOllamaBaseUrl(baseUrl);
+    if (!safe.ok) return null;
     return {
       provider: providerValue,
-      baseUrl: trimTrailingSlash(baseUrl),
+      baseUrl: trimTrailingSlash(safe.url),
       model,
       apiKey,
     };
@@ -513,10 +517,12 @@ export function resolveSessionRecapProviderConfig(
   // Host fail-closed: no Docker-literal hostname. Edge may still default
   // `http://ollama:11434`; missing env here → not-configured / null.
   if (!baseUrl) return null;
+  const safe = assertSafeOllamaBaseUrl(baseUrl);
+  if (!safe.ok) return null;
 
   return {
     provider: providerValue,
-    baseUrl: trimTrailingSlash(baseUrl),
+    baseUrl: trimTrailingSlash(safe.url),
     model,
   };
 }
@@ -997,6 +1003,7 @@ async function generateOpenAiCompatibleSummary(
         { role: 'user', content: prompt.user },
       ],
     }),
+    redirect: 'error',
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) {
@@ -1024,6 +1031,7 @@ async function generateOllamaSummary(
       ],
       options: { temperature: 0.7 },
     }),
+    redirect: 'error',
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) {

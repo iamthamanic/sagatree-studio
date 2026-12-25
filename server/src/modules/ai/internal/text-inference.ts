@@ -211,6 +211,7 @@ async function inferAnthropicMessages(
         ...(system ? { system } : {}),
         messages,
       }),
+      redirect: 'error',
       signal: request.signal ?? AbortSignal.timeout(60_000),
     });
     if (!response.ok) {
@@ -255,6 +256,7 @@ async function inferOpenAiCompatible(
         stream: false,
         messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
       }),
+      redirect: 'error',
       signal: request.signal ?? AbortSignal.timeout(60_000),
     });
     if (!response.ok) {
@@ -293,6 +295,7 @@ async function inferOllama(
         messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
         options: { temperature: request.temperature ?? 0.2 },
       }),
+      redirect: 'error',
       signal: request.signal ?? AbortSignal.timeout(60_000),
     });
     if (!response.ok) {
@@ -388,6 +391,7 @@ async function* streamOpenAiCompatible(
         stream: true,
         messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
       }),
+      redirect: 'error',
       signal: request.signal ?? AbortSignal.timeout(90_000),
     });
   } catch (err) {
@@ -458,6 +462,7 @@ async function* streamOllama(
         messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
         options: { temperature: request.temperature ?? 0.2 },
       }),
+      redirect: 'error',
       signal: request.signal ?? AbortSignal.timeout(90_000),
     });
   } catch (err) {

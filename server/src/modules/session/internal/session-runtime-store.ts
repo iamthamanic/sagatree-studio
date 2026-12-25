@@ -386,7 +386,7 @@ function applyOp(
         ? { ...(payload.shared as Record<string, unknown>) }
         : null;
     if (incomingShared) {
-      // Combat & sheet authoritative state must never be blind-merged via scene/gameplay.
+      // Combat, roll, knowledge, adventure, board & sheet authoritative state must never be blind-merged via scene/gameplay.
       delete incomingShared.encounter;
       delete incomingShared.hpByCharacter;
       delete incomingShared.conditionsByCharacter;
@@ -395,6 +395,13 @@ function applyOp(
       delete incomingShared.driveByCharacter;
       delete incomingShared.sceneVisible;
       delete incomingShared.board;
+      delete incomingShared.rollFeed;
+      delete incomingShared.groupCheck;
+      delete incomingShared.knowledge;
+      delete incomingShared.adventure;
+      delete incomingShared.__proto__;
+      delete incomingShared.constructor;
+      delete incomingShared.prototype;
     }
     const gameplay: SessionGameplayState = {
       sceneId:

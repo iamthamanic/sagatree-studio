@@ -160,11 +160,32 @@ export function validateItemModel3dGlbBytes(
 }
 
 export function isAllowedItemModel3dMeshyHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
+  const host = hostname.trim().toLowerCase();
+  if (
+    !host ||
+    host.startsWith('.') ||
+    host.endsWith('.') ||
+    !/^[a-z0-9.-]+$/.test(host) ||
+    host.includes('..')
+  ) {
+    return false;
+  }
   for (const allowed of MESHY_HOST_ALLOWLIST) {
     if (host === allowed || host.endsWith(`.${allowed}`)) return true;
   }
   return false;
+}
+
+export function isAllowedItemModel3dMeshyUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    if (parsed.port !== '' && parsed.port !== '443') return false;
+    return isAllowedItemModel3dMeshyHost(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export function buildItemModel3dAssetKey(assetId: string): string {
@@ -446,14 +467,7 @@ export function itemModel3dStatus(
       job.errorMessage = job.errorMessage || 'provider terminal failure';
     } else if (poll === 'succeeded') {
       const modelUrl = job.providerModelUrl || '';
-      let hostOk = false;
-      try {
-        const parsed = new URL(modelUrl);
-        hostOk =
-          parsed.protocol === 'https:' && isAllowedItemModel3dMeshyHost(parsed.hostname);
-      } catch {
-        hostOk = false;
-      }
+      const hostOk = isAllowedItemModel3dMeshyUrl(modelUrl);
       if (!hostOk) {
         job.status = 'failed';
         job.errorMessage = 'Provider model host is not allowlisted';
@@ -623,14 +637,45 @@ export function itemModel3dLatestJob(
   return { status: 'ok', job };
 }
 
+const SECRET_PAYLOAD_KEYS_LOWER = new Set([
+  'apikey',
+  'api_key',
+  'authorization',
+  'meshy_api_key',
+  'providersecret',
+  'servicerolekey',
+  'token',
+  'access_token',
+  'accesstoken',
+  'password',
+  'secret',
+]);
+
+export function redactMeshySecrets(text: string): string {
+  return text
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/\bmsy_[A-Za-z0-9_-]{6,}/gi, '[redacted]')
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[redacted]')
+    .replace(/\b(?:token|key|secret|password)=[^\s&;"']+/gi, '[redacted]');
+}
+
+function stripSecretsRecursive(value: unknown, depth = 0): unknown {
+  if (depth > 8) return '[truncated]';
+  if (typeof value === 'string') return redactMeshySecrets(value);
+  if (Array.isArray(value)) return value.map((item) => stripSecretsRecursive(item, depth + 1));
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (SECRET_PAYLOAD_KEYS_LOWER.has(k.toLowerCase())) continue;
+      out[k] = stripSecretsRecursive(v, depth + 1);
+    }
+    return out;
+  }
+  return value;
+}
+
 export function stripItemModel3dSecrets(
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
-  const safe = { ...payload };
-  delete safe.apiKey;
-  delete safe.authorization;
-  delete safe.MESHY_API_KEY;
-  delete safe.providerSecret;
-  delete safe.serviceRoleKey;
-  return safe;
+  return stripSecretsRecursive(payload) as Record<string, unknown>;
 }

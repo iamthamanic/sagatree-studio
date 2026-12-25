@@ -101,6 +101,7 @@ export async function createCookieAuthProfile(
       },
       useSecureCookies: config.cookieSecure,
     },
+    // Per-IP sliding-window rate limiting is enforced in wrapCookieAuthHandler (zero-schema).
     rateLimit: { enabled: false },
     logger: { disabled: true },
     plugins: [],

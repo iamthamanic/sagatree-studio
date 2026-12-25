@@ -34,7 +34,7 @@ import {
 } from './internal/llm-model-list.ts';
 import { assertSafeOllamaBaseUrl, defaultLocalOllamaBase } from './internal/ollama-url-policy.ts';
 
-export { fetchOllamaEndpointModels, fetchOpenAiCompatibleModels, resolveLlmModelsBaseUrl };
+export { assertSafeOllamaBaseUrl, fetchOllamaEndpointModels, fetchOpenAiCompatibleModels, resolveLlmModelsBaseUrl };
 
 export type AiResult<T> =
   | { readonly ok: true; readonly value: T }

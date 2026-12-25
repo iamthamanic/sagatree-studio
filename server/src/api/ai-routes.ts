@@ -37,7 +37,15 @@ import {
 } from '../modules/character/character-lore.ts';
 import { MESHY_AVATAR_IMAGE_MAX_BYTES } from '../modules/character/character-avatar-meshy.ts';
 import { isLoopbackHost } from '../auth/solo/bind-guard.ts';
+import {
+  consumeAibertoAskRateLimit,
+  createAibertoRateLimitStore,
+} from '../modules/ai/index.ts';
 import { authDenyStatus } from './errors.ts';
+
+const AI_SETTINGS_MAX_REQUEST_BYTES = 64 * 1024;
+const AI_SETTINGS_RATE_LIMIT_PER_MINUTE = 30;
+const AI_SETTINGS_RATE_WINDOW_SECONDS = 60;
 
 /** Base64 image data-URI expands ~4/3; allow envelope headroom over decoded max. */
 const AVATAR_MESHY_MAX_REQUEST_BYTES = Math.ceil(MESHY_AVATAR_IMAGE_MAX_BYTES * 1.4) + 64 * 1024;
@@ -69,9 +77,18 @@ function isRecord(value: unknown): value is JsonBody {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+import { isJsonMediaType, readBoundedRequestText as readBoundedReqText } from '../http/request-security.ts';
+
 function contentTypeIsJson(c: Context): boolean {
-  const raw = c.req.header('content-type') ?? '';
-  return raw.toLowerCase().includes('application/json');
+  return isJsonMediaType(c.req.header('content-type'));
+}
+
+async function readBoundedRequestText(
+  c: Context,
+  maxBytes: number,
+  tooLargeMessage: string,
+): Promise<{ ok: true; text: string } | { ok: false; status: 400 | 413; message: string }> {
+  return readBoundedReqText(c.req, maxBytes, tooLargeMessage);
 }
 
 async function readJsonBody(c: Context): Promise<
@@ -81,10 +98,15 @@ async function readJsonBody(c: Context): Promise<
   if (!contentTypeIsJson(c)) {
     return { ok: false, status: 415, message: 'Content-Type application/json erforderlich.' };
   }
+  const bounded = await readBoundedRequestText(
+    c,
+    AI_SETTINGS_MAX_REQUEST_BYTES,
+    'Request-Body ist zu groß.',
+  );
+  if (!bounded.ok) return bounded;
   try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    const parsed: unknown = JSON.parse(text);
+    if (!bounded.text || bounded.text.trim().length === 0) return { ok: true, body: {} };
+    const parsed: unknown = JSON.parse(bounded.text);
     if (!isRecord(parsed)) {
       return { ok: false, status: 400, message: 'Ungültiger Request-Body.' };
     }
@@ -185,6 +207,16 @@ function parseModality(body: JsonBody): string | null {
  * Mount MIG-301 AI credential + Ollama settings HTTP adapters on a Hono app.
  */
 export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
+  const settingsRateStore = createAibertoRateLimitStore();
+
+  const checkSettingsRate = (actorId: string, scope: string): boolean =>
+    consumeAibertoAskRateLimit(
+      settingsRateStore,
+      `ai-settings:${scope}:${actorId}`,
+      AI_SETTINGS_RATE_LIMIT_PER_MINUTE,
+      AI_SETTINGS_RATE_WINDOW_SECONDS,
+    ).ok;
+
   app.post('/api/v1/ai/provider-credentials', async (c) => {
     const parsed = await readJsonBody(c);
     if (!parsed.ok) {
@@ -203,6 +235,12 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
       return c.json({ status: 'error', message: 'Unbekannte Aktion.' }, 400);
     }
     const actor = actorResult.actor;
+    if (
+      (action === 'upsert' || action === 'refresh' || action === 'listModels') &&
+      !checkSettingsRate(actor.actorId, 'credentials')
+    ) {
+      return c.json({ status: 'error', message: 'Zu viele Anfragen. Bitte kurz warten.', code: 'RATE_LIMITED' }, 429, { 'Retry-After': '60' });
+    }
 
     if (action === 'list') {
       const modality = parseModality(body);
@@ -299,6 +337,12 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
       return c.json({ status: 'error', message: 'Unbekannte Aktion.' }, 400);
     }
     const actor = actorResult.actor;
+    if (
+      (action === 'upsert' || action === 'test' || action === 'listModels') &&
+      !checkSettingsRate(actor.actorId, 'ollama')
+    ) {
+      return c.json({ status: 'error', message: 'Zu viele Anfragen. Bitte kurz warten.', code: 'RATE_LIMITED' }, 429, { 'Retry-After': '60' });
+    }
 
     if (action === 'get') {
       const result = await deps.ollama.get(actor);
@@ -386,39 +430,15 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
         );
       }
 
-      let rawText = '';
-      try {
-        const stream = c.req.raw.body;
-        if (!stream) {
-          rawText = '';
-        } else {
-          const reader = stream.getReader();
-          const chunks: Uint8Array[] = [];
-          let total = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              total += value.byteLength;
-              if (total > CHARACTER_LORE_MAX_REQUEST_BYTES) {
-                await reader.cancel().catch(() => undefined);
-                return c.json(
-                  {
-                    status: 'error',
-                    message:
-                      'Request-Body ist zu groß. Bitte kürze Charakterdaten und versuche es erneut.',
-                  },
-                  413,
-                );
-              }
-              chunks.push(value);
-            }
-          }
-          rawText = Buffer.concat(chunks.map((u) => Buffer.from(u))).toString('utf8');
-        }
-      } catch {
-        return c.json({ status: 'error', message: 'Ungültiger Request-Body.' }, 400);
+      const bounded = await readBoundedRequestText(
+        c,
+        CHARACTER_LORE_MAX_REQUEST_BYTES,
+        'Request-Body ist zu groß. Bitte kürze Charakterdaten und versuche es erneut.',
+      );
+      if (!bounded.ok) {
+        return c.json({ status: 'error', message: bounded.message }, bounded.status);
       }
+      const rawText = bounded.text;
       const rawBodyUtf8Bytes = Buffer.byteLength(rawText, 'utf8');
       const decodedSize = checkCharacterLoreBodySize(null, rawBodyUtf8Bytes);
       if (!decodedSize.ok) {
@@ -500,35 +520,15 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
         );
       }
 
-      let rawText = '';
-      try {
-        const stream = c.req.raw.body;
-        if (!stream) {
-          rawText = '';
-        } else {
-          const reader = stream.getReader();
-          const chunks: Uint8Array[] = [];
-          let total = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              total += value.byteLength;
-              if (total > LOOK_REF_MAX_REQUEST_BYTES) {
-                await reader.cancel().catch(() => undefined);
-                return c.json(
-                  { status: 'error', message: 'Request too large' },
-                  413,
-                );
-              }
-              chunks.push(value);
-            }
-          }
-          rawText = Buffer.concat(chunks.map((u) => Buffer.from(u))).toString('utf8');
-        }
-      } catch {
-        return c.json({ status: 'error', message: 'Ungültiger Request-Body.' }, 400);
+      const bounded = await readBoundedRequestText(
+        c,
+        LOOK_REF_MAX_REQUEST_BYTES,
+        'Request too large',
+      );
+      if (!bounded.ok) {
+        return c.json({ status: 'error', message: bounded.message }, bounded.status);
       }
+      const rawText = bounded.text;
 
       let body: unknown = {};
       if (rawText.trim().length > 0) {
@@ -604,15 +604,15 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
           );
         }
       }
-      let rawText = '';
-      try {
-        rawText = await c.req.text();
-      } catch {
-        return c.json({ status: 'error', message: 'Ungültiger Request-Body.' }, 400);
+      const bounded = await readBoundedRequestText(
+        c,
+        AVATAR_MESHY_MAX_REQUEST_BYTES,
+        'Request-Body ist zu groß.',
+      );
+      if (!bounded.ok) {
+        return c.json({ status: 'error', message: bounded.message }, bounded.status);
       }
-      if (Buffer.byteLength(rawText, 'utf8') > AVATAR_MESHY_MAX_REQUEST_BYTES) {
-        return c.json({ status: 'error', message: 'Request-Body ist zu groß.' }, 413);
-      }
+      const rawText = bounded.text;
       let body: JsonBody = {};
       if (rawText.trim().length > 0) {
         try {
@@ -722,35 +722,15 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
       if (!headerSize.ok) {
         return { ok: false, status: headerSize.status, message: headerSize.message };
       }
-      let rawText = '';
-      try {
-        const stream = c.req.raw.body;
-        if (stream) {
-          const reader = stream.getReader();
-          const chunks: Uint8Array[] = [];
-          let total = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              total += value.byteLength;
-              if (total > AIBERTO_ASK_MAX_REQUEST_BYTES) {
-                await reader.cancel().catch(() => undefined);
-                return {
-                  ok: false,
-                  status: 413,
-                  message:
-                    'Request-Body ist zu groß. Bitte kürze die Frage und versuche es erneut.',
-                };
-              }
-              chunks.push(value);
-            }
-          }
-          rawText = Buffer.concat(chunks.map((u) => Buffer.from(u))).toString('utf8');
-        }
-      } catch {
-        return { ok: false, status: 400, message: 'Ungültiger Request-Body.' };
+      const bounded = await readBoundedRequestText(
+        c,
+        AIBERTO_ASK_MAX_REQUEST_BYTES,
+        'Request-Body ist zu groß. Bitte kürze die Frage und versuche es erneut.',
+      );
+      if (!bounded.ok) {
+        return { ok: false, status: bounded.status, message: bounded.message };
       }
+      const rawText = bounded.text;
       const rawBodyUtf8Bytes = Buffer.byteLength(rawText, 'utf8');
       const decodedSize = checkAibertoAskBodySize(null, rawBodyUtf8Bytes);
       if (!decodedSize.ok) {
@@ -917,35 +897,15 @@ export function mountAiHttpRoutes(app: Hono, deps: AiHttpDeps): void {
       if (!headerSize.ok) {
         return { ok: false, status: headerSize.status, message: headerSize.message };
       }
-      let rawText = '';
-      try {
-        const stream = c.req.raw.body;
-        if (stream) {
-          const reader = stream.getReader();
-          const chunks: Uint8Array[] = [];
-          let total = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              total += value.byteLength;
-              if (total > AIBERTO_TOOLS_MAX_REQUEST_BYTES) {
-                await reader.cancel().catch(() => undefined);
-                return {
-                  ok: false,
-                  status: 413,
-                  message:
-                    'Request-Body ist zu groß. Bitte kürze die Tool-Argumente und versuche es erneut.',
-                };
-              }
-              chunks.push(value);
-            }
-          }
-          rawText = Buffer.concat(chunks.map((u) => Buffer.from(u))).toString('utf8');
-        }
-      } catch {
-        return { ok: false, status: 400, message: 'Ungültiger Request-Body.' };
+      const bounded = await readBoundedRequestText(
+        c,
+        AIBERTO_TOOLS_MAX_REQUEST_BYTES,
+        'Request-Body ist zu groß. Bitte kürze die Tool-Argumente und versuche es erneut.',
+      );
+      if (!bounded.ok) {
+        return { ok: false, status: bounded.status, message: bounded.message };
       }
+      const rawText = bounded.text;
       const decodedSize = checkAibertoToolsBodySize(null, Buffer.byteLength(rawText, 'utf8'));
       if (!decodedSize.ok) {
         return { ok: false, status: decodedSize.status, message: decodedSize.message };

@@ -440,12 +440,15 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
     const toolIdRaw = input.toolId.trim();
     const toolDef = isAibertoToolId(toolIdRaw) ? getAibertoToolDef(toolIdRaw) : null;
     if (!toolDef) {
+      const safeToolId = /^[a-z0-9._-]{1,64}$/i.test(toolIdRaw)
+        ? toolIdRaw
+        : undefined;
       return {
         status: 'error',
         code: 'TOOL_UNKNOWN',
-        message: `Unbekanntes Tool: ${toolIdRaw}`,
+        message: 'Unbekanntes Tool.',
         httpStatus: 400,
-        toolId: toolIdRaw,
+        ...(safeToolId ? { toolId: safeToolId } : {}),
       };
     }
     const toolId = toolDef.id;
