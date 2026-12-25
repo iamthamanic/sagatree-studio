@@ -270,9 +270,11 @@ export function TerraConaBuildingCard({
   const floorSummary = showGm
     ? [
         'EG',
-        ...(interiorMeta.upperFloors > 0
-          ? [`1–${interiorMeta.upperFloors}. OG`]
-          : []),
+        ...(interiorMeta.upperFloors === 1
+          ? ['1. OG']
+          : interiorMeta.upperFloors > 1
+            ? [`1–${interiorMeta.upperFloors}. OG`]
+            : []),
         ...(interiorMeta.hasCellar
           ? [isDungeonPoi ? 'Dungeon-Ebene' : 'Keller']
           : []),

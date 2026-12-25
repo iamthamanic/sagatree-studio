@@ -438,9 +438,11 @@ float atlasRotFbm(vec2 p) {
       // Lightweight pure 3D biome PBR path for lite preset (no baked 2D map, no fbm loops).
       float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
       float cliffMaskL = smoothstep(0.20, 0.46, slopeAmt);
-      float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt));
+      float isTomarakL = 1.0 - smoothstep(80.0, 125.0, length(wp - vec2(670.0, 362.0)));
+      float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt)) * (1.0 - isTomarakL);
       vec3 colL = vAtlasVertColor;
       colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
+      colL = mix(colL, vec3(0.11, 0.10, 0.095), isTomarakL * smoothstep(10.0, 26.0, wy) * 0.96);
       colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
       colL = mix(colL, vec3(0.68, 0.58, 0.38), coastBandL * 0.55 * step(-0.05, wy));
       diffuseColor.rgb = colL;
@@ -490,14 +492,16 @@ float atlasRotFbm(vec2 p) {
       float isCliff = smoothstep(0.13, 0.34, slopeAmt);
       float isRock = clamp(max(isCliff + smoothstep(18.0, 28.0, wy) * 0.72, isPaintedRock), 0.0, 1.0);
 
-      // Dark volcanic rock detection precedes snow so Tomarak Vulkangebirge stays craggy basalt/ash
+      // Dark volcanic rock detection + radial Tomarak massif mask precede snow so Tomarak Vulkangebirge stays craggy basalt/ash
       float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
+      float isTomarak = 1.0 - smoothstep(80.0, 125.0, length(wp - vec2(670.0, 362.0)));
+      float isVolcZone = clamp(max(isDarkVolc, isTomarak), 0.0, 1.0);
 
-      // Sharp alpine peaks with ridged noise breakup (zero smooth white pillows!)
+      // Sharp alpine peaks with ridged noise breakup (zero smooth white pillows, zero snow on Tomarak volcano!)
       float snowNoise = fbmMacro * 0.58 + fbmMed * 0.42;
-      float altSnow = smoothstep(26.0, 36.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.24, 0.44, slopeAmt)) * (1.0 - isDarkVolc * 0.85);
+      float altSnow = smoothstep(26.0, 36.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.24, 0.44, slopeAmt)) * (1.0 - isVolcZone);
       float isPaintedSnow = smoothstep(0.58, 0.76, vLum) * (1.0 - smoothstep(0.08, 0.18, vChroma));
-      float isSnow = clamp(max(altSnow, isPaintedSnow), 0.0, 1.0);
+      float isSnow = clamp(max(altSnow, isPaintedSnow * (1.0 - isVolcZone)), 0.0, 1.0) * (1.0 - isVolcZone);
 
       // Lush, rich, high-contrast procedural PBR surfaces (linear space)
       vec3 meadowDark = vec3(0.075, 0.205, 0.042);
@@ -518,7 +522,7 @@ float atlasRotFbm(vec2 p) {
       float strata = 0.84 + 0.18 * sin(wy * 0.95 + cliffFbm * 4.8);
       vec3 alpineRock = vec3(0.26, 0.27, 0.275) * strata * (0.80 + 0.38 * fbmFine);
       vec3 darkBasalt = vec3(0.09, 0.082, 0.078) * strata * (0.78 + 0.40 * fbmFine);
-      vec3 rockPbr = mix(alpineRock, darkBasalt, isDarkVolc * 0.78);
+      vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.92, 0.0, 0.95));
       vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
 
       vec3 pbrGround = grassPbr;
@@ -534,8 +538,8 @@ float atlasRotFbm(vec2 p) {
       float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.76);
 
-      // Break up residual biome transitions smoothly in world space
-      pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (fbmFine - 0.5)), 0.18);
+      // Break up residual biome transitions smoothly in world space (suppressed on Tomarak basalt so painted snow doesn't bleed white)
+      pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (fbmFine - 0.5)), 0.18 * (1.0 - isVolcZone));
 
       // Soft organic stone-cobble / earth blend inside the nearest visible capital hub
       if (uTerraConaCityHub.w > 0.5) {
@@ -605,7 +609,8 @@ ${enableDetailShader && terraCona ? `{
   float slopeR = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
   float wetShore = 1.0 - smoothstep(-0.2, 0.95, wyR);
   float rockR = smoothstep(0.14, 0.36, slopeR + max(0.0, wyR - 16.0) * 0.014);
-  float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR));
+  float isTomarakR = 1.0 - smoothstep(80.0, 125.0, length(vAtlasWorldPos.xz - vec2(670.0, 362.0)));
+  float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR)) * (1.0 - isTomarakR);
   roughnessFactor = mix(0.88, 0.76, rockR);
   roughnessFactor = mix(roughnessFactor, 0.48, snowR);
   roughnessFactor = mix(roughnessFactor, 0.26, wetShore * 0.72);
@@ -672,7 +677,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v9`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v10`;
   mat.needsUpdate = true;
   return mat;
 }

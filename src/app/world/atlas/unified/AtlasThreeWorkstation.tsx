@@ -4693,10 +4693,10 @@ export function AtlasThreeWorkstation({
       ) : null}
 
       {/* TOP CHROME ROW: Non-overlapping flex layout keeps Ebenen, Topbar & Werkzeuge separated at every stage width */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-[7] flex flex-wrap items-start justify-between gap-2 @[56rem]/atlas-stage:flex-nowrap">
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[7] flex flex-wrap items-start justify-between gap-2 @[68rem]/atlas-stage:flex-nowrap">
       {/* TOP-LEFT Floating Collapsible `Ebenen` Chip & Frosted-Glass Drawer (leaves bottom-left open for Vollansicht/Golden!) */}
       <div
-        className="pointer-events-none relative order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[56rem]/atlas-stage:max-w-none @[56rem]/atlas-stage:shrink-0"
+        className="pointer-events-none relative order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[68rem]/atlas-stage:max-w-none @[68rem]/atlas-stage:shrink-0"
         data-atlas-three-layers
       >
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
@@ -4707,7 +4707,7 @@ export function AtlasThreeWorkstation({
           title={`${t('editors.atlas.layers')}: ${zoomLayerState.activeLabelDe}`}
           aria-expanded={layersOpen}
           aria-controls={layersOpen ? 'atlas-layers-drawer' : undefined}
-          className={`group pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-3.5 ${layersOpen
+          className={`group pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 @[72rem]/atlas-stage:px-3.5 ${layersOpen
             ? 'border-primary bg-primary text-primary-foreground'
             : 'border-border/90 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
             }`}
@@ -4719,7 +4719,7 @@ export function AtlasThreeWorkstation({
             data-atlas-zoom-level-badge
             data-atlas-zoom-active-map={zoomLayerState.activeMapId ?? ''}
             data-atlas-zoom-depth={zoomLayerState.activeDepth}
-            className={`hidden max-w-[5.5rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors @[24rem]/atlas-stage:inline @[36rem]/atlas-stage:max-w-[9rem] ${layersOpen
+            className={`hidden max-w-[5.5rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors @[24rem]/atlas-stage:inline @[36rem]/atlas-stage:max-w-[6.5rem] @[72rem]/atlas-stage:max-w-[9rem] ${layersOpen
               ? 'bg-primary-foreground/20 text-primary-foreground'
               : 'bg-primary/15 text-primary group-hover:bg-accent-foreground/15 group-hover:text-accent-foreground'
               }`}
@@ -4753,7 +4753,7 @@ export function AtlasThreeWorkstation({
                   data-terra-cona-map-style={id}
                   aria-label={aria}
                   aria-pressed={active}
-                  className={`flex min-h-11 min-w-11 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`flex min-h-11 min-w-11 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[72rem]/atlas-stage:px-2.5 ${
                     active
                       ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                       : 'text-muted-foreground hover:text-accent'
@@ -4772,13 +4772,13 @@ export function AtlasThreeWorkstation({
         {layersOpen ? (
           <aside
             id="atlas-layers-drawer"
-            className="pointer-events-auto absolute left-0 top-full mt-2 flex min-h-0 w-[min(18rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md lg:mt-[4.25rem] @[56rem]/atlas-stage:mt-2"
+            className="pointer-events-auto absolute left-0 top-full mt-2 flex min-h-0 w-[min(18rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md @[40rem]/atlas-stage:mt-[4.25rem] @[68rem]/atlas-stage:mt-2"
             style={
               stageSize.h > 0
                 ? {
                     maxHeight: Math.max(
                       120,
-                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 896 ? 172 : 112),
+                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 1088 ? 196 : 124),
                     ),
                   }
                 : undefined
@@ -5038,9 +5038,9 @@ export function AtlasThreeWorkstation({
         ) : null}
       </div>
 
-      {/* TOP-CENTER Minimal Floating Glass Pill (single-row beside chips when stage >= 56rem; clean row 2 below chips when narrower!) */}
+      {/* TOP-CENTER Minimal Floating Glass Pill (single-row beside chips when stage >= 68rem; clean row 2 below chips when narrower!) */}
       <div
-        className={`pointer-events-none order-3 ${layersOpen || toolsOpen ? 'hidden lg:flex' : 'flex'} w-full min-w-0 items-center justify-center @[56rem]/atlas-stage:order-2 @[56rem]/atlas-stage:w-auto @[56rem]/atlas-stage:flex-1`}
+        className={`pointer-events-none order-3 ${layersOpen || toolsOpen ? 'hidden lg:flex' : 'flex'} w-full min-w-0 items-center justify-center @[68rem]/atlas-stage:order-2 @[68rem]/atlas-stage:w-auto @[68rem]/atlas-stage:flex-1`}
         data-atlas-workstation-topbar
       >
         <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md">
@@ -5120,7 +5120,7 @@ export function AtlasThreeWorkstation({
                     type="button"
                     data-atlas-camera-mode={m.id}
                     aria-pressed={cameraMode === m.id}
-                    className={`min-h-11 min-w-11 whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${cameraMode === m.id
+                    className={`min-h-11 min-w-11 whitespace-nowrap rounded-md px-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[72rem]/atlas-stage:px-2 ${cameraMode === m.id
                       ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                       : 'text-muted-foreground hover:text-accent'
                       }`}
@@ -5137,7 +5137,7 @@ export function AtlasThreeWorkstation({
 
       {/* TOP-RIGHT Floating Collapsible `Werkzeuge` Chip & Frosted-Glass Drawer */}
       <div
-        className="pointer-events-none relative order-2 flex shrink-0 flex-col items-end @[56rem]/atlas-stage:order-3"
+        className="pointer-events-none relative order-2 flex shrink-0 flex-col items-end @[68rem]/atlas-stage:order-3"
         data-atlas-three-tools
       >
         <button
@@ -5145,7 +5145,7 @@ export function AtlasThreeWorkstation({
           data-atlas-panel-fold="tools"
           aria-expanded={toolsOpen}
           aria-controls={toolsOpen ? 'atlas-tools-drawer' : undefined}
-          className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-3.5 ${toolsOpen
+          className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 @[72rem]/atlas-stage:px-3.5 ${toolsOpen
             ? 'border-primary bg-primary text-primary-foreground'
             : 'border-border/90 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
             }`}
@@ -5162,13 +5162,13 @@ export function AtlasThreeWorkstation({
         {toolsOpen ? (
           <aside
             id="atlas-tools-drawer"
-            className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md lg:mt-[4.25rem] @[56rem]/atlas-stage:mt-2"
+            className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md @[40rem]/atlas-stage:mt-[4.25rem] @[68rem]/atlas-stage:mt-2"
             style={
               stageSize.h > 0
                 ? {
                     maxHeight: Math.max(
                       120,
-                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 896 ? 172 : 112),
+                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 1088 ? 196 : 124),
                     ),
                   }
                 : undefined

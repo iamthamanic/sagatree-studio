@@ -146,6 +146,56 @@ test('2) FE & Host party-map-projection strictly redact secret dungeon & trapdoo
       !(redactedCanvas.objects ?? []).some((o) => o.id === 'ug2-stair-base'),
       `${label}: secret trapdoor stair on level -1 stripped`,
     );
+    assert.equal(
+      redactedMeta.partyBuildingKey,
+      spec.key,
+      `${label}: non-secret persisted building exposes safe partyBuildingKey`,
+    );
+    assert.equal(
+      redactedMeta.terraConaBuildingKey,
+      undefined,
+      `${label}: raw terraConaBuildingKey stays stripped`,
+    );
+    assert.equal(
+      redactedMeta.terraConaBuilding,
+      undefined,
+      `${label}: raw terraConaBuilding stays stripped`,
+    );
+
+    // Secret building omits partyBuildingKey (including malformed non-boolean flags) and never echoes client-forged partyBuildingKey
+    for (const badFlag of [true, 'true', 1, {}]) {
+      const secretRedacted = proj.redactPartyGeneratorMeta({
+        ...gmMeta,
+        partyBuildingKey: 'tc-bldg:forged:key',
+        terraConaBuilding: { buildingId: 'Dornell:0', interiorSecretForPlayers: badFlag },
+      });
+      assert.equal(
+        secretRedacted.partyBuildingKey,
+        undefined,
+        `${label}: secret/malformed (${JSON.stringify(badFlag)}) omits partyBuildingKey`,
+      );
+    }
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({
+        layers: { type: 'FeatureCollection', features: [] },
+        generatorMeta: { engine: 'unified_canvas', partyBuildingKey: 'tc-bldg:-:-' },
+      }),
+      true,
+      `${label}: degenerate hyphen-only partyBuildingKey fails leak check`,
+    );
+    const forgedOnly = proj.redactPartyGeneratorMeta({
+      engine: 'unified_canvas',
+      partyBuildingKey: 'tc-bldg:forged:key',
+    });
+    assert.equal(forgedOnly.partyBuildingKey, undefined, `${label}: forged partyBuildingKey never echoed`);
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({
+        layers: { type: 'FeatureCollection', features: [] },
+        generatorMeta: { engine: 'unified_canvas', partyBuildingKey: 'BAD KEY!' },
+      }),
+      true,
+      `${label}: invalid partyBuildingKey fails leak check`,
+    );
 
     // Negative test: raw GM payload MUST be flagged as leaking secrets.
     assert.equal(
@@ -319,6 +369,8 @@ test('3) SQLite WorldAtlasStore: idempotent lazy-save, invalid key guard, 403 & 
     revealedIds.add(created.value.id);
     const playerRead = store.getMap([player], created.value.id, true, sagaPublicId);
     assert.equal(playerRead.ok, true);
+    assert.equal(playerRead.value.generatorMeta.partyBuildingKey, spec.key, 'player receives safe partyBuildingKey');
+    assert.equal(playerRead.value.generatorMeta.terraConaBuildingKey, undefined, 'raw key stripped in player API read');
     assert.equal(
       hostProjection.partyPayloadLeaksSecrets({
         layers: playerRead.value.layers,
@@ -328,6 +380,164 @@ test('3) SQLite WorldAtlasStore: idempotent lazy-save, invalid key guard, 403 & 
       'player API read must leak zero secrets',
     );
     assert.ok(!playerRead.value.generatorMeta.unifiedCanvas.floors.some((f) => f.level === -2));
+
+    // Client-forged partyBuildingKey must be stripped on upsertMap
+    const forgedWrite = store.upsertMap([owner], {
+      worldProfileId: worldId,
+      mapId: null,
+      parentMapId: null,
+      kind: 'scene',
+      title: 'Forged Key Test',
+      sortOrder: null,
+      bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      layers: { type: 'FeatureCollection', features: [] },
+      basemapStoragePath: null,
+      azgaarMapStoragePath: null,
+      generatorMeta: { engine: 'unified_canvas', partyBuildingKey: 'tc-bldg:fake:0' },
+      expectedRevision: null,
+    });
+    assert.equal(forgedWrite.ok, true);
+    assert.equal(forgedWrite.value.generatorMeta.partyBuildingKey, undefined, 'client-forged partyBuildingKey stripped');
+
+    // Secret building flagged on parent world map's terraConaEdits MUST be hidden in listMaps & rejected (P0002) in getMap
+    const rootWrite = store.upsertMap([owner], {
+      worldProfileId: worldId,
+      mapId: null,
+      parentMapId: null,
+      kind: 'world',
+      title: 'Terra Cona Root',
+      sortOrder: 0,
+      bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      layers: { type: 'FeatureCollection', features: [] },
+      basemapStoragePath: null,
+      azgaarMapStoragePath: null,
+      generatorMeta: {
+        engine: 'unified_canvas',
+        unifiedCanvas: {
+          terraConaEdits: {
+            overrides: {
+              'Dornell:2': { id: 'Dornell:2', interiorSecretForPlayers: true },
+            },
+            customBuildings: [],
+          },
+        },
+      },
+      expectedRevision: null,
+    });
+    assert.equal(rootWrite.ok, true);
+    const hiddenList = store.listMaps([player], worldId, true, sagaPublicId);
+    assert.equal(hiddenList.ok, true);
+    assert.ok(!hiddenList.value.some((s) => s.id === created.value.id), 'secret building hidden from player listMaps');
+    const hiddenGet = store.getMap([player], created.value.id, true, sagaPublicId);
+    assert.equal(hiddenGet.ok, false, 'secret building blocked on player getMap');
+    assert.equal(hiddenGet.error, 'P0002');
+
+    // Direct interiorSecretForPlayers flag on building map itself also hides & blocks
+    const selfSecret = store.upsertMap([owner], {
+      worldProfileId: worldId,
+      mapId: null,
+      parentMapId: null,
+      kind: 'scene',
+      title: 'Secret Interior',
+      sortOrder: null,
+      bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      layers: { type: 'FeatureCollection', features: [] },
+      basemapStoragePath: null,
+      azgaarMapStoragePath: null,
+      generatorMeta: {
+        engine: 'unified_canvas',
+        terraConaBuildingKey: 'tc-bldg:durgai:durgai-1',
+        terraConaBuilding: { buildingId: 'Durgai:1', interiorSecretForPlayers: true },
+        unifiedCanvas: spec.doc,
+      },
+      expectedRevision: null,
+    });
+    assert.equal(selfSecret.ok, true);
+    revealedIds.add(selfSecret.value.id);
+    const selfSecretGet = store.getMap([player], selfSecret.value.id, true, sagaPublicId);
+    assert.equal(selfSecretGet.ok, false);
+    assert.equal(selfSecretGet.error, 'P0002');
+
+    // Non-root map carrying terraConaEdits secrecy + revocation via explicit false
+    const childRevoked = store.upsertMap([owner], {
+      worldProfileId: worldId,
+      mapId: null,
+      parentMapId: rootWrite.value.id,
+      kind: 'settlement',
+      title: 'Settlement Edits',
+      sortOrder: 2,
+      bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      layers: { type: 'FeatureCollection', features: [] },
+      basemapStoragePath: null,
+      azgaarMapStoragePath: null,
+      generatorMeta: {
+        engine: 'unified_canvas',
+        unifiedCanvas: {
+          terraConaEdits: {
+            overrides: {},
+            customBuildings: [
+              { id: 'cust:durgai:9', capital: 'Durgai', interiorSecretForPlayers: 'true' },
+            ],
+          },
+        },
+      },
+      expectedRevision: null,
+    });
+    assert.equal(childRevoked.ok, true);
+    const customSecretMap = store.upsertMap([owner], {
+      worldProfileId: worldId,
+      mapId: null,
+      parentMapId: null,
+      kind: 'scene',
+      title: 'Custom Secret House',
+      sortOrder: null,
+      bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      layers: { type: 'FeatureCollection', features: [] },
+      basemapStoragePath: null,
+      azgaarMapStoragePath: null,
+      generatorMeta: {
+        engine: 'unified_canvas',
+        terraConaBuildingKey: 'tc-bldg:durgai:cust-durgai-9',
+        terraConaBuilding: { buildingId: 'cust:durgai:9', interiorSecretForPlayers: false },
+        unifiedCanvas: spec.doc,
+      },
+      expectedRevision: null,
+    });
+    assert.equal(customSecretMap.ok, true);
+    revealedIds.add(customSecretMap.value.id);
+    const customBlocked = store.getMap([player], customSecretMap.value.id, true, sagaPublicId);
+    assert.equal(customBlocked.ok, false, 'non-root malformed customBuilding secret flag blocks player');
+    assert.equal(customBlocked.error, 'P0002');
+
+    // Explicit revocation (interiorSecretForPlayers: false) on root unblocks stale child flag
+    const revokeRes = store.upsertMap([owner], {
+      worldProfileId: worldId,
+      mapId: rootWrite.value.id,
+      parentMapId: null,
+      kind: 'world',
+      title: 'Terra Cona Root',
+      sortOrder: 0,
+      bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 1000 },
+      layers: { type: 'FeatureCollection', features: [] },
+      basemapStoragePath: null,
+      azgaarMapStoragePath: null,
+      generatorMeta: {
+        engine: 'unified_canvas',
+        unifiedCanvas: {
+          terraConaEdits: {
+            overrides: {
+              'Durgai:1': { id: 'Durgai:1', interiorSecretForPlayers: false },
+            },
+            customBuildings: [],
+          },
+        },
+      },
+      expectedRevision: 1,
+    });
+    assert.equal(revokeRes.ok, true);
+    const unblockedGet = store.getMap([player], selfSecret.value.id, true, sagaPublicId);
+    assert.equal(unblockedGet.ok, true, 'explicit false revocation on root unblocks stale child secrecy');
+    assert.equal(unblockedGet.value.generatorMeta.partyBuildingKey, 'tc-bldg:durgai:durgai-1');
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

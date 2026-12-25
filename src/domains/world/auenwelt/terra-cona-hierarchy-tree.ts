@@ -260,6 +260,14 @@ function prettifyAssetId(assetId: string): string {
   return resolveTerraConaAssetLabel(assetId);
 }
 
+const WATERFRONT_INFRA_ASSET_IDS = new Set([
+  'infra-city-bridge-arch',
+  'infra-quay-wall-stone',
+  'p2-jp-harbor-pier',
+  'p4-la-lagoon-causeway',
+  'p5-af-tropical-pier',
+]);
+
 function buildBuildingsForCapital(
   realm: TerraConaRealm,
   edits: TerraConaBuildingEditsState | null | undefined,
@@ -305,8 +313,10 @@ function buildBuildingsForCapital(
     }
   }
 
-  // 2) Notable canonical landmarks FIRST so partial overrides (e.g. floor count only) preserve assetId & pretty label!
-  realm.landmarkIds.forEach((assetId, idx) => {
+  // 2) Notable dry-plaza canonical landmarks FIRST — mirrors `terra-cona-metropolis.ts` index assignment!
+  const civicLandmarks = realm.landmarkIds.filter((id) => !WATERFRONT_INFRA_ASSET_IDS.has(id));
+  const plazaLandmarks = civicLandmarks.length > 0 ? civicLandmarks : realm.landmarkIds;
+  plazaLandmarks.forEach((assetId, idx) => {
     const id = `${realm.capital}:${idx}`;
     if (seen.has(id)) return;
     seen.add(id);

@@ -201,8 +201,8 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     nature: 'Der Katamas; Das Kulria Gebirge',
     stylePack: 'desert-gulf', styleNote: 'Wüsten- & Golf-Metropole',
     capitalX: 781.0, capitalY: 728.6, realmX: 800, realmY: 700, cityRadiusWu: 34,
-    landmarkIds: ['euro-cathedral-dome-v1'],
-    fabricIds: ['desert-windtower-house-v1', 'p4-la-colonial-house-ochre', 'p4-la-colonial-house-terracotta'],
+    landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier'],
+    fabricIds: ['desert-windtower-house-v1', 'p5-af-compound-wide', 'p5-af-market-terrace', 'p5-af-tower-house-b'],
   },
   {
     id: 2, name: 'Raudanor', capital: 'Nurgond', size: 'groß', geoType: 'festland',
@@ -247,7 +247,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'mediterranean', styleNote: 'Uson = sonniges Italien/Rom',
     capitalX: 503.8, capitalY: 743.4, realmX: 500, realmY: 760, cityRadiusWu: 40,
     landmarkIds: ['medit-amphitheater-v1', 'euro-cathedral-dome-v1', 'p7-lm-marble-duomo', 'medit-aqueduct-segment'],
-    fabricIds: ['euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'p4-la-colonial-house-terracotta', 'euro-karree-corner-chamfer'],
+    fabricIds: ['euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'euro-karree-straight-v1', 'euro-karree-corner-chamfer'],
   },
   {
     id: 5, name: 'Shadia', capital: 'Walhaven', size: 'groß', geoType: 'insel',
@@ -262,7 +262,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Tropische Insel-Gotik',
     capitalX: 107.2, capitalY: 781.1, realmX: 90, realmY: 760, cityRadiusWu: 34,
     landmarkIds: ['euro-cathedral-gothic-v1', 'infra-city-bridge-arch'],
-    fabricIds: ['euro-karree-straight-v1', 'euro-karree-corner-90', 'p4-la-hillside-house-a', 'p5-af-tower-house-a'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-karree-corner-90', 'euro-karree-straight-v2', 'euro-canal-brick-v2'],
   },
   {
     id: 6, name: 'Leowin', capital: 'Chesterbury', size: 'mittel', geoType: 'insel',
@@ -291,8 +291,8 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     nature: 'Das Kulria Gebirge; Der Astrom; Der Katamas',
     stylePack: 'desert-gulf', styleNote: 'Wüstenküsten-Festung',
     capitalX: 683.3, capitalY: 737.1, realmX: 700, realmY: 720, cityRadiusWu: 34,
-    landmarkIds: ['p3-st-fortress-gate'],
-    fabricIds: ['desert-windtower-house-v1', 'p4-la-colonial-house-ochre', 'p5-af-compound-wide'],
+    landmarkIds: ['p5-af-adobe-palace'],
+    fabricIds: ['desert-windtower-house-v1', 'p5-af-compound-wide', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
   {
     id: 8, name: 'Elvion', capital: 'Palier', size: 'mittel', geoType: 'halbinsel / fjord',
@@ -352,7 +352,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'nordic-lakes', styleNote: 'Trapolis = Nordic lakes',
     capitalX: 385.6, capitalY: 320.6, realmX: 360, realmY: 340, cityRadiusWu: 34,
     landmarkIds: ['euro-rathaus-bavaria-v1', 'infra-quay-wall-stone', 'infra-city-bridge-arch'],
-    fabricIds: ['euro-canal-brick-v1', 'euro-canal-brick-v2', 'p3-st-izba-two-story', 'euro-karree-straight-v1'],
+    fabricIds: ['euro-canal-brick-v1', 'euro-canal-brick-v2', 'euro-karree-straight-v1', 'euro-karree-straight-v2'],
   },
   {
     id: 12, name: 'Porasiam', capital: 'Durgai', size: 'mittel', geoType: 'festland',
@@ -381,8 +381,8 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     nature: 'Küstengebiet & Buchten, Kalksinterterrassen',
     stylePack: 'mediterranean', styleNote: 'Klippen-Hafenmetropole',
     capitalX: 726.9, capitalY: 868.5, realmX: 740, realmY: 880, cityRadiusWu: 32,
-    landmarkIds: ['euro-cathedral-dome-v1', 'infra-quay-wall-stone', 'p3-st-fortress-gate'],
-    fabricIds: ['p4-la-hillside-house-a', 'euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'p4-la-colonial-house-terracotta'],
+    landmarkIds: ['euro-cathedral-dome-v1', 'infra-quay-wall-stone', 'euro-triumph-gate-v1'],
+    fabricIds: ['euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1'],
   },
   {
     id: 14, name: 'Ledir', capital: 'Deburis', size: 'klein', geoType: 'festland',
@@ -411,7 +411,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     nature: 'Der Katamas; Das Kulria Gebirge',
     stylePack: 'west-africa', styleNote: 'Delta- & Savannenstadt',
     capitalX: 711.6, capitalY: 829.8, realmX: 700, realmY: 840, cityRadiusWu: 32,
-    landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier', 'infra-quay-wall-stone'],
+    landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier'],
     fabricIds: ['p5-af-compound-wide', 'p5-af-market-terrace', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
   {
@@ -532,7 +532,7 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'mediterranean', styleNote: 'Verspielte Basilika-Metropole',
     capitalX: 476.5, capitalY: 860.3, realmX: 470, realmY: 900, cityRadiusWu: 32,
     landmarkIds: ['p7-lm-gaudi-cathedral', 'euro-cathedral-dome-v1', 'infra-quay-wall-stone'],
-    fabricIds: ['p4-la-colonial-house-terracotta', 'euro-karree-straight-v2', 'p4-la-hillside-house-b', 'euro-karree-corner-chamfer'],
+    fabricIds: ['euro-karree-corner-chamfer', 'euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'euro-karree-corner-90'],
   },
 ];
 

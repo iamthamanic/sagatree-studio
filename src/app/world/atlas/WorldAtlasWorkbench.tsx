@@ -155,6 +155,14 @@ export type WorldAtlasWorkbenchProps = {
   readonly title?: string;
 };
 
+function readMapBuildingKey(
+  meta: Readonly<Record<string, unknown>> | undefined,
+  isPlayer: boolean,
+): string | null {
+  const raw = isPlayer ? meta?.partyBuildingKey : meta?.terraConaBuildingKey;
+  return isValidTerraConaBuildingKey(raw) ? raw : null;
+}
+
 export function WorldAtlasWorkbench({
   worldProfileId,
   canEdit,
@@ -499,7 +507,12 @@ export function WorldAtlasWorkbench({
   // on Frame 1 with zero refetch delay and zero ocean flash.
   const [childMapVms, setChildMapVms] = useState<readonly WorldAtlasMapVm[]>([]);
   const worldRootSummaryId = useMemo(
-    () => editor.summaries.find((s) => s.parentMapId === null)?.id ?? null,
+    () =>
+      editor.summaries.find(
+        (s) => s.parentMapId === null && (s.kind === 'world' || s.kind === 'legacy_tiles'),
+      )?.id ??
+      editor.summaries.find((s) => s.parentMapId === null)?.id ??
+      null,
     [editor.summaries],
   );
   const childSummaryKey = useMemo(
@@ -1418,13 +1431,13 @@ export function WorldAtlasWorkbench({
   const persistedBuildingMapByKey = useMemo(() => {
     const map = new Map<string, WorldAtlasMapVm>();
     for (const vm of childMapVms) {
-      const k = vm.generatorMeta?.terraConaBuildingKey;
-      if (isValidTerraConaBuildingKey(k)) {
+      const k = readMapBuildingKey(vm.generatorMeta, effectivePlayerView);
+      if (k) {
         map.set(k, vm);
       }
     }
     return map;
-  }, [childMapVms]);
+  }, [childMapVms, effectivePlayerView]);
 
   const persistedBuildingKeys = useMemo(
     () => new Set(persistedBuildingMapByKey.keys()),
@@ -1679,7 +1692,7 @@ export function WorldAtlasWorkbench({
   );
 
   const isPersistedBuildingActive =
-    !virtualBuilding && isValidTerraConaBuildingKey(editor.map?.generatorMeta?.terraConaBuildingKey);
+    !virtualBuilding && readMapBuildingKey(editor.map?.generatorMeta, effectivePlayerView) !== null;
 
   useEffect(() => {
     if (!transitioningBuildingMapId) return;
@@ -1825,11 +1838,10 @@ export function WorldAtlasWorkbench({
   const activeTerraConaBackHandler =
     virtualBuilding || isPersistedBuildingActive ? handleBackToTerraConaCity : undefined;
 
-  const persistedMapBuildingKey = isValidTerraConaBuildingKey(
-    editor.map?.generatorMeta?.terraConaBuildingKey,
-  )
-    ? editor.map.generatorMeta.terraConaBuildingKey
-    : null;
+  const persistedMapBuildingKey = readMapBuildingKey(
+    editor.map?.generatorMeta,
+    effectivePlayerView,
+  );
   const adoptedBuildingEpoch =
     !virtualBuilding &&
     persistedMapBuildingKey &&

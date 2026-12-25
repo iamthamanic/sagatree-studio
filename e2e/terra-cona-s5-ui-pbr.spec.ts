@@ -133,7 +133,7 @@ test('Terra Cona S5: Radix graphics Select, smooth 1024px Karte, PBR mountains/r
   await page.mouse.move(10, 10);
   await captureShot('s5-03-satellit-mountains-river-forest.png');
 
-  // 4) Extra mountain ridge check (Alpalan Gebirge + coastline)
+  // 4) Extra mountain ridge check (Alpalan Gebirge + coastline + Raudanor badge clearance)
   if (shotDir) {
     await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
@@ -143,6 +143,14 @@ test('Terra Cona S5: Radix graphics Select, smooth 1024px Karte, PBR mountains/r
       );
     });
     await captureShot('s5-03b-satellit-alpalan-peaks.png');
+    await page.evaluate(() => {
+      const b = (window as TerraAtlasWindow).__sagatreeAtlas;
+      b?.setView(
+        { x: 730, z: 370, span: 210, mode: 'diorama-oblique', yawRad: 0.35, pitchRad: 0.56 },
+        false,
+      );
+    });
+    await captureShot('s8-01-tomarak-no-snow.png');
   }
 
   expect(errors, `unexpected runtime/network errors:\n${errors.join('\n')}`).toEqual([]);
