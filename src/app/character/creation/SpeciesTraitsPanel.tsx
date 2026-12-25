@@ -177,7 +177,8 @@ export function SpeciesTraitsPanel({
         </div>
       )}
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="@container/traits">
+        <div className="grid grid-cols-1 gap-2 @[460px]/traits:grid-cols-2">
         {traits.map((trait) => {
           const catalog = getSagaTreeSpeciesTraitOptionCatalog(trait.key);
           const repeatable = Boolean(catalog);
@@ -342,6 +343,7 @@ export function SpeciesTraitsPanel({
             </div>
           );
         })}
+        </div>
       </div>
 
       {validationAttempted && !budgetComplete && (

@@ -100,23 +100,34 @@ HEAD_MORPH_KEYS: Tuple[str, ...] = (
 
 
 def verify_cc0_mhclo(mhclo_path: Path) -> Dict[str, str]:
-    """Fail-fast unless explicit # license header declares exact CC0 / CC0-1.0 and no copyleft/CC-BY anywhere."""
+    """Fail-fast unless leading header declares exact CC0 / CC0-1.0 with zero conflicting licenses."""
     if not mhclo_path.exists():
         raise FileNotFoundError(f"Missing CC0 asset: {mhclo_path}")
     text = mhclo_path.read_text(encoding="utf-8", errors="ignore")
-    # Collect leading comment header lines
-    header_lines = [ln.strip() for ln in text.splitlines() if ln.strip().startswith("#")]
+    # Collect ONLY leading comment header lines (stop at first non-empty non-comment line).
+    header_lines: List[str] = []
+    for raw in text.splitlines():
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("#"):
+            header_lines.append(stripped)
+            continue
+        break
     header_low = "\n".join(header_lines).lower()
-    if re.search(r"(agpl|lgpl|gpl|cc[-_ /]?by|attribution|sharealike|non[- ]?commercial|nc[- ]sa)", header_low):
+    if re.search(
+        r"(agpl|lgpl|gpl|cc[-_ /]?(?:by|nc|nd|sa)|attribution|sharealike|non[- ]?commercial|no[- ]?derivatives|all rights reserved|proprietary|\b(?:mit|apache|bsd|mpl|isc)\b)",
+        header_low,
+    ):
         raise RuntimeError(f"LICENSE VIOLATION (non-CC0 token detected) in {mhclo_path}")
 
-    explicit_license: Optional[str] = None
+    explicit_licenses: List[str] = []
     author = "MakeHuman Community"
     found_author = False
     for line in header_lines:
         ml = re.match(r"^#\s*license\s*[: ]+\s*(.+?)\s*$", line, flags=re.I)
         if ml:
-            explicit_license = ml.group(1).strip().lower()
+            explicit_licenses.append(ml.group(1).strip().lower())
         ma = re.match(r"^#\s*author\s*[: ]+\s*(.+?)\s*$", line, flags=re.I)
         if ma and not found_author:
             cleaned = ma.group(1).strip()
@@ -124,14 +135,26 @@ def verify_cc0_mhclo(mhclo_path: Path) -> Dict[str, str]:
                 author = cleaned
                 found_author = True
 
-    ok_prose = bool(re.search(r"explicitly released as cc0", header_low))
-    ok_explicit = explicit_license is not None and bool(
-        re.match(r"^cc[- ]?0(\s*1\.0)?(\s*\(.*\))?$", explicit_license)
-    )
-    if not (ok_explicit or ok_prose):
-        raise RuntimeError(
-            f"LICENSE VIOLATION (missing or ambiguous CC0 license header: {explicit_license!r}) in {mhclo_path}"
+    if explicit_licenses:
+        # Never allow prose to override explicit # license line(s); every line must match CC0.
+        for lic_val in explicit_licenses:
+            if not re.match(r"^cc[- ]?0(?:[- ]1\.0)?$", lic_val):
+                raise RuntimeError(
+                    f"LICENSE VIOLATION (non-CC0 explicit license: {lic_val!r}) in {mhclo_path}"
+                )
+    else:
+        ok_prose = any(
+            not re.search(r"\b(?:not|never|no)\b", ln)
+            and bool(
+                re.search(r"explicitly released as cc0", ln)
+                or re.search(r"^#\s*[^#\n]+?\s+-\s*cc[- ]?0(?:[- ]1\.0)?\s*$", ln)
+            )
+            for ln in (l.lower() for l in header_lines)
         )
+        if not ok_prose:
+            raise RuntimeError(
+                f"LICENSE VIOLATION (missing or ambiguous CC0 license header) in {mhclo_path}"
+            )
     if not found_author:
         print(f"[INFO] Generic author fallback for {mhclo_path.name}")
     return {"license": "CC0-1.0", "author": author}
@@ -396,6 +419,8 @@ OUTFIT_SPECS: List[dict] = [
         "mhclo": ["clothes/female_casualsuit01/female_casualsuit01.mhclo", "clothes/shoes02/shoes02.mhclo"],
         "mhclo_masculine": ["clothes/male_casualsuit01/male_casualsuit01.mhclo", "clothes/shoes02/shoes02.mhclo"],
         "hideRegions": ["torso", "arms", "legs", "feet"],
+        "hideRegions_feminine": ["torso", "legs", "feet"],
+        "hideRegions_neutral": ["torso", "legs", "feet"],
         "color": (0.18, 0.28, 0.38),
         "accent": (0.72, 0.76, 0.82),
         "roughness": 0.72,

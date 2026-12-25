@@ -83,7 +83,13 @@ const OUTFIT_SPECS: Readonly<
   },
   'ranger-cloak': { hideRegions: ['torso', 'arms', 'legs'] },
   'monk-wraps': { hideRegions: ['torso', 'arms', 'legs'] },
-  casual: { hideRegions: ['torso', 'arms', 'legs', 'feet'] },
+  casual: {
+    hideRegions: ['torso', 'arms', 'legs', 'feet'],
+    hideRegionsByVariant: {
+      feminine: ['torso', 'legs', 'feet'],
+      neutral: ['torso', 'legs', 'feet'],
+    },
+  },
   'flight-suit': { hideRegions: ['torso', 'arms', 'legs', 'feet'] },
   'corpo-suit': { hideRegions: ['torso', 'arms', 'legs', 'feet'] },
   'street-synth': { hideRegions: ['torso', 'arms', 'legs', 'feet'] },

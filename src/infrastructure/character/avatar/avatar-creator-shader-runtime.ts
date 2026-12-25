@@ -173,6 +173,128 @@ function rgbCss(rgb: [number, number, number], alpha = 1): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.max(0, Math.min(1, alpha))})`;
 }
 
+function smoothstep01(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * Derive a natural, skin-close lip color from the active skin base (no bright lipstick on
+ * human males, dwarves, orcs, or neutral avatars). Smoothly blends warmth across [8..28]
+ * so skin color scrubbing never pops; fantasy green/blue/violet tones stay cohesive.
+ */
+function computeNaturalLipRgb(skinRgb: [number, number, number]): [number, number, number] {
+  const [r, g, b] = skinRgb;
+  const warmth = r - (g + b) * 0.5;
+  const w = smoothstep01((warmth - 8) / 20);
+  const coolTarget: [number, number, number] = [
+    Math.round(r * 0.78),
+    Math.round(g * 0.78),
+    Math.round(b * 0.78),
+  ];
+  const warmTarget: [number, number, number] = [
+    Math.round(r * 0.90),
+    Math.round(g * 0.72),
+    Math.round(b * 0.70),
+  ];
+  const target = mixRgb(coolTarget, warmTarget, w);
+  return mixRgb(skinRgb, target, 0.72);
+}
+
+/**
+ * Paint ultra-subtle soft-real facial volume (Palworld x Overwatch style) derived from `baseRgb`
+ * so the face avoids flat untextured clay while staying tint-safe for all fantasy & dark skin tones.
+ */
+function drawSoftRealFaceShading(
+  ctx: CanvasRenderingContext2D,
+  baseRgb: [number, number, number],
+): void {
+  const shadow: [number, number, number] = [
+    Math.round(baseRgb[0] * 0.66),
+    Math.round(baseRgb[1] * 0.64),
+    Math.round(baseRgb[2] * 0.66),
+  ];
+  const warm = mixRgb(baseRgb, [215, 118, 102], 0.24);
+  const highlight = mixRgb(baseRgb, [255, 248, 238], 0.30);
+
+  ctx.save();
+  // Subtle forehead highlight & brow/temple grounding
+  const fhGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.28,
+    FACE_SIZE * 0.02,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.30,
+    FACE_SIZE * 0.20,
+  );
+  fhGrad.addColorStop(0, rgbCss(highlight, 0.09));
+  fhGrad.addColorStop(1, rgbCss(highlight, 0));
+  ctx.fillStyle = fhGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+  // Soft eye-socket & brow depth
+  for (const side of [-1, 1]) {
+    const sx = FACE_SIZE * (0.5 + side * 0.135);
+    const sy = FACE_SIZE * 0.43;
+    const g = ctx.createRadialGradient(sx, sy, FACE_SIZE * 0.015, sx, sy, FACE_SIZE * 0.095);
+    g.addColorStop(0, rgbCss(shadow, 0.10));
+    g.addColorStop(1, rgbCss(shadow, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+  }
+
+  // Subtle nose-bridge side shadows & center highlight
+  for (const side of [-1, 1]) {
+    const nx = FACE_SIZE * (0.5 + side * 0.038);
+    const g = ctx.createRadialGradient(
+      nx,
+      FACE_SIZE * 0.50,
+      FACE_SIZE * 0.005,
+      nx,
+      FACE_SIZE * 0.50,
+      FACE_SIZE * 0.075,
+    );
+    g.addColorStop(0, rgbCss(shadow, 0.09));
+    g.addColorStop(1, rgbCss(shadow, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+  }
+  const nbGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.51,
+    FACE_SIZE * 0.003,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.52,
+    FACE_SIZE * 0.055,
+  );
+  nbGrad.addColorStop(0, rgbCss(highlight, 0.08));
+  nbGrad.addColorStop(1, rgbCss(highlight, 0));
+  ctx.fillStyle = nbGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+  // Soft cheek warmth (smoothstepped off on cool fantasy skins)
+  const cheekAlpha = 0.10 * smoothstep01((baseRgb[0] - (baseRgb[1] + baseRgb[2]) * 0.5 - 8) / 20);
+  if (cheekAlpha > 0.002) {
+    for (const side of [-1, 1]) {
+      const cx = FACE_SIZE * (0.5 + side * 0.165);
+      const cy = FACE_SIZE * 0.555;
+      const g = ctx.createRadialGradient(cx, cy, FACE_SIZE * 0.01, cx, cy, FACE_SIZE * 0.115);
+      g.addColorStop(0, rgbCss(warm, cheekAlpha));
+      g.addColorStop(1, rgbCss(warm, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+    }
+  }
+
+  // Gentle jawline & under-chin grounding shadow (covers to bottom edge 1.0)
+  const chinGrad = ctx.createLinearGradient(0, FACE_SIZE * 0.68, 0, FACE_SIZE);
+  chinGrad.addColorStop(0, rgbCss(shadow, 0));
+  chinGrad.addColorStop(1, rgbCss(shadow, 0.14));
+  ctx.fillStyle = chinGrad;
+  ctx.fillRect(0, FACE_SIZE * 0.68, FACE_SIZE, FACE_SIZE * 0.32);
+  ctx.restore();
+}
+
 /**
  * Rasterize front-facing head triangles across all `Skin` meshes into a 1024×1024 UV -> Face-Space LUT.
  * Transforms vertices and normals into world space so `headBoneY`/`maxHeadY` match regardless of
@@ -938,6 +1060,7 @@ export class AvatarCreatorShaderRuntime {
           fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
           feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
 
+          drawSoftRealFaceShading(fCtx, baseRgb);
           drawWrinkles(fCtx, effectiveWrinkles, baseRgb);
 
           let hasEmissive = false;
@@ -1004,7 +1127,7 @@ export class AvatarCreatorShaderRuntime {
       }
     }
     if (this.skinMaterials.length > 0 && this.skinAlbedoTex) {
-      const shadeTint = new THREE.Color(safeSkinHex).multiplyScalar(0.76);
+      const shadeTint = new THREE.Color(safeSkinHex).multiplyScalar(0.80);
       for (const mat of this.skinMaterials) {
         const m = mat as MutableMat;
         const defineChanged = setMatTextures(m, {
@@ -1016,7 +1139,7 @@ export class AvatarCreatorShaderRuntime {
         if (m.shadeColorFactor) m.shadeColorFactor.copy(shadeTint);
         if ('metalness' in m) m.metalness = style.skin.metallic;
         if ('roughness' in m) {
-          m.roughness = Math.max(0.24, 0.72 - style.skin.metallic * 0.44);
+          m.roughness = Math.max(0.24, 0.78 - style.skin.metallic * 0.50);
         }
         if (this.lastSkinHasEmissive && this.skinEmissiveTex) {
           m.emissive?.set('#ffffff');
@@ -1029,31 +1152,35 @@ export class AvatarCreatorShaderRuntime {
       }
     }
 
-    // 2. Lip makeup layers (composite all enabled in order)
+    // 2. Natural skin-derived lips + optional makeup layers (composite all enabled in order)
     const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
-    const lipsKey = JSON.stringify(lipLayers);
+    const lipsKey = `${safeSkinHex}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
       this.lastLipsKey = lipsKey;
+      const naturalRgb = computeNaturalLipRgb(baseRgb);
+      const naturalColor = new THREE.Color().setRGB(
+        naturalRgb[0] / 255,
+        naturalRgb[1] / 255,
+        naturalRgb[2] / 255,
+        THREE.SRGBColorSpace,
+      );
       for (const mat of this.lipMaterials) {
-        const base = this.baselineMap.get(mat);
         const m = mat as MutableMat;
         if (!m.color) continue;
         if (lipLayers.length > 0) {
-          const composite = (base?.originalColor ?? new THREE.Color('#B86D68')).clone();
+          const composite = naturalColor.clone();
           let maxOpacity = 0;
           for (const layer of lipLayers) {
             composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), layer.opacity);
             if (layer.opacity > maxOpacity) maxOpacity = layer.opacity;
           }
           m.color.copy(composite);
-          if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.72);
-          if ('roughness' in m) m.roughness = Math.max(0.22, 0.55 - maxOpacity * 0.25);
-        } else if (base?.originalColor) {
-          m.color.copy(base.originalColor);
-          if (m.shadeColorFactor && base.originalShadeColorFactor) {
-            m.shadeColorFactor.copy(base.originalShadeColorFactor);
-          }
-          if ('roughness' in m) m.roughness = base.originalRoughness;
+          if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.78);
+          if ('roughness' in m) m.roughness = Math.max(0.24, 0.62 - maxOpacity * 0.28);
+        } else {
+          m.color.copy(naturalColor);
+          if (m.shadeColorFactor) m.shadeColorFactor.copy(naturalColor).multiplyScalar(0.80);
+          if ('roughness' in m) m.roughness = 0.66;
         }
       }
     }

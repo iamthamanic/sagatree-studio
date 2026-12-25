@@ -87,7 +87,7 @@ export function AvatarTraitPanels({
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">{section.description}</p>
           </div>
-          <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 @[620px]/controls:grid-cols-2">
             {section.groups.map((groupId) => {
               const traitId = selection[groupId] ?? 'none';
               const fit = createDefaultTraitFitRange({
