@@ -21,8 +21,25 @@ const jiti = createJiti(import.meta.url, { esmResolve: true });
 const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
 
 // 1) Strict 23-realm biome/culture & role matching
+const ALLOWED_GROUPS_BY_STYLE = {
+  'desert-gulf': { landmark: ['afrika'], fabric: ['afrika'] },
+  'west-africa': { landmark: ['afrika'], fabric: ['afrika'] },
+  'euro-civic': { landmark: ['europa'], fabric: ['europa'] },
+  'euro-canal': { landmark: ['europa'], fabric: ['europa'] },
+  'elven-paris': { landmark: ['europa'], fabric: ['europa'] },
+  'nordic-lakes': { landmark: ['europa'], fabric: ['europa'] },
+  'mediterranean': { landmark: ['europa', 'mittelmeer'], fabric: ['europa', 'mittelmeer'] },
+  'port-harbor': { landmark: ['europa', 'mittelmeer'], fabric: ['europa', 'mittelmeer'] },
+  'steppe-slavic': { landmark: ['steppe'], fabric: ['steppe'] },
+  'japan-harbor': { landmark: ['japan'], fabric: ['japan'] },
+  'latam-colonial': { landmark: ['latam'], fabric: ['latam'] },
+  'orkland': { landmark: ['orkland'], fabric: ['steppe'] },
+};
+
 assert.equal(world.TERRA_CONA_REALMS.length, 23);
 for (const realm of world.TERRA_CONA_REALMS) {
+  const allowed = ALLOWED_GROUPS_BY_STYLE[realm.stylePack];
+  assert.ok(allowed, `missing allowed styleGroup mapping for stylePack '${realm.stylePack}'`);
   const allAssets = [...realm.landmarkIds, ...realm.fabricIds];
   if (realm.stylePack !== 'desert-gulf') {
     assert.ok(
@@ -30,16 +47,26 @@ for (const realm of world.TERRA_CONA_REALMS) {
       `${realm.name} (${realm.capital}, ${realm.stylePack}) must not use desert-windtower-house-v1`,
     );
   }
+  assert.equal(new Set(realm.landmarkIds).size, realm.landmarkIds.length, `${realm.name} has duplicate landmarkIds`);
+  assert.equal(new Set(realm.fabricIds).size, realm.fabricIds.length, `${realm.name} has duplicate fabricIds`);
   for (const lmId of realm.landmarkIds) {
     assert.ok(
       !realm.fabricIds.includes(lmId),
       `${realm.name} (${realm.capital}) duplicates landmark '${lmId}' inside fabricIds`,
     );
-  }
-  for (const assetId of allAssets) {
+    const lmDef = world.TERRA_CONA_ASSET_BY_ID.get(lmId);
+    assert.ok(lmDef, `${realm.name} references unknown landmark assetId ${lmId}`);
     assert.ok(
-      world.TERRA_CONA_ASSET_BY_ID.has(assetId),
-      `${realm.name} references unknown assetId ${assetId}`,
+      allowed.landmark.includes(lmDef.styleGroup),
+      `${realm.name} (${realm.capital}, ${realm.stylePack}) landmark '${lmId}' has styleGroup '${lmDef.styleGroup}', allowed: [${allowed.landmark.join(',')}]`,
+    );
+  }
+  for (const fabId of realm.fabricIds) {
+    const fabDef = world.TERRA_CONA_ASSET_BY_ID.get(fabId);
+    assert.ok(fabDef, `${realm.name} references unknown fabric assetId ${fabId}`);
+    assert.ok(
+      allowed.fabric.includes(fabDef.styleGroup),
+      `${realm.name} (${realm.capital}, ${realm.stylePack}) fabric '${fabId}' has styleGroup '${fabDef.styleGroup}', allowed: [${allowed.fabric.join(',')}]`,
     );
   }
   // Ensure JP heavy fabric assets stay strictly confined to japan-harbor realms
@@ -48,6 +75,32 @@ for (const realm of world.TERRA_CONA_REALMS) {
       assert.ok(
         !allAssets.includes(heavyJp),
         `${realm.name} (${realm.stylePack}) must not reference JP asset ${heavyJp}`,
+      );
+    }
+  }
+}
+
+const hierarchyTreeMod = await jiti.import(
+  join(root, 'src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts'),
+);
+const metroMod = await jiti.import(
+  join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'),
+);
+const gmTree = hierarchyTreeMod.buildTerraConaHierarchyTree({ isPlayerView: false });
+for (const realmNode of gmTree.realms) {
+  const bp = metroMod.buildTerraConaCityBlueprint({
+    capital: realmNode.capital.name,
+    radius: realmNode.capital.radiusWu,
+    maxInstances: 60,
+  });
+  assert.ok(bp, `blueprint must exist for ${realmNode.capital.name}`);
+  const lmById = new Map(bp.instances.filter((i) => i.landmark).map((i) => [i.id, i.assetId]));
+  for (const bNode of realmNode.capital.buildings) {
+    if (lmById.has(bNode.id)) {
+      assert.equal(
+        bNode.assetId,
+        lmById.get(bNode.id),
+        `hierarchy-tree landmark ${bNode.id} must match metropolis blueprint asset`,
       );
     }
   }

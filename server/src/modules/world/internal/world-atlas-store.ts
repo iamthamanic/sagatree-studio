@@ -133,6 +133,48 @@ function isAllowedKind(kind: string): kind is WorldAtlasMapKind {
   return (ALLOWED_KINDS as readonly string[]).includes(kind);
 }
 
+function slugBuildingPartStrict(raw: string): string | null {
+  const lowered = raw
+    .trim()
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return lowered.length > 0 ? lowered : null;
+}
+
+function fnv1a32BuildingKey(input: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function deriveCanonicalBuildingKey(capital: string, buildingId: string): string | null {
+  const cap = slugBuildingPartStrict(capital);
+  const bldg = slugBuildingPartStrict(buildingId);
+  if (!cap || !bldg) return null;
+  const raw = `tc-bldg:${cap}:${bldg}`;
+  if (raw.length <= 120) return raw;
+  const suffix = fnv1a32BuildingKey(`${capital}\0${buildingId}`);
+  const safeCap = cap.slice(0, 32).replace(/-+$/g, '') || 'cap';
+  const maxBldgLen = Math.max(8, 120 - 'tc-bldg:'.length - safeCap.length - 10);
+  const safeBldg = bldg.slice(0, maxBldgLen).replace(/-+$/g, '') || 'bldg';
+  return `tc-bldg:${safeCap}:${safeBldg}-${suffix}`;
+}
+
+function isMalformedOrTrueSecretFlag(rec: Record<string, unknown>): 'secret' | 'public' | 'unset' {
+  if (!Object.hasOwn(rec, 'interiorSecretForPlayers') || rec.interiorSecretForPlayers === undefined) {
+    return 'unset';
+  }
+  if (rec.interiorSecretForPlayers === false) return 'public';
+  // Fail closed on true AND any malformed non-boolean value ("true", 1, {}).
+  return 'secret';
+}
+
 export class WorldAtlasStore {
   readonly #db: HostDatabase;
   readonly #canAccessWorld: (actorIds: readonly string[], worldId: string) => boolean;
@@ -264,6 +306,119 @@ export class WorldAtlasStore {
     return { ok: true, projectId };
   }
 
+  #collectWorldSecretBuildingState(worldId: string): {
+    readonly idState: ReadonlyMap<string, 'secret' | 'public'>;
+    readonly scopedKeys: ReadonlySet<string>;
+    readonly bareSlugs: ReadonlySet<string>;
+  } {
+    const idState = new Map<string, 'secret' | 'public'>();
+    const scopedKeys = new Set<string>();
+    const bareSlugs = new Set<string>();
+    // Scan ALL maps in the world that hold `terraConaEdits` (not only `parent_map_id IS NULL`).
+    const rows = this.#db
+      .prepare(
+        `SELECT json_extract(generator_meta, '$.unifiedCanvas.terraConaEdits') AS tcEdits
+         FROM world_atlas_maps
+         WHERE world_profile_id = ?
+           AND json_valid(generator_meta)
+           AND json_type(generator_meta, '$.unifiedCanvas.terraConaEdits') = 'object'`,
+      )
+      .all(worldId) as { tcEdits: string }[];
+    const recordEntry = (id: string, state: 'secret' | 'public', capital?: string) => {
+      const prev = idState.get(id);
+      // Any map declaring 'secret' wins over 'public' (fail-closed across multiple maps).
+      if (state === 'secret' || prev === undefined) {
+        idState.set(id, state);
+      }
+      if (state !== 'secret') return;
+      if (capital) {
+        const fullKey = deriveCanonicalBuildingKey(capital, id);
+        if (fullKey) scopedKeys.add(fullKey);
+      }
+      const colonIdx = id.indexOf(':');
+      if (colonIdx > 0) {
+        const maybeCap = id.slice(0, colonIdx);
+        if (maybeCap !== 'poi' && maybeCap !== 'sec' && maybeCap !== 'cust') {
+          const fullKey = deriveCanonicalBuildingKey(maybeCap, id);
+          if (fullKey) scopedKeys.add(fullKey);
+        }
+      }
+      const strictSlug = slugBuildingPartStrict(id);
+      if (strictSlug) bareSlugs.add(strictSlug);
+    };
+    for (const r of rows) {
+      const tc = parseJsonObject(r.tcEdits);
+      if (Object.hasOwn(tc, 'overrides') && tc.overrides && typeof tc.overrides === 'object' && !Array.isArray(tc.overrides)) {
+        for (const [id, rawOv] of Object.entries(tc.overrides as Record<string, unknown>)) {
+          if (!rawOv || typeof rawOv !== 'object' || Array.isArray(rawOv)) continue;
+          const flag = isMalformedOrTrueSecretFlag(rawOv as Record<string, unknown>);
+          if (flag !== 'unset') {
+            recordEntry(id, flag);
+          }
+        }
+      }
+      if (Object.hasOwn(tc, 'customBuildings') && Array.isArray(tc.customBuildings)) {
+        for (const rawCb of tc.customBuildings) {
+          if (!rawCb || typeof rawCb !== 'object' || Array.isArray(rawCb)) continue;
+          const cb = rawCb as Record<string, unknown>;
+          if (typeof cb.id !== 'string' || !cb.id.trim()) continue;
+          const flag = isMalformedOrTrueSecretFlag(cb);
+          if (flag !== 'unset') {
+            const cap = typeof cb.capital === 'string' ? cb.capital : undefined;
+            recordEntry(cb.id, flag, cap);
+          }
+        }
+      }
+    }
+    return { idState, scopedKeys, bareSlugs };
+  }
+
+  #isBuildingMapSecretForParty(
+    parsedMeta: Record<string, unknown>,
+    secrets: {
+      readonly idState: ReadonlyMap<string, 'secret' | 'public'>;
+      readonly scopedKeys: ReadonlySet<string>;
+      readonly bareSlugs: ReadonlySet<string>;
+    },
+  ): boolean {
+    const rawBuilding = Object.hasOwn(parsedMeta, 'terraConaBuilding')
+      ? parsedMeta.terraConaBuilding
+      : undefined;
+    let buildingId: string | null = null;
+    let childFlag: 'secret' | 'public' | 'unset' = 'unset';
+    if (rawBuilding !== undefined && rawBuilding !== null) {
+      if (typeof rawBuilding !== 'object' || Array.isArray(rawBuilding)) return true;
+      const b = rawBuilding as Record<string, unknown>;
+      childFlag = isMalformedOrTrueSecretFlag(b);
+      if (typeof b.buildingId === 'string' && b.buildingId.trim()) {
+        buildingId = b.buildingId;
+      }
+    }
+    // Single source of truth: world-level `terraConaEdits` state takes precedence when present
+    // so revoking secrecy on the root map cleanly unblocks the child building.
+    if (buildingId) {
+      const worldState = secrets.idState.get(buildingId);
+      if (worldState === 'secret') return true;
+      if (worldState === 'public') return false;
+    }
+    if (childFlag === 'secret') return true;
+    const rawKey = Object.hasOwn(parsedMeta, 'terraConaBuildingKey')
+      ? parsedMeta.terraConaBuildingKey
+      : undefined;
+    if (typeof rawKey === 'string') {
+      if (secrets.scopedKeys.has(rawKey)) return true;
+      // Only fall back to bare slug if no exact buildingId was present AND the key has no matching scoped entry.
+      if (!buildingId) {
+        const lastColon = rawKey.lastIndexOf(':');
+        if (lastColon > 0) {
+          const slug = rawKey.slice(lastColon + 1);
+          if (secrets.bareSlugs.has(slug)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   listMaps(
     actorIds: readonly string[],
     worldProfileId: string,
@@ -300,7 +455,10 @@ export class WorldAtlasStore {
            ORDER BY sort_order, title`,
         )
         .all(worldId, ...allowed) as MapRow[];
-      return { ok: true, value: rows.map((r) => this.#toSummary(r, true, allowedSet)) };
+      if (rows.length === 0) return { ok: true, value: [] };
+      const secrets = this.#collectWorldSecretBuildingState(worldId);
+      const visibleRows = rows.filter((r) => !this.#isBuildingMapSecretForParty(parseJsonObject(r.generator_meta), secrets));
+      return { ok: true, value: visibleRows.map((r) => this.#toSummary(r, true, allowedSet)) };
     }
 
     const rows = this.#db
@@ -387,6 +545,7 @@ export class WorldAtlasStore {
     let allowed: readonly string[] = [];
     let projectId: string | null = null;
 
+    let rowForVm = row;
     if (partyOnly) {
       const saga = typeof sagaPublicId === 'string' ? sagaPublicId.trim() : '';
       if (saga) {
@@ -399,9 +558,25 @@ export class WorldAtlasStore {
       }
       allowed = this.#partyRevealedMapIds(row.world_profile_id, projectId);
       if (!new Set(allowed).has(id)) return { ok: false, error: 'P0002' };
+      const parsedMeta = parseJsonObject(row.generator_meta);
+      const secrets = this.#collectWorldSecretBuildingState(row.world_profile_id);
+      if (this.#isBuildingMapSecretForParty(parsedMeta, secrets)) return { ok: false, error: 'P0002' };
+      const rawB = Object.hasOwn(parsedMeta, 'terraConaBuilding') ? parsedMeta.terraConaBuilding : undefined;
+      if (rawB && typeof rawB === 'object' && !Array.isArray(rawB)) {
+        const b = rawB as Record<string, unknown>;
+        if (typeof b.buildingId === 'string' && secrets.idState.get(b.buildingId) === 'public' && isMalformedOrTrueSecretFlag(b) === 'secret') {
+          rowForVm = {
+            ...row,
+            generator_meta: JSON.stringify({
+              ...parsedMeta,
+              terraConaBuilding: { ...b, interiorSecretForPlayers: false },
+            }),
+          };
+        }
+      }
     }
 
-    return { ok: true, value: this.#toVm(row, partyOnly, allowed) };
+    return { ok: true, value: this.#toVm(rowForVm, partyOnly, allowed) };
   }
 
   upsertMap(
@@ -439,10 +614,13 @@ export class WorldAtlasStore {
       input.bounds && typeof input.bounds === 'object' && !Array.isArray(input.bounds)
         ? input.bounds
         : DEFAULT_BOUNDS;
-    const meta =
+    const rawMeta =
       input.generatorMeta && typeof input.generatorMeta === 'object' && !Array.isArray(input.generatorMeta)
         ? input.generatorMeta
         : {};
+    // `partyBuildingKey` is strictly server-derived during party projection — strip any client-supplied copy.
+    const meta: Record<string, unknown> = { ...rawMeta };
+    delete meta.partyBuildingKey;
 
     // Strict validation for optional on-demand Terra Cona building key (idempotency + safety).
     const rawBuildingKey = meta.terraConaBuildingKey;

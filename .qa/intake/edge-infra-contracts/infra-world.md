@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `8b89ce339c847286fb331a97dc3ab7348cbab048a4229839b422b318c1811448`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `debc547b4e4a320d21448e7ba9a1f6a0d22e9553f351eb5a87fe7cdee2c4d30a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -12072,9 +12072,11 @@ float atlasRotFbm(vec2 p) {
       // Lightweight pure 3D biome PBR path for lite preset (no baked 2D map, no fbm loops).
       float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
       float cliffMaskL = smoothstep(0.20, 0.46, slopeAmt);
-      float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt));
+      float isTomarakL = 1.0 - smoothstep(80.0, 125.0, length(wp - vec2(670.0, 362.0)));
+      float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt)) * (1.0 - isTomarakL);
       vec3 colL = vAtlasVertColor;
       colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
+      colL = mix(colL, vec3(0.11, 0.10, 0.095), isTomarakL * smoothstep(10.0, 26.0, wy) * 0.96);
       colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
       colL = mix(colL, vec3(0.68, 0.58, 0.38), coastBandL * 0.55 * step(-0.05, wy));
       diffuseColor.rgb = colL;
@@ -12124,14 +12126,16 @@ float atlasRotFbm(vec2 p) {
       float isCliff = smoothstep(0.13, 0.34, slopeAmt);
       float isRock = clamp(max(isCliff + smoothstep(18.0, 28.0, wy) * 0.72, isPaintedRock), 0.0, 1.0);
 
-      // Dark volcanic rock detection precedes snow so Tomarak Vulkangebirge stays craggy basalt/ash
+      // Dark volcanic rock detection + radial Tomarak massif mask precede snow so Tomarak Vulkangebirge stays craggy basalt/ash
       float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
+      float isTomarak = 1.0 - smoothstep(80.0, 125.0, length(wp - vec2(670.0, 362.0)));
+      float isVolcZone = clamp(max(isDarkVolc, isTomarak), 0.0, 1.0);
 
-      // Sharp alpine peaks with ridged noise breakup (zero smooth white pillows!)
+      // Sharp alpine peaks with ridged noise breakup (zero smooth white pillows, zero snow on Tomarak volcano!)
       float snowNoise = fbmMacro * 0.58 + fbmMed * 0.42;
-      float altSnow = smoothstep(26.0, 36.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.24, 0.44, slopeAmt)) * (1.0 - isDarkVolc * 0.85);
+      float altSnow = smoothstep(26.0, 36.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.24, 0.44, slopeAmt)) * (1.0 - isVolcZone);
       float isPaintedSnow = smoothstep(0.58, 0.76, vLum) * (1.0 - smoothstep(0.08, 0.18, vChroma));
-      float isSnow = clamp(max(altSnow, isPaintedSnow), 0.0, 1.0);
+      float isSnow = clamp(max(altSnow, isPaintedSnow * (1.0 - isVolcZone)), 0.0, 1.0) * (1.0 - isVolcZone);
 
       // Lush, rich, high-contrast procedural PBR surfaces (linear space)
       vec3 meadowDark = vec3(0.075, 0.205, 0.042);
@@ -12152,7 +12156,7 @@ float atlasRotFbm(vec2 p) {
       float strata = 0.84 + 0.18 * sin(wy * 0.95 + cliffFbm * 4.8);
       vec3 alpineRock = vec3(0.26, 0.27, 0.275) * strata * (0.80 + 0.38 * fbmFine);
       vec3 darkBasalt = vec3(0.09, 0.082, 0.078) * strata * (0.78 + 0.40 * fbmFine);
-      vec3 rockPbr = mix(alpineRock, darkBasalt, isDarkVolc * 0.78);
+      vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.92, 0.0, 0.95));
       vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
 
       vec3 pbrGround = grassPbr;
@@ -12168,8 +12172,8 @@ float atlasRotFbm(vec2 p) {
       float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.76);
 
-      // Break up residual biome transitions smoothly in world space
-      pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (fbmFine - 0.5)), 0.18);
+      // Break up residual biome transitions smoothly in world space (suppressed on Tomarak basalt so painted snow doesn't bleed white)
+      pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (fbmFine - 0.5)), 0.18 * (1.0 - isVolcZone));
 
       // Soft organic stone-cobble / earth blend inside the nearest visible capital hub
       if (uTerraConaCityHub.w > 0.5) {
@@ -12239,7 +12243,8 @@ ${enableDetailShader && terraCona ? `{
   float slopeR = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
   float wetShore = 1.0 - smoothstep(-0.2, 0.95, wyR);
   float rockR = smoothstep(0.14, 0.36, slopeR + max(0.0, wyR - 16.0) * 0.014);
-  float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR));
+  float isTomarakR = 1.0 - smoothstep(80.0, 125.0, length(vAtlasWorldPos.xz - vec2(670.0, 362.0)));
+  float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR)) * (1.0 - isTomarakR);
   roughnessFactor = mix(0.88, 0.76, rockR);
   roughnessFactor = mix(roughnessFactor, 0.48, snowR);
   roughnessFactor = mix(roughnessFactor, 0.26, wetShore * 0.72);
@@ -12306,13 +12311,13 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v9`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v10`;
   mat.needsUpdate = true;
   return mat;
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:680
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:685
 
 ```ts
 export class AtlasThreeWorldTerrain {
@@ -14135,7 +14140,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/index.ts` | `eff6e44a082cbb95a7561c88588a5bea6c0149679291b59b42647567996cbe15` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `7cfdf9305034e7d3bb35de28fe67394de18fc026e9c666680cc78e37a0acb66f` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `569af69ef6bf52b309861755a5f7ca480f88201b776f88d93fd953d210e97007` |
+| `src/domains/world/atlas/party-map-projection.ts` | `9252849efc42a2ac0c1ff9fa34dc9deda19fa76b411935b197ba6034929ed304` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
 | `src/domains/world/atlas/terra-cona-building-edits.ts` | `8ff487340b260bad120668ae7fc7da67a2bad41fd7ab6f583e6fc00eb0d73c87` |
@@ -14148,9 +14153,9 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/index.ts` | `acad5ff07ccd378dec17df0e4e70c8406a99150183b5dfc7d34461d2782599a7` |
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
 | `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `f0800afa097ccd09add13d194feaeee77d09897d303a626343354ca003a7b4b5` |
-| `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `ca66659b36cb6c57075f21eeb9b6543393fdc5d3ed655d03babae92176a1bb46` |
+| `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `a8f882a13644f2fdcd7ea989fdeadd07fe5a77da044c99a4ccf6da9ce312937d` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
-| `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `c442288c6e0f88bae12dd004686ca7c2c247030afe491c028c7f20131292a255` |
+| `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `0a920647896472cfb2469b47b0c2f12b7b1cf9ce531a4eee57c8036ff721d27e` |
 | `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `a4cc5f7813eabdd5e2e69dce9ec81a90cb8bd5654e5b255c2814899d33c97b58` |
 | `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `1da9463eca40b2a469aab59d811cf872787655e84fb4a602f62a3fc2eacff133` |
 | `src/domains/world/auenwelt/terra-cona-political-map.ts` | `9bd4aafec1b5f07f9c3d468a2435e06a4bbbcff79a08287a57fce086bae06bf8` |
@@ -14212,7 +14217,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `4462c46d6b8669b5d8348922250df5c254833708446d5d799d22214b7c20985b` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `22d5c62068da18313ba7a1498e7ff3a21c3b926c08a5efe151a01b7510ed24e2` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `24862a70832fc491b5cf878a407dbecae73cecdf7fd2acd003fcad028b6b6f66` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `257c820bd858b16f2a814f93776228fd03f677b7003d9d2c5dfe48fc8def0a83` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |

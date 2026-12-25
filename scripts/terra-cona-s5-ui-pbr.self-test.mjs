@@ -137,6 +137,18 @@ assert.ok(terrainSrc.includes('atlasRotFbm'), 'rotated FBM removes tile grid');
 assert.ok(terrainSrc.includes('#include <normal_fragment_maps>'), 'procedural normal perturbation wired');
 assert.ok(terrainSrc.includes('THREE.LinearMipmapLinearFilter'), 'mipmapped Karte texture enabled');
 assert.ok(terrainSrc.includes('ATLAS_ROT'), 'rotated domain warp active');
+assert.ok(
+  terrainSrc.includes('isTomarakL') &&
+    terrainSrc.includes('isTomarak') &&
+    terrainSrc.includes('isTomarakR') &&
+    terrainSrc.includes('vec2(670.0, 362.0)') &&
+    terrainSrc.includes('smoothstep(80.0, 125.0,') &&
+    terrainSrc.includes('(1.0 - isVolcZone)') &&
+    terrainSrc.includes('0.18 * (1.0 - isVolcZone)') &&
+    terrainSrc.includes('(1.0 - isTomarakR)') &&
+    terrainSrc.includes('-v10'),
+  'Tomarak Vulkangebirge snow cap suppressed at massif centroid (670,362) in lite, detail, roughness & vCol bleed paths with v10 cache key',
+);
 
 const tcSrc = readFileSync(
   join(root, 'src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts'),

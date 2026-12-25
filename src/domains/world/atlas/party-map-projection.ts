@@ -785,24 +785,49 @@ export function redactDungeonMetaForParty(raw: unknown): Record<string, unknown>
   return { themeKey: themeRaw };
 }
 
+const PARTY_BUILDING_KEY_RE = /^tc-bldg:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+
+function isSecretTerraConaBuildingMeta(raw: unknown): boolean {
+  if (raw === undefined || raw === null) return false;
+  if (typeof raw !== 'object' || Array.isArray(raw)) return true;
+  const rec = raw as Record<string, unknown>;
+  if (!Object.hasOwn(rec, 'interiorSecretForPlayers')) return false;
+  const flag = rec.interiorSecretForPlayers;
+  // Fail closed on any malformed non-boolean value (e.g. "true", 1, {}).
+  return flag !== undefined && flag !== false;
+}
+
 /**
  * Party generator_meta projection: unified canvas secrecy + dungeon allowlist.
  * Presentation keys (webglRuntime / mapFrame) stay; GM-only bags are dropped.
+ * Non-secret persisted Terra Cona building maps expose ONLY the safe slug key
+ * `partyBuildingKey` (never raw `terraConaBuildingKey` / `terraConaBuilding`).
  */
 export function redactPartyGeneratorMeta(
   meta: Record<string, unknown>,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {
-    engine: typeof meta.engine === 'string' ? meta.engine : 'unified_canvas',
+    engine: Object.hasOwn(meta, 'engine') && typeof meta.engine === 'string' ? meta.engine : 'unified_canvas',
   };
-  if (meta.unifiedCanvas !== undefined) {
+  if (Object.hasOwn(meta, 'unifiedCanvas') && meta.unifiedCanvas !== undefined) {
     out.unifiedCanvas = redactUnifiedCanvasForParty(meta.unifiedCanvas);
   }
-  if (meta.webglRuntime !== undefined) out.webglRuntime = meta.webglRuntime;
-  if (meta.mapFrame !== undefined) out.mapFrame = meta.mapFrame;
-  if (meta.dungeon !== undefined) {
+  if (Object.hasOwn(meta, 'webglRuntime') && meta.webglRuntime !== undefined) out.webglRuntime = meta.webglRuntime;
+  if (Object.hasOwn(meta, 'mapFrame') && meta.mapFrame !== undefined) out.mapFrame = meta.mapFrame;
+  if (Object.hasOwn(meta, 'dungeon') && meta.dungeon !== undefined) {
     const dungeon = redactDungeonMetaForParty(meta.dungeon);
     if (dungeon) out.dungeon = dungeon;
+  }
+  // Strictly server-derived from `terraConaBuildingKey`; NEVER echo client-forged `meta.partyBuildingKey`.
+  const rawKey = Object.hasOwn(meta, 'terraConaBuildingKey') ? meta.terraConaBuildingKey : undefined;
+  const rawBuilding = Object.hasOwn(meta, 'terraConaBuilding') ? meta.terraConaBuilding : undefined;
+  if (
+    typeof rawKey === 'string' &&
+    rawKey.length <= 120 &&
+    PARTY_BUILDING_KEY_RE.test(rawKey) &&
+    !isSecretTerraConaBuildingMeta(rawBuilding)
+  ) {
+    out.partyBuildingKey = rawKey;
   }
   return out;
 }
@@ -828,8 +853,22 @@ export function partyPayloadLeaksSecrets(payload: {
   const meta = payload.generatorMeta;
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return false;
   const m = meta as Record<string, unknown>;
-  if (m.settlement !== undefined) return true;
-  if (m.terraConaBuilding !== undefined || m.terraConaBuildingKey !== undefined) return true;
+  if (Object.hasOwn(m, 'settlement') && m.settlement !== undefined) return true;
+  if (
+    (Object.hasOwn(m, 'terraConaBuilding') && m.terraConaBuilding !== undefined) ||
+    (Object.hasOwn(m, 'terraConaBuildingKey') && m.terraConaBuildingKey !== undefined)
+  ) {
+    return true;
+  }
+  if (Object.hasOwn(m, 'partyBuildingKey') && m.partyBuildingKey !== undefined) {
+    if (
+      typeof m.partyBuildingKey !== 'string' ||
+      m.partyBuildingKey.length > 120 ||
+      !PARTY_BUILDING_KEY_RE.test(m.partyBuildingKey)
+    ) {
+      return true;
+    }
+  }
   const canvas = m.unifiedCanvas;
   if (canvas && typeof canvas === 'object' && !Array.isArray(canvas)) {
     const rawTcEdits = (canvas as Record<string, unknown>).terraConaEdits;
