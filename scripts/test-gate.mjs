@@ -5025,6 +5025,18 @@ function checkCc03ModularAssets() {
   );
 }
 
+function checkHardeningS3WebglDispose() {
+  console.log('Hardening S3 (#1411): WebGL/media disposal & lazy route split contracts...');
+  execFileSync(
+    process.execPath,
+    ['scripts/hardening-s3-webgl-dispose.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5032,6 +5044,7 @@ checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkCc02CreatorStyle();
 checkCc03ModularAssets();
+checkHardeningS3WebglDispose();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
 checkTool02LiveUi();

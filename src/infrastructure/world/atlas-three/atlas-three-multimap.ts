@@ -1555,6 +1555,22 @@ export class AtlasThreeMultiMapGraph {
   }
 
   /** Teardown all groups + shared terrain chunks and release 100% of GPU geometries & cloned materials. */
+  releaseSceneResources(): void {
+    this.worldTerrain.releaseSceneResources();
+    for (const node of this.groups.values()) {
+      this.disposeGroupNode(node);
+    }
+    this.groups.clear();
+    this.activeEditorMapId = null;
+    this.lastTerrainSourceKey = '';
+    this.terraConaHeightfieldOverride = null;
+    this.lastTerraConaUserHf = null;
+    this.lastSiblingSignature = '';
+    this.lastRootId = null;
+    this.lastHeightfieldsByMapId.clear();
+    this.lastOverlayMetaByMapId.clear();
+  }
+
   dispose(): void {
     this.worldTerrain.dispose();
     for (const node of this.groups.values()) {

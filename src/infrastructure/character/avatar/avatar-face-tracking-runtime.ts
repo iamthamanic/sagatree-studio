@@ -200,6 +200,7 @@ export class AvatarFaceTrackingRuntime {
   private lastFrameAt = 0;
   private drive: FaceTrackingDrive | null = null;
   private disposed = false;
+  private startToken = 0;
   private visibilityHandler: (() => void) | null = null;
   private readonly limits: FaceTrackingLimits;
   private readonly qualityProfile: FaceTrackingQualityProfile;
@@ -249,6 +250,7 @@ export class AvatarFaceTrackingRuntime {
   /** Explicit user action only — never auto-start on construct/reload. */
   async start(): Promise<void> {
     if (this.disposed) return;
+    const token = (this.startToken += 1);
     if (this.status === 'active' || this.status === 'starting') return;
 
     // Fail-closed singleton: stop the other surface before claiming the camera (#244 / #329).
@@ -293,7 +295,7 @@ export class AvatarFaceTrackingRuntime {
       return;
     }
 
-    if (this.disposed || activeFaceTrackingRuntime !== this) {
+    if (this.disposed || token !== this.startToken || activeFaceTrackingRuntime !== this) {
       this.cleanupMedia();
       return;
     }
@@ -307,7 +309,7 @@ export class AvatarFaceTrackingRuntime {
       return;
     }
 
-    if (this.disposed || activeFaceTrackingRuntime !== this) {
+    if (this.disposed || token !== this.startToken || activeFaceTrackingRuntime !== this) {
       this.cleanupMedia();
       return;
     }
@@ -318,6 +320,10 @@ export class AvatarFaceTrackingRuntime {
     this.video.autoplay = true;
     this.video.srcObject = this.stream;
     await this.video.play().catch(() => undefined);
+    if (this.disposed || token !== this.startToken || activeFaceTrackingRuntime !== this) {
+      this.cleanupMedia();
+      return;
+    }
 
     this.visibilityHandler = () => {
       if (typeof document === 'undefined') return;

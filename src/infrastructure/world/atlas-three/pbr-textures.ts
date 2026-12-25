@@ -111,10 +111,26 @@ export class AtlasPbrTextureLibrary {
         : `s:${effectiveSeed}`;
     const cacheKey = `${kind}|${seedTag}`;
     const cached = this.sets.get(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      this.sets.delete(cacheKey);
+      this.sets.set(cacheKey, cached);
+      return cached;
+    }
 
     const created = synthesizeSurface(kind, this.size, this.anisotropy, effectiveSeed);
     this.sets.set(cacheKey, created);
+    while (this.sets.size > 32) {
+      const oldestKey = this.sets.keys().next().value;
+      if (!oldestKey) break;
+      const evicted = this.sets.get(oldestKey);
+      this.sets.delete(oldestKey);
+      if (evicted) {
+        evicted.map.dispose();
+        evicted.normal.dispose();
+        evicted.rough.dispose();
+        evicted.height.dispose();
+      }
+    }
     return created;
   }
 

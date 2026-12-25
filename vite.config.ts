@@ -77,8 +77,23 @@
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules/three') || id.includes('@pixiv/three-vrm')) {
+            if (id.includes('vite/preload-helper') || id.includes('\0vite/')) {
+              return 'vendor';
+            }
+            if (id.includes('node_modules/@pixiv/three-vrm')) {
               return 'three-vrm';
+            }
+            if (id.includes('node_modules/three/')) {
+              return 'three';
+            }
+            if (id.includes('node_modules/@gltf-transform')) {
+              return 'gltf-transform';
+            }
+            if (id.includes('node_modules/@radix-ui')) {
+              return 'radix-ui';
+            }
+            if (id.includes('node_modules/@phosphor-icons')) {
+              return 'phosphor-icons';
             }
             // Keep MediaPipe out of the critical vendor path — lazy after Face Tracking start (#243).
             if (id.includes('node_modules/@mediapipe')) {

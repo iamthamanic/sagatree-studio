@@ -813,6 +813,7 @@ export class AtlasThreeWorldTerrain {
   private readonly placeholderNormalTex = createPlaceholder1x1Texture(128, 128, 255, false);
   private readonly pbrMapCache = new AtlasThreePbrMapCache(4);
   private pbrMapsRequested = false;
+  private disposed = false;
   private readonly terraConaUniforms: TerraConaTerrainUniforms = {
     active: { value: 0 },
     map: { value: null },
@@ -957,7 +958,9 @@ export class AtlasThreeWorldTerrain {
     this.pbrMapsRequested = true;
     const kinds = ['grass', 'forest', 'sand', 'rock', 'snow'] as const;
     let remaining = kinds.length;
+    const token = this.terraConaLoadToken;
     const markReady = (): void => {
+      if (this.disposed || token !== this.terraConaLoadToken) return;
       remaining -= 1;
       if (remaining <= 0) {
         this.terraConaUniforms.pbrReady.value = 1;
@@ -1585,7 +1588,53 @@ export class AtlasThreeWorldTerrain {
     };
   }
 
+  releaseSceneResources(): void {
+    for (const node of this.chunks.values()) {
+      this.disposeChunkNode(node);
+    }
+    this.chunks.clear();
+    this.stitchSignatures.clear();
+    this.dirtyChunkInvalidations.clear();
+    this.lastDirtyBounds = null;
+    this.preserveCacheOnNextSync = false;
+    this.preserveNonDirtyOnRevisionChange = false;
+    this.forceFullRemesh = false;
+    if (this.heightTex) {
+      this.heightTex.dispose();
+      this.heightTex = null;
+      this.heightTexRevision = '';
+      this.heightTexBounds = null;
+    }
+    this.fallbackHeightTexture.value = null;
+    this.terraConaUniforms.map.value = null;
+    this.terraConaUniforms.mapReady.value = 0;
+    this.terraConaUniforms.active.value = 0;
+    this.terraConaLoadToken += 1;
+    this.terraConaLoading = false;
+    this.terraConaUniforms.political.value = 0;
+    this.terraConaUniforms.politicalMap.value = null;
+    this.terraConaUniforms.politicalReady.value = 0;
+    this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
+    if (this.terraConaTexture) {
+      this.terraConaTexture.dispose();
+      this.terraConaTexture = null;
+    }
+    if (this.terraConaPoliticalTex) {
+      this.terraConaPoliticalTex.dispose();
+      this.terraConaPoliticalTex = null;
+    }
+    this.lastPlan = null;
+    this.lastActiveRegionIds = [];
+    this.regionSources.clear();
+    this.terraConaUniforms.pbrReady.value = 0;
+    this.pbrMapsRequested = false;
+    this.disposeEnhancedMaterial();
+    this.catalog = null;
+    this.source = null;
+  }
+
   dispose(): void {
+    this.disposed = true;
     this.tileCache.dispose();
     for (const node of this.chunks.values()) {
       this.disposeChunkNode(node);

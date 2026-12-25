@@ -170,6 +170,10 @@ export function useLobbyMediaPreview(
     };
   }, [refreshDeviceLists]);
 
+  const mountedRef = useRef(true);
+  const cameraReqRef = useRef(0);
+  const micReqRef = useRef(0);
+
   const stopMicMeter = useCallback(() => {
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current);
@@ -184,6 +188,7 @@ export function useLobbyMediaPreview(
   }, []);
 
   const stopCamera = useCallback(() => {
+    cameraReqRef.current += 1;
     stopStream(cameraStreamRef.current);
     cameraStreamRef.current = null;
     setCameraStream(null);
@@ -191,6 +196,7 @@ export function useLobbyMediaPreview(
   }, []);
 
   const stopMicrophone = useCallback(() => {
+    micReqRef.current += 1;
     stopMicMeter();
     stopStream(micStreamRef.current);
     micStreamRef.current = null;
@@ -204,13 +210,24 @@ export function useLobbyMediaPreview(
   }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      cameraReqRef.current += 1;
+      micReqRef.current += 1;
       stopStream(cameraStreamRef.current);
       cameraStreamRef.current = null;
       stopStream(micStreamRef.current);
       micStreamRef.current = null;
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-      if (audioCtxRef.current) void audioCtxRef.current.close().catch(() => undefined);
+      if (rafRef.current != null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      analyserRef.current = null;
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => undefined);
+        audioCtxRef.current = null;
+      }
     };
   }, []);
 
@@ -224,6 +241,7 @@ export function useLobbyMediaPreview(
       stopStream(cameraStreamRef.current);
       cameraStreamRef.current = null;
       setCameraStream(null);
+      const reqId = (cameraReqRef.current += 1);
       try {
         const constraints: MediaStreamConstraints = {
           audio: false,
@@ -232,6 +250,10 @@ export function useLobbyMediaPreview(
             : true,
         };
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        if (!mountedRef.current || reqId !== cameraReqRef.current) {
+          stopStream(stream);
+          return;
+        }
         cameraStreamRef.current = stream;
         setCameraStream(stream);
         const track = stream.getVideoTracks()[0];
@@ -243,6 +265,7 @@ export function useLobbyMediaPreview(
         setCameraStatus('granted');
         await refreshDeviceLists();
       } catch (err) {
+        if (!mountedRef.current || reqId !== cameraReqRef.current) return;
         setCameraStatus(classifyGetUserMediaError(err));
       }
     },
@@ -309,11 +332,16 @@ export function useLobbyMediaPreview(
       stopMicMeter();
       stopStream(micStreamRef.current);
       micStreamRef.current = null;
+      const reqId = (micReqRef.current += 1);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: false,
           audio: deviceId ? { deviceId: { exact: deviceId } } : true,
         });
+        if (!mountedRef.current || reqId !== micReqRef.current) {
+          stopStream(stream);
+          return;
+        }
         micStreamRef.current = stream;
         const track = stream.getAudioTracks()[0];
         const activeId = track?.getSettings().deviceId ?? deviceId;
@@ -325,6 +353,7 @@ export function useLobbyMediaPreview(
         startMicMeter(stream);
         await refreshDeviceLists();
       } catch (err) {
+        if (!mountedRef.current || reqId !== micReqRef.current) return;
         setMicrophoneStatus(classifyGetUserMediaError(err));
       }
     },

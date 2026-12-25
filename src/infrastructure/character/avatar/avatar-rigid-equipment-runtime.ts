@@ -25,9 +25,37 @@ export type ResolveRigidEquipmentUrl = (assetKey: string) => string | null | Pro
 
 interface AttachedEntry {
   instanceId: string;
+  cacheKey?: string;
   root: THREE.Object3D;
   hideTargets: THREE.Object3D[];
   generation: number;
+}
+
+function disposeObject3DGpuResources(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  const skeletons = new Set<THREE.Skeleton>();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
+      skeletons.add(obj.skeleton);
+    }
+    if (obj instanceof THREE.Mesh) {
+      if (obj.geometry) geometries.add(obj.geometry);
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        materials.add(mat);
+        for (const value of Object.values(mat)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
+      }
+    }
+  });
+  for (const skel of skeletons) skel.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
+  for (const geo of geometries) geo.dispose();
 }
 
 export class AvatarRigidEquipmentRuntime {
@@ -128,7 +156,9 @@ export class AvatarRigidEquipmentRuntime {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.loadTokens.clear();
     this.clearAll(true);
+    for (const template of this.cache.values()) disposeObject3DGpuResources(template);
     this.cache.clear();
     this.group.removeFromParent();
   }
@@ -166,7 +196,11 @@ export class AvatarRigidEquipmentRuntime {
     if (!anchorObj) return;
 
     let template = this.cache.get(op.assetKey);
-    if (!template) {
+    if (template) {
+      // Refresh LRU order on cache hit
+      this.cache.delete(op.assetKey);
+      this.cache.set(op.assetKey, template);
+    } else {
       const url = await this.resolveUrl(op.assetKey);
       if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
         return;
@@ -176,14 +210,22 @@ export class AvatarRigidEquipmentRuntime {
       try {
         const gltf = await this.loader.loadAsync(safe);
         if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
+          disposeObject3DGpuResources(gltf.scene);
           return;
         }
         template = gltf.scene;
         this.cache.set(op.assetKey, template);
-        while (this.cache.size > MAX_CACHED_GLBS) {
-          const first = this.cache.keys().next().value;
-          if (!first) break;
-          this.cache.delete(first);
+        if (this.cache.size > MAX_CACHED_GLBS) {
+          const liveKeys = new Set<string>();
+          for (const entry of this.attached.values()) {
+            if (entry.cacheKey) liveKeys.add(entry.cacheKey);
+          }
+          for (const [key, val] of [...this.cache.entries()]) {
+            if (this.cache.size <= MAX_CACHED_GLBS) break;
+            if (key === op.assetKey || liveKeys.has(key)) continue;
+            this.cache.delete(key);
+            disposeObject3DGpuResources(val);
+          }
         }
       } catch {
         return;
@@ -206,6 +248,7 @@ export class AvatarRigidEquipmentRuntime {
     const hideTargets = this.applyHideRegions(op.hideRegions);
     this.attached.set(op.instanceId, {
       instanceId: op.instanceId,
+      cacheKey: op.assetKey,
       root: clone,
       hideTargets,
       generation,

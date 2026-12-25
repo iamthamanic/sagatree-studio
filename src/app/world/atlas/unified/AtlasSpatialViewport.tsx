@@ -197,33 +197,43 @@ export function AtlasSpatialViewport({
       }
     };
 
-    const paint = () => {
-      const { clientWidth: width, clientHeight: height } = host;
-      if (width <= 0 || height <= 0) return;
-      renderer.setSize(width, height, false);
-      const cam = cam2dRef.current;
-      const globe = globeRef.current;
-      const span = Math.max(8, (Math.max(width, height) / Math.max(1, cam.pixelsPerUnit)) * 0.55);
-      engine.camera.aspect = width / Math.max(1, height);
-      engine.camera.fov = globe ? 42 : 48;
-      if (globe) {
-        engine.camera.position.set(
-          cam.center.x + span * 0.95,
-          span * 1.35,
-          cam.center.y + span * 1.15,
-        );
-        engine.camera.lookAt(cam.center.x, span * 0.08, cam.center.y);
-      } else {
-        engine.camera.position.set(cam.center.x + span * 0.55, span * 0.85, cam.center.y + span * 0.7);
-        engine.camera.lookAt(cam.center.x, 0, cam.center.y);
-      }
-      engine.camera.updateProjectionMatrix();
-      rebuild();
-      renderer.render(scene, engine.camera);
-    };
-
+    let lastRebuildRef: unknown = null;
+    let lastSelected: string | null = null;
+    let lastGlobe: boolean | null = null;
+    let lastRebuildSig = '';
     const loop = () => {
-      paint();
+      const { clientWidth: width, clientHeight: height } = host;
+      if (width > 0 && height > 0) {
+        renderer.setSize(width, height, false);
+        const curDoc = docRef.current;
+        const curSel = selectedRef.current;
+        const curCam = cam2dRef.current;
+        const curGlobe = globeRef.current;
+        const span = Math.max(8, (Math.max(width, height) / Math.max(1, curCam.pixelsPerUnit)) * 0.55);
+        engine.camera.aspect = width / Math.max(1, height);
+        engine.camera.fov = curGlobe ? 42 : 48;
+        if (curGlobe) {
+          engine.camera.position.set(
+            curCam.center.x + span * 0.95,
+            span * 1.35,
+            curCam.center.y + span * 1.15,
+          );
+          engine.camera.lookAt(curCam.center.x, span * 0.08, curCam.center.y);
+        } else {
+          engine.camera.position.set(curCam.center.x + span * 0.55, span * 0.85, curCam.center.y + span * 0.7);
+          engine.camera.lookAt(curCam.center.x, 0, curCam.center.y);
+        }
+        engine.camera.updateProjectionMatrix();
+        const sig = `${curDoc.rooms?.length ?? 0}|${curDoc.walls?.length ?? 0}|${curDoc.objects?.length ?? 0}|${curSel ?? ''}|${curGlobe ? 1 : 0}`;
+        if (curDoc !== lastRebuildRef || curSel !== lastSelected || curGlobe !== lastGlobe || sig !== lastRebuildSig) {
+          lastRebuildRef = curDoc;
+          lastSelected = curSel;
+          lastGlobe = curGlobe;
+          lastRebuildSig = sig;
+          rebuild();
+        }
+        renderer.render(scene, engine.camera);
+      }
       engine.raf = requestAnimationFrame(loop);
     };
 
@@ -290,6 +300,7 @@ export function AtlasSpatialViewport({
       renderer.domElement.removeEventListener('pointercancel', onUp);
       clearRoot();
       renderer.dispose();
+      renderer.forceContextLoss();
       if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement);
       engineRef.current = null;
     };

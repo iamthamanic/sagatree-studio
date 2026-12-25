@@ -20,10 +20,6 @@ export {
   type AibertoModeBadgeInfo,
 } from './AibertoTierHeader';
 export {
-  AibertoWidgetRenderer,
-  type AibertoWidgetRendererProps,
-} from './widgets/AibertoWidgetRenderer';
-export {
   AibertoHardwareDiagnosticBody,
   AibertoHardwareDiagnosticCard,
   AibertoHardwarePopover,

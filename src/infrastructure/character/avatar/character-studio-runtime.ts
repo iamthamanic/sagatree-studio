@@ -2173,6 +2173,12 @@ export class CharacterStudioRuntime {
       object.geometry.dispose();
       for (const material of materialsOf(object)) material.dispose();
     });
+    if (this.styleLights) {
+      this.styleLights.hemisphere.dispose();
+      this.styleLights.key.dispose();
+      this.styleLights.fill.dispose();
+      this.styleLights.rim.dispose();
+    }
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

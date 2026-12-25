@@ -13,13 +13,36 @@ import { AuthGate, Layout, ViewLoadingFallback, useAppLocation } from './app/she
 import { DownloadScreen, PublicAppGate } from './app/download';
 import { Dashboard } from './app/dashboard';
 import { Toaster } from './shared/ui/sonner';
-import { NotFoundPlaceholder, ItemWorkbenchScreen } from './app/items';
-import { LookCreateScreen, LookEditScreen, takeLookEditorReturnPath } from './app/look';
-import { NpcCreatureCreateScreen, NpcCreatureEditorScreen } from './app/npc-creature';
-import { SagaResourceScreen } from './app/project';
-import { SagaEditorScreen } from './app/saga';
-import { SessionResourceScreen } from './app/session';
-import { WorldAtlasScreen } from './app/world';
+const ItemWorkbenchScreen = lazy(() =>
+  import('./app/items').then((module) => ({ default: module.ItemWorkbenchScreen })),
+);
+const NotFoundPlaceholder = lazy(() =>
+  import('./app/items').then((module) => ({ default: module.NotFoundPlaceholder })),
+);
+const LookCreateScreen = lazy(() =>
+  import('./app/look').then((module) => ({ default: module.LookCreateScreen })),
+);
+const LookEditScreen = lazy(() =>
+  import('./app/look').then((module) => ({ default: module.LookEditScreen })),
+);
+const NpcCreatureCreateScreen = lazy(() =>
+  import('./app/npc-creature').then((module) => ({ default: module.NpcCreatureCreateScreen })),
+);
+const NpcCreatureEditorScreen = lazy(() =>
+  import('./app/npc-creature').then((module) => ({ default: module.NpcCreatureEditorScreen })),
+);
+const SagaResourceScreen = lazy(() =>
+  import('./app/project').then((module) => ({ default: module.SagaResourceScreen })),
+);
+const SagaEditorScreen = lazy(() =>
+  import('./app/saga').then((module) => ({ default: module.SagaEditorScreen })),
+);
+const SessionResourceScreen = lazy(() =>
+  import('./app/session').then((module) => ({ default: module.SessionResourceScreen })),
+);
+const WorldAtlasScreen = lazy(() =>
+  import('./app/world').then((module) => ({ default: module.WorldAtlasScreen })),
+);
 import {
   assertPlayerNotRoutedToGamemaster,
   resolveCanonicalLiveEntry,
@@ -157,10 +180,13 @@ function AppShell() {
       case 'adventure-editor':
         // Compatibility route — canonical navigation is /sagas/:sagaPublicId/**
         return (
-          <SagaResourceScreen
-            mode="list"
-            onNavigateHome={() => handleNavigate('dashboard')}
-          />
+          <LazyView>
+            <SagaResourceScreen
+              mode="list"
+              onNavigateHome={() => handleNavigate('dashboard')}
+              onNavigate={handleNavigate}
+            />
+          </LazyView>
         );
       case 'gamemaster':
         // Compatibility route — canonical is /sagas/.../live/gamemaster
@@ -304,143 +330,178 @@ function AppShell() {
         );
       case 'item-create':
         return (
-          <ItemWorkbenchScreen
-            key={createTypeSlug ?? 'picker'}
-            route="create"
-            createTypeSlug={createTypeSlug}
-            onBack={() => handleNavigate('library')}
-            onNavigateToItem={(id) => navigateToItem(id, { replace: true })}
-            onNavigateToCreateType={(slug) => navigateToItemCreateType(slug, { replace: true })}
-          />
+          <LazyView>
+            <ItemWorkbenchScreen
+              key={createTypeSlug ?? 'picker'}
+              route="create"
+              createTypeSlug={createTypeSlug}
+              onBack={() => handleNavigate('library')}
+              onNavigateToItem={(id) => navigateToItem(id, { replace: true })}
+              onNavigateToCreateType={(slug) => navigateToItemCreateType(slug, { replace: true })}
+            />
+          </LazyView>
         );
       case 'item-detail':
         return (
-          <ItemWorkbenchScreen
-            route="detail"
-            itemId={itemId}
-            onBack={() => handleNavigate('library')}
-            onNavigateToItem={(id) => navigateToItem(id, { replace: true })}
-          />
+          <LazyView>
+            <ItemWorkbenchScreen
+              route="detail"
+              itemId={itemId}
+              onBack={() => handleNavigate('library')}
+              onNavigateToItem={(id) => navigateToItem(id, { replace: true })}
+            />
+          </LazyView>
         );
       case 'look-create':
         return (
-          <LookCreateScreen
-            onBack={() => handleNavigate('library')}
-            onCreated={(id) => navigateToLookEdit(id, { replace: true })}
-          />
+          <LazyView>
+            <LookCreateScreen
+              onBack={() => handleNavigate('library')}
+              onCreated={(id) => navigateToLookEdit(id, { replace: true })}
+            />
+          </LazyView>
         );
       case 'look-edit':
         return (
-          <LookEditScreen
-            key={lookId ?? 'missing'}
-            lookId={lookId ?? ''}
-            onBack={() => {
-              const returnPath = takeLookEditorReturnPath();
-              handleNavigate(returnPath ?? 'library');
-            }}
-            onNavigateToLookEdit={(id) => navigateToLookEdit(id, { replace: true })}
-          />
+          <LazyView>
+            <LookEditScreen
+              key={lookId ?? 'missing'}
+              lookId={lookId ?? ''}
+              onBack={() => {
+                void import('./app/look')
+                  .then(({ takeLookEditorReturnPath }) => {
+                    handleNavigate(takeLookEditorReturnPath() ?? 'library');
+                  })
+                  .catch(() => {
+                    handleNavigate('library');
+                  });
+              }}
+              onNavigateToLookEdit={(id) => navigateToLookEdit(id, { replace: true })}
+            />
+          </LazyView>
         );
       case 'npc-creature-create':
         return (
-          <NpcCreatureCreateScreen
-            onBack={() => handleNavigate('library')}
-            onCreated={(id) => navigateToNpcCreatureEdit(id, { replace: true })}
-            onNavigateToCharacterEditor={() => handleNavigate('character-editor')}
-          />
+          <LazyView>
+            <NpcCreatureCreateScreen
+              onBack={() => handleNavigate('library')}
+              onCreated={(id) => navigateToNpcCreatureEdit(id, { replace: true })}
+              onNavigateToCharacterEditor={() => handleNavigate('character-editor')}
+            />
+          </LazyView>
         );
       case 'npc-creature-edit':
         return (
-          <NpcCreatureEditorScreen
-            key={npcCreatureDefinitionId ?? 'missing'}
-            definitionId={npcCreatureDefinitionId ?? ''}
-            onBack={() => handleNavigate('library')}
-          />
+          <LazyView>
+            <NpcCreatureEditorScreen
+              key={npcCreatureDefinitionId ?? 'missing'}
+              definitionId={npcCreatureDefinitionId ?? ''}
+              onBack={() => handleNavigate('library')}
+            />
+          </LazyView>
         );
       case 'world-atlas':
         return (
-          <WorldAtlasScreen
-            key={worldPublicId ?? 'missing'}
-            worldPublicId={worldPublicId ?? ''}
-            onBack={() => handleNavigate('/library/worlds')}
-          />
+          <LazyView>
+            <WorldAtlasScreen
+              key={worldPublicId ?? 'missing'}
+              worldPublicId={worldPublicId ?? ''}
+              onBack={() => handleNavigate('/library/worlds')}
+            />
+          </LazyView>
         );
       case 'saga-list':
         return (
-          <SagaResourceScreen
-            mode="list"
-            onNavigateHome={() => handleNavigate('dashboard')}
-            onNavigate={handleNavigate}
-          />
+          <LazyView>
+            <SagaResourceScreen
+              mode="list"
+              onNavigateHome={() => handleNavigate('dashboard')}
+              onNavigate={handleNavigate}
+            />
+          </LazyView>
         );
       case 'saga-new':
         return (
-          <SagaResourceScreen
-            mode="new"
-            onNavigateHome={() => handleNavigate('dashboard')}
-            onNavigate={handleNavigate}
-          />
+          <LazyView>
+            <SagaResourceScreen
+              mode="new"
+              onNavigateHome={() => handleNavigate('dashboard')}
+              onNavigate={handleNavigate}
+            />
+          </LazyView>
         );
       case 'saga-section':
         return (
-          <SagaResourceScreen
-            mode="section"
-            sagaPublicId={route.kind === 'saga-section' ? route.sagaPublicId : null}
-            section={route.kind === 'saga-section' ? route.section : 'overview'}
-            lorePane={route.kind === 'saga-section' ? route.lorePane ?? 'wiki' : 'wiki'}
-            onNavigateHome={() => handleNavigate('dashboard')}
-            onNavigate={handleNavigate}
-          />
+          <LazyView>
+            <SagaResourceScreen
+              mode="section"
+              sagaPublicId={route.kind === 'saga-section' ? route.sagaPublicId : null}
+              section={route.kind === 'saga-section' ? route.section : 'overview'}
+              lorePane={route.kind === 'saga-section' ? route.lorePane ?? 'wiki' : 'wiki'}
+              onNavigateHome={() => handleNavigate('dashboard')}
+              onNavigate={handleNavigate}
+            />
+          </LazyView>
         );
       case 'saga-definition-create':
         return (
-          <SagaEditorScreen
-            mode="create"
-            sagaId={null}
-            onBack={() => handleNavigate('library')}
-            onNavigateToEditor={(id) => navigateToSagaDefinitionEdit(id, { replace: true })}
-          />
+          <LazyView>
+            <SagaEditorScreen
+              mode="create"
+              sagaId={null}
+              onBack={() => handleNavigate('library')}
+              onNavigateToEditor={(id) => navigateToSagaDefinitionEdit(id, { replace: true })}
+            />
+          </LazyView>
         );
       case 'saga-definition-edit':
         return (
-          <SagaEditorScreen
-            key={sagaDefinitionId ?? 'missing'}
-            mode="edit"
-            sagaId={sagaDefinitionId}
-            onBack={() => handleNavigate('library')}
-            onNavigateToEditor={(id) => navigateToSagaDefinitionEdit(id, { replace: true })}
-          />
+          <LazyView>
+            <SagaEditorScreen
+              key={sagaDefinitionId ?? 'missing'}
+              mode="edit"
+              sagaId={sagaDefinitionId}
+              onBack={() => handleNavigate('library')}
+              onNavigateToEditor={(id) => navigateToSagaDefinitionEdit(id, { replace: true })}
+            />
+          </LazyView>
         );
       case 'session-phase':
         return route.kind === 'session-phase' ? (
-          <SessionResourceScreen
-            sagaPublicId={route.sagaPublicId}
-            sessionPublicId={route.sessionPublicId}
-            phase={route.phase}
-            onNavigateHome={() => handleNavigate('dashboard')}
-            onNavigate={handleNavigate}
-          />
+          <LazyView>
+            <SessionResourceScreen
+              sagaPublicId={route.sagaPublicId}
+              sessionPublicId={route.sessionPublicId}
+              phase={route.phase}
+              onNavigateHome={() => handleNavigate('dashboard')}
+              onNavigate={handleNavigate}
+            />
+          </LazyView>
         ) : null;
       case 'session-live':
         return route.kind === 'session-live' ? (
-          <SessionResourceScreen
-            sagaPublicId={route.sagaPublicId}
-            sessionPublicId={route.sessionPublicId}
-            liveView={route.liveView}
-            characterPublicId={route.characterPublicId}
-            onNavigateHome={() => handleNavigate('dashboard')}
-            onNavigate={handleNavigate}
-          />
+          <LazyView>
+            <SessionResourceScreen
+              sagaPublicId={route.sagaPublicId}
+              sessionPublicId={route.sessionPublicId}
+              liveView={route.liveView}
+              characterPublicId={route.characterPublicId}
+              onNavigateHome={() => handleNavigate('dashboard')}
+              onNavigate={handleNavigate}
+            />
+          </LazyView>
         ) : null;
       case 'download':
         // Prefer PublicAppGate for unauthenticated visits; keep parity if routed in-shell.
         return <DownloadScreen />;
       case 'not-found':
         return (
-          <NotFoundPlaceholder
-            attemptedPath={route.kind === 'not-found' ? route.attemptedPath : '/'}
-            onHome={() => handleNavigate('dashboard')}
-          />
+          <LazyView>
+            <NotFoundPlaceholder
+              attemptedPath={route.kind === 'not-found' ? route.attemptedPath : '/'}
+              onHome={() => handleNavigate('dashboard')}
+            />
+          </LazyView>
         );
       default:
         return <Dashboard onNavigate={handleNavigate} />;

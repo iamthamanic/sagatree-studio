@@ -8,7 +8,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssetProfileId, MediaKind, MediaOptimizeResult } from '../../../domains/media';
-import { optimizeMedia } from '../../../infrastructure/media/optimizer';
 import {
   mediaIntakeCanRetry,
   mediaIntakeIsBusy,
@@ -218,6 +217,16 @@ export function useMediaOptimizeIntake(
 
       let optimizeResult: MediaOptimizeResult;
       try {
+        const { optimizeMedia } = await import('../../../infrastructure/media/optimizer');
+        if (controller.signal.aborted || !isCurrentGeneration(generationRef.current, generation)) {
+          return {
+            status: 'aborted',
+            ready: null,
+            errorMessage: null,
+            previewUrl: url,
+            result: null,
+          };
+        }
         optimizeResult = await optimizeMedia({
           kind,
           profileId: options.profileId,
