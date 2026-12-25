@@ -413,6 +413,7 @@ export function TerraConaBuildingCard({
                 <SelectTrigger
                   id={`${idPrefix}-asset`}
                   data-terra-cona-edit-asset
+                  data-terra-cona-asset-value={hit.assetId}
                   className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <SelectValue />
