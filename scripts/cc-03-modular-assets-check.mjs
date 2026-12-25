@@ -222,4 +222,120 @@ const allowlistSrc = fs.readFileSync(
 );
 assert.doesNotMatch(allowlistSrc, /https?:\/\//, 'trait-asset-allowlist.ts must not contain remote URLs');
 
-console.log(`cc-03-modular-assets-check PASS (${checkedFiles} GLBs validated, 1:1 manifest/disk/master-bone parity, 0 Meshy credits)`);
+// --- CC-03 follow-up deterministic checks ---
+// 1) MToon <-> PBR snapshot round-trip on mock cc03-* subtree preserves bespoke authored colors.
+const MTOON_OUT = path.join(ROOT, 'node_modules/.cache/cc-03-modular-assets-check/mtoon.mjs');
+await esbuild.build({
+  entryPoints: [path.join(ROOT, 'src/infrastructure/character/avatar/mtoon-style-applier.ts')],
+  outfile: MTOON_OUT,
+  bundle: true,
+  external: ['three'],
+  format: 'esm',
+  platform: 'node',
+  target: 'node22',
+});
+const THREE = await import('three');
+const {
+  applyMtoonProfileToModel,
+  captureMaterialStyleSnapshots,
+  restoreMaterialStyleSnapshots,
+} = await import(`${pathToFileURL(MTOON_OUT).href}?t=${Date.now()}`);
+
+const cc03Root = new THREE.Group();
+cc03Root.name = 'cc03-clothing-robe';
+const robeMat = new THREE.MeshStandardMaterial({
+  name: 'cloth_robe',
+  color: new THREE.Color('#0a7385'),
+  roughness: 0.42,
+  metalness: 0.12,
+});
+const robeMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), robeMat);
+robeMesh.name = 'Robe_Body';
+cc03Root.add(robeMesh);
+
+// Non-cc03 sibling mesh must still receive MToon profile tint + roughness override and restore cleanly
+const baseRoot = new THREE.Group();
+baseRoot.name = 'BaseBodyRoot';
+const baseMat = new THREE.MeshStandardMaterial({
+  name: 'cloth_base',
+  color: new THREE.Color('#223344'),
+  roughness: 0.35,
+  metalness: 0.08,
+});
+const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), baseMat);
+baseMesh.name = 'Base_Garment';
+baseRoot.add(baseMesh);
+baseRoot.add(cc03Root);
+
+const snaps = captureMaterialStyleSnapshots(baseRoot);
+assert.equal(snaps.length, 2, 'expected 2 deduplicated snapshots (base + cc03-clothing-robe)');
+for (let round = 0; round < 2; round += 1) {
+  applyMtoonProfileToModel({
+    root: baseRoot,
+    isImportModel: false,
+    colors: { clothing: '#ff00ff' },
+  });
+  assert.equal(
+    `#${robeMat.color.getHexString()}`,
+    '#0a7385',
+    'MToon apply must preserve bespoke authored color on cc03-* PBR meshes',
+  );
+  assert.ok(
+    Math.abs(robeMat.roughness - 0.42) < 1e-6 && Math.abs(robeMat.metalness - 0.12) < 1e-6,
+    'MToon apply must preserve authored PBR roughness/metalness on cc03-* meshes',
+  );
+  assert.equal(
+    `#${baseMat.color.getHexString()}`,
+    '#ff00ff',
+    'MToon apply must still tint non-cc03 base meshes',
+  );
+  restoreMaterialStyleSnapshots(snaps);
+  assert.equal(`#${robeMat.color.getHexString()}`, '#0a7385', 'restore must keep exact cc03 color');
+  assert.equal(`#${baseMat.color.getHexString()}`, '#223344', 'restore must recover exact base color');
+  assert.ok(Math.abs(baseMat.roughness - 0.35) < 1e-6, 'restore must recover exact base roughness');
+  assert.ok(Math.abs(baseMat.metalness - 0.08) < 1e-6, 'restore must recover exact base metalness');
+}
+robeMesh.geometry.dispose();
+robeMat.dispose();
+baseMesh.geometry.dispose();
+baseMat.dispose();
+
+// 2) Live GLB load/error/retry wiring (no fake 120ms timeout simulation)
+const pickerSrc = fs.readFileSync(
+  path.join(ROOT, 'src/app/character/avatar/TraitCardPicker.tsx'),
+  'utf8',
+);
+assert.doesNotMatch(pickerSrc, /setTimeout/, 'TraitCardPicker must not simulate async load with setTimeout');
+assert.match(pickerSrc, /runtimeLoadStates/, 'TraitCardPicker must consume live runtimeLoadStates');
+assert.match(pickerSrc, /clearLocalError/, 'TraitCardPicker must expose clearLocalError');
+assert.match(runtimeSrc, /onSlotLoadStateChange/, 'runtime must emit live slot load state events');
+assert.match(runtimeSrc, /clearSlotDesiredUrl/, 'runtime must expose clearSlotDesiredUrl for retry');
+assert.match(runtimeSrc, /slotAbortControllers/, 'runtime must use per-slot AbortControllers');
+assert.match(runtimeSrc, /failedUrls/, 'runtime must track failedUrls to prevent retry storms');
+assert.equal(
+  (runtimeSrc.match(/this\.activeDesiredUrls\.delete\(item\.slotKey\)/g) ?? []).length >= 2,
+  true,
+  'runtime must clear activeDesiredUrls on BOTH rebind failure and fetch/parse failure',
+);
+
+const studioSrc = fs.readFileSync(
+  path.join(ROOT, 'src/infrastructure/character/avatar/character-studio-runtime.ts'),
+  'utf8',
+);
+assert.match(studioSrc, /cc03MaterialSnapshots/, 'studio runtime must track cc03MaterialSnapshots');
+assert.match(studioSrc, /retryModularTraitLoad/, 'studio runtime must expose retryModularTraitLoad');
+
+// 3) Personal/World custom item catalog lookup wired into CharacterEditor
+const editorSrc = fs.readFileSync(
+  path.join(ROOT, 'src/app/character/edit/CharacterEditor.tsx'),
+  'utf8',
+);
+assert.match(editorSrc, /loadCharacterItemCatalog/, 'CharacterEditor must lazily load character item catalog');
+assert.match(editorSrc, /onCatalogLookupChange/, 'CharacterEditor must sync lookup from CharacterInventoryV2Panel');
+assert.match(
+  editorSrc,
+  /itemCatalogLookup\?\.\(inst\.definitionId\)\s*\?\?\s*getCoreItemDefinition/,
+  'equippedArmorOutfitId must check custom catalog lookup before core fallback',
+);
+
+console.log(`cc-03-modular-assets-check PASS (${checkedFiles} GLBs validated, 1:1 manifest/disk/master-bone parity, MToon/live-status/catalog verified, 0 Meshy credits)`);

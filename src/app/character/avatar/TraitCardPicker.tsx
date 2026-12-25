@@ -20,7 +20,7 @@ import { Button } from '../../../shared/ui/button';
 export type TraitGroupLoadState =
   | { status: 'idle' }
   | { status: 'loading'; traitId: string }
-  | { status: 'error'; traitId: string; message: string };
+  | { status: 'error'; traitId: string; message: string; retryable?: boolean };
 
 interface TraitCardPickerProps {
   groupId: AvatarTraitGroupId;
@@ -58,10 +58,22 @@ export function TraitCardPicker({
   const options = listTraitOptionsForGroup(groupId, { setting: localSetting });
   const label = traitGroupLabel(groupId);
   const listRef = useRef<HTMLDivElement>(null);
+  const prevStatusRef = useRef(loadState.status);
+  const retryInitiatedRef = useRef(false);
 
   useEffect(() => {
     setLocalSetting(settingFilter);
   }, [settingFilter]);
+
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = loadState.status;
+    if (prev !== 'idle' && loadState.status === 'idle' && retryInitiatedRef.current) {
+      retryInitiatedRef.current = false;
+      const selected = listRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+      selected?.focus();
+    }
+  }, [loadState.status]);
 
   useEffect(() => {
     // Keep focus inside group when selection changes via keyboard.
@@ -184,13 +196,16 @@ export function TraitCardPicker({
           role="alert"
         >
           <span className="min-w-0 flex-1">{loadState.message}</span>
-          {onRetry && (
+          {onRetry && loadState.retryable !== false && (
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="shrink-0"
-              onClick={() => onRetry(loadState.traitId)}
+              className="min-h-11 shrink-0"
+              onClick={() => {
+                retryInitiatedRef.current = true;
+                onRetry(loadState.traitId);
+              }}
             >
               Erneut versuchen
             </Button>
@@ -202,80 +217,61 @@ export function TraitCardPicker({
 }
 
 /**
- * Local async apply helper — simulates trait load, fails closed on unknown ids.
- * Stale generations are discarded by the caller via generation counter.
+ * Synchronous trait apply controller — validates allowlist, applies immediately,
+ * and surfaces live GLB loading/error states reported by AvatarModularTraitsRuntime.
  */
 export function useTraitApplyController(
   apply: (groupId: AvatarTraitGroupId, traitId: string) => void,
+  runtimeLoadStates?: Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>,
 ) {
-  const [states, setStates] = useState<
+  const [localErrors, setLocalErrors] = useState<
     Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>
   >({});
-  const generationRef = useRef<Partial<Record<AvatarTraitGroupId, number>>>({});
-  const timersRef = useRef<Partial<Record<AvatarTraitGroupId, number>>>({});
 
-  useEffect(() => {
-    const timers = timersRef.current;
-    return () => {
-      for (const timerId of Object.values(timers)) {
-        if (typeof timerId === 'number') window.clearTimeout(timerId);
-      }
-    };
-  }, []);
-
-  const setIdle = (groupId: AvatarTraitGroupId) => {
-    setStates((prev) => ({ ...prev, [groupId]: { status: 'idle' } }));
+  const clearLocalError = (groupId: AvatarTraitGroupId) => {
+    setLocalErrors((prev) => {
+      if (!(groupId in prev)) return prev;
+      const next = { ...prev };
+      delete next[groupId];
+      return next;
+    });
   };
 
   const requestApply = (groupId: AvatarTraitGroupId, traitId: string) => {
-    const prevTimer = timersRef.current[groupId];
-    if (typeof prevTimer === 'number') {
-      window.clearTimeout(prevTimer);
-      delete timersRef.current[groupId];
-    }
-
     if (!isAllowedTraitId(groupId, traitId)) {
-      setStates((prev) => ({
+      setLocalErrors((prev) => ({
         ...prev,
         [groupId]: {
           status: 'error',
           traitId,
           message: 'Dieses Merkmal ist nicht erlaubt.',
+          retryable: false,
         },
       }));
       return;
     }
 
-    const generation = (generationRef.current[groupId] ?? 0) + 1;
-    generationRef.current[groupId] = generation;
-    setStates((prev) => ({
-      ...prev,
-      [groupId]: { status: 'loading', traitId },
-    }));
-
-    timersRef.current[groupId] = window.setTimeout(() => {
-      delete timersRef.current[groupId];
-      if (generationRef.current[groupId] !== generation) return;
-      try {
-        apply(groupId, traitId);
-        setIdle(groupId);
-      } catch {
-        setStates((prev) => ({
-          ...prev,
-          [groupId]: {
-            status: 'error',
-            traitId,
-            message: 'Merkmal konnte nicht angewendet werden.',
-          },
-        }));
-      }
-    }, 120);
+    clearLocalError(groupId);
+    try {
+      apply(groupId, traitId);
+    } catch {
+      setLocalErrors((prev) => ({
+        ...prev,
+        [groupId]: {
+          status: 'error',
+          traitId,
+          message: 'Merkmal konnte nicht angewendet werden.',
+          retryable: true,
+        },
+      }));
+    }
   };
 
   return {
     getState(groupId: AvatarTraitGroupId): TraitGroupLoadState {
-      return states[groupId] ?? { status: 'idle' };
+      return localErrors[groupId] ?? runtimeLoadStates?.[groupId] ?? { status: 'idle' };
     },
+    clearLocalError,
     requestApply,
   };
 }

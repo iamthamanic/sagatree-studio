@@ -13,6 +13,7 @@ import type { CharacterAvatarDto } from '../../../domains/character/domain/chara
 import type { LiveActCapabilitiesV1 } from '../../../domains/character/liveact';
 import type { SagaTreeFaceAnchorsManifestV1 } from '../../../domains/character/avatar';
 import type { CharacterStudioRuntime } from '../../../infrastructure/character/avatar/character-studio-runtime';
+import type { ModularTraitLoadStateEvent } from '../../../infrastructure/character/avatar/avatar-modular-traits-runtime';
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,7 @@ interface AvatarPreviewExpandDialogProps {
   studioRuntimeRef: MutableRefObject<CharacterStudioRuntime | null>;
   onRuntimeReadyChange: (ready: boolean) => void;
   onFaceAnchorsCommitted?: (manifest: SagaTreeFaceAnchorsManifestV1) => void;
+  onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void;
 }
 
 export function AvatarPreviewExpandDialog({
@@ -53,6 +55,7 @@ export function AvatarPreviewExpandDialog({
   studioRuntimeRef,
   onRuntimeReadyChange,
   onFaceAnchorsCommitted,
+  onModularTraitLoadState,
 }: AvatarPreviewExpandDialogProps) {
   const [runtimeReady, setRuntimeReady] = useState(false);
   const [mtoonEnabled, setMtoonEnabled] = useState(true);
@@ -121,6 +124,7 @@ export function AvatarPreviewExpandDialog({
               avatar={avatar}
               speciesId={speciesId}
               equippedArmorOutfitId={equippedArmorOutfitId}
+              onModularTraitLoadState={onModularTraitLoadState}
               controlMode="editor"
               hideMtoonToggle
               hideEditorFaceTrackingBar
