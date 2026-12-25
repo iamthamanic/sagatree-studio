@@ -89,6 +89,18 @@ export function scrubHostAuthJson<T>(value: T): T {
 }
 
 /**
+ * Drain/cancel unconsumed fetch bodies so Chromium closes `Cache-Control: no-store`
+ * responses immediately (otherwise `requestfinished` / `networkidle` can hang until GC).
+ */
+async function drainResponseBody(response: Response): Promise<void> {
+  if (typeof response.text === 'function') {
+    await response.text().catch(() => undefined);
+    return;
+  }
+  await response.body?.cancel?.().catch(() => undefined);
+}
+
+/**
  * Probe current host cookie session (credentials: include). Returns null when
  * unauthenticated or bridge disabled. Never stores Authorization Bearer.
  */
@@ -115,7 +127,10 @@ export async function probeHostActor(
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) return null;
+  if (!response.ok) {
+    await drainResponseBody(response);
+    return null;
+  }
 
   let raw: unknown;
   try {
@@ -217,7 +232,10 @@ export async function ensureHostSoloAccountLinked(
       credentials: 'include',
       headers: { Accept: 'application/json' },
     });
-    if (!response.ok) return;
+    if (!response.ok) {
+      await drainResponseBody(response);
+      return;
+    }
     identityRaw = await response.json();
   } catch {
     return;
@@ -305,6 +323,7 @@ export async function signOutHost(
   } catch {
     throw new Error('Host-Abmeldung nicht erreichbar');
   }
+  await drainResponseBody(response);
   if (!response.ok) {
     throw new Error('Host-Abmeldung fehlgeschlagen');
   }
