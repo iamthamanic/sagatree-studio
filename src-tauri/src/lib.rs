@@ -122,8 +122,11 @@ fn spawn_host_sidecar(app: &AppHandle) -> Option<Child> {
         Ok(None) => Some(child),
         Err(err) => {
             eprintln!("sagatree-desktop: host sidecar status check failed: {err}");
-            let _ = child.kill();
-            let _ = child.wait();
+            #[cfg(not(windows))]
+            {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
             None
         }
     }
@@ -134,10 +137,12 @@ fn stop_host_sidecar(state: &HostSidecar) {
         if let Some(mut child) = guard.take() {
             #[cfg(unix)]
             {
-                // Send SIGTERM first so host-sidecar.mjs cleanly shuts down the grandchild server/ host.
+                // Send SIGTERM first and wait longer than host-sidecar.mjs's own 3s force-kill
+                // timer so the wrapper always finishes terminating its grandchild host before we
+                // fall back to SIGKILL.
                 let pid = child.id().to_string();
                 let _ = Command::new("kill").args(["-TERM", &pid]).status();
-                let deadline = std::time::Instant::now() + Duration::from_secs(3);
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
                 while std::time::Instant::now() < deadline {
                     match child.try_wait() {
                         Ok(Some(_)) => return,
@@ -146,8 +151,20 @@ fn stop_host_sidecar(state: &HostSidecar) {
                     }
                 }
             }
-            let _ = child.kill();
-            let _ = child.wait();
+            #[cfg(windows)]
+            {
+                // Kill the full process tree (/T) so host-sidecar.mjs's grandchild server/ host
+                // never stays alive holding the loopback port or SQLite WAL lock.
+                let pid = child.id().to_string();
+                let _ = Command::new("taskkill").args(["/PID", &pid, "/T", "/F"]).status();
+                let _ = child.wait();
+                return;
+            }
+            #[cfg(not(windows))]
+            {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
         }
     }
 }
