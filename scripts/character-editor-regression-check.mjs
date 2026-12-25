@@ -6,7 +6,12 @@ function requireMatch(content, pattern, label) { if (!pattern.test(content)) { c
 function rejectMatch(content, pattern, label) { if (pattern.test(content)) { console.error(`Character editor regression check failed: ${label}.`); process.exit(1); } }
 
 const runtime = read('src/infrastructure/character/avatar/character-studio-runtime.ts');
-const editor = read('src/app/character/edit/CharacterEditor.tsx');
+const editor =
+  read('src/app/character/edit/CharacterEditor.tsx') +
+  '\n' +
+  read('src/app/character/edit/CharacterAttributesTab.tsx') +
+  '\n' +
+  read('src/app/character/edit/characterEditorHelpers.ts');
 const backgroundAllocator = read('src/app/character/creation/BackgroundSkillPointsAllocator.tsx');
 const backgroundPanel = read('src/app/character/creation/CharacterBackgroundPanel.tsx');
 const backgroundCarousel = read('src/app/character/creation/BackgroundCarousel.tsx');

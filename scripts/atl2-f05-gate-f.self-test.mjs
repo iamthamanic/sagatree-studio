@@ -17,10 +17,7 @@ const jiti = createJiti(import.meta.url, { esmResolve: true });
 const acceptance = readFileSync(join(root, '.qa/acceptance/atl2-f05.md'), 'utf8');
 const composition = readFileSync(join(root, '.qa/runs/composition-gate-atl2-f05.md'), 'utf8');
 const gate = readFileSync(join(root, 'scripts/test-gate.mjs'), 'utf8');
-const editorSrc = readFileSync(
-  join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'),
-  'utf8',
-);
+const editorSrc = (readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
 const hookSrc = readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasEditor.ts'), 'utf8');
 const workbenchSrc = readFileSync(
   join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'),
@@ -58,12 +55,16 @@ const forgePanelMatch = editorSrc.match(
 );
 assert.ok(forgePanelMatch, 'dungeonForgePanel must be canEdit-ternary');
 const forgePanelGmJsx = forgePanelMatch[1];
-assert.ok(forgePanelGmJsx.includes('data-atlas-dungeon-forge'));
-assert.ok(forgePanelGmJsx.includes('data-atlas-dungeon-generate') || forgePanelGmJsx.includes('Seed'));
+const forgesSrc = readFileSync(
+  join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'),
+  'utf8',
+);
+assert.ok(forgePanelGmJsx.includes('UnifiedAtlasDungeonForgePanel'));
+assert.ok(forgesSrc.includes('data-atlas-dungeon-forge'));
+assert.ok(forgesSrc.includes('data-atlas-dungeon-generate') || forgesSrc.includes('Seed'));
 assert.ok(
   /:\s*null/.test(editorSrc.slice(forgePanelMatch.index, forgePanelMatch.index + forgePanelMatch[0].length + 80)) ||
-    /const dungeonForgePanel\s*=\s*canEdit\s*\?[\s\S]{0,40}:\s*null/.test(editorSrc) ||
-    editorSrc.includes('canEdit ? (\n      <div className="space-y-2 rounded-md border border-border p-2" data-atlas-dungeon-forge>'),
+    /const dungeonForgePanel\s*=\s*canEdit\s*\?[\s\S]{0,40}:\s*null/.test(editorSrc),
 );
 
 /** @param {boolean} canEdit */
@@ -76,7 +77,7 @@ const playerForge = renderDungeonForgeForRole(false);
 assert.equal(playerForge, null, 'player canEdit=false must not render forge panel');
 assert.ok(!String(playerForge ?? '').includes('data-atlas-dungeon-forge'));
 const gmForge = renderDungeonForgeForRole(true);
-assert.ok(gmForge.includes('data-atlas-dungeon-forge'));
+assert.ok(gmForge.includes('UnifiedAtlasDungeonForgePanel'));
 assert.ok(editorSrc.includes('data-atlas-dungeon-forge-3d'));
 assert.ok(
   /\{canEdit \? \(\s*<div[\s\S]*?data-atlas-dungeon-forge-3d[\s\S]*?\{dungeonForgePanel\}[\s\S]*?\) : null\}/.test(

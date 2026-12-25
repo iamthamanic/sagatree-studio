@@ -124,11 +124,8 @@ mustInclude(
   'dungeon meta + reforge guard',
 );
 
-mustInclude(
-  'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx',
-  ['dungeonNeedsReforgeConfirm', 'onDungeonMetaChange', 'data-atlas-dungeon-dirty'],
-  'dungeon UI guard',
-);
+const unifiedBundleText = (read('src/app/world/atlas/unified/UnifiedAtlasEditor.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasTypes.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasPointerOps.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasForges.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasKeyboard.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'));
+for (const n of ['dungeonNeedsReforgeConfirm', 'onDungeonMetaChange', 'data-atlas-dungeon-dirty']) { if (!unifiedBundleText.includes(n)) throw new Error('dungeon UI guard: missing ' + n); }
 
 mustInclude(
   'src/infrastructure/project/saga-permission-service.ts',

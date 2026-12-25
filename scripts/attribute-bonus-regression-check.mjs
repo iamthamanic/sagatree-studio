@@ -6,7 +6,12 @@ function requireMatch(content, pattern, label) { if (!pattern.test(content)) { c
 function rejectMatch(content, pattern, label) { if (pattern.test(content)) { console.error(`Attribute bonus regression check failed: ${label}.`); process.exit(1); } }
 
 const rules = read('src/domains/rules/sagatree/attribute-progression/index.ts');
-const editor = read('src/app/character/edit/CharacterEditor.tsx');
+const editor =
+  read('src/app/character/edit/CharacterEditor.tsx') +
+  '\n' +
+  read('src/app/character/edit/CharacterAttributesTab.tsx') +
+  '\n' +
+  read('src/app/character/edit/characterEditorHelpers.ts');
 
 requireMatch(rules, /SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET = 15/, '15-point level-one attribute bonus budget');
 requireMatch(rules, /SAGA_TREE_START_ATTRIBUTE_BONUS_MIN = 0/, 'zero as legal starting attribute bonus');

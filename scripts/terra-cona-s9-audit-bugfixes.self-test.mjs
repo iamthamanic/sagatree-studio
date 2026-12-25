@@ -118,10 +118,7 @@ assert.ok(
   'useWorldAtlasEditor guards ensureRoot & getMap under playerView',
 );
 
-const wsSrc = readFileSync(
-  join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'),
-  'utf8',
-);
+const wsSrc = (readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWorkstationTypes.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeDebugBridgeHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWindowBridge.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeTerraConaEdits.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeNavDerived.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeFocusOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeInspectorData.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeCameraControls.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerDown.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerMoveUp.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePinOverlay.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeBottomTaskbar.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeTopHud.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeLayersDrawer.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeAtmosphereAndSearch.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorldbuildingPanels.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePlayAndInspectors.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeNavBranch.tsx'), 'utf8'));
 assert.ok(
   wsSrc.includes('id="atlas-tools-drawer"') &&
     wsSrc.includes('flex shrink-0 items-center justify-between border-b border-border/80 px-3 py-2'),
@@ -132,7 +129,7 @@ assert.ok(
   '#atlas-layers-drawer header uses shrink-0',
 );
 assert.ok(
-  wsSrc.includes("mapScale === 'interior' || (terraConaEnabled && mapScale === 'world') ? 'Draufsicht' : 'Satellit'"),
+  /(?:props\.)?mapScale === 'interior' \|\|\s*\((?:props\.)?terraConaEnabled && (?:props\.)?mapScale === 'world'\)\s*\?\s*'Draufsicht'\s*:\s*'Satellit'/.test(wsSrc),
   'interior camera toggle never shows Satellit',
 );
 assert.ok(

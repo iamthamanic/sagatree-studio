@@ -1,0 +1,469 @@
+/**
+ * atlas-three-runtime-shaders — Lighting specs, GLSL shaders, runtime config types,
+ * and procedural textures/environment helpers extracted from atlas-three-runtime.ts.
+ */
+import * as THREE from 'three';
+import type {
+  AtlasGraphicsPresetId,
+  AtlasWorldScenePlan,
+} from '../../../domains/world/atlas';
+import type { AtlasThreeCameraView } from './atlas-three-camera';
+import {
+  ATLAS_THREE_SURFACES,
+  type AtlasThreeSurfaceSpec,
+} from './atlas-three-scene';
+import type { AtlasThreeTerraConaStats } from './atlas-three-terra-cona';
+
+export const EMPTY_TERRA_CONA_STATS: AtlasThreeTerraConaStats = {
+  enabled: false,
+  lod: 'hidden',
+  visibleCities: 0,
+  visibleSites: 0,
+  customBuildingCount: 0,
+  instanceCount: 0,
+  roadCount: 0,
+  treeCount: 0,
+  loadedAssets: 0,
+  mapReady: false,
+  highlightDisposedCount: 0,
+};
+
+export const SURFACE_SPEC_BY_KEY: ReadonlyMap<string, AtlasThreeSurfaceSpec> = new Map(
+  Object.entries(ATLAS_THREE_SURFACES),
+);
+
+export type AtlasThreeLightingMode = 'day' | 'evening' | 'night';
+export type AtlasThreeStyleMode = 'pbr' | 'illustrated' | 'cel';
+
+export type AtlasThreeProjectedPin = {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: string;
+  readonly left: number;
+  readonly top: number;
+  readonly visible: boolean;
+  /** Projected screen-space pixel span of the pin's World-Space footprint (for hierarchy reveal). */
+  readonly projectedSpanPx?: number;
+};
+
+export type AtlasThreeRuntimeConfig = {
+  readonly canvas: HTMLCanvasElement;
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly onCameraChange?: (view: AtlasThreeCameraView) => void;
+  readonly onProjectedPins?: (pins: readonly AtlasThreeProjectedPin[]) => void;
+  readonly onContextLostChange?: (lost: boolean) => void;
+  /** SCM-05 / SCM-07: emits camera-driven `activeEditorMapId` from AtlasWorldScenePlan without doc-swap. */
+  readonly onActiveEditorMapChange?: (mapId: string | null) => void;
+};
+
+export type LightingSpec = {
+  readonly skyZenith: string;
+  readonly skyHorizon: string;
+  readonly sunGlow: string;
+  readonly hemiSky: string;
+  readonly hemiGround: string;
+  readonly hemiIntensity: number;
+  readonly sunColor: string;
+  readonly sunIntensity: number;
+  readonly fillColor: string;
+  readonly fillIntensity: number;
+  readonly exposure: number;
+  readonly waterDeep: string;
+  readonly waterShallow: string;
+  readonly waterSky: string;
+  readonly meadowLight: string;
+  readonly meadowDark: string;
+  readonly sunDir: readonly [number, number, number];
+};
+
+export const OUTDOOR_LIGHTING: Readonly<Record<AtlasThreeLightingMode, LightingSpec>> = {
+  day: {
+    // Balanced sunlit V8 Dornhain golden-afternoon atmosphere (crisp relief & shadows, no washout)
+    skyZenith: '#386d86',
+    skyHorizon: '#98bec3',
+    sunGlow: '#ffefd0',
+    hemiSky: '#dfece2',
+    hemiGround: '#4a5f42',
+    hemiIntensity: 1.62,
+    sunColor: '#ffe4bc',
+    sunIntensity: 3.15,
+    fillColor: '#91bcd4',
+    fillIntensity: 0.68,
+    exposure: 1.06,
+    waterDeep: '#12465d',
+    waterShallow: '#318696',
+    waterSky: '#a4cbd0',
+    meadowLight: '#83a85d',
+    meadowDark: '#567c44',
+    sunDir: [-12, 16, 10],
+  },
+  evening: {
+    skyZenith: '#2c3d59',
+    skyHorizon: '#b9836a',
+    sunGlow: '#ffba73',
+    hemiSky: '#f2c199',
+    hemiGround: '#433b42',
+    hemiIntensity: 1.4,
+    sunColor: '#ffaa5c',
+    sunIntensity: 3.55,
+    fillColor: '#8ba2c7',
+    fillIntensity: 0.62,
+    exposure: 1.12,
+    waterDeep: '#1d394f',
+    waterShallow: '#4e6f82',
+    waterSky: '#dfa580',
+    meadowLight: '#869653',
+    meadowDark: '#52633c',
+    sunDir: [-18, 8.5, 11],
+  },
+  night: {
+    skyZenith: '#0a1421',
+    skyHorizon: '#1c3145',
+    sunGlow: '#9ec2f0',
+    hemiSky: '#6d8cb8',
+    hemiGround: '#1e2733',
+    hemiIntensity: 0.92,
+    sunColor: '#b7d0f5',
+    sunIntensity: 1.42,
+    fillColor: '#4c6588',
+    fillIntensity: 0.48,
+    exposure: 1.02,
+    waterDeep: '#0a1c2b',
+    waterShallow: '#1b3e52',
+    waterSky: '#4a688c',
+    meadowLight: '#3b5748',
+    meadowDark: '#263a33',
+    sunDir: [8, 15, -10],
+  },
+};
+
+export const INDOOR_LIGHTING: LightingSpec = {
+  skyZenith: '#11161d',
+  skyHorizon: '#191f26',
+  sunGlow: '#ffd4a3',
+  hemiSky: '#c9bba6',
+  hemiGround: '#4a3829',
+  hemiIntensity: 1.55,
+  sunColor: '#ffe0b4',
+  sunIntensity: 2.6,
+  fillColor: '#a6b8cc',
+  fillIntensity: 0.56,
+  exposure: 1.16,
+  waterDeep: '#102f3a',
+  waterShallow: '#2a6670',
+  waterSky: '#4e6c72',
+  meadowLight: '#242930',
+  meadowDark: '#14181e',
+  sunDir: [-9, 17, 7],
+};
+
+export const SKY_VERTEX = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+
+export const SKY_FRAGMENT = /* glsl */ `
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uSunGlow;
+uniform vec3 uSunDir;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  float h = clamp(d.y, 0.0, 1.0);
+  vec3 col = mix(uHorizon, uZenith, pow(h, 0.58));
+  float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
+  col += uSunGlow * pow(sunAmt, 14.0) * 0.28;
+  col += uSunGlow * pow(sunAmt, 128.0) * 0.45;
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export const WATER_VERTEX = /* glsl */ `
+varying vec3 vWorld;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`;
+
+export const WATER_FRAGMENT = /* glsl */ `
+uniform float uTime;
+uniform float uTile;
+uniform vec3 uDeep;
+uniform vec3 uShallow;
+uniform vec3 uSky;
+uniform vec3 uSunDir;
+uniform vec3 uFogColor;
+uniform vec2 uFocus;
+uniform float uSpan;
+uniform float uOpacity;
+uniform float uTopDown;
+uniform float uPolitical;
+uniform sampler2D uWorldHeightTex;
+uniform float uHasWorldHeight;
+uniform vec2 uWorldMin;
+uniform vec2 uWorldExtent;
+uniform float uHeightMin;
+uniform float uHeightMax;
+uniform float uWaterLevel;
+varying vec3 vWorld;
+
+float wave(vec2 p) {
+  return sin(p.x * 0.93 - p.y * 0.58 + uTime * 0.52) * 0.20
+       + sin(p.y * 1.41 + p.x * 0.67 - uTime * 0.44) * 0.20
+       + sin((p.x * 0.31 - p.y * 0.95) * 1.85 + uTime * 0.68) * 0.20
+       + cos((p.x * 0.88 + p.y * 0.47) * 2.35 - uTime * 0.77) * 0.20
+       + cos((p.x * 0.53 - p.y * 0.85) * 3.15 + uTime * 0.61) * 0.20;
+}
+
+void main() {
+  // Multi-scale smooth ocean ripples attenuated cleanly at wide overview to prevent diagonal moiré
+  float overview = smoothstep(260.0, 500.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
+  float rippleAtten = 1.0 - smoothstep(140.0, 520.0, uSpan) * 0.82;
+  vec2 p = vWorld.xz / uTile;
+  float h1 = wave(p * 1.15);
+  float h2 = wave(p * 2.45 + vec2(3.7, -2.3));
+  float eps = 0.08;
+  float gx = ((wave((p + vec2(eps, 0.0)) * 1.15) - h1) * 0.5
+           + (wave((p + vec2(eps * 0.7, 0.0)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.22) * rippleAtten;
+  float gz = ((wave((p + vec2(0.0, eps)) * 1.15) - h1) * 0.5
+           + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.22) * rippleAtten;
+  vec3 n = normalize(vec3(gx, 0.92, gz));
+  vec3 v = normalize(cameraPosition - vWorld);
+  float fres = pow(clamp(1.0 - dot(n, v), 0.0, 1.0), 3.6);
+
+  // Bathymetry for true shores only. Overview must read as ONE continuous ocean —
+  // never a pale rectangular shelf matching any HF UV domain (bounds via uniforms).
+  float coastal = 0.0;
+  float foam = 0.0;
+  float col_caustics = 0.0;
+  if (uHasWorldHeight > 0.5) {
+    vec2 extent = max(uWorldExtent, vec2(1e-3));
+    vec2 huv = (vWorld.xz - uWorldMin) / extent;
+    vec2 huvClamped = clamp(huv, 0.0, 1.0);
+    float outside = max(
+      max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)),
+      0.0
+    );
+    // Outside region AABB → pure deep ocean (no invented shelf geography).
+    float outsideFade = 1.0 - smoothstep(0.0, 0.05, outside);
+    float hNorm = texture2D(uWorldHeightTex, huvClamped).r;
+    float bedH = mix(uHeightMin, uHeightMax, hNorm);
+    float edgeProx = min(
+      min(huvClamped.x, 1.0 - huvClamped.x),
+      min(huvClamped.y, 1.0 - huvClamped.y)
+    );
+    // Narrow perimeter fade (5% = 170 wu on 3400 wu world) so outer-ocean sculpted islands get full foam & shallows.
+    float edgeDeep = smoothstep(0.0, 0.05, edgeProx);
+    bedH = mix(uHeightMin, bedH, edgeDeep * outsideFade);
+    float depth = uWaterLevel - bedH;
+    // Smooth overview transition avoids popping at mid-zoom; only beach band tints far out.
+    float shoreGate = 1.0 - smoothstep(0.0, mix(8.5, 1.4, overview), max(0.0, depth));
+    coastal = shoreGate * outsideFade * edgeDeep;
+    if (uPolitical > 0.5) {
+      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
+      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
+      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
+      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+    float shoreBand = step(-0.04, depth) * (1.0 - smoothstep(0.0, 0.62, abs(depth - 0.08))) * outsideFade * edgeDeep;
+    float surfWave = 0.5 + 0.5 * sin(depth * 4.2 - uTime * 1.45 + h1 * 5.2);
+    float surfBreakup = 0.55 + 0.45 * sin(vWorld.x * 0.65 - vWorld.z * 0.52 + h2 * 3.1);
+    foam = shoreBand * smoothstep(0.38, 0.90, surfWave * surfBreakup) * mix(0.46, 0.14, overview);
+    // Animated shallow-water caustics (#1429 #8) — near-zoom only, zero extra render pass.
+    float causticNear = 1.0 - smoothstep(75.0, 220.0, uSpan);
+    float causticDepth = smoothstep(0.02, 0.28, depth) * (1.0 - smoothstep(1.2, 4.6, depth));
+    float c1 = sin(vWorld.x * 0.72 + vWorld.z * 0.41 + uTime * 0.92 + h1 * 2.2);
+    float c2 = cos(vWorld.x * 0.48 - vWorld.z * 0.81 - uTime * 0.74 + h2 * 2.0);
+    float caustic = pow(clamp(1.0 - abs(c1 + c2) * 0.58, 0.0, 1.0), 4.0);
+    col_caustics = caustic * causticDepth * causticNear * outsideFade * edgeDeep;
+  } else {
+    float centerDist = length(vWorld.xz - uFocus);
+    coastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, centerDist);
+    if (uPolitical > 0.5) {
+      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
+      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
+      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
+      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+  }
+
+  float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
+  float waveAmt = mix(1.0, 0.08, overview) * (1.0 - smoothstep(100.0, 380.0, uSpan) * 0.85);
+  float shallowMix = clamp(coastal * mix(0.68, 0.24, overview) + 0.04 * h1 * waveAmt + 0.025 * swell * waveAmt, 0.0, 1.0);
+  vec3 col = mix(uDeep, uShallow, shallowMix);
+  col = mix(col, uSky, clamp(fres * mix(0.34, 0.22, overview), 0.0, 0.5));
+  col += vec3(0.16, 0.26, 0.28) * col_caustics;
+  col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foam, 0.0, 0.48));
+  col += vec3(1.0, 0.96, 0.86) * pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 76.0) * mix(0.44, 0.12, overview);
+  // Horizon melt — overview ocean dissolves into fog, while ortho-topdown satellite keeps corners crisp.
+  float horizDist = length(vWorld.xz - uFocus);
+  float fogStart = mix(uSpan * 2.0, uSpan * 0.85, overview);
+  float fogEnd = mix(uSpan * 6.4, uSpan * 2.8, overview);
+  float fogF = smoothstep(fogStart, fogEnd, horizDist);
+  float topDownFogScale = mix(1.0, 0.12, clamp(uTopDown, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview) * topDownFogScale, 0.0, 1.0));
+  gl_FragColor = vec4(col, clamp(uOpacity, 0.0, 1.0));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export const MEADOW_VERTEX = /* glsl */ `
+varying vec3 vWorld;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`;
+
+export const MEADOW_FRAGMENT = /* glsl */ `
+uniform vec3 uLight;
+uniform vec3 uDark;
+uniform vec3 uFogColor;
+uniform vec2 uFocus;
+uniform float uSpan;
+uniform float uIndoor;
+uniform float uTopDown;
+varying vec3 vWorld;
+
+float hash2(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash2(i), hash2(i + vec2(1.0, 0.0)), u.x),
+    mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+void main() {
+  vec2 w = vWorld.xz;
+  float macro = vnoise(w * 0.0075) * 0.58 + vnoise(w * 0.022) * 0.42;
+  float blade = vnoise(w * 0.19) * 0.65 + vnoise(w * 0.48) * 0.35;
+  vec3 col = mix(uDark, uLight, clamp(macro * 0.78 + blade * 0.28, 0.0, 1.0));
+  if (uIndoor > 0.5) {
+    // Deep cavern stone grain & radial shadow for underground dungeons
+    float d = length(w - vec2(500.0, 500.0));
+    col *= mix(1.08, 0.52, smoothstep(170.0, 820.0, d));
+  } else {
+    // Warm sunlit golden-meadow patches (V7/V8 Dornhain warmth)
+    float sunPatch = smoothstep(0.56, 0.84, vnoise(w * 0.012 + vec2(11.3, -4.7)));
+    col = mix(col, col * vec3(1.12, 1.08, 0.88), sunPatch * 0.45);
+  }
+  // Fragment-accurate distant horizon melt (attenuated in ortho-topdown satellite view)
+  float horizDist = length(vWorld.xz - uFocus);
+  float fogF = smoothstep(uSpan * 2.2, uSpan * 6.4, horizDist);
+  float topDownFogScale = mix(1.0, 0.15, clamp(uTopDown, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * 0.88 * topDownFogScale, 0.0, 1.0));
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export const GRID_VERTEX = /* glsl */ `
+varying vec3 vWorld;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`;
+
+export const GRID_FRAGMENT = /* glsl */ `
+uniform float uStep;
+uniform vec3 uColor;
+uniform vec2 uFocus;
+uniform float uSpan;
+uniform float uOpacity;
+varying vec3 vWorld;
+void main() {
+  vec2 coord = vWorld.xz / uStep;
+  vec2 fw = max(fwidth(coord), vec2(0.0005));
+  vec2 grid = abs(fract(coord - 0.5) - 0.5) / fw;
+  float line = min(grid.x, grid.y);
+  float minorAlpha = (1.0 - min(line, 1.0)) * 0.42;
+
+  // Major 5-square tactical lines slightly stronger for tabletop readability
+  vec2 majorCoord = coord * 0.2;
+  vec2 majorFw = max(fwidth(majorCoord), vec2(0.0005));
+  vec2 majorGrid = abs(fract(majorCoord - 0.5) - 0.5) / majorFw;
+  float majorLine = min(majorGrid.x, majorGrid.y);
+  float majorAlpha = (1.0 - min(majorLine, 1.0)) * 0.68;
+
+  float dist = length(vWorld.xz - uFocus);
+  float distFade = 1.0 - smoothstep(uSpan * 0.95, uSpan * 2.4, dist);
+  float finalAlpha = max(minorAlpha, majorAlpha) * distFade;
+  if (finalAlpha < 0.025) discard;
+  gl_FragColor = vec4(uColor, finalAlpha);
+}`;
+
+export function createRadialSoftTexture(
+  innerRgba: string,
+  midRgba: string,
+  outerRgba: string,
+): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, innerRgba);
+    g.addColorStop(0.42, midRgba);
+    g.addColorStop(1, outerRgba);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createProceduralWarmEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 64);
+    grad.addColorStop(0.0, '#4a7fa0');
+    grad.addColorStop(0.35, '#9cc4d0');
+    grad.addColorStop(0.5, '#f5dfc0');
+    grad.addColorStop(0.62, '#8b7a5e');
+    grad.addColorStop(1.0, '#2a332b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 64);
+    // Warm sunlit highlight spot for realistic specular gleam on brass, roofs & wood
+    const sunGrad = ctx.createRadialGradient(34, 20, 1, 34, 20, 22);
+    sunGrad.addColorStop(0, 'rgba(255, 246, 220, 0.95)');
+    sunGrad.addColorStop(0.45, 'rgba(255, 214, 150, 0.45)');
+    sunGrad.addColorStop(1, 'rgba(255, 214, 150, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, 128, 64);
+  }
+  const src = new THREE.CanvasTexture(c);
+  src.mapping = THREE.EquirectangularReflectionMapping;
+  src.colorSpace = THREE.SRGBColorSpace;
+  src.flipY = false;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(src).texture;
+  src.dispose();
+  pmrem.dispose();
+  return env;
+}
+
+export type { AtlasWorldScenePlan };

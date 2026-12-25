@@ -33,21 +33,8 @@ mustInclude(
   'shared workbench',
 );
 
-mustInclude(
-  'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx',
-  [
-    'data-unified-atlas-demo-badge',
-    'Pinsel',
-    'Stempel',
-    'Weltkarte',
-    'AtlasNative3dEditor',
-    'data-atlas-proto-exact',
-    'data-atlas-dungeon-forge',
-    'data-atlas-missing-detail',
-  ],
-  'unified canvas editor',
-);
-
+const unifiedEditorBundle = (read('src/app/world/atlas/unified/UnifiedAtlasEditor.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasTypes.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasPointerOps.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasForges.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasKeyboard.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'));
+for (const n of ['data-unified-atlas-demo-badge', 'Pinsel', 'Stempel', 'Weltkarte', 'AtlasNative3dEditor', 'data-atlas-proto-exact', 'data-atlas-dungeon-forge', 'data-atlas-missing-detail']) { if (!unifiedEditorBundle.includes(n)) throw new Error('unified canvas editor: missing ' + n); }
 mustInclude(
   'src/app/world/atlas/unified/AtlasNative3dEditor.tsx',
   ['data-atlas-native-3d', 'mountAtlasPrototype', 'atlas-sagatree-skin.css'],

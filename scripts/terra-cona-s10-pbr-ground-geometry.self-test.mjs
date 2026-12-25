@@ -137,10 +137,16 @@ assert.ok(
   'world terrain applies light biome-tinted atmospheric haze',
 );
 
-const runtimeSrc = readFileSync(
-  join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime.ts'),
-  'utf8',
-);
+const runtimeSrc =
+  readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime.ts'),
+    'utf8',
+  ) +
+  '\n' +
+  readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts'),
+    'utf8',
+  );
 assert.ok(runtimeSrc.includes('col_caustics'), 'shallow water renders animated caustics');
 assert.ok(
   runtimeSrc.includes('surfBreakup'),

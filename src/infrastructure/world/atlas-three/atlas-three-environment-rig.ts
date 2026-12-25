@@ -1,0 +1,309 @@
+/**
+ * atlas-three-environment-rig — Sky dome, infinite ocean/meadow planes, tactical grid,
+ * selection gizmo, placement ghost, and atmospheric sprite textures/materials.
+ */
+import * as THREE from 'three';
+import {
+  GRID_FRAGMENT,
+  GRID_VERTEX,
+  MEADOW_FRAGMENT,
+  MEADOW_VERTEX,
+  SKY_FRAGMENT,
+  SKY_VERTEX,
+  WATER_FRAGMENT,
+  WATER_VERTEX,
+  createRadialSoftTexture,
+} from './atlas-three-runtime-shaders';
+
+export type AtlasThreeEnvironmentRig = {
+  readonly skyDome: THREE.Mesh;
+  readonly skyMat: THREE.ShaderMaterial;
+  readonly infiniteOcean: THREE.Mesh;
+  readonly waterMat: THREE.ShaderMaterial;
+  readonly infiniteMeadow: THREE.Mesh;
+  readonly meadowMat: THREE.ShaderMaterial;
+  readonly gridMesh: THREE.Mesh;
+  readonly gridMat: THREE.ShaderMaterial;
+  readonly gizmoGroup: THREE.Group;
+  readonly selectionRing: THREE.Mesh;
+  readonly gizmoAxisX: THREE.Mesh;
+  readonly gizmoAxisZ: THREE.Mesh;
+  readonly placementGhostGroup: THREE.Group;
+  readonly placementGhostRing: THREE.Mesh;
+  readonly placementGhostFootprint: THREE.Mesh;
+  readonly placementGhostArrow: THREE.Mesh;
+  readonly haloTex: THREE.CanvasTexture;
+  readonly haloMat: THREE.SpriteMaterial;
+  readonly aoTex: THREE.CanvasTexture;
+  readonly aoMat: THREE.MeshBasicMaterial;
+  readonly mistTex: THREE.CanvasTexture;
+  readonly mistMat: THREE.SpriteMaterial;
+};
+
+export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
+  // 1) Atmospheric Sky Dome (follows camera — seamless horizon!)
+  const skyMat = new THREE.ShaderMaterial({
+    vertexShader: SKY_VERTEX,
+    fragmentShader: SKY_FRAGMENT,
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uZenith: { value: new THREE.Color('#3e748c') },
+      uHorizon: { value: new THREE.Color('#9ec2c6') },
+      uSunGlow: { value: new THREE.Color('#fff1d1') },
+      uSunDir: { value: new THREE.Vector3(-12, 16, 10).normalize() },
+    },
+  });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(18000, 32, 16), skyMat);
+  skyDome.frustumCulled = false;
+  skyDome.renderOrder = -10;
+
+  // 2) Infinite Ocean Plane (28,000×28,000, locked to camera X/Z every frame — ZERO square borders!)
+  const waterMat = new THREE.ShaderMaterial({
+    vertexShader: WATER_VERTEX,
+    fragmentShader: WATER_FRAGMENT,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uTile: { value: 26 },
+      uDeep: { value: new THREE.Color('#134f6e') },
+      uShallow: { value: new THREE.Color('#2f8ea1') },
+      uSky: { value: new THREE.Color('#a8cfd4') },
+      uSunDir: { value: new THREE.Vector3(-12, 16, 10).normalize() },
+      uFogColor: { value: new THREE.Color('#9ec2c6') },
+      uFocus: { value: new THREE.Vector2(500, 500) },
+      uSpan: { value: 430 },
+      uOpacity: { value: 1.0 },
+      uTopDown: { value: 0.0 },
+      uPolitical: { value: 0.0 },
+      uWorldHeightTex: { value: null },
+      uHasWorldHeight: { value: 0.0 },
+      uHeightMin: { value: -12.0 },
+      uHeightMax: { value: 36.0 },
+      uWaterLevel: { value: 0.0 },
+      uWorldMin: { value: new THREE.Vector2(0, 0) },
+      uWorldExtent: { value: new THREE.Vector2(1000, 1000) },
+    },
+  });
+  const oceanGeo = new THREE.PlaneGeometry(28000, 28000, 1, 1);
+  oceanGeo.rotateX(-Math.PI / 2);
+  const infiniteOcean = new THREE.Mesh(oceanGeo, waterMat);
+  infiniteOcean.frustumCulled = false;
+  infiniteOcean.renderOrder = 1;
+
+  // 3) Infinite Meadow / Cavern Horizon Plane (for settlement / interior scales — zero edges!)
+  const meadowMat = new THREE.ShaderMaterial({
+    vertexShader: MEADOW_VERTEX,
+    fragmentShader: MEADOW_FRAGMENT,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uLight: { value: new THREE.Color('#8bb562') },
+      uDark: { value: new THREE.Color('#5d874a') },
+      uFogColor: { value: new THREE.Color('#9ec2c6') },
+      uFocus: { value: new THREE.Vector2(500, 500) },
+      uSpan: { value: 220 },
+      uIndoor: { value: 0 },
+      uTopDown: { value: 0.0 },
+    },
+  });
+  const meadowGeo = new THREE.PlaneGeometry(28000, 28000, 1, 1);
+  meadowGeo.rotateX(-Math.PI / 2);
+  const infiniteMeadow = new THREE.Mesh(meadowGeo, meadowMat);
+  infiniteMeadow.frustumCulled = false;
+  infiniteMeadow.receiveShadow = true;
+
+  // 4) Interactive 3D Tactical Battle Grid (toggled via bottom taskbar ▦ button!)
+  const gridMat = new THREE.ShaderMaterial({
+    vertexShader: GRID_VERTEX,
+    fragmentShader: GRID_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    uniforms: {
+      uStep: { value: 40 },
+      uColor: { value: new THREE.Color('#06b6d4') },
+      uFocus: { value: new THREE.Vector2(500, 500) },
+      uSpan: { value: 220 },
+    },
+  });
+  const gridGeo = new THREE.PlaneGeometry(8000, 8000, 1, 1);
+  gridGeo.rotateX(-Math.PI / 2);
+  const gridMesh = new THREE.Mesh(gridGeo, gridMat);
+  gridMesh.frustumCulled = false;
+  gridMesh.renderOrder = 4;
+  gridMesh.visible = false;
+
+  // 5) 3D Selection Ring + Transform Gizmo handles (SagaTree Cyan + Gold)
+  const gizmoGroup = new THREE.Group();
+  const ringGeo = new THREE.RingGeometry(0.85, 1.0, 48);
+  ringGeo.rotateX(-Math.PI / 2);
+  const selectionRing = new THREE.Mesh(
+    ringGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x06b6d4,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.94,
+    }),
+  );
+  const axisGeoX = new THREE.BoxGeometry(1.0, 0.14, 0.14);
+  axisGeoX.translate(0.5, 0, 0);
+  const gizmoAxisX = new THREE.Mesh(
+    axisGeoX,
+    new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      depthTest: false,
+      transparent: true,
+      opacity: 0.95,
+    }),
+  );
+  gizmoAxisX.renderOrder = 100;
+  const axisGeoZ = new THREE.BoxGeometry(0.14, 0.14, 1.0);
+  axisGeoZ.translate(0, 0, 0.5);
+  const gizmoAxisZ = new THREE.Mesh(
+    axisGeoZ,
+    new THREE.MeshBasicMaterial({
+      color: 0x06b6d4,
+      depthTest: false,
+      transparent: true,
+      opacity: 0.95,
+    }),
+  );
+  gizmoAxisZ.renderOrder = 100;
+  gizmoGroup.add(selectionRing, gizmoAxisX, gizmoAxisZ);
+  gizmoGroup.visible = false;
+
+  // 5b) Translucent 3D Prefab Placement Ghost Preview (#1313)
+  const placementGhostGroup = new THREE.Group();
+  const ghostRingGeo = new THREE.RingGeometry(0.84, 1.0, 36);
+  ghostRingGeo.rotateX(-Math.PI / 2);
+  const placementGhostRing = new THREE.Mesh(
+    ghostRingGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x06b6d4,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.72,
+    }),
+  );
+  const ghostFootGeo = new THREE.BoxGeometry(1, 0.25, 1);
+  ghostFootGeo.translate(0, 0.14, 0);
+  const placementGhostFootprint = new THREE.Mesh(
+    ghostFootGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x06b6d4,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.24,
+    }),
+  );
+  const ghostArrowGeo = new THREE.ConeGeometry(0.24, 0.52, 4);
+  ghostArrowGeo.rotateX(Math.PI / 2);
+  const placementGhostArrow = new THREE.Mesh(
+    ghostArrowGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.85,
+    }),
+  );
+  placementGhostGroup.add(placementGhostRing, placementGhostFootprint, placementGhostArrow);
+  placementGhostGroup.visible = false;
+
+  // 6) Atmospheric sprite & contact-shadow textures
+  const haloTex = createRadialSoftTexture(
+    'rgba(255,240,198,1)',
+    'rgba(255,178,94,0.52)',
+    'rgba(255,140,60,0)',
+  );
+  const haloMat = new THREE.SpriteMaterial({
+    map: haloTex,
+    color: 0xffb86c,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    fog: true,
+  });
+  const aoTex = createRadialSoftTexture(
+    'rgba(10,18,14,0.52)',
+    'rgba(10,18,14,0.22)',
+    'rgba(10,18,14,0)',
+  );
+  const aoMat = new THREE.MeshBasicMaterial({
+    map: aoTex,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  });
+  const mistTex = createRadialSoftTexture(
+    'rgba(232,242,244,0.38)',
+    'rgba(220,235,238,0.16)',
+    'rgba(210,228,232,0)',
+  );
+  const mistMat = new THREE.SpriteMaterial({
+    map: mistTex,
+    transparent: true,
+    depthWrite: false,
+    fog: true,
+  });
+
+  return {
+    skyDome,
+    skyMat,
+    infiniteOcean,
+    waterMat,
+    infiniteMeadow,
+    meadowMat,
+    gridMesh,
+    gridMat,
+    gizmoGroup,
+    selectionRing,
+    gizmoAxisX,
+    gizmoAxisZ,
+    placementGhostGroup,
+    placementGhostRing,
+    placementGhostFootprint,
+    placementGhostArrow,
+    haloTex,
+    haloMat,
+    aoTex,
+    aoMat,
+    mistTex,
+    mistMat,
+  };
+}
+
+export function disposeAtlasThreeEnvironmentRig(rig: AtlasThreeEnvironmentRig): void {
+  rig.skyDome.geometry.dispose();
+  rig.skyMat.dispose();
+  rig.infiniteOcean.geometry.dispose();
+  rig.waterMat.dispose();
+  rig.infiniteMeadow.geometry.dispose();
+  rig.meadowMat.dispose();
+  rig.gridMesh.geometry.dispose();
+  rig.gridMat.dispose();
+  rig.haloTex.dispose();
+  rig.haloMat.dispose();
+  rig.aoTex.dispose();
+  rig.aoMat.dispose();
+  rig.mistTex.dispose();
+  rig.mistMat.dispose();
+  rig.selectionRing.geometry.dispose();
+  (rig.selectionRing.material as THREE.Material).dispose();
+  rig.gizmoAxisX.geometry.dispose();
+  (rig.gizmoAxisX.material as THREE.Material).dispose();
+  rig.gizmoAxisZ.geometry.dispose();
+  (rig.gizmoAxisZ.material as THREE.Material).dispose();
+  rig.placementGhostRing.geometry.dispose();
+  (rig.placementGhostRing.material as THREE.Material).dispose();
+  rig.placementGhostFootprint.geometry.dispose();
+  (rig.placementGhostFootprint.material as THREE.Material).dispose();
+  rig.placementGhostArrow.geometry.dispose();
+  (rig.placementGhostArrow.material as THREE.Material).dispose();
+}

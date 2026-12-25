@@ -168,137 +168,27 @@ import {
   useCharacterInventoryEditor,
 } from './useCharacterInventoryEditor';
 import { useLocale } from '../../../lib/i18n';
-
-type ActivityTrackingWindow = Window & { trackActivity?: (description: string) => void };
-type EditorTab = 'info' | 'values' | 'appearance' | 'inventory' | 'settings';
-type ValuesSubTab = 'attributes' | 'background' | 'details' | 'archetype' | 'essenz';
-type SettingsSubTab = 'statistics' | 'preset';
-type ValidationProblem = { tab: EditorTab; message: string; valuesSubTab?: ValuesSubTab };
-type SkillSlot = SagaTreeSkillKey | '';
-type BackgroundSkillPool = [SkillSlot, SkillSlot, SkillSlot, SkillSlot];
-const INITIAL_ATTRIBUTES: CharacterAttributesDto = { strength: 4, dexterity: 3, endurance: 3, mind: 2, perception: 2, charisma: 1 };
-
-const trackActivity = (description: string) => {
-  if (typeof window === 'undefined') return;
-  (window as ActivityTrackingWindow).trackActivity?.(description);
-};
-
-function isEditorTab(value: string): value is EditorTab {
-  return value === 'info' || value === 'values' || value === 'appearance' || value === 'inventory' || value === 'settings';
-}
-
-function isValuesSubTab(value: string): value is ValuesSubTab {
-  return value === 'attributes' || value === 'background' || value === 'details' || value === 'archetype' || value === 'essenz';
-}
-
-function isSettingsSubTab(value: string): value is SettingsSubTab {
-  return value === 'statistics' || value === 'preset';
-}
-
-function padBackgroundSkills(skills: readonly SagaTreeSkillKey[], size: 4): BackgroundSkillPool {
-  const slots: SkillSlot[] = [...skills.slice(0, size)];
-  while (slots.length < size) slots.push('');
-  return slots as BackgroundSkillPool;
-}
-
-function syncBackgroundSpecialization(
-  specializations: readonly SagaTreeSpecializationRecordDto[],
-  skill: SkillSlot,
-  name: string,
-): SagaTreeSpecializationRecordDto[] {
-  const withoutBackground = specializations.filter((entry) => entry.source !== 'background');
-  if (!isSagaTreeSkillKey(skill) || !name.trim()) return withoutBackground;
-  return [...withoutBackground, { skill, name: name.trim(), source: 'background', acquiredAtLevel: 1 }];
-}
-
-function parseStartAttribute(value: string): 0 | 1 | 2 | 3 | 4 {
-  const parsed = Number.parseInt(value, 10);
-  if (parsed <= 0) return 0;
-  if (parsed >= 4) return 4;
-  if (parsed === 1 || parsed === 2 || parsed === 3) return parsed;
-  return 0;
-}
-
-function uniqueSkills(values: readonly SkillSlot[]): SagaTreeSkillKey[] { return Array.from(new Set(values.filter(isSagaTreeSkillKey))); }
-
-/** Label -> data-derived-card Selector für den Bracket-Tree. */
-const DERIVED_SELECTOR_BY_LABEL: Record<string, string> = {
-  Gesundheit: 'health', Verteidigung: 'defense', Initiative: 'initiative', Körperwiderstand: 'body-resistance',
-  Reflexwiderstand: 'reflex-resistance', Geistwiderstand: 'mind-resistance', Manöverwiderstand: 'maneuver-resistance',
-  Bewegung: 'movement', Erholung: 'recovery', Traglast: 'carry-capacity',
-};
-
-/**
- * Tooltip-Text für Attribut-Dropdown-Optionen, die über die Standard-Abgeleiteten hinaus
- * Manöverwiderstand an dieses Attribut hängen (max(STÄ+Athletik, GES+Akrobatik)).
- * null = keine Zusatzwirkung bei diesem Wert.
- */
-function getAttributeOptionExtraDerivedHint(
-  attribute: SagaTreeAttributeKey,
-  optionValue: number,
-  attributes: CharacterAttributesDto,
-  athleticsRank: number,
-  acrobaticsRank: number,
-): string | null {
-  if (attribute === 'strength') {
-    const wins = optionValue + athleticsRank >= attributes.dexterity + acrobaticsRank;
-    return wins
-      ? 'Zusätzlich Manöverwiderstand: Bei diesem Wert gewinnt STÄ+Athletik gegen GES+Akrobatik.'
-      : null;
-  }
-  if (attribute === 'dexterity') {
-    const wins = attributes.strength + athleticsRank < optionValue + acrobaticsRank;
-    return wins
-      ? 'Zusätzlich Manöverwiderstand: Bei diesem Wert gewinnt GES+Akrobatik gegen STÄ+Athletik.'
-      : null;
-  }
-  return null;
-}
-
-function areSpeciesTraitInstancesValid(
-  instances: readonly SagaTreeSpeciesTraitInstanceDto[],
-  allowedTraitKeys: ReadonlySet<string>,
-): boolean {
-  const nonRepeatableTraits = new Set<string>();
-  const repeatableOptions = new Set<string>();
-
-  for (const instance of instances) {
-    const trait = getSagaTreeSpeciesTrait(instance.trait);
-    if (!allowedTraitKeys.has(instance.trait) || trait.available === false) return false;
-
-    const catalog = getSagaTreeSpeciesTraitOptionCatalog(instance.trait);
-    if (!catalog) {
-      if (nonRepeatableTraits.has(instance.trait)) return false;
-      nonRepeatableTraits.add(instance.trait);
-      continue;
-    }
-
-    if (!instance.option || !catalog.options.some((option) => option.value === instance.option)) return false;
-    const optionIdentity = `${instance.trait}:${instance.option}`;
-    if (repeatableOptions.has(optionIdentity)) return false;
-    repeatableOptions.add(optionIdentity);
-  }
-
-  return true;
-}
-
-function retainSpeciesTraitInstancesForRace(
-  instances: readonly SagaTreeSpeciesTraitInstanceDto[],
-  allowedTraitKeys: ReadonlySet<string>,
-): SagaTreeSpeciesTraitInstanceDto[] {
-  const retained: SagaTreeSpeciesTraitInstanceDto[] = [];
-  let usedPoints = 0;
-
-  for (const instance of instances) {
-    const trait = getSagaTreeSpeciesTrait(instance.trait);
-    if (!allowedTraitKeys.has(instance.trait) || trait.available === false) continue;
-    if (usedPoints + trait.cost > SAGA_TREE_SPECIES_TRAIT_BUDGET) continue;
-    retained.push(instance);
-    usedPoints += trait.cost;
-  }
-
-  return retained;
-}
+import { CharacterAttributesTab } from './CharacterAttributesTab';
+import {
+  areSpeciesTraitInstancesValid,
+  DERIVED_SELECTOR_BY_LABEL,
+  INITIAL_ATTRIBUTES,
+  isEditorTab,
+  isSettingsSubTab,
+  isValuesSubTab,
+  padBackgroundSkills,
+  parseStartAttribute,
+  retainSpeciesTraitInstancesForRace,
+  syncBackgroundSpecialization,
+  trackActivity,
+  uniqueSkills,
+  type BackgroundSkillPool,
+  type EditorTab,
+  type SettingsSubTab,
+  type SkillSlot,
+  type ValidationProblem,
+  type ValuesSubTab,
+} from './characterEditorHelpers';
 
 export function CharacterEditor() {
   const { t } = useLocale();
@@ -1776,178 +1666,40 @@ export function CharacterEditor() {
                       </TabsTrigger>
                     </TabsList>
 
-                    <TabsContent value="attributes" className="mt-4 space-y-7">
-                      <section className="space-y-4">
-                        <h3 className="font-semibold">Attribute</h3>
-                        {!characterArchetype ? <div className="rounded-lg border border-dashed border-border bg-muted/10 px-4 py-3 text-sm text-muted-foreground">Der Archetyp-Punkt ist noch offen. Wähle unter <strong>Archetype</strong> zuerst eine Rolle und eine typische Fertigkeit.</div> : null}
-                        <CharacterSkillsPanel
-                          characterLevel={characterLevel}
-                          attributes={attributes}
-                          freeRanks={freeSkillRanks}
-                          onFreeRanksChange={setFreeSkillRanks}
-                          backgroundPoolSkills={selectedBackgroundPool}
-                          backgroundSkillPoints={backgroundSkillPoints}
-                          archetypeTrainingSkill={archetypeTrainingSkill}
-                          skillAdvances={skillAdvances}
-                          onSkillAdvancesChange={setSkillAdvances}
-                          specializations={specializations}
-                          onSpecializationsChange={setSpecializations}
-                          selectedSkill={selectedSkill}
-                          onSelectedSkillChange={setSelectedSkill}
-                        />
-                      </section>
-
-                      <Separator />
-
-                      <section className="space-y-4" data-attr-connector-section>
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <h3 className="font-semibold">Attributsbonus (=D20 + Bonus)</h3>
-                              <RuleHelp label="Attributbonus" contentClassName="max-h-[min(24rem,70vh)] max-w-[min(22rem,90vw)] overflow-y-auto">
-                                <div className="space-y-2 text-xs leading-relaxed">
-                                  <p>
-                                    Für jedes Grundattribut werden Bonuspunkte verteilt. Diese werden bei Attributschecks dem D20 Wurf dazu gerechnet. Auf Level 1 kannst du insgesamt {SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET} Punkte verteilen. Je Attribut kann ein Bonus auf Level 1 maximal +{SAGA_TREE_START_ATTRIBUTE_BONUS_CAP} geben. Die Basisverteilung wird beim Levelaufstieg nicht neu verteilt. Auf Level {SAGA_TREE_ATTRIBUTE_ADVANCE_LEVELS[0]} wird das Cap auf +{SAGA_TREE_ATTRIBUTE_BONUS_CAP} angehoben und du kannst einen weiteren Bonuspunkt auf ein Attribut deiner Wahl verteilen. Auf Level {SAGA_TREE_ATTRIBUTE_ADVANCE_LEVELS[1]} erhältst du einen weiteren Bonuspunkt welchen du wieder auf ein Grundattribut deiner Wahl verteilen kannst.
-                                  </p>
-                                  <p>
-                                    +0 bedeutet keinen positiven Bonus, nicht Handlungsunfähigkeit. Das bedeutet bei einem Check für dieses Attribut wird nur ein D20 gewürfelt und kein Bonus dazu gerechnet. Boni welche durch andere Mechaniken ausgelöst werden, sind davon nicht betroffen.
-                                  </p>
-                                  <p className="font-medium">Bonus-Obergrenzen nach Level:</p>
-                                  <ul className="list-disc space-y-0.5 pl-4">
-                                    {getSagaTreeAttributeBonusLevelGuide().map(({ levelLabel, maxBonus, description }) => (
-                                      <li key={levelLabel}>
-                                        Level {levelLabel}: Bonus max. +{maxBonus} ({description})
-                                      </li>
-                                    ))}
-                                  </ul>
-                                  <p>
-                                    Wird ein Charakter auf einem höheren Level mit Bonuspunktveränderung erstellt gelten die entsprechenden Bonuspunkte-Regeln. Beispiel Charakter wird auf Level {SAGA_TREE_ATTRIBUTE_ADVANCE_LEVELS[0]} erstellt -&gt; Grundattribute können jeweils einen Bonus +{SAGA_TREE_ATTRIBUTE_BONUS_CAP} bekommen. Es bleiben {SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET} Basis-Bonuspunkte (+0 bis +{SAGA_TREE_START_ATTRIBUTE_BONUS_CAP}) plus {getSagaTreeAttributeAdvanceBudget(SAGA_TREE_ATTRIBUTE_ADVANCE_LEVELS[0])} separater Entwicklungsslot — nicht {SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET + getSagaTreeAttributeAdvanceBudget(SAGA_TREE_ATTRIBUTE_ADVANCE_LEVELS[0])} frei verteilbare Punkte.
-                                  </p>
-                                </div>
-                              </RuleHelp>
-                            </div>
-                            <p className="mt-1 text-sm text-muted-foreground">Verteile {SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET} Bonuspunkte auf Level 1. Diese werden immer als Bonus dem D20 Wurf dazugerechnet. Für weitere Infos klick auf das Fragezeichen.</p>
-                          </div>
-                          <div className="flex flex-wrap gap-2"><Badge variant={attributePointsUsed === SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET ? 'default' : 'destructive'}>{attributePointsUsed} / {SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET} Bonuspunkte</Badge>{attributeAdvanceBudget > 0 ? <Badge variant={attributeAdvancesUsed === attributeAdvanceBudget ? 'default' : 'destructive'}>{attributeAdvancesUsed} / {attributeAdvanceBudget} Entwicklung</Badge> : null}</div>
-                        </div>
-                        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-                          <div className="rounded-lg border border-border bg-muted/10 p-4">
-                            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Attributscheck</p>
-                            <p className="mt-1 text-base font-semibold">1W20 + Attributbonus</p>
-                            <p className="mt-2 text-sm text-muted-foreground">Ein Bonus von +0 bedeutet: nur der W20 zaehlt. Situative Boni und Mali kommen erst im eigentlichen Check dazu.</p>
-                          </div>
-                          <div className="rounded-lg border border-border bg-muted/10 p-4">
-                            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Startverteilung</p>
-                            <p className="mt-1 text-sm font-medium">Level 1: {SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET} Bonuspunkte gesamt, maximal +{SAGA_TREE_START_ATTRIBUTE_BONUS_CAP} pro Attribut.</p>
-                            {attributeAdvanceBudget > 0 ? (
-                              <p className="mt-2 text-sm text-muted-foreground">Auf Level {attributeAdvanceLevels.join(' und ')} kommt {attributeAdvanceBudget === 1 ? 'ein separater Entwicklungsslot' : `${attributeAdvanceBudget} separate Entwicklungsslots`} dazu. Diese Slots erhoehen bestehende Werte und sind keine freie Neuverteilung.</p>
-                            ) : (
-                              <p className="mt-2 text-sm text-muted-foreground">Spaeter kommen auf Level {SAGA_TREE_ATTRIBUTE_ADVANCE_LEVELS.join(' und ')} separate Entwicklungsslots dazu. Diese erhoehen bestehende Werte und sind keine freie Neuverteilung.</p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                          {sagaTreeAttributeDefinitions.map((attribute) => {
-                            return (
-                            <div
-                              key={attribute.key}
-                              data-attr-card={attribute.key}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => setConnectedAttribute(attribute.key)}
-                              onMouseEnter={() => setHoveredAttribute(attribute.key)}
-                              onMouseLeave={() => setHoveredAttribute((current) => (current === attribute.key ? null : current))}
-                              onKeyDown={(event) => {
-                                if (event.key !== 'Enter' && event.key !== ' ') return;
-                                const target = event.target;
-                                if (!(target instanceof Element)) return;
-                                if (target.closest('button, a, input, textarea, select, [role="combobox"], [role="listbox"], [data-slot="select-trigger"]')) return;
-                                if (target !== event.currentTarget && target.closest('[data-attr-card]') !== event.currentTarget) return;
-                                event.preventDefault();
-                                setConnectedAttribute(attribute.key);
-                              }}
-                              className={`relative flex h-full cursor-pointer flex-col pt-0.5 items-center justify-center gap-2 rounded-lg border bg-card p-3 text-center transition-colors ${connectedAttribute === attribute.key ? 'border-primary bg-primary/5' : selectedSkill && sagaTreeSkillDefinitions.find((skill) => skill.key === selectedSkill)?.attribute === attribute.key ? 'border-primary/60 bg-primary/5' : 'border-border hover:border-primary/60'}`}
-                            >
-                              <div className="flex w-full items-start justify-center"><span className="opacity-60 [&_svg]:size-3" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}><RuleHelp label={attribute.label}>{attribute.description}</RuleHelp></span></div>
-                              <div className="flex w-full flex-col items-center gap-1">
-                                <p className="text-sm font-semibold leading-tight">{attribute.label}</p>
-                                <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{attribute.shortLabel}</span>
-                              </div>
-                              <AttributeD20Icon className="my-0.5" />
-                              <Select value={String(baseAttributes[attribute.key])} onValueChange={(value) => { setAttribute(attribute.key, value); setConnectedAttribute(attribute.key); }}><SelectTrigger className="w-full min-h-11 min-w-[4.75rem] justify-center gap-1 px-2 text-xs font-medium *:data-[slot=select-value]:line-clamp-none [&_svg:not([class*='size-'])]:size-3.5" aria-label={`${attribute.label} Grundbonus`} onClick={(event) => { event.stopPropagation(); setConnectedAttribute(attribute.key); }} onPointerDown={(event) => event.stopPropagation()}><SelectValue>+{baseAttributes[attribute.key]} Bonus</SelectValue></SelectTrigger><SelectContent>{[0, 1, 2, 3, 4].map((value) => {
-                                  const advanceCount = attributeAdvanceLevels.filter((advanceLevel) => attributeAdvances[advanceLevel] === attribute.key).length;
-                                  const finalValue = value + advanceCount;
-                                  const extraHint = getAttributeOptionExtraDerivedHint(attribute.key, finalValue, attributes, finalSkillRanks.athletics, finalSkillRanks.acrobatics);
-                                  return (
-                                    <SelectItem key={value} value={String(value)} textValue={`+${value} Bonus`} disabled={finalValue > SAGA_TREE_ATTRIBUTE_BONUS_CAP} className={extraHint ? 'pr-10' : undefined}>
-                                      <SelectItemText>+{value} Bonus</SelectItemText>
-                                      {extraHint ? (
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <button
-                                              type="button"
-                                              aria-label="Zusätzlichen abgeleiteten Wert erklären"
-                                              className="pointer-events-auto ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-primary hover:bg-primary/10"
-                                              onClick={(event) => event.stopPropagation()}
-                                              onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-                                            >
-                                              <Question className="pointer-events-none size-3.5" />
-                                            </button>
-                                          </TooltipTrigger>
-                                          <TooltipContent side="right" sideOffset={8} className="max-w-[260px] text-left leading-relaxed">
-                                            {extraHint}
-                                          </TooltipContent>
-                                        </Tooltip>
-                                      ) : null}
-                                    </SelectItem>
-                                  );
-                                })}</SelectContent></Select>
-                            </div>
-                            );
-                          })}
-                        </div>
-                        {attributeAdvanceLevels.length > 0 ? (
-                          <div className="rounded-lg border border-border bg-muted/10 p-4">
-                            <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between"><div><h4 className="font-medium">Permanente Attributentwicklung</h4><p className="text-sm text-muted-foreground">Ab Level 8 und 16 kannst du jeweils ein Attribut dauerhaft weiterentwickeln. Die Wahl erhöht deine bestehende Basis; sie erlaubt keine kostenlose Neuverteilung. Reguläres Maximum: +5.</p></div><Badge variant="outline">{attributeAdvanceBudget} Entwicklung durch Level</Badge></div>
-                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                              {attributeAdvanceLevels.map((advanceLevel) => (
-                                <div key={advanceLevel} className="space-y-1.5"><Label>Permanente Entwicklung (Level {advanceLevel})</Label><Select value={attributeAdvances[advanceLevel]} onValueChange={(value) => { if (sagaTreeAttributeDefinitions.some((entry) => entry.key === value)) setAttributeAdvance(advanceLevel, value as SagaTreeAttributeKey); }}><SelectTrigger className="min-h-11"><SelectValue placeholder="Attribut wählen" /></SelectTrigger><SelectContent>{sagaTreeAttributeDefinitions.map((entry) => <SelectItem key={entry.key} value={entry.key} disabled={!canAssignSagaTreeAttributeAdvance(baseAttributes, attributeAdvances, characterLevel, advanceLevel, entry.key)}>{entry.label} · aktuell +{attributes[entry.key]}</SelectItem>)}</SelectContent></Select></div>
-                              ))}
-                            </div>
-                            {!attributeDistributionValid && attributePointsUsed === SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET ? <p className="mt-3 text-xs text-destructive">Vergib alle verfügbaren Entwicklungspunkte und achte darauf, dass kein Endwert +5 überschreitet.</p> : null}
-                          </div>
-                        ) : null}
-                        {activeAttribute === 'charisma' ? (
-                          <p className="text-center text-[11px] text-muted-foreground">Charisma fließt in keinen abgeleiteten Wert ein.</p>
-                        ) : null}
-                        <div className="space-y-1">
-                          {!activeAttribute ? (
-                            <div className="mb-3"><h3 className="font-semibold">Abgeleitete Werte</h3><p className="text-sm text-muted-foreground">Diese Werte werden aus Attributen, Fertigkeiten und Erfahrungsbonus berechnet und nicht direkt bearbeitet. Klicke auf eine Attributkarte, um nur die relevanten Werte zu sehen.</p></div>
-                          ) : null}
-                          <AttributeDerivedConnector
-                            sourceAttribute={activeAttribute}
-                            animated={attributeConnectorAnimated}
-                            targetSelectors={connectedTargetSelectors}
-                          />
-                          <div className={activeAttribute ? (visibleDerivedCards.length <= 1 ? 'grid gap-3 grid-cols-1 max-w-md' : visibleDerivedCards.length === 2 ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-3') : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3'}>
-                            {visibleDerivedCards.map((entry) => (
-                              <div key={entry.label} data-derived-card={DERIVED_SELECTOR_BY_LABEL[entry.label]} className="[&>div]:h-full">
-                                <DerivedStatCard {...entry} highlighted={Boolean(activeAttribute)} />
-                              </div>
-                            ))}
-                          </div>
-                          {activeAttribute && dimmedDerivedCards.length > 0 ? (
-                            <div className="mt-4 grid gap-3 opacity-40 sm:grid-cols-2 xl:grid-cols-3">
-                              {dimmedDerivedCards.map((entry) => (
-                                <div key={entry.label} data-derived-card={DERIVED_SELECTOR_BY_LABEL[entry.label]} className="[&>div]:h-full">
-                                  <DerivedStatCard {...entry} />
-                                </div>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                      </section>
-                    </TabsContent>
+                    <CharacterAttributesTab
+                      characterArchetype={characterArchetype}
+                      characterLevel={characterLevel}
+                      attributes={attributes}
+                      baseAttributes={baseAttributes}
+                      freeSkillRanks={freeSkillRanks}
+                      onFreeRanksChange={setFreeSkillRanks}
+                      selectedBackgroundPool={selectedBackgroundPool}
+                      backgroundSkillPoints={backgroundSkillPoints}
+                      archetypeTrainingSkill={archetypeTrainingSkill}
+                      skillAdvances={skillAdvances}
+                      onSkillAdvancesChange={setSkillAdvances}
+                      specializations={specializations}
+                      onSpecializationsChange={setSpecializations}
+                      selectedSkill={selectedSkill}
+                      onSelectedSkillChange={setSelectedSkill}
+                      attributePointsUsed={attributePointsUsed}
+                      attributeAdvanceBudget={attributeAdvanceBudget}
+                      attributeAdvancesUsed={attributeAdvancesUsed}
+                      attributeAdvanceLevels={attributeAdvanceLevels}
+                      attributeAdvances={attributeAdvances}
+                      attributeDistributionValid={attributeDistributionValid}
+                      setAttribute={setAttribute}
+                      setAttributeAdvance={setAttributeAdvance}
+                      connectedAttribute={connectedAttribute}
+                      setConnectedAttribute={setConnectedAttribute}
+                      setHoveredAttribute={setHoveredAttribute}
+                      finalSkillRanks={finalSkillRanks}
+                      activeAttribute={activeAttribute}
+                      attributeConnectorAnimated={attributeConnectorAnimated}
+                      connectedTargetSelectors={connectedTargetSelectors}
+                      visibleDerivedCards={visibleDerivedCards}
+                      dimmedDerivedCards={dimmedDerivedCards}
+                    />
 
                     <TabsContent value="background" className="mt-4 space-y-7">
                       <CharacterBackgroundPanel
