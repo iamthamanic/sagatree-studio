@@ -1693,6 +1693,10 @@ export function WorldAtlasWorkbench({
 
   const isPersistedBuildingActive =
     !virtualBuilding && readMapBuildingKey(editor.map?.generatorMeta, effectivePlayerView) !== null;
+  const effectiveHierarchyLodBand =
+    virtualBuilding || isPersistedBuildingActive || activeMapScale === 'interior'
+      ? 'room'
+      : hierarchyLodBand;
 
   useEffect(() => {
     if (!transitioningBuildingMapId) return;
@@ -2036,6 +2040,10 @@ export function WorldAtlasWorkbench({
             className="pointer-events-auto min-h-11 shadow-lg"
             data-atlas-view-toggle
             aria-pressed={gmPlayerPreview}
+            aria-label={
+              gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'
+            }
+            title={gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'}
             onClick={() => setGmPlayerPreview((v) => !v)}
           >
             {gmPlayerPreview ? (
@@ -2043,7 +2051,7 @@ export function WorldAtlasWorkbench({
             ) : (
               <Eye className="size-4" aria-hidden />
             )}
-            {gmPlayerPreview ? 'Spieleransicht' : 'Vollansicht'}
+            {gmPlayerPreview ? 'Spieleransicht' : 'GM-Ansicht'}
           </Button>
         ) : null}
         {editingAllowed && !effectivePlayerView && editor.activePresence.length > 1 ? (
@@ -2296,8 +2304,9 @@ export function WorldAtlasWorkbench({
               data-atlas-view-toggle
               aria-pressed={gmPlayerPreview}
               aria-label={
-                gmPlayerPreview ? 'Vollansicht aktivieren' : 'Spieleransicht aktivieren'
+                gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'
               }
+              title={gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'}
               onClick={() => setGmPlayerPreview((v) => !v)}
             >
               {gmPlayerPreview ? (
@@ -2305,7 +2314,7 @@ export function WorldAtlasWorkbench({
               ) : (
                 <Eye className="size-4" aria-hidden />
               )}
-              {gmPlayerPreview ? 'Spieleransicht' : 'Vollansicht'}
+              {gmPlayerPreview ? 'Spieleransicht' : 'GM-Ansicht'}
             </Button>
           ) : null}
           {editingAllowed && editor.map && showUnified && goldenRootEligible ? (
@@ -2514,8 +2523,8 @@ export function WorldAtlasWorkbench({
           </button>
         </nav>
       ) : null}
-      <span className="sr-only" data-world-atlas-lod-band={hierarchyLodBand}>
-        {hierarchyLodBand}
+      <span className="sr-only" data-world-atlas-lod-band={effectiveHierarchyLodBand}>
+        {effectiveHierarchyLodBand}
       </span>
       {editor.lodSession.phase === 'loading' || editor.lodSession.phase === 'transitioning' ? (
         <p className="text-sm text-muted-foreground" data-world-atlas-lod-transition role="status">
@@ -2766,7 +2775,7 @@ export function WorldAtlasWorkbench({
                 });
               }}
               onHierarchyBack={hierarchyBack}
-              hierarchyLodBand={hierarchyLodBand}
+              hierarchyLodBand={effectiveHierarchyLodBand}
               onWebglNavRename={
                 editingAllowed
                   ? async ({ placeId, label }) => {
@@ -3045,10 +3054,31 @@ export function WorldAtlasWorkbench({
             />
             </>
           ) : (
-            <div className="flex h-full min-h-[24rem] items-center justify-center text-sm text-muted-foreground">
-              {editor.map && !editor.isScopeSynced
-                ? 'Ansicht wird aktualisiert…'
-                : 'Keine Karte ausgewählt.'}
+            <div className="flex h-full min-h-[24rem] flex-col items-center justify-center gap-3 px-4 text-center text-sm text-muted-foreground">
+              {editor.map && !editor.isScopeSynced ? (
+                <p role="status">Ansicht wird aktualisiert…</p>
+              ) : effectivePlayerView && !editor.map && !editor.loading ? (
+                <>
+                  <p role="status" className="font-medium text-foreground">
+                    Noch keine Karte für Spieler freigegeben.
+                  </p>
+                  <p className="max-w-md text-xs text-muted-foreground">
+                    Gib in der GM-Ansicht mindestens einen Ort oder eine Karte für die Gruppe frei,
+                    um die Spieleransicht in der Vorschau zu sehen.
+                  </p>
+                  {canEdit ? (
+                    <Button
+                      type="button"
+                      className="min-h-11"
+                      onClick={() => setGmPlayerPreview(false)}
+                    >
+                      Zurück zur GM-Ansicht
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <p>Keine Karte ausgewählt.</p>
+              )}
             </div>
           )}
         </section>

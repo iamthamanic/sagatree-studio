@@ -257,27 +257,79 @@ export function AtlasSplit2dCanvas({
           className="block h-full w-full"
           aria-label="Synchronisierte 2D-Kartenansicht"
         />
-        {mapPins.map((pin) => {
-          const left = offX + pin.x * scale;
-          const top = offY + pin.y * scale;
-          const active = activePlaceId === pin.id;
-          return (
-            <button
-              key={pin.id}
-              type="button"
-              style={{ left, top }}
-              className={`absolute z-[3] flex min-h-8 -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow backdrop-blur transition-colors ${
-                active
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-primary/60 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-              }`}
-              onClick={() => onSelectPin?.(pin)}
-            >
-              <MapPin className="size-3 shrink-0" aria-hidden />
-              <span>{pin.label}</span>
-            </button>
-          );
-        })}
+        {(() => {
+          type Rect = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+          const placed: Rect[] = [];
+          const overlaps = (a: Rect, b: Rect, pad = 2) =>
+            !(a.right + pad < b.left || a.left - pad > b.right || a.bottom + pad < b.top || a.top - pad > b.bottom);
+          const sorted = [...mapPins].sort((a, b) => {
+            const aActive = a.id === activePlaceId ? 0 : 1;
+            const bActive = b.id === activePlaceId ? 0 : 1;
+            return aActive - bActive;
+          });
+          const nudges: readonly (readonly [number, number])[] = [
+            [0, 0],
+            [0, -28],
+            [0, 26],
+            [36, -12],
+            [-36, -12],
+          ];
+          return sorted.map((pin) => {
+            const left = offX + pin.x * scale;
+            const top = offY + pin.y * scale;
+            const active = activePlaceId === pin.id;
+            const estW = Math.min(140, 28 + pin.label.length * 6.5);
+            const estH = 26;
+            let chosen: readonly [number, number] | null = null;
+            for (const [dx, dy] of nudges) {
+              const cx = left + dx;
+              const cy = top + dy;
+              const rect: Rect = {
+                left: cx - estW / 2,
+                right: cx + estW / 2,
+                top: cy - estH,
+                bottom: cy,
+              };
+              if (active || !placed.some((p) => overlaps(rect, p))) {
+                placed.push(rect);
+                chosen = [dx, dy];
+                break;
+              }
+            }
+            if (!chosen) {
+              const dotRect: Rect = { left: left - 7, right: left + 7, top: top - 7, bottom: top + 7 };
+              placed.push(dotRect);
+              return (
+                <button
+                  key={pin.id}
+                  type="button"
+                  style={{ left, top }}
+                  title={pin.label}
+                  aria-label={pin.label}
+                  className="absolute z-[2] flex size-3.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-background bg-primary shadow transition-transform hover:scale-125 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  onClick={() => onSelectPin?.(pin)}
+                />
+              );
+            }
+            const [dx, dy] = chosen;
+            return (
+              <button
+                key={pin.id}
+                type="button"
+                style={{ left: left + dx, top: top + dy }}
+                className={`absolute z-[3] flex min-h-7 max-w-[8.75rem] -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow backdrop-blur transition-colors ${
+                  active
+                    ? 'z-[4] border-primary bg-primary text-primary-foreground'
+                    : 'border-primary/60 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                }`}
+                onClick={() => onSelectPin?.(pin)}
+              >
+                <MapPin className="size-3 shrink-0" aria-hidden />
+                <span className="truncate">{pin.label}</span>
+              </button>
+            );
+          });
+        })()}
       </div>
     </div>
   );

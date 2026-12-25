@@ -34,6 +34,15 @@ import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
+import {
   TERRA_CONA_INTERIOR_DUNGEON_THEMES,
   nextTerraConaInteriorSeedOffset,
   type TerraConaInteriorDungeonTheme,
@@ -397,28 +406,35 @@ export function TerraConaBuildingCard({
                   />
                 );
               })()}
-              <select
-                id={`${idPrefix}-asset`}
-                data-terra-cona-edit-asset
+              <Select
                 value={hit.assetId}
-                onChange={(ev) => onUpdate(hit, { assetId: ev.target.value })}
-                className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                onValueChange={(value) => onUpdate(hit, { assetId: value })}
               >
-                {!TERRA_CONA_ASSET_BY_ID.has(hit.assetId) ? (
-                  <option value={hit.assetId}>
-                    {formatTerraConaAssetLabel(hit.assetId)} (Benutzerdefiniert)
-                  </option>
-                ) : null}
-                {groupedAssets.map(([group, defs]) => (
-                  <optgroup key={group} label={styleGroupLabelDe(group)}>
-                    {defs.map((def) => (
-                      <option key={def.id} value={def.id}>
-                        {formatTerraConaAssetLabel(def.id)} ({assetRoleLabelDe(def.role)})
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+                <SelectTrigger
+                  id={`${idPrefix}-asset`}
+                  data-terra-cona-edit-asset
+                  className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-72">
+                  {!TERRA_CONA_ASSET_BY_ID.has(hit.assetId) ? (
+                    <SelectItem value={hit.assetId} className="min-h-11 text-xs">
+                      {formatTerraConaAssetLabel(hit.assetId)} (Benutzerdefiniert)
+                    </SelectItem>
+                  ) : null}
+                  {groupedAssets.map(([group, defs]) => (
+                    <SelectGroup key={group}>
+                      <SelectLabel>{styleGroupLabelDe(group)}</SelectLabel>
+                      {defs.map((def) => (
+                        <SelectItem key={def.id} value={def.id} className="min-h-11 text-xs">
+                          {formatTerraConaAssetLabel(def.id)} ({assetRoleLabelDe(def.role)})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div>
@@ -638,44 +654,66 @@ export function TerraConaBuildingCard({
                 <Label htmlFor={`${idPrefix}-og`} className="text-[11px]">
                   Obergeschosse
                 </Label>
-                <select
-                  id={`${idPrefix}-og`}
-                  data-terra-cona-interior-floors
+                <Select
                   disabled={isPersisted}
-                  value={interiorMeta.upperFloors}
-                  onChange={(ev) =>
-                    onUpdate(hit, { interiorUpperFloors: Number(ev.target.value) })
+                  value={String(interiorMeta.upperFloors)}
+                  onValueChange={(value) =>
+                    onUpdate(hit, { interiorUpperFloors: Number(value) })
                   }
-                  className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <option value={0}>0 OG (nur EG)</option>
-                  <option value={1}>1 OG</option>
-                  <option value={2}>2 OG</option>
-                  <option value={3}>3 OG</option>
-                </select>
+                  <SelectTrigger
+                    id={`${idPrefix}-og`}
+                    data-terra-cona-interior-floors
+                    disabled={isPersisted}
+                    className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0" className="min-h-11 text-xs">
+                      0 OG (nur EG)
+                    </SelectItem>
+                    <SelectItem value="1" className="min-h-11 text-xs">
+                      1 OG
+                    </SelectItem>
+                    <SelectItem value="2" className="min-h-11 text-xs">
+                      2 OG
+                    </SelectItem>
+                    <SelectItem value="3" className="min-h-11 text-xs">
+                      3 OG
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label htmlFor={`${idPrefix}-theme`} className="text-[11px]">
                   Dungeon-Stil
                 </Label>
-                <select
-                  id={`${idPrefix}-theme`}
-                  data-terra-cona-interior-theme
+                <Select
                   disabled={isPersisted}
                   value={interiorMeta.dungeonTheme}
-                  onChange={(ev) =>
+                  onValueChange={(value) =>
                     onUpdate(hit, {
-                      interiorDungeonTheme: ev.target.value as TerraConaInteriorDungeonTheme,
+                      interiorDungeonTheme: value as TerraConaInteriorDungeonTheme,
                     })
                   }
-                  className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  {TERRA_CONA_INTERIOR_DUNGEON_THEMES.map((t) => (
-                    <option key={t} value={t}>
-                      {dungeonThemeLabelDe(t)}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id={`${idPrefix}-theme`}
+                    data-terra-cona-interior-theme
+                    disabled={isPersisted}
+                    className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TERRA_CONA_INTERIOR_DUNGEON_THEMES.map((t) => (
+                      <SelectItem key={t} value={t} className="min-h-11 text-xs">
+                        {dungeonThemeLabelDe(t)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

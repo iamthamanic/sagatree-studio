@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `debc547b4e4a320d21448e7ba9a1f6a0d22e9553f351eb5a87fe7cdee2c4d30a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6d2c5ed5785242f8b9c0a81860b56745b0dba47cbb7a5fecae6300db7c0df44f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7345,10 +7345,15 @@ export class AtlasThreeRuntime {
       return;
     }
     this.selectionRing.visible = true;
+    const isFloorVisible = (lvl: number): boolean => {
+      if (this.activeFloorLevel === null) return true;
+      if (this.activeFloorLevel >= 0) return lvl >= 0 && lvl <= this.activeFloorLevel;
+      return lvl === this.activeFloorLevel;
+    };
     const obj = this.doc.objects.find((o) => o.id === this.selectedId);
     if (obj) {
       const objFloor = obj.floorLevel ?? 0;
-      if (this.activeFloorLevel !== null && objFloor > this.activeFloorLevel) {
+      if (!isFloorVisible(objFloor)) {
         this.gizmoGroup.visible = false;
         return;
       }
@@ -7366,7 +7371,7 @@ export class AtlasThreeRuntime {
     const token = (this.doc.tokens ?? []).find((t) => t.id === this.selectedId);
     if (token) {
       const tkFloor = token.floorLevel ?? 0;
-      if (this.activeFloorLevel !== null && tkFloor > this.activeFloorLevel) {
+      if (!isFloorVisible(tkFloor)) {
         this.gizmoGroup.visible = false;
         return;
       }
@@ -7386,7 +7391,7 @@ export class AtlasThreeRuntime {
       const wall = this.doc.walls.find((w) => w.id === door.wallId);
       if (wall) {
         const doorFloor = door.floorLevel ?? wall.floorLevel ?? 0;
-        if (this.activeFloorLevel !== null && doorFloor > this.activeFloorLevel) {
+        if (!isFloorVisible(doorFloor)) {
           this.gizmoGroup.visible = false;
           return;
         }
@@ -8419,7 +8424,11 @@ export function buildAtlasThreeScenePlan(
     typeof opts.activeFloorLevel === 'number' && Number.isFinite(opts.activeFloorLevel)
       ? Math.round(opts.activeFloorLevel)
       : null;
-  const floorVisible = (lvl: number): boolean => maxFloorLevel === null || lvl <= maxFloorLevel;
+  const floorVisible = (lvl: number): boolean => {
+    if (maxFloorLevel === null) return true;
+    if (maxFloorLevel >= 0) return lvl >= 0 && lvl <= maxFloorLevel;
+    return lvl === maxFloorLevel;
+  };
   const dungeonKeys = opts.look === 'indoor' ? resolveDungeonSurfaceKeys(opts.seed) : null;
 
   const rooms = plan.primitives.filter(
@@ -9089,7 +9098,7 @@ export function buildAtlasThreeScenePlan(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2088
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2092
 
 ```ts
 export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
@@ -9104,7 +9113,7 @@ export function scatterKindHasTierGeometry(kind: AtlasScatterKind): boolean {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2100
+### src/infrastructure/world/atlas-three/atlas-three-scene.ts:2104
 
 ```ts
 export function buildAtlasScatterGeometry(
@@ -14213,8 +14222,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `a5215e39fe7adefb0e95d7b83fbaab18ebca53b3574806ec08e5280b77633de4` |
-| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `203cedbe48b7e09c22bf9db248b6f539c225a9eba39c063b5e71d2515c52df39` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `3c1287db9e1e90e72ecc0857c5e479f6a9bd40c2175abfae19df770f61fba63c` |
+| `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `87307f05b834b7e7a6ed364a26afac3d08e7d563af30704344ea176ffa48f0bd` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `4462c46d6b8669b5d8348922250df5c254833708446d5d799d22214b7c20985b` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `24862a70832fc491b5cf878a407dbecae73cecdf7fd2acd003fcad028b6b6f66` |
