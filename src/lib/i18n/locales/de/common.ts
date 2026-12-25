@@ -71,6 +71,7 @@ export const commonDe = {
   'liveTools.gm.sections.travel': 'Reise',
   'liveTools.gm.sections.encounter': 'Encounter',
   'liveTools.gm.sections.timer': 'Timer',
+  'liveTools.gm.actions.reroll': 'Neu würfeln',
   'liveTools.gm.npc.generate': 'Neu würfeln',
   'liveTools.gm.npc.saveWorld': 'In Welt speichern',
   'liveTools.gm.npc.saving': 'Speichere…',

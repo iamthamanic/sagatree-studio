@@ -168,7 +168,7 @@ export function AibertoMentionMenu({
                 }
                 onPick(item);
               }}
-              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-xs transition-colors ${
+              className={`group flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2.5 text-left text-xs transition-colors ${
                 active
                   ? 'bg-primary text-primary-foreground'
                   : 'text-foreground hover:bg-accent hover:text-accent-foreground'
@@ -176,8 +176,10 @@ export function AibertoMentionMenu({
             >
               <span className="truncate font-semibold">{item.label}</span>
               <span
-                className={`shrink-0 text-[10px] uppercase ${
-                  active ? 'text-primary-foreground' : 'text-muted-foreground'
+                className={`shrink-0 text-xs uppercase ${
+                  active
+                    ? 'text-primary-foreground'
+                    : 'text-muted-foreground group-hover:text-accent-foreground'
                 }`}
               >
                 {t(mentionKindLabelKey(item.kind))}

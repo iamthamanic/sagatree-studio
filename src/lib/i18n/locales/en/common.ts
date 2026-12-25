@@ -72,6 +72,7 @@ export const commonEn = {
   'liveTools.gm.sections.travel': 'Travel',
   'liveTools.gm.sections.encounter': 'Encounter',
   'liveTools.gm.sections.timer': 'Timer',
+  'liveTools.gm.actions.reroll': 'Reroll',
   'liveTools.gm.npc.generate': 'Reroll',
   'liveTools.gm.npc.saveWorld': 'Save to world',
   'liveTools.gm.npc.saving': 'Saving…',
