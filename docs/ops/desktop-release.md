@@ -30,11 +30,12 @@ feature/fix → PR → verify + ECC → merge main
                 readiness → test-gate → matrix build → GitHub Release assets
 ```
 
-### Until MIG-703 (current)
+### Current state (Tauri 2 Alpha — #788)
 
-- Product `src-tauri/` is **absent** (GATE-05 was PoC-only).
-- `workflow_dispatch` with default `dry_run=true` → readiness + deferred **succeeds** (pipeline wired).
-- Pushing a `v*` tag → **fail-closed** (no fake empty release).
+- Product `src-tauri/` + `@tauri-apps/{api,plugin-updater,cli}` are active on `main`.
+- `workflow_dispatch` with `dry_run=false` builds **macOS + Windows + Linux** installers into a **GitHub Draft Release** tagged `v{version}-alpha.{run_number}` and reports exact installer sizes in `$GITHUB_STEP_SUMMARY`.
+- Tag pushes matching `v*-alpha.*` stay **Draft Releases**; non-alpha `vX.Y.Z` tags undraft only after all 3 OS legs succeed.
+- One-time Ed25519 updater key setup & unsigned Alpha tester hints (macOS Gatekeeper / Windows SmartScreen): see [`desktop/README.md`](desktop/README.md).
 
 ### After product Tauri
 
@@ -51,7 +52,7 @@ git push origin v0.2.0
 4. Watch **Desktop Release** on GitHub Actions.
 5. Confirm assets on the GitHub Release page.
 
-Or: Actions → **Desktop Release** → Run workflow → `dry_run=false` creates a **draft** GitHub Release tagged `v{package.json version}` with installers attached. Prefer a real `v*` tag push for public ships — the publish job undrafts only after every OS matrix leg succeeds, and the tag must match `package.json` version exactly (`v1.2.3` ↔ `1.2.3`).
+Or: Actions → **Desktop Release** → Run workflow → `dry_run=false` creates a **draft** GitHub Release tagged `v{package.json version}-alpha.{run_number}` with installers attached. Prefer a real `v*` tag push for public ships — the publish job undrafts only non-alpha tags after every OS matrix leg succeeds, and the tag must match `package.json` version (`v1.2.3` or `v1.2.3-alpha.1`).
 
 ## Bugfix / feature → users
 

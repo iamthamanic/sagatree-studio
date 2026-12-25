@@ -12,6 +12,7 @@ Read this index before broad codebase greps; open only the relevant 1–3 topic 
 | [`architecture/atlas-3d-stack.md`](architecture/atlas-3d-stack.md) | `WorldAtlasWorkbench`, `UnifiedAtlasEditor`, `AtlasThreeWorkstation`, 15 `atlas-three/*` modules, and Terra Cona slices S1–S9. |
 | [`architecture/character-cc-pipeline.md`](architecture/character-cc-pipeline.md) | CC-01 MPFB2 CC0-1.0 master VRMs, CC-02 creator shaders/triangle, CC-03 141 modular GLBs (0 Meshy credits), and LiveAct bone-gaze pipeline. |
 | [`architecture/aiberto-and-i18n.md`](architecture/aiberto-and-i18n.md) | Aiberto 3-tier system (`Novize`/`Gelehrter`/`Weiser`), 450 offline phrases, WebGPU Scholar worker, MCP tools, and DE/EN `I18N-01/02`. |
+| [`architecture/desktop-tauri-alpha.md`](architecture/desktop-tauri-alpha.md) | Tauri 2 desktop shell (`src-tauri/`), loopback Node/Hono sidecar, Ed25519 GitHub Releases updater, and 3-OS Alpha workflow (#788). |
 
 ## Decisions
 

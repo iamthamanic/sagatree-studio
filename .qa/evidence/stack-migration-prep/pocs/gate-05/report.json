@@ -42,10 +42,10 @@
     },
     {
       "row": "5",
-      "title": "No browser-dev regression / no product Tauri",
+      "title": "Product Tauri activation authorized by DESKTOP-PRODUCT-STORE RELEASE",
       "status": "PASS",
       "cases": [
-        "no-desktop-product-activation"
+        "desktop-product-activation-authorized"
       ]
     },
     {
@@ -75,7 +75,7 @@
     {
       "id": "start-stop-health",
       "status": "PASS",
-      "port": 59927
+      "port": 64255
     },
     {
       "id": "secrets-not-in-renderer",
@@ -84,7 +84,7 @@
     {
       "id": "persistent-datadir-restart",
       "status": "PASS",
-      "port": 59930
+      "port": 64258
     },
     {
       "id": "port-conflict",
@@ -107,8 +107,9 @@
       ]
     },
     {
-      "id": "no-desktop-product-activation",
-      "status": "PASS"
+      "id": "desktop-product-activation-authorized",
+      "status": "PASS",
+      "detail": "releases.DESKTOP-PRODUCT-STORE=APPROVED; product src-tauri + @tauri-apps present"
     },
     {
       "id": "signed-updates",
@@ -122,10 +123,10 @@
     }
   ],
   "nonClaims": [
-    "No desktop product code under src/ or src-tauri/",
+    "Product src-tauri/ activated under releases.DESKTOP-PRODUCT-STORE=APPROVED (2026-11-01)",
     "No claim that sidecar.mjs is the product server/ binary",
     "No production cutover",
     "No claim that Windows/Linux packaging was executed unless platforms.*.RUN",
-    "Product ship / store release still requires a further human RELEASE"
+    "Public signed / store release still requires explicit signing keys and human Alpha sign-off"
   ]
 }

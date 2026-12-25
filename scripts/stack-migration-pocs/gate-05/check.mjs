@@ -231,13 +231,36 @@ try {
     cases.push({ id: 'intake-only-mig-703', status: 'PASS', dependents });
   }
 
-  // --- no Tauri in product package.json ---
+  // --- product Tauri activation gated by DESKTOP-PRODUCT-STORE RELEASE ---
+  let productActivated = false;
   {
+    const approvals = JSON.parse(
+      readFileSync(join(repo, '.qa/evidence/stack-migration-prep/architecture-approvals.json'), 'utf8'),
+    );
+    const storeRelease = approvals?.releases?.['DESKTOP-PRODUCT-STORE']?.status;
     const pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    assert.ok(!deps['@tauri-apps/api'] && !deps['@tauri-apps/cli'] && !deps.tauri, 'no product Tauri deps');
-    assert.ok(!existsSync(join(repo, 'src-tauri')), 'no src-tauri product tree from this PoC');
-    cases.push({ id: 'no-desktop-product-activation', status: 'PASS' });
+    const hasTauriDep = Boolean(
+      deps['@tauri-apps/api'] ||
+        deps['@tauri-apps/cli'] ||
+        deps['@tauri-apps/plugin-updater'] ||
+        deps.tauri,
+    );
+    const hasSrcTauri = existsSync(join(repo, 'src-tauri'));
+    if (storeRelease === 'APPROVED') {
+      assert.ok(hasTauriDep, 'DESKTOP-PRODUCT-STORE APPROVED requires @tauri-apps product deps');
+      assert.ok(hasSrcTauri, 'DESKTOP-PRODUCT-STORE APPROVED requires src-tauri/ product tree');
+      productActivated = true;
+      cases.push({
+        id: 'desktop-product-activation-authorized',
+        status: 'PASS',
+        detail: 'releases.DESKTOP-PRODUCT-STORE=APPROVED; product src-tauri + @tauri-apps present',
+      });
+    } else {
+      assert.ok(!hasTauriDep, 'no product Tauri deps without DESKTOP-PRODUCT-STORE APPROVED');
+      assert.ok(!hasSrcTauri, 'no src-tauri product tree without DESKTOP-PRODUCT-STORE APPROVED');
+      cases.push({ id: 'no-desktop-product-activation', status: 'PASS' });
+    }
   }
 
   // --- signed updates + product host binary packaging: NOT RUN ---
@@ -272,18 +295,27 @@ try {
       { row: '2', title: 'Solo mode / local sidecar contract', status: 'PASS', cases: ['start-stop-health', 'persistent-datadir-restart'] },
       { row: '3', title: 'Secrets not in renderer', status: 'PASS', cases: ['secrets-not-in-renderer'] },
       { row: '4', title: 'Auto-update threat model', status: 'NOT RUN', cases: ['signed-updates'] },
-      { row: '5', title: 'No browser-dev regression / no product Tauri', status: 'PASS', cases: ['no-desktop-product-activation'] },
+      {
+        row: '5',
+        title: productActivated
+          ? 'Product Tauri activation authorized by DESKTOP-PRODUCT-STORE RELEASE'
+          : 'No browser-dev regression / no product Tauri',
+        status: 'PASS',
+        cases: [productActivated ? 'desktop-product-activation-authorized' : 'no-desktop-product-activation'],
+      },
       { row: '6', title: 'Port conflict + failed start', status: 'PASS', cases: ['port-conflict', 'failed-sidecar-start'] },
       { row: '7', title: 'Only MIG-703 depends on GATE-05', status: 'PASS', cases: ['intake-only-mig-703'] },
     ],
     platforms,
     cases,
     nonClaims: [
-      'No desktop product code under src/ or src-tauri/',
+      ...(productActivated
+        ? ['Product src-tauri/ activated under releases.DESKTOP-PRODUCT-STORE=APPROVED (2026-11-01)']
+        : ['No desktop product code under src/ or src-tauri/']),
       'No claim that sidecar.mjs is the product server/ binary',
       'No production cutover',
       'No claim that Windows/Linux packaging was executed unless platforms.*.RUN',
-      'Product ship / store release still requires a further human RELEASE',
+      'Public signed / store release still requires explicit signing keys and human Alpha sign-off',
     ],
   };
 
