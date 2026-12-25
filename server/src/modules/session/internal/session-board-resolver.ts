@@ -81,9 +81,12 @@ function isHiddenTokenRecord(token: unknown): boolean {
   return (
     token.gmOnly === true ||
     token.gm_only === true ||
+    token.hidden === true ||
+    token.isHidden === true ||
     token.secret === true ||
     token.__gmOnly === true ||
-    token.visibility === 'gm_only'
+    token.visibility === 'gm_only' ||
+    token.visibility === 'gm'
   );
 }
 
@@ -439,11 +442,8 @@ export function resolveBoardCommand(input: {
     const y =
       input.payload.y === undefined ? 0 : parseIntCoord(input.payload.y, current.rows);
     if (x === null || y === null) return { ok: false, error: 'INVALID_OPERATION' };
-    // Fail-closed: treat visibility: 'gm_only' or gmOnly: true as hidden.
-    const gmOnly =
-      input.payload.gmOnly === true ||
-      input.payload.gm_only === true ||
-      input.payload.visibility === 'gm_only';
+    // Fail-closed: reuse isHiddenTokenRecord so hidden/isHidden/secret/__gmOnly/visibility:'gm'|'gm_only' stay hidden.
+    const gmOnly = isHiddenTokenRecord(input.payload);
     const characterId = sanitizeTokenId(input.payload.characterId) || null;
     const ownerUserId = sanitizeTokenId(input.payload.ownerUserId) || null;
     const colorRole: BoardTokenColorRole =
@@ -575,14 +575,24 @@ export function resolveBoardCommand(input: {
   if (!tokenId) return { ok: false, error: 'INVALID_OPERATION' };
   const target = current.tokens.find((t) => t.id === tokenId);
   if (!target) return { ok: false, error: 'INVALID_OPERATION' };
+  const rawVis =
+    typeof input.payload.visibility === 'string'
+      ? input.payload.visibility.trim().toLowerCase()
+      : '';
   const nextGmOnly =
     typeof input.payload.gmOnly === 'boolean'
       ? input.payload.gmOnly
-      : input.payload.visibility === 'gm_only'
-        ? true
-        : input.payload.visibility === 'public'
-          ? false
-          : !target.gmOnly;
+      : typeof input.payload.hidden === 'boolean'
+        ? input.payload.hidden
+        : typeof input.payload.isHidden === 'boolean'
+          ? input.payload.isHidden
+          : rawVis === 'gm_only' || rawVis === 'gm' || rawVis === 'private' || rawVis === 'hidden'
+            ? true
+            : rawVis === 'public'
+              ? false
+              : isHiddenTokenRecord(input.payload)
+                ? true
+                : !target.gmOnly;
   const updatedToken: ServerBoardToken = {
     ...target,
     gmOnly: nextGmOnly,

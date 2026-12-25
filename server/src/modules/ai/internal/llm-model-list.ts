@@ -47,6 +47,7 @@ export async function fetchOpenAiCompatibleModels(
         authorization: `Bearer ${apiKey}`,
         accept: 'application/json',
       },
+      redirect: 'error',
       signal: AbortSignal.timeout(12_000),
     });
   } catch {
@@ -131,6 +132,7 @@ export async function fetchOllamaEndpointModels(
     res = await fetch(tagsUrl, {
       method: 'GET',
       headers,
+      redirect: 'error',
       signal: AbortSignal.timeout(20_000),
     });
   } catch {

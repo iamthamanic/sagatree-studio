@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `74f84673e949dc95e7aee2c7ccde6209c48e8384e2dae3ff7b19a7a3a1e89782`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b37e48685c16cf2d8a6ae8432c2fb0239f452700f162ee46966dd9acd1f19035`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -14719,5 +14719,5 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/world-map-service.ts` | `d99faed233ee5c66d96d08397c0e292113a44e43efb51f4b30b7cc6a21a91103` |
 | `src/infrastructure/world/world-place-service.ts` | `5fe2e68dd3949fb193547aa9ee498c15fc0e3f368bf546156a39086e805312bb` |
 | `src/infrastructure/world/world-profile-service.ts` | `41fbd739cb65ede084dae5ca4259451a273f02a8abb8d399ed2d3c486bf30d8c` |
-| `src/lib/hostAuthBridge.ts` | `180846142d3bb0ebb3b1f9569f0f864416b6f02c4ee8bd7825441bdcbb574fb0` |
+| `src/lib/hostAuthBridge.ts` | `8fed9ec0c77b1bc11e692587005142376990d9e62d57ec094681ae86f2900bd2` |
 

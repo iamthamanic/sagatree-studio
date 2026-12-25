@@ -109,7 +109,6 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
   const drawer = page.getByRole('complementary', { name: 'Welthierarchie und Ebenen' });
   await drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' }).fill('Dornell');
   await drawer.locator('button[data-atlas-nav-node]').filter({ hasText: 'Dornell' }).first().click();
-  await layersBtn.click();
 
   await expect
     .poll(
@@ -122,6 +121,10 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
       { timeout: 30_000, message: 'Dornell 3D Meshopt city instances rendered' },
     )
     .toBe(true);
+  // Close after fly-to settles; dynamic realm chip width can jitter under SwiftShader.
+  await expect(layersBtn).toBeVisible({ timeout: 20_000 });
+  await layersBtn.click({ force: true });
+  await expect(drawer).toBeHidden({ timeout: 10_000 });
 
   // Pull closer for reliable raycast hit on an individual InstancedMesh building
   await page.evaluate(() => {
@@ -143,7 +146,8 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
   await page.waitForTimeout(450);
 
   const canvas = page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]');
-  const canvasBox = await canvas.boundingBox();
+  await expect(canvas).toBeVisible({ timeout: 30_000 });
+  const canvasBox = await canvas.boundingBox({ timeout: 30_000 });
   expect(canvasBox).not.toBeNull();
 
   // Click a rendered building projected on screen
@@ -312,7 +316,6 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
     await layersBtn.click();
     await drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' }).fill('Dornell');
     await drawer.locator('button[data-atlas-nav-node]').filter({ hasText: 'Dornell' }).first().click();
-    await layersBtn.click();
     await expect
       .poll(
         () =>
@@ -323,6 +326,9 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
         { timeout: 30_000 },
       )
       .toBe(true);
+    await expect(layersBtn).toBeVisible({ timeout: 20_000 });
+    await layersBtn.click({ force: true });
+    await expect(drawer).toBeHidden({ timeout: 10_000 });
     await page.evaluate((targetId) => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       const hit = b?.listTerraConaBuildings('Dornell').find((item) => item.buildingId === targetId);
@@ -333,7 +339,8 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
     await page.waitForTimeout(450);
 
     // Click the projected building on the desktop canvas after reload (verifies WebGL raycast + persisted state)
-    const reloadBox = await canvas.boundingBox();
+    await expect(canvas).toBeVisible({ timeout: 30_000 });
+    const reloadBox = await canvas.boundingBox({ timeout: 30_000 });
     expect(reloadBox).not.toBeNull();
     const reloadProj = await page.evaluate((targetId) => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;

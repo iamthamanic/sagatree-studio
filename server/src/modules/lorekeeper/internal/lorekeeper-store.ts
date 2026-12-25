@@ -46,6 +46,33 @@ function parseStringArrayJson(raw: unknown): string[] {
   }
 }
 
+const ALLOWED_EXTERNAL_ENDPOINT_KINDS = new Set([
+  'character',
+  'npc',
+  'creature',
+  'item',
+  'session',
+]);
+
+const BASIC_VISIBILITY_DB_SET = new Set(['party', 'gm', 'private']);
+const ARTICLE_VISIBILITY_SET = new Set([
+  'party',
+  'gm',
+  'gm_only',
+  'selected_players',
+  'private',
+  'public_candidate',
+]);
+
+function normalizeBasicVisibility(raw: string | undefined, fallback: 'party' | 'gm' | 'private'): 'party' | 'gm' | 'private' {
+  const v = (raw ?? fallback).trim();
+  if (v === 'gm_only' || v === 'gm') return 'gm';
+  if (v === 'private') return 'private';
+  if (v === 'party') return 'party';
+  // Fail closed to GM-only on unknown values.
+  return 'gm';
+}
+
 function effectiveVisibility(row: Record<string, unknown>): string {
   const baseVis = typeof row.visibility === 'string' ? row.visibility.trim() : '';
   const scope = typeof row.reveal_scope === 'string' ? row.reveal_scope.trim() : '';
@@ -570,6 +597,12 @@ export function createLorekeeperStore(db: HostDatabase) {
         fields?: unknown[];
       },
     ) {
+      if (input.categoryId) {
+        const cat = db
+          .prepare(`SELECT 1 FROM lore_categories WHERE id = ? AND project_id = ? LIMIT 1`)
+          .get(input.categoryId, projectId);
+        if (!cat) return null;
+      }
       const ts = nowIso();
       const id = `lk-type-${randomUUID()}`;
       db.prepare(
@@ -609,6 +642,12 @@ export function createLorekeeperStore(db: HostDatabase) {
         .prepare(`SELECT * FROM lore_entity_types WHERE id = ? AND project_id = ?`)
         .get(id, projectId) as Record<string, unknown> | undefined;
       if (!existing) return null;
+      if (patch.categoryId) {
+        const cat = db
+          .prepare(`SELECT 1 FROM lore_categories WHERE id = ? AND project_id = ? LIMIT 1`)
+          .get(patch.categoryId, projectId);
+        if (!cat) return null;
+      }
       const ts = nowIso();
       db.prepare(
         `UPDATE lore_entity_types SET
@@ -1239,7 +1278,8 @@ export function createLorekeeperStore(db: HostDatabase) {
         if (kind === 'note') return noteVisibilityById.get(id) === true;
         if (kind === 'event') return eventVisibilityById.get(id) === true;
         if (kind === 'world_place') return externalVisibleKeys?.has(`world_place:${id}`) === true;
-        return true;
+        // Fail closed on unknown endpoint kinds; keep explicitly known non-lore entities visible.
+        return ALLOWED_EXTERNAL_ENDPOINT_KINDS.has(kind);
       };
       return rows
         .filter((row) => {
@@ -1287,7 +1327,7 @@ export function createLorekeeperStore(db: HostDatabase) {
       if (kind === 'world_place') {
         return allowedWorldPlaceIds?.has(id) === true;
       }
-      return true;
+      return ALLOWED_EXTERNAL_ENDPOINT_KINDS.has(kind);
     },
 
     createRelationship(
@@ -1584,6 +1624,10 @@ export function createLorekeeperStore(db: HostDatabase) {
         colorToken?: string;
       },
     ) {
+      const cal = db
+        .prepare(`SELECT 1 FROM lore_calendars WHERE id = ? AND project_id = ? LIMIT 1`)
+        .get(input.calendarId, projectId);
+      if (!cal) return null;
       const ts = nowIso();
       const id = `lk-age-${randomUUID()}`;
       db.prepare(
@@ -1638,6 +1682,18 @@ export function createLorekeeperStore(db: HostDatabase) {
         scope?: string;
       },
     ) {
+      if (input.calendarId) {
+        const cal = db
+          .prepare(`SELECT 1 FROM lore_calendars WHERE id = ? AND project_id = ? LIMIT 1`)
+          .get(input.calendarId, projectId);
+        if (!cal) return null;
+      }
+      if (input.ageId) {
+        const age = db
+          .prepare(`SELECT 1 FROM lore_ages WHERE id = ? AND project_id = ? LIMIT 1`)
+          .get(input.ageId, projectId);
+        if (!age) return null;
+      }
       if (input.sourceSessionId) {
         const dup = db
           .prepare(
@@ -1678,7 +1734,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         input.fuzzy ? 1 : 0,
         JSON.stringify(input.participants ?? []),
         JSON.stringify(input.tags ?? []),
-        input.visibility ?? 'party',
+        normalizeBasicVisibility(input.visibility, 'party'),
         input.sourceSessionId ?? null,
         ts,
         ts,
@@ -1728,7 +1784,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         input.bodyMarkdown ?? '',
         JSON.stringify(input.tags ?? []),
         input.pinned ? 1 : 0,
-        input.visibility ?? 'private',
+        normalizeBasicVisibility(input.visibility, 'private'),
         JSON.stringify(input.links ?? []),
         ts,
         ts,
@@ -1757,6 +1813,13 @@ export function createLorekeeperStore(db: HostDatabase) {
       const existing = mapNote(row);
       if (!canSee(existing.visibility, existing.ownerUserId, access)) return null;
       if (!access.isGm && !access.actorIds.includes(existing.ownerUserId)) return null;
+      const nextVisibility =
+        patch.visibility === undefined
+          ? existing.visibility
+          : normalizeBasicVisibility(patch.visibility, 'private');
+      if (!access.isGm && nextVisibility === 'gm' && existing.visibility !== 'gm') {
+        return null;
+      }
       const ts = nowIso();
       db.prepare(
         `UPDATE lore_notes SET
@@ -1767,7 +1830,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         patch.bodyMarkdown ?? existing.bodyMarkdown,
         JSON.stringify(patch.tags ?? existing.tags),
         patch.pinned === undefined ? (existing.pinned ? 1 : 0) : patch.pinned ? 1 : 0,
-        patch.visibility ?? existing.visibility,
+        nextVisibility,
         JSON.stringify(patch.links ?? existing.links),
         patch.archived === undefined ? (existing.archived ? 1 : 0) : patch.archived ? 1 : 0,
         ts,
@@ -1805,7 +1868,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         input.scope === 'saga' || input.scope === 'world' ? input.scope : 'personal',
         ownerUserId,
         input.title.trim(),
-        input.visibility ?? 'private',
+        normalizeBasicVisibility(input.visibility, 'private'),
         ts,
         ts,
       );
@@ -1857,8 +1920,11 @@ export function createLorekeeperStore(db: HostDatabase) {
       const ts = nowIso();
       const id = input.id?.trim() || `lk-node-${randomUUID()}`;
       const existing = db
-        .prepare(`SELECT id FROM lore_canvas_nodes WHERE id = ? AND board_id = ?`)
-        .get(id, boardId);
+        .prepare(`SELECT id, board_id FROM lore_canvas_nodes WHERE id = ?`)
+        .get(id) as { id: string; board_id: string } | undefined;
+      if (existing && existing.board_id !== boardId) {
+        return null;
+      }
       if (existing) {
         db.prepare(
           `UPDATE lore_canvas_nodes SET
@@ -1913,6 +1979,13 @@ export function createLorekeeperStore(db: HostDatabase) {
       const bundle = this.getBoardBundle(boardId, projectId, access);
       if (!bundle) return null;
       if (!access.isGm && !access.actorIds.includes(bundle.board.ownerUserId)) return null;
+      const fromExists = db
+        .prepare(`SELECT 1 FROM lore_canvas_nodes WHERE id = ? AND board_id = ? LIMIT 1`)
+        .get(input.fromNodeId, boardId);
+      const toExists = db
+        .prepare(`SELECT 1 FROM lore_canvas_nodes WHERE id = ? AND board_id = ? LIMIT 1`)
+        .get(input.toNodeId, boardId);
+      if (!fromExists || !toExists) return null;
       const ts = nowIso();
       const id = `lk-edge-${randomUUID()}`;
       db.prepare(
@@ -1985,7 +2058,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         JSON.stringify(input.objectives ?? []),
         input.rewardsDescription?.trim() ?? '',
         input.gmNotes?.trim() ?? '',
-        input.visibility ?? 'gm',
+        normalizeBasicVisibility(input.visibility, 'gm'),
         JSON.stringify(input.links ?? []),
         ts,
         ts,
@@ -2046,7 +2119,7 @@ export function createLorekeeperStore(db: HostDatabase) {
         JSON.stringify(patch.objectives ?? existing.objectives),
         patch.rewardsDescription ?? existing.rewardsDescription,
         persistedGmNotes,
-        patch.visibility ?? existing.visibility,
+        normalizeBasicVisibility(patch.visibility ?? existing.visibility, 'gm'),
         JSON.stringify(patch.links ?? existing.links),
         ts,
         id,
@@ -2170,9 +2243,12 @@ ${article.summary ? `> ${article.summary}\n\n` : ''}${article.bodyMarkdown}
       if (!proposal || proposal.status !== 'pending') return null;
       if (!access.isGm && !access.actorIds.includes(proposal.ownerUserId)) return null;
       const ts = nowIso();
-      db.prepare(
-        `UPDATE lore_ai_proposals SET status = 'dismissed', updated_at = ? WHERE id = ?`,
-      ).run(ts, id);
+      const info = db
+        .prepare(
+          `UPDATE lore_ai_proposals SET status = 'dismissed', updated_at = ? WHERE id = ? AND project_id = ? AND status = 'pending'`,
+        )
+        .run(ts, id, projectId);
+      if (Number(info.changes) !== 1) return null;
       return this.getProposal(id, projectId);
     },
 
@@ -2182,6 +2258,7 @@ ${article.summary ? `> ${article.summary}\n\n` : ''}${article.bodyMarkdown}
       access: LoreAccess,
       ownerUserId: string,
       expectedRevision: number,
+      allowedWorldPlaceIds?: ReadonlySet<string>,
     ) {
       const proposal = this.getProposal(id, projectId);
       if (!proposal) return { ok: false as const, error: 'not-found' };
@@ -2192,79 +2269,162 @@ ${article.summary ? `> ${article.summary}\n\n` : ''}${article.bodyMarkdown}
         return { ok: false as const, error: 'not-authorized' };
       }
       const after = proposal.after as Record<string, unknown>;
-      let applied: unknown = null;
-      if (proposal.kind === 'create_article') {
-        applied = this.createArticle(projectId, ownerUserId, {
-          title: String(after.title ?? 'Vorschlag'),
-          summary: typeof after.summary === 'string' ? after.summary : undefined,
-          bodyMarkdown: typeof after.bodyMarkdown === 'string' ? after.bodyMarkdown : undefined,
-          categoryId: typeof after.categoryId === 'string' ? after.categoryId : null,
-          tags: Array.isArray(after.tags) ? after.tags.map(String) : undefined,
-          visibility: typeof after.visibility === 'string' ? after.visibility : 'party',
-          status: 'draft',
-        });
-      } else if (proposal.kind === 'update_article' && proposal.targetId) {
-        const current = this.getArticle(proposal.targetId, projectId, access);
-        if (!current) return { ok: false as const, error: 'not-found' };
-        const before =
-          proposal.before && typeof proposal.before === 'object' && !Array.isArray(proposal.before)
-            ? (proposal.before as Record<string, unknown>)
-            : null;
-        if (!before) return { ok: false as const, error: 'stale' };
-        const beforeUpdatedAt =
-          typeof before.updatedAt === 'string' ? before.updatedAt : null;
-        if (beforeUpdatedAt) {
-          if (beforeUpdatedAt !== current.updatedAt) {
+      // Wrap apply + status transition in BEGIN IMMEDIATE to prevent TOCTOU double-apply.
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        let applied: unknown = null;
+        if (proposal.kind === 'create_article') {
+          if (after.visibility !== undefined && typeof after.visibility !== 'string') {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-visibility' };
+          }
+          const rawVis = typeof after.visibility === 'string' ? after.visibility.trim() : 'party';
+          if (!ARTICLE_VISIBILITY_SET.has(rawVis)) {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-visibility' };
+          }
+          applied = this.createArticle(projectId, ownerUserId, {
+            title: String(after.title ?? 'Vorschlag'),
+            summary: typeof after.summary === 'string' ? after.summary : undefined,
+            bodyMarkdown: typeof after.bodyMarkdown === 'string' ? after.bodyMarkdown : undefined,
+            categoryId: typeof after.categoryId === 'string' ? after.categoryId : null,
+            tags: Array.isArray(after.tags) ? after.tags.map(String) : undefined,
+            visibility: rawVis,
+            status: 'draft',
+          });
+          if (!applied) {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-article-refs' };
+          }
+        } else if (proposal.kind === 'update_article' && proposal.targetId) {
+          const current = this.getArticle(proposal.targetId, projectId, access);
+          if (!current) {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'not-found' };
+          }
+          const before =
+            proposal.before && typeof proposal.before === 'object' && !Array.isArray(proposal.before)
+              ? (proposal.before as Record<string, unknown>)
+              : null;
+          if (!before) {
+            db.exec('ROLLBACK');
             return { ok: false as const, error: 'stale' };
           }
-        } else {
-          const beforeTitle = typeof before.title === 'string' ? before.title : null;
-          const beforeBody =
-            typeof before.bodyMarkdown === 'string' ? before.bodyMarkdown : null;
+          const beforeUpdatedAt =
+            typeof before.updatedAt === 'string' ? before.updatedAt : null;
+          if (beforeUpdatedAt) {
+            if (beforeUpdatedAt !== current.updatedAt) {
+              db.exec('ROLLBACK');
+              return { ok: false as const, error: 'stale' };
+            }
+          } else {
+            const beforeTitle = typeof before.title === 'string' ? before.title : null;
+            const beforeBody =
+              typeof before.bodyMarkdown === 'string' ? before.bodyMarkdown : null;
+            if (beforeTitle === null && beforeBody === null) {
+              db.exec('ROLLBACK');
+              return { ok: false as const, error: 'stale' };
+            }
+            if (
+              (beforeTitle !== null && beforeTitle !== current.title) ||
+              (beforeBody !== null && beforeBody !== current.bodyMarkdown)
+            ) {
+              db.exec('ROLLBACK');
+              return { ok: false as const, error: 'stale' };
+            }
+          }
+          applied = this.updateArticle(proposal.targetId, projectId, access, {
+            title: typeof after.title === 'string' ? after.title : undefined,
+            summary: typeof after.summary === 'string' ? after.summary : undefined,
+            bodyMarkdown: typeof after.bodyMarkdown === 'string' ? after.bodyMarkdown : undefined,
+            tags: Array.isArray(after.tags) ? after.tags.map(String) : undefined,
+          });
+          if (!applied) {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'not-found' };
+          }
+        } else if (proposal.kind === 'create_relationship') {
+          const sourceKind = String(after.sourceKind ?? 'lore_article');
+          const sourceId = String(after.sourceId ?? '');
+          const targetKind = String(after.targetKind ?? 'lore_article');
+          const targetId = String(after.targetId ?? '');
           if (
-            (beforeTitle !== null && beforeTitle !== current.title) ||
-            (beforeBody !== null && beforeBody !== current.bodyMarkdown)
+            !sourceId ||
+            !targetId ||
+            !this.validateScopedEndpoint(projectId, sourceKind, sourceId, allowedWorldPlaceIds) ||
+            !this.validateScopedEndpoint(projectId, targetKind, targetId, allowedWorldPlaceIds)
           ) {
-            return { ok: false as const, error: 'stale' };
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-relationship-endpoint' };
           }
+          applied = this.createRelationship(projectId, ownerUserId, {
+            sourceKind,
+            sourceId,
+            targetKind,
+            targetId,
+            relationType: String(after.relationType ?? 'mentions'),
+            description: typeof after.description === 'string' ? after.description : undefined,
+          });
+        } else if (proposal.kind === 'create_event') {
+          if (after.visibility !== undefined && typeof after.visibility !== 'string') {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-visibility' };
+          }
+          const rawVis = typeof after.visibility === 'string' ? after.visibility.trim() : 'party';
+          if (rawVis !== 'gm_only' && !BASIC_VISIBILITY_DB_SET.has(rawVis)) {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-visibility' };
+          }
+          applied = this.createEvent(projectId, ownerUserId, {
+            title: String(after.title ?? 'Ereignis'),
+            startSortKey: String(after.startSortKey ?? '00000000-001-001'),
+            description: typeof after.description === 'string' ? after.description : undefined,
+            startDisplay: typeof after.startDisplay === 'string' ? after.startDisplay : undefined,
+            visibility: normalizeBasicVisibility(rawVis, 'party'),
+          });
+          if (!applied) {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-event-refs' };
+          }
+        } else if (proposal.kind === 'create_note') {
+          if (after.visibility !== undefined && typeof after.visibility !== 'string') {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-visibility' };
+          }
+          const rawVis = typeof after.visibility === 'string' ? after.visibility.trim() : 'private';
+          if (rawVis !== 'gm_only' && !BASIC_VISIBILITY_DB_SET.has(rawVis)) {
+            db.exec('ROLLBACK');
+            return { ok: false as const, error: 'invalid-visibility' };
+          }
+          applied = this.createNote(projectId, ownerUserId, {
+            title: String(after.title ?? 'Notiz'),
+            bodyMarkdown: typeof after.bodyMarkdown === 'string' ? after.bodyMarkdown : undefined,
+            visibility: normalizeBasicVisibility(rawVis, 'private'),
+          });
+        } else {
+          db.exec('ROLLBACK');
+          return { ok: false as const, error: 'invalid-kind' };
         }
-        applied = this.updateArticle(proposal.targetId, projectId, access, {
-          title: typeof after.title === 'string' ? after.title : undefined,
-          summary: typeof after.summary === 'string' ? after.summary : undefined,
-          bodyMarkdown: typeof after.bodyMarkdown === 'string' ? after.bodyMarkdown : undefined,
-          tags: Array.isArray(after.tags) ? after.tags.map(String) : undefined,
-        });
-        if (!applied) return { ok: false as const, error: 'not-found' };
-      } else if (proposal.kind === 'create_relationship') {
-        applied = this.createRelationship(projectId, ownerUserId, {
-          sourceKind: String(after.sourceKind ?? 'lore_article'),
-          sourceId: String(after.sourceId ?? ''),
-          targetKind: String(after.targetKind ?? 'lore_article'),
-          targetId: String(after.targetId ?? ''),
-          relationType: String(after.relationType ?? 'mentions'),
-          description: typeof after.description === 'string' ? after.description : undefined,
-        });
-      } else if (proposal.kind === 'create_event') {
-        applied = this.createEvent(projectId, ownerUserId, {
-          title: String(after.title ?? 'Ereignis'),
-          startSortKey: String(after.startSortKey ?? '00000000-001-001'),
-          description: typeof after.description === 'string' ? after.description : undefined,
-          startDisplay: typeof after.startDisplay === 'string' ? after.startDisplay : undefined,
-        });
-      } else if (proposal.kind === 'create_note') {
-        applied = this.createNote(projectId, ownerUserId, {
-          title: String(after.title ?? 'Notiz'),
-          bodyMarkdown: typeof after.bodyMarkdown === 'string' ? after.bodyMarkdown : undefined,
-          visibility: typeof after.visibility === 'string' ? after.visibility : 'private',
-        });
-      } else {
-        return { ok: false as const, error: 'invalid-kind' };
+        const ts = nowIso();
+        const info = db
+          .prepare(
+            `UPDATE lore_ai_proposals SET status = 'applied', updated_at = ? WHERE id = ? AND project_id = ? AND status = 'pending' AND revision = ?`,
+          )
+          .run(ts, id, projectId, expectedRevision);
+        if (Number(info.changes) !== 1) {
+          db.exec('ROLLBACK');
+          return { ok: false as const, error: 'stale' };
+        }
+        db.exec('COMMIT');
+        return { ok: true as const, proposal: this.getProposal(id, projectId), applied };
+      } catch (err) {
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          // Already rolled back.
+        }
+        throw err;
       }
-      const ts = nowIso();
-      db.prepare(
-        `UPDATE lore_ai_proposals SET status = 'applied', updated_at = ? WHERE id = ?`,
-      ).run(ts, id);
-      return { ok: true as const, proposal: this.getProposal(id, projectId), applied };
     },
   };
 }

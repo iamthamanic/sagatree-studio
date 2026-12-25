@@ -127,13 +127,25 @@ export type HostApiDeps = {
   readonly lorekeeper?: LorekeeperPorts | null;
 };
 
+import { readBoundedRequestText } from '../http/request-security.ts';
+
+const MAX_CORE_JSON_BYTES = 128 * 1024;
+
 async function readJsonSafe(c: {
-  req: { json: () => Promise<unknown>; text: () => Promise<string> };
+  req: {
+    header: (name: string) => string | undefined;
+    raw: { body: ReadableStream<Uint8Array> | null };
+  };
 }): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  const bounded = await readBoundedRequestText(
+    c.req,
+    MAX_CORE_JSON_BYTES,
+    'Request body too large',
+  );
+  if (!bounded.ok) return { ok: false };
   try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    return { ok: true, body: JSON.parse(text) as unknown };
+    if (!bounded.text || bounded.text.trim().length === 0) return { ok: true, body: {} };
+    return { ok: true, body: JSON.parse(bounded.text) as unknown };
   } catch {
     return { ok: false };
   }
@@ -144,6 +156,29 @@ async function readJsonSafe(c: {
  */
 export function createHostApi(deps: HostApiDeps): Hono {
   const app = new Hono();
+
+  app.use('*', async (c, next) => {
+    await next();
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('X-Frame-Options', 'DENY');
+    c.header('Referrer-Policy', 'no-referrer');
+    c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    const path = c.req.path;
+    if (
+      path === '/api/whoami' ||
+      path.startsWith('/api/solo/') ||
+      path.startsWith('/api/v1/ai/') ||
+      path.startsWith('/api/v1/mcp') ||
+      path.startsWith('/api/v1/sessions/') ||
+      path.startsWith('/api/v1/sagas/') ||
+      path.startsWith('/api/v1/library/')
+    ) {
+      if (!c.res.headers.has('cache-control')) {
+        c.header('Cache-Control', 'no-store');
+      }
+    }
+  });
 
   app.onError((_err, c) => c.json({ error: 'internal-error' }, 500));
 

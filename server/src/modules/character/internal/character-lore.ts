@@ -7,6 +7,8 @@
  */
 
 /** CUT-13: public host route activation authorized with validated policies + tests. */
+import { assertSafeOllamaBaseUrl } from '../../ai/index.ts';
+
 export const CHARACTER_LORE_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 
 export const CHARACTER_LORE_PROMPT_VERSION = 'character-background-v1' as const;
@@ -562,9 +564,11 @@ export function resolveCharacterLoreProviderConfig(
     const baseUrl = (envGet('CHARACTER_AI_BASE_URL') || '').trim();
     const apiKey = (envGet('CHARACTER_AI_API_KEY') || '').trim();
     if (!baseUrl || !apiKey) return null;
+    const safe = assertSafeOllamaBaseUrl(baseUrl);
+    if (!safe.ok) return null;
     return {
       provider: providerValue,
-      baseUrl: trimTrailingSlash(baseUrl),
+      baseUrl: trimTrailingSlash(safe.url),
       model,
       apiKey,
     };
@@ -575,10 +579,12 @@ export function resolveCharacterLoreProviderConfig(
     envGet('OLLAMA_HOST') ||
     'http://ollama:11434'
   ).trim();
+  const safe = assertSafeOllamaBaseUrl(baseUrl);
+  if (!safe.ok) return null;
 
   return {
     provider: providerValue,
-    baseUrl: trimTrailingSlash(baseUrl),
+    baseUrl: trimTrailingSlash(safe.url),
     model,
   };
 }
@@ -888,6 +894,7 @@ async function generateOpenAiCompatibleStory(
         { role: 'user', content: prompt.user },
       ],
     }),
+    redirect: 'error',
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) {
@@ -915,6 +922,7 @@ async function generateOllamaStory(
       ],
       options: { temperature: 0.85 },
     }),
+    redirect: 'error',
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) {

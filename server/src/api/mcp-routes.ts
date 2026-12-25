@@ -14,7 +14,28 @@ import {
   type McpFacadeUseCases,
 } from '../application/mcp/index.ts';
 import { isLoopbackHost } from '../auth/solo/index.ts';
+import {
+  consumeAibertoAskRateLimit,
+  createAibertoRateLimitStore,
+} from '../modules/ai/index.ts';
+import { getConnInfo } from '@hono/node-server/conninfo';
 import { authDenyStatus } from './errors.ts';
+import { isJsonMediaType, resolveClientIpFromHeaders } from '../http/request-security.ts';
+
+const MCP_FAILED_AUTH_LIMIT_PER_MINUTE = 20;
+const MCP_FAILED_AUTH_WINDOW_SECONDS = 60;
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
+
+function mcpClientKey(c: Context): string {
+  let socketIp: string | null = null;
+  try {
+    socketIp = getConnInfo(c).remote.address ?? null;
+  } catch {
+    socketIp = null;
+  }
+  const ip = resolveClientIpFromHeaders(c.req.raw.headers, socketIp);
+  return `mcp-auth-fail:${ip}`;
+}
 
 export type McpHttpDeps = {
   readonly identity: IdentityPorts;
@@ -29,9 +50,7 @@ function isRecord(value: unknown): value is JsonBody {
 }
 
 function contentTypeIsJson(c: Context): boolean {
-  const raw = c.req.header('content-type') ?? '';
-  const mediaType = raw.split(';', 1)[0]?.trim().toLowerCase() ?? '';
-  return mediaType === 'application/json';
+  return isJsonMediaType(c.req.header('content-type'));
 }
 
 function requestHostParts(headers: Headers): { hostname: string; port: string } {
@@ -159,6 +178,7 @@ async function readBoundedJsonBody(
 export function mountMcpHttpRoutes(app: Hono, deps: McpHttpDeps): void {
   const mcp = deps.mcp;
   if (!mcp) return;
+  const failedAuthStore = createAibertoRateLimitStore();
 
   // External MCP Streamable HTTP / JSON-RPC 2.0 endpoint (Bearer delegation token ONLY).
   app.post('/api/v1/mcp', async (c) => {
@@ -170,11 +190,29 @@ export function mountMcpHttpRoutes(app: Hono, deps: McpHttpDeps): void {
           message: 'MCP-Fassade ist deaktiviert (SAGATREE_MCP_ENABLED).',
         },
         503,
+        NO_STORE_HEADERS,
       );
     }
     const authHeader = c.req.header('authorization');
     const token = mcp.authenticateBearer(authHeader);
     if (!token) {
+      const failLimit = consumeAibertoAskRateLimit(
+        failedAuthStore,
+        mcpClientKey(c),
+        MCP_FAILED_AUTH_LIMIT_PER_MINUTE,
+        MCP_FAILED_AUTH_WINDOW_SECONDS,
+      );
+      if (!failLimit.ok) {
+        return c.json(
+          {
+            status: 'error',
+            code: 'RATE_LIMITED',
+            message: 'Zu viele fehlgeschlagene Authentifizierungsversuche. Bitte kurz warten.',
+          },
+          429,
+          { ...NO_STORE_HEADERS, 'Retry-After': String(MCP_FAILED_AUTH_WINDOW_SECONDS) },
+        );
+      }
       const challenge = authHeader
         ? 'Bearer realm="sagatree-mcp", error="invalid_token"'
         : 'Bearer realm="sagatree-mcp"';
@@ -185,7 +223,7 @@ export function mountMcpHttpRoutes(app: Hono, deps: McpHttpDeps): void {
           message: 'Gültiger MCP Delegation-Token (Authorization: Bearer ...) erforderlich.',
         },
         401,
-        { 'WWW-Authenticate': challenge },
+        { 'WWW-Authenticate': challenge, ...NO_STORE_HEADERS },
       );
     }
     const parsed = await readBoundedJsonBody(c, MCP_MAX_REQUEST_BYTES);
@@ -197,20 +235,21 @@ export function mountMcpHttpRoutes(app: Hono, deps: McpHttpDeps): void {
           error: { code: parsed.rpcCode, message: parsed.message },
         },
         parsed.status,
+        NO_STORE_HEADERS,
       );
     }
     const handled = await mcp.handleJsonRpc(token, parsed.body);
     if (handled.kind === 'accepted') {
-      return c.body(null, 202);
+      return c.body(null, 202, NO_STORE_HEADERS);
     }
-    return c.json(handled.body, handled.httpStatus);
+    return c.json(handled.body, handled.httpStatus, NO_STORE_HEADERS);
   });
 
   app.all('/api/v1/mcp', (c) =>
     c.json(
       { status: 'error', code: 'METHOD_NOT_ALLOWED', message: 'Nur POST wird unterstützt.' },
       405,
-      { Allow: 'POST' },
+      { Allow: 'POST', ...NO_STORE_HEADERS },
     ),
   );
 

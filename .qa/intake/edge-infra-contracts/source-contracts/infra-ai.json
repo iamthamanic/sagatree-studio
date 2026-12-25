@@ -123,7 +123,7 @@
     },
     {
       "path": "src/lib/hostAuthBridge.ts",
-      "sha256": "180846142d3bb0ebb3b1f9569f0f864416b6f02c4ee8bd7825441bdcbb574fb0"
+      "sha256": "8fed9ec0c77b1bc11e692587005142376990d9e62d57ec094681ae86f2900bd2"
     }
   ],
   "importedTypeDeclarations": [

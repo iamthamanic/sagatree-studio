@@ -6,6 +6,7 @@ import type { Hono } from 'hono';
 import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
 import type { LorekeeperPorts } from '../modules/lorekeeper/index.ts';
 import { authDenyStatus } from './errors.ts';
+import { readBoundedRequestText } from '../http/request-security.ts';
 
 export type LorekeeperHttpDeps = {
   readonly identity: IdentityPorts;
@@ -25,36 +26,39 @@ function isLoopbackHost(hostname: string | null): boolean {
   return host === 'localhost' || host === '127.0.0.1' || host === '::1';
 }
 
-function requestHostName(headers: Headers): string | null {
-  const host = headers.get('host');
-  if (!host) return null;
-  try {
-    return normalizeHostname(new URL(`http://${host}`).hostname);
-  } catch {
-    return null;
-  }
-}
-
 function soloLoopbackAllowed(headers: Headers): boolean {
-  if (!isLoopbackHost(requestHostName(headers))) return false;
+  const hostRaw = headers.get('host');
+  if (!hostRaw) return false;
+  let hostUrl: URL;
+  try {
+    hostUrl = new URL(`http://${hostRaw.trim()}`);
+  } catch {
+    return false;
+  }
+  if (!isLoopbackHost(normalizeHostname(hostUrl.hostname))) return false;
   const origin = headers.get('origin');
   if (!origin) return true;
   try {
-    return isLoopbackHost(normalizeHostname(new URL(origin).hostname));
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    if (!isLoopbackHost(normalizeHostname(parsed.hostname))) return false;
+    if (hostUrl.port && parsed.port && hostUrl.port !== parsed.port) return false;
+    return true;
   } catch {
     return false;
   }
 }
 
+const MAX_LOREKEEPER_JSON_BYTES = 512 * 1024;
+
 async function resolveActor(
   deps: LorekeeperHttpDeps,
   headers: Headers,
-  body?: unknown,
+  options: { readonly allowSameOriginRead: boolean; readonly body?: unknown },
 ): Promise<{ ok: true; actor: Actor } | { ok: false; status: number; error: string }> {
   const remote = await deps.identity.resolveRemoteSession(headers, {
-    // Mutations pass a body → CSRF/Origin fail-closed like AI routes.
-    allowSameOriginRead: body === undefined,
-    body,
+    allowSameOriginRead: options.allowSameOriginRead,
+    body: options.body,
   });
   if (remote.ok) return { ok: true, actor: remote.actor };
   if (
@@ -68,14 +72,24 @@ async function resolveActor(
 }
 
 async function readJsonSafe(c: {
-  req: { json: () => Promise<unknown>; text: () => Promise<string> };
-}): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  req: {
+    header: (name: string) => string | undefined;
+    raw: { body: ReadableStream<Uint8Array> | null };
+  };
+}): Promise<{ ok: true; body: unknown } | { ok: false; status: 400 | 413 }> {
+  const bounded = await readBoundedRequestText(
+    c.req,
+    MAX_LOREKEEPER_JSON_BYTES,
+    'payload-too-large',
+  );
+  if (!bounded.ok) {
+    return { ok: false, status: bounded.status };
+  }
   try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    return { ok: true, body: JSON.parse(text) as unknown };
+    if (!bounded.text || bounded.text.trim().length === 0) return { ok: true, body: {} };
+    return { ok: true, body: JSON.parse(bounded.text) as unknown };
   } catch {
-    return { ok: false };
+    return { ok: false, status: 400 };
   }
 }
 
@@ -98,6 +112,13 @@ const ARTICLE_VISIBILITY_ALLOWLIST = new Set([
   'public_candidate',
 ]);
 
+const BASIC_VISIBILITY_ALLOWLIST = new Set([
+  'party',
+  'gm',
+  'gm_only',
+  'private',
+]);
+
 const RELATIONSHIP_VISIBILITY_ALLOWLIST = new Set([
   'party',
   'gm',
@@ -105,6 +126,10 @@ const RELATIONSHIP_VISIBILITY_ALLOWLIST = new Set([
   'selected_players',
   'private',
 ]);
+
+function normalizeBasicVisForStore(raw: string): 'party' | 'gm' | 'private' {
+  return raw === 'gm_only' || raw === 'gm' ? 'gm' : raw === 'private' ? 'private' : 'party';
+}
 
 function asRecord(body: unknown): Record<string, unknown> {
   return body && typeof body === 'object' && !Array.isArray(body)
@@ -163,7 +188,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   const base = '/api/v1/sagas/:sagaPublicId/lorekeeper';
 
   app.get(`${base}/bootstrap`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const sagaPublicId = c.req.param('sagaPublicId');
     const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
@@ -186,8 +211,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.patch(`${base}/world-settings`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -209,7 +239,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/mentions/candidates`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const sagaPublicId = c.req.param('sagaPublicId');
     const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
@@ -231,7 +261,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/search`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -240,7 +270,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/categories`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -250,8 +280,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/categories`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -271,8 +306,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.patch(`${base}/categories/:id`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -290,7 +330,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/entity-types`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -299,8 +339,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/entity-types`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -315,13 +360,19 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       categoryId: typeof body.categoryId === 'string' ? body.categoryId : null,
       fields: Array.isArray(body.fields) ? body.fields : [],
     });
+    if (!item) return c.json({ error: 'invalid-refs' }, 400);
     return c.json({ item }, 201);
   });
 
   app.patch(`${base}/entity-types/:id`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -345,7 +396,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/articles`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -360,7 +411,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/articles/:id`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const sagaPublicId = c.req.param('sagaPublicId');
     const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
@@ -397,8 +448,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/articles`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const sagaPublicId = c.req.param('sagaPublicId');
     const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
@@ -464,8 +520,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.patch(`${base}/articles/:id`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const sagaPublicId = c.req.param('sagaPublicId');
     const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
@@ -566,8 +627,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/articles/:id/reveal`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -595,7 +661,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/articles/:id/export.md`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -606,14 +672,17 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     );
     if (!item) return c.json({ error: 'not-found' }, 404);
     const md = ports.store.exportArticleMarkdown(item);
+    const safeFilename = item.id.replace(/[^a-zA-Z0-9._-]/g, '_');
     return c.body(md, 200, {
       'content-type': 'text/markdown; charset=utf-8',
-      'content-disposition': `attachment; filename="${item.id}.md"`,
+      'content-disposition': `attachment; filename="${safeFilename}.md"`,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
     });
   });
 
   app.get(`${base}/relationships`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const sagaPublicId = c.req.param('sagaPublicId');
     const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
@@ -642,8 +711,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/relationships`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const sagaPublicId = c.req.param('sagaPublicId');
     const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
@@ -704,8 +778,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.patch(`${base}/relationships/:id`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -742,8 +821,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/relationships/:id/reveal`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -771,7 +855,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.delete(`${base}/relationships/:id`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -786,7 +870,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/calendars`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -799,8 +883,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/calendars`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -823,8 +912,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/ages`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -842,13 +936,19 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       endSortKey: typeof body.endSortKey === 'string' ? body.endSortKey : null,
       colorToken: typeof body.colorToken === 'string' ? body.colorToken : undefined,
     });
+    if (!item) return c.json({ error: 'invalid-age-refs' }, 400);
     return c.json({ item }, 201);
   });
 
   app.post(`${base}/events`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -857,6 +957,10 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const startSortKey = typeof body.startSortKey === 'string' ? body.startSortKey : '';
     if (!title || !startSortKey) return c.json({ error: 'invalid-event' }, 400);
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
     const item = ports.store.createEvent(resolved.value.projectId, resolved.value.ownerUserId, {
       title,
       description: typeof body.description === 'string' ? body.description : undefined,
@@ -870,14 +974,15 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       fuzzy: body.fuzzy === true,
       participants: Array.isArray(body.participants) ? body.participants : undefined,
       tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
-      visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+      visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
       sourceSessionId: typeof body.sourceSessionId === 'string' ? body.sourceSessionId : null,
     });
+    if (!item) return c.json({ error: 'invalid-event-refs' }, 400);
     return c.json({ item }, 201);
   });
 
   app.get(`${base}/notes`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -886,19 +991,34 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/notes`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     const body = asRecord(json.body);
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     if (!title) return c.json({ error: 'invalid-title' }, 400);
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    if (
+      !resolved.value.access.isGm &&
+      (requestedVis === 'gm' || requestedVis === 'gm_only')
+    ) {
+      return c.json({ error: 'not-authorized' }, 403);
+    }
     const item = ports.store.createNote(resolved.value.projectId, resolved.value.ownerUserId, {
       title,
       bodyMarkdown: typeof body.bodyMarkdown === 'string' ? body.bodyMarkdown : undefined,
       tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
-      visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+      visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
       pinned: body.pinned === true,
       links: Array.isArray(body.links) ? body.links : undefined,
       scope: typeof body.scope === 'string' ? body.scope : undefined,
@@ -908,12 +1028,27 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.patch(`${base}/notes/:id`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     const body = asRecord(json.body);
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    if (
+      !resolved.value.access.isGm &&
+      (requestedVis === 'gm' || requestedVis === 'gm_only')
+    ) {
+      return c.json({ error: 'not-authorized' }, 403);
+    }
     const item = ports.store.updateNote(
       c.req.param('id'),
       resolved.value.projectId,
@@ -922,7 +1057,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
         title: typeof body.title === 'string' ? body.title : undefined,
         bodyMarkdown: typeof body.bodyMarkdown === 'string' ? body.bodyMarkdown : undefined,
         tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
-        visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+        visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
         pinned: typeof body.pinned === 'boolean' ? body.pinned : undefined,
         links: Array.isArray(body.links) ? body.links : undefined,
         archived: typeof body.archived === 'boolean' ? body.archived : undefined,
@@ -933,7 +1068,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/canvas`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -942,24 +1077,39 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/canvas`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     const body = asRecord(json.body);
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     if (!title) return c.json({ error: 'invalid-title' }, 400);
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
+    if (
+      !resolved.value.access.isGm &&
+      (requestedVis === 'gm' || requestedVis === 'gm_only')
+    ) {
+      return c.json({ error: 'not-authorized' }, 403);
+    }
     const item = ports.store.createBoard(resolved.value.projectId, resolved.value.ownerUserId, {
       title,
-      visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+      visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
       scope: typeof body.scope === 'string' ? body.scope : undefined,
     });
     return c.json({ item }, 201);
   });
 
   app.get(`${base}/canvas/:boardId`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -974,8 +1124,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/canvas/:boardId/nodes`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1010,8 +1165,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/canvas/:boardId/edges`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1034,7 +1194,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/quests`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1044,7 +1204,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/quests/:id`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1059,8 +1219,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/quests`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1068,6 +1233,10 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
     const body = asRecord(json.body);
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     if (!title) return c.json({ error: 'invalid-title' }, 400);
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
     const item = ports.store.createQuest(resolved.value.projectId, resolved.value.ownerUserId, {
       title,
       description: typeof body.description === 'string' ? body.description : undefined,
@@ -1080,7 +1249,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       rewardsDescription:
         typeof body.rewardsDescription === 'string' ? body.rewardsDescription : undefined,
       gmNotes: typeof body.gmNotes === 'string' ? body.gmNotes : undefined,
-      visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+      visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
       links: Array.isArray(body.links) ? body.links : undefined,
     });
     return c.json({ item }, 201);
@@ -1088,12 +1257,22 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.patch(`${base}/quests/:id`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+    if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
     const body = asRecord(json.body);
+    const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+    if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+      return c.json({ error: 'invalid-visibility' }, 400);
+    }
     const item = ports.store.updateQuest(
       c.req.param('id'),
       resolved.value.projectId,
@@ -1122,7 +1301,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
         rewardsDescription:
           typeof body.rewardsDescription === 'string' ? body.rewardsDescription : undefined,
         gmNotes: typeof body.gmNotes === 'string' ? body.gmNotes : undefined,
-        visibility: typeof body.visibility === 'string' ? body.visibility : undefined,
+        visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
         links: Array.isArray(body.links) ? body.links : undefined,
       },
     );
@@ -1132,8 +1311,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/import/markdown`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1170,11 +1354,12 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
       status: 'draft',
       visibility: 'party',
     });
+    if (!item) return c.json({ error: 'invalid-article-refs' }, 400);
     return c.json({ item }, 201);
   });
 
   app.get(`${base}/proposals`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1184,8 +1369,13 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/proposals`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1208,27 +1398,41 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   app.post(`${base}/proposals/:id/confirm`, async (c) => {
     const json = await readJsonSafe(c);
-    if (!json.ok) return c.json({ error: 'invalid-json' }, 400);
-    const auth = await resolveActor(deps, c.req.raw.headers, json.body);
+    if (!json.ok) {
+      return c.json(
+        { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+        json.status,
+      );
+    }
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-    const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+    const sagaPublicId = c.req.param('sagaPublicId');
+    const resolved = ports.resolveAccess(auth.actor, sagaPublicId);
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
     if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
     const body = asRecord(json.body);
     const revision = typeof body.revision === 'number' ? body.revision : 1;
+    const placeCandidates = ports.listWorldPlaceCandidates(
+      auth.actor,
+      resolved.value.worldId,
+      true,
+      sagaPublicId,
+    );
+    const allowedWorldPlaceIds = new Set(placeCandidates.map((p) => p.id));
     const result = ports.store.confirmProposal(
       c.req.param('id'),
       resolved.value.projectId,
       resolved.value.access,
       resolved.value.ownerUserId,
       revision,
+      allowedWorldPlaceIds,
     );
     if (!result.ok) return c.json({ error: result.error }, statusFor(result.error) as 409);
     return c.json(result);
   });
 
   app.post(`${base}/proposals/:id/dismiss`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
@@ -1242,7 +1446,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   });
 
   app.get(`${base}/publish-preview`, async (c) => {
-    const auth = await resolveActor(deps, c.req.raw.headers);
+    const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
     const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
     if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);

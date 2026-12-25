@@ -27,7 +27,14 @@ import {
   SESSION_RECAP_MAX_REQUEST_BYTES,
   checkSessionRecapBodySize,
 } from '../modules/session/session-recap-generate.ts';
+import {
+  consumeAibertoAskRateLimit,
+  createAibertoRateLimitStore,
+} from '../modules/ai/index.ts';
 import { authDenyStatus } from './errors.ts';
+
+const SESSION_JOIN_RATE_LIMIT_PER_MINUTE = 20;
+const SESSION_JOIN_RATE_WINDOW_SECONDS = 60;
 
 export type SessionHttpDeps = {
   readonly identity: IdentityPorts;
@@ -255,6 +262,7 @@ function publicSessionDto(
 export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
   if (!deps.sessionInfra) return;
   const infra = deps.sessionInfra;
+  const joinRateStore = createAibertoRateLimitStore();
 
   app.get('/api/v1/sessions', async (c) => {
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, true);
@@ -337,6 +345,15 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const limited = consumeAibertoAskRateLimit(
+      joinRateStore,
+      `session-join:${actorResult.actor.actorId}`,
+      SESSION_JOIN_RATE_LIMIT_PER_MINUTE,
+      SESSION_JOIN_RATE_WINDOW_SECONDS,
+    );
+    if (!limited.ok) {
+      return c.json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': '60' });
     }
     const code = typeof body.code === 'string' ? body.code : '';
     const rawCharacterId = body.characterId;
@@ -1230,6 +1247,15 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
+    const limited = consumeAibertoAskRateLimit(
+      joinRateStore,
+      `session-invite-resolve:${actorResult.actor.actorId}`,
+      SESSION_JOIN_RATE_LIMIT_PER_MINUTE,
+      SESSION_JOIN_RATE_WINDOW_SECONDS,
+    );
+    if (!limited.ok) {
+      return c.json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': '60' });
+    }
     const token = typeof body.token === 'string' ? body.token : '';
     if (!token.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     const resolved = infra.resolveSessionInvite(actorResult.actor.actorId, token);
@@ -1246,6 +1272,15 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    const limited = consumeAibertoAskRateLimit(
+      joinRateStore,
+      `session-invite-revoke:${actorResult.actor.actorId}`,
+      SESSION_JOIN_RATE_LIMIT_PER_MINUTE,
+      SESSION_JOIN_RATE_WINDOW_SECONDS,
+    );
+    if (!limited.ok) {
+      return c.json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': '60' });
     }
     const token = typeof body.token === 'string' ? body.token : '';
     if (!token.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);

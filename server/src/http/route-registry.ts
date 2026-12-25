@@ -23,6 +23,7 @@ export {
   toEdgeMainWorkerPathname,
 } from './edge-main-dispatcher.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isTrustProxyEnabled } from './request-security.ts';
 import { getRequestListener } from '@hono/node-server';
 import type { createHealthUseCase } from '../application/health/index.ts';
 import type { TransportUseCase } from '../application/transport/index.ts';
@@ -145,13 +146,42 @@ export type RouteRegistryDeps = {
   readonly lorekeeper?: import('../modules/lorekeeper/index.ts').LorekeeperPorts | null;
 };
 
+function applySecurityHeaders(res: ServerResponse, options: { readonly hsts: boolean; readonly noStore?: boolean }): void {
+  if (res.headersSent) return;
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (options.noStore) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  if (options.hsts) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+}
+
+function isHttpsRequest(req: IncomingMessage): boolean {
+  if ('encrypted' in req.socket && (req.socket as { encrypted?: boolean }).encrypted === true) {
+    return true;
+  }
+  if (isTrustProxyEnabled()) {
+    const proto = req.headers['x-forwarded-proto'];
+    const first = typeof proto === 'string' ? proto.split(',', 1)[0]?.trim().toLowerCase() : '';
+    if (first === 'https') return true;
+  }
+  return false;
+}
+
 export function sendJson(
   res: ServerResponse,
   status: number,
   body: unknown,
   corsOrigin?: string | null,
+  hsts = false,
 ): void {
   if (res.writableEnded || res.headersSent) return;
+  applySecurityHeaders(res, { hsts });
   if (corsOrigin) {
     applyCredentialedCorsHeaders(res, corsOrigin);
   }
@@ -233,13 +263,18 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
         return;
       }
 
+      const enableHsts = isHttpsRequest(req);
       const method = req.method ?? 'GET';
       if (method === 'OPTIONS' && trustedOrigins.length > 0) {
+        applySecurityHeaders(res, { hsts: enableHsts });
         handleCorsPreflight(req, res, trustedOrigins);
         return;
       }
 
-      if (deps.authHandlerRef.current && pathname.startsWith('/api/auth')) {
+      const isAuthPath = pathname === '/api/auth' || pathname.startsWith('/api/auth/');
+      applySecurityHeaders(res, { hsts: enableHsts, noStore: isAuthPath });
+
+      if (deps.authHandlerRef.current && isAuthPath) {
         if (corsOrigin) applyCredentialedCorsHeaders(res, corsOrigin);
         await Promise.resolve(deps.authHandlerRef.current(req, res));
         return;
@@ -248,7 +283,7 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
       if (corsOrigin) applyCredentialedCorsHeaders(res, corsOrigin);
       await Promise.resolve(honoListener(req, res));
     } catch {
-      sendJson(res, 500, { error: 'internal-error' }, corsOrigin);
+      sendJson(res, 500, { error: 'internal-error' }, corsOrigin, isHttpsRequest(req));
     }
   };
 }

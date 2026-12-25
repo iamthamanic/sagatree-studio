@@ -247,14 +247,33 @@ export function validateAvatarMeshyProvider(
   return { ok: true, value: 'meshy' };
 }
 
+export const MESHY_FETCH_TIMEOUT_MS = 30_000 as const;
+
 export function isAllowedAvatarMeshyGlbUrl(url: string): boolean {
+  return assertSafeMeshyUrl(url).ok;
+}
+
+export function assertSafeMeshyUrl(url: string): { ok: true; url: string } | { ok: false; reason: string } {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:') return false;
-    if (!GLB_HOST_ALLOWLIST.has(parsed.hostname)) return false;
-    return parsed.pathname.toLowerCase().endsWith('.glb');
+    if (parsed.protocol !== 'https:') {
+      return { ok: false, reason: 'Meshy URL failed strict HTTPS/host/path allowlist.' };
+    }
+    if (parsed.username || parsed.password) {
+      return { ok: false, reason: 'Meshy URL failed strict HTTPS/host/path allowlist.' };
+    }
+    if (parsed.port !== '' && parsed.port !== '443') {
+      return { ok: false, reason: 'Meshy URL failed strict HTTPS/host/path allowlist.' };
+    }
+    if (!GLB_HOST_ALLOWLIST.has(parsed.hostname.toLowerCase())) {
+      return { ok: false, reason: 'Meshy URL failed strict HTTPS/host/path allowlist.' };
+    }
+    if (!parsed.pathname.toLowerCase().endsWith('.glb')) {
+      return { ok: false, reason: 'Meshy URL failed strict HTTPS/host/path allowlist.' };
+    }
+    return { ok: true, url: parsed.toString() };
   } catch {
-    return false;
+    return { ok: false, reason: 'Meshy URL failed strict HTTPS/host/path allowlist.' };
   }
 }
 

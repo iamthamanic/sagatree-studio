@@ -261,7 +261,12 @@ function fingerprintDataDir(dataDir: string): string {
 }
 
 function redactLogMessage(message: string): string {
-  return message.replace(/(?:token|key|secret|password)=[^\s]+/gi, '$1=[redacted]');
+  return message
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[redacted]')
+    .replace(/\bmsy_[A-Za-z0-9_-]{6,}/gi, '[redacted]')
+    .replace(/\bst_mcp_[A-Za-z0-9_-]+/g, '[redacted]')
+    .replace(/\b(token|key|secret|password)=[^\s&;"']+/gi, '$1=[redacted]');
 }
 
 export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance | { error: string; code: number } {

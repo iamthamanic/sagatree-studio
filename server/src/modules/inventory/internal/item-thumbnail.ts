@@ -217,11 +217,32 @@ export function validateItemThumbnailBytes(
 }
 
 export function isAllowedItemThumbnailMeshyHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
+  const host = hostname.trim().toLowerCase();
+  if (
+    !host ||
+    host.startsWith('.') ||
+    host.endsWith('.') ||
+    !/^[a-z0-9.-]+$/.test(host) ||
+    host.includes('..')
+  ) {
+    return false;
+  }
   for (const allowed of MESHY_HOST_ALLOWLIST) {
     if (host === allowed || host.endsWith(`.${allowed}`)) return true;
   }
   return false;
+}
+
+export function isAllowedItemThumbnailMeshyUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    if (parsed.port !== '' && parsed.port !== '443') return false;
+    return isAllowedItemThumbnailMeshyHost(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export function buildItemThumbnailAssetKey(assetId: string): string {

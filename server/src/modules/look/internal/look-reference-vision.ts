@@ -7,6 +7,7 @@
  */
 
 import type { LookRefAnalysisMime } from './look-reference-image.ts';
+import { assertSafeOllamaBaseUrl } from '../../ai/index.ts';
 
 export type LookRefVisionProviderConfig = {
   readonly baseUrl: string;
@@ -34,8 +35,10 @@ export function resolveLookRefVisionProviderConfig(
   const model = (envGet('LOOK_AI_MODEL') || envGet('CHARACTER_AI_MODEL') || '').trim();
   const apiKey = (envGet('LOOK_AI_API_KEY') || envGet('CHARACTER_AI_API_KEY') || '').trim();
   if (!baseUrl || !model || !apiKey) return null;
+  const safe = assertSafeOllamaBaseUrl(baseUrl);
+  if (!safe.ok) return null;
   return {
-    baseUrl: trimTrailingSlash(baseUrl),
+    baseUrl: trimTrailingSlash(safe.url),
     model,
     apiKey,
   };
@@ -145,6 +148,7 @@ export async function analyzeLookReferencesWithVision(
         { role: 'user', content },
       ],
     }),
+    redirect: 'error',
     signal: AbortSignal.timeout(90_000),
   });
 

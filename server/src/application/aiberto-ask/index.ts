@@ -118,6 +118,20 @@ export function checkAibertoAskBodySize(
   return { ok: true };
 }
 
+const PROMPT_DELIMITER_TAG_RE = /<\/?(question|evidence|system|assistant|user|tool)\b[^>]*>?/gi;
+const DISALLOWED_CONTROL_CHAR_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+const WIDGET_FENCE_RE = /```\s*aiberto-widget/gi;
+
+function stripControlChars(raw: string): string {
+  return raw.replace(DISALLOWED_CONTROL_CHAR_RE, '').trim();
+}
+
+function sanitizeQuestionText(raw: string): string {
+  return stripControlChars(raw)
+    .replace(WIDGET_FENCE_RE, '```text')
+    .replace(PROMPT_DELIMITER_TAG_RE, (tag) => tag.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+}
+
 function parseQuestion(body: unknown): string | null {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) return null;
   const record = body as Record<string, unknown>;
@@ -130,9 +144,9 @@ function parseQuestion(body: unknown): string | null {
           ? record.message
           : null;
   if (q == null) return null;
-  const trimmed = q.trim();
-  if (!trimmed || trimmed.length > AIBERTO_ASK_MAX_QUESTION_CHARS) return null;
-  return trimmed;
+  const stripped = stripControlChars(q);
+  if (!stripped || stripped.length > AIBERTO_ASK_MAX_QUESTION_CHARS) return null;
+  return sanitizeQuestionText(stripped);
 }
 
 export type AibertoAskLocale = 'de' | 'en';
