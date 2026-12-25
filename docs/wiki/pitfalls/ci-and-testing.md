@@ -15,9 +15,9 @@ sources:
 # CI & Testing Pitfalls
 
 ## 1. SwiftShader Software WebGL Timeout (`atlas-product.spec.ts:73`)
-- **Symptom:** `Atlas isolated real product journey` fails with `Test timeout of 90000ms exceeded` in `scripts/stack-migration-db/atlas-product.spec.ts:73` (`Second remote player keeps an isolated Dornhain atlas copy`), e.g. CI run `51762605170`.
-- **Root cause:** `ownerContext` stays open (`document.hidden === false`) while `playerContext` opens a second concurrent Three.js WebGL Dornhain atlas on the same SwiftShader software GPU process (2 vCPUs). `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` (L3159, L3242) continues rendering idle frames every `250ms` in `ownerContext`, causing contention until teardown hits 90s (`ownerContext.close()` at L96).
-- **Mitigation:** Close `ownerContext` (in its own `try/finally`) before opening `playerContext`, and avoid overlapping live WebGL contexts in SwiftShader CI specs.
+- **Symptom:** `Atlas isolated real product journey` failed with `Test timeout of 90000ms exceeded` in `scripts/stack-migration-db/atlas-product.spec.ts:73` (`Second remote player keeps an isolated Dornhain atlas copy`), e.g. CI run `51762605170`.
+- **Root cause:** `ownerContext` stayed open (`document.hidden === false`) while `playerContext` opened a second concurrent Three.js WebGL Dornhain atlas on the same SwiftShader software GPU process (2 vCPUs). `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` (L3159, L3242) continued rendering idle frames every `250ms` in `ownerContext`, causing contention until teardown hit 90s (`ownerContext.close()`).
+- **Fix:** `ownerContext` is now closed in its own `try/finally` before opening `playerContext`, `expectProductAtlasSurface` uses a `60s` surface wait, and Test 3 sets `test.setTimeout(150_000)` for two sequential SwiftShader boots with zero overlap. Never open concurrent live WebGL contexts in SwiftShader CI specs.
 
 ## 2. Stack-Migration Contract Hashes (`mig-002.json`)
 - Changes under `src/infrastructure/**`, RPC signatures, or Edge/infra inventories can fail `RPC source regeneration and migration contracts` (`npm run check:stack-migration-prep`, workflow `.github/workflows/stack-migration-contracts.yml`).
@@ -31,8 +31,9 @@ sources:
 - Local runs of `npm run test-gate` may modify generated files under `.qa/evidence/`, `.qa/runs/`, or `.qa/fixtures/`.
 - Always check `git status` / `git diff --stat` before committing and restore unintended generated `.qa/` outputs.
 
-## 5. 8-Shard Browser E2E & Merge Gate Policy
-- `.github/workflows/verify.yml` shards Playwright across 8 parallel jobs using LPT duration balancing (`scripts/browser-e2e-shard.mjs`) + `~/.cache/ms-playwright` Chromium cache (`npx playwright install-deps chromium` always runs for OS shared libs).
-- Required GitHub check name stays `Browser E2E` via the lightweight aggregator job (`needs: [browser-e2e-shard]`).
+## 5. 8-Shard Browser E2E, Docs-Only Fast-Path & Merge Gate Policy
+- `.github/workflows/verify.yml` runs a lightweight `changes` job (`scripts/ci-docs-only-check.mjs`). Pull requests touching **only** root `*.md` or `docs/**/*.md` (excluding runtime-consumed `docs/sagatree core rules.md`, empty diffs, or push events) skip the 8 Browser E2E shards while `test-gate` and `composition-gate` still run. The `Browser E2E` aggregator fails closed if `changes` fails or if shards are skipped without `docs_only=true`.
+- Otherwise, `verify.yml` shards Playwright across 8 parallel jobs using LPT duration balancing (`scripts/browser-e2e-shard.mjs`) + `~/.cache/ms-playwright` Chromium cache (`npx playwright install-deps chromium` always runs for OS shared libs).
+- Required GitHub check name stays `Browser E2E` via the lightweight aggregator job (`needs: [changes, browser-e2e-shard]`).
 - `.qa/merge-gate.yaml` sets `requireKodusReview: false` (owner decision 2026-12-22, PR `#1383`): `ECC Merge Gate` skips Kody polling immediately while keeping unresolved review threads and required checks fail-closed.
 - `scripts/stack-migration-db/product-run.mjs` enforces fail-closed reporting (`expected >= 3`, `unexpected === 0`, `skipped === 0`, `flaky === 0`; tested by `scripts/atlas-product-fail-closed.test.mjs`).

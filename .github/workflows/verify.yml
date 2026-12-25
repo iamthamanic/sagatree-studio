@@ -18,6 +18,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Classify PR change set
+        id: detect
+        run: >
+          node scripts/ci-docs-only-check.mjs
+          --event "${{ github.event_name }}"
+          --base "${{ github.event.pull_request.base.sha }}"
+          --head "${{ github.event.pull_request.head.sha || github.sha }}"
+
   test-gate:
     name: Test Gate
     runs-on: ubuntu-latest
@@ -86,6 +113,8 @@ jobs:
 
   browser-e2e-shard:
     name: Browser E2E (${{ matrix.shard }}/8)
+    needs: [changes]
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     # 8-way Playwright sharding cuts wall time without dropping any tests.
     # Runs in parallel with test-gate to eliminate serial wait.
@@ -149,18 +178,29 @@ jobs:
 
   browser-e2e:
     name: Browser E2E
-    needs: [browser-e2e-shard]
+    needs: [changes, browser-e2e-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
-      - name: Verify all Browser E2E shards succeeded
+      - name: Verify all Browser E2E shards succeeded (or safe docs-only fast-path)
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           SHARD_RESULT: ${{ needs.browser-e2e-shard.result }}
         run: |
           set -euo pipefail
+          echo "changes result: ${CHANGES_RESULT} (docs_only=${DOCS_ONLY})"
           echo "browser-e2e-shard result: ${SHARD_RESULT}"
+          if [ "${CHANGES_RESULT}" != "success" ]; then
+            echo "::error::Change classification failed (result=${CHANGES_RESULT}). Failing closed."
+            exit 1
+          fi
+          if [ "${DOCS_ONLY}" = "true" ] && [ "${SHARD_RESULT}" = "skipped" ]; then
+            echo "Docs-only PR fast-path: Browser E2E shards safely skipped."
+            exit 0
+          fi
           if [ "${SHARD_RESULT}" != "success" ]; then
             echo "::error::One or more Browser E2E shards did not succeed (result=${SHARD_RESULT})."
             exit 1
