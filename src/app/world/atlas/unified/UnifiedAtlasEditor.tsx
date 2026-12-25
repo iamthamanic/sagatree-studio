@@ -511,6 +511,47 @@ const PAINT_HEIGHT: Record<EldoriaStage, number> = {
   inn: 0.18,
 };
 
+function fingerprintSettlementHeightfield(
+  hf: UnifiedCanvasDoc['heightfield'] | null | undefined,
+): string {
+  if (!hf) return 'none';
+  let h = 2166136261 >>> 0;
+  const mix = (n: number): void => {
+    const v = Math.round(n * 1000) | 0;
+    h ^= v & 0xff;
+    h = Math.imul(h, 16777619) >>> 0;
+    h ^= (v >>> 8) & 0xff;
+    h = Math.imul(h, 16777619) >>> 0;
+    h ^= (v >>> 16) & 0xff;
+    h = Math.imul(h, 16777619) >>> 0;
+    h ^= (v >>> 24) & 0xff;
+    h = Math.imul(h, 16777619) >>> 0;
+  };
+  mix(hf.cols);
+  mix(hf.rows);
+  mix(hf.cellSize);
+  mix(hf.originX);
+  mix(hf.originZ);
+  mix(hf.waterLevel);
+  mix(hf.assetRef.version);
+  mix(hf.biomeOnly ? 1 : 0);
+  mix(hf.deltaMode ? 1 : 0);
+  for (let i = 0; i < hf.heights.length; i += 1) mix(hf.heights[i] ?? 0);
+  if (hf.biomeMask) {
+    mix(hf.biomeMask.length);
+    for (let i = 0; i < hf.biomeMask.length; i += 1) mix(hf.biomeMask[i] ?? 0);
+  } else {
+    mix(-1);
+  }
+  if (hf.biomeWeights) {
+    mix(hf.biomeWeights.length);
+    for (let i = 0; i < hf.biomeWeights.length; i += 1) mix(hf.biomeWeights[i] ?? 0);
+  } else {
+    mix(-1);
+  }
+  return `${hf.cols}x${hf.rows}:${h.toString(16)}`;
+}
+
 export function UnifiedAtlasEditor({
   doc,
   mapBounds,
@@ -696,7 +737,7 @@ export function UnifiedAtlasEditor({
     useState<SettlementBiomeKind>('temperate');
   const settlementPreviewRef = useRef(settlementPreview);
   settlementPreviewRef.current = settlementPreview;
-  const settlementPreviewHeightfieldRef = useRef<UnifiedCanvasDoc['heightfield'] | null>(null);
+  const settlementPreviewHeightfieldRef = useRef<string>('none');
   const [settlementError, setSettlementError] = useState<string | null>(null);
   const [settlementSummaryDe, setSettlementSummaryDe] = useState<string | null>(null);
   const [settlementSectionOpen, setSettlementSectionOpen] = useState(false);
@@ -721,19 +762,24 @@ export function UnifiedAtlasEditor({
       batchActive: false,
     };
   }, [mapKey]);
+  const settlementMetaProfile = settlementMeta?.profile ?? null;
+  const settlementMetaSeed = settlementMeta?.seed ?? null;
+  const settlementMetaBiome = settlementMeta?.biome ?? null;
   useEffect(() => {
-    if (settlementMeta) {
-      setSettlementProfile(settlementMeta.profile);
-      setSettlementSeed(String(settlementMeta.seed));
+    if (settlementMetaProfile !== null && settlementMetaSeed !== null) {
+      setSettlementProfile(settlementMetaProfile);
+      setSettlementSeed(String(settlementMetaSeed));
       setSettlementBiome(
-        settlementMeta.profile === 'vlonvhel' ? 'temperate' : (settlementMeta.biome ?? 'temperate'),
+        settlementMetaProfile === 'vlonvhel'
+          ? 'temperate'
+          : (settlementMetaBiome ?? 'temperate'),
       );
     } else {
       setSettlementProfile('village');
       setSettlementSeed('1604');
       setSettlementBiome('temperate');
     }
-  }, [settlementMeta, mapKey]);
+  }, [settlementMetaProfile, settlementMetaSeed, settlementMetaBiome, mapKey]);
   const [placeBusy, setPlaceBusy] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [toolsExpanded, setToolsExpanded] = useState(false);
@@ -879,7 +925,8 @@ export function UnifiedAtlasEditor({
   useEffect(() => {
     if (
       settlementPreview &&
-      settlementPreviewHeightfieldRef.current !== (workingDoc.heightfield ?? null)
+      settlementPreviewHeightfieldRef.current !==
+        fingerprintSettlementHeightfield(workingDoc.heightfield)
     ) {
       setSettlementPreview(null);
     }
@@ -3255,7 +3302,9 @@ export function UnifiedAtlasEditor({
         : {}),
       heightfield: workingDoc.heightfield ?? null,
     });
-    settlementPreviewHeightfieldRef.current = workingDoc.heightfield ?? null;
+    settlementPreviewHeightfieldRef.current = fingerprintSettlementHeightfield(
+      workingDoc.heightfield,
+    );
     setSettlementPreview(result);
     setSettlementPreviewBiome(effectiveSettlementBiome);
   }, [

@@ -49,6 +49,7 @@ import {
   type AtlasThreeWorldMapSource,
 } from './atlas-three-multimap';
 import { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
+import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import {
   autoAtlasThreePitchForSpan,
   buildAtlasThreeCameraRig,
@@ -322,6 +323,7 @@ void main() {
   // never a pale rectangular shelf matching any HF UV domain (bounds via uniforms).
   float coastal = 0.0;
   float foam = 0.0;
+  float col_caustics = 0.0;
   if (uHasWorldHeight > 0.5) {
     vec2 extent = max(uWorldExtent, vec2(1e-3));
     vec2 huv = (vWorld.xz - uWorldMin) / extent;
@@ -354,9 +356,17 @@ void main() {
       #include <colorspace_fragment>
       return;
     }
-    float shoreBand = (1.0 - smoothstep(0.0, 1.35, abs(depth - 0.14))) * outsideFade * edgeDeep;
-    float surfWave = 0.5 + 0.5 * sin(depth * 2.8 - uTime * 1.45 + h1 * 4.6);
-    foam = shoreBand * smoothstep(0.32, 0.88, surfWave) * mix(0.42, 0.12, overview);
+    float shoreBand = step(-0.04, depth) * (1.0 - smoothstep(0.0, 0.62, abs(depth - 0.08))) * outsideFade * edgeDeep;
+    float surfWave = 0.5 + 0.5 * sin(depth * 4.2 - uTime * 1.45 + h1 * 5.2);
+    float surfBreakup = 0.55 + 0.45 * sin(vWorld.x * 0.65 - vWorld.z * 0.52 + h2 * 3.1);
+    foam = shoreBand * smoothstep(0.38, 0.90, surfWave * surfBreakup) * mix(0.46, 0.14, overview);
+    // Animated shallow-water caustics (#1429 #8) — near-zoom only, zero extra render pass.
+    float causticNear = 1.0 - smoothstep(75.0, 220.0, uSpan);
+    float causticDepth = smoothstep(0.02, 0.28, depth) * (1.0 - smoothstep(1.2, 4.6, depth));
+    float c1 = sin(vWorld.x * 0.72 + vWorld.z * 0.41 + uTime * 0.92 + h1 * 2.2);
+    float c2 = cos(vWorld.x * 0.48 - vWorld.z * 0.81 - uTime * 0.74 + h2 * 2.0);
+    float caustic = pow(clamp(1.0 - abs(c1 + c2) * 0.58, 0.0, 1.0), 4.0);
+    col_caustics = caustic * causticDepth * causticNear * outsideFade * edgeDeep;
   } else {
     float centerDist = length(vWorld.xz - uFocus);
     coastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, centerDist);
@@ -376,6 +386,7 @@ void main() {
   float shallowMix = clamp(coastal * mix(0.68, 0.24, overview) + 0.04 * h1 * waveAmt + 0.025 * swell * waveAmt, 0.0, 1.0);
   vec3 col = mix(uDeep, uShallow, shallowMix);
   col = mix(col, uSky, clamp(fres * mix(0.34, 0.22, overview), 0.0, 0.5));
+  col += vec3(0.16, 0.26, 0.28) * col_caustics;
   col = mix(col, vec3(0.87, 0.94, 0.93), clamp(foam, 0.0, 0.48));
   col += vec3(1.0, 0.96, 0.86) * pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 76.0) * mix(0.44, 0.12, overview);
   // Horizon melt — overview ocean dissolves into fog, while ortho-topdown satellite keeps corners crisp.
@@ -608,6 +619,8 @@ export class AtlasThreeRuntime {
   }> = [];
   private envMap: THREE.Texture;
   private readonly pickables: THREE.Mesh[] = [];
+  private readonly interiorPbrCache = new AtlasThreePbrMapCache(4);
+  private readonly interiorPbrMaterials = new Map<AtlasThreeSurfaceKey, THREE.MeshStandardMaterial>();
   private readonly raycaster = new THREE.Raycaster();
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly editPlaneNormal = new THREE.Vector3(0, 1, 0);
@@ -2324,6 +2337,39 @@ export class AtlasThreeRuntime {
     key: AtlasThreeSurfaceKey,
     seedOverride?: string,
   ): THREE.MeshStandardMaterial {
+    if (this.presetId !== 'lite') {
+      const cc0Kind =
+        key === 'floor-wood'
+          ? 'wood'
+          : key === 'floor-stone' ||
+              key === 'floor-cobble' ||
+              key === 'floor-dungeon-moss' ||
+              key === 'floor-dungeon-basalt' ||
+              key === 'floor-dungeon-frost'
+            ? 'cobble'
+            : null;
+      if (cc0Kind) {
+        const cached = this.interiorPbrMaterials.get(key);
+        if (cached) return cached;
+        const maps = this.interiorPbrCache.loadSet(cc0Kind, () => {
+          this.renderDirty = true;
+        });
+        if (maps) {
+          const spec = ATLAS_THREE_SURFACES[key];
+          const mat = new THREE.MeshStandardMaterial({
+            map: maps.diff,
+            normalMap: maps.nor,
+            roughnessMap: maps.rough,
+            normalScale: new THREE.Vector2(spec.normalScale, spec.normalScale),
+            color: key === 'floor-wood' ? '#d8b48c' : spec.color,
+            roughness: spec.roughness,
+            metalness: 0.0,
+          });
+          this.interiorPbrMaterials.set(key, mat);
+          return mat;
+        }
+      }
+    }
     return this.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {
       seed: seedOverride ?? this.seed,
     });
@@ -3353,6 +3399,9 @@ export class AtlasThreeRuntime {
     this.setActiveGizmoAxis(null);
     this.gizmoGroup.visible = false;
     this.clearRoot();
+    for (const mat of this.interiorPbrMaterials.values()) mat.dispose();
+    this.interiorPbrMaterials.clear();
+    this.interiorPbrCache.dispose();
     this.materialKit.dispose();
     this.envMap.dispose();
     this.skyDome.geometry.dispose();
