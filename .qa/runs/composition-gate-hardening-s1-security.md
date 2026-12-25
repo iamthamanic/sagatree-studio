@@ -1,6 +1,6 @@
 # Composition Gate — hardening-s1-security
 
-- HEAD_SHA: 5e69094f6ef3e9e208e0762daa0d9647f696b7bf
+- HEAD_SHA: 56f29f7c8902886065c131120e6e6bc637de545c
 - BASE_SHA: f4d07a87dfde6225549ea289f909e78470d7c916
 - HOP_DIGEST: 2703481e23875b7015d7b19079e6739f85d89caa5ee5f677c5a3801acd79b812
 - Date: 2026-12-25
@@ -35,3 +35,4 @@ n/a
 ## Notes
 - Verified locally with `scripts/hardening-s1-security.self-test.mjs` (12/12 PASS), 18 additional Aiberto/Lorekeeper/MIG/MP/CUT-18 self-tests, `npm run checks`, `npm run test-gate`, `npm run composition-gate`, and `npm run check:stack-migration-prep`.
 - Full All-Severity Register (High / Medium / Low / Info / Tech-Debt) lives in `docs/ops/security-mccandless-7-scorecard.md`.
+- Client bridge (`src/lib/hostAuthBridge.ts`) drains unconsumed `Cache-Control: no-store` response bodies so Chromium closes connections promptly (`e2e/media-optimizer-golden.spec.ts` passes in 4.3s).
