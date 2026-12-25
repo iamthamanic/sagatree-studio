@@ -573,21 +573,31 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.92, 0.0, 0.95));
       vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
 
-      if (uPbrReady > 0.5) {
+      float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
+      if (uPbrReady > 0.5 && wy > -0.35) {
         float dualMix = smoothstep(0.22, 0.78, fbmMacro);
-        vec3 grassTex = sampleDualScale(uPbrGrass, wp, 0.085, dualMix);
-        vec3 forestTex = sampleDualScale(uPbrForest, wp, 0.11, dualMix);
-        vec3 sandTex = sampleDualScale(uPbrSand, wp, 0.075, dualMix);
-        vec3 rockTri = sampleTriplanar(uPbrRock, vAtlasWorldPos, vAtlasWorldNormal, 0.13);
-        vec3 snowTex = sampleDualScale(uPbrSnow, wp, 0.065, dualMix);
-
-        grassPbr = mix(grassPbr, grassTex * vec3(0.86, 1.02, 0.74), 0.68);
-        forestPbr = mix(forestPbr, forestTex * vec3(0.58, 0.76, 0.50), 0.70);
-        sandPbr = mix(sandPbr, sandTex * vec3(1.06, 0.96, 0.78), 0.72);
-        beachSand = mix(beachSand, sandTex * vec3(1.02, 0.96, 0.84), 0.64);
-        vec3 rockTriLit = rockTri * strata * (0.88 + 0.24 * fbmFine);
-        rockPbr = mix(rockTriLit, rockTriLit * vec3(0.38, 0.35, 0.34), clamp(isVolcZone * 0.92, 0.0, 0.95));
-        snowPbr = mix(snowPbr, snowTex * vec3(0.95, 0.99, 1.04), 0.70);
+        if (isRock < 0.96 && isSnow < 0.96) {
+          vec3 grassTex = sampleDualScale(uPbrGrass, wp, 0.085, dualMix);
+          grassPbr = mix(grassPbr, grassTex * vec3(0.86, 1.02, 0.74), 0.68);
+        }
+        if (isForest > 0.01) {
+          vec3 forestTex = sampleDualScale(uPbrForest, wp, 0.11, dualMix);
+          forestPbr = mix(forestPbr, forestTex * vec3(0.58, 0.76, 0.50), 0.70);
+        }
+        if (isSand > 0.01 || sandBand > 0.01) {
+          vec3 sandTex = sampleDualScale(uPbrSand, wp, 0.075, dualMix);
+          sandPbr = mix(sandPbr, sandTex * vec3(1.06, 0.96, 0.78), 0.72);
+          beachSand = mix(beachSand, sandTex * vec3(1.02, 0.96, 0.84), 0.64);
+        }
+        if (isRock > 0.01) {
+          vec3 rockTri = sampleTriplanar(uPbrRock, vAtlasWorldPos, vAtlasWorldNormal, 0.13);
+          vec3 rockTriLit = rockTri * strata * (0.88 + 0.24 * fbmFine);
+          rockPbr = mix(rockTriLit, rockTriLit * vec3(0.38, 0.35, 0.34), clamp(isVolcZone * 0.92, 0.0, 0.95));
+        }
+        if (isSnow > 0.01) {
+          vec3 snowTex = sampleDualScale(uPbrSnow, wp, 0.065, dualMix);
+          snowPbr = mix(snowPbr, snowTex * vec3(0.95, 0.99, 1.04), 0.70);
+        }
       }
 
       vec3 pbrGround = grassPbr;
@@ -600,7 +610,6 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       pbrGround = mix(pbrGround, snowPbr, isSnow * 0.94);
 
       // Warm damp sandy shore meeting the ONE animated 3D ocean cleanly
-      float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.76);
 
       // Break up residual biome transitions smoothly in world space (suppressed on Tomarak basalt so painted snow doesn't bleed white)
@@ -666,9 +675,15 @@ ${enableDetailShader && terraCona ? `{
     float distFadeN = mix(1.0, 0.25, smoothstep(120.0, 480.0, uTerraConaSpan));
     vec3 worldPerturb;
     if (uPbrReady > 0.5) {
-      vec3 gNor = sampleDualScale(uPbrGroundNor, nWp, 0.085, 0.5) * 2.0 - 1.0;
-      vec3 rNor = sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.13) * 2.0 - 1.0;
       float rockMaskN = smoothstep(0.12, 0.34, slopeN);
+      vec3 gNor = vec3(0.0, 0.0, 1.0);
+      if (rockMaskN < 0.98) {
+        gNor = sampleDualScale(uPbrGroundNor, nWp, 0.085, 0.5) * 2.0 - 1.0;
+      }
+      vec3 rNor = vec3(0.0, 0.0, 1.0);
+      if (rockMaskN > 0.02) {
+        rNor = sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.13) * 2.0 - 1.0;
+      }
       vec3 mixedNor = mix(gNor, rNor, rockMaskN);
       float bumpStr = mix(0.42, 0.92, rockMaskN) * distFadeN;
       worldPerturb = vec3(mixedNor.x * bumpStr, mixedNor.y * bumpStr * 0.25, mixedNor.z * bumpStr);
@@ -695,7 +710,8 @@ ${enableDetailShader && terraCona ? `{
   float rockR = smoothstep(0.14, 0.36, slopeR + max(0.0, wyR - 16.0) * 0.014);
   float isTomarakR = 1.0 - smoothstep(80.0, 125.0, length(vAtlasWorldPos.xz - vec2(670.0, 362.0)));
   float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR)) * (1.0 - isTomarakR);
-  float microRough = ${enableDetailShader && terraCona ? 'uPbrReady > 0.5 ? (length(sampleDualScale(uPbrGroundNor, vAtlasWorldPos.xz, 0.085, 0.5).xy - vec2(0.5)) * 0.34 - 0.04) : 0.0' : '0.0'};
+  float microRough = 0.0;
+  ${enableDetailShader && terraCona ? 'if (uPbrReady > 0.5 && wyR > -0.35) { microRough = length(texture2D(uPbrGroundNor, vAtlasWorldPos.xz * 0.085).xy - vec2(0.5)) * 0.34 - 0.04; }' : ''}
   roughnessFactor = clamp(mix(0.90, 0.72, rockR) + microRough, 0.22, 0.98);
   roughnessFactor = mix(roughnessFactor, 0.44, snowR);
   roughnessFactor = mix(roughnessFactor, 0.24, wetShore * 0.74);

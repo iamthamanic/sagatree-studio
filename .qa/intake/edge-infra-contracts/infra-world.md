@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `f24e70dbd71b9f4e9a843f6f1f451d5482cab9687283f4286bad97308a801308`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `74f84673e949dc95e7aee2c7ccde6209c48e8384e2dae3ff7b19a7a3a1e89782`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -12550,21 +12550,31 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.92, 0.0, 0.95));
       vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
 
-      if (uPbrReady > 0.5) {
+      float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
+      if (uPbrReady > 0.5 && wy > -0.35) {
         float dualMix = smoothstep(0.22, 0.78, fbmMacro);
-        vec3 grassTex = sampleDualScale(uPbrGrass, wp, 0.085, dualMix);
-        vec3 forestTex = sampleDualScale(uPbrForest, wp, 0.11, dualMix);
-        vec3 sandTex = sampleDualScale(uPbrSand, wp, 0.075, dualMix);
-        vec3 rockTri = sampleTriplanar(uPbrRock, vAtlasWorldPos, vAtlasWorldNormal, 0.13);
-        vec3 snowTex = sampleDualScale(uPbrSnow, wp, 0.065, dualMix);
-
-        grassPbr = mix(grassPbr, grassTex * vec3(0.86, 1.02, 0.74), 0.68);
-        forestPbr = mix(forestPbr, forestTex * vec3(0.58, 0.76, 0.50), 0.70);
-        sandPbr = mix(sandPbr, sandTex * vec3(1.06, 0.96, 0.78), 0.72);
-        beachSand = mix(beachSand, sandTex * vec3(1.02, 0.96, 0.84), 0.64);
-        vec3 rockTriLit = rockTri * strata * (0.88 + 0.24 * fbmFine);
-        rockPbr = mix(rockTriLit, rockTriLit * vec3(0.38, 0.35, 0.34), clamp(isVolcZone * 0.92, 0.0, 0.95));
-        snowPbr = mix(snowPbr, snowTex * vec3(0.95, 0.99, 1.04), 0.70);
+        if (isRock < 0.96 && isSnow < 0.96) {
+          vec3 grassTex = sampleDualScale(uPbrGrass, wp, 0.085, dualMix);
+          grassPbr = mix(grassPbr, grassTex * vec3(0.86, 1.02, 0.74), 0.68);
+        }
+        if (isForest > 0.01) {
+          vec3 forestTex = sampleDualScale(uPbrForest, wp, 0.11, dualMix);
+          forestPbr = mix(forestPbr, forestTex * vec3(0.58, 0.76, 0.50), 0.70);
+        }
+        if (isSand > 0.01 || sandBand > 0.01) {
+          vec3 sandTex = sampleDualScale(uPbrSand, wp, 0.075, dualMix);
+          sandPbr = mix(sandPbr, sandTex * vec3(1.06, 0.96, 0.78), 0.72);
+          beachSand = mix(beachSand, sandTex * vec3(1.02, 0.96, 0.84), 0.64);
+        }
+        if (isRock > 0.01) {
+          vec3 rockTri = sampleTriplanar(uPbrRock, vAtlasWorldPos, vAtlasWorldNormal, 0.13);
+          vec3 rockTriLit = rockTri * strata * (0.88 + 0.24 * fbmFine);
+          rockPbr = mix(rockTriLit, rockTriLit * vec3(0.38, 0.35, 0.34), clamp(isVolcZone * 0.92, 0.0, 0.95));
+        }
+        if (isSnow > 0.01) {
+          vec3 snowTex = sampleDualScale(uPbrSnow, wp, 0.065, dualMix);
+          snowPbr = mix(snowPbr, snowTex * vec3(0.95, 0.99, 1.04), 0.70);
+        }
       }
 
       vec3 pbrGround = grassPbr;
@@ -12577,7 +12587,6 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       pbrGround = mix(pbrGround, snowPbr, isSnow * 0.94);
 
       // Warm damp sandy shore meeting the ONE animated 3D ocean cleanly
-      float sandBand = (1.0 - smoothstep(0.0, 1.35, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.76);
 
       // Break up residual biome transitions smoothly in world space (suppressed on Tomarak basalt so painted snow doesn't bleed white)
@@ -12643,9 +12652,15 @@ ${enableDetailShader && terraCona ? `{
     float distFadeN = mix(1.0, 0.25, smoothstep(120.0, 480.0, uTerraConaSpan));
     vec3 worldPerturb;
     if (uPbrReady > 0.5) {
-      vec3 gNor = sampleDualScale(uPbrGroundNor, nWp, 0.085, 0.5) * 2.0 - 1.0;
-      vec3 rNor = sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.13) * 2.0 - 1.0;
       float rockMaskN = smoothstep(0.12, 0.34, slopeN);
+      vec3 gNor = vec3(0.0, 0.0, 1.0);
+      if (rockMaskN < 0.98) {
+        gNor = sampleDualScale(uPbrGroundNor, nWp, 0.085, 0.5) * 2.0 - 1.0;
+      }
+      vec3 rNor = vec3(0.0, 0.0, 1.0);
+      if (rockMaskN > 0.02) {
+        rNor = sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.13) * 2.0 - 1.0;
+      }
       vec3 mixedNor = mix(gNor, rNor, rockMaskN);
       float bumpStr = mix(0.42, 0.92, rockMaskN) * distFadeN;
       worldPerturb = vec3(mixedNor.x * bumpStr, mixedNor.y * bumpStr * 0.25, mixedNor.z * bumpStr);
@@ -12672,7 +12687,8 @@ ${enableDetailShader && terraCona ? `{
   float rockR = smoothstep(0.14, 0.36, slopeR + max(0.0, wyR - 16.0) * 0.014);
   float isTomarakR = 1.0 - smoothstep(80.0, 125.0, length(vAtlasWorldPos.xz - vec2(670.0, 362.0)));
   float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR)) * (1.0 - isTomarakR);
-  float microRough = ${enableDetailShader && terraCona ? 'uPbrReady > 0.5 ? (length(sampleDualScale(uPbrGroundNor, vAtlasWorldPos.xz, 0.085, 0.5).xy - vec2(0.5)) * 0.34 - 0.04) : 0.0' : '0.0'};
+  float microRough = 0.0;
+  ${enableDetailShader && terraCona ? 'if (uPbrReady > 0.5 && wyR > -0.35) { microRough = length(texture2D(uPbrGroundNor, vAtlasWorldPos.xz * 0.085).xy - vec2(0.5)) * 0.34 - 0.04; }' : ''}
   roughnessFactor = clamp(mix(0.90, 0.72, rockR) + microRough, 0.22, 0.98);
   roughnessFactor = mix(roughnessFactor, 0.44, snowR);
   roughnessFactor = mix(roughnessFactor, 0.24, wetShore * 0.74);
@@ -12745,7 +12761,7 @@ if (atlasFallbackCount > 0 &&
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:770
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts:786
 
 ```ts
 export class AtlasThreeWorldTerrain {
@@ -14692,7 +14708,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `87307f05b834b7e7a6ed364a26afac3d08e7d563af30704344ea176ffa48f0bd` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `33406f73b96bd037b8e1ee4f053d5c497577b348a129db24ae3a94e7007f1c99` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `696f73afd5c7eb809f67b4a6041ea430be624c2b1242222e61b8d30395fa47e7` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `575d1d07f70dcf6bc1351b4057e9500723153f94c2f1ec8391ec1aac03a0b5bf` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `b28861d4c4598f33faa0c7952c0b3203020847018e84aeed28f68c6a7dc0e9ec` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |
