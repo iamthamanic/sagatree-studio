@@ -166,6 +166,8 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
   }) => {
     // CI software-WebGL + Multi-Map LOD + anchored-zoom loops need a large budget.
     test.setTimeout(process.env.CI ? 720_000 : 360_000);
+    const focusArrivalTimeoutMs = process.env.CI ? 20_000 : 10_000;
+    const editRemountTimeoutMs = process.env.CI ? 35_000 : 15_000;
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -200,7 +202,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
     await dornBtn.click();
 
     await expect
-      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: 10_000 })
+      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: focusArrivalTimeoutMs })
       .toBe('arrived');
     await waitRaf(page, 16);
 
@@ -422,7 +424,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
     await ensureLayersOpen(page);
     await navButtons.filter({ hasText: 'Taverne Zum Flüstern' }).first().click();
     await expect
-      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: 10_000 })
+      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: focusArrivalTimeoutMs })
       .toBe('arrived');
     await waitRaf(page, 14);
     const j3Tavern = await getBridgeState(page);
@@ -433,7 +435,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
 
     await navButtons.filter({ hasText: 'Schankraum' }).first().click();
     await expect
-      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: 10_000 })
+      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: focusArrivalTimeoutMs })
       .toBe('arrived');
     await waitRaf(page, 14);
     const j3Room = await getBridgeState(page);
@@ -539,7 +541,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
     // ─── Journey 4: Focus vs Edit Separation ("Bearbeiten" → "Zurück zur Welt") ───
     await navButtons.filter({ hasText: 'Dornhain' }).first().click();
     await expect
-      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: 10_000 })
+      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: focusArrivalTimeoutMs })
       .toBe('arrived');
     await waitRaf(page, 10);
     const preEdit = await getBridgeState(page);
@@ -549,7 +551,16 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
     await editBtn.click();
 
     await expect
-      .poll(async () => (await getBridgeState(page)).editMode, { timeout: 12_000 })
+      .poll(
+        async () => {
+          try {
+            return (await getBridgeState(page)).editMode;
+          } catch {
+            return null;
+          }
+        },
+        { timeout: editRemountTimeoutMs },
+      )
       .toBe('document-edit');
     await waitRaf(page, 12);
     const inEdit = await getBridgeState(page);
@@ -563,7 +574,16 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
     await returnBtn.click();
 
     await expect
-      .poll(async () => (await getBridgeState(page)).editMode, { timeout: 12_000 })
+      .poll(
+        async () => {
+          try {
+            return (await getBridgeState(page)).editMode;
+          } catch {
+            return null;
+          }
+        },
+        { timeout: editRemountTimeoutMs },
+      )
       .toBe('world-focus');
     await waitRaf(page, 14);
     const returned = await getBridgeState(page);
@@ -579,7 +599,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
     await navButtons.filter({ hasText: 'Dornhain' }).first().click();
     await navButtons.filter({ hasText: 'Dornhain' }).first().click();
     await expect
-      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: 10_000 })
+      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: focusArrivalTimeoutMs })
       .toBe('arrived');
     await waitRaf(page, 10);
     const afterRapid = await getBridgeState(page);
@@ -589,7 +609,7 @@ test.describe('Shared World Space — Continuous Zoom & Focus Journey', () => {
     await nordBtn.focus();
     await page.keyboard.press('Enter');
     await expect
-      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: 10_000 })
+      .poll(async () => (await getBridgeState(page)).focusIntent?.phase, { timeout: focusArrivalTimeoutMs })
       .toBe('arrived');
     const afterKeyboard = await getBridgeState(page);
     expect(afterKeyboard.zoomLayer.activeLabelDe).toContain('Nordreich');
