@@ -46,6 +46,7 @@ import {
 } from '../../../domains/world/auenwelt';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
 import { type AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
+import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import {
   AtlasThreeTerrainTileCache,
   type AtlasThreeTileCacheStats,
@@ -72,7 +73,25 @@ export type TerraConaTerrainUniforms = {
   readonly political: { value: number };
   readonly politicalMap: { value: THREE.DataTexture | null };
   readonly politicalReady: { value: number };
+  readonly pbrGrass: { value: THREE.Texture | null };
+  readonly pbrForest: { value: THREE.Texture | null };
+  readonly pbrSand: { value: THREE.Texture | null };
+  readonly pbrRock: { value: THREE.Texture | null };
+  readonly pbrSnow: { value: THREE.Texture | null };
+  readonly pbrGroundNor: { value: THREE.Texture | null };
+  readonly pbrRockNor: { value: THREE.Texture | null };
+  readonly pbrReady: { value: number };
 };
+
+function createPlaceholder1x1Texture(r: number, g: number, b: number, srgb: boolean): THREE.DataTexture {
+  const data = new Uint8Array([r, g, b, 255]);
+  const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 type TerrainChunkNode = {
   readonly chunkId: string;
@@ -290,7 +309,7 @@ export function buildTerrainChunkGeometry(
   return { geometry, triangleCount: index.length / 3 };
 }
 
-const HEIGHT_TEX_RES = 128;
+const HEIGHT_TEX_RES = 512;
 const HEIGHT_TEX_MIN = -16;
 const HEIGHT_TEX_MAX = 72;
 const FALLBACK_HEIGHT_TOLERANCE = (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN) / 255 * 1.5;
@@ -353,6 +372,14 @@ export function enhanceWorldTerrainMaterial(
       shader.uniforms.uTerraConaPolitical = terraCona.political;
       shader.uniforms.uTerraConaPoliticalMap = terraCona.politicalMap;
       shader.uniforms.uTerraConaPoliticalReady = terraCona.politicalReady;
+      shader.uniforms.uPbrGrass = terraCona.pbrGrass;
+      shader.uniforms.uPbrForest = terraCona.pbrForest;
+      shader.uniforms.uPbrSand = terraCona.pbrSand;
+      shader.uniforms.uPbrRock = terraCona.pbrRock;
+      shader.uniforms.uPbrSnow = terraCona.pbrSnow;
+      shader.uniforms.uPbrGroundNor = terraCona.pbrGroundNor;
+      shader.uniforms.uPbrRockNor = terraCona.pbrRockNor;
+      shader.uniforms.uPbrReady = terraCona.pbrReady;
     }
     if (enableDetailShader || terraCona) {
       shader.vertexShader = shader.vertexShader
@@ -388,7 +415,15 @@ uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;
 uniform float uTerraConaPolitical;
 uniform sampler2D uTerraConaPoliticalMap;
-uniform float uTerraConaPoliticalReady;` : ''}
+uniform float uTerraConaPoliticalReady;
+uniform sampler2D uPbrGrass;
+uniform sampler2D uPbrForest;
+uniform sampler2D uPbrSand;
+uniform sampler2D uPbrRock;
+uniform sampler2D uPbrSnow;
+uniform sampler2D uPbrGroundNor;
+uniform sampler2D uPbrRockNor;
+uniform float uPbrReady;` : ''}
 float atlasHash2(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
@@ -413,6 +448,19 @@ float atlasRotFbm(vec2 p) {
     a *= 0.48;
   }
   return v;
+}
+vec3 sampleDualScale(sampler2D tex, vec2 wp, float freq, float mixFactor) {
+  vec3 a = texture2D(tex, wp * freq).rgb;
+  vec3 b = texture2D(tex, (ATLAS_ROT * wp) * (freq * 0.43) + vec2(0.37, 0.61)).rgb;
+  return mix(a, b, clamp(mixFactor, 0.0, 1.0));
+}
+vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
+  vec3 w = pow(abs(wnorm), vec3(4.0));
+  w /= max(w.x + w.y + w.z, 1e-4);
+  vec3 sx = texture2D(tex, wpos.zy * freq).rgb;
+  vec3 sy = texture2D(tex, wpos.xz * freq).rgb;
+  vec3 sz = texture2D(tex, wpos.xy * freq).rgb;
+  return sx * w.x + sy * w.y + sz * w.z;
 }`,
         )
         .replace(
@@ -525,6 +573,23 @@ float atlasRotFbm(vec2 p) {
       vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.92, 0.0, 0.95));
       vec3 snowPbr = vec3(0.78, 0.84, 0.90) * (0.90 + 0.16 * fbmFine);
 
+      if (uPbrReady > 0.5) {
+        float dualMix = smoothstep(0.22, 0.78, fbmMacro);
+        vec3 grassTex = sampleDualScale(uPbrGrass, wp, 0.085, dualMix);
+        vec3 forestTex = sampleDualScale(uPbrForest, wp, 0.11, dualMix);
+        vec3 sandTex = sampleDualScale(uPbrSand, wp, 0.075, dualMix);
+        vec3 rockTri = sampleTriplanar(uPbrRock, vAtlasWorldPos, vAtlasWorldNormal, 0.13);
+        vec3 snowTex = sampleDualScale(uPbrSnow, wp, 0.065, dualMix);
+
+        grassPbr = mix(grassPbr, grassTex * vec3(0.86, 1.02, 0.74), 0.68);
+        forestPbr = mix(forestPbr, forestTex * vec3(0.58, 0.76, 0.50), 0.70);
+        sandPbr = mix(sandPbr, sandTex * vec3(1.06, 0.96, 0.78), 0.72);
+        beachSand = mix(beachSand, sandTex * vec3(1.02, 0.96, 0.84), 0.64);
+        vec3 rockTriLit = rockTri * strata * (0.88 + 0.24 * fbmFine);
+        rockPbr = mix(rockTriLit, rockTriLit * vec3(0.38, 0.35, 0.34), clamp(isVolcZone * 0.92, 0.0, 0.95));
+        snowPbr = mix(snowPbr, snowTex * vec3(0.95, 0.99, 1.04), 0.70);
+      }
+
       vec3 pbrGround = grassPbr;
       pbrGround = mix(pbrGround, forestPbr, clamp(isForest * 0.92, 0.0, 0.95));
       pbrGround = mix(pbrGround, soilPbr, clamp(isSoil * 0.85, 0.0, 0.90));
@@ -552,7 +617,16 @@ float atlasRotFbm(vec2 p) {
         pbrGround = mix(pbrGround, mix(earthCol, cobbleCol, cityMask * 0.65), cityMask * 0.44 * (1.0 - isRock));
       }
 
-      diffuseColor.rgb = pbrGround * (0.90 + 0.20 * (fine - 0.5) + 0.12 * (mid - 0.5));
+      // Subtle biome-tinted atmospheric haze (#1429 #10 light) for oblique/close views only
+      float hazeDist = length(vAtlasWorldPos.xz - cameraPosition.xz);
+      float hazeAmt = smoothstep(uTerraConaSpan * 1.15, uTerraConaSpan * 3.4, hazeDist)
+        * (1.0 - smoothstep(260.0, 620.0, uTerraConaSpan)) * 0.26;
+      vec3 coolMist = vec3(0.58, 0.69, 0.76);
+      vec3 warmDust = vec3(0.76, 0.68, 0.54);
+      vec3 hazeCol = mix(coolMist, warmDust, clamp(isSand + isSoil * 0.6, 0.0, 1.0));
+      pbrGround = mix(pbrGround, hazeCol, hazeAmt);
+
+      diffuseColor.rgb = pbrGround * (0.92 + 0.16 * (fine - 0.5) + 0.10 * (mid - 0.5));
     }
   } else` : ''}
   {
@@ -588,14 +662,24 @@ float atlasRotFbm(vec2 p) {
 ${enableDetailShader && terraCona ? `{
   if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5 && vAtlasWorldPos.y > -0.05) {
     vec2 nWp = vAtlasWorldPos.xz;
-    float epsN = 0.45;
-    float h0 = atlasVNoise(ATLAS_ROT * nWp * 0.55) * 0.65 + atlasVNoise(nWp * 1.9) * 0.35;
-    float hx = atlasVNoise(ATLAS_ROT * (nWp + vec2(epsN, 0.0)) * 0.55) * 0.65 + atlasVNoise((nWp + vec2(epsN, 0.0)) * 1.9) * 0.35;
-    float hz = atlasVNoise(ATLAS_ROT * (nWp + vec2(0.0, epsN)) * 0.55) * 0.65 + atlasVNoise((nWp + vec2(0.0, epsN)) * 1.9) * 0.35;
     float slopeN = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
-    float distFadeN = mix(1.0, 0.28, smoothstep(140.0, 520.0, uTerraConaSpan));
-    float bumpStr = mix(0.18, 0.55, smoothstep(0.08, 0.35, slopeN)) * distFadeN;
-    vec3 worldPerturb = vec3((h0 - hx) * bumpStr, 0.0, (h0 - hz) * bumpStr);
+    float distFadeN = mix(1.0, 0.25, smoothstep(120.0, 480.0, uTerraConaSpan));
+    vec3 worldPerturb;
+    if (uPbrReady > 0.5) {
+      vec3 gNor = sampleDualScale(uPbrGroundNor, nWp, 0.085, 0.5) * 2.0 - 1.0;
+      vec3 rNor = sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.13) * 2.0 - 1.0;
+      float rockMaskN = smoothstep(0.12, 0.34, slopeN);
+      vec3 mixedNor = mix(gNor, rNor, rockMaskN);
+      float bumpStr = mix(0.42, 0.92, rockMaskN) * distFadeN;
+      worldPerturb = vec3(mixedNor.x * bumpStr, mixedNor.y * bumpStr * 0.25, mixedNor.z * bumpStr);
+    } else {
+      float epsN = 0.45;
+      float h0 = atlasVNoise(ATLAS_ROT * nWp * 0.55) * 0.65 + atlasVNoise(nWp * 1.9) * 0.35;
+      float hx = atlasVNoise(ATLAS_ROT * (nWp + vec2(epsN, 0.0)) * 0.55) * 0.65 + atlasVNoise((nWp + vec2(epsN, 0.0)) * 1.9) * 0.35;
+      float hz = atlasVNoise(ATLAS_ROT * (nWp + vec2(0.0, epsN)) * 0.55) * 0.65 + atlasVNoise((nWp + vec2(0.0, epsN)) * 1.9) * 0.35;
+      float bumpStr = mix(0.18, 0.55, smoothstep(0.08, 0.35, slopeN)) * distFadeN;
+      worldPerturb = vec3((h0 - hx) * bumpStr, 0.0, (h0 - hz) * bumpStr);
+    }
     normal = normalize(normal + mat3(viewMatrix) * worldPerturb);
   }
 }` : ''}`,
@@ -611,9 +695,10 @@ ${enableDetailShader && terraCona ? `{
   float rockR = smoothstep(0.14, 0.36, slopeR + max(0.0, wyR - 16.0) * 0.014);
   float isTomarakR = 1.0 - smoothstep(80.0, 125.0, length(vAtlasWorldPos.xz - vec2(670.0, 362.0)));
   float snowR = smoothstep(26.0, 36.0, wyR) * (1.0 - smoothstep(0.28, 0.48, slopeR)) * (1.0 - isTomarakR);
-  roughnessFactor = mix(0.88, 0.76, rockR);
-  roughnessFactor = mix(roughnessFactor, 0.48, snowR);
-  roughnessFactor = mix(roughnessFactor, 0.26, wetShore * 0.72);
+  float microRough = ${enableDetailShader && terraCona ? 'uPbrReady > 0.5 ? (length(sampleDualScale(uPbrGroundNor, vAtlasWorldPos.xz, 0.085, 0.5).xy - vec2(0.5)) * 0.34 - 0.04) : 0.0' : '0.0'};
+  roughnessFactor = clamp(mix(0.90, 0.72, rockR) + microRough, 0.22, 0.98);
+  roughnessFactor = mix(roughnessFactor, 0.44, snowR);
+  roughnessFactor = mix(roughnessFactor, 0.24, wetShore * 0.74);
   ${terraCona ? '} else if (uTerraConaActive > 0.5) { roughnessFactor = 0.96; }' : ''}
 }`,
         );
@@ -708,6 +793,10 @@ export class AtlasThreeWorldTerrain {
   private enhancedMaterial: THREE.MeshStandardMaterial | null = null;
   private readonly fallbackHeightTexture = { value: null as THREE.DataTexture | null };
   private readonly fallbackHeightBounds = { value: new THREE.Vector4() };
+  private readonly placeholderWhiteTex = createPlaceholder1x1Texture(255, 255, 255, true);
+  private readonly placeholderNormalTex = createPlaceholder1x1Texture(128, 128, 255, false);
+  private readonly pbrMapCache = new AtlasThreePbrMapCache(4);
+  private pbrMapsRequested = false;
   private readonly terraConaUniforms: TerraConaTerrainUniforms = {
     active: { value: 0 },
     map: { value: null },
@@ -717,6 +806,14 @@ export class AtlasThreeWorldTerrain {
     political: { value: 0 },
     politicalMap: { value: null },
     politicalReady: { value: 0 },
+    pbrGrass: { value: this.placeholderWhiteTex },
+    pbrForest: { value: this.placeholderWhiteTex },
+    pbrSand: { value: this.placeholderWhiteTex },
+    pbrRock: { value: this.placeholderWhiteTex },
+    pbrSnow: { value: this.placeholderWhiteTex },
+    pbrGroundNor: { value: this.placeholderNormalTex },
+    pbrRockNor: { value: this.placeholderNormalTex },
+    pbrReady: { value: 0 },
   };
   private terraConaTexture: THREE.Texture | null = null;
   private terraConaPoliticalTex: THREE.DataTexture | null = null;
@@ -838,6 +935,34 @@ export class AtlasThreeWorldTerrain {
     this.terraConaUniforms.political.value = isPolitical ? 1 : 0;
   }
 
+  private ensureTerraConaPbrMaps(onReady?: () => void): void {
+    if (this.pbrMapsRequested) return;
+    if (!resolveAtlasMaterialQualityTier(this.presetId).enableTerrainDetailShader) return;
+    this.pbrMapsRequested = true;
+    const kinds = ['grass', 'forest', 'sand', 'rock', 'snow'] as const;
+    let remaining = kinds.length;
+    const markReady = (): void => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        this.terraConaUniforms.pbrReady.value = 1;
+        onReady?.();
+      }
+    };
+    const grass = this.pbrMapCache.loadSet('grass', markReady);
+    const forest = this.pbrMapCache.loadSet('forest', markReady);
+    const sand = this.pbrMapCache.loadSet('sand', markReady);
+    const rock = this.pbrMapCache.loadSet('rock', markReady);
+    const snow = this.pbrMapCache.loadSet('snow', markReady);
+    if (!grass || !forest || !sand || !rock || !snow) return;
+    this.terraConaUniforms.pbrGrass.value = grass.diff;
+    this.terraConaUniforms.pbrForest.value = forest.diff;
+    this.terraConaUniforms.pbrSand.value = sand.diff;
+    this.terraConaUniforms.pbrRock.value = rock.diff;
+    this.terraConaUniforms.pbrSnow.value = snow.diff;
+    this.terraConaUniforms.pbrGroundNor.value = grass.nor;
+    this.terraConaUniforms.pbrRockNor.value = rock.nor;
+  }
+
   /** Activate or disable the unified Terra Cona 3D relief + political atlas shader. */
   setTerraConaEnabled(enabled: boolean, onTextureReady?: () => void): void {
     const prevActive = this.terraConaUniforms.active.value > 0.5;
@@ -851,6 +976,7 @@ export class AtlasThreeWorldTerrain {
       return;
     }
     this.ensureTerraConaPoliticalTexture();
+    this.ensureTerraConaPbrMaps(onTextureReady);
     this.terraConaUniforms.mapReady.value = 1;
     onTextureReady?.();
   }
@@ -1477,6 +1603,11 @@ export class AtlasThreeWorldTerrain {
       this.terraConaPoliticalTex.dispose();
       this.terraConaPoliticalTex = null;
     }
+    this.pbrMapCache.dispose();
+    this.placeholderWhiteTex.dispose();
+    this.placeholderNormalTex.dispose();
+    this.terraConaUniforms.pbrReady.value = 0;
+    this.pbrMapsRequested = false;
     this.terraConaLoadToken += 1;
     this.terraConaLoading = false;
     this.disposeEnhancedMaterial();

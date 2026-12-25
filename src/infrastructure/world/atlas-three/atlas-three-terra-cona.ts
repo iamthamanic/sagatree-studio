@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import {
   fingerprintTerraConaBuildingEdits,
   fingerprintTerraConaGeometryEdits,
@@ -466,26 +467,62 @@ function buildTerrainConformingApron(
   sampleY: (wx: number, wz: number) => number,
   material: THREE.Material,
 ): THREE.Mesh | null {
-  const r = blueprint.apronRadius * scale;
-  if (r < 4) return null;
+  const maxR = blueprint.apronRadius * scale;
+  if (maxR < 4) return null;
   const rings = 4;
   const segs = 32;
   const positions: number[] = [];
   const uvs: number[] = [];
+  const alphas: number[] = [];
   const indices: number[] = [];
+  const ringAlphas = [1.0, 0.88, 0.62, 0.28, 0.0];
+  const probeStep = Math.max(0.5, scale);
 
-  positions.push(0, sampleY(anchorX, anchorZ) + 0.08 * scale, 0);
+  const isDryFlat = (wx: number, wz: number): boolean => {
+    const y = sampleY(wx, wz);
+    if (!Number.isFinite(y) || y < 0.55) return false;
+    const dx = Math.abs(sampleY(wx + probeStep, wz) - sampleY(wx - probeStep, wz)) / (2 * probeStep);
+    const dz = Math.abs(sampleY(wx, wz + probeStep) - sampleY(wx, wz - probeStep)) / (2 * probeStep);
+    return dx + dz <= 0.34;
+  };
+
+  // Clamp each angular sector strictly to dry, flat land so the apron never overhangs cliffs or water.
+  const safeRadii: number[] = [];
+  for (let si = 0; si < segs; si += 1) {
+    const a = (si / segs) * Math.PI * 2;
+    const wobble = 1 + 0.08 * Math.sin(a * 3 + blueprint.seed * 0.001) + 0.05 * Math.cos(a * 2);
+    const targetR = maxR * wobble;
+    let safeR = 0;
+    const steps = 8;
+    for (let st = 1; st <= steps; st += 1) {
+      const candR = (st / steps) * targetR;
+      const wx = anchorX + Math.cos(a) * candR;
+      const wz = anchorZ + Math.sin(a) * candR;
+      if (isDryFlat(wx, wz)) {
+        safeR = candR;
+      } else {
+        break;
+      }
+    }
+    safeRadii.push(safeR);
+  }
+
+  const centerLift = 0.08 * scale;
+  positions.push(0, sampleY(anchorX, anchorZ) + centerLift, 0);
   uvs.push(0.5, 0.5);
+  alphas.push(ringAlphas[0]!);
   for (let ri = 1; ri <= rings; ri += 1) {
-    const rr = (ri / rings) * r;
+    const frac = ri / rings;
+    const alpha = ringAlphas[ri] ?? 0;
     for (let si = 0; si < segs; si += 1) {
       const a = (si / segs) * Math.PI * 2;
-      const wobble = 1 + 0.08 * Math.sin(a * 3 + blueprint.seed * 0.001) + 0.05 * Math.cos(a * 2);
-      const lx = Math.cos(a) * rr * wobble;
-      const lz = Math.sin(a) * rr * wobble;
-      const lift = ri === rings ? -0.05 : 0.07;
-      positions.push(lx, sampleY(anchorX + lx, anchorZ + lz) + lift * scale, lz);
-      uvs.push(0.5 + (lx / (r * 2)) * 8, 0.5 + (lz / (r * 2)) * 8);
+      const rr = frac * safeRadii[si]!;
+      const lx = Math.cos(a) * rr;
+      const lz = Math.sin(a) * rr;
+      // Uniform positive lift avoids brown/green Z-fighting on the outer rim.
+      positions.push(lx, sampleY(anchorX + lx, anchorZ + lz) + 0.08 * scale, lz);
+      uvs.push(0.5 + (lx / (maxR * 2)) * 8, 0.5 + (lz / (maxR * 2)) * 8);
+      alphas.push(alpha);
     }
   }
   for (let si = 0; si < segs; si += 1) {
@@ -504,6 +541,7 @@ function buildTerrainConformingApron(
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('aApronAlpha', new THREE.Float32BufferAttribute(alphas, 1));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
@@ -583,11 +621,15 @@ function buildTerrainConformingWallMesh(
     const hw = seg.width * 0.5 * scale;
     const hh = seg.height * scale;
     const positions: number[] = [];
+    const uvs: number[] = [];
     const indices: number[] = [];
+    let accLen = 0;
+    const uvScale = Math.max(2.5, 4.2 * scale);
     for (let i = 0; i < pts.length; i += 1) {
       const cur = pts[i]!;
       const prev = pts[Math.max(0, i - 1)]!;
       const next = pts[Math.min(pts.length - 1, i + 1)]!;
+      if (i > 0) accLen += Math.hypot(cur.x - prev.x, cur.z - prev.z) * scale;
       const tx = next.x - prev.x;
       const tz = next.z - prev.z;
       const tLen = Math.hypot(tx, tz) || 1;
@@ -611,6 +653,9 @@ function buildTerrainConformingWallMesh(
         lxR, yTop, lzR,
         lxR, yBase, lzR,
       );
+      const u = accLen / uvScale;
+      const vTop = (yTop - yBase) / uvScale;
+      uvs.push(u, 0, u, vTop, u, vTop + (hw * 2) / uvScale, u, 0);
     }
     for (let i = 0; i + 1 < pts.length; i += 1) {
       const a = i * 4;
@@ -626,6 +671,7 @@ function buildTerrainConformingWallMesh(
     indices.push(last, last + 2, last + 1, last, last + 3, last + 2);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     g.setIndex(indices);
     g.computeVertexNormals();
     parts.push(g);
@@ -896,6 +942,10 @@ export class AtlasThreeTerraConaLayer {
   } | null = null;
   private highlightDisposedCount = 0;
   private cobbleTexture: THREE.CanvasTexture | null = null;
+  private readonly pbrMapCache = new AtlasThreePbrMapCache(4);
+  private contactShadowTex: THREE.CanvasTexture | null = null;
+  private buildingShadowGeo: THREE.BufferGeometry | null = null;
+  private buildingShadowMat: THREE.MeshBasicMaterial | null = null;
   private roadMaterial: THREE.MeshStandardMaterial | null = null;
   private apronMaterials = new Map<TerraConaCityApronStyle, THREE.MeshStandardMaterial>();
   private wallMaterials = new Map<Exclude<TerraConaCityWallStyle, 'none'>, THREE.MeshStandardMaterial>();
@@ -1380,16 +1430,32 @@ export class AtlasThreeTerraConaLayer {
 
   private ensureRoadMaterial(): THREE.MeshStandardMaterial {
     if (!this.roadMaterial) {
-      this.cobbleTexture = createCobblestoneTexture();
-      this.roadMaterial = new THREE.MeshStandardMaterial({
-        map: this.cobbleTexture ?? undefined,
-        color: this.cobbleTexture ? 0xd8cec0 : 0x8f826e,
-        roughness: 0.9,
-        metalness: 0.02,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      });
+      const cc0 = this.pbrMapCache.loadSet('cobble');
+      if (cc0) {
+        this.roadMaterial = new THREE.MeshStandardMaterial({
+          map: cc0.diff,
+          normalMap: cc0.nor,
+          roughnessMap: cc0.rough,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          color: 0xe6dccf,
+          roughness: 0.92,
+          metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        });
+      } else {
+        this.cobbleTexture = createCobblestoneTexture();
+        this.roadMaterial = new THREE.MeshStandardMaterial({
+          map: this.cobbleTexture ?? undefined,
+          color: this.cobbleTexture ? 0xd8cec0 : 0x8f826e,
+          roughness: 0.9,
+          metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        });
+      }
     }
     return this.roadMaterial;
   }
@@ -1397,16 +1463,49 @@ export class AtlasThreeTerraConaLayer {
   private ensureApronMaterial(style: TerraConaCityApronStyle): THREE.MeshStandardMaterial {
     let mat = this.apronMaterials.get(style);
     if (!mat) {
-      if (!this.cobbleTexture) this.cobbleTexture = createCobblestoneTexture();
+      const cc0 = this.pbrMapCache.loadSet('cobble');
+      if (!cc0 && !this.cobbleTexture) this.cobbleTexture = createCobblestoneTexture();
       mat = new THREE.MeshStandardMaterial({
-        map: this.cobbleTexture ?? undefined,
+        map: cc0 ? cc0.diff : (this.cobbleTexture ?? undefined),
+        normalMap: cc0?.nor ?? undefined,
+        roughnessMap: cc0?.rough ?? undefined,
+        normalScale: cc0 ? new THREE.Vector2(0.75, 0.75) : undefined,
         color: apronColorForStyle(style),
-        roughness: 0.96,
+        roughness: 0.95,
         metalness: 0.0,
+        transparent: true,
+        depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
+      // Softly feather the urban apron into surrounding terrain via per-vertex `aApronAlpha`.
+      mat.customProgramCacheKey = () => 'terra-cona-apron-v1';
+      mat.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+attribute float aApronAlpha;
+varying float vApronAlpha;`,
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+vApronAlpha = aApronAlpha;`,
+          );
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+varying float vApronAlpha;`,
+          )
+          .replace(
+            '#include <dithering_fragment>',
+            `gl_FragColor.a *= clamp(vApronAlpha, 0.0, 1.0);
+#include <dithering_fragment>`,
+          );
+      };
       this.apronMaterials.set(style, mat);
     }
     return mat;
@@ -1417,17 +1516,115 @@ export class AtlasThreeTerraConaLayer {
   ): THREE.MeshStandardMaterial {
     let mat = this.wallMaterials.get(style);
     if (!mat) {
+      const cc0 = this.pbrMapCache.loadSet('rock');
       const color =
-        style === 'kremlin' ? 0x924034 : style === 'basalt' ? 0x2f3138 : 0xa39b8e;
+        style === 'kremlin' ? 0x9c483a : style === 'basalt' ? 0x3b3d44 : 0xc0b7a8;
       mat = new THREE.MeshStandardMaterial({
+        map: cc0?.diff ?? undefined,
+        normalMap: cc0?.nor ?? undefined,
+        roughnessMap: cc0?.rough ?? undefined,
+        normalScale: cc0 ? new THREE.Vector2(0.75, 0.75) : undefined,
         color,
-        roughness: style === 'basalt' ? 0.88 : 0.92,
-        metalness: style === 'basalt' ? 0.08 : 0.02,
+        roughness: style === 'basalt' ? 0.86 : 0.9,
+        metalness: style === 'basalt' ? 0.06 : 0.02,
         side: THREE.DoubleSide,
       });
       this.wallMaterials.set(style, mat);
     }
     return mat;
+  }
+
+  private ensureContactShadowResources(): {
+    readonly geo: THREE.BufferGeometry;
+    readonly mat: THREE.MeshBasicMaterial;
+  } {
+    if (!this.buildingShadowGeo) {
+      const g = new THREE.CircleGeometry(1.0, 16);
+      g.rotateX(-Math.PI / 2);
+      this.buildingShadowGeo = g;
+    }
+    if (!this.buildingShadowMat) {
+      if (!this.contactShadowTex && typeof document !== 'undefined') {
+        const size = 64;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const half = size / 2;
+          const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+          grad.addColorStop(0, 'rgba(6, 10, 12, 1.0)');
+          grad.addColorStop(0.55, 'rgba(6, 10, 12, 0.65)');
+          grad.addColorStop(1, 'rgba(6, 10, 12, 0.0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, size, size);
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.needsUpdate = true;
+          this.contactShadowTex = tex;
+        }
+      }
+      this.buildingShadowMat = new THREE.MeshBasicMaterial({
+        map: this.contactShadowTex ?? undefined,
+        color: 0x05080a,
+        transparent: true,
+        opacity: 0.44,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+    }
+    return { geo: this.buildingShadowGeo, mat: this.buildingShadowMat };
+  }
+
+  private mountBuildingContactShadows(
+    city: THREE.Group,
+    items: readonly ResolvedRenderItem[],
+    towers: readonly { readonly x: number; readonly z: number; readonly radius: number }[],
+    anchorX: number,
+    anchorZ: number,
+    cityScale: number,
+    sampleY: (wx: number, wz: number) => number,
+    tag: string,
+  ): void {
+    const total = items.length + towers.length;
+    if (total === 0) return;
+    const { geo, mat } = this.ensureContactShadowResources();
+    const shadows = new THREE.InstancedMesh(geo, mat, total);
+    shadows.name = `atlas3:terra-cona-building-shadows:${tag}`;
+    shadows.castShadow = false;
+    shadows.receiveShadow = false;
+    shadows.renderOrder = 1;
+    shadows.frustumCulled = true;
+    const dummy = new THREE.Object3D();
+    let idx = 0;
+    for (const item of items) {
+      const lx = item.localX * cityScale;
+      const lz = item.localZ * cityScale;
+      const wy = Math.max(0.05, sampleY(anchorX + lx, anchorZ + lz)) + 0.05 * cityScale;
+      const r = Math.max(0.45, item.footprintRadius * 0.78) * cityScale;
+      dummy.position.set(lx, wy, lz);
+      dummy.rotation.set(0, item.rotationRad, 0);
+      dummy.scale.set(r, 1, r);
+      dummy.updateMatrix();
+      shadows.setMatrixAt(idx, dummy.matrix);
+      idx += 1;
+    }
+    for (const t of towers) {
+      const lx = t.x * cityScale;
+      const lz = t.z * cityScale;
+      const wy = Math.max(0.05, sampleY(anchorX + lx, anchorZ + lz)) + 0.05 * cityScale;
+      const r = Math.max(0.6, t.radius * 1.45) * cityScale;
+      dummy.position.set(lx, wy, lz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(r, 1, r);
+      dummy.updateMatrix();
+      shadows.setMatrixAt(idx, dummy.matrix);
+      idx += 1;
+    }
+    shadows.instanceMatrix.needsUpdate = true;
+    shadows.computeBoundingSphere();
+    city.add(shadows);
   }
 
   private ensureCanalMaterial(): THREE.MeshStandardMaterial {
@@ -1883,6 +2080,19 @@ export class AtlasThreeTerraConaLayer {
       this.cobbleTexture.dispose();
       this.cobbleTexture = null;
     }
+    if (this.buildingShadowGeo) {
+      this.buildingShadowGeo.dispose();
+      this.buildingShadowGeo = null;
+    }
+    if (this.buildingShadowMat) {
+      this.buildingShadowMat.dispose();
+      this.buildingShadowMat = null;
+    }
+    if (this.contactShadowTex) {
+      this.contactShadowTex.dispose();
+      this.contactShadowTex = null;
+    }
+    this.pbrMapCache.dispose();
     if (this.trunkGeo) {
       this.trunkGeo.dispose();
       this.trunkGeo = null;
@@ -2206,8 +2416,18 @@ export class AtlasThreeTerraConaLayer {
       return null;
     }
 
-    // 5) Biome-matched 3D trees in parks & outskirts
+    // 5) Instanced contact shadows (#1429 #4) + biome-matched 3D trees in parks & outskirts
     if (input.mapStyle !== 'political') {
+      this.mountBuildingContactShadows(
+        city,
+        [...heroGameItems, ...fabricGameItems, ...lod1Items],
+        blueprint.ringWall?.towers ?? [],
+        anchorX,
+        anchorZ,
+        cityScale,
+        sampleY,
+        realm.capital,
+      );
       this.mountTrees(city, blueprint.trees, realm.capital, anchorX, anchorZ, cityScale, sampleY);
     }
 
