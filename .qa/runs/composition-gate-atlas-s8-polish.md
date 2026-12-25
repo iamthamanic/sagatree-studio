@@ -1,8 +1,8 @@
 # Composition Gate — atlas-s8-polish
 
 - Feature slug: `atlas-s8-polish`
-- HEAD_SHA: a9be923661943fb2a91c543bc6011a2b8d51b51e
-- BASE_SHA: 3b230ed1231d4cd5fbcb216e3102bb97f0ccf195
+- HEAD_SHA: 9a72adf9725d3ab1740c4ce311072712cebd9d1e
+- BASE_SHA: 9911df9e3e363ee843d7bb63bff151ac15e2d2a1
 - Date: 2026-12-25
 - Verdict: CLEAR
 - Acceptance tier: `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run test-gate` (PASS), FE/Host `party-map-projection.ts` byte-for-byte parity (PASS), all 12 Terra Cona self-tests + `aiberto-mcp-atlas-tools.self-test.mjs` (PASS), `e2e/terra-cona-s5-ui-pbr.spec.ts` (PASS, 1.6m), `e2e/terra-cona-s6-zero-boxes.spec.ts` (PASS, 26.4s), `e2e/terra-cona-s7-semantic-pois.spec.ts` (PASS, 1.1m), `e2e/terra-cona-city-interiors.spec.ts` (PASS, 1.0m), `e2e/atlas-slice7-quality-gate.spec.ts` (4/4 PASS, 1.2m incl. Phone/Tablet AU-TOUCH), screenshots `s8-01-tomarak-no-snow.png`, `s5-03b-satellit-alpalan-peaks.png`, `s7-03-building-interior-dungeon-panel.png` visually inspected via `read_file`
