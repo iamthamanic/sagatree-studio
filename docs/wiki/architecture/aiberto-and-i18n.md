@@ -1,0 +1,53 @@
+---
+title: Aiberto Tiers, WebGPU Worker, MCP Tools & i18n
+updated: 2026-12-25
+status: active
+sources:
+  - src/domains/ai-providers/aiberto-tier-contract.ts
+  - src/domains/ai-providers/novice-phrase-bank.ts
+  - src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts
+  - src/infrastructure/ai/aiberto-orchestrator.ts
+  - server/src/api/mcp-routes.ts
+  - src/lib/i18n/core.ts
+  - PR #1404, #1406, #1407, #1410, #1412, #1413, #1421, #1422, #1424, #1425
+---
+
+# Aiberto Tiers, WebGPU Worker, MCP Tools & i18n
+
+## 3-Tier Companion Architecture (PRs `#1410`, `#1412`, `#1413`, `#1422`)
+
+Defined in `src/domains/ai-providers/aiberto-tier-contract.ts` (L8–L94):
+
+| Tier ID | Labels (DE / EN) | Runtime |
+| --- | --- | --- |
+| `novice` | `Novize` / `Novice` | Deterministic offline engine — zero AI calls, zero network |
+| `scholar` | `Gelehrter` / `Scholar` | Local WebGPU worker (lazy-loaded with user consent) |
+| `sage` | `Weiser` / `Sage` | Central orchestrator with optional BYOK/Ollama LLM & dynamic widgets |
+
+Key modules:
+- **Pure domain:** `src/domains/ai-providers/{aiberto-tier-contract,aiberto-tiers,aiberto-novice-engine,aiberto-widget-contract,novice-phrase-bank}.ts`.
+- **Infrastructure:** `src/infrastructure/ai/{aiberto-orchestrator,aiberto-hardware-probe,aiberto-scholar-webgpu-runtime,aiberto-scholar-webgpu.worker,aiberto-ask-service,aiberto-tools-service}.ts`.
+- **UI:** `src/app/ai-assistant/{AibertoCompanion,AibertoChatPanel,AibertoTierHeader,AibertoHardwarePopover,AibertoScholarConsentCard,AibertoToolActivityCard,AibertoWriteConfirmationCard,AibertoSetupBarAndMentions}.tsx`, `widgets/AibertoWidgetRenderer.tsx`, `mascot/*` (compact tier header, in-DOM colorpicker, 3-step hatch wizard in `#1422`).
+
+## Offline Bilingual Novice Phrase Engine (PR `#1424`)
+- File: `src/domains/ai-providers/novice-phrase-bank.ts` (pure domain: zero React/DOM/HTTP/AI).
+- **450 phrases:** `225 DE + 225 EN` across 9 categories (`greeting`, `smalltalk`, `rule_intro`, `no_hit`, `gm_player_tip`, `encouragement_char`, `encouragement_world`, `llm_upgrade_hint`, `context_error`).
+- Selection uses avalanche-mixed FNV-1a hashing (`fnv1aHash`, L126) with independent opener (`OPENER_RING_BUFFER_SIZE = 8`) and body (`NOVICE_RING_BUFFER_SIZE = 12`) anti-repetition ring buffers.
+- Self-test / E2E: `scripts/aiberto-novice-phrases.self-test.mjs`, `e2e/aiberto-novice-phrases.spec.ts`.
+
+## WebGPU Scholar Worker (`#1412`)
+- `src/infrastructure/ai/aiberto-hardware-probe.ts` checks device capability before consent (`AibertoScholarConsentCard.tsx`).
+- `aiberto-scholar-webgpu-runtime.ts` lazily spawns `aiberto-scholar-webgpu.worker.ts`; falls back cleanly when unsupported.
+
+## MCP Facade & Host AI Tools (PRs `#1403`, `#1404`, `#1406`, `#1421`)
+- Host routes: `server/src/api/mcp-routes.ts`, bridge `scripts/sagatree-mcp-bridge.mjs`.
+- Tool registry & packs: `server/src/application/aiberto-tools/{registry,atlas-tools,live-tools,write-handlers,write-proposals,navigate-allowlist,index}.ts`.
+  - Confirmed write pilot (`#1403`): `inventory.add` (`server/migrations/0041_aiberto_write_proposals.sql`).
+  - MCP delegation tokens: `server/migrations/0042_mcp_delegation_tokens.sql`.
+  - Atlas tool-pack (`#1406`), world-agnostic zero-AI live-tools (`#1421`).
+- Host AI module: `server/src/modules/ai/` (credential store, rate limiting, Ollama URL policy, `ai-gm-quarantine.ts`, `rulebook-host.ts`).
+
+## Internationalization — `I18N-01` & `I18N-02` (PRs `#1407`, `#1425`)
+- Core: `src/lib/i18n/{core,I18nProvider,types,index}.ts`.
+- Namespaces under `src/lib/i18n/locales/{de,en}/`: `common.ts`, `shell.ts`, `library.ts`, `workspace.ts`, `editors.ts`, `aiberto.ts` (index at `src/lib/i18n/locales/index.ts`).
+- E2E: `e2e/i18n-locale-switch.spec.ts`, `e2e/i18n-full-app-en.spec.ts`.
