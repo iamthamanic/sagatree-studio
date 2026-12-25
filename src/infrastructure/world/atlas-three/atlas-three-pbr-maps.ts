@@ -50,6 +50,7 @@ function configureTexture(tex: THREE.Texture, srgb: boolean, anisotropy: number)
 
 export class AtlasThreePbrMapCache {
   private readonly cache = new Map<AtlasCc0PbrKind, CachedEntry>();
+  private readonly retiredTextures: THREE.Texture[] = [];
   private readonly loader: THREE.TextureLoader | null;
   private disposed = false;
 
@@ -83,6 +84,12 @@ export class AtlasThreePbrMapCache {
       if (!ok) {
         pending.failed = true;
         pending.callbacks.length = 0;
+        const failedEntry = this.cache.get(kind);
+        if (failedEntry && failedEntry.pending === pending) {
+          // Defer GPU disposal until cache dispose() so live-bound placeholders never go black mid-frame.
+          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);
+          this.cache.delete(kind);
+        }
         return;
       }
       pending.remaining -= 1;
@@ -144,5 +151,7 @@ export class AtlasThreePbrMapCache {
       entry.maps.rough.dispose();
     }
     this.cache.clear();
+    for (const tex of this.retiredTextures) tex.dispose();
+    this.retiredTextures.length = 0;
   }
 }

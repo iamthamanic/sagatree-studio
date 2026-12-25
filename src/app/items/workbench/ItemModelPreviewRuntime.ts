@@ -15,10 +15,6 @@ export type ItemModelPreviewState =
 
 type StateListener = (state: ItemModelPreviewState) => void;
 
-function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
-  return Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-}
-
 function prepareModel(root: THREE.Object3D): void {
   root.traverse((object) => {
     object.frustumCulled = false;
@@ -44,6 +40,33 @@ function prefersReducedMotion(): boolean {
     return false;
   }
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function disposeObject3DGpuResources(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  const skeletons = new Set<THREE.Skeleton>();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
+      skeletons.add(obj.skeleton);
+    }
+    if (obj instanceof THREE.Mesh) {
+      if (obj.geometry) geometries.add(obj.geometry);
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        materials.add(mat);
+        for (const value of Object.values(mat)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
+      }
+    }
+  });
+  for (const skel of skeletons) skel.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
+  for (const geo of geometries) geo.dispose();
 }
 
 export class ItemModelPreviewRuntime {
@@ -139,11 +162,7 @@ export class ItemModelPreviewRuntime {
       centerModel(root);
 
       if (this.disposed || version !== this.loadVersion) {
-        root.traverse((object) => {
-          if (!(object instanceof THREE.Mesh)) return;
-          object.geometry.dispose();
-          for (const material of materialsOf(object)) material.dispose();
-        });
+        disposeObject3DGpuResources(root);
         return;
       }
 
@@ -227,11 +246,7 @@ export class ItemModelPreviewRuntime {
   private removeCurrentModel(): void {
     if (!this.currentRoot) return;
     this.modelContainer.remove(this.currentRoot);
-    this.currentRoot.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.geometry.dispose();
-      for (const material of materialsOf(object)) material.dispose();
-    });
+    disposeObject3DGpuResources(this.currentRoot);
     this.currentRoot = undefined;
   }
 
@@ -242,11 +257,7 @@ export class ItemModelPreviewRuntime {
     this.renderer.setAnimationLoop(null);
     this.controls.dispose();
     this.removeCurrentModel();
-    this.scene.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.geometry.dispose();
-      for (const material of materialsOf(object)) material.dispose();
-    });
+    disposeObject3DGpuResources(this.scene);
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

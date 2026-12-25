@@ -185,6 +185,7 @@ export class AtlasThreeRuntime {
   private look: AtlasThreeLook = 'outdoor';
   /** True when SWS active editor (or local look) is indoor — drives meadow/terrain/shadow budgets. */
   private deepIndoorFocus = false;
+  private needReapplyTerraConaOverride = false;
   private seed = 'dornhain.unified.v4';
   private hideRoofs = false;
   private hideRoads = false;
@@ -1523,6 +1524,10 @@ export class AtlasThreeRuntime {
       // smooth `detailWeight` crossfade with ZERO clearRoot() calls during zoom/navigation.
       this.root.visible = false;
       this.multiMap.rootGroup.visible = true;
+      if (this.needReapplyTerraConaOverride) {
+        this.needReapplyTerraConaOverride = false;
+        this.applyTerraConaWorldOverride();
+      }
       const w = Math.max(1, this.config.canvas.clientWidth || 1280);
       const h = Math.max(1, this.config.canvas.clientHeight || 800);
       const camState = this.getWorldCameraState();
@@ -1596,7 +1601,8 @@ export class AtlasThreeRuntime {
       mmStats.terrain.cache.cachedCount > 0
     ) {
       this.rainSystem.releaseGpuResources();
-      this.multiMap.dispose();
+      this.multiMap.releaseSceneResources();
+      this.needReapplyTerraConaOverride = true;
     }
     // Non-multimap branch never derives indoor from SWS — drop any stale latch.
     if (this.deepIndoorFocus) {
@@ -1931,6 +1937,7 @@ export class AtlasThreeRuntime {
   }
 
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
     window.cancelAnimationFrame(this.rafId);
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
@@ -1949,15 +1956,22 @@ export class AtlasThreeRuntime {
     this.setActiveGizmoAxis(null);
     this.envRig.gizmoGroup.visible = false;
     this.clearRoot();
+    this.worldSources.clear();
     for (const mat of this.interiorPbrMaterials.values()) mat.dispose();
     this.interiorPbrMaterials.clear();
     this.interiorPbrCache.dispose();
     this.materialKit.dispose();
+    this.scene.environment = null;
     this.envMap.dispose();
     disposeAtlasThreeEnvironmentRig(this.envRig);
+    if (this.sun.shadow.map) {
+      this.sun.shadow.map.dispose();
+      this.sun.shadow.map = null;
+    }
     this.sun.dispose();
     this.hemi.dispose();
     this.fill.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
 }

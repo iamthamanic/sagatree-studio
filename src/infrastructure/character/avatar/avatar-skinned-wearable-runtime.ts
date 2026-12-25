@@ -30,9 +30,44 @@ export type ResolveSkinnedWearableUrl = (assetKey: string) => string | null | Pr
 
 interface Attached {
   instanceId: string;
+  cacheKey: string;
   root: THREE.Object3D;
   maskRegions: readonly string[];
   generation: number;
+}
+
+function disposeObject3DGpuResources(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  const skeletons = new Set<THREE.Skeleton>();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
+      skeletons.add(obj.skeleton);
+    }
+    if (obj instanceof THREE.Mesh) {
+      if (obj.geometry) geometries.add(obj.geometry);
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        materials.add(mat);
+        for (const value of Object.values(mat)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
+      }
+    }
+  });
+  for (const skel of skeletons) skel.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
+  for (const geo of geometries) geo.dispose();
+}
+function disposeCloneSkeletonsOnly(root: THREE.Object3D): void {
+  const skeletons = new Set<THREE.Skeleton>();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) skeletons.add(obj.skeleton);
+  });
+  for (const skel of skeletons) skel.dispose();
 }
 
 export class AvatarSkinnedWearableRuntime {
@@ -85,6 +120,7 @@ export class AvatarSkinnedWearableRuntime {
     this.applyMask(params.maskRegions);
     this.attached.set(params.instanceId, {
       instanceId: params.instanceId,
+      cacheKey: '__synthetic__',
       root: params.root,
       maskRegions: params.maskRegions,
       generation: this.generation,
@@ -132,7 +168,9 @@ export class AvatarSkinnedWearableRuntime {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.loadTokens.clear();
     this.clearAll();
+    for (const template of this.cache.values()) disposeObject3DGpuResources(template);
     this.cache.clear();
     this.group.removeFromParent();
   }
@@ -152,7 +190,11 @@ export class AvatarSkinnedWearableRuntime {
       : op.assetKey;
 
     let template = this.cache.get(cacheKey);
-    if (!template) {
+    if (template) {
+      // Refresh LRU order on cache hit
+      this.cache.delete(cacheKey);
+      this.cache.set(cacheKey, template);
+    } else {
       const url = await this.resolveUrl(
         op.familyAssetPath ? `wearable-path:${op.familyAssetPath}` : op.assetKey,
       );
@@ -172,19 +214,28 @@ export class AvatarSkinnedWearableRuntime {
           generation !== this.generation ||
           this.loadTokens.get(op.instanceId) !== token
         ) {
+          disposeObject3DGpuResources(gltf.scene);
           return;
         }
         let hasSkin = false;
         gltf.scene.traverse((obj) => {
           if (obj instanceof THREE.SkinnedMesh) hasSkin = true;
         });
-        if (!hasSkin) return;
+        if (!hasSkin) {
+          disposeObject3DGpuResources(gltf.scene);
+          return;
+        }
         template = gltf.scene;
         this.cache.set(cacheKey, template);
-        while (this.cache.size > MAX_CACHED) {
-          const first = this.cache.keys().next().value;
-          if (!first) break;
-          this.cache.delete(first);
+        if (this.cache.size > MAX_CACHED) {
+          const liveKeys = new Set<string>();
+          for (const entry of this.attached.values()) liveKeys.add(entry.cacheKey);
+          for (const [key, val] of [...this.cache.entries()]) {
+            if (this.cache.size <= MAX_CACHED) break;
+            if (key === cacheKey || liveKeys.has(key)) continue;
+            this.cache.delete(key);
+            disposeObject3DGpuResources(val);
+          }
         }
       } catch {
         return;
@@ -207,7 +258,8 @@ export class AvatarSkinnedWearableRuntime {
 
     const rebound = this.rebindToAvatarSkeleton(clone);
     if (!rebound) {
-      // Rig/family mismatch — fail closed, do not attach orphan skeleton.
+      // Rig/family mismatch — fail closed, dispose any skeletons allocated before failure.
+      disposeCloneSkeletonsOnly(clone);
       return;
     }
 
@@ -215,6 +267,7 @@ export class AvatarSkinnedWearableRuntime {
     this.applyMask(op.bodyMaskRegions.length > 0 ? op.bodyMaskRegions : op.hideRegions);
     this.attached.set(op.instanceId, {
       instanceId: op.instanceId,
+      cacheKey,
       root: clone,
       maskRegions: op.bodyMaskRegions.length > 0 ? op.bodyMaskRegions : op.hideRegions,
       generation,
@@ -352,7 +405,8 @@ export class AvatarSkinnedWearableRuntime {
     if (!entry) return;
     this.releaseMask(entry.maskRegions);
     entry.root.removeFromParent();
-    // Do NOT dispose geometries/materials here: SkeletonUtils.clone shares GPU buffers with `this.cache`.
+    // Dispose rebound Skeleton bone textures allocated per clone; shared geometries/materials stay owned by `this.cache`.
+    disposeCloneSkeletonsOnly(entry.root);
     this.attached.delete(instanceId);
   }
 

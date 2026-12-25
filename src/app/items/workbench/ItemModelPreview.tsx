@@ -94,6 +94,7 @@ export const ItemModelPreview = forwardRef<ItemModelPreviewHandle, ItemModelPrev
         data-item-model3d-preview
       >
         <canvas
+          key={modelUrl}
           ref={canvasRef}
           className={
             fill

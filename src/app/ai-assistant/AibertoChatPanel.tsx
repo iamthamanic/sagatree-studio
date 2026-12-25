@@ -5,7 +5,7 @@
  * Chat is RAM-only (reload clears). Media stays as session blob URLs.
  * AI ask remains text-based; attachments are shown in-thread and noted in the prompt.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Image as ImageIcon,
   Microphone,
@@ -63,7 +63,9 @@ import {
   type AibertoModeBadgeInfo,
 } from './AibertoTierHeader';
 import { AibertoScholarConsentCard } from './AibertoScholarConsentCard';
-import { AibertoWidgetRenderer } from './widgets/AibertoWidgetRenderer';
+const AibertoWidgetRenderer = lazy(() =>
+  import('./widgets/AibertoWidgetRenderer').then((m) => ({ default: m.AibertoWidgetRenderer })),
+);
 import { renderSafeChatMarkdown } from './safe-chat-markdown';
 import {
   AibertoToolActivityList,
@@ -1393,13 +1395,15 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                         ) : null}
                         {hasBlocks && message.blocks ? (
                           <div className={!hasLeadingMarkdownBlock && streamSafe.displayText ? 'mt-2' : undefined}>
-                            <AibertoWidgetRenderer
+                            <Suspense fallback={<span role="status" className="text-xs text-muted-foreground">…</span>}>
+                              <AibertoWidgetRenderer
                               blocks={message.blocks}
                               onOpenSection={onOpenSection}
                               onNavigate={navigateToPath}
                               onPrompt={(promptText) => void sendPromptText(promptText)}
                               onSelectTier={handleSelectTier}
                             />
+                            </Suspense>
                           </div>
                         ) : null}
                       </>

@@ -17,6 +17,7 @@ import {
   atlasMapScaleForKind,
   type WorldAtlasMapVm,
 } from '../../../domains/world/atlas';
+import { worldAtlasService } from '../../../infrastructure/world/world-atlas-service';
 import { worldPlaceService } from '../../../infrastructure/world/world-place-service';
 
 export function detailUsageForPlace(kind: WorldPlaceKind) {
@@ -222,8 +223,8 @@ export function useWorldAtlasReferenceImageUrl(params: {
     }
     let cancelled = false;
     setResolved(null);
-    void import('../../../infrastructure/world/world-atlas-service')
-      .then(({ worldAtlasService }) => worldAtlasService.createSignedUrl(activeRefPath))
+    void worldAtlasService
+      .createSignedUrl(activeRefPath)
       .then((url) => {
         if (!cancelled) setResolved({ path: activeRefPath, url });
       })

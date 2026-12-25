@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `495fb2a0c14337aa783f949f6c6af8124269eb306e72fb8dd1670c0db5d50307`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `ef8b40ec28a897cea306ffc42f858a5e2463a69d6652c7d226e82d1ba10cbe92`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1273,6 +1273,7 @@ export class AvatarFaceTrackingRuntime {
   private lastFrameAt = 0;
   private drive: FaceTrackingDrive | null = null;
   private disposed = false;
+  private startToken = 0;
   private visibilityHandler: (() => void) | null = null;
   private readonly limits: FaceTrackingLimits;
   private readonly qualityProfile: FaceTrackingQualityProfile;
@@ -1322,6 +1323,7 @@ export class AvatarFaceTrackingRuntime {
   /** Explicit user action only — never auto-start on construct/reload. */
   async start(): Promise<void> {
     if (this.disposed) return;
+    const token = (this.startToken += 1);
     if (this.status === 'active' || this.status === 'starting') return;
 
     // Fail-closed singleton: stop the other surface before claiming the camera (#244 / #329).
@@ -1366,7 +1368,7 @@ export class AvatarFaceTrackingRuntime {
       return;
     }
 
-    if (this.disposed || activeFaceTrackingRuntime !== this) {
+    if (this.disposed || token !== this.startToken || activeFaceTrackingRuntime !== this) {
       this.cleanupMedia();
       return;
     }
@@ -1380,7 +1382,7 @@ export class AvatarFaceTrackingRuntime {
       return;
     }
 
-    if (this.disposed || activeFaceTrackingRuntime !== this) {
+    if (this.disposed || token !== this.startToken || activeFaceTrackingRuntime !== this) {
       this.cleanupMedia();
       return;
     }
@@ -1391,6 +1393,10 @@ export class AvatarFaceTrackingRuntime {
     this.video.autoplay = true;
     this.video.srcObject = this.stream;
     await this.video.play().catch(() => undefined);
+    if (this.disposed || token !== this.startToken || activeFaceTrackingRuntime !== this) {
+      this.cleanupMedia();
+      return;
+    }
 
     this.visibilityHandler = () => {
       if (typeof document === 'undefined') return;
@@ -2725,7 +2731,7 @@ export class AvatarModularTraitsRuntime {
 export type ResolveRigidEquipmentUrl = (assetKey: string) => string | null | Promise<string | null>;
 ```
 
-### src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts:33
+### src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts:61
 
 ```ts
 export class AvatarRigidEquipmentRuntime {
@@ -2826,7 +2832,9 @@ export class AvatarRigidEquipmentRuntime {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.loadTokens.clear();
     this.clearAll(true);
+    for (const template of this.cache.values()) disposeObject3DGpuResources(template);
     this.cache.clear();
     this.group.removeFromParent();
   }
@@ -2864,7 +2872,11 @@ export class AvatarRigidEquipmentRuntime {
     if (!anchorObj) return;
 
     let template = this.cache.get(op.assetKey);
-    if (!template) {
+    if (template) {
+      // Refresh LRU order on cache hit
+      this.cache.delete(op.assetKey);
+      this.cache.set(op.assetKey, template);
+    } else {
       const url = await this.resolveUrl(op.assetKey);
       if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
         return;
@@ -2874,14 +2886,22 @@ export class AvatarRigidEquipmentRuntime {
       try {
         const gltf = await this.loader.loadAsync(safe);
         if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
+          disposeObject3DGpuResources(gltf.scene);
           return;
         }
         template = gltf.scene;
         this.cache.set(op.assetKey, template);
-        while (this.cache.size > MAX_CACHED_GLBS) {
-          const first = this.cache.keys().next().value;
-          if (!first) break;
-          this.cache.delete(first);
+        if (this.cache.size > MAX_CACHED_GLBS) {
+          const liveKeys = new Set<string>();
+          for (const entry of this.attached.values()) {
+            if (entry.cacheKey) liveKeys.add(entry.cacheKey);
+          }
+          for (const [key, val] of [...this.cache.entries()]) {
+            if (this.cache.size <= MAX_CACHED_GLBS) break;
+            if (key === op.assetKey || liveKeys.has(key)) continue;
+            this.cache.delete(key);
+            disposeObject3DGpuResources(val);
+          }
         }
       } catch {
         return;
@@ -2904,6 +2924,7 @@ export class AvatarRigidEquipmentRuntime {
     const hideTargets = this.applyHideRegions(op.hideRegions);
     this.attached.set(op.instanceId, {
       instanceId: op.instanceId,
+      cacheKey: op.assetKey,
       root: clone,
       hideTargets,
       generation,
@@ -2955,7 +2976,7 @@ export class AvatarRigidEquipmentRuntime {
 export type ResolveSkinnedWearableUrl = (assetKey: string) => string | null | Promise<string | null>;
 ```
 
-### src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts:38
+### src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts:73
 
 ```ts
 export class AvatarSkinnedWearableRuntime {
@@ -3008,6 +3029,7 @@ export class AvatarSkinnedWearableRuntime {
     this.applyMask(params.maskRegions);
     this.attached.set(params.instanceId, {
       instanceId: params.instanceId,
+      cacheKey: '__synthetic__',
       root: params.root,
       maskRegions: params.maskRegions,
       generation: this.generation,
@@ -3055,7 +3077,9 @@ export class AvatarSkinnedWearableRuntime {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.loadTokens.clear();
     this.clearAll();
+    for (const template of this.cache.values()) disposeObject3DGpuResources(template);
     this.cache.clear();
     this.group.removeFromParent();
   }
@@ -3075,7 +3099,11 @@ export class AvatarSkinnedWearableRuntime {
       : op.assetKey;
 
     let template = this.cache.get(cacheKey);
-    if (!template) {
+    if (template) {
+      // Refresh LRU order on cache hit
+      this.cache.delete(cacheKey);
+      this.cache.set(cacheKey, template);
+    } else {
       const url = await this.resolveUrl(
         op.familyAssetPath ? `wearable-path:${op.familyAssetPath}` : op.assetKey,
       );
@@ -3095,19 +3123,28 @@ export class AvatarSkinnedWearableRuntime {
           generation !== this.generation ||
           this.loadTokens.get(op.instanceId) !== token
         ) {
+          disposeObject3DGpuResources(gltf.scene);
           return;
         }
         let hasSkin = false;
         gltf.scene.traverse((obj) => {
           if (obj instanceof THREE.SkinnedMesh) hasSkin = true;
         });
-        if (!hasSkin) return;
+        if (!hasSkin) {
+          disposeObject3DGpuResources(gltf.scene);
+          return;
+        }
         template = gltf.scene;
         this.cache.set(cacheKey, template);
-        while (this.cache.size > MAX_CACHED) {
-          const first = this.cache.keys().next().value;
-          if (!first) break;
-          this.cache.delete(first);
+        if (this.cache.size > MAX_CACHED) {
+          const liveKeys = new Set<string>();
+          for (const entry of this.attached.values()) liveKeys.add(entry.cacheKey);
+          for (const [key, val] of [...this.cache.entries()]) {
+            if (this.cache.size <= MAX_CACHED) break;
+            if (key === cacheKey || liveKeys.has(key)) continue;
+            this.cache.delete(key);
+            disposeObject3DGpuResources(val);
+          }
         }
       } catch {
         return;
@@ -3130,7 +3167,8 @@ export class AvatarSkinnedWearableRuntime {
 
     const rebound = this.rebindToAvatarSkeleton(clone);
     if (!rebound) {
-      // Rig/family mismatch — fail closed, do not attach orphan skeleton.
+      // Rig/family mismatch — fail closed, dispose any skeletons allocated before failure.
+      disposeCloneSkeletonsOnly(clone);
       return;
     }
 
@@ -3138,6 +3176,7 @@ export class AvatarSkinnedWearableRuntime {
     this.applyMask(op.bodyMaskRegions.length > 0 ? op.bodyMaskRegions : op.hideRegions);
     this.attached.set(op.instanceId, {
       instanceId: op.instanceId,
+      cacheKey,
       root: clone,
       maskRegions: op.bodyMaskRegions.length > 0 ? op.bodyMaskRegions : op.hideRegions,
       generation,
@@ -3275,7 +3314,8 @@ export class AvatarSkinnedWearableRuntime {
     if (!entry) return;
     this.releaseMask(entry.maskRegions);
     entry.root.removeFromParent();
-    // Do NOT dispose geometries/materials here: SkeletonUtils.clone shares GPU buffers with `this.cache`.
+    // Dispose rebound Skeleton bone textures allocated per clone; shared geometries/materials stay owned by `this.cache`.
+    disposeCloneSkeletonsOnly(entry.root);
     this.attached.delete(instanceId);
   }
 
@@ -6195,6 +6235,12 @@ export class CharacterStudioRuntime {
       object.geometry.dispose();
       for (const material of materialsOf(object)) material.dispose();
     });
+    if (this.styleLights) {
+      this.styleLights.hemisphere.dispose();
+      this.styleLights.key.dispose();
+      this.styleLights.fill.dispose();
+      this.styleLights.rim.dispose();
+    }
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }
@@ -8172,24 +8218,34 @@ export function disposeObject3DTreeOnce(
   if (disposedRoots.has(root)) return;
   disposedRoots.add(root);
 
+  const skeletons = new Set<THREE.Skeleton>();
+  const textures = new Set<THREE.Texture>();
+  const materials = new Set<THREE.Material>();
+  const geometries = new Set<THREE.BufferGeometry>();
   root.traverse((object) => {
-    if (object instanceof THREE.SkinnedMesh) {
-      object.skeleton?.boneInverses?.splice(0);
-      // Skeleton bone arrays are owned by the skinned mesh graph; geometry/materials below.
+    if (object instanceof THREE.SkinnedMesh && object.skeleton) {
+      skeletons.add(object.skeleton);
     }
     if (object instanceof THREE.Mesh) {
-      object.geometry?.dispose();
+      if (object.geometry) geometries.add(object.geometry);
       for (const material of materialsOf(object)) {
-        material.dispose();
+        materials.add(material);
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
       }
     }
   });
+  for (const skel of skeletons) skel.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
+  for (const geo of geometries) geo.dispose();
 
   if (root.parent) root.parent.remove(root);
 }
 ```
 
-### src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts:64
+### src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts:74
 
 ```ts
 export function createTraitLifecycleThreeAdapter(
@@ -8238,7 +8294,7 @@ export function createTraitLifecycleThreeAdapter(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts:113
+### src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts:123
 
 ```ts
 export function toCharacterTraitManifest(input: {
@@ -12530,12 +12586,12 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `2f10a4976588ac2224a57422b6088cc2c827bcd4828fcbd489d89ad29b8072e9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `eef99a78bd21f1d426e5fa2f1371979ca4b67ddde9964996b28443c65c64fce4` |
-| `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `1410dc1918343c56aba38affcfa3d78a0f07c23db676066e648b9bcaa4793f90` |
+| `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `a15a34be3c9e3456bffc8595365f847b6ee551f595d94395df29052e40c579a7` |
 | `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `a26bfdfc56ed569c6d5c94871ceef0870b45f32c53e89feb811cd5a58e658a50` |
-| `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `0f449296f0714070ca5e0b378b8cdc5d2437f0e77b293c304a4e8410dd0bd64b` |
-| `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `9cab6ad8ae8e5c2eba3a740a06cd774717e15fed17044c015a1a1ed96788bb75` |
+| `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `8ac353045013c15319835fe5416cec578b26135116038da0cd02723bba89cf23` |
+| `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `c8d73799025eb41c19deb58a717945068070783d3a0f43d11c2d6b4e985ee156` |
 | `src/infrastructure/character/avatar/avatar-structure-scanner.ts` | `9b824439400cd99d35ecca9cabb9f1b945870a7b28feaf1d999f9ea85c41d6c1` |
 | `src/infrastructure/character/avatar/base-body-catalog.ts` | `b2ddcc05a3b83c54312ea0eb669deff02b0f058a41b5c1f6b833c48475f9f499` |
 | `src/infrastructure/character/avatar/body-profile-metrics.ts` | `327e1d33b62844c3819cbfdb6985ab2a4093842c596c633f086de6a4357e2e3a` |
@@ -12544,7 +12600,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-import-service.ts` | `4710e74cf60e361730d8e5da3f8b9a3345603303ba06fffb2c43397b9c4ebaed` |
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `a7931b1238e1b40ca92956c58de29cdb33a22369a3541a0b0d2b768d6841042c` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `0cbdebb80fac10f805d793e38b5775b318d2149fced2ea4071e80822e918811d` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
@@ -12554,7 +12610,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/rig-bone-aliases.ts` | `350285728959b192ee514de5379df638c28db9e665cfa88cff43915c4871c508` |
 | `src/infrastructure/character/avatar/toonlab-compatibility-spike.ts` | `e896927b2a2fa4c4ad74550b0909a681596d41bdc356980a31afd42b493f5d30` |
 | `src/infrastructure/character/avatar/trait-asset-allowlist.ts` | `2d707eaeb8ee28129abcec63ab10accfc6356d1d8734d4f220a541c606b48025` |
-| `src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts` | `e02df093e7e626eb3d46d2f8fce8bb133d0a8e7546b89980aee5ae0469072303` |
+| `src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts` | `da44eee29e78afc90d29e4bfa439a340f5581e91344516e6ec29f6b0128121ad` |
 | `src/infrastructure/character/character-adventure-arc-service.ts` | `b26c41bca40e5198bf295e4d3a01ebb34dc37674c5f1f744cccaff3d6fa69f2b` |
 | `src/infrastructure/character/character-lore-service.ts` | `6f60bee2791fe2c313db260d72a66c9c1fe712732e5fe09c46807d1eba912880` |
 | `src/infrastructure/character/character-preset-service.ts` | `f69c938c0445cc39f8339649d88199ef562b7561f127a745a4cfd7d71fe810b2` |

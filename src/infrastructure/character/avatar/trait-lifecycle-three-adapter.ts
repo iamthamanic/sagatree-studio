@@ -41,18 +41,28 @@ export function disposeObject3DTreeOnce(
   if (disposedRoots.has(root)) return;
   disposedRoots.add(root);
 
+  const skeletons = new Set<THREE.Skeleton>();
+  const textures = new Set<THREE.Texture>();
+  const materials = new Set<THREE.Material>();
+  const geometries = new Set<THREE.BufferGeometry>();
   root.traverse((object) => {
-    if (object instanceof THREE.SkinnedMesh) {
-      object.skeleton?.boneInverses?.splice(0);
-      // Skeleton bone arrays are owned by the skinned mesh graph; geometry/materials below.
+    if (object instanceof THREE.SkinnedMesh && object.skeleton) {
+      skeletons.add(object.skeleton);
     }
     if (object instanceof THREE.Mesh) {
-      object.geometry?.dispose();
+      if (object.geometry) geometries.add(object.geometry);
       for (const material of materialsOf(object)) {
-        material.dispose();
+        materials.add(material);
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
       }
     }
   });
+  for (const skel of skeletons) skel.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
+  for (const geo of geometries) geo.dispose();
 
   if (root.parent) root.parent.remove(root);
 }

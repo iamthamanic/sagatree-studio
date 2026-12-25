@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `9c694ff94b4864e89d800b606e5916764718dfcbba6a1da582c47fb713eff31f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `8deaa983cb3e4322253cecd0b077e6e608d53cf4a91dbc569aa05e6dbfac6707`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5107,6 +5107,22 @@ export class AtlasThreeMultiMapGraph {
   }
 
   /** Teardown all groups + shared terrain chunks and release 100% of GPU geometries & cloned materials. */
+  releaseSceneResources(): void {
+    this.worldTerrain.releaseSceneResources();
+    for (const node of this.groups.values()) {
+      this.disposeGroupNode(node);
+    }
+    this.groups.clear();
+    this.activeEditorMapId = null;
+    this.lastTerrainSourceKey = '';
+    this.terraConaHeightfieldOverride = null;
+    this.lastTerraConaUserHf = null;
+    this.lastSiblingSignature = '';
+    this.lastRootId = null;
+    this.lastHeightfieldsByMapId.clear();
+    this.lastOverlayMetaByMapId.clear();
+  }
+
   dispose(): void {
     this.worldTerrain.dispose();
     for (const node of this.groups.values()) {
@@ -5184,6 +5200,7 @@ export type AtlasCc0PbrMaps = {
 ```ts
 export class AtlasThreePbrMapCache {
   private readonly cache = new Map<AtlasCc0PbrKind, CachedEntry>();
+  private readonly retiredTextures: THREE.Texture[] = [];
   private readonly loader: THREE.TextureLoader | null;
   private disposed = false;
 
@@ -5217,6 +5234,12 @@ export class AtlasThreePbrMapCache {
       if (!ok) {
         pending.failed = true;
         pending.callbacks.length = 0;
+        const failedEntry = this.cache.get(kind);
+        if (failedEntry && failedEntry.pending === pending) {
+          // Defer GPU disposal until cache dispose() so live-bound placeholders never go black mid-frame.
+          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);
+          this.cache.delete(kind);
+        }
         return;
       }
       pending.remaining -= 1;
@@ -5278,6 +5301,8 @@ export class AtlasThreePbrMapCache {
       entry.maps.rough.dispose();
     }
     this.cache.clear();
+    for (const tex of this.retiredTextures) tex.dispose();
+    this.retiredTextures.length = 0;
   }
 }
 ```
@@ -7358,6 +7383,7 @@ export class AtlasThreeRuntime {
   private look: AtlasThreeLook = 'outdoor';
   /** True when SWS active editor (or local look) is indoor — drives meadow/terrain/shadow budgets. */
   private deepIndoorFocus = false;
+  private needReapplyTerraConaOverride = false;
   private seed = 'dornhain.unified.v4';
   private hideRoofs = false;
   private hideRoads = false;
@@ -8696,6 +8722,10 @@ export class AtlasThreeRuntime {
       // smooth `detailWeight` crossfade with ZERO clearRoot() calls during zoom/navigation.
       this.root.visible = false;
       this.multiMap.rootGroup.visible = true;
+      if (this.needReapplyTerraConaOverride) {
+        this.needReapplyTerraConaOverride = false;
+        this.applyTerraConaWorldOverride();
+      }
       const w = Math.max(1, this.config.canvas.clientWidth || 1280);
       const h = Math.max(1, this.config.canvas.clientHeight || 800);
       const camState = this.getWorldCameraState();
@@ -8769,7 +8799,8 @@ export class AtlasThreeRuntime {
       mmStats.terrain.cache.cachedCount > 0
     ) {
       this.rainSystem.releaseGpuResources();
-      this.multiMap.dispose();
+      this.multiMap.releaseSceneResources();
+      this.needReapplyTerraConaOverride = true;
     }
     // Non-multimap branch never derives indoor from SWS — drop any stale latch.
     if (this.deepIndoorFocus) {
@@ -9104,6 +9135,7 @@ export class AtlasThreeRuntime {
   }
 
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
     window.cancelAnimationFrame(this.rafId);
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
@@ -9122,16 +9154,23 @@ export class AtlasThreeRuntime {
     this.setActiveGizmoAxis(null);
     this.envRig.gizmoGroup.visible = false;
     this.clearRoot();
+    this.worldSources.clear();
     for (const mat of this.interiorPbrMaterials.values()) mat.dispose();
     this.interiorPbrMaterials.clear();
     this.interiorPbrCache.dispose();
     this.materialKit.dispose();
+    this.scene.environment = null;
     this.envMap.dispose();
     disposeAtlasThreeEnvironmentRig(this.envRig);
+    if (this.sun.shadow.map) {
+      this.sun.shadow.map.dispose();
+      this.sun.shadow.map = null;
+    }
     this.sun.dispose();
     this.hemi.dispose();
     this.fill.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
 }
 ```
@@ -14044,6 +14083,7 @@ export class AtlasThreeWorldTerrain {
   private readonly placeholderNormalTex = createPlaceholder1x1Texture(128, 128, 255, false);
   private readonly pbrMapCache = new AtlasThreePbrMapCache(4);
   private pbrMapsRequested = false;
+  private disposed = false;
   private readonly terraConaUniforms: TerraConaTerrainUniforms = {
     active: { value: 0 },
     map: { value: null },
@@ -14188,7 +14228,9 @@ export class AtlasThreeWorldTerrain {
     this.pbrMapsRequested = true;
     const kinds = ['grass', 'forest', 'sand', 'rock', 'snow'] as const;
     let remaining = kinds.length;
+    const token = this.terraConaLoadToken;
     const markReady = (): void => {
+      if (this.disposed || token !== this.terraConaLoadToken) return;
       remaining -= 1;
       if (remaining <= 0) {
         this.terraConaUniforms.pbrReady.value = 1;
@@ -14816,7 +14858,53 @@ export class AtlasThreeWorldTerrain {
     };
   }
 
+  releaseSceneResources(): void {
+    for (const node of this.chunks.values()) {
+      this.disposeChunkNode(node);
+    }
+    this.chunks.clear();
+    this.stitchSignatures.clear();
+    this.dirtyChunkInvalidations.clear();
+    this.lastDirtyBounds = null;
+    this.preserveCacheOnNextSync = false;
+    this.preserveNonDirtyOnRevisionChange = false;
+    this.forceFullRemesh = false;
+    if (this.heightTex) {
+      this.heightTex.dispose();
+      this.heightTex = null;
+      this.heightTexRevision = '';
+      this.heightTexBounds = null;
+    }
+    this.fallbackHeightTexture.value = null;
+    this.terraConaUniforms.map.value = null;
+    this.terraConaUniforms.mapReady.value = 0;
+    this.terraConaUniforms.active.value = 0;
+    this.terraConaLoadToken += 1;
+    this.terraConaLoading = false;
+    this.terraConaUniforms.political.value = 0;
+    this.terraConaUniforms.politicalMap.value = null;
+    this.terraConaUniforms.politicalReady.value = 0;
+    this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
+    if (this.terraConaTexture) {
+      this.terraConaTexture.dispose();
+      this.terraConaTexture = null;
+    }
+    if (this.terraConaPoliticalTex) {
+      this.terraConaPoliticalTex.dispose();
+      this.terraConaPoliticalTex = null;
+    }
+    this.lastPlan = null;
+    this.lastActiveRegionIds = [];
+    this.regionSources.clear();
+    this.terraConaUniforms.pbrReady.value = 0;
+    this.pbrMapsRequested = false;
+    this.disposeEnhancedMaterial();
+    this.catalog = null;
+    this.source = null;
+  }
+
   dispose(): void {
+    this.disposed = true;
     this.tileCache.dispose();
     for (const node of this.chunks.values()) {
       this.disposeChunkNode(node);
@@ -15185,10 +15273,26 @@ export class AtlasPbrTextureLibrary {
         : `s:${effectiveSeed}`;
     const cacheKey = `${kind}|${seedTag}`;
     const cached = this.sets.get(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      this.sets.delete(cacheKey);
+      this.sets.set(cacheKey, cached);
+      return cached;
+    }
 
     const created = synthesizeSurface(kind, this.size, this.anisotropy, effectiveSeed);
     this.sets.set(cacheKey, created);
+    while (this.sets.size > 32) {
+      const oldestKey = this.sets.keys().next().value;
+      if (!oldestKey) break;
+      const evicted = this.sets.get(oldestKey);
+      this.sets.delete(oldestKey);
+      if (evicted) {
+        evicted.map.dispose();
+        evicted.normal.dispose();
+        evicted.rough.dispose();
+        evicted.height.dispose();
+      }
+    }
     return created;
   }
 
@@ -15953,23 +16057,23 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts` | `282aa70aee869851492d957406f7ffefc7f211407df51648d32f26ecc292329b` |
 | `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `a20c30fbbe85723a8dbec43f430c0781f566583f3aad4a409e401abaad8c8d50` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `19153b3eb3d3e2d3a3e3a43b786ab20e2fe8c0a49668722a950cabee17bc009b` |
-| `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `7a2393c06f3b4e13c9e790f3fc936e3fdae5e3c3255e5933a8d34ad072bed734` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `8234e94b53904a55a7658a4d476480db7926ccca03d11a634f0a6fd3ebe0ae62` |
+| `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `b6f42f481be35f20619c485322337e6e279774e1b2574bece635262f292c55e6` |
 | `src/infrastructure/world/atlas-three/atlas-three-picking.ts` | `b92a893073bc412e020b62ddfac106c559f10304ef85829c908b58a5111b0618` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `129b54d0cf288b6cd8b2b13be8c780ce9d98b7daed822304ccee0d2f00858ff0` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `7801b831fe89042f1795c3ad7e7a9a92d9a5d206a249186f323cd7c45cdb0f12` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `5fff2451ed5bd09805a24267db009c5abd77ff02250e4bedad604093d48ea868` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `87307f05b834b7e7a6ed364a26afac3d08e7d563af30704344ea176ffa48f0bd` |
 | `src/infrastructure/world/atlas-three/atlas-three-single-scene-builder.ts` | `1835883834ef1f721a7ce473902a023d344fc0ecd353ec281aa38b1b9c291a44` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `33406f73b96bd037b8e1ee4f053d5c497577b348a129db24ae3a94e7007f1c99` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `575d1d07f70dcf6bc1351b4057e9500723153f94c2f1ec8391ec1aac03a0b5bf` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `f0a73512c96c6ce7bf601d41ea475a7ce8a69e4e42474dd51055ddb7d85a5b6c` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `b28861d4c4598f33faa0c7952c0b3203020847018e84aeed28f68c6a7dc0e9ec` |
-| `src/infrastructure/world/atlas-three/pbr-textures.ts` | `0b1bece60fbfa7b65d224728af6c4d9082482a658b65999dce87450c52336e8e` |
+| `src/infrastructure/world/atlas-three/pbr-textures.ts` | `7351e77ee88dfd221e6cd8834a2564aa34d0e809962002c5a3489eadda7a60e4` |
 | `src/infrastructure/world/host-world-adapter.ts` | `8fbaad8d6d4ec9cc42070444441fae94fb20af020cdada2125a705877ea4e1f1` |
 | `src/infrastructure/world/host-world-ports.contract.ts` | `9d11c1085646775f6c6eb5bdc29baa7ed40af0245354589bd767d4f80da1d582` |
 | `src/infrastructure/world/host-world-read.contract.ts` | `271a052d5f621ddf7f3344eaa55e3a58579c5cf629fe76a4827393d0d1c7a05c` |
