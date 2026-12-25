@@ -1,0 +1,38 @@
+---
+title: CI & Testing Pitfalls
+updated: 2026-12-25
+status: active
+sources:
+  - .github/workflows/verify.yml
+  - .github/workflows/stack-migration-baseline.yml
+  - .github/workflows/ecc-merge-gate.yml
+  - scripts/stack-migration-db/atlas-product.spec.ts
+  - scripts/stack-migration-prep-check.mjs
+  - scripts/browser-e2e-shard.mjs
+  - .qa/merge-gate.yaml
+---
+
+# CI & Testing Pitfalls
+
+## 1. SwiftShader Software WebGL Timeout (`atlas-product.spec.ts:73`)
+- **Symptom:** `Atlas isolated real product journey` fails with `Test timeout of 90000ms exceeded` in `scripts/stack-migration-db/atlas-product.spec.ts:73` (`Second remote player keeps an isolated Dornhain atlas copy`), e.g. CI run `51762605170`.
+- **Root cause:** `ownerContext` stays open (`document.hidden === false`) while `playerContext` opens a second concurrent Three.js WebGL Dornhain atlas on the same SwiftShader software GPU process (2 vCPUs). `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` (L3159, L3242) continues rendering idle frames every `250ms` in `ownerContext`, causing contention until teardown hits 90s (`ownerContext.close()` at L96).
+- **Mitigation:** Close `ownerContext` (in its own `try/finally`) before opening `playerContext`, and avoid overlapping live WebGL contexts in SwiftShader CI specs.
+
+## 2. Stack-Migration Contract Hashes (`mig-002.json`)
+- Changes under `src/infrastructure/**`, RPC signatures, or Edge/infra inventories can fail `RPC source regeneration and migration contracts` (`npm run check:stack-migration-prep`, workflow `.github/workflows/stack-migration-contracts.yml`).
+- When those files legitimately change, refresh the generated `.qa/intake/edge-infra-contracts/*` inventories and re-pin `.qa/evidence/stack-migration-prep/completion/mig-002.json`, then verify `npm run check:stack-migration-prep` passes.
+
+## 3. Git Worktree Isolation & `no --delete-branch`
+- **Never** edit the active main checkout when parallel agents/sessions run on it; create a fresh worktree off `origin/main` (`git worktree add ../sagatree-wt-<name> -b <branch> origin/main`).
+- **Never** pass `--delete-branch` to `gh pr merge` from a worktree: `gh` attempts to switch/delete the local branch while `main` is checked out in another worktree. Use `gh pr merge <num> --repo iamthamanic/sagatree-studio --squash`; `.github/workflows/branch-hygiene.yml` deletes merged remote branches automatically, then remove the worktree and local branch via `git worktree remove` + `git branch -D`.
+
+## 4. `npm run test-gate` Local Artifact Noise
+- Local runs of `npm run test-gate` may modify generated files under `.qa/evidence/`, `.qa/runs/`, or `.qa/fixtures/`.
+- Always check `git status` / `git diff --stat` before committing and restore unintended generated `.qa/` outputs.
+
+## 5. 8-Shard Browser E2E & Merge Gate Policy
+- `.github/workflows/verify.yml` shards Playwright across 8 parallel jobs using LPT duration balancing (`scripts/browser-e2e-shard.mjs`) + `~/.cache/ms-playwright` Chromium cache (`npx playwright install-deps chromium` always runs for OS shared libs).
+- Required GitHub check name stays `Browser E2E` via the lightweight aggregator job (`needs: [browser-e2e-shard]`).
+- `.qa/merge-gate.yaml` sets `requireKodusReview: false` (owner decision 2026-12-22, PR `#1383`): `ECC Merge Gate` skips Kody polling immediately while keeping unresolved review threads and required checks fail-closed.
+- `scripts/stack-migration-db/product-run.mjs` enforces fail-closed reporting (`expected >= 3`, `unexpected === 0`, `skipped === 0`, `flaky === 0`; tested by `scripts/atlas-product-fail-closed.test.mjs`).
