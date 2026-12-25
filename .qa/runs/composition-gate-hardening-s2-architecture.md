@@ -1,6 +1,6 @@
 # Composition Gate — hardening-s2-architecture
 
-- HEAD_SHA: 14e40e512f6bca9dbbb0c67ed4c760d9e7143a70
+- HEAD_SHA: 19deb282e0ee971d26025967bc337100ec850220
 - BASE_SHA: 099b4b58d443c925c289a0192a214858aff0edf3
 - HOP_DIGEST: f4ceb3d7a66c6ea72e362dbe68d29896762aaadd3879cccce0869e8f3499c970
 - Date: 2026-12-25
