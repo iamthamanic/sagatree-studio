@@ -37,6 +37,8 @@
     "@radix-ui/react-toggle": "^1.2.1",
     "@radix-ui/react-toggle-group": "^1.2.1",
     "@radix-ui/react-tooltip": "^1.1.8",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "*",
@@ -62,6 +64,7 @@
     "@jsquash/png": "3.1.1",
     "@playwright/test": "^1.55.0",
     "@tailwindcss/vite": "4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.6",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
@@ -101,6 +104,9 @@
     "icons:vectorize:npc": "node scripts/vectorize-npc-creature-icons.mjs",
     "check:stack-migration-prep": "node scripts/stack-migration-prep-check.mjs",
     "check:docs-runtime-drift": "node scripts/docs-runtime-drift-check.mjs",
-    "build:rulebook-index": "node scripts/build-rulebook-index.mjs"
+    "build:rulebook-index": "node scripts/build-rulebook-index.mjs",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "desktop:self-test": "node scripts/desktop-product-tauri.self-test.mjs"
   }
 }
