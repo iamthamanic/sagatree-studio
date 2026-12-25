@@ -1060,6 +1060,7 @@ export function buildTerraConaCityBlueprint(input: {
   // 3) Fortified ring walls with gate openings where avenues cross
   if (morph.hasRingWall && morph.wallStyle !== 'none' && radius >= 24) {
     const wallR = plazaRadius + Math.max(10.8, radius * 0.56);
+    const minWallR = Math.max(plazaRadius + 5.2, wallR * 0.48);
     const wallW = morph.wallStyle === 'basalt' ? 1.15 : morph.wallStyle === 'kremlin' ? 1.05 : 0.92;
     const wallH = morph.wallStyle === 'basalt' ? 3.2 : morph.wallStyle === 'kremlin' ? 2.85 : 2.35;
     const wallSteps = 44;
@@ -1069,8 +1070,51 @@ export function buildTerraConaCityBlueprint(input: {
     let currentPts: TerraConaRoadPoint[] = [];
     let segIdx = 0;
 
+    // Ensure every wall point sits on peninsula land continuously connected to the city plaza
+    // (never jumping across lakes/bays onto opposite shores or dangling off cliffs).
+    const isConnectedDryLand = (lx: number, lz: number, margin: number): boolean => {
+      if (!onDryLand(lx, lz, margin)) return false;
+      const cliffPad = Math.max(margin, 1.35);
+      if (
+        !onDryLand(lx + cliffPad, lz, 0.2) ||
+        !onDryLand(lx - cliffPad, lz, 0.2) ||
+        !onDryLand(lx, lz + cliffPad, 0.2) ||
+        !onDryLand(lx, lz - cliffPad, 0.2)
+      ) {
+        return false;
+      }
+      const raySamples = 6;
+      for (let rs = 1; rs < raySamples; rs += 1) {
+        const f = rs / raySamples;
+        if (!onDryLand(lx * f, lz * f, 0.35)) return false;
+      }
+      return true;
+    };
+
+    const resolveConnectedWallPoint = (ang: number, targetR: number): TerraConaRoadPoint | null => {
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      for (let step = 0; step <= 6; step += 1) {
+        const candR = targetR - ((targetR - minWallR) * step) / 6;
+        if (candR < minWallR - 1e-3) break;
+        const cx = ca * candR;
+        const cz = sa * candR;
+        if (isConnectedDryLand(cx, cz, wallW * 1.1)) {
+          return { x: cx, z: cz };
+        }
+      }
+      return null;
+    };
+
     const flushWall = (): void => {
-      if (currentPts.length >= 2) {
+      let arcLen = 0;
+      for (let i = 1; i < currentPts.length; i += 1) {
+        arcLen += Math.hypot(
+          currentPts[i]!.x - currentPts[i - 1]!.x,
+          currentPts[i]!.z - currentPts[i - 1]!.z,
+        );
+      }
+      if (currentPts.length >= 3 && arcLen >= 4.0) {
         const start = currentPts[0]!;
         const end = currentPts[currentPts.length - 1]!;
         segments.push({
@@ -1107,22 +1151,23 @@ export function buildTerraConaCityBlueprint(input: {
       const a = (i / wallSteps) * Math.PI * 2;
       const isGate = aveHeadings.some((h) => normalizeAngleDiff(a, h) < gateHalfAng);
       const wobble = 1 + 0.08 * Math.sin(a * 3 + seed * 0.001) + 0.04 * Math.cos(a * 5);
-      const r = wallR * wobble * Math.min(1.12, ellipseScaleAt(a));
-      const px = Math.cos(a) * r;
-      const pz = Math.sin(a) * r;
-      if (!isGate && onDryLand(px, pz, wallW * 0.85)) {
+      const targetR = wallR * wobble * Math.min(1.12, ellipseScaleAt(a));
+      const resolvedPt = isGate ? null : resolveConnectedWallPoint(a, targetR);
+      if (resolvedPt) {
         if (currentPts.length > 0) {
           const prev = currentPts[currentPts.length - 1]!;
-          if (!onDryLand((prev.x + px) * 0.5, (prev.z + pz) * 0.5, wallW * 0.65)) {
+          const mx = (prev.x + resolvedPt.x) * 0.5;
+          const mz = (prev.z + resolvedPt.z) * 0.5;
+          if (!onDryLand(mx, mz, wallW * 0.65) || Math.hypot(resolvedPt.x - prev.x, resolvedPt.z - prev.z) > 9.5) {
             flushWall();
           }
         }
-        currentPts.push({ x: px, z: pz });
+        currentPts.push(resolvedPt);
         if (currentPts.length > 1 && i % 7 === 0) {
           towers.push({
             id: `${realm.capital}:tower:mid:${i}`,
-            x: px,
-            z: pz,
+            x: resolvedPt.x,
+            z: resolvedPt.z,
             radius: wallW * 0.96,
             height: wallH * 1.32,
             style: morph.wallStyle as Exclude<TerraConaCityWallStyle, 'none'>,

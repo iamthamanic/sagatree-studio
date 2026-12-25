@@ -106,6 +106,13 @@ export {
 } from './atlas-three-terra-cona';
 
 export {
+  ATLAS_CC0_PBR_KINDS,
+  AtlasThreePbrMapCache,
+  type AtlasCc0PbrKind,
+  type AtlasCc0PbrMaps,
+} from './atlas-three-pbr-maps';
+
+export {
   ATLAS_PBR_KINDS,
   AtlasPbrTextureLibrary,
   type AtlasPbrKind,
