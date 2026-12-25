@@ -111,8 +111,9 @@ Die vorhandenen Basis-Tokens bleiben bestehen:
   --primary: #0A7385;
   --primary-foreground: #FFFFFF;
   --accent: #C48828;
-  --accent-foreground: #FFFFFF;
+  --accent-foreground: #141618;
   --destructive: #C43E35;
+  --destructive-foreground: #FFFFFF;
   --border: #DDD8CC;
   --radius: 0.375rem;
 }
@@ -127,6 +128,7 @@ Die vorhandenen Basis-Tokens bleiben bestehen:
   --accent: #DBA038;
   --accent-foreground: #030508;
   --destructive: #D44E4A;
+  --destructive-foreground: #030508;
   --border: #182233;
 }
 ```

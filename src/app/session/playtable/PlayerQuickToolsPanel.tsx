@@ -190,7 +190,7 @@ export function PlayerQuickToolsPanel({
             <Calculator className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
             {t('common.liveTools.player.quickMathTitle')}
           </h3>
-          <Badge variant="outline" className="text-[11px]">
+          <Badge variant="outline" className="text-xs">
             {rulesetDisplayLabel(checkResult.rulesetKey)}
           </Badge>
         </div>
@@ -266,10 +266,10 @@ export function PlayerQuickToolsPanel({
 
         <div
           aria-live="polite"
-          className="grid grid-cols-1 gap-1.5 rounded-md border border-border bg-card p-2 text-center @[210px]:grid-cols-3"
+          className="grid grid-cols-1 gap-1.5 rounded-md border border-border bg-card p-2 text-center @[240px]:grid-cols-3"
         >
           <div>
-            <p className="text-[11px] uppercase text-muted-foreground">
+            <p className="text-xs uppercase text-muted-foreground">
               {t('common.liveTools.player.modifierLabel')}
             </p>
             <p className="font-mono text-sm font-bold text-foreground" data-pqm-modifier>
@@ -277,15 +277,22 @@ export function PlayerQuickToolsPanel({
             </p>
           </div>
           <div>
-            <p className="text-[11px] uppercase text-muted-foreground">
+            <p className="text-xs uppercase text-muted-foreground">
               {t('common.liveTools.player.chance')}
             </p>
             <p className="font-mono text-sm font-bold text-foreground" data-pqm-chance>
               {checkResult.successChancePct}%
             </p>
+            <p className="whitespace-nowrap font-mono text-xs text-muted-foreground" data-pqm-crit>
+              {t('common.liveTools.player.critChance')}{' '}
+              {new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
+                checkResult.critSuccessChancePct,
+              )}
+              %
+            </p>
           </div>
           <div>
-            <p className="text-[11px] uppercase text-muted-foreground">
+            <p className="text-xs uppercase text-muted-foreground">
               {t('common.liveTools.player.safety')}
             </p>
             <p className="font-mono text-xs font-semibold text-foreground">
@@ -317,7 +324,7 @@ export function PlayerQuickToolsPanel({
             <BookmarkSimple className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
             {t('common.liveTools.player.recapTitle')}
           </h3>
-          <p className="text-[11px] text-muted-foreground">{t('common.liveTools.player.recapZeroLlm')}</p>
+          <p className="text-xs text-muted-foreground">{t('common.liveTools.player.recapZeroLlm')}</p>
         </div>
         <ol className="space-y-1.5 text-xs">
           {recap.points.map((point) => (

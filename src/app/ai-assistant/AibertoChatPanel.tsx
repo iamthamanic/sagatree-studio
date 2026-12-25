@@ -87,7 +87,10 @@ import {
   getAibertoRestMode,
   setAibertoMotionMode,
 } from './mascot/aiberto-runtime';
-import { listMentionCandidates } from '../../infrastructure/lorekeeper/lorekeeper-service';
+import {
+  fetchLoreBootstrap,
+  listMentionCandidates,
+} from '../../infrastructure/lorekeeper/lorekeeper-service';
 import type { LoreMentionCandidate } from '../../domains/lorekeeper';
 import {
   extractActiveAtMentionQuery,
@@ -209,6 +212,25 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     lastLocaleRef.current = locale;
     recentPhraseIdsRef.current = [];
   }
+  const [sagaGmState, setSagaGmState] = useState<{
+    readonly sagaPublicId: string;
+    readonly isGm: boolean;
+  } | null>(null);
+  // Synchronously fail closed on cross-saga switches (zero 1-frame stale GM-prep flash).
+  const sagaIsGm = sagaPublicId
+    ? sagaGmState?.sagaPublicId === sagaPublicId
+      ? sagaGmState.isGm
+      : null
+    : undefined;
+  const preliminarySetupMode = resolveAibertoSetupMode({
+    routeKind: appRoute?.kind ?? null,
+    currentView,
+    sagaSection: appRoute?.kind === 'saga-section' ? appRoute.section : null,
+    sessionPhase: appRoute?.kind === 'session-phase' ? appRoute.phase : null,
+    liveView: appRoute?.kind === 'session-live' ? appRoute.liveView : null,
+    characterMode: appRoute?.kind === 'character-public' ? appRoute.mode : null,
+    isSagaGm: sagaPublicId ? true : undefined,
+  });
   const setupMode = resolveAibertoSetupMode({
     routeKind: appRoute?.kind ?? null,
     currentView,
@@ -216,6 +238,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     sessionPhase: appRoute?.kind === 'session-phase' ? appRoute.phase : null,
     liveView: appRoute?.kind === 'session-live' ? appRoute.liveView : null,
     characterMode: appRoute?.kind === 'character-public' ? appRoute.mode : null,
+    isSagaGm: sagaIsGm,
   });
   const setupShortcuts = getSetupShortcuts(setupMode.surface);
   const mentionListboxId = useId();
@@ -333,8 +356,39 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     };
   }, [activeTier]);
 
+  const isLiveSurface = preliminarySetupMode.isLiveSession;
+  const needsSagaGmCheck = Boolean(sagaPublicId) && preliminarySetupMode.surface === 'gm-prep';
   const mentionOpen = Boolean(mentionMatch);
   const mentionQuery = mentionMatch?.query ?? '';
+
+  // Role-gate saga-scoped GM-prep shortcuts via Lorekeeper bootstrap (fail-closed to non-GM).
+  useEffect(() => {
+    if (!sagaPublicId || !needsSagaGmCheck) {
+      return;
+    }
+    let active = true;
+    const targetSagaId = sagaPublicId;
+    void fetchLoreBootstrap(targetSagaId)
+      .then((boot) => {
+        if (!active) return;
+        setSagaGmState({ sagaPublicId: targetSagaId, isGm: boot.access?.isGm === true });
+      })
+      .catch(() => {
+        if (active) setSagaGmState({ sagaPublicId: targetSagaId, isGm: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, [sagaPublicId, needsSagaGmCheck]);
+
+  // Strictly dismiss @-autocomplete when entering any live PERFORMANCE route (R1-#10).
+  useEffect(() => {
+    if (isLiveSurface) {
+      setMentionMatch(null);
+      setMentionCandidates([]);
+      setMentionLoading(false);
+    }
+  }, [isLiveSurface]);
 
   useEffect(() => {
     return () => {
@@ -346,7 +400,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   }, []);
 
   useEffect(() => {
-    if (!mentionOpen || !sagaPublicId) {
+    if (isLiveSurface || !mentionOpen || !sagaPublicId) {
       setMentionCandidates([]);
       setMentionLoading(false);
       return;
@@ -372,16 +426,21 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
       active = false;
       clearTimeout(timer);
     };
-  }, [mentionQuery, mentionOpen, sagaPublicId]);
+  }, [isLiveSurface, mentionQuery, mentionOpen, sagaPublicId]);
 
   const syncMentionFromElement = useCallback(
     (el: HTMLTextAreaElement, value: string) => {
+      if (isLiveSurface) {
+        setMentionMatch(null);
+        setMentionCandidates([]);
+        return;
+      }
       const caret = el.selectionStart ?? value.length;
       const activeMention = extractActiveAtMentionQuery(value, caret);
       setMentionMatch(activeMention);
       if (!activeMention) setMentionCandidates([]);
     },
-    [],
+    [isLiveSurface],
   );
 
   const handlePickMention = useCallback(
@@ -1506,7 +1565,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         />
 
         <AibertoMentionMenu
-          open={mentionOpen && Boolean(sagaPublicId)}
+          open={mentionOpen && !setupMode.isLiveSession && Boolean(sagaPublicId)}
           loading={mentionLoading}
           candidates={mentionCandidates}
           activeIndex={mentionActiveIndex}
@@ -1569,10 +1628,15 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                   value={draft}
                   role="combobox"
                   aria-autocomplete="list"
-                  aria-expanded={mentionOpen && Boolean(sagaPublicId)}
-                  aria-controls={mentionOpen && sagaPublicId ? mentionListboxId : undefined}
+                  aria-expanded={mentionOpen && !setupMode.isLiveSession && Boolean(sagaPublicId)}
+                  aria-controls={
+                    mentionOpen && !setupMode.isLiveSession && sagaPublicId
+                      ? mentionListboxId
+                      : undefined
+                  }
                   aria-activedescendant={
                     mentionOpen &&
+                    !setupMode.isLiveSession &&
                     sagaPublicId &&
                     !mentionLoading &&
                     mentionCandidates[mentionActiveIndex]
@@ -1626,6 +1690,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                     markAibertoUserInteraction();
                     if (
                       mentionOpen &&
+                      !setupMode.isLiveSession &&
                       sagaPublicId &&
                       !mentionLoading &&
                       mentionCandidates.length > 0
@@ -1649,7 +1714,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
                         }
                       }
                     }
-                    if (event.key === 'Escape' && mentionOpen) {
+                    if (event.key === 'Escape' && mentionOpen && !setupMode.isLiveSession) {
                       event.preventDefault();
                       setMentionMatch(null);
                       setMentionCandidates([]);
