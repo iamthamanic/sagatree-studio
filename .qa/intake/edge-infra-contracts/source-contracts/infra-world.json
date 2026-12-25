@@ -731,7 +731,7 @@
     },
     {
       "path": "src/infrastructure/host/host-world-http.ts",
-      "sha256": "64693e172df2bddb0b1971d5532158c343ef96a9efdae7f29b56aa939ceea34a"
+      "sha256": "e7e70d58920722313d2ff9930780524856055749cacfe3d83588b5278418475a"
     },
     {
       "path": "src/infrastructure/media/optimizer/engines/audio/index.ts",
@@ -5571,8 +5571,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "HostWorldPublishedAssetDto",
       "path": "src/infrastructure/host/host-world-http.ts",
-      "line": 450,
-      "endLine": 459,
+      "line": 460,
+      "endLine": 469,
       "text": "export type HostWorldPublishedAssetDto = {\n  readonly assetId: string;\n  readonly contentType: string;\n  readonly byteSize: number;\n  readonly checksumSha256: string;\n  readonly url: string;\n  readonly storagePath: string;\n  readonly purpose: 'map-pin' | 'azgaar' | 'reference-image';\n  readonly worldProfileId: string;\n};"
     },
     {

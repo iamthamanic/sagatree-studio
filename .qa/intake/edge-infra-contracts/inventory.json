@@ -39240,7 +39240,7 @@
           },
           {
             "path": "src/infrastructure/host/host-world-http.ts",
-            "sha256": "64693e172df2bddb0b1971d5532158c343ef96a9efdae7f29b56aa939ceea34a"
+            "sha256": "e7e70d58920722313d2ff9930780524856055749cacfe3d83588b5278418475a"
           },
           {
             "path": "src/infrastructure/media/optimizer/engines/audio/index.ts",
@@ -39444,7 +39444,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "8deaa983cb3e4322253cecd0b077e6e608d53cf4a91dbc569aa05e6dbfac6707",
+      "sourceContractSha256": "c529d23a8951c629a863e49d73eb68543e7900831bfa6326b845229d11d17613",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

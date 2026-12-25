@@ -36,8 +36,8 @@ sources:
 
 ## 3-Layer Icon System (PR `#1418`)
 
-1. **Layer 1 — 14 Style-C Signature Icons** (`src/shared/ui/icons/SagaTreeIcons.tsx`, 100 lines, re-exported via `src/shared/ui/index.ts`):
+1. **Layer 1 — 14 Style-C Signature Icons** (`src/shared/ui/icons/SagaTreeIcons.tsx`, re-exported via `src/shared/ui/index.ts`):
    - Contract: `viewBox="0 0 24 24"`, `fill="currentColor"`, `stroke="none"`, `data-saga-icon="true"`, `fillRule="evenodd" clipRule="evenodd"`, `aria-hidden="true"` default.
-   - Exports (L61–L100): `SagaDashboardIcon`, `SagaAtlasIcon`, `SagaCharacterIcon`, `SagaTabletopIcon`, `SagaLorekeeperIcon`, `SagaInventoryIcon`, `SagaLibraryIcon`, `SagaMarketplaceIcon`, `SagaNpcCreatureIcon`, `SagaChronicleIcon`, `SagaQuestIcon`, `SagaLooksIcon`, `SagaSettingsIcon`, `SagaProfileIcon`.
+   - Exports: `SagaDashboardIcon`, `SagaAtlasIcon`, `SagaCharacterIcon`, `SagaTabletopIcon`, `SagaLorekeeperIcon`, `SagaInventoryIcon`, `SagaLibraryIcon`, `SagaMarketplaceIcon` (**`H2 · Gilden-Portal`** — rounded stone archway with keystone, two stout columns, and central 4-point nexus star; replaced legacy Basar-/Marktzelt in Hardening S4 / `#1411`), `SagaNpcCreatureIcon`, `SagaChronicleIcon`, `SagaQuestIcon`, `SagaLooksIcon`, `SagaSettingsIcon`, `SagaProfileIcon`.
 2. **Layer 2 — Utility Icons:** `@phosphor-icons/react` (explicit named imports, `regular`, 16–20px). **Never add `lucide-react`**.
 3. **Layer 3 — RPG / Play-World Assets:** Custom SVGs (`ArchetypeIcon`, `EssenceIcon`, `SpeciesTraitIcon`, `SkillIcon`, `AttributeD20Icon`, `WizardHatIcon`, `public/assets/*/*.svg`) and CC-BY-3.0 game-icons.net assets stay separate.
