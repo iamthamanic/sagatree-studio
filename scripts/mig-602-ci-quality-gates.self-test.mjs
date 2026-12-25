@@ -109,16 +109,23 @@ test('Test Gate still runs Drizzle host persistence + architecture boundary proo
   assert.match(text, /architecture-boundary-check/);
 });
 
-test('verify.yml shards Browser E2E across 8 parallel jobs with Chromium cache and fail-closed aggregator', () => {
+test('verify.yml shards Browser E2E across 8 parallel jobs with Chromium cache, safe docs-only fast-path, and fail-closed aggregator', () => {
   const text = read('.github/workflows/verify.yml');
   const blocks = text.split(/\n(?=  [a-z0-9-]+:\n)/);
+  const changesJob = blocks.find((b) => /^  changes:\n/.test(b));
   const shardJob = blocks.find((b) => /^  browser-e2e-shard:\n/.test(b));
   const aggJob = blocks.find((b) => /^  browser-e2e:\n/.test(b));
 
+  assert.ok(changesJob, 'verify.yml must define changes job');
   assert.ok(shardJob, 'verify.yml must define browser-e2e-shard job');
   assert.ok(aggJob, 'verify.yml must define browser-e2e aggregator job');
 
+  assert.match(changesJob, /scripts\/ci-docs-only-check\.mjs/);
+  assert.match(changesJob, /docs_only:\s*\$\{\{\s*steps\.detect\.outputs\.docs_only\s*\}\}/);
+
   assert.match(shardJob, /name:\s*Browser E2E \(\$\{\{ matrix\.shard \}\}\/8\)/);
+  assert.match(shardJob, /needs:\s*\[changes\]/);
+  assert.match(shardJob, /if:\s*needs\.changes\.outputs\.docs_only\s*!=\s*'true'/);
   assert.match(shardJob, /timeout-minutes:\s*30/);
   assert.match(shardJob, /fail-fast:\s*false/);
   assert.match(shardJob, /shard:\s*\[1,\s*2,\s*3,\s*4,\s*5,\s*6,\s*7,\s*8\]/);
@@ -135,11 +142,46 @@ test('verify.yml shards Browser E2E across 8 parallel jobs with Chromium cache a
   );
 
   assert.match(aggJob, /^\s*name:\s*Browser E2E\s*$/m);
-  assert.match(aggJob, /needs:\s*\[browser-e2e-shard\]/);
+  assert.match(aggJob, /needs:\s*\[changes,\s*browser-e2e-shard\]/);
   assert.match(aggJob, /if:\s*always\(\)/);
-  assert.match(aggJob, /SHARD_RESULT:\s*\$\{\{ needs\.browser-e2e-shard\.result \}\}/);
+  assert.match(aggJob, /CHANGES_RESULT:\s*\$\{\{\s*needs\.changes\.result\s*\}\}/);
+  assert.match(aggJob, /DOCS_ONLY:\s*\$\{\{\s*needs\.changes\.outputs\.docs_only\s*\}\}/);
+  assert.match(aggJob, /SHARD_RESULT:\s*\$\{\{\s*needs\.browser-e2e-shard\.result\s*\}\}/);
+  assert.match(aggJob, /"\$\{CHANGES_RESULT\}"\s*!=\s*"success"/);
+  assert.match(aggJob, /"\$\{DOCS_ONLY\}"\s*=\s*"true"\s*\]\s*&&\s*\[\s*"\$\{SHARD_RESULT\}"\s*=\s*"skipped"/);
   assert.match(aggJob, /"\$\{SHARD_RESULT\}"\s*!=\s*"success"/);
   assert.match(aggJob, /exit 1/);
+});
+
+test('ci-docs-only-check fails closed on code, runtime docs, empty diffs, and traversal', async () => {
+  const { isDocsOnlyPath, isDocsOnlyChangeSet } = await import('./ci-docs-only-check.mjs');
+
+  assert.equal(isDocsOnlyPath('AGENTS.md'), true);
+  assert.equal(isDocsOnlyPath('README.md'), true);
+  assert.equal(isDocsOnlyPath('docs/wiki/index.md'), true);
+  assert.equal(isDocsOnlyPath('docs/wiki/pitfalls/ci-and-testing.md'), true);
+  assert.equal(isDocsOnlyChangeSet(['AGENTS.md', 'docs/wiki/index.md']), true);
+
+  for (const blocked of [
+    '',
+    'docs/sagatree core rules.md',
+    'docs/SagaTree Core Rules.md',
+    'docs/licensing/status.json',
+    'docs/brand/logo.png',
+    'docs/../src/App.tsx',
+    '/docs/wiki/index.md',
+    'docs\\wiki\\index.md',
+    'src/THEME_GUIDE.md',
+    'scripts/ci-docs-only-check.mjs',
+    '.github/workflows/verify.yml',
+    '.qa/merge-gate.yaml',
+  ]) {
+    assert.equal(isDocsOnlyPath(blocked), false, `must reject ${JSON.stringify(blocked)}`);
+  }
+
+  assert.equal(isDocsOnlyChangeSet([]), false);
+  assert.equal(isDocsOnlyChangeSet(['AGENTS.md', 'src/App.tsx']), false);
+  assert.equal(isDocsOnlyChangeSet(['docs/wiki/index.md', 'docs/sagatree core rules.md']), false);
 });
 
 test('browser-e2e-shard partitions specs deterministically with zero drops or duplicates', async () => {

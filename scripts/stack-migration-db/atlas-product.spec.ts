@@ -47,7 +47,7 @@ async function expectProductAtlasSurface(page: Page): Promise<void> {
       '[data-atlas-native-3d][data-atlas-controlled="true"], [data-atlas-three-workstation]',
     )
     .first();
-  await expect(surface).toBeVisible({ timeout: 90_000 });
+  await expect(surface).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('[data-atlas-demo="true"]')).toHaveCount(0);
 }
 
@@ -71,18 +71,26 @@ test('Foreign owner is denied by real Host authz and the product screen', async 
 });
 
 test('Second remote player keeps an isolated Dornhain atlas copy', async ({ browser }) => {
+  // Two sequential SwiftShader WebGL atlas boots plus cross-owner denial need headroom under CI load.
+  test.setTimeout(150_000);
   expect(f.playerWorldPublicId).toBeTruthy();
   expect(f.playerWorldPublicId).not.toBe(f.worldPublicId);
 
+  // Close ownerContext before opening playerContext so two live WebGL RAF loops
+  // (IDLE_RENDER_INTERVAL_MS = 250ms) never contend on the shared SwiftShader GPU process.
   const ownerContext = await browser.newContext();
-  const ownerPage = await ownerContext.newPage();
-  await signIn(ownerPage, 'owner');
-  await ownerPage.goto(`/library/worlds/${f.worldPublicId}/map`);
-  await expectProductAtlasSurface(ownerPage);
+  try {
+    const ownerPage = await ownerContext.newPage();
+    await signIn(ownerPage, 'owner');
+    await ownerPage.goto(`/library/worlds/${f.worldPublicId}/map`);
+    await expectProductAtlasSurface(ownerPage);
+  } finally {
+    await ownerContext.close();
+  }
 
   const playerContext = await browser.newContext();
-  const playerPage = await playerContext.newPage();
   try {
+    const playerPage = await playerContext.newPage();
     await signIn(playerPage, 'player1');
     await playerPage.goto(`/library/worlds/${f.playerWorldPublicId}/map`);
     await expectProductAtlasSurface(playerPage);
@@ -93,6 +101,5 @@ test('Second remote player keeps an isolated Dornhain atlas copy', async ({ brow
     await expect(playerPage.locator('[data-atlas-native-3d], [data-atlas-three-workstation]')).toHaveCount(0);
   } finally {
     await playerContext.close();
-    await ownerContext.close();
   }
 });
