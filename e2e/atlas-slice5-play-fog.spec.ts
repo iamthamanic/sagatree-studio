@@ -268,7 +268,9 @@ test.describe.serial('Atlas Slice 5 — 3D Play Objects, Token Interaction & Fog
 
       // 2) Place a PC token near center-left of canvas
       await labelInput.fill('Alrik');
-      await page.locator('[data-atlas-token-kind-select]').first().selectOption('pc');
+      await page.locator('[data-atlas-token-kind-select]').first().click();
+      await page.getByRole('option', { name: 'Spielercharakter (Cyan)' }).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
       await page.locator('[data-atlas-token-ref-input]').first().fill('CH-00012');
       await page.mouse.click(cBox!.x + cBox!.width * 0.45, cBox!.y + cBox!.height * 0.5);
 
@@ -294,7 +296,9 @@ test.describe.serial('Atlas Slice 5 — 3D Play Objects, Token Interaction & Fog
 
       // 3) Place a GM-secret Creature token far right of the map
       await labelInput.fill('Schattenkriecher');
-      await page.locator('[data-atlas-token-kind-select]').first().selectOption('creature');
+      await page.locator('[data-atlas-token-kind-select]').first().click();
+      await page.getByRole('option', { name: 'Kreatur / Gegner (Rot)' }).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
       await page.locator('[data-atlas-token-secret-checkbox]').first().check();
       await page.mouse.click(cBox!.x + cBox!.width * 0.65, cBox!.y + cBox!.height * 0.42);
       await expect

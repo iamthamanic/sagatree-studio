@@ -138,9 +138,10 @@ test('Terra Cona S6: zero untextured lod2 boxes in Durgai, clean terrain-conform
   }
   expect(selected, 'should pick a textured building in Durgai town center').toBe(true);
   const selectedAssetId = await card
-    .locator('[data-terra-cona-asset-select], select')
+    .locator('[data-terra-cona-edit-asset]')
     .first()
-    .inputValue();
+    .getAttribute('data-terra-cona-asset-value');
+  expect(selectedAssetId, 'selected Durgai building must report an asset id').toBeTruthy();
   expect(selectedAssetId, 'Durgai must never render desert windtowers').not.toBe('desert-windtower-house-v1');
   expect(selectedAssetId, 'Durgai must never render tropical ochre colonial houses').not.toBe('p4-la-colonial-house-ochre');
   await page.mouse.move(10, 10);

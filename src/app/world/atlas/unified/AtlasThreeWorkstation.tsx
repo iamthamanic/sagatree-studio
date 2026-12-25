@@ -193,6 +193,13 @@ import {
 } from '../../../../infrastructure/world/atlas-three';
 import { Button } from '../../../../shared/ui/button';
 import { Input } from '../../../../shared/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../../shared/ui/select';
 import { useAuth } from '../../../../lib/auth-context';
 import { useLocale } from '../../../../lib/i18n';
 import type { AtlasNativeNavSelectPayload } from './AtlasNative3dEditor';
@@ -1347,6 +1354,7 @@ export function AtlasThreeWorkstation({
 
   /** Honest empty/generating gate: settlement map with no stamps (world-HF stand-in). */
   const emptySettlementNotice = useMemo(() => {
+    if (terraConaEnabled) return null;
     if (!worldSceneGraph || worldSceneGraph.sources.length === 0) return null;
     if (hudSpan > 160) return null;
     const targetMapId =
@@ -1374,6 +1382,7 @@ export function AtlasThreeWorkstation({
     focusIntent?.labelDe,
     focusIntent?.targetMapId,
     hudSpan,
+    terraConaEnabled,
     worldSceneGraph,
     zoomActiveMapId,
     zoomLayerState.activeLabelDe,
@@ -1384,17 +1393,24 @@ export function AtlasThreeWorkstation({
     () => new Set(zoomLayerState.activeBreadcrumbPlaceIds),
     [zoomLayerState.activeBreadcrumbPlaceIds],
   );
+  const layersChipLabel =
+    onBackToTerraConaCity && terraConaInteriorTitle
+      ? terraConaInteriorTitle
+      : zoomLayerState.activeLabelDe;
   const scaleHud = useMemo(() => {
     const c = canvasRef.current;
     const aspect = c && c.clientHeight > 0 ? c.clientWidth / c.clientHeight : 16 / 10;
-    const isWorld = Boolean(worldSceneGraph && worldSceneGraph.maps.length > 0);
-    const effectiveMetersPerUnit = isWorld
+    const isWorld =
+      mapScale === 'world' && Boolean(worldSceneGraph && worldSceneGraph.maps.length > 0);
+    const rawMetersPerUnit = isWorld
       ? resolveWorldCalibrationMetersPerUnit({
           maps: worldSceneGraph!.maps,
           rootMetersPerUnit: metersPerUnit ?? null,
           activeMapId: zoomLayerState.activeMapId,
         })
       : (metersPerUnit ?? null);
+    const effectiveMetersPerUnit =
+      mapScale === 'interior' && rawMetersPerUnit === null ? 0.05 : rawMetersPerUnit;
     return formatAtlasTruthfulScaleHud(hudSpan, {
       isWorldSceneGraph: isWorld,
       metersPerUnit: effectiveMetersPerUnit,
@@ -1402,7 +1418,7 @@ export function AtlasThreeWorkstation({
       pitchRad: hudPitchRad,
       aspect,
     });
-  }, [cameraMode, hudPitchRad, hudSpan, metersPerUnit, worldSceneGraph, zoomLayerState.activeMapId]);
+  }, [cameraMode, hudPitchRad, hudSpan, mapScale, metersPerUnit, worldSceneGraph, zoomLayerState.activeMapId]);
 
   // C: Keep the scrollable `Ebenen` drawer aligned with the active place ONLY when
   // the drawer opens or `zoomLayerState.activePlaceId` actually changes (never per frame,
@@ -1468,7 +1484,8 @@ export function AtlasThreeWorkstation({
         typeof obj.floorLevel === 'number' && Number.isFinite(obj.floorLevel)
           ? Math.round(obj.floorLevel)
           : 0;
-      return fl <= activeFloorLevel ? prev : null;
+      const visible = activeFloorLevel >= 0 ? fl >= 0 && fl <= activeFloorLevel : fl === activeFloorLevel;
+      return visible ? prev : null;
     });
   }, [activeFloorLevel]);
 
@@ -3984,12 +4001,21 @@ export function AtlasThreeWorkstation({
     }
   }, []);
 
+  const isFloorVisible = useCallback(
+    (lvl: number): boolean => {
+      if (activeFloorLevel === null) return true;
+      if (activeFloorLevel >= 0) return lvl >= 0 && lvl <= activeFloorLevel;
+      return lvl === activeFloorLevel;
+    },
+    [activeFloorLevel],
+  );
+
   const visibleObjects = useMemo(
     () =>
       activeFloorLevel === null
         ? doc.objects
-        : doc.objects.filter((o) => (o.floorLevel ?? 0) <= activeFloorLevel),
-    [activeFloorLevel, doc.objects],
+        : doc.objects.filter((o) => isFloorVisible(o.floorLevel ?? 0)),
+    [activeFloorLevel, doc.objects, isFloorVisible],
   );
 
   const selectedObject = useMemo(
@@ -4001,8 +4027,8 @@ export function AtlasThreeWorkstation({
     () =>
       activeFloorLevel === null
         ? (doc.tokens ?? [])
-        : (doc.tokens ?? []).filter((tk) => (tk.floorLevel ?? 0) <= activeFloorLevel),
-    [activeFloorLevel, doc.tokens],
+        : (doc.tokens ?? []).filter((tk) => isFloorVisible(tk.floorLevel ?? 0)),
+    [activeFloorLevel, doc.tokens, isFloorVisible],
   );
 
   const selectedToken = useMemo<UnifiedCanvasToken | null>(
@@ -4021,8 +4047,8 @@ export function AtlasThreeWorkstation({
     if (activeFloorLevel === null) return dr;
     const parentWall = doc.walls.find((w) => w.id === dr.wallId);
     const fl = dr.floorLevel ?? parentWall?.floorLevel ?? 0;
-    return fl <= activeFloorLevel ? dr : null;
-  }, [activeFloorLevel, doc.doors, doc.walls, selectedId]);
+    return isFloorVisible(fl) ? dr : null;
+  }, [activeFloorLevel, doc.doors, doc.walls, isFloorVisible, selectedId]);
 
   const filteredPrefabs = useMemo(
     () => searchAtlasPrefabs(prefabSearch, prefabCategory),
@@ -4696,7 +4722,7 @@ export function AtlasThreeWorkstation({
       <div className="pointer-events-none absolute inset-x-3 top-3 z-[7] flex flex-wrap items-start justify-between gap-2 @[68rem]/atlas-stage:flex-nowrap">
       {/* TOP-LEFT Floating Collapsible `Ebenen` Chip & Frosted-Glass Drawer (leaves bottom-left open for Vollansicht/Golden!) */}
       <div
-        className="pointer-events-none relative order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[68rem]/atlas-stage:max-w-none @[68rem]/atlas-stage:shrink-0"
+        className="pointer-events-none order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[68rem]/atlas-stage:max-w-none @[68rem]/atlas-stage:shrink-0"
         data-atlas-three-layers
       >
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
@@ -4704,7 +4730,7 @@ export function AtlasThreeWorkstation({
           type="button"
           data-atlas-panel-fold="layers"
           aria-label={t('editors.atlas.layers')}
-          title={`${t('editors.atlas.layers')}: ${zoomLayerState.activeLabelDe}`}
+          title={`${t('editors.atlas.layers')}: ${layersChipLabel}`}
           aria-expanded={layersOpen}
           aria-controls={layersOpen ? 'atlas-layers-drawer' : undefined}
           className={`group pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 @[72rem]/atlas-stage:px-3.5 ${layersOpen
@@ -4724,7 +4750,7 @@ export function AtlasThreeWorkstation({
               : 'bg-primary/15 text-primary group-hover:bg-accent-foreground/15 group-hover:text-accent-foreground'
               }`}
           >
-            {zoomLayerState.activeLabelDe}
+            {layersChipLabel}
           </span>
           <CaretDown
             className={`size-3.5 shrink-0 transition-transform duration-200 ${layersOpen ? 'rotate-180' : ''}`}
@@ -4772,20 +4798,20 @@ export function AtlasThreeWorkstation({
         {layersOpen ? (
           <aside
             id="atlas-layers-drawer"
-            className="pointer-events-auto absolute left-0 top-full mt-2 flex min-h-0 w-[min(18rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md @[40rem]/atlas-stage:mt-[4.25rem] @[68rem]/atlas-stage:mt-2"
+            className="pointer-events-auto absolute left-0 top-full mt-2 flex min-h-0 w-[min(18rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/92 shadow-2xl backdrop-blur-md"
             style={
               stageSize.h > 0
                 ? {
                     maxHeight: Math.max(
                       120,
-                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 1088 ? 196 : 124),
+                      stageSize.h - (stageSize.w < 640 ? 96 : stageSize.w < 1088 ? 204 : 144),
                     ),
                   }
                 : undefined
             }
             aria-label={t('editors.atlas.layersAria')}
           >
-            <div className="flex items-center gap-1.5 border-b border-border/80 p-2">
+            <div className="flex shrink-0 items-center gap-1.5 border-b border-border/80 p-2">
               <div className="relative min-w-0 flex-1">
                 <MagnifyingGlass
                   className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -5013,8 +5039,11 @@ export function AtlasThreeWorkstation({
                       ),
                     );
                     const forcedOn =
-                      settlementOutdoorActive &&
-                      (layer.id === 'objects' || layer.id === 'city' || layer.id === 'terrain');
+                      (settlementOutdoorActive &&
+                        (layer.id === 'objects' || layer.id === 'city' || layer.id === 'terrain')) ||
+                      (terraConaEnabled &&
+                        mapScale === 'world' &&
+                        (layer.id === 'objects' || layer.id === 'terrain'));
                     return (
                     <label
                       key={layer.id}
@@ -5043,7 +5072,7 @@ export function AtlasThreeWorkstation({
         className={`pointer-events-none order-3 ${layersOpen || toolsOpen ? 'hidden lg:flex' : 'flex'} w-full min-w-0 items-center justify-center @[68rem]/atlas-stage:order-2 @[68rem]/atlas-stage:w-auto @[68rem]/atlas-stage:flex-1`}
         data-atlas-workstation-topbar
       >
-        <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md">
+        <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md @[68rem]/atlas-stage:flex-nowrap">
           {onBackToTerraConaCity ? (
             <button
               type="button"
@@ -5111,7 +5140,7 @@ export function AtlasThreeWorkstation({
                 {(
                   [
                     { id: 'diorama-oblique', label: 'Diorama' },
-                    { id: 'ortho-topdown', label: terraConaEnabled && mapScale === 'world' ? 'Draufsicht' : 'Satellit' },
+                    { id: 'ortho-topdown', label: mapScale === 'interior' || (terraConaEnabled && mapScale === 'world') ? 'Draufsicht' : 'Satellit' },
                     { id: 'perspective', label: 'Perspektive' },
                   ] as const
                 ).map((m) => (
@@ -5137,7 +5166,7 @@ export function AtlasThreeWorkstation({
 
       {/* TOP-RIGHT Floating Collapsible `Werkzeuge` Chip & Frosted-Glass Drawer */}
       <div
-        className="pointer-events-none relative order-2 flex shrink-0 flex-col items-end @[68rem]/atlas-stage:order-3"
+        className="pointer-events-none order-2 flex shrink-0 flex-col items-end @[68rem]/atlas-stage:order-3"
         data-atlas-three-tools
       >
         <button
@@ -5162,20 +5191,20 @@ export function AtlasThreeWorkstation({
         {toolsOpen ? (
           <aside
             id="atlas-tools-drawer"
-            className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md @[40rem]/atlas-stage:mt-[4.25rem] @[68rem]/atlas-stage:mt-2"
+            className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
             style={
               stageSize.h > 0
                 ? {
                     maxHeight: Math.max(
                       120,
-                      stageSize.h - (stageSize.w < 640 ? 80 : stageSize.w < 1088 ? 196 : 124),
+                      stageSize.h - (stageSize.w < 640 ? 96 : stageSize.w < 1088 ? 204 : 144),
                     ),
                   }
                 : undefined
             }
             aria-label={t('editors.atlas.toolsAria')}
           >
-            <div className="flex items-center justify-between border-b border-border/80 px-3 py-2">
+            <div className="flex shrink-0 items-center justify-between border-b border-border/80 px-3 py-2">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {t('editors.atlas.toolsHeading')}
               </span>
@@ -5842,21 +5871,35 @@ export function AtlasThreeWorkstation({
                       onChange={(e) => setTokenLabel(e.target.value)}
                     />
                   </label>
-                  <label className="block text-[11px]">
-                    Typ:
-                    <select
-                      data-atlas-token-kind-select
-                      aria-label="Token-Typ"
-                      className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                  <div className="block text-[11px]">
+                    <span>Typ:</span>
+                    <Select
                       value={tokenKind}
-                      onChange={(e) => setTokenKind(e.target.value as AtlasTokenKind)}
+                      onValueChange={(v) => setTokenKind(v as AtlasTokenKind)}
                     >
-                      <option value="pc">Spielercharakter (Cyan)</option>
-                      <option value="npc">NPC / Verbündeter (Gold)</option>
-                      <option value="creature">Kreatur / Gegner (Rot)</option>
-                      <option value="marker">Hinweis / Marker (Silber)</option>
-                    </select>
-                  </label>
+                      <SelectTrigger
+                        data-atlas-token-kind-select
+                        aria-label="Token-Typ"
+                        className="mt-1 min-h-11 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pc" className="min-h-11 text-xs">
+                          Spielercharakter (Cyan)
+                        </SelectItem>
+                        <SelectItem value="npc" className="min-h-11 text-xs">
+                          NPC / Verbündeter (Gold)
+                        </SelectItem>
+                        <SelectItem value="creature" className="min-h-11 text-xs">
+                          Kreatur / Gegner (Rot)
+                        </SelectItem>
+                        <SelectItem value="marker" className="min-h-11 text-xs">
+                          Hinweis / Marker (Silber)
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <label className="block text-[11px]">
                     Radius: <strong>{tokenRadius}</strong>
                     <input

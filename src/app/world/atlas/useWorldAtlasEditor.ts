@@ -173,6 +173,7 @@ export function useWorldAtlasEditor({
   const cacheScopeKeyRef = useRef(cacheScopeKey);
   cacheScopeKeyRef.current = cacheScopeKey;
   const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null);
+  const [listScopeKey, setListScopeKey] = useState<string | null>(null);
   const prefetchedVmRef = useRef<Record<string, WorldAtlasMapVm>>({});
   const listGenRef = useRef(0);
   const activeMapIdRef = useRef(activeMapId);
@@ -214,18 +215,20 @@ export function useWorldAtlasEditor({
       }
     }
     const listGen = ++listGenRef.current;
+    const reqScopeKey = cacheScopeKeyRef.current;
     setLoading(true);
     setError(null);
     try {
       const listOpts = { playerView, sagaPublicId };
-      let list = canEdit
-        ? await worldAtlasService.ensureRoot(id)
-        : await worldAtlasService.listMaps(id, listOpts);
-      if (listGen !== listGenRef.current) return;
+      let list =
+        canEdit && !playerView
+          ? await worldAtlasService.ensureRoot(id)
+          : await worldAtlasService.listMaps(id, listOpts);
+      if (listGen !== listGenRef.current || reqScopeKey !== cacheScopeKeyRef.current) return;
 
       // Ensure a non-legacy world root so Unified Canvas is the default path.
       // Dornhain geometry comes from DB seed (098); here only a blank non-demo canvas.
-      if (canEdit && !list.some((m) => m.kind === 'world')) {
+      if (canEdit && !playerView && !list.some((m) => m.kind === 'world')) {
         await worldAtlasService.upsertMap({
           worldProfileId: id,
           mapId: null,
@@ -240,7 +243,7 @@ export function useWorldAtlasEditor({
           },
         });
         list = await worldAtlasService.listMaps(id, listOpts);
-        if (listGen !== listGenRef.current) return;
+        if (listGen !== listGenRef.current || reqScopeKey !== cacheScopeKeyRef.current) return;
       }
 
       setSummaries(
@@ -248,9 +251,16 @@ export function useWorldAtlasEditor({
           m.kind === 'world' ? { ...m, title: normalizeDornhainWorldLayerTitle(m.title) } : m,
         ),
       );
-      setActiveMapId((prev) => pickDefaultMapId(list, prev));
+      if (list.length === 0) {
+        setActiveMapId(null);
+        setMap(null);
+        setError(null);
+      } else {
+        setActiveMapId((prev) => pickDefaultMapId(list, prev));
+      }
+      setListScopeKey(reqScopeKey);
     } catch (err) {
-      if (listGen !== listGenRef.current) return;
+      if (listGen !== listGenRef.current || reqScopeKey !== cacheScopeKeyRef.current) return;
       setError(err instanceof Error ? err.message : 'Atlas konnte nicht geladen werden.');
       setSummaries([]);
     } finally {
@@ -268,6 +278,7 @@ export function useWorldAtlasEditor({
     lodSessionRef.current = nextSession;
     setLodSession(nextSession);
     setLoadedScopeKey(null);
+    setListScopeKey(null);
   }, [cacheScopeKey]);
 
   useEffect(() => {
@@ -332,6 +343,8 @@ export function useWorldAtlasEditor({
     return fingerprint;
   }, []);
 
+  const activeSummaryListed = Boolean(activeMapId && summaries.some((s) => s.id === activeMapId));
+
   useEffect(() => {
     const id = activeMapId;
     if (!id) {
@@ -345,6 +358,16 @@ export function useWorldAtlasEditor({
       setDungeonMeta(null);
       setSettlementMeta(null);
       setLodSession((prev) => cancelAtlasMapLoad(prev));
+      return;
+    }
+    // Never fetch a map with a stale GM activeMapId while playerView/scope list is reloading.
+    if (listScopeKey !== cacheScopeKey) {
+      return;
+    }
+    if (playerView && !activeSummaryListed) {
+      setMap(null);
+      setError(null);
+      setLoading(false);
       return;
     }
     const reqScopeKey = cacheScopeKey;
@@ -432,7 +455,7 @@ export function useWorldAtlasEditor({
         setLodSession(cancelled);
       }
     };
-  }, [activeMapId, playerView, sagaPublicId, cacheScopeKey, bumpContentEpoch, applyLoadedMapVm]);
+  }, [activeMapId, activeSummaryListed, playerView, sagaPublicId, cacheScopeKey, listScopeKey, bumpContentEpoch, applyLoadedMapVm]);
 
   /** ATL2-E04: finish parent→child fade once UI animation completes. */
   const finishLodTransition = useCallback((generation: number) => {

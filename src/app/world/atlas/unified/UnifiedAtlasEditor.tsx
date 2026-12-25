@@ -3023,19 +3023,25 @@ export function UnifiedAtlasEditor({
           onChange={(e) => setDungeonSeed(e.target.value)}
         />
         <Label htmlFor="atlas-dungeon-theme">Theme</Label>
-        <select
-          id="atlas-dungeon-theme"
-          className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm"
+        <Select
           value={dungeonTheme}
-          onChange={(e) => setDungeonTheme(e.target.value as DungeonThemeKey)}
-          aria-label="Dungeon-Theme"
+          onValueChange={(value) => setDungeonTheme(value as DungeonThemeKey)}
         >
-          {(Object.keys(DUNGEON_THEME_LABELS) as DungeonThemeKey[]).map((key) => (
-            <option key={key} value={key}>
-              {DUNGEON_THEME_LABELS[key]}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            id="atlas-dungeon-theme"
+            className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm"
+            aria-label="Dungeon-Theme"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(Object.keys(DUNGEON_THEME_LABELS) as DungeonThemeKey[]).map((key) => (
+              <SelectItem key={key} value={key} className="min-h-11 text-sm">
+                {DUNGEON_THEME_LABELS[key]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Label htmlFor="atlas-dungeon-rooms">Räume ({dungeonRooms})</Label>
         <input
           id="atlas-dungeon-rooms"

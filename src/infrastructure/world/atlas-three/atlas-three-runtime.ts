@@ -2733,10 +2733,15 @@ export class AtlasThreeRuntime {
       return;
     }
     this.selectionRing.visible = true;
+    const isFloorVisible = (lvl: number): boolean => {
+      if (this.activeFloorLevel === null) return true;
+      if (this.activeFloorLevel >= 0) return lvl >= 0 && lvl <= this.activeFloorLevel;
+      return lvl === this.activeFloorLevel;
+    };
     const obj = this.doc.objects.find((o) => o.id === this.selectedId);
     if (obj) {
       const objFloor = obj.floorLevel ?? 0;
-      if (this.activeFloorLevel !== null && objFloor > this.activeFloorLevel) {
+      if (!isFloorVisible(objFloor)) {
         this.gizmoGroup.visible = false;
         return;
       }
@@ -2754,7 +2759,7 @@ export class AtlasThreeRuntime {
     const token = (this.doc.tokens ?? []).find((t) => t.id === this.selectedId);
     if (token) {
       const tkFloor = token.floorLevel ?? 0;
-      if (this.activeFloorLevel !== null && tkFloor > this.activeFloorLevel) {
+      if (!isFloorVisible(tkFloor)) {
         this.gizmoGroup.visible = false;
         return;
       }
@@ -2774,7 +2779,7 @@ export class AtlasThreeRuntime {
       const wall = this.doc.walls.find((w) => w.id === door.wallId);
       if (wall) {
         const doorFloor = door.floorLevel ?? wall.floorLevel ?? 0;
-        if (this.activeFloorLevel !== null && doorFloor > this.activeFloorLevel) {
+        if (!isFloorVisible(doorFloor)) {
           this.gizmoGroup.visible = false;
           return;
         }

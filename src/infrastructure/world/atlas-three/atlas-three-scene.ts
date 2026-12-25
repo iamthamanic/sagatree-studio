@@ -1415,7 +1415,11 @@ export function buildAtlasThreeScenePlan(
     typeof opts.activeFloorLevel === 'number' && Number.isFinite(opts.activeFloorLevel)
       ? Math.round(opts.activeFloorLevel)
       : null;
-  const floorVisible = (lvl: number): boolean => maxFloorLevel === null || lvl <= maxFloorLevel;
+  const floorVisible = (lvl: number): boolean => {
+    if (maxFloorLevel === null) return true;
+    if (maxFloorLevel >= 0) return lvl >= 0 && lvl <= maxFloorLevel;
+    return lvl === maxFloorLevel;
+  };
   const dungeonKeys = opts.look === 'indoor' ? resolveDungeonSurfaceKeys(opts.seed) : null;
 
   const rooms = plan.primitives.filter(
