@@ -14,7 +14,6 @@
         'recharts@2.15.2': 'recharts',
         'react-resizable-panels@2.1.7': 'react-resizable-panels',
         'react-hook-form@7.55.0': 'react-hook-form',
-        'react-day-picker@8.10.1': 'react-day-picker',
         'input-otp@1.4.2': 'input-otp',
         'figma:asset/5cdcbab5ea0860d6cbb920fecd888377cdc015a0.png': path.resolve(__dirname, './src/assets/sagatree-logo.png'),
 
