@@ -1307,7 +1307,8 @@ export function CharacterEditor() {
   const totalStartSkillPoints = freeSkillPointsUsed + backgroundPointsUsed + (archetypeTrainingSkill ? 1 : 0);
 
   return (
-    <div className="@container/editor flex min-h-full w-full flex-col @[768px]/editor:h-full @[768px]/editor:overflow-hidden">
+    <div className="@container/editor h-full w-full">
+      <div className="flex min-h-full w-full flex-col @[768px]/editor:h-full @[768px]/editor:overflow-hidden">
       <div className="mx-auto flex w-full max-w-7xl shrink-0 flex-col gap-2 px-4 pb-2 pt-3 @[768px]/editor:px-5">
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div><h1 className="text-xl md:text-2xl">{t('editors.character.title')}</h1></div>
@@ -1913,6 +1914,7 @@ export function CharacterEditor() {
               </Tabs>
             </CardContent>
           </Card>
+      </div>
       </div>
     </div>
   );
