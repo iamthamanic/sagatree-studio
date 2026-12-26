@@ -58,16 +58,23 @@ export type AibertoHardwareReport = {
 };
 
 export const SCHOLAR_STANDARD_MODEL: AibertoScholarModelRecommendation = Object.freeze({
-  modelId: 'Qwen2.5-1.5B-Instruct-q4f16_1',
+  modelId: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
   displayName: 'Qwen2.5 1.5B (q4f16)',
   sizeMb: 950,
   tier: 'standard',
 });
 
+export const SCHOLAR_COMPACT_F16_MODEL: AibertoScholarModelRecommendation = Object.freeze({
+  modelId: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
+  displayName: 'Qwen2.5 0.5B (q4f16)',
+  sizeMb: 360,
+  tier: 'compact',
+});
+
 export const SCHOLAR_COMPACT_MODEL: AibertoScholarModelRecommendation = Object.freeze({
-  modelId: 'Qwen2.5-0.5B-Instruct-q4f32_1',
+  modelId: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
   displayName: 'Qwen2.5 0.5B (q4f32)',
-  sizeMb: 380,
+  sizeMb: 400,
   tier: 'compact',
 });
 
@@ -131,7 +138,10 @@ export function evaluateHardwareCapabilities(
       checkedAtMs,
       snapshot,
       novice: { status: 'ready' },
-      scholar: { status: 'limited', recommendedModel: SCHOLAR_COMPACT_MODEL },
+      scholar: {
+        status: 'limited',
+        recommendedModel: snapshot.shaderF16 ? SCHOLAR_COMPACT_F16_MODEL : SCHOLAR_COMPACT_MODEL,
+      },
       sage,
     };
   }

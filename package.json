@@ -9,6 +9,7 @@
     "@hono/node-server": "^2.1.13",
     "@jsquash/webp": "^1.5.0",
     "@mediapipe/tasks-vision": "0.10.14",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@phosphor-icons/react": "^2.1.10",
     "@pixiv/three-vrm": "3.5.1",
     "@radix-ui/react-accordion": "^1.2.3",

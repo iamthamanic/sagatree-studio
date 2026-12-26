@@ -51,7 +51,7 @@ export function useSessions(): UseSessionsReturn {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create session');
       console.error('Error creating session:', err);
-      return null;
+      throw err;
     }
   }, []);
 
@@ -68,7 +68,7 @@ export function useSessions(): UseSessionsReturn {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to join session');
       console.error('Error joining session:', err);
-      return null;
+      throw err;
     }
   }, []);
 

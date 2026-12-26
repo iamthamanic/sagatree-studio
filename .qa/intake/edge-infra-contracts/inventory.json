@@ -28708,11 +28708,11 @@
           },
           {
             "path": "src/domains/ai-providers/aiberto-tier-contract.ts",
-            "sha256": "c12d78053f96d4e3e72822c9a7521d582c9f64a27040e1cf5f9fabee77b531b8"
+            "sha256": "7869ef5fc127fb7a410306cf71f983fb7203e864bc9c02e3d868311656fc0e17"
           },
           {
             "path": "src/domains/ai-providers/aiberto-tiers.ts",
-            "sha256": "4bc2fc6a3453cb703346a6c747247d2180d389791e0fc69b4d70d16ef6065ca1"
+            "sha256": "252ad745595c31a464e413440a83ce663a0a214788e19ec4d16a6d7aab54059a"
           },
           {
             "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
@@ -28788,19 +28788,19 @@
           },
           {
             "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
-            "sha256": "40f4e6a5470e1f10dff2bac9a28b39e411a26dd052fb6ab722a1a1714d68cb3b"
+            "sha256": "19a8a2174b4632f184854aad69ada795dad576a9de801371e6fdde6f458d851e"
           },
           {
             "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-            "sha256": "75befa5561e996a55959cb05efdf45bf55020c80770d7341909d79561a0a58d3"
+            "sha256": "873f10990e78d92f5009ef926635ab6bbbddc3506a57e52de6cf56afcd556287"
           },
           {
             "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-            "sha256": "a81551795720973bd155f057127de6285c83e469fc0f1c7dcbb06327e8479196"
+            "sha256": "ea5f4e3e0f8245ce3192f84b369300faf222e82a833589c37e973fadfe1de78e"
           },
           {
             "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-            "sha256": "482d19d8512ad4c3c21b6672abd32adaa0b328d6820a10786461f7a59435aa51"
+            "sha256": "2ab1030b8208aeb6bd31ecd714262a071933190bf8885ad27d5d795ef523b4a2"
           },
           {
             "path": "src/infrastructure/ai/aiberto-tools-service.ts",
@@ -28844,7 +28844,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "89b9a8ce79624fc3469c522ac18268eac085de5e154f1793bf1f809b7fe78411",
+      "sourceContractSha256": "2672f1cc0482f59d15c0921453e26b64d17b4483748b2049679cbc27f2eccffb",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -28966,225 +28966,273 @@
         },
         {
           "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
-          "line": 79,
-          "endLine": 146,
+          "line": 86,
+          "endLine": 156,
           "name": "evaluateHardwareCapabilities"
         },
         {
           "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
-          "line": 175,
-          "endLine": 189,
+          "line": 185,
+          "endLine": 199,
           "name": "defaultCheckSageProvider"
         },
         {
           "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
-          "line": 191,
-          "endLine": 194,
+          "line": 201,
+          "endLine": 204,
           "name": "getBrowserNavigator"
         },
         {
           "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
-          "line": 200,
-          "endLine": 203,
+          "line": 210,
+          "endLine": 213,
           "name": "resetAibertoHardwareProbeCache"
         },
         {
           "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
-          "line": 205,
-          "endLine": 320,
+          "line": 215,
+          "endLine": 330,
           "name": "probeAibertoHardware"
         },
         {
           "path": "src/infrastructure/ai/aiberto-hardware-probe.ts",
-          "line": 218,
-          "endLine": 306,
+          "line": 228,
+          "endLine": 316,
           "name": "run"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 66,
-          "endLine": 72,
+          "line": 67,
+          "endLine": 73,
           "name": "mapCitations"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 74,
-          "endLine": 92,
+          "line": 75,
+          "endLine": 93,
           "name": "dedupeCitationsAgainstRuleCards"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 103,
-          "endLine": 119,
+          "line": 104,
+          "endLine": 120,
           "name": "isProviderUnavailableFailure"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 121,
-          "endLine": 130,
+          "line": 122,
+          "endLine": 131,
           "name": "buildSmartFallbackNotice"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 132,
-          "endLine": 136,
+          "line": 133,
+          "endLine": 137,
           "name": "buildDroppedWidgetNotice"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 138,
-          "endLine": 199,
+          "line": 139,
+          "endLine": 200,
           "name": "buildSageFallbackResult"
         },
         {
           "path": "src/infrastructure/ai/aiberto-orchestrator.ts",
-          "line": 201,
-          "endLine": 461,
+          "line": 202,
+          "endLine": 465,
           "name": "runAibertoOrchestrator"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 91,
-          "endLine": 100,
+          "line": 104,
+          "endLine": 113,
           "name": "isValidWorkerLike"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 102,
-          "endLine": 114,
+          "line": 115,
+          "endLine": 133,
           "name": "defaultWorkerFactory"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 116,
-          "endLine": 121,
+          "line": 135,
+          "endLine": 140,
           "name": "newCorrelationId"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 123,
-          "endLine": 125,
+          "line": 142,
+          "endLine": 144,
           "name": "isValidPhase"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 141,
-          "endLine": 607,
+          "line": 160,
+          "endLine": 698,
           "name": "createAibertoScholarRuntime"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 174,
-          "endLine": 183,
+          "line": 194,
+          "endLine": 203,
           "name": "emit"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 185,
-          "endLine": 190,
+          "line": 205,
+          "endLine": 210,
           "name": "settlePendingInit"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 192,
-          "endLine": 200,
+          "line": 212,
+          "endLine": 220,
           "name": "settlePendingAsk"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 202,
-          "endLine": 226,
+          "line": 222,
+          "endLine": 246,
           "name": "handleWorkerError"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 228,
-          "endLine": 356,
+          "line": 248,
+          "endLine": 387,
           "name": "handleWorkerMessage"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 358,
-          "endLine": 366,
+          "line": 389,
+          "endLine": 397,
           "name": "ensureWorker"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 368,
-          "endLine": 376,
+          "line": 399,
+          "endLine": 407,
           "name": "disposeWorker"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 485,
-          "endLine": 488,
+          "line": 531,
+          "endLine": 534,
           "name": "done"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 561,
-          "endLine": 563,
+          "line": 626,
+          "endLine": 642,
           "name": "onAbort"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu-runtime.ts",
-          "line": 611,
-          "endLine": 616,
+          "line": 702,
+          "endLine": 707,
           "name": "getSharedAibertoScholarRuntime"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 81,
-          "endLine": 83,
-          "name": "post"
-        },
-        {
-          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 85,
-          "endLine": 87,
+          "line": 145,
+          "endLine": 147,
           "name": "isSafeString"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 89,
-          "endLine": 95,
-          "name": "trackAbortedRequest"
+          "line": 149,
+          "endLine": 175,
+          "name": "sanitizeScholarHistory"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 97,
-          "endLine": 114,
-          "name": "buildGroundedLocalExplanation"
+          "line": 177,
+          "endLine": 184,
+          "name": "parseMbNumber"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 116,
-          "endLine": 118,
-          "name": "sleep"
+          "line": 186,
+          "endLine": 254,
+          "name": "parseWebLlmProgressReport"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 120,
-          "endLine": 189,
-          "name": "handleInit"
+          "line": 256,
+          "endLine": 280,
+          "name": "buildScholarSystemPrompt"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 124,
-          "endLine": 124,
+          "line": 282,
+          "endLine": 289,
+          "name": "safeInterrupt"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 291,
+          "endLine": 616,
+          "name": "createScholarWorkerController"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 304,
+          "endLine": 310,
+          "name": "trackBounded"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 312,
+          "endLine": 321,
+          "name": "unloadActiveEngine"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 323,
+          "endLine": 393,
+          "name": "runInit"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 329,
+          "endLine": 332,
           "name": "isStale"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 191,
-          "endLine": 232,
-          "name": "handleGenerate"
+          "line": 395,
+          "endLine": 497,
+          "name": "runGenerate"
         },
         {
           "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
-          "line": 234,
-          "endLine": 242,
-          "name": "handleClearCache"
+          "line": 403,
+          "endLine": 403,
+          "name": "isAborted"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 499,
+          "endLine": 509,
+          "name": "runClearCache"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 511,
+          "endLine": 613,
+          "name": "handleCommand"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 618,
+          "endLine": 629,
+          "name": "defaultLoadWebLlmEngine"
+        },
+        {
+          "path": "src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts",
+          "line": 631,
+          "endLine": 683,
+          "name": "defaultClearWebLlmCache"
         },
         {
           "path": "src/infrastructure/ai/aiberto-tools-service.ts",
