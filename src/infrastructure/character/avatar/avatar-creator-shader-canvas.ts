@@ -9,7 +9,8 @@ import { hexToRgb, mixRgb, rgbCss, smoothstep01 } from './avatar-creator-shader-
 
 export const SKIN_SIZE = 1024;
 export const FACE_SIZE = 768;
-export const EYE_SIZE = 256;
+export const EYE_SIZE = 512;
+export const LIP_NORMAL_SIZE = 256;
 export const HAIR_SIZE = 256;
 
 // Blender UV centers measured on `sagatree-master-*-v1.blend` (flipY = false -> vGl = 1 - vBlender).
@@ -17,96 +18,142 @@ export const EYE_LEFT_UV_CENTER = { u: 0.5126, v: 1 - 0.5405 };
 export const EYE_RIGHT_UV_CENTER = { u: 0.4874, v: 1 - 0.5405 };
 
 /**
- * Paint ultra-subtle soft-real facial volume (Palworld x Overwatch style) derived from `baseRgb`
- * so the face avoids flat untextured clay while staying tint-safe for all fantasy & dark skin tones.
+ * Luminance-adaptive 3-zone subsurface facial tinting & soft-real anatomical volume
+ * (warmer forehead, vascular rose/burgundy cheeks/nose/ears, cooler jaw/eye-sockets).
+ * Scales cleanly across very light, medium, very dark, and fantasy skin tones.
  */
 export function drawSoftRealFaceShading(
   ctx: CanvasRenderingContext2D,
   baseRgb: [number, number, number],
 ): void {
-  const shadow: [number, number, number] = [
-    Math.round(baseRgb[0] * 0.66),
-    Math.round(baseRgb[1] * 0.64),
-    Math.round(baseRgb[2] * 0.66),
-  ];
-  const warm = mixRgb(baseRgb, [215, 118, 102], 0.24);
-  const highlight = mixRgb(baseRgb, [255, 248, 238], 0.30);
+  const lum = (0.2126 * baseRgb[0] + 0.7152 * baseRgb[1] + 0.0722 * baseRgb[2]) / 255;
+  const lumFactor = smoothstep01((lum - 0.06) / 0.58);
+  const warmth = baseRgb[0] - (baseRgb[1] + baseRgb[2]) * 0.5;
+  const warmGate = smoothstep01((warmth - 6) / 22);
+
+  // Upper zone: subtle warm golden-ochre forehead lift (attenuated on very dark skin to prevent orange cast).
+  const foreheadWarm = mixRgb(baseRgb, [242, 206, 152], 0.24 + 0.14 * lumFactor);
+  // Mid zone: vascular blush (deep burgundy-rose on dark skins, soft peach-rose on light skins).
+  const vascularTarget = mixRgb([138, 42, 46], [218, 108, 96], smoothstep01((lum - 0.14) / 0.54));
+  const midWarm = mixRgb(baseRgb, vascularTarget, 0.34);
+  // Lower zone: cooler desaturated jaw/under-chin/eye-socket shadow.
+  const coolShadow = mixRgb(
+    [Math.round(baseRgb[0] * 0.62), Math.round(baseRgb[1] * 0.60), Math.round(baseRgb[2] * 0.64)],
+    [54, 62, 78],
+    0.26,
+  );
+  const highlight = mixRgb(baseRgb, [255, 248, 238], 0.22 + 0.12 * lumFactor);
 
   ctx.save();
-  // Subtle forehead highlight & brow/temple grounding
+
+  // Zone 1 — Forehead golden warmth & gentle crown lift (wide, soft, zero blotches)
+  const fhWarmAlpha = 0.06 + 0.07 * lumFactor * (0.4 + 0.6 * warmGate);
   const fhGrad = ctx.createRadialGradient(
     FACE_SIZE * 0.5,
-    FACE_SIZE * 0.28,
-    FACE_SIZE * 0.02,
+    FACE_SIZE * 0.25,
+    FACE_SIZE * 0.05,
     FACE_SIZE * 0.5,
     FACE_SIZE * 0.30,
-    FACE_SIZE * 0.20,
+    FACE_SIZE * 0.30,
   );
-  fhGrad.addColorStop(0, rgbCss(highlight, 0.09));
-  fhGrad.addColorStop(1, rgbCss(highlight, 0));
+  fhGrad.addColorStop(0, rgbCss(foreheadWarm, fhWarmAlpha));
+  fhGrad.addColorStop(0.7, rgbCss(highlight, 0.03 + 0.03 * lumFactor));
+  fhGrad.addColorStop(1, rgbCss(foreheadWarm, 0));
   ctx.fillStyle = fhGrad;
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-  // Soft eye-socket & brow depth
+  // Soft eye-socket orbital depth (wide & organic, no harsh dark smudges above brows)
   for (const side of [-1, 1]) {
-    const sx = FACE_SIZE * (0.5 + side * 0.135);
-    const sy = FACE_SIZE * 0.43;
-    const g = ctx.createRadialGradient(sx, sy, FACE_SIZE * 0.015, sx, sy, FACE_SIZE * 0.095);
-    g.addColorStop(0, rgbCss(shadow, 0.10));
-    g.addColorStop(1, rgbCss(shadow, 0));
+    const sx = FACE_SIZE * (0.5 + side * 0.132);
+    const sy = FACE_SIZE * 0.432;
+    const g = ctx.createRadialGradient(sx, sy, FACE_SIZE * 0.015, sx, sy, FACE_SIZE * 0.115);
+    g.addColorStop(0, rgbCss(coolShadow, 0.13));
+    g.addColorStop(0.6, rgbCss(coolShadow, 0.05));
+    g.addColorStop(1, rgbCss(coolShadow, 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
   }
 
-  // Subtle nose-bridge side shadows & center highlight
+  // Nose-bridge side contours, nostril wing occlusion & tip vascular blush
   for (const side of [-1, 1]) {
-    const nx = FACE_SIZE * (0.5 + side * 0.038);
-    const g = ctx.createRadialGradient(
-      nx,
-      FACE_SIZE * 0.50,
-      FACE_SIZE * 0.005,
-      nx,
-      FACE_SIZE * 0.50,
-      FACE_SIZE * 0.075,
-    );
-    g.addColorStop(0, rgbCss(shadow, 0.09));
-    g.addColorStop(1, rgbCss(shadow, 0));
+    const nx = FACE_SIZE * (0.5 + side * 0.04);
+    const g = ctx.createRadialGradient(nx, FACE_SIZE * 0.50, FACE_SIZE * 0.004, nx, FACE_SIZE * 0.50, FACE_SIZE * 0.072);
+    g.addColorStop(0, rgbCss(coolShadow, 0.13));
+    g.addColorStop(1, rgbCss(coolShadow, 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
   }
   const nbGrad = ctx.createRadialGradient(
     FACE_SIZE * 0.5,
-    FACE_SIZE * 0.51,
+    FACE_SIZE * 0.50,
     FACE_SIZE * 0.003,
     FACE_SIZE * 0.5,
-    FACE_SIZE * 0.52,
-    FACE_SIZE * 0.055,
+    FACE_SIZE * 0.51,
+    FACE_SIZE * 0.052,
   );
-  nbGrad.addColorStop(0, rgbCss(highlight, 0.08));
+  nbGrad.addColorStop(0, rgbCss(highlight, 0.11));
   nbGrad.addColorStop(1, rgbCss(highlight, 0));
   ctx.fillStyle = nbGrad;
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-  // Soft cheek warmth (smoothstepped off on cool fantasy skins)
-  const cheekAlpha = 0.10 * smoothstep01((baseRgb[0] - (baseRgb[1] + baseRgb[2]) * 0.5 - 8) / 20);
-  if (cheekAlpha > 0.002) {
-    for (const side of [-1, 1]) {
-      const cx = FACE_SIZE * (0.5 + side * 0.165);
-      const cy = FACE_SIZE * 0.555;
-      const g = ctx.createRadialGradient(cx, cy, FACE_SIZE * 0.01, cx, cy, FACE_SIZE * 0.115);
-      g.addColorStop(0, rgbCss(warm, cheekAlpha));
-      g.addColorStop(1, rgbCss(warm, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
-    }
+  // Zone 2 — Mid-face vascular cheeks, nose tip & alae (scaled down smoothly for cool fantasy skins)
+  const vascularAlpha = (0.14 + 0.08 * lumFactor) * (0.25 + 0.75 * warmGate);
+  const noseTipGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.562,
+    FACE_SIZE * 0.004,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.562,
+    FACE_SIZE * 0.068,
+  );
+  noseTipGrad.addColorStop(0, rgbCss(midWarm, vascularAlpha * 1.15));
+  noseTipGrad.addColorStop(1, rgbCss(midWarm, 0));
+  ctx.fillStyle = noseTipGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+  for (const side of [-1, 1]) {
+    const cx = FACE_SIZE * (0.5 + side * 0.175);
+    const cy = FACE_SIZE * 0.555;
+    const g = ctx.createRadialGradient(cx, cy, FACE_SIZE * 0.01, cx, cy, FACE_SIZE * 0.13);
+    g.addColorStop(0, rgbCss(midWarm, vascularAlpha));
+    g.addColorStop(1, rgbCss(midWarm, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
   }
 
-  // Gentle jawline & under-chin grounding shadow (covers to bottom edge 1.0)
-  const chinGrad = ctx.createLinearGradient(0, FACE_SIZE * 0.68, 0, FACE_SIZE);
-  chinGrad.addColorStop(0, rgbCss(shadow, 0));
-  chinGrad.addColorStop(1, rgbCss(shadow, 0.14));
+  // Subtle philtrum dimple & under-nose ambient shadow
+  const phGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.615,
+    FACE_SIZE * 0.002,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.615,
+    FACE_SIZE * 0.042,
+  );
+  phGrad.addColorStop(0, rgbCss(coolShadow, 0.16));
+  phGrad.addColorStop(1, rgbCss(coolShadow, 0));
+  ctx.fillStyle = phGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+  // Zone 3 — Cooler jawline & under-chin grounding shadow
+  const chinGrad = ctx.createLinearGradient(0, FACE_SIZE * 0.66, 0, FACE_SIZE);
+  chinGrad.addColorStop(0, rgbCss(coolShadow, 0));
+  chinGrad.addColorStop(0.65, rgbCss(coolShadow, 0.11));
+  chinGrad.addColorStop(1, rgbCss(coolShadow, 0.22));
   ctx.fillStyle = chinGrad;
-  ctx.fillRect(0, FACE_SIZE * 0.68, FACE_SIZE, FACE_SIZE * 0.32);
+  ctx.fillRect(0, FACE_SIZE * 0.66, FACE_SIZE, FACE_SIZE * 0.34);
+
+  // Subtle cheekbone highlights
+  for (const side of [-1, 1]) {
+    const hx = FACE_SIZE * (0.5 + side * 0.18);
+    const hy = FACE_SIZE * 0.505;
+    const hg = ctx.createRadialGradient(hx, hy, FACE_SIZE * 0.006, hx, hy, FACE_SIZE * 0.085);
+    hg.addColorStop(0, rgbCss(highlight, 0.08 + 0.05 * lumFactor));
+    hg.addColorStop(1, rgbCss(highlight, 0));
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+  }
+
   ctx.restore();
 }
 
@@ -502,52 +549,151 @@ export function drawEyeTexture(
   const cy = centerV * EYE_SIZE;
   const irisR = EYE_SIZE * 0.14;
   const irisRgb = hexToRgb(irisHex);
+  const scleraRgb = hexToRgb(scleraHex);
+  const scleraLum = (0.2126 * scleraRgb[0] + 0.7152 * scleraRgb[1] + 0.0722 * scleraRgb[2]) / 255;
 
+  // Natural sclera base with subtle outer spherical vignette
   ctx.fillStyle = scleraHex;
   ctx.fillRect(0, 0, EYE_SIZE, EYE_SIZE);
 
-  const sGrad = ctx.createRadialGradient(cx, cy, irisR * 0.9, cx, cy, irisR * 2.4);
+  const sGrad = ctx.createRadialGradient(cx, cy, irisR * 0.92, cx, cy, irisR * 2.55);
   sGrad.addColorStop(0, 'rgba(0,0,0,0.0)');
-  sGrad.addColorStop(1, 'rgba(0,0,0,0.35)');
+  sGrad.addColorStop(0.55, 'rgba(20,16,20,0.08)');
+  sGrad.addColorStop(1, 'rgba(12,10,16,0.42)');
   ctx.fillStyle = sGrad;
   ctx.fillRect(0, 0, EYE_SIZE, EYE_SIZE);
 
-  const blindMix = pupilType === 'blind' ? 0.65 : 0;
-  const outerIris = mixRgb(irisRgb, [18, 22, 28], 0.55);
-  const innerIris = mixRgb(mixRgb(irisRgb, [235, 240, 245], blindMix), [255, 255, 255], 0.25 + emissiveGlow * 0.25);
+  // Delicate sclera corner warmth & micro-vascularity for light/white sclera
+  if (scleraLum > 0.55) {
+    for (const side of [-1, 1]) {
+      const vx = cx + side * irisR * 1.95;
+      const vg = ctx.createRadialGradient(vx, cy, irisR * 0.12, vx, cy, irisR * 1.15);
+      vg.addColorStop(0, 'rgba(178, 86, 86, 0.24)');
+      vg.addColorStop(1, 'rgba(178, 86, 86, 0)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, EYE_SIZE, EYE_SIZE);
 
-  const iGrad = ctx.createRadialGradient(cx, cy, irisR * 0.2, cx, cy, irisR);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(165, 62, 68, 0.16)';
+      ctx.lineWidth = Math.max(0.8, EYE_SIZE / 512);
+      for (let i = 0; i < 6; i += 1) {
+        const yOff = ((i - 2.5) / 2.5) * irisR * 0.65;
+        ctx.beginPath();
+        ctx.moveTo(cx + side * irisR * 2.35, cy + yOff);
+        ctx.quadraticCurveTo(
+          cx + side * irisR * 1.72,
+          cy + yOff * 0.72 + Math.sin(i * 2.3 + side) * irisR * 0.12,
+          cx + side * irisR * 1.16,
+          cy + yOff * 0.38,
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Iris base gradient with deep limbal ring & inner optical warmth
+  const blindMix = pupilType === 'blind' ? 0.68 : 0;
+  const limbalColor = mixRgb(irisRgb, [10, 12, 18], 0.80);
+  const outerIris = mixRgb(irisRgb, [18, 24, 34], 0.42);
+  const midIris = mixRgb(irisRgb, [228, 236, 244], blindMix);
+  const collaretteRgb = mixRgb(midIris, [225, 198, 138], 0.28 + emissiveGlow * 0.18);
+  const innerIris = mixRgb(midIris, [255, 255, 255], 0.18 + emissiveGlow * 0.28);
+
+  const iGrad = ctx.createRadialGradient(cx, cy, irisR * 0.16, cx, cy, irisR);
   iGrad.addColorStop(0, rgbCss(innerIris, 1));
-  iGrad.addColorStop(0.75, rgbCss(mixRgb(irisRgb, [230, 236, 242], blindMix), 1));
-  iGrad.addColorStop(0.95, rgbCss(outerIris, 1));
-  iGrad.addColorStop(1, rgbCss(outerIris, 1));
+  iGrad.addColorStop(0.45, rgbCss(collaretteRgb, 1));
+  iGrad.addColorStop(0.68, rgbCss(midIris, 1));
+  iGrad.addColorStop(0.86, rgbCss(outerIris, 1));
+  iGrad.addColorStop(0.96, rgbCss(limbalColor, 1));
+  iGrad.addColorStop(1, rgbCss(limbalColor, 1));
 
   ctx.beginPath();
   ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
   ctx.fillStyle = iGrad;
   ctx.fill();
 
+  // Clip fibrous stroma detail cleanly inside the iris
   ctx.save();
-  ctx.strokeStyle = rgbCss(innerIris, 0.32);
-  ctx.lineWidth = 1.4;
-  for (let i = 0; i < 24; i += 1) {
-    const a = (i / 24) * Math.PI * 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, irisR * 0.94, 0, Math.PI * 2);
+  ctx.clip();
+
+  // 84 deterministic radial iris stroma fibers (alternating bright/dark depth strands)
+  for (let i = 0; i < 84; i += 1) {
+    const h1 = Math.sin(i * 12.9898 + 1.7) * 43758.5453;
+    const h2 = Math.sin(i * 78.233 + 3.1) * 43758.5453;
+    const jitter = (h1 - Math.floor(h1) - 0.5) * 0.045;
+    const lenJitter = 0.78 + (h2 - Math.floor(h2)) * 0.15;
+    const a = (i / 84) * Math.PI * 2 + jitter;
+    const midR = irisR * (0.48 + ((i % 5) - 2) * 0.02);
+    const waveA = a + Math.sin(i * 3.17) * 0.035;
+    const isLight = i % 2 === 0;
+    ctx.strokeStyle = isLight
+      ? rgbCss(mixRgb(innerIris, [255, 255, 255], 0.32), 0.24 + (i % 3) * 0.06)
+      : rgbCss(limbalColor, 0.26);
+    ctx.lineWidth = isLight ? 1.5 : 1.1;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * irisR * 0.36, cy + Math.sin(a) * irisR * 0.36);
-    ctx.lineTo(cx + Math.cos(a) * irisR * 0.88, cy + Math.sin(a) * irisR * 0.88);
+    ctx.moveTo(cx + Math.cos(a) * irisR * 0.22, cy + Math.sin(a) * irisR * 0.22);
+    ctx.quadraticCurveTo(
+      cx + Math.cos(waveA) * midR,
+      cy + Math.sin(waveA) * midR,
+      cx + Math.cos(a) * irisR * lenJitter,
+      cy + Math.sin(a) * irisR * lenJitter,
+    );
     ctx.stroke();
   }
+
+  // Organic scalloped collarette ring (0.46–0.56 iris radius)
+  ctx.strokeStyle = rgbCss(mixRgb(collaretteRgb, [255, 244, 214], 0.35), 0.36);
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i <= 48; i += 1) {
+    const a = (i / 48) * Math.PI * 2;
+    const rr = irisR * (0.48 + Math.sin(a * 9.0) * 0.03 + Math.cos(a * 17.0) * 0.018);
+    const px = cx + Math.cos(a) * rr;
+    const py = cy + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  // Ultra-subtle lower-iris caustic light scatter (optical depth — NO fake white catchlight dot!)
+  if (pupilType !== 'blind') {
+    const caustGrad = ctx.createRadialGradient(
+      cx + irisR * 0.04,
+      cy + irisR * 0.42,
+      irisR * 0.05,
+      cx,
+      cy + irisR * 0.26,
+      irisR * 0.62,
+    );
+    caustGrad.addColorStop(0, rgbCss(mixRgb(innerIris, [255, 252, 240], 0.45), 0.24));
+    caustGrad.addColorStop(1, rgbCss(innerIris, 0));
+    ctx.fillStyle = caustGrad;
+    ctx.fillRect(cx - irisR, cy - irisR, irisR * 2, irisR * 2);
+  }
+
+  // Soft dark limbal edge feather
+  const limbGrad = ctx.createRadialGradient(cx, cy, irisR * 0.78, cx, cy, irisR);
+  limbGrad.addColorStop(0, 'rgba(6, 8, 14, 0)');
+  limbGrad.addColorStop(1, 'rgba(6, 8, 14, 0.72)');
+  ctx.fillStyle = limbGrad;
+  ctx.fillRect(cx - irisR, cy - irisR, irisR * 2, irisR * 2);
+
   ctx.restore();
 
+  // Pupil shapes
   ctx.save();
   if (pupilType === 'cat') {
-    ctx.fillStyle = '#07090D';
+    ctx.fillStyle = '#06080C';
     ctx.beginPath();
-    ctx.ellipse(cx, cy, irisR * 0.17, irisR * 0.72, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, irisR * 0.16, irisR * 0.74, 0, 0, Math.PI * 2);
     ctx.fill();
   } else if (pupilType === 'demon') {
     ctx.strokeStyle = '#FF4D4D';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 4.2;
     ctx.fillStyle = '#050507';
     ctx.beginPath();
     ctx.moveTo(cx, cy - irisR * 0.78);
@@ -557,21 +703,21 @@ export function drawEyeTexture(
     ctx.stroke();
   } else if (pupilType === 'cyber') {
     ctx.strokeStyle = rgbCss(mixRgb(irisRgb, [255, 255, 255], 0.55), 0.95);
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 3.8;
     ctx.beginPath();
     ctx.arc(cx, cy, irisR * 0.64, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(cx - irisR * 0.85, cy);
+    ctx.moveTo(cx - irisR * 0.86, cy);
     ctx.lineTo(cx - irisR * 0.32, cy);
     ctx.moveTo(cx + irisR * 0.32, cy);
-    ctx.lineTo(cx + irisR * 0.85, cy);
-    ctx.moveTo(cx, cy - irisR * 0.85);
+    ctx.lineTo(cx + irisR * 0.86, cy);
+    ctx.moveTo(cx, cy - irisR * 0.86);
     ctx.lineTo(cx, cy - irisR * 0.32);
     ctx.moveTo(cx, cy + irisR * 0.32);
-    ctx.lineTo(cx, cy + irisR * 0.85);
+    ctx.lineTo(cx, cy + irisR * 0.86);
     ctx.stroke();
-    ctx.fillStyle = '#070D14';
+    ctx.fillStyle = '#060B12';
     ctx.beginPath();
     ctx.arc(cx, cy, irisR * 0.24, 0, Math.PI * 2);
     ctx.fill();
@@ -580,59 +726,29 @@ export function drawEyeTexture(
     ctx.arc(cx, cy, irisR * 0.08, 0, Math.PI * 2);
     ctx.fill();
   } else if (pupilType === 'blind') {
-    ctx.fillStyle = 'rgba(232, 238, 244, 0.72)';
+    ctx.fillStyle = 'rgba(232, 238, 244, 0.76)';
     ctx.beginPath();
-    ctx.arc(cx, cy, irisR * 0.45, 0, Math.PI * 2);
+    ctx.arc(cx, cy, irisR * 0.44, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    ctx.fillStyle = '#090C11';
+    // Soft feathered pupil depth
+    const pGrad = ctx.createRadialGradient(cx, cy, irisR * 0.24, cx, cy, irisR * 0.44);
+    pGrad.addColorStop(0, '#040508');
+    pGrad.addColorStop(0.76, '#07090F');
+    pGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
+    ctx.fillStyle = pGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, irisR * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (pupilType !== 'blind') {
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.beginPath();
-    ctx.arc(cx - irisR * 0.36, cy - irisR * 0.32, irisR * 0.16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath();
-    ctx.arc(cx + irisR * 0.3, cy + irisR * 0.34, irisR * 0.08, 0, Math.PI * 2);
+    ctx.arc(cx, cy, irisR * 0.44, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
-}
 
-export function drawHairGradient(
-  ctx: CanvasRenderingContext2D,
-  baseHex: string,
-  highlightHex: string,
-  highlightStrength: number,
-  graying: number,
-): void {
-  const base = hexToRgb(baseHex);
-  const hi = hexToRgb(highlightHex);
-  const silver: [number, number, number] = [208, 212, 218];
-  const rootColor = mixRgb(base, [18, 16, 16], 0.25);
-  const effectiveBase = mixRgb(base, silver, graying * 0.78);
-  const effectiveRoot = mixRgb(rootColor, silver, graying * 0.6);
-  const effectiveHi = mixRgb(mixRgb(effectiveBase, hi, highlightStrength), silver, graying * 0.45);
-
-  const grad = ctx.createLinearGradient(0, 0, 0, HAIR_SIZE);
-  grad.addColorStop(0, rgbCss(effectiveRoot));
-  grad.addColorStop(0.55, rgbCss(effectiveBase));
-  grad.addColorStop(1, rgbCss(effectiveHi));
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, HAIR_SIZE, HAIR_SIZE);
-
-  for (let x = 0; x < HAIR_SIZE; x += 6) {
-    const wave = (Math.sin(x * 0.31) + 1) * 0.5;
-    const isSilver = graying > 0.05 && (x * 7) % 100 < graying * 65;
-    const strand = isSilver
-      ? mixRgb(effectiveBase, silver, 0.72)
-      : mixRgb(effectiveBase, hi, wave * highlightStrength * 0.85);
-    ctx.fillStyle = rgbCss(strand, 0.45);
-    ctx.fillRect(x, 0, 3, HAIR_SIZE);
-  }
+  // Soft upper-eyelid ambient occlusion shadow across top ~34% of the eyeball
+  // (flipY = false -> Blender +Z top maps to smaller canvas y).
+  const lidGrad = ctx.createLinearGradient(0, cy - irisR * 1.45, 0, cy + irisR * 0.05);
+  lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0.56)');
+  lidGrad.addColorStop(0.42, 'rgba(10, 8, 12, 0.28)');
+  lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
+  ctx.fillStyle = lidGrad;
+  ctx.fillRect(0, Math.max(0, cy - irisR * 2.2), EYE_SIZE, irisR * 2.4);
 }

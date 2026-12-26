@@ -82,7 +82,7 @@ import {
   isFirstPartyMasterModelUrl,
   resolveHumanoidBones,
 } from './character-studio-model-helpers';
-import { applyStudioLightingRig, createStudioFloorAndRing } from './character-studio-lighting';
+import { applyStudioLightingRig, createStudioFloorAndRing, StudioEnvironmentIblManager } from './character-studio-lighting';
 import {
   applyFaceMappingOrbitLimits,
   applyStudioOrbitLimits,
@@ -157,6 +157,7 @@ export class CharacterStudioRuntime {
   private disposed = false;
   private readonly styleProfile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1();
   private readonly styleLights: MtoonStyleLights;
+  private readonly iblManager: StudioEnvironmentIblManager;
   private styleCompatibility: MtoonStyleCompatibility = { path: 'pbr-fallback', noticeDe: null };
   private mtoonStyleEnabled = false;
   private materialStyleSnapshots: MaterialStyleSnapshot[] = [];
@@ -257,6 +258,7 @@ export class CharacterStudioRuntime {
       powerPreference: 'high-performance',
     });
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
+    this.iblManager = new StudioEnvironmentIblManager(this.renderer);
     this.modelContainer.add(this.overlaysGroup);
     this.scene.add(this.modelContainer);
     this.liveActRigDebug = createLiveActRigDebugController(this.scene);
@@ -271,6 +273,7 @@ export class CharacterStudioRuntime {
     this.styleLights = createMtoonStyleLights(this.styleProfile);
     this.scene.add(this.styleLights.hemisphere, this.styleLights.key, this.styleLights.fill, this.styleLights.rim);
     applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
+    this.iblManager.apply(this.scene, this.lightingMode);
     const floor = createStudioFloorAndRing(this.scene);
     this.floorMaterial = floor.floorMaterial;
     this.floorRingMaterial = floor.floorRingMaterial;
@@ -396,7 +399,6 @@ export class CharacterStudioRuntime {
     hideOrcTusksIfNonOrc(root, this.currentSpeciesId);
     this.modelContainer.add(root);
     this.mtoonStyleEnabled = Boolean(vrm);
-    this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
     this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });
     const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
     this.hasNativeHeightMorph = morphSet.has('sd_body_height');
@@ -404,12 +406,13 @@ export class CharacterStudioRuntime {
     const isMasterVrm = isFirstPartyMasterModelUrl(safeUrl);
     this.loadedModelIsFirstPartyMaster = isMasterVrm;
     if (isMasterVrm) {
-      this.creatorShaderRuntime.bind(root, vrm);
+      this.creatorShaderRuntime.bind(root, vrm); // Bind before snapshot so snapshots track MeshPhysicalMaterials.
       this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));
     } else {
       this.creatorShaderRuntime.unbind();
       this.modularTraitsRuntime.unbind();
     }
+    this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
     this.bindHumanoidBones(vrm, this.lastRigAnalysis);
     this.rebuildLiveActAvatarOutput();
     this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);
@@ -563,16 +566,7 @@ export class CharacterStudioRuntime {
   }
 
   private applyLightingRig(mode: AvatarLightingModeId): void {
-    applyStudioLightingRig({
-      mode,
-      scene: this.scene,
-      renderer: this.renderer,
-      styleLights: this.styleLights,
-      floorMaterial: this.floorMaterial,
-      floorRingMaterial: this.floorRingMaterial,
-      bgColorScratch: this.bgColorScratch,
-      fogScratch: this.fogScratch,
-    });
+    applyStudioLightingRig({ mode, scene: this.scene, renderer: this.renderer, styleLights: this.styleLights, iblManager: this.iblManager, floorMaterial: this.floorMaterial, floorRingMaterial: this.floorRingMaterial, bgColorScratch: this.bgColorScratch, fogScratch: this.fogScratch });
   }
 
   setIdlePose(poseId: AvatarIdlePoseId): void {
@@ -804,6 +798,7 @@ export class CharacterStudioRuntime {
       skinColorHex: avatar.colors.skin || '#F5E6D3',
       hairColorHex: avatar.colors.hair || '#231D1A',
       age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,
+      renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
     });
   }
 
@@ -839,7 +834,9 @@ export class CharacterStudioRuntime {
       this.applyLightingRig(this.lightingMode);
     } else {
       applyNeutralPreviewLights(this.scene, this.styleLights);
+      this.renderer.toneMappingExposure = 0.98;
       if (this.lightingMode !== 'daylight') this.applyLightingRig(this.lightingMode);
+      else this.iblManager.apply(this.scene, 'daylight', 0.75);
       this.styleCompatibility = { path: 'pbr-fallback', noticeDe: null };
     }
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
@@ -983,6 +980,7 @@ export class CharacterStudioRuntime {
     this.runtimeOverlays = [];
     this.headBone = null;
     this.removeCurrentModel();
+    this.iblManager.dispose(this.scene);
     disposeStudioSceneResources(this.scene, this.styleLights);
     this.renderer.dispose();
     this.renderer.forceContextLoss();

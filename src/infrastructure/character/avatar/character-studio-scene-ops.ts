@@ -162,10 +162,17 @@ export function disposeStudioSceneResources(
   scene: THREE.Scene,
   styleLights: MtoonStyleLights,
 ): void {
+  scene.environment = null;
   scene.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     object.geometry.dispose();
-    for (const material of materialsOf(object)) material.dispose();
+    for (const material of materialsOf(object)) {
+      if (object.name === 'studio-contact-shadow' && 'map' in material) {
+        const tex = (material as THREE.MeshBasicMaterial).map;
+        tex?.dispose();
+      }
+      material.dispose();
+    }
   });
   styleLights.hemisphere.dispose();
   styleLights.key.dispose();

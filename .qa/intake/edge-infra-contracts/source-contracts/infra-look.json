@@ -51,7 +51,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/mtoon-profile.ts",
-      "sha256": "0e2009afdf71dfa78d1629063a544f8bf3a106fb70be69ce9e9f3d4da9a0e5f1"
+      "sha256": "f39585d196ec4e90329f310bd41309f6f2a614b27ca29171803ac2376108d7d5"
     },
     {
       "path": "src/domains/look/advanced-adaption.ts",
@@ -115,7 +115,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-      "sha256": "867ba18753b69ee28344586d8e8a65409632e1c14667c6352dc36944c094346e"
+      "sha256": "29d14068492ccec2badcd6126ba12f6079cc3e43adfafaa8b9047c10451f7b91"
     },
     {
       "path": "src/infrastructure/character/avatar/toonlab-compatibility-spike.ts",
@@ -615,9 +615,9 @@
       "kind": "InterfaceDeclaration",
       "name": "MaterialStyleSnapshot",
       "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-      "line": 304,
-      "endLine": 317,
-      "text": "export interface MaterialStyleSnapshot {\n  material: THREE.Material;\n  color?: string;\n  roughness?: number;\n  metalness?: number;\n  shadeColorFactor?: string;\n  shadingToonyFactor?: number;\n  shadingShiftFactor?: number;\n  outlineWidthMode?: string;\n  outlineWidthFactor?: number;\n  outlineColorFactor?: string;\n  parametricRimColorFactor?: string;\n  parametricRimFresnelPowerFactor?: number;\n}"
+      "line": 316,
+      "endLine": 335,
+      "text": "export interface MaterialStyleSnapshot {\n  material: THREE.Material;\n  color?: string;\n  roughness?: number;\n  metalness?: number;\n  envMapIntensity?: number;\n  sheen?: number;\n  sheenRoughness?: number;\n  sheenColor?: string;\n  clearcoat?: number;\n  clearcoatRoughness?: number;\n  shadeColorFactor?: string;\n  shadingToonyFactor?: number;\n  shadingShiftFactor?: number;\n  outlineWidthMode?: string;\n  outlineWidthFactor?: number;\n  outlineColorFactor?: string;\n  parametricRimColorFactor?: string;\n  parametricRimFresnelPowerFactor?: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
