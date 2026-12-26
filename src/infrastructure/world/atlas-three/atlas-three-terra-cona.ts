@@ -71,7 +71,7 @@ function dequantizeGeometryToFloat32(geometry: THREE.BufferGeometry): void {
 
 const HEAVY_FABRIC_SUBSTITUTE_ASSET = 'p2-jp-machiya-narrow';
 function resolveRenderAssetId(item: ResolvedRenderItem): string {
-  return HEAVY_FABRIC_ASSET_IDS.has(item.assetId) ? HEAVY_FABRIC_SUBSTITUTE_ASSET : item.assetId;
+  return !item.hasOverride && !item.isCustom && HEAVY_FABRIC_ASSET_IDS.has(item.assetId) ? HEAVY_FABRIC_SUBSTITUTE_ASSET : item.assetId;
 }
 const TERRA_CONA_APRON_ALPHA_ATTR = 'aApronAlpha';
 
@@ -177,7 +177,7 @@ export class AtlasThreeTerraConaLayer {
   private mountCtx() {
     const s = this;
     return {
-      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, cityAnchors: s.cityAnchors, cache: s.cache, disposed: s.disposed, pendingSync: s.pendingSync, activeSettlementTransform: s.activeSettlementTransform,
+      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, cityAnchors: s.cityAnchors, cache: s.cache, get disposed() { return s.disposed; }, get pendingSync() { return s.pendingSync; }, get activeSettlementTransform() { return s.activeSettlementTransform; },
       loadAsset: (a: string, l: 'game' | 'lod1') => s.loadAsset(a, l),
       resolveRenderAssetId: (item: ResolvedRenderItem) => resolveRenderAssetId(item),
       ensureTreeResources: (k: TerraConaTreeKind) => s.ensureTreeResources(k),

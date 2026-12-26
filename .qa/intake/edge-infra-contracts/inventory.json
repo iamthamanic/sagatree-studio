@@ -40068,7 +40068,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-            "sha256": "9b12d8f38ea8909903bd747bfb4c1a259f19628ec63f28706e9308f204ebd440"
+            "sha256": "1f0c05ce690e7a5866b932b3370d637134ae8aae6999ac3d152e62d4cb0c9bd8"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -40140,7 +40140,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "fffcb028a640f2ad6c155583c118cb25b10c56c22254272485ae459bc2203cdf",
+      "sourceContractSha256": "d82e5fe041673af411aa32599300ee93228c805d2026e70da3525c512b2672c8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

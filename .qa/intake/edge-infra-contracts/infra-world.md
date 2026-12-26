@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `fffcb028a640f2ad6c155583c118cb25b10c56c22254272485ae459bc2203cdf`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d82e5fe041673af411aa32599300ee93228c805d2026e70da3525c512b2672c8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -13469,7 +13469,7 @@ export class AtlasThreeTerraConaLayer {
   private mountCtx() {
     const s = this;
     return {
-      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, cityAnchors: s.cityAnchors, cache: s.cache, disposed: s.disposed, pendingSync: s.pendingSync, activeSettlementTransform: s.activeSettlementTransform,
+      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, cityAnchors: s.cityAnchors, cache: s.cache, get disposed() { return s.disposed; }, get pendingSync() { return s.pendingSync; }, get activeSettlementTransform() { return s.activeSettlementTransform; },
       loadAsset: (a: string, l: 'game' | 'lod1') => s.loadAsset(a, l),
       resolveRenderAssetId: (item: ResolvedRenderItem) => resolveRenderAssetId(item),
       ensureTreeResources: (k: TerraConaTreeKind) => s.ensureTreeResources(k),
@@ -17566,7 +17566,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `2b726312db3e5988ec81f7a15663b9243bdc31d29769322d41e6f96652f1982f` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `3be5de986eee3ba19ddb3ea8e0fb9936a01d6279415b94ab2829949be4278998` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `7f44b22b058212c3fd109e9d518f1f70612a8d0f01f2b3702407060763298996` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `9b12d8f38ea8909903bd747bfb4c1a259f19628ec63f28706e9308f204ebd440` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `1f0c05ce690e7a5866b932b3370d637134ae8aae6999ac3d152e62d4cb0c9bd8` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `31bb663e85c5270b68ad2cc43ffdb51033ce755d9f167872e6ca98a87bc991a4` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `6ec5f81b36f9473de25ed5fbd657ed61f6e6f07b523969ae4f3acbacf48a1d34` |
