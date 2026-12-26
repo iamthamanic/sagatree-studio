@@ -52,7 +52,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const listed = infra.listAccessiblePlaySessions(actorResult.actor.actorId);
+    const listed = infra.listAccessiblePlaySessions(actorResult.actor);
     if (!listed.ok) {
       return c.json({ error: listed.error }, infraStatus(listed.error));
     }
@@ -82,7 +82,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     const name = typeof data.name === 'string' ? data.name : null;
     const rulesetKey = data.rulesetKey ?? data.ruleset_key ?? null;
     const created = infra.createPlaySession(
-      actorResult.actor.actorId,
+      actorResult.actor,
       projectId,
       name,
       rulesetKey,
@@ -148,7 +148,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
         ? rawCharacterId.trim()
         : null;
     if (!code.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
-    const joined = infra.joinSessionByCode(actorResult.actor.actorId, code, characterId);
+    const joined = infra.joinSessionByCode(actorResult.actor, code, characterId);
     if (!joined.ok) {
       return c.json(formatStructuredError(joined.error), infraStatus(joined.error));
     }
@@ -173,7 +173,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     }
     const status = typeof body.status === 'string' ? body.status : '';
     if (!status) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
-    const updated = infra.setSessionStatus(actorResult.actor.actorId, sessionId, status);
+    const updated = infra.setSessionStatus(actorResult.actor, sessionId, status);
     if (!updated.ok) {
       return c.json({ error: updated.error }, infraStatus(updated.error));
     }
@@ -305,7 +305,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const left = infra.leavePlaySession(actorResult.actor.actorId, sessionId);
+    const left = infra.leavePlaySession(actorResult.actor, sessionId);
     if (!left.ok) {
       return c.json({ error: left.error }, infraStatus(left.error));
     }
@@ -337,7 +337,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const access = infra.getPlaySession(actorResult.actor.actorId, sessionId);
+    const access = infra.getPlaySession(actorResult.actor, sessionId);
     if (!access.ok) {
       return c.json({ error: access.error }, infraStatus(access.error));
     }
@@ -478,7 +478,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const created = infra.createSessionInvite(actorResult.actor.actorId, sessionId);
+    const created = infra.createSessionInvite(actorResult.actor, sessionId);
     if (!created.ok) {
       return c.json({ error: created.error }, infraStatus(created.error));
     }
@@ -504,7 +504,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     }
     const token = typeof body.token === 'string' ? body.token : '';
     if (!token.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
-    const resolved = infra.resolveSessionInvite(actorResult.actor.actorId, token);
+    const resolved = infra.resolveSessionInvite(actorResult.actor, token);
     if (!resolved.ok) {
       return c.json({ error: resolved.error }, infraStatus(resolved.error));
     }
@@ -530,7 +530,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     }
     const token = typeof body.token === 'string' ? body.token : '';
     if (!token.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
-    const revoked = infra.revokeSessionInvite(actorResult.actor.actorId, token);
+    const revoked = infra.revokeSessionInvite(actorResult.actor, token);
     if (!revoked.ok) {
       return c.json({ error: revoked.error }, infraStatus(revoked.error));
     }
@@ -543,7 +543,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const recap = infra.getSessionRecap(actorResult.actor.actorId, sessionId);
+    const recap = infra.getSessionRecap(actorResult.actor, sessionId);
     if (!recap.ok) {
       return c.json({ error: recap.error }, infraStatus(recap.error));
     }

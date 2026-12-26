@@ -357,6 +357,108 @@ try {
     `adapter resolve missing maps error_code got ${JSON.stringify(viaMissing)}`,
   );
 
+  // --- Linked solo owner via Better Auth remote-account actor (P0 regression) ---
+  const soloOwner = {
+    kind: 'solo-local',
+    actorId: 'solo-owner-1',
+    sessionId: 'solo-s1',
+    email: null,
+    linkedSoloActorIds: [],
+  };
+  const authLinkedOwner = {
+    kind: 'remote-account',
+    actorId: 'auth-owner-1',
+    sessionId: 'auth-s1',
+    email: 'admin@sagatree.local',
+    linkedSoloActorIds: ['solo-owner-1'],
+  };
+  const strangerRemote = {
+    kind: 'remote-account',
+    actorId: 'stranger-1',
+    sessionId: 'auth-stranger',
+    email: 'stranger@sagatree.local',
+    linkedSoloActorIds: [],
+  };
+  const soloProject = create(soloOwner, native.sagaId, native.versionId, 'Solo Gruppe');
+  assert(soloProject.ok, `solo create project: ${soloProject.ok ? '' : soloProject.error}`);
+  const soloProjectId = soloProject.value.id;
+
+  const linkedCreate = infra.createPlaySession(authLinkedOwner, soloProjectId, 'Linked Abend 1');
+  assert(
+    linkedCreate.ok,
+    `linked solo owner createPlaySession failed: ${linkedCreate.ok ? '' : linkedCreate.error}`,
+  );
+  const linkedSessionId = linkedCreate.value.sessionId;
+  const linkedList = infra.listAccessiblePlaySessions(authLinkedOwner);
+  assert(
+    linkedList.ok && linkedList.value.some((row) => row.sessionId === linkedSessionId),
+    'linked solo owner listAccessiblePlaySessions includes new session',
+  );
+  const linkedStatus = infra.setSessionStatus(authLinkedOwner, linkedSessionId, 'active');
+  assert(
+    linkedStatus.ok,
+    `linked solo owner setSessionStatus failed: ${linkedStatus.ok ? '' : linkedStatus.error}`,
+  );
+  const linkedInvite = infra.createSessionInvite(authLinkedOwner, linkedSessionId);
+  assert(
+    linkedInvite.ok,
+    `linked solo owner createSessionInvite failed: ${linkedInvite.ok ? '' : linkedInvite.error}`,
+  );
+  const linkedToken =
+    linkedInvite.value.token ?? linkedInvite.value.inviteToken ?? linkedInvite.value.code;
+  assert(typeof linkedToken === 'string' && linkedToken.length > 0, 'linked invite token');
+  const linkedRecap = infra.getSessionRecap(authLinkedOwner, linkedSessionId);
+  assert(
+    linkedRecap.ok,
+    `linked solo owner getSessionRecap failed: ${linkedRecap.ok ? '' : linkedRecap.error}`,
+  );
+
+  // Bare actorId string drops linkedSoloActorIds and must fail closed (proves exact P0 regression).
+  const bareIdCreate = infra.createPlaySession(authLinkedOwner.actorId, soloProjectId, 'Dropped');
+  assert(
+    !bareIdCreate.ok && /^42501(:|$)/.test(String(bareIdCreate.error)),
+    `bare actorId string expected 42501 got ${JSON.stringify(bareIdCreate)}`,
+  );
+
+  // Stranger without linkedSoloActorIds must remain denied (42501) on every surface (revoke tested while token is still active).
+  const isDenied = (res) =>
+    !res.ok && typeof res.error === 'string' && /^42501(:|$)/.test(res.error);
+  const strangerInfraCreate = infra.createPlaySession(strangerRemote, soloProjectId, 'Hack');
+  assert(
+    isDenied(strangerInfraCreate),
+    `stranger createPlaySession expected 42501 got ${JSON.stringify(strangerInfraCreate)}`,
+  );
+  const strangerInfraStatus = infra.setSessionStatus(strangerRemote, linkedSessionId, 'completed');
+  assert(
+    isDenied(strangerInfraStatus),
+    `stranger setSessionStatus expected 42501 got ${JSON.stringify(strangerInfraStatus)}`,
+  );
+  const strangerInfraInvite = infra.createSessionInvite(strangerRemote, linkedSessionId);
+  assert(
+    isDenied(strangerInfraInvite),
+    `stranger createSessionInvite expected 42501 got ${JSON.stringify(strangerInfraInvite)}`,
+  );
+  const strangerInfraRecap = infra.getSessionRecap(strangerRemote, linkedSessionId);
+  assert(
+    isDenied(strangerInfraRecap),
+    `stranger getSessionRecap expected 42501 got ${JSON.stringify(strangerInfraRecap)}`,
+  );
+  const strangerInfraRevoke = infra.revokeSessionInvite(strangerRemote, linkedToken);
+  assert(
+    isDenied(strangerInfraRevoke),
+    `stranger revokeSessionInvite expected 42501 got ${JSON.stringify(strangerInfraRevoke)}`,
+  );
+  const strangerInfraList = infra.listAccessiblePlaySessions(strangerRemote);
+  assert(
+    strangerInfraList.ok && !strangerInfraList.value.some((row) => row.sessionId === linkedSessionId),
+    'stranger listAccessiblePlaySessions must not include solo owner session',
+  );
+  const linkedRevoke = infra.revokeSessionInvite(authLinkedOwner, linkedToken);
+  assert(
+    linkedRevoke.ok,
+    `linked solo owner revokeSessionInvite failed: ${linkedRevoke.ok ? '' : linkedRevoke.error}`,
+  );
+
   const hostWork = mkdtempSync(join(tmpdir(), 'mig311-host-'));
   try {
     const host = createHost({
