@@ -13,7 +13,7 @@ import {
 } from '../../../domains/character/avatar';
 import type { LookProfileVersion, LookExecutionMode } from '../../../domains/look/types';
 import type { LookRuntime } from '../../look/look-runtime';
-import type { LookRuntimeApplyResult } from '../../look/look-runtime-types';
+import type { LookRuntimeApplyResult, LookPostFxController } from '../../look/look-runtime-types';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import type { MaterialStyleSnapshot, MtoonStyleLights } from './mtoon-style-applier';
 
@@ -431,6 +431,7 @@ export function applyStudioLookProfileHelper(args: {
   scene: THREE.Scene;
   styleLights: MtoonStyleLights;
   materialSnapshots: MaterialStyleSnapshot[];
+  postFx?: LookPostFxController | null;
   avatar: CharacterAvatarDto;
   isFirstPartyMaster: boolean;
 }): LookRuntimeApplyResult {
@@ -442,6 +443,7 @@ export function applyStudioLookProfileHelper(args: {
       scene: args.scene,
       styleLights: args.styleLights,
       materialSnapshots: args.materialSnapshots,
+      postFx: args.postFx ?? null,
       isImportModel,
       colors: {
         skin: args.avatar.colors.skin,

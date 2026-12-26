@@ -19,6 +19,8 @@ import {
 } from '../../../domains/character/avatar';
 import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
 import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime';
+import { AvatarSecondaryMotionRuntime } from './avatar-secondary-motion-runtime';
+import { CharacterStudioPostFx } from './character-studio-postfx';
 import { AvatarModularTraitsRuntime, type ModularTraitLoadStateEvent } from './avatar-modular-traits-runtime';
 import { resolveModularBodyVariantFromModelUrl } from './trait-asset-allowlist';
 import { normalizeAvatarModelUrl } from '../../../domains/character/use-cases/avatar-presets';
@@ -82,7 +84,7 @@ import {
   isFirstPartyMasterModelUrl,
   resolveHumanoidBones,
 } from './character-studio-model-helpers';
-import { applyStudioLightingRig, createStudioFloorAndRing } from './character-studio-lighting';
+import { applyStudioLightingRig, createStudioFloorAndRing, StudioEnvironmentIblManager } from './character-studio-lighting';
 import {
   applyFaceMappingOrbitLimits,
   applyStudioOrbitLimits,
@@ -103,16 +105,7 @@ import {
   raycastFaceMappingAtCanvasHelper,
   resolveFaceWidthWorldHelper,
 } from './character-studio-face-mapping';
-import {
-  applyFaceTrackingDriveHelper,
-  applyStudioCameraFrameHelper,
-  disposeStudioSceneResources,
-  emptyLookApplyResult,
-  isLookApplySupported,
-  restorePbrNeutralLookHelper,
-  stepCameraTween,
-  withPreservedPortraitCamera,
-} from './character-studio-scene-ops';
+import { applyFaceTrackingDriveHelper, applyStudioCameraFrameHelper, attachStudioContextLossHandlers, disposeStudioSceneResources, emptyLookApplyResult, isLookApplySupported, renderStudioFrame, restorePbrNeutralLookHelper, stepCameraTween, withPreservedPortraitCamera } from './character-studio-scene-ops';
 
 export type { LiveActCharacterFaceDebugHandle, FaceMappingRaycastHitV1, AvatarCameraFrameId };
 
@@ -157,6 +150,10 @@ export class CharacterStudioRuntime {
   private disposed = false;
   private readonly styleProfile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1();
   private readonly styleLights: MtoonStyleLights;
+  private readonly iblManager: StudioEnvironmentIblManager;
+  private readonly postFx: CharacterStudioPostFx;
+  private readonly secondaryMotion = new AvatarSecondaryMotionRuntime();
+  private readonly detachContextLoss: () => void;
   private styleCompatibility: MtoonStyleCompatibility = { path: 'pbr-fallback', noticeDe: null };
   private mtoonStyleEnabled = false;
   private materialStyleSnapshots: MaterialStyleSnapshot[] = [];
@@ -220,14 +217,14 @@ export class CharacterStudioRuntime {
     this.onCameraFrameChange = onCameraFrameChange;
     this.onToggleableOutfitsChange = onToggleableOutfitsChange;
     this.modularTraitsRuntime = new AvatarModularTraitsRuntime({
-      onSlotMounted: (slotRoot) => {
+      onSlotMounted: (slotRoot, _layerKind, assetUrl) => {
         this.cc03MaterialSnapshots.set(slotRoot, captureMaterialStyleSnapshots(slotRoot));
-        if (this.mtoonStyleEnabled && this.currentAvatar) {
-          applyMtoonProfileToModel({ root: slotRoot, profile: this.styleProfile, isImportModel: false, colors: {} });
-        }
+        if (this.mtoonStyleEnabled && this.currentAvatar) applyMtoonProfileToModel({ root: slotRoot, profile: this.styleProfile, isImportModel: false, colors: {} });
+        if (assetUrl) this.secondaryMotion.registerSlot(slotRoot, assetUrl);
         this.renderNow();
       },
       onSlotUnmounted: (slotRoot) => {
+        this.secondaryMotion.unregisterSlot(slotRoot);
         const snaps = this.cc03MaterialSnapshots.get(slotRoot);
         if (snaps) { restoreMaterialStyleSnapshots(snaps); this.cc03MaterialSnapshots.delete(slotRoot); }
       },
@@ -257,6 +254,9 @@ export class CharacterStudioRuntime {
       powerPreference: 'high-performance',
     });
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
+    this.iblManager = new StudioEnvironmentIblManager(this.renderer);
+    this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);
+    this.detachContextLoss = attachStudioContextLossHandlers({ canvas, scene: this.scene, iblManager: this.iblManager, postFx: this.postFx, getLightingMode: () => this.lightingMode, onRestored: () => this.renderNow() });
     this.modelContainer.add(this.overlaysGroup);
     this.scene.add(this.modelContainer);
     this.liveActRigDebug = createLiveActRigDebugController(this.scene);
@@ -271,6 +271,7 @@ export class CharacterStudioRuntime {
     this.styleLights = createMtoonStyleLights(this.styleProfile);
     this.scene.add(this.styleLights.hemisphere, this.styleLights.key, this.styleLights.fill, this.styleLights.rim);
     applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
+    this.iblManager.apply(this.scene, this.lightingMode);
     const floor = createStudioFloorAndRing(this.scene);
     this.floorMaterial = floor.floorMaterial;
     this.floorRingMaterial = floor.floorRingMaterial;
@@ -294,17 +295,12 @@ export class CharacterStudioRuntime {
     const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));
     this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
     this.animationRuntime.update(delta);
+    this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());
     this.currentVrm?.update(delta);
-    this.cameraTween = stepCameraTween({
-      tween: this.cameraTween,
-      camera: this.camera,
-      controls: this.controls,
-      delta,
-      prefersReducedMotion: this.prefersReducedMotion,
-    });
+    this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
     this.controls.update();
     this.resize();
-    this.renderer.render(this.scene, this.camera);
+    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });
   };
 
   private shouldYieldIdlePose(includeActiveAction = true): boolean {
@@ -396,7 +392,6 @@ export class CharacterStudioRuntime {
     hideOrcTusksIfNonOrc(root, this.currentSpeciesId);
     this.modelContainer.add(root);
     this.mtoonStyleEnabled = Boolean(vrm);
-    this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
     this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });
     const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
     this.hasNativeHeightMorph = morphSet.has('sd_body_height');
@@ -404,12 +399,13 @@ export class CharacterStudioRuntime {
     const isMasterVrm = isFirstPartyMasterModelUrl(safeUrl);
     this.loadedModelIsFirstPartyMaster = isMasterVrm;
     if (isMasterVrm) {
-      this.creatorShaderRuntime.bind(root, vrm);
+      this.creatorShaderRuntime.bind(root, vrm); // Bind before snapshot so snapshots track MeshPhysicalMaterials.
       this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));
     } else {
       this.creatorShaderRuntime.unbind();
       this.modularTraitsRuntime.unbind();
     }
+    this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
     this.bindHumanoidBones(vrm, this.lastRigAnalysis);
     this.rebuildLiveActAvatarOutput();
     this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);
@@ -521,6 +517,7 @@ export class CharacterStudioRuntime {
       scene: this.scene,
       styleLights: this.styleLights,
       materialSnapshots: this.getAllMaterialStyleSnapshots(),
+      postFx: this.postFx,
       avatar: this.currentAvatar,
       isFirstPartyMaster: this.loadedModelIsFirstPartyMaster,
     });
@@ -540,6 +537,7 @@ export class CharacterStudioRuntime {
       scene: this.scene,
       styleLights: this.styleLights,
       materialSnapshots: this.getAllMaterialStyleSnapshots(),
+      postFx: this.postFx,
       isImportModel: Boolean(this.currentAvatar?.model_url),
     });
     this.lastLookApply = result;
@@ -563,16 +561,7 @@ export class CharacterStudioRuntime {
   }
 
   private applyLightingRig(mode: AvatarLightingModeId): void {
-    applyStudioLightingRig({
-      mode,
-      scene: this.scene,
-      renderer: this.renderer,
-      styleLights: this.styleLights,
-      floorMaterial: this.floorMaterial,
-      floorRingMaterial: this.floorRingMaterial,
-      bgColorScratch: this.bgColorScratch,
-      fogScratch: this.fogScratch,
-    });
+    applyStudioLightingRig({ mode, scene: this.scene, renderer: this.renderer, styleLights: this.styleLights, iblManager: this.iblManager, floorMaterial: this.floorMaterial, floorRingMaterial: this.floorRingMaterial, bgColorScratch: this.bgColorScratch, fogScratch: this.fogScratch });
   }
 
   setIdlePose(poseId: AvatarIdlePoseId): void {
@@ -804,6 +793,7 @@ export class CharacterStudioRuntime {
       skinColorHex: avatar.colors.skin || '#F5E6D3',
       hairColorHex: avatar.colors.hair || '#231D1A',
       age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,
+      renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
     });
   }
 
@@ -839,7 +829,9 @@ export class CharacterStudioRuntime {
       this.applyLightingRig(this.lightingMode);
     } else {
       applyNeutralPreviewLights(this.scene, this.styleLights);
+      this.renderer.toneMappingExposure = 0.98;
       if (this.lightingMode !== 'daylight') this.applyLightingRig(this.lightingMode);
+      else this.iblManager.apply(this.scene, 'daylight', 0.75);
       this.styleCompatibility = { path: 'pbr-fallback', noticeDe: null };
     }
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
@@ -855,7 +847,7 @@ export class CharacterStudioRuntime {
     if (this.disposed) return;
     resizeStudioRenderer(this.renderer, this.camera);
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });
   }
 
   applyMorphState(morph: MorphInput, speciesId?: string | null): void {
@@ -930,6 +922,7 @@ export class CharacterStudioRuntime {
     this.animationRuntime.stopAll();
     this.idlePoseRuntime.unbind();
     this.modularTraitsRuntime.unbind();
+    this.secondaryMotion.unbind();
     this.creatorShaderRuntime.unbind();
     this.cameraTween = null;
     this.facialRuntime.resetToNeutral();
@@ -983,6 +976,10 @@ export class CharacterStudioRuntime {
     this.runtimeOverlays = [];
     this.headBone = null;
     this.removeCurrentModel();
+    this.detachContextLoss();
+    this.secondaryMotion.dispose();
+    this.postFx.dispose();
+    this.iblManager.dispose(this.scene);
     disposeStudioSceneResources(this.scene, this.styleLights);
     this.renderer.dispose();
     this.renderer.forceContextLoss();

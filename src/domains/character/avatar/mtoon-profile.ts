@@ -210,9 +210,9 @@ export function createSagaTreeMToonProfileV1(): SagaTreeMToonProfileV1 {
       rimColor: '#5EA7FF',
       rimIntensity: 2.0,
       rimPosition: [-3, 2.5, -4],
-      exposure: 1.02,
-      shadowMapSize: 1024,
-      shadowBias: -0.0002,
+      exposure: 1.0,
+      shadowMapSize: 2048,
+      shadowBias: -0.0004,
     },
     outline: {
       mode: 'screenCoordinates',
@@ -225,7 +225,7 @@ export function createSagaTreeMToonProfileV1(): SagaTreeMToonProfileV1 {
       desktop: {
         preset: 'desktop',
         maxPixelRatio: 2,
-        shadowMapSize: 1024,
+        shadowMapSize: 2048,
         antialias: true,
         rimIntensityScale: 1,
         outlineWidthScale: 1,
@@ -233,7 +233,7 @@ export function createSagaTreeMToonProfileV1(): SagaTreeMToonProfileV1 {
       mobile: {
         preset: 'mobile',
         maxPixelRatio: 1.5,
-        shadowMapSize: 512,
+        shadowMapSize: 1024,
         antialias: false,
         rimIntensityScale: 0.75,
         outlineWidthScale: 0.85,

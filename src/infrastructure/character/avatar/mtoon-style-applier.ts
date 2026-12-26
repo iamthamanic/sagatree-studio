@@ -65,6 +65,20 @@ export function detectHasMtoonMaterials(root: THREE.Object3D): boolean {
   return found;
 }
 
+function configureCharacterShadowFrustum(key: THREE.DirectionalLight, mapSize: number, bias: number): void {
+  key.shadow.mapSize.set(mapSize, mapSize);
+  key.shadow.bias = bias;
+  key.shadow.normalBias = 0.015;
+  key.shadow.radius = 3.0;
+  key.shadow.camera.left = -1.35;
+  key.shadow.camera.right = 1.35;
+  key.shadow.camera.top = 2.3;
+  key.shadow.camera.bottom = -0.2;
+  key.shadow.camera.near = 0.5;
+  key.shadow.camera.far = 10;
+  key.shadow.camera.updateProjectionMatrix();
+}
+
 export function createMtoonStyleLights(
   profile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1(),
 ): MtoonStyleLights {
@@ -77,8 +91,7 @@ export function createMtoonStyleLights(
   const key = new THREE.DirectionalLight(light.keyColor, light.keyIntensity);
   key.position.set(...light.keyPosition);
   key.castShadow = true;
-  key.shadow.mapSize.set(light.shadowMapSize, light.shadowMapSize);
-  key.shadow.bias = light.shadowBias;
+  configureCharacterShadowFrustum(key, light.shadowMapSize, light.shadowBias);
 
   const fill = new THREE.DirectionalLight(light.fillColor, light.fillIntensity);
   fill.position.set(...light.fillPosition);
@@ -121,8 +134,7 @@ export function applyMtoonProfileToScene(
   lights.key.color.set(light.keyColor);
   lights.key.intensity = light.keyIntensity;
   lights.key.position.set(...light.keyPosition);
-  lights.key.shadow.mapSize.set(perf.shadowMapSize, perf.shadowMapSize);
-  lights.key.shadow.bias = light.shadowBias;
+  configureCharacterShadowFrustum(lights.key, perf.shadowMapSize, light.shadowBias);
 
   lights.fill.color.set(light.fillColor);
   lights.fill.intensity = light.fillIntensity * perf.rimIntensityScale;
@@ -306,6 +318,12 @@ export interface MaterialStyleSnapshot {
   color?: string;
   roughness?: number;
   metalness?: number;
+  envMapIntensity?: number;
+  sheen?: number;
+  sheenRoughness?: number;
+  sheenColor?: string;
+  clearcoat?: number;
+  clearcoatRoughness?: number;
   shadeColorFactor?: string;
   shadingToonyFactor?: number;
   shadingShiftFactor?: number;
@@ -332,6 +350,12 @@ export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialSty
         color?: THREE.Color;
         roughness?: number;
         metalness?: number;
+        envMapIntensity?: number;
+        sheen?: number;
+        sheenRoughness?: number;
+        sheenColor?: THREE.Color;
+        clearcoat?: number;
+        clearcoatRoughness?: number;
         shadeColorFactor?: THREE.Color;
         shadingToonyFactor?: number;
         shadingShiftFactor?: number;
@@ -346,6 +370,16 @@ export function captureMaterialStyleSnapshots(root: THREE.Object3D): MaterialSty
         color: record.color instanceof THREE.Color ? `#${record.color.getHexString()}` : undefined,
         roughness: typeof record.roughness === 'number' ? record.roughness : undefined,
         metalness: typeof record.metalness === 'number' ? record.metalness : undefined,
+        envMapIntensity:
+          typeof record.envMapIntensity === 'number' ? record.envMapIntensity : undefined,
+        sheen: typeof record.sheen === 'number' ? record.sheen : undefined,
+        sheenRoughness:
+          typeof record.sheenRoughness === 'number' ? record.sheenRoughness : undefined,
+        sheenColor:
+          record.sheenColor instanceof THREE.Color ? `#${record.sheenColor.getHexString()}` : undefined,
+        clearcoat: typeof record.clearcoat === 'number' ? record.clearcoat : undefined,
+        clearcoatRoughness:
+          typeof record.clearcoatRoughness === 'number' ? record.clearcoatRoughness : undefined,
         shadeColorFactor:
           record.shadeColorFactor instanceof THREE.Color
             ? `#${record.shadeColorFactor.getHexString()}`
@@ -384,6 +418,12 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
       color?: THREE.Color;
       roughness?: number;
       metalness?: number;
+      envMapIntensity?: number;
+      sheen?: number;
+      sheenRoughness?: number;
+      sheenColor?: THREE.Color;
+      clearcoat?: number;
+      clearcoatRoughness?: number;
       shadeColorFactor?: THREE.Color;
       shadingToonyFactor?: number;
       shadingShiftFactor?: number;
@@ -400,6 +440,27 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
     }
     if (typeof snap.metalness === 'number' && typeof record.metalness === 'number') {
       record.metalness = snap.metalness;
+    }
+    if (typeof snap.envMapIntensity === 'number' && typeof record.envMapIntensity === 'number') {
+      record.envMapIntensity = snap.envMapIntensity;
+    }
+    if (typeof snap.sheen === 'number' && typeof record.sheen === 'number') {
+      record.sheen = snap.sheen;
+    }
+    if (typeof snap.sheenRoughness === 'number' && typeof record.sheenRoughness === 'number') {
+      record.sheenRoughness = snap.sheenRoughness;
+    }
+    if (snap.sheenColor && record.sheenColor instanceof THREE.Color) {
+      record.sheenColor.set(snap.sheenColor);
+    }
+    if (typeof snap.clearcoat === 'number' && typeof record.clearcoat === 'number') {
+      record.clearcoat = snap.clearcoat;
+    }
+    if (
+      typeof snap.clearcoatRoughness === 'number' &&
+      typeof record.clearcoatRoughness === 'number'
+    ) {
+      record.clearcoatRoughness = snap.clearcoatRoughness;
     }
     if (snap.shadeColorFactor && record.shadeColorFactor instanceof THREE.Color) {
       record.shadeColorFactor.set(snap.shadeColorFactor);
@@ -432,22 +493,22 @@ export function restoreMaterialStyleSnapshots(snapshots: readonly MaterialStyleS
   }
 }
 
-/** Soft studio lights for raw PBR compare (warm key, low cool rim — skin reads less plastic). */
+/** Balanced neutral studio lights for raw PBR compare (calibrated with offline Studio-IBL). */
 export function applyNeutralPreviewLights(scene: THREE.Scene, lights: MtoonStyleLights): void {
   const bg = '#10141c';
   scene.background = new THREE.Color(bg);
   scene.fog = new THREE.Fog(bg, 16, 36);
   lights.hemisphere.color.set('#e8eef6');
   lights.hemisphere.groundColor.set('#1c222c');
-  lights.hemisphere.intensity = 0.42;
+  lights.hemisphere.intensity = 0.48;
   lights.key.color.set('#fff6ea');
-  lights.key.intensity = 0.95;
+  lights.key.intensity = 1.55;
   lights.key.position.set(2.0, 3.8, 2.6);
   lights.fill.color.set('#d5dde8');
-  lights.fill.intensity = 0.28;
+  lights.fill.intensity = 0.55;
   lights.fill.position.set(-2.2, 2.0, 1.8);
   lights.rim.color.set('#c8d0dc');
-  lights.rim.intensity = 0.08;
+  lights.rim.intensity = 0.75;
   lights.rim.position.set(-1.0, 2.6, -3.0);
 }
 

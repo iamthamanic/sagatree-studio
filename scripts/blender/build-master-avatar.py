@@ -19,12 +19,14 @@ import importlib
 import json
 import math
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 # ---------------------------------------------------------------------------
@@ -667,16 +669,76 @@ SPECIES_SPECS: Dict[str, List[Tuple[str, float]]] = {
     ],
 }
 
-# 8 Curated Face Presets for CC-02's 3-Face Morph Triangle
+# Subtle CC-04 anatomical base calibration (vertex-order & eye-bone pivot safe!).
+ANATOMICAL_CALIBRATION_BASE: List[Tuple[str, float]] = [
+    ("eyes/l-eye-eyefold-concave", 0.22),
+    ("eyes/r-eye-eyefold-concave", 0.22),
+    ("eyes/l-eye-push1-in", 0.14),
+    ("eyes/r-eye-push1-in", 0.14),
+    ("nose/nose-compression-compress", 0.18),
+    ("nose/nose-flaring-incr", 0.10),
+    ("mouth/mouth-philtrum-volume-incr", 0.26),
+    ("mouth/mouth-dimples-in", 0.16),
+    ("mouth/mouth-angles-up", 0.08),
+    ("ears/l-ear-wing-decr", 0.15),
+    ("ears/r-ear-wing-decr", 0.15),
+]
+
+ANATOMICAL_CALIBRATION_VARIANT: Dict[str, List[Tuple[str, float]]] = {
+    "masculine": [
+        ("cheek/l-cheek-bones-incr", 0.28),
+        ("cheek/r-cheek-bones-incr", 0.28),
+        ("chin/chin-bones-incr", 0.30),
+        ("chin/chin-prominent-incr", 0.14),
+        ("mouth/mouth-cupidsbow-incr", 0.18),
+    ],
+    "feminine": [
+        ("cheek/l-cheek-bones-incr", 0.24),
+        ("cheek/r-cheek-bones-incr", 0.24),
+        ("chin/chin-bones-incr", 0.18),
+        ("chin/chin-prominent-incr", 0.08),
+        ("mouth/mouth-cupidsbow-incr", 0.28),
+    ],
+    "neutral": [
+        ("cheek/l-cheek-bones-incr", 0.26),
+        ("cheek/r-cheek-bones-incr", 0.26),
+        ("chin/chin-bones-incr", 0.24),
+        ("chin/chin-prominent-incr", 0.11),
+        ("mouth/mouth-cupidsbow-incr", 0.22),
+    ],
+}
+
+
+def apply_anatomical_base_calibration(
+    obj: bpy.types.Object,
+    variant: str,
+    targets_root: Path,
+) -> None:
+    """Apply subtle, symmetrical MPFB2 micro-target refinements directly into Basis (zero vert reorder)."""
+    specs = list(ANATOMICAL_CALIBRATION_BASE) + list(ANATOMICAL_CALIBRATION_VARIANT.get(variant, []))
+    deltas = accumulate_targets(targets_root, specs)
+    if not deltas:
+        return
+    basis = obj.data.shape_keys.key_blocks["Basis"] if obj.data.shape_keys else None
+    n_verts = len(obj.data.vertices)
+    for vi, dvec in deltas.items():
+        if 0 <= vi < n_verts:
+            if basis is not None:
+                basis.data[vi].co += dvec
+            obj.data.vertices[vi].co += dvec
+    obj.data.update()
+
+
+# 8 Curated Face Presets for CC-02's 3-Face Morph Triangle (refined CC-04 balanced proportions)
 FACE_PRESET_SPECS: List[Tuple[str, List[Tuple[str, float]]]] = [
-    ("sd_face_preset_0", [("head/head-square", 0.6), ("chin/chin-bones-incr", 0.55), ("cheek/l-cheek-bones-incr", 0.4), ("cheek/r-cheek-bones-incr", 0.4), ("eyebrows/eyebrows-trans-down", 0.3)]),  # Heroic
-    ("sd_face_preset_1", [("head/head-oval", 0.55), ("nose/nose-greek-incr", 0.5), ("cheek/l-cheek-bones-incr", 0.5), ("cheek/r-cheek-bones-incr", 0.5), ("chin/chin-height-incr", 0.25)]),  # Noble
-    ("sd_face_preset_2", [("head/head-rectangular", 0.55), ("chin/chin-width-incr", 0.65), ("nose/nose-hump-incr", 0.55), ("mouth/mouth-angles-down", 0.35), ("head/head-age-incr", 0.25)]),  # Rugged
-    ("sd_face_preset_3", [("head/head-invertedtriangular", 0.6), ("eyes/l-eye-corner2-up", 0.55), ("eyes/r-eye-corner2-up", 0.55), ("cheek/l-cheek-bones-incr", 0.6), ("cheek/r-cheek-bones-incr", 0.6), ("nose/nose-scale-horiz-decr", 0.4)]),  # Elven-Sharp
-    ("sd_face_preset_4", [("head/head-round", 0.6), ("cheek/l-cheek-volume-incr", 0.55), ("cheek/r-cheek-volume-incr", 0.55), ("eyes/l-eye-scale-incr", 0.5), ("eyes/r-eye-scale-incr", 0.5), ("mouth/mouth-lowerlip-volume-incr", 0.45)]),  # Soft
-    ("sd_face_preset_5", [("eyebrows/eyebrows-trans-down", 0.65), ("eyebrows/eyebrows-angle-down", 0.55), ("chin/chin-cleft-incr", 0.5), ("mouth/mouth-angles-down", 0.45), ("nose/nose-curve-convex", 0.35)]),  # Stern
-    ("sd_face_preset_6", [("head/head-diamond", 0.6), ("eyes/l-eye-scale-incr", 0.45), ("eyes/r-eye-scale-incr", 0.45), ("nose/nose-scale-depth-decr", 0.35), ("mouth/mouth-cupidsbow-incr", 0.6), ("cheek/l-cheek-bones-incr", 0.45), ("cheek/r-cheek-bones-incr", 0.45)]),  # Mystic
-    ("sd_face_preset_7", [("head/head-triangular", 0.5), ("chin/chin-prominent-incr", 0.55), ("eyes/l-eye-epicanthus-in", 0.45), ("eyes/r-eye-epicanthus-in", 0.45), ("eyes/l-eye-corner2-up", 0.35), ("eyes/r-eye-corner2-up", 0.35), ("mouth/mouth-upperlip-volume-decr", 0.35)]),  # Cyber
+    ("sd_face_preset_0", [("head/head-square", 0.45), ("chin/chin-bones-incr", 0.45), ("cheek/l-cheek-bones-incr", 0.36), ("cheek/r-cheek-bones-incr", 0.36), ("eyebrows/eyebrows-trans-down", 0.22)]),  # Heroic
+    ("sd_face_preset_1", [("head/head-oval", 0.45), ("nose/nose-greek-incr", 0.38), ("cheek/l-cheek-bones-incr", 0.42), ("cheek/r-cheek-bones-incr", 0.42), ("chin/chin-height-incr", 0.18)]),  # Noble
+    ("sd_face_preset_2", [("head/head-rectangular", 0.42), ("chin/chin-width-incr", 0.48), ("nose/nose-hump-incr", 0.40), ("mouth/mouth-angles-down", 0.24), ("head/head-age-incr", 0.20)]),  # Rugged
+    ("sd_face_preset_3", [("head/head-invertedtriangular", 0.46), ("eyes/l-eye-corner2-up", 0.38), ("eyes/r-eye-corner2-up", 0.38), ("cheek/l-cheek-bones-incr", 0.48), ("cheek/r-cheek-bones-incr", 0.48), ("nose/nose-scale-horiz-decr", 0.30)]),  # Elven-Sharp
+    ("sd_face_preset_4", [("head/head-round", 0.45), ("cheek/l-cheek-volume-incr", 0.42), ("cheek/r-cheek-volume-incr", 0.42), ("eyes/l-eye-scale-incr", 0.34), ("eyes/r-eye-scale-incr", 0.34), ("mouth/mouth-lowerlip-volume-incr", 0.32)]),  # Soft
+    ("sd_face_preset_5", [("eyebrows/eyebrows-trans-down", 0.48), ("eyebrows/eyebrows-angle-down", 0.42), ("chin/chin-cleft-incr", 0.36), ("mouth/mouth-angles-down", 0.30), ("nose/nose-curve-convex", 0.28)]),  # Stern
+    ("sd_face_preset_6", [("head/head-diamond", 0.45), ("eyes/l-eye-scale-incr", 0.32), ("eyes/r-eye-scale-incr", 0.32), ("nose/nose-scale-depth-decr", 0.26), ("mouth/mouth-cupidsbow-incr", 0.42), ("cheek/l-cheek-bones-incr", 0.38), ("cheek/r-cheek-bones-incr", 0.38)]),  # Mystic
+    ("sd_face_preset_7", [("head/head-triangular", 0.38), ("chin/chin-prominent-incr", 0.42), ("eyes/l-eye-epicanthus-in", 0.32), ("eyes/r-eye-epicanthus-in", 0.32), ("eyes/l-eye-corner2-up", 0.28), ("eyes/r-eye-corner2-up", 0.28), ("mouth/mouth-upperlip-volume-decr", 0.24)]),  # Cyber
 ]
 
 
@@ -1510,6 +1572,39 @@ def assign_materials_and_strip_unused_helpers(obj: bpy.types.Object) -> None:
                         vv = 0.5 + (v.z - cz) / (2.0 * radius)
                         uv_layer.data[li].uv = (u, vv)
 
+    lash_lower_v = get_vertex_group_indices(obj, "helper-l-eyelashes-1") | get_vertex_group_indices(obj, "helper-r-eyelashes-1")
+    lash_upper_v = get_vertex_group_indices(obj, "helper-l-eyelashes-2") | get_vertex_group_indices(obj, "helper-r-eyelashes-2")
+    if uv_layer:
+        # Remap upper/lower eyelash strips cleanly so alpha-strand eyelash texture tapers naturally:
+        # upper lashes (helper-*-eyelashes-2) -> v in [0.52..0.98], root at 0.52
+        # lower lashes (helper-*-eyelashes-1) -> v in [0.02..0.46], root at 0.46
+        for vg_name, is_upper in (
+            ("helper-l-eyelashes-2", True),
+            ("helper-r-eyelashes-2", True),
+            ("helper-l-eyelashes-1", False),
+            ("helper-r-eyelashes-1", False),
+        ):
+            vset = get_vertex_group_indices(obj, vg_name)
+            if not vset:
+                continue
+            pts = [obj.data.vertices[i].co for i in vset]
+            ax_vals = [abs(p.x) for p in pts]
+            y_vals = [p.y for p in pts]
+            min_ax, max_ax = min(ax_vals), max(ax_vals)
+            span_ax = max(1e-5, max_ax - min_ax)
+            # Eyelash roots attach closer to head (larger y in Blender -Y forward); tips project toward smaller y.
+            min_y, max_y = min(y_vals), max(y_vals)
+            span_y = max(1e-5, max_y - min_y)
+            for poly in obj.data.polygons:
+                if all(vi in vset for vi in poly.vertices):
+                    for li in poly.loop_indices:
+                        co = obj.data.vertices[obj.data.loops[li].vertex_index].co
+                        t_u = (abs(co.x) - min_ax) / span_ax
+                        t_tip = max(0.0, min(1.0, (max_y - co.y) / span_y))
+                        u = 0.03 + 0.94 * t_u
+                        vv = (0.52 + 0.46 * t_tip) if is_upper else (0.46 - 0.44 * t_tip)
+                        uv_layer.data[li].uv = (u, vv)
+
     for poly in obj.data.polygons:
         vs = poly.vertices
         if all(vi in le_v for vi in vs):
@@ -1520,7 +1615,7 @@ def assign_materials_and_strip_unused_helpers(obj: bpy.types.Object) -> None:
             poly.material_index = 5
         elif all(vi in tongue_v for vi in vs):
             poly.material_index = 6
-        elif all(vi in lash_v for vi in vs):
+        elif all(vi in lash_v for vi in vs) or all(vi in lash_lower_v for vi in vs) or all(vi in lash_upper_v for vi in vs):
             poly.material_index = 7
         elif sum(1 for vi in vs if vi in lips_v) >= 2:
             poly.material_index = 1
@@ -1528,6 +1623,235 @@ def assign_materials_and_strip_unused_helpers(obj: bpy.types.Object) -> None:
             poly.material_index = 2
         else:
             poly.material_index = 0  # Pure tintable skin!
+
+
+def rasterize_skin_zone_mask(obj: bpy.types.Object, out_png: Path, size: int = 1024) -> None:
+    """Rasterize face/body roughness (R) & pore-weight (G) zone mask onto Body_Base UVs."""
+    uv_layer = obj.data.uv_layers.active
+    if not uv_layer:
+        return
+    arr = np.zeros((size, size, 4), dtype=np.float32)
+    arr[:, :, 0] = 0.64  # body/neck matte baseline
+    arr[:, :, 1] = 0.28  # gentle body pore weight
+    arr[:, :, 3] = 1.0
+
+    head_vg = get_vertex_group_indices(obj, "head")
+    lips_vg = get_vertex_group_indices(obj, "lips")
+    le_vg = get_vertex_group_indices(obj, "helper-l-eye")
+    re_vg = get_vertex_group_indices(obj, "helper-r-eye")
+    eye_pts = [obj.data.vertices[i].co for i in (le_vg | re_vg)]
+    if eye_pts:
+        eye_z = sum(p.z for p in eye_pts) / len(eye_pts)
+        eye_y = min(p.y for p in eye_pts)
+    else:
+        eye_z, eye_y = 1.54, -0.11
+
+    skin_polys = [p for p in obj.data.polygons if p.material_index in (0, 1)]
+    for poly in skin_polys:
+        pts_uv = [uv_layer.data[li].uv for li in poly.loop_indices]
+        pts_co = [obj.data.vertices[obj.data.loops[li].vertex_index].co for li in poly.loop_indices]
+        cx = sum(c.x for c in pts_co) / len(pts_co)
+        cy = sum(c.y for c in pts_co) / len(pts_co)
+        cz = sum(c.z for c in pts_co) / len(pts_co)
+        is_lip = poly.material_index == 1 or sum(1 for vi in poly.vertices if vi in lips_vg) >= 2
+        is_head = any(vi in head_vg for vi in poly.vertices) or cz > eye_z - 0.10
+
+        rough = 0.64
+        pore_w = 0.28
+        if is_lip:
+            rough = 0.42
+            pore_w = 0.35
+        elif is_head and cy < eye_y + 0.08:
+            # Front face zones (eyelids checked BEFORE T-zone so moisture mask is reachable!)
+            abs_x = abs(cx)
+            if 0.015 <= abs_x <= 0.052 and abs(cz - eye_z) < 0.022:
+                # Eyelids / tear duct slight moisture
+                rough = 0.34
+                pore_w = 0.40
+            elif abs_x < 0.055 and eye_z - 0.065 <= cz <= eye_z + 0.095:
+                # Forehead / nose T-zone
+                rough = 0.43
+                pore_w = 1.0
+            elif abs_x <= 0.075 and eye_z - 0.08 <= cz <= eye_z + 0.025:
+                # Cheeks / jaw
+                rough = 0.60
+                pore_w = 0.85
+            else:
+                rough = 0.62
+                pore_w = 0.55
+
+        # Exact polygon-fan triangle rasterization (avoids bbox bleed into UV gutters).
+        xs = np.array([max(0.0, min(1.0, uv.x)) * (size - 1) for uv in pts_uv], dtype=np.float32)
+        ys = np.array([max(0.0, min(1.0, uv.y)) * (size - 1) for uv in pts_uv], dtype=np.float32)
+        for ti in range(1, len(xs) - 1):
+            ax, ay = float(xs[0]), float(ys[0])
+            bx, by = float(xs[ti]), float(ys[ti])
+            cx_u, cy_u = float(xs[ti + 1]), float(ys[ti + 1])
+            min_x = max(0, int(math.floor(min(ax, bx, cx_u))))
+            max_x = min(size - 1, int(math.ceil(max(ax, bx, cx_u))))
+            min_y = max(0, int(math.floor(min(ay, by, cy_u))))
+            max_y = min(size - 1, int(math.ceil(max(ay, by, cy_u))))
+            denom = (by - cy_u) * (ax - cx_u) + (cx_u - bx) * (ay - cy_u)
+            if abs(denom) < 1e-6 or max_x < min_x or max_y < min_y:
+                continue
+            gx, gy = np.meshgrid(
+                np.arange(min_x, max_x + 1, dtype=np.float32),
+                np.arange(min_y, max_y + 1, dtype=np.float32),
+            )
+            w1 = ((by - cy_u) * (gx - cx_u) + (cx_u - bx) * (gy - cy_u)) / denom
+            w2 = ((cy_u - ay) * (gx - cx_u) + (ax - cx_u) * (gy - cy_u)) / denom
+            w3 = 1.0 - w1 - w2
+            mask = (w1 >= -0.02) & (w2 >= -0.02) & (w3 >= -0.02)
+            sub = arr[min_y : max_y + 1, min_x : max_x + 1]
+            sub[mask, 0] = rough
+            sub[mask, 1] = pore_w
+
+    img = bpy.data.images.new(name="TempZoneMask", width=size, height=size, alpha=False)
+    img.pixels.foreach_set(arr.ravel())
+    img.filepath_raw = str(out_png)
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+
+
+def get_or_create_gltf_output_group() -> bpy.types.NodeTree:
+    ng = bpy.data.node_groups.get("glTF Material Output")
+    if ng is None:
+        ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    return ng
+
+
+def bake_and_attach_master_2k_pbr_maps(
+    human: bpy.types.Object,
+    underwear: Optional[bpy.types.Object],
+    tusks: Optional[bpy.types.Object],
+    variant: str,
+    work_dir: Path,
+) -> None:
+    """
+    Bake true geometric 2K Cycles AO on Body_Base UV, invoke host-Python prepare-master-textures.py
+    for 2K ORM + macro/micro-pore tangent normal + alpha-strand eyelashes, and wire glTF 2.0 PBR nodes.
+    """
+    tex_dir = work_dir / "master-tex"
+    tex_dir.mkdir(parents=True, exist_ok=True)
+    ao_png = tex_dir / f"baked-ao-{variant}.png"
+    zone_png = tex_dir / f"zone-mask-{variant}.png"
+
+    rasterize_skin_zone_mask(human, zone_png, size=1024)
+
+    # Bake 2K Cycles AO on Body_Base Skin (hide Underwear_Base & Orc_Tusks from bake rays)
+    prev_underwear_hide = underwear.hide_render if underwear else None
+    prev_tusks_hide = tusks.hide_render if tusks else None
+    if underwear:
+        underwear.hide_render = True
+    if tusks:
+        tusks.hide_render = True
+
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 20
+    scene.cycles.use_denoising = False
+    scene.cycles.bake_type = "AO"
+    scene.render.bake.margin = 8
+    scene.render.bake.use_clear = True
+
+    ao_img = bpy.data.images.new(name=f"TempBakeAO_{variant}", width=2048, height=2048, alpha=False)
+    ao_img.colorspace_settings.name = "Non-Color"
+    temp_nodes = []
+    mat_skin = bpy.data.materials.get("Skin")
+    target_mats = [m for m in (mat_skin, bpy.data.materials.get("Lips"), bpy.data.materials.get("Nails")) if m]
+    for m in target_mats:
+        nt = m.node_tree
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = ao_img
+        for n in nt.nodes:
+            n.select = False
+        tn.select = True
+        nt.nodes.active = tn
+        temp_nodes.append((nt, tn))
+
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.select_all(action="DESELECT")
+    human.select_set(True)
+    bpy.context.view_layer.objects.active = human
+    bpy.ops.object.bake(type="AO", margin=8, use_clear=True)
+
+    ao_img.filepath_raw = str(ao_png)
+    ao_img.file_format = "PNG"
+    ao_img.save()
+
+    for nt, tn in temp_nodes:
+        nt.nodes.remove(tn)
+    bpy.data.images.remove(ao_img)
+    if underwear and prev_underwear_hide is not None:
+        underwear.hide_render = prev_underwear_hide
+    if tusks and prev_tusks_hide is not None:
+        tusks.hide_render = prev_tusks_hide
+
+    # Build final 2K ORM + 2K Normal + 512x256 Alpha Eyelashes via host Python 3 + Pillow
+    prep_script = Path(__file__).resolve().parent / "prepare-master-textures.py"
+    subprocess.run(
+        [
+            "python3",
+            str(prep_script),
+            "--variant", variant,
+            "--ao-png", str(ao_png),
+            "--zone-png", str(zone_png),
+            "--out-dir", str(tex_dir),
+        ],
+        check=True,
+    )
+
+    orm_jpg = tex_dir / f"sagatree-master-{variant}-orm-2k.jpg"
+    norm_jpg = tex_dir / f"sagatree-master-{variant}-normal-2k.jpg"
+    lash_png = tex_dir / "sagatree-master-eyelashes.png"
+
+    # Wire Skin PBR nodes (SeparateColor + glTF Material Output Occlusion + NormalMap)
+    if mat_skin and orm_jpg.exists() and norm_jpg.exists():
+        nt = mat_skin.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if bsdf:
+            orm_img = bpy.data.images.load(str(orm_jpg), check_existing=False)
+            orm_img.colorspace_settings.name = "Non-Color"
+            orm_img.pack()
+            orm_node = nt.nodes.new("ShaderNodeTexImage")
+            orm_node.image = orm_img
+            sep = nt.nodes.new("ShaderNodeSeparateColor")
+            nt.links.new(orm_node.outputs["Color"], sep.inputs["Color"])
+            nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+            nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+
+            gltf_out = nt.nodes.new("ShaderNodeGroup")
+            gltf_out.node_tree = get_or_create_gltf_output_group()
+            nt.links.new(sep.outputs["Red"], gltf_out.inputs["Occlusion"])
+
+            n_img = bpy.data.images.load(str(norm_jpg), check_existing=False)
+            n_img.colorspace_settings.name = "Non-Color"
+            n_img.pack()
+            n_node = nt.nodes.new("ShaderNodeTexImage")
+            n_node.image = n_img
+            nmap = nt.nodes.new("ShaderNodeNormalMap")
+            nmap.inputs["Strength"].default_value = 0.55
+            nt.links.new(n_node.outputs["Color"], nmap.inputs["Color"])
+            nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+    # Wire Alpha-Strand Eyelashes texture
+    mat_lashes = bpy.data.materials.get("Eyelashes")
+    if mat_lashes and lash_png.exists():
+        nt = mat_lashes.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if bsdf:
+            l_img = bpy.data.images.load(str(lash_png), check_existing=False)
+            l_img.colorspace_settings.name = "sRGB"
+            l_img.pack()
+            l_node = nt.nodes.new("ShaderNodeTexImage")
+            l_node.image = l_img
+            bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+            nt.links.new(l_node.outputs["Color"], bsdf.inputs["Base Color"])
+            nt.links.new(l_node.outputs["Alpha"], bsdf.inputs["Alpha"])
+            mat_lashes.use_backface_culling = False
 
 
 # ---------------------------------------------------------------------------
@@ -1541,7 +1865,7 @@ VARIANT_MACRO_MAP: Dict[str, dict] = {
 }
 
 
-def bake_master_shape_keys_before_strip(obj: bpy.types.Object, targets_root: Path) -> dict:
+def bake_master_shape_keys_before_strip(obj: bpy.types.Object, targets_root: Path, variant: str = "masculine") -> dict:
     """Bake ALL morph targets on the raw 19,158-vert MPFB2 mesh before deleting helper verts."""
     # Ensure existing macro shape keys are applied into Basis first
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -1576,6 +1900,9 @@ def bake_master_shape_keys_before_strip(obj: bpy.types.Object, targets_root: Pat
         basis.data.foreach_set("co", buf)
         obj.data.vertices.foreach_set("co", buf)
         obj.data.update()
+
+    # Apply subtle CC-04 anatomical base calibration into Basis (vertex-order & eye-bone safe!)
+    apply_anatomical_base_calibration(obj, variant, targets_root)
 
     created_body = []
     for key, (pos_specs, neg_specs) in BODY_MORPH_SPECS.items():
@@ -1714,7 +2041,7 @@ def build_variant(variant: str, hs, ts, targets_root: Path, work_dir: Path, rend
     human.data.name = "Body_Base"
 
     # Bake ALL morph targets BEFORE deleting helper geometry (preserves exact 1:1 MPFB2 vertex indices)
-    inventory = bake_master_shape_keys_before_strip(human, targets_root)
+    inventory = bake_master_shape_keys_before_strip(human, targets_root, variant)
 
     # Attach canonical MPFB2 game_engine rig (with full finger bones & imported weights)
     rig = hs.add_builtin_rig(human, "game_engine", import_weights=True)
@@ -1723,7 +2050,7 @@ def build_variant(variant: str, hs, ts, targets_root: Path, work_dir: Path, rend
     # Rename bones to VRM 1.0 canonical names & add leftEye/rightEye
     rename_rig_to_vrm_and_add_eyes(rig, human)
 
-    # Clean unused helper shells & assign soft-real materials + eye UVs
+    # Clean unused helper shells & assign soft-real materials + eye & eyelash UVs
     assign_materials_and_strip_unused_helpers(human)
 
     # Build razor-smooth separate athletic Underwear_Base shell sharing body/species/age shape keys & weights
@@ -1731,6 +2058,9 @@ def build_variant(variant: str, hs, ts, targets_root: Path, work_dir: Path, rend
 
     # Build subtle lower-canine Orc_Tusks hidden inside mouth on Basis & protruding on sd_species_orc
     tusks = build_orc_tusks(rig, human)
+
+    # Bake 2K Cycles AO + generate 2K ORM/Normal + 512x256 alpha eyelashes (requires helper vgs before clear!)
+    bake_and_attach_master_2k_pbr_maps(human, underwear, tusks, variant, work_dir)
 
     # Clear helper vertex groups so glTF export stays super tidy
     keep_vgs = set(GAME_ENGINE_TO_VRM_BONE.values()) | {"leftEye", "rightEye"}

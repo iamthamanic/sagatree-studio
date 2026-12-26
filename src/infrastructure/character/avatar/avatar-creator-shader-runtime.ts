@@ -1,5 +1,5 @@
 /**
- * avatar-creator-shader-runtime — Real-time Canvas2D compositor for CC-02 (no React / no custom GLSL).
+ * avatar-creator-shader-runtime — Real-time PBR/Canvas2D compositor for CC-02/CC-04 (no React / no custom GLSL).
  * Location: src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts
  *
  * Uses a precomputed 1024×1024 UV-to-Face-Space LUT (`Int32Array` + edge-feather `Uint8Array` +
@@ -7,14 +7,13 @@
  * upright 768×768 2D face canvas across `masculine`, `feminine`, `neutral`, and all 7 species —
  * with zero custom shader injection.
  *
- * Features:
- * - Skin albedo + emissive compositing (base skin, metallic, wrinkles/age, 7 skin decal layers)
- * - Lips material makeup tinting (composites all enabled `makeup_lips` layers in order)
- * - Eye Studio (separate 256×256 CanvasTextures for Eye_Left & Eye_Right heterochromia,
- *   5 pupil types, 3 sclera colors, emissive glow)
- * - 3-color Hair shader (base + highlight strands + graying gradient)
- * - Per-bucket dirty tracking, cached ImageData buffers, MToon shade texture/factor sync,
- *   lazy baseline capture, conditional `needsUpdate`, and strict GPU CanvasTexture disposal.
+ * CC-04 AAA Real-Time upgrades:
+ * - Upgrades non-MToon `Skin`, `Lips`, `Nails`, `Eye_Left`, `Eye_Right` to `THREE.MeshPhysicalMaterial`
+ *   with strict original-material restore + GPU disposal on `unbind()`.
+ * - Preserves baked 2K VRM PBR maps (`normalMap`, `roughnessMap`, `aoMap`) when present; falls back
+ *   to deterministic procedural zone roughness, cavity AO, and micro-pore + age-wrinkle normal maps.
+ * - Luminance-adaptive 3-zone subsurface facial tinting & peach-fuzz skin sheen.
+ * - 512×512 Eye Studio v2 with radial stroma fibers, collarette, upper-lid AO shadow & clearcoat cornea.
  */
 
 import * as THREE from 'three';
@@ -23,7 +22,6 @@ import { EYE_SCLERA_HEX, type AvatarCreatorStyleV1 } from '../../../domains/char
 import {
   applyAlphaCutoutFlags,
   captureBaseline,
-  computeNaturalLipRgb,
   createOffscreenCanvas,
   hexToRgb,
   isFacialHairMaterialName,
@@ -33,13 +31,13 @@ import {
   restoreBaseline,
   sanitizeColorHex,
   setMatTextures,
+  upgradeStandardToPhysicalMaterial,
   type MaterialBaseline,
   type MutableMat,
 } from './avatar-creator-shader-materials';
 import {
   buildFaceUvLut,
   drawEyeTexture,
-  drawHairGradient,
   drawSkinLayerOnFace,
   drawSoftRealFaceShading,
   drawWrinkles,
@@ -50,15 +48,37 @@ import {
   HAIR_SIZE,
   SKIN_SIZE,
 } from './avatar-creator-shader-canvas';
+import {
+  applyEyePbrToMaterials,
+  applyLipPbrToMaterials,
+  applyNailPbrToMaterials,
+  applySkinPbrToMaterials,
+  drawHairGradient,
+  drawLipNormalMap,
+  drawSkinAoMap,
+  drawSkinNormalMap,
+  drawSkinRoughnessMap,
+  isCanvasImageSource,
+  LIP_NORMAL_SIZE,
+} from './avatar-creator-shader-pbr-maps';
+
+interface PhysicalMaterialSwap {
+  mesh: THREE.Mesh;
+  slotIndex: number; // -1 for single mesh.material
+  original: THREE.Material;
+  physical: THREE.MeshPhysicalMaterial;
+}
 
 export class AvatarCreatorShaderRuntime {
   private skinMaterials: THREE.Material[] = [];
   private lipMaterials: THREE.Material[] = [];
+  private nailMaterials: THREE.Material[] = [];
   private eyeLeftMaterials: THREE.Material[] = [];
   private eyeRightMaterials: THREE.Material[] = [];
   private hairMaterials: THREE.Material[] = [];
   private facialHairMaterials: THREE.Material[] = [];
   private baselineMap = new Map<THREE.Material, MaterialBaseline>();
+  private physicalSwaps: PhysicalMaterialSwap[] = [];
 
   private uvLut: Int32Array | null = null;
   private uvFeather: Uint8Array | null = null;
@@ -67,6 +87,10 @@ export class AvatarCreatorShaderRuntime {
 
   private skinAlbedoCanvas: HTMLCanvasElement | null = null;
   private skinEmissiveCanvas: HTMLCanvasElement | null = null;
+  private skinRoughnessCanvas: HTMLCanvasElement | null = null;
+  private skinAoCanvas: HTMLCanvasElement | null = null;
+  private skinNormalCanvas: HTMLCanvasElement | null = null;
+  private lipNormalCanvas: HTMLCanvasElement | null = null;
   private faceAlbedoCanvas: HTMLCanvasElement | null = null;
   private faceEmissiveCanvas: HTMLCanvasElement | null = null;
   private eyeLeftCanvas: HTMLCanvasElement | null = null;
@@ -75,13 +99,21 @@ export class AvatarCreatorShaderRuntime {
 
   private skinAlbedoTex: THREE.CanvasTexture | null = null;
   private skinEmissiveTex: THREE.CanvasTexture | null = null;
+  private skinRoughnessTex: THREE.CanvasTexture | null = null;
+  private skinAoTex: THREE.CanvasTexture | null = null;
+  private skinNormalTex: THREE.CanvasTexture | null = null;
+  private lipNormalTex: THREE.CanvasTexture | null = null;
   private eyeLeftTex: THREE.CanvasTexture | null = null;
   private eyeRightTex: THREE.CanvasTexture | null = null;
   private hairTex: THREE.CanvasTexture | null = null;
 
   private lastSkinKey = '';
+  private lastSkinWrinkleNormalKey = '';
+  private skinPbrStaticReady = false;
+  private lipNormalReady = false;
   private lastSkinHasEmissive = false;
   private lastLipsKey = '';
+  private lastNailsKey = '';
   private lastEyeLeftKey = '';
   private lastEyeRightKey = '';
   private lastHairKey = '';
@@ -91,6 +123,7 @@ export class AvatarCreatorShaderRuntime {
     skinColorHex: string;
     hairColorHex: string;
     age: number;
+    renderMode?: 'mtoon' | 'pbr';
   } | null = null;
 
   /**
@@ -160,7 +193,6 @@ export class AvatarCreatorShaderRuntime {
       ? Math.max(0, Math.min(1, style.hair.graying))
       : 0;
 
-    // Live sRGB-converted tint for textured hair/beard maps (preserves alpha cutouts & strand shading)
     const blendedHair = mixRgb(
       mixRgb(hexToRgb(hairBase), hexToRgb(hairHi), hiStrength * 0.42),
       [208, 212, 218],
@@ -179,7 +211,6 @@ export class AvatarCreatorShaderRuntime {
       const baseline = this.baselineMap.get(mat);
       const m = mat as MutableMat;
       if (baseline?.originalMap) {
-        // Never overwrite authored strand/alpha texture with opaque gradient CanvasTexture.
         let defineChanged = setMatTextures(m, {
           map: baseline.originalMap,
           shadeMultiplyTexture: baseline.originalMap,
@@ -200,7 +231,7 @@ export class AvatarCreatorShaderRuntime {
       const ctx = hCanvas?.getContext('2d');
       if (hCanvas && ctx) {
         drawHairGradient(ctx, hairBase, hairHi, hiStrength, graying);
-        this.hairTex = this.ensureTexture('hair', hCanvas);
+        this.hairTex = this.ensureTexture('hair', hCanvas, THREE.SRGBColorSpace);
         this.hairTex.needsUpdate = true;
       }
     }
@@ -244,10 +275,34 @@ export class AvatarCreatorShaderRuntime {
     }
   }
 
+  private maybeUpgradeToPhysical(
+    mesh: THREE.Mesh,
+    slotIndex: number,
+    mat: THREE.Material,
+    upgradeMap: Map<THREE.Material, THREE.MeshPhysicalMaterial>,
+  ): THREE.Material {
+    const existing = upgradeMap.get(mat);
+    if (existing) {
+      this.physicalSwaps.push({ mesh, slotIndex, original: mat, physical: existing });
+      if (Array.isArray(mesh.material)) mesh.material[slotIndex] = existing;
+      else mesh.material = existing;
+      return existing;
+    }
+    const upgraded = upgradeStandardToPhysicalMaterial(mat);
+    if (!upgraded) return mat;
+    upgradeMap.set(mat, upgraded);
+    this.physicalSwaps.push({ mesh, slotIndex, original: mat, physical: upgraded });
+    if (Array.isArray(mesh.material)) mesh.material[slotIndex] = upgraded;
+    else mesh.material = upgraded;
+    return upgraded;
+  }
+
   bind(root: THREE.Object3D, vrm?: VRM): void {
+    if (this.disposed) return;
     this.unbind();
 
     const skinMeshes: THREE.Mesh[] = [];
+    const upgradeMap = new Map<THREE.Material, THREE.MeshPhysicalMaterial>();
     const registerBaseline = (mat: THREE.Material) => {
       if (!this.baselineMap.has(mat)) {
         this.baselineMap.set(mat, captureBaseline(mat));
@@ -256,19 +311,31 @@ export class AvatarCreatorShaderRuntime {
 
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
-      for (const mat of materialsOf(obj)) {
+      const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const isArray = Array.isArray(obj.material);
+      for (let i = 0; i < list.length; i += 1) {
+        let mat = list[i];
+        const slotIndex = isArray ? i : -1;
         const lower = (mat.name ?? '').toLowerCase();
         if (lower === 'skin' || lower.startsWith('skin ')) {
+          mat = this.maybeUpgradeToPhysical(obj, slotIndex, mat, upgradeMap);
           if (!this.skinMaterials.includes(mat)) this.skinMaterials.push(mat);
           if (!skinMeshes.includes(obj)) skinMeshes.push(obj);
           registerBaseline(mat);
         } else if (lower === 'lips' || lower.includes('lip')) {
+          mat = this.maybeUpgradeToPhysical(obj, slotIndex, mat, upgradeMap);
           if (!this.lipMaterials.includes(mat)) this.lipMaterials.push(mat);
           registerBaseline(mat);
+        } else if (lower === 'nails' || lower.includes('nail')) {
+          mat = this.maybeUpgradeToPhysical(obj, slotIndex, mat, upgradeMap);
+          if (!this.nailMaterials.includes(mat)) this.nailMaterials.push(mat);
+          registerBaseline(mat);
         } else if (lower === 'eye_left' || lower.includes('eye_left')) {
+          mat = this.maybeUpgradeToPhysical(obj, slotIndex, mat, upgradeMap);
           if (!this.eyeLeftMaterials.includes(mat)) this.eyeLeftMaterials.push(mat);
           registerBaseline(mat);
         } else if (lower === 'eye_right' || lower.includes('eye_right')) {
+          mat = this.maybeUpgradeToPhysical(obj, slotIndex, mat, upgradeMap);
           if (!this.eyeRightMaterials.includes(mat)) this.eyeRightMaterials.push(mat);
           registerBaseline(mat);
         } else if (isFacialHairMaterialName(mat.name ?? '')) {
@@ -309,21 +376,106 @@ export class AvatarCreatorShaderRuntime {
     }
   }
 
+  private ensureSkinPbrStaticMaps(): void {
+    if (this.skinPbrStaticReady) return;
+    this.skinPbrStaticReady = true;
+
+    const needsRough = this.skinMaterials.some((m) => !this.baselineMap.get(m)?.originalRoughnessMap);
+    if (needsRough) {
+      const c = this.ensureCanvas('skinRoughness', SKIN_SIZE);
+      const ctx = c?.getContext('2d');
+      if (c && ctx) {
+        drawSkinRoughnessMap(ctx, this.uvLut, this.uvFeather, this.coveredTexels);
+        this.skinRoughnessTex = this.ensureTexture('skinRoughness', c, THREE.NoColorSpace);
+        this.skinRoughnessTex.needsUpdate = true;
+      }
+    }
+
+    const needsAo = this.skinMaterials.some((m) => !this.baselineMap.get(m)?.originalAoMap);
+    if (needsAo) {
+      const c = this.ensureCanvas('skinAo', SKIN_SIZE);
+      const ctx = c?.getContext('2d');
+      if (c && ctx) {
+        drawSkinAoMap(ctx, this.uvLut, this.uvFeather, this.coveredTexels);
+        const tex = this.ensureTexture('skinAo', c, THREE.NoColorSpace);
+        tex.channel = 0;
+        tex.needsUpdate = true;
+        this.skinAoTex = tex;
+      }
+    }
+  }
+
+  private ensureLipNormalMap(): void {
+    if (this.lipNormalReady) return;
+    this.lipNormalReady = true;
+    const c = this.ensureCanvas('lipNormal', LIP_NORMAL_SIZE);
+    const ctx = c?.getContext('2d');
+    if (c && ctx) {
+      drawLipNormalMap(ctx);
+      this.lipNormalTex = this.ensureTexture('lipNormal', c, THREE.NoColorSpace);
+      this.lipNormalTex.wrapS = THREE.RepeatWrapping;
+      this.lipNormalTex.wrapT = THREE.RepeatWrapping;
+      this.lipNormalTex.needsUpdate = true;
+    }
+  }
+
+  private resolveSkinNormalMap(effectiveWrinkles: number): THREE.Texture | null {
+    const firstSkin = this.skinMaterials[0];
+    const bakedNormal = firstSkin ? this.baselineMap.get(firstSkin)?.originalNormalMap ?? null : null;
+    const wBucket = Math.round(effectiveWrinkles * 20);
+    // Preserve baked 2K VRM normal map directly when wrinkle slider is effectively zero.
+    if (bakedNormal && wBucket === 0) {
+      return bakedNormal;
+    }
+
+    const key = `${Boolean(bakedNormal)}|${wBucket}`;
+    if (key !== this.lastSkinWrinkleNormalKey || !this.skinNormalTex) {
+      let bakedSrc: CanvasImageSource | null = null;
+      if (bakedNormal) {
+        if (!isCanvasImageSource(bakedNormal.image)) return bakedNormal;
+        bakedSrc = bakedNormal.image;
+      }
+      this.lastSkinWrinkleNormalKey = key;
+      const c = this.ensureCanvas('skinNormal', SKIN_SIZE);
+      const ctx = c?.getContext('2d');
+      if (c && ctx) {
+        try {
+          drawSkinNormalMap(
+            ctx,
+            SKIN_SIZE,
+            bakedSrc,
+            this.uvLut,
+            this.uvFeather,
+            this.coveredTexels,
+            effectiveWrinkles,
+          );
+          this.skinNormalTex = this.ensureTexture('skinNormal', c, THREE.NoColorSpace);
+          this.skinNormalTex.needsUpdate = true;
+        } catch {
+          if (bakedNormal) return bakedNormal;
+        }
+      }
+    }
+    return this.skinNormalTex ?? bakedNormal;
+  }
+
   applyStyle(input: {
     style: AvatarCreatorStyleV1;
     skinColorHex: string;
     hairColorHex: string;
     age: number;
+    renderMode?: 'mtoon' | 'pbr';
   }): void {
     if (this.disposed) return;
     this.lastStyleInput = input;
     const { style } = input;
+    const isPbrMode = input.renderMode === 'pbr';
     const safeSkinHex = sanitizeColorHex(input.skinColorHex, '#F5E6D3');
     const safeHairHex = sanitizeColorHex(input.hairColorHex, '#231D1A');
     const safeAge = Number.isFinite(input.age) ? Math.max(0, Math.min(1, input.age)) : 0;
     const baseRgb = hexToRgb(safeSkinHex);
 
-    // 1. Skin Albedo + Emissive + Metallic + Wrinkles (dirty-tracked + sparse LUT blit)
+    // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle Normal) + Peach-Fuzz Sheen
     const effectiveWrinkles = Math.max(style.skin.wrinkleIntensity, safeAge * 0.85);
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips');
     const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers]);
@@ -400,78 +552,55 @@ export class AvatarCreatorShaderRuntime {
             } else {
               seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
             }
+          } else {
+            seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
           }
 
-          this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas);
+          this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
-            this.skinEmissiveTex = this.ensureTexture('skinEmissive', skinEmCanvas);
+            this.skinEmissiveTex = this.ensureTexture('skinEmissive', skinEmCanvas, THREE.SRGBColorSpace);
             this.skinEmissiveTex.needsUpdate = true;
           }
         }
       }
     }
+
     if (this.skinMaterials.length > 0 && this.skinAlbedoTex) {
-      const shadeTint = new THREE.Color(safeSkinHex).multiplyScalar(0.80);
-      for (const mat of this.skinMaterials) {
-        const m = mat as MutableMat;
-        const defineChanged = setMatTextures(m, {
-          map: this.skinAlbedoTex,
-          shadeMultiplyTexture: this.skinAlbedoTex,
-          emissiveMap: this.lastSkinHasEmissive ? this.skinEmissiveTex : null,
-        });
-        if (m.color) m.color.set('#ffffff');
-        if (m.shadeColorFactor) m.shadeColorFactor.copy(shadeTint);
-        if ('metalness' in m) m.metalness = style.skin.metallic;
-        if ('roughness' in m) {
-          m.roughness = Math.max(0.24, 0.78 - style.skin.metallic * 0.50);
-        }
-        if (this.lastSkinHasEmissive && this.skinEmissiveTex) {
-          m.emissive?.set('#ffffff');
-          m.emissiveIntensity = 1.15;
-        } else {
-          m.emissive?.set('#000000');
-          m.emissiveIntensity = 0;
-        }
-        if (defineChanged) mat.needsUpdate = true;
-      }
+      this.ensureSkinPbrStaticMaps();
+      applySkinPbrToMaterials({
+        skinMaterials: this.skinMaterials,
+        baselineMap: this.baselineMap,
+        skinAlbedoTex: this.skinAlbedoTex,
+        skinEmissiveTex: this.skinEmissiveTex,
+        hasEmissive: this.lastSkinHasEmissive,
+        activeNormal: this.resolveSkinNormalMap(effectiveWrinkles),
+        fallbackRoughTex: this.skinRoughnessTex,
+        fallbackAoTex: this.skinAoTex,
+        safeSkinHex,
+        baseRgb,
+        metallic: style.skin.metallic,
+        isPbrMode,
+      });
     }
 
-    // 2. Natural skin-derived lips + optional makeup layers (composite all enabled in order)
+    // 2. Natural skin-derived lips + vertical micro-crease normal + subtle moisture clearcoat
     const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
-    const lipsKey = `${safeSkinHex}|${JSON.stringify(lipLayers)}`;
+    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
       this.lastLipsKey = lipsKey;
-      const naturalRgb = computeNaturalLipRgb(baseRgb);
-      const naturalColor = new THREE.Color().setRGB(
-        naturalRgb[0] / 255,
-        naturalRgb[1] / 255,
-        naturalRgb[2] / 255,
-        THREE.SRGBColorSpace,
-      );
-      for (const mat of this.lipMaterials) {
-        const m = mat as MutableMat;
-        if (!m.color) continue;
-        if (lipLayers.length > 0) {
-          const composite = naturalColor.clone();
-          let maxOpacity = 0;
-          for (const layer of lipLayers) {
-            composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), layer.opacity);
-            if (layer.opacity > maxOpacity) maxOpacity = layer.opacity;
-          }
-          m.color.copy(composite);
-          if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.78);
-          if ('roughness' in m) m.roughness = Math.max(0.24, 0.62 - maxOpacity * 0.28);
-        } else {
-          m.color.copy(naturalColor);
-          if (m.shadeColorFactor) m.shadeColorFactor.copy(naturalColor).multiplyScalar(0.80);
-          if ('roughness' in m) m.roughness = 0.66;
-        }
-      }
+      this.ensureLipNormalMap();
+      applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode);
     }
 
-    // 3. Eye Studio — viewer-perspective iris colors mapped to anatomical eye meshes/UV centers.
-    // Anatomical Eye_Left (+X) renders on viewer's RIGHT; Eye_Right (-X) renders on viewer's LEFT.
+    // 2b. Natural translucent fingernails / toenails
+    const nailsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}`;
+    if (this.nailMaterials.length > 0 && nailsKey !== this.lastNailsKey) {
+      this.lastNailsKey = nailsKey;
+      applyNailPbrToMaterials(this.nailMaterials, baseRgb);
+    }
+
+    // 3. Eye Studio v2 (512×512 iris fibers + upper-lid AO + clearcoat cornea with live IBL catchlights)
     const scleraHex = EYE_SCLERA_HEX[style.eyes.scleraColor];
     const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
     const uiRightIris = style.eyes.heterochromia
@@ -496,12 +625,12 @@ export class AvatarCreatorShaderRuntime {
           scleraHex,
           style.eyes.emissiveGlow,
         );
-        this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas);
+        this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas, THREE.SRGBColorSpace);
         this.eyeLeftTex.needsUpdate = true;
       }
     }
     if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) {
-      this.applyEyeMaterial(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow);
+      applyEyePbrToMaterials(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow, isPbrMode);
     }
 
     if (this.eyeRightMaterials.length > 0 && eyeRightKey !== this.lastEyeRightKey) {
@@ -518,12 +647,12 @@ export class AvatarCreatorShaderRuntime {
           scleraHex,
           style.eyes.emissiveGlow,
         );
-        this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas);
+        this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas, THREE.SRGBColorSpace);
         this.eyeRightTex.needsUpdate = true;
       }
     }
     if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) {
-      this.applyEyeMaterial(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow);
+      applyEyePbrToMaterials(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow, isPbrMode);
     }
 
     // 4. 3-Color Hair Shader (modular CC-03 hair/beard meshes)
@@ -534,42 +663,20 @@ export class AvatarCreatorShaderRuntime {
   invalidateDirtyKeys(): void {
     this.lastSkinKey = '';
     this.lastLipsKey = '';
+    this.lastNailsKey = '';
     this.lastEyeLeftKey = '';
     this.lastEyeRightKey = '';
     this.lastHairKey = '';
-  }
-
-  private applyEyeMaterial(
-    mats: THREE.Material[],
-    tex: THREE.CanvasTexture,
-    irisHex: string,
-    glow: number,
-  ): void {
-    for (const mat of mats) {
-      const m = mat as MutableMat;
-      const defineChanged = setMatTextures(m, {
-        map: tex,
-        shadeMultiplyTexture: tex,
-        emissiveMap: glow > 0.01 ? tex : null,
-      });
-      m.color?.set('#ffffff');
-      if (m.shadeColorFactor) m.shadeColorFactor.set('#d9e0ea');
-      if ('roughness' in m) m.roughness = 0.18;
-      if (glow > 0.01) {
-        m.emissive?.set(irisHex);
-        m.emissiveIntensity = glow * 1.4;
-      } else {
-        m.emissive?.set('#000000');
-        m.emissiveIntensity = 0;
-      }
-      if (defineChanged) mat.needsUpdate = true;
-    }
   }
 
   private ensureCanvas(
     slot:
       | 'skinAlbedo'
       | 'skinEmissive'
+      | 'skinRoughness'
+      | 'skinAo'
+      | 'skinNormal'
+      | 'lipNormal'
       | 'faceAlbedo'
       | 'faceEmissive'
       | 'eyeLeft'
@@ -583,14 +690,24 @@ export class AvatarCreatorShaderRuntime {
   }
 
   private ensureTexture(
-    slot: 'skinAlbedo' | 'skinEmissive' | 'eyeLeft' | 'eyeRight' | 'hair',
+    slot:
+      | 'skinAlbedo'
+      | 'skinEmissive'
+      | 'skinRoughness'
+      | 'skinAo'
+      | 'skinNormal'
+      | 'lipNormal'
+      | 'eyeLeft'
+      | 'eyeRight'
+      | 'hair',
     canvas: HTMLCanvasElement,
+    colorSpace: THREE.ColorSpace,
   ): THREE.CanvasTexture {
     const key = `${slot}Tex` as const;
     if (!this[key]) {
       const tex = new THREE.CanvasTexture(canvas);
       tex.flipY = false;
-      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.colorSpace = colorSpace;
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
       this[key] = tex;
@@ -603,8 +720,25 @@ export class AvatarCreatorShaderRuntime {
       restoreBaseline(b);
     }
     this.baselineMap.clear();
+
+    // Restore original materials back onto meshes BEFORE disposing upgraded MeshPhysicalMaterials.
+    const toDispose = new Set<THREE.MeshPhysicalMaterial>();
+    for (const swap of this.physicalSwaps) {
+      if (swap.slotIndex >= 0 && Array.isArray(swap.mesh.material)) {
+        swap.mesh.material[swap.slotIndex] = swap.original;
+      } else {
+        swap.mesh.material = swap.original;
+      }
+      toDispose.add(swap.physical);
+    }
+    this.physicalSwaps = [];
+    for (const phys of toDispose) {
+      phys.dispose();
+    }
+
     this.skinMaterials = [];
     this.lipMaterials = [];
+    this.nailMaterials = [];
     this.eyeLeftMaterials = [];
     this.eyeRightMaterials = [];
     this.hairMaterials = [];
@@ -613,6 +747,9 @@ export class AvatarCreatorShaderRuntime {
     this.uvFeather = null;
     this.coveredTexels = null;
     this.skinEmissiveImageData = null;
+    this.skinPbrStaticReady = false;
+    this.lipNormalReady = false;
+    this.lastSkinWrinkleNormalKey = '';
     this.lastStyleInput = null;
     this.invalidateDirtyKeys();
     this.disposeTextures();
@@ -622,6 +759,10 @@ export class AvatarCreatorShaderRuntime {
     for (const key of [
       'skinAlbedoTex',
       'skinEmissiveTex',
+      'skinRoughnessTex',
+      'skinAoTex',
+      'skinNormalTex',
+      'lipNormalTex',
       'eyeLeftTex',
       'eyeRightTex',
       'hairTex',
@@ -636,6 +777,10 @@ export class AvatarCreatorShaderRuntime {
     this.unbind();
     this.skinAlbedoCanvas = null;
     this.skinEmissiveCanvas = null;
+    this.skinRoughnessCanvas = null;
+    this.skinAoCanvas = null;
+    this.skinNormalCanvas = null;
+    this.lipNormalCanvas = null;
     this.faceAlbedoCanvas = null;
     this.faceEmissiveCanvas = null;
     this.eyeLeftCanvas = null;

@@ -297,9 +297,9 @@ function compactGlb(filePath) {
   // Put real data in buffer 0; define virtual fallback buffer 1 per EXT_meshopt_compression spec.
   writeGlb(filePath, gltf, rawChunks);
   const { gltf: checkGltf, rawBuf: checkBuf, jsonLen: checkJsonLen } = readGlb(filePath);
-  const totalUncomp = align4(
-    views.filter((v) => v.buffer === 1).reduce((sum, v) => sum + v.byteLength, 0),
-  );
+  const totalUncomp = views
+    .filter((v) => v.buffer === 1)
+    .reduce((sum, v) => sum + align4(v.byteLength), 0);
   checkGltf.buffers.push({
     byteLength: totalUncomp,
     extensions: { EXT_meshopt_compression: { fallback: true } },
@@ -348,6 +348,8 @@ function writeProvenance(manifest) {
 - **Meshy credits used:** \`0\`
 - **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
 - **Total assets:** \`${manifest.count}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MiB\` / \`${manifest.totalBytes} B\` total after \`EXT_meshopt_compression\`)
+- **CC-04 PBR Map Coverage:** All \`39\` outfit GLBs, \`45\` hair GLBs, and \`18\` beard GLBs include OpenGL \`+Y\` \`normalTexture\` + packed ORM \`metallicRoughnessTexture\` / \`occlusionTexture\` (\`subsampling=0\`, tileable anisotropic procedural noise for cloth/leather/metal/hair, \`0\` white \`[1,1,1]\` \`KHR_materials_sheen\` washouts). The 6 non-PBR slots in \`hair/data-cables\` (\`Cable_Black\`, \`Cable_Cyan_Tip\` × 3 variants) and 3 in \`beard/stubble-cyber\` (\`Beard_Cyber_LED\` × 3) are emissive/accent materials. Nine hair GLBs (\`braided\`, \`ponytail-tech\`, \`silver-cascade\` × 3) use opaque JPEG diffuse without \`alphaMode="MASK"\`.
+- **#1429 #26 HDR Emissive Seams:** \`void-cloak\` (\`Void_Seam_HDR\`, \`4.20\`) and all 5 cyberware props (\`optic-implant\` \`4.80\`, \`jaw-plate\` \`3.65\`, \`cranial-ports\` \`4.12\`, \`hud-lens\` \`3.14\`, \`neural-lace\` \`3.80\`) ship \`KHR_materials_emissive_strength >= 3.0\` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per \`.mhclo\` header)
 - \`makehuman_system_assets_cc0.zip\` (MakeHuman Community)
