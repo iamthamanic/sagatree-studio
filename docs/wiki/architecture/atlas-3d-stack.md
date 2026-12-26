@@ -1,6 +1,6 @@
 ---
 title: Atlas 3D Stack & Terra Cona Slices
-updated: 2026-12-25
+updated: 2026-12-26
 status: active
 sources:
   - docs/architecture/atlas-v2-architecture.md
@@ -9,24 +9,26 @@ sources:
   - src/app/world/atlas/unified/AtlasThreeWorkstation.tsx
   - src/app/world/atlas/unified/AtlasNative3dEditor.tsx
   - src/infrastructure/world/atlas-three/atlas-three-runtime.ts
-  - PR #1402..#1440
+  - src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts
+  - .qa/loc-ratchet.json
+  - PR #1402..#1448
 ---
 
 # Atlas 3D Stack & Terra Cona Slices
 
 > Canonical ATL2 architecture index & ADR status: [`docs/architecture/atlas-v2-architecture.md`](../../architecture/atlas-v2-architecture.md).
 
-## Core UI Entrypoints (post Hardening S2 `#1439`)
+## Core UI Entrypoints (post Deep-Clean Slice 3 `#1448`)
 
-All 6 former >2,000 LOC god-files were decomposed into boundary-compliant sibling modules strictly `< 2,000 LOC`:
+All 32 handwritten product files `> 1,200` LOC were decomposed strictly `< 1,000` LOC and pinned by the **800-LOC Ratchet Gate** (`scripts/loc-ratchet-check.mjs` + `.qa/loc-ratchet.json`: `65` pinned files, `20 > 1,000` LOC, `3 > 1,200` LOC generated/retiring only, `0` handwritten `> 1,200` LOC):
 
-| File | Lines | Decomposition & Role |
+| File | Lines | Role |
 | --- | ---: | --- |
-| `src/app/world/atlas/WorldAtlasWorkbench.tsx` | 1,991 | + 5 siblings (`worldAtlasSpatialHelpers`, `useWorldAtlasChildSceneMaps`, `useWorldAtlasTerraConaBuildings`, `useWorldAtlasPlaceNav`, `WorldAtlasWorkbenchChrome`) |
-| `src/app/world/atlas/unified/UnifiedAtlasEditor.tsx` | 1,956 | + 11 sibling modules |
-| `src/app/world/atlas/unified/AtlasThreeWorkstation.tsx` | 1,961 | + 19 sibling modules (incl. `atlasThreeWindowBridge.ts`) |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | 1,977 | + 8 sibling modules; idempotent `dispose()`, `worldSources.clear()`, `scene.environment = null`, `sun.shadow.map.dispose()`, `forceContextLoss()` (S3 `#1440`) |
-| `src/app/character/edit/CharacterEditor.tsx` | 1,905 | + 2 siblings (`characterEditorHelpers`, `CharacterAttributesTab`) |
+| `src/app/world/atlas/WorldAtlasWorkbench.tsx` | 942 | Atlas workbench shell & state orchestration |
+| `src/app/world/atlas/unified/UnifiedAtlasEditor.tsx` | 939 | Unified 2D/3D editor shell |
+| `src/app/world/atlas/unified/AtlasThreeWorkstation.tsx` | 985 | Three.js workstation chrome, drawers & lifecycle hooks |
+| `src/app/world/atlas/unified/AtlasNative3dEditor.tsx` | 1,003 | Native 3D editor bridge (ratchet-pinned) |
+| `src/app/character/edit/CharacterEditor.tsx` | 981 | Split-pane character studio composition root |
 | `server/src/api/library-routes.ts` | 25 | Barrel over 6 modules in `server/src/api/library/` (50/50 routes preserved) |
 
 ## Spieleransicht Scope Sync (Hardening S4 `#1411`)
@@ -37,31 +39,51 @@ All 6 former >2,000 LOC god-files were decomposed into boundary-compliant siblin
 
 ## Three.js Infrastructure (`src/infrastructure/world/atlas-three/`)
 
-24 modules (17,150 lines total):
+44 modules (`18,729` lines total, all `< 1,000` LOC post Slice 3 `#1448`):
 
 | Module | Lines | Responsibility |
 | --- | ---: | --- |
-| `atlas-three-terra-cona.ts` | 3,125 | Terra Cona world scene, 23 realms, metropolises, walls, canals, semantic POIs |
-| `atlas-three-scene.ts` | 2,340 | Core Three.js scene graph & object sync |
-| `atlas-three-runtime.ts` | 1,977 | WebGL renderer lifecycle, DPR, `requestAnimationFrame` loop (`IDLE_RENDER_INTERVAL_MS = 250` at L1810 / L1893), context loss, pin projection |
-| `atlas-three-world-terrain.ts` | 1,733 | Expandable 3400×3400 terrain mesh, relief, biomes, PBR crossfade |
-| `atlas-three-multimap.ts` | 1,655 | Multi-map elevation & active editor terrain sampling |
+| `atlas-three-world-terrain.ts` | 987 | Expandable 3400×3400 terrain mesh, relief, biomes, PBR crossfade |
+| `atlas-three-terra-cona.ts` | 976 | Terra Cona world scene coordinator (23 realms, metropolises, walls, canals, semantic POIs) |
+| `atlas-three-scene.ts` | 972 | Core Three.js scene graph & object sync |
 | `atlas-three-material-kit.ts` | 942 | Procedural PBR materials & biome palette mapping |
+| `atlas-three-runtime.ts` | 941 | WebGL renderer lifecycle, DPR, context loss, pin projection, idempotent `dispose()` |
 | `atlas-three-prefabs.ts` | 729 | Instanced prefab placement & LOD switching |
+| `atlas-three-terra-cona-mount.ts` | 630 | Terra Cona city/site/forest/custom mounting |
+| `atlas-three-multimap-sync.ts` | 629 | Multi-map scene synchronization |
 | `atlas-three-camera.ts` | 612 | Camera interpolation, damping, anchor zoom |
-| `atlas-three-lighting-sync.ts` | 551 | Extracted lighting & sun/shadow synchronization |
+| `atlas-three-terra-cona-meshes.ts` | 593 | Terra Cona wall/canal/tower/city mesh builders |
+| `atlas-three-scene-props.ts` | 590 | Scene prop syncing & instancing |
+| `atlas-three-lighting-sync.ts` | 551 | Lighting & sun/shadow synchronization |
+| `atlas-three-terra-cona-picking.ts` | 503 | Terra Cona building raycast picking, metadata sync & highlight rings |
+| `atlas-three-runtime-state.ts` | 477 | Runtime shared state & lifecycle helpers |
+| `atlas-three-multimap-helpers.ts` | 470 | Multi-map math/geometry helpers |
 | `atlas-three-runtime-shaders.ts` | 469 | Extracted runtime shaders |
+| `atlas-three-multimap.ts` | 451 | Multi-map coordinator |
+| `atlas-three-runtime-viewport.ts` | 446 | Viewport sizing, DPR & projection helpers |
+| `atlas-three-runtime-scene-sync.ts` | 414 | Runtime scene-sync orchestration |
+| `atlas-three-terra-cona-types.ts` | 408 | Shared Terra Cona runtime types |
+| `atlas-three-world-terrain-sync.ts` | 398 | Terrain chunk/relief/biome sync |
+| `atlas-three-world-terrain-lifecycle.ts` | 388 | Terrain allocation & disposal lifecycle |
+| `atlas-three-terra-cona-materials.ts` | 358 | Terra Cona PBR road/wall/canal/apron/tree materials |
 | `atlas-three-play-objects.ts` | 354 | Playable tokens / runtime objects |
+| `atlas-three-world-terrain-geometry.ts` | 317 | Terrain geometry builders |
 | `atlas-three-environment-rig.ts` | 309 | Sky dome, horizon, environment rig |
+| `atlas-three-scene-surfaces.ts` | 309 | Scene surface/water/floor helpers |
+| `atlas-three-scene-terrain.ts` | 304 | Single-map terrain helpers |
 | `atlas-three-tile-cache.ts` | 303 | Tile / chunk caching |
 | `atlas-three-single-scene-builder.ts` | 289 | Single-doc scene builder |
+| `atlas-three-multimap-terrain-source.ts` | 267 | Multi-map terrain height sampling |
+| `atlas-three-scene-scatter.ts` | 259 | Scene scatter / vegetation |
 | `atlas-three-camera-ops.ts` | 246 | Camera fly/reset helpers |
 | `atlas-unified-input.ts` | 234 | Unified pointer/wheel/keyboard input |
 | `atlas-three-atmosphere.ts` | 206 | Sky, fog, lighting atmosphere |
 | `atlas-three-reference-image.ts` | 194 | Reference map overlay layer |
+| `atlas-three-runtime-loop.ts` | 182 | `requestAnimationFrame` loop (`IDLE_RENDER_INTERVAL_MS = 250` at L60 / L140) |
 | `atlas-three-runtime-stats.ts` | 174 | Telemetry & renderer diagnostics |
 | `atlas-three-pbr-maps.ts` | 157 | CC0-1.0 Poly Haven PBR texture map cache with deferred disposal |
 | `pbr-textures.ts` | 146 | Shared PBR texture generators (LRU cap 32) |
+| `atlas-three-runtime-terra-cona.ts` | 140 | Terra Cona runtime adapter bridge |
 | `atlas-three-picking.ts` | 136 | Raycast picking & hit sanitization |
 | `index.ts` | 136 | Public barrel for `atlas-three` infrastructure |
 | `atlas-three-gizmo.ts` | 133 | Transform/orientation gizmo helpers |

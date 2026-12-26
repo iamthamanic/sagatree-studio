@@ -1,6 +1,6 @@
 ---
 title: Character Creator (CC-01..03) & LiveAct Pipeline
-updated: 2026-12-25
+updated: 2026-12-26
 status: active
 sources:
   - public/assets/avatars/species/PROVENANCE.md
@@ -66,4 +66,4 @@ Each asset is built for `masculine`, `feminine`, and `neutral`. Follow-ups (`#14
 - **Gaze contract:** `gazeMode: "bones"` — canonical `leftEye` / `rightEye` LookAt bones handle 8 `eyeLook*` channels; remaining 44 ARKit channels bind as VRM 1.0 expressions (`blinkLeft`/`blinkRight` + 44 custom).
 - **UI & transport:** `src/app/character/liveact/*` (camera preview, calibration, overlay, diagnostics), `src/app/session/liveact/useLiveActSessionTransport.ts`.
 - **Pure domain:** `src/domains/character/liveact/*` and `src/domains/character/avatar/face-anchor-contract.ts`, `face-tracking-contract.ts`.
-- **Legacy reference files:** Removed in Slice 1 (`chore/deep-clean-s1-legacy-avatars`); all LiveAct checks and `e2e/liveact-face-setup-e2e.spec.ts` validate the three CC-01 master VRMs (`sagatree-master-*-v1.vrm`).
+- **Legacy reference files:** Removed in Slice 1 (PR `#1446`, `chore/deep-clean-s1-legacy-avatars`); `public/` shrank from `504.00 MiB` (`528.48 MB`) to `110.35 MiB` (`115.71 MB`; `public/assets/avatars/` = `54.83 MiB`), `docs/licensing/asset-inventory.json` covers `584` tracked media files (`uncleared=0`), and all LiveAct checks plus `e2e/liveact-face-setup-e2e.spec.ts` validate the three CC-01 master VRMs (`sagatree-master-*-v1.vrm`).
