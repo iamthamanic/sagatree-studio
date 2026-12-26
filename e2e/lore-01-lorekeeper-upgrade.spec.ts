@@ -78,21 +78,25 @@ test.describe('LORE-01 Lorekeeper upgrade', () => {
     await page.reload();
     await expect(page.locator('[data-lorekeeper-wiki]')).toBeVisible({ timeout: 20_000 });
 
-    // 3. Create a gm_only article referencing @[Stahlpakt]
-    await page.getByRole('button', { name: 'Neu' }).click();
-    await page.getByPlaceholder('Titel').fill('Schattenprotokoll');
+    // 3. Create a gm_only article referencing @[Stahlpakt] via Radix Dialog modal
+    await page.getByTestId('lore-new-article-btn').click();
+    await expect(page.getByTestId('lore-article-create-modal')).toBeVisible();
+    await page.getByTestId('lore-article-title-input').fill('Schattenprotokoll');
     await page.getByTestId('lore-article-body').fill('Geheimakte zu @[Stahlpakt].');
-    await page.getByTestId('lore-visibility-select').selectOption('gm_only');
-    await page.getByRole('button', { name: 'Anlegen' }).click();
+    await page.getByTestId('lore-article-create-modal').getByTestId('lore-visibility-select').click();
+    await page.getByRole('option', { name: /Nur für Spielleiter|GM only/i }).click();
+    await page.getByTestId('lore-article-submit').click();
 
     // Resolved @-mention chip appears
     await expect(page.getByTestId('lore-resolved-mentions')).toContainText('Stahlpakt', {
       timeout: 15_000,
     });
 
-    // 4. Add a typed relation & verify mini-graph renders
-    await page.getByTestId('lore-quick-rel-target').selectOption({ label: '/Stahlpakt' });
-    await page.getByTestId('lore-quick-rel-type').selectOption('rival');
+    // 4. Add a typed relation & verify mini-graph renders (Radix Select)
+    await page.getByTestId('lore-quick-rel-target').click();
+    await page.getByRole('option', { name: '/Stahlpakt' }).click();
+    await page.getByTestId('lore-quick-rel-type').click();
+    await page.getByRole('option', { name: 'Rivale' }).click();
     await page.getByTestId('lore-quick-rel-label').fill('Sabotage');
     await page.getByTestId('lore-quick-rel-submit').click();
     await expect(page.getByTestId('lore-mini-graph')).toBeVisible({ timeout: 15_000 });
@@ -100,7 +104,7 @@ test.describe('LORE-01 Lorekeeper upgrade', () => {
 
     // 5. 1-click Reveal to party
     await page.getByTestId('lore-reveal-party-btn').click();
-    await expect(page.getByTestId('lore-visibility-select')).toHaveValue('party', {
+    await expect(page.getByTestId('lore-visibility-select')).toContainText(/Gruppe|Party/i, {
       timeout: 15_000,
     });
     await expect(page.getByTestId('lore-reveal-party-btn')).toHaveCount(0);

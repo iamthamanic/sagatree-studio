@@ -11,7 +11,8 @@ Read this index before broad codebase greps; open only the relevant 1–3 topic 
 | --- | --- |
 | [`architecture/atlas-3d-stack.md`](architecture/atlas-3d-stack.md) | `WorldAtlasWorkbench`, `UnifiedAtlasEditor`, `AtlasThreeWorkstation`, 44 `atlas-three/*` modules (`18,729` LOC), 800-LOC ratchet, and Terra Cona slices S1–S10. |
 | [`architecture/character-cc-pipeline.md`](architecture/character-cc-pipeline.md) | CC-01 MPFB2 CC0-1.0 master VRMs, CC-02 creator shaders/triangle, CC-03 141 modular GLBs (0 Meshy credits), `public/assets/avatars` `54.83 MiB`, and LiveAct bone-gaze pipeline. |
-| [`architecture/aiberto-and-i18n.md`](architecture/aiberto-and-i18n.md) | Aiberto 3-tier system (`Novize`/`Gelehrter`/`Weiser`), 450 offline phrases, WebGPU Scholar worker, MCP tools, and DE/EN `I18N-01/02`. |
+| [`architecture/aiberto-and-i18n.md`](architecture/aiberto-and-i18n.md) | Aiberto 3-tier system (`Novize`/`Gelehrter`/`Weiser`), 450 offline phrases, real WebLLM Scholar worker & live streaming (`#1458`), MCP tools, and DE/EN `I18N-01/02`. |
+| [`architecture/lorekeeper.md`](architecture/lorekeeper.md) | Host-backed Lorekeeper (Wiki + create modal, whiteboard Canvas w/ SVG arrows & freehand pen, always-visible Chronicle timeline, Notes w/ Radix Select filters & Zero-Spoilers). |
 | [`architecture/desktop-tauri-alpha.md`](architecture/desktop-tauri-alpha.md) | Tauri 2 desktop shell (`src-tauri/`), loopback Node/Hono sidecar, Ed25519 GitHub Releases updater, and 3-OS Alpha workflow (#788). |
 
 ## Decisions

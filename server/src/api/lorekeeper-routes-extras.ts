@@ -14,6 +14,31 @@ import {
   type LorekeeperHttpDeps,
 } from './lorekeeper-routes-helpers.ts';
 
+const EVENT_TYPE_ALLOWLIST = new Set([
+  'history',
+  'founding',
+  'war',
+  'discovery',
+  'milestone',
+  'story',
+  'session',
+  'played',
+  'campaign',
+]);
+
+function sanitizeTags(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (out.length >= 50) break;
+    if (typeof item === 'string') {
+      const trimmed = item.trim().slice(0, 64);
+      if (trimmed) out.push(trimmed);
+    }
+  }
+  return out;
+}
+
 export function createLorekeeperExtraHandlers(
   deps: LorekeeperHttpDeps,
   ports: ActiveLorekeeperPorts,
@@ -111,24 +136,117 @@ export function createLorekeeperExtraHandlers(
       if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
         return c.json({ error: 'invalid-visibility' }, 400);
       }
+      const requestedEventType = typeof body.eventType === 'string' ? body.eventType : undefined;
+      if (requestedEventType !== undefined && !EVENT_TYPE_ALLOWLIST.has(requestedEventType)) {
+        return c.json({ error: 'invalid-event-type' }, 400);
+      }
       const item = ports.store.createEvent(resolved.value.projectId, resolved.value.ownerUserId, {
-        title,
-        description: typeof body.description === 'string' ? body.description : undefined,
-        eventType: typeof body.eventType === 'string' ? body.eventType : undefined,
+        title: title.slice(0, 200),
+        description: typeof body.description === 'string' ? body.description.slice(0, 50_000) : undefined,
+        eventType: requestedEventType,
         calendarId: typeof body.calendarId === 'string' ? body.calendarId : null,
         ageId: typeof body.ageId === 'string' ? body.ageId : null,
         startSortKey,
         endSortKey: typeof body.endSortKey === 'string' ? body.endSortKey : null,
-        startDisplay: typeof body.startDisplay === 'string' ? body.startDisplay : undefined,
-        endDisplay: typeof body.endDisplay === 'string' ? body.endDisplay : null,
+        startDisplay: typeof body.startDisplay === 'string' ? body.startDisplay.slice(0, 120) : undefined,
+        endDisplay: typeof body.endDisplay === 'string' ? body.endDisplay.slice(0, 120) : null,
         fuzzy: body.fuzzy === true,
         participants: Array.isArray(body.participants) ? body.participants : undefined,
-        tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
+        tags: sanitizeTags(body.tags),
         visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
         sourceSessionId: typeof body.sourceSessionId === 'string' ? body.sourceSessionId : null,
       });
       if (!item) return c.json({ error: 'invalid-event-refs' }, 400);
       return c.json({ item }, 201);
+    },
+
+    async updateEvent(c: Context) {
+      const json = await readJsonSafe(c);
+      if (!json.ok) {
+        return c.json(
+          { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
+          json.status,
+        );
+      }
+      const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
+      if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+      const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+      if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+      if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
+      const body = asRecord(json.body);
+      const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
+      if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
+        return c.json({ error: 'invalid-visibility' }, 400);
+      }
+      if (body.title !== undefined && (typeof body.title !== 'string' || !body.title.trim())) {
+        return c.json({ error: 'invalid-title' }, 400);
+      }
+      if (
+        body.startSortKey !== undefined &&
+        (typeof body.startSortKey !== 'string' || !body.startSortKey.trim())
+      ) {
+        return c.json({ error: 'invalid-event' }, 400);
+      }
+      const requestedEventType = typeof body.eventType === 'string' ? body.eventType : undefined;
+      if (requestedEventType !== undefined && !EVENT_TYPE_ALLOWLIST.has(requestedEventType)) {
+        return c.json({ error: 'invalid-event-type' }, 400);
+      }
+      const item = ports.store.updateEvent(
+        c.req.param('id'),
+        resolved.value.projectId,
+        resolved.value.access,
+        {
+          title: typeof body.title === 'string' ? body.title.trim().slice(0, 200) : undefined,
+          description: typeof body.description === 'string' ? body.description.slice(0, 50_000) : undefined,
+          eventType: requestedEventType,
+          calendarId:
+            body.calendarId === null
+              ? null
+              : typeof body.calendarId === 'string'
+                ? body.calendarId
+                : undefined,
+          ageId:
+            body.ageId === null
+              ? null
+              : typeof body.ageId === 'string'
+                ? body.ageId
+                : undefined,
+          startSortKey: typeof body.startSortKey === 'string' ? body.startSortKey : undefined,
+          endSortKey:
+            body.endSortKey === null
+              ? null
+              : typeof body.endSortKey === 'string'
+                ? body.endSortKey
+                : undefined,
+          startDisplay: typeof body.startDisplay === 'string' ? body.startDisplay.slice(0, 120) : undefined,
+          endDisplay:
+            body.endDisplay === null
+              ? null
+              : typeof body.endDisplay === 'string'
+                ? body.endDisplay.slice(0, 120)
+                : undefined,
+          fuzzy: typeof body.fuzzy === 'boolean' ? body.fuzzy : undefined,
+          tags: sanitizeTags(body.tags),
+          visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
+        },
+      );
+      if (!item) return c.json({ error: 'not-found' }, 404);
+      return c.json({ item });
+    },
+
+    async deleteEvent(c: Context) {
+      const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false });
+      if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+      const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
+      if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
+      if (!resolved.value.access.isGm) return c.json({ error: 'not-authorized' }, 403);
+      const deleted = ports.store.deleteEvent(
+        c.req.param('id'),
+        resolved.value.projectId,
+        resolved.value.access,
+      );
+      if (!deleted) return c.json({ error: 'not-found' }, 404);
+      return c.json({ ok: true });
     },
 
     async listNotes(c: Context) {
@@ -193,14 +311,17 @@ export function createLorekeeperExtraHandlers(
       if (!resolved.value.access.isGm && (requestedVis === 'gm' || requestedVis === 'gm_only')) {
         return c.json({ error: 'not-authorized' }, 403);
       }
+      if (body.title !== undefined && (typeof body.title !== 'string' || !body.title.trim())) {
+        return c.json({ error: 'invalid-title' }, 400);
+      }
       const item = ports.store.updateNote(
         c.req.param('id'),
         resolved.value.projectId,
         resolved.value.access,
         {
-          title: typeof body.title === 'string' ? body.title : undefined,
-          bodyMarkdown: typeof body.bodyMarkdown === 'string' ? body.bodyMarkdown : undefined,
-          tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
+          title: typeof body.title === 'string' ? body.title.trim().slice(0, 200) : undefined,
+          bodyMarkdown: typeof body.bodyMarkdown === 'string' ? body.bodyMarkdown.slice(0, 50_000) : undefined,
+          tags: sanitizeTags(body.tags),
           visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
           pinned: typeof body.pinned === 'boolean' ? body.pinned : undefined,
           links: Array.isArray(body.links) ? body.links : undefined,
@@ -209,129 +330,6 @@ export function createLorekeeperExtraHandlers(
       );
       if (!item) return c.json({ error: 'not-found' }, 404);
       return c.json({ item });
-    },
-
-    async listBoards(c: Context) {
-      const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
-      if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-      const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
-      if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
-      return c.json({ items: ports.store.listBoards(resolved.value.projectId, resolved.value.access) });
-    },
-
-    async createBoard(c: Context) {
-      const json = await readJsonSafe(c);
-      if (!json.ok) {
-        return c.json(
-          { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
-          json.status,
-        );
-      }
-      const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
-      if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-      const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
-      if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
-      const body = asRecord(json.body);
-      const title = typeof body.title === 'string' ? body.title.trim() : '';
-      if (!title) return c.json({ error: 'invalid-title' }, 400);
-      const requestedVis = typeof body.visibility === 'string' ? body.visibility : undefined;
-      if (requestedVis !== undefined && !BASIC_VISIBILITY_ALLOWLIST.has(requestedVis)) {
-        return c.json({ error: 'invalid-visibility' }, 400);
-      }
-      if (!resolved.value.access.isGm && (requestedVis === 'gm' || requestedVis === 'gm_only')) {
-        return c.json({ error: 'not-authorized' }, 403);
-      }
-      const item = ports.store.createBoard(resolved.value.projectId, resolved.value.ownerUserId, {
-        title,
-        visibility: requestedVis ? normalizeBasicVisForStore(requestedVis) : undefined,
-        scope: typeof body.scope === 'string' ? body.scope : undefined,
-      });
-      return c.json({ item }, 201);
-    },
-
-    async getBoardBundle(c: Context) {
-      const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: true });
-      if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-      const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
-      if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
-      const bundle = ports.store.getBoardBundle(
-        c.req.param('boardId'),
-        resolved.value.projectId,
-        resolved.value.access,
-      );
-      if (!bundle) return c.json({ error: 'not-found' }, 404);
-      return c.json(bundle);
-    },
-
-    async upsertCanvasNode(c: Context) {
-      const json = await readJsonSafe(c);
-      if (!json.ok) {
-        return c.json(
-          { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
-          json.status,
-        );
-      }
-      const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
-      if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-      const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
-      if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
-      const body = asRecord(json.body);
-      const kind = typeof body.kind === 'string' ? body.kind : '';
-      if (!kind || typeof body.x !== 'number' || typeof body.y !== 'number') {
-        return c.json({ error: 'invalid-node' }, 400);
-      }
-      const item = ports.store.upsertCanvasNode(
-        c.req.param('boardId'),
-        resolved.value.projectId,
-        resolved.value.access,
-        {
-          id: typeof body.id === 'string' ? body.id : undefined,
-          kind,
-          refId: typeof body.refId === 'string' ? body.refId : null,
-          title: typeof body.title === 'string' ? body.title : undefined,
-          body: typeof body.body === 'string' ? body.body : undefined,
-          x: body.x,
-          y: body.y,
-          width: typeof body.width === 'number' ? body.width : undefined,
-          height: typeof body.height === 'number' ? body.height : undefined,
-          meta:
-            body.meta && typeof body.meta === 'object'
-              ? (body.meta as Record<string, unknown>)
-              : undefined,
-        },
-      );
-      if (!item) return c.json({ error: 'not-found' }, 404);
-      return c.json({ item }, 201);
-    },
-
-    async createCanvasEdge(c: Context) {
-      const json = await readJsonSafe(c);
-      if (!json.ok) {
-        return c.json(
-          { error: json.status === 413 ? 'payload-too-large' : 'invalid-json' },
-          json.status,
-        );
-      }
-      const auth = await resolveActor(deps, c.req.raw.headers, { allowSameOriginRead: false, body: json.body });
-      if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
-      const resolved = ports.resolveAccess(auth.actor, c.req.param('sagaPublicId'));
-      if (!resolved.ok) return c.json({ error: resolved.error }, statusFor(resolved.error) as 403);
-      const body = asRecord(json.body);
-      const fromNodeId = typeof body.fromNodeId === 'string' ? body.fromNodeId : '';
-      const toNodeId = typeof body.toNodeId === 'string' ? body.toNodeId : '';
-      if (!fromNodeId || !toNodeId) return c.json({ error: 'invalid-edge' }, 400);
-      const item = ports.store.createCanvasEdge(
-        c.req.param('boardId'),
-        resolved.value.projectId,
-        resolved.value.access,
-        {
-          fromNodeId,
-          toNodeId,
-          label: typeof body.label === 'string' ? body.label : undefined,
-        },
-      );
-      if (!item) return c.json({ error: 'not-found' }, 404);
-      return c.json({ item }, 201);
     },
 
     async listQuests(c: Context) {
