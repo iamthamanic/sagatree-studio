@@ -106,7 +106,8 @@ function buildRibbonGeometry(
 
     if (i < n - 1) {
       const base = i * 2;
-      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  // Counter-clockwise winding viewed from +Y for overhead camera.
+  indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
     }
   }
 
@@ -117,15 +118,7 @@ function buildRibbonGeometry(
   return geo;
 }
 
-function buildPolygonGeometry(
-  points: readonly CityBlueprintPoint2D[],
-  bp: CityBlueprintV1,
-  anchorX: number,
-  anchorZ: number,
-  worldDiameter: number,
-  sampleY: (wx: number, wz: number) => number,
-  yOffset: number,
-): THREE.BufferGeometry | null {
+function buildPolygonGeometry(points: readonly CityBlueprintPoint2D[], bp: CityBlueprintV1, anchorX: number, anchorZ: number, worldDiameter: number, sampleY: (wx: number, wz: number) => number, yOffset: number): THREE.BufferGeometry | null {
   if (points.length < 3) return null;
   const shape = new THREE.Shape();
   let sumX = 0;
@@ -136,12 +129,13 @@ function buildPolygonGeometry(
     const lz = p.wz - anchorZ;
     sumX += p.wx;
     sumZ += p.wz;
-    if (i === 0) shape.moveTo(lx, lz);
-    else shape.lineTo(lx, lz);
+    // Negate Z before rotateX(-PI/2) so rotateX(-PI/2) maps (lx, -lz, 0) -> (lx, 0, lz) with +Y normal!
+    if (i === 0) shape.moveTo(lx, -lz);
+    else shape.lineTo(lx, -lz);
   }
   shape.closePath();
   const geo = new THREE.ShapeGeometry(shape);
-  geo.rotateX(Math.PI * 0.5);
+  geo.rotateX(-Math.PI * 0.5);
   const pos = geo.getAttribute('position');
   const avgY = sampleY(sumX / points.length, sumZ / points.length);
   for (let i = 0; i < pos.count; i += 1) {

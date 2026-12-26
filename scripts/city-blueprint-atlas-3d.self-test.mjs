@@ -244,7 +244,118 @@ try {
       layer.listRenderedBuildings().every((h) => h.interiorSecretForPlayers !== true && h.gmNote === undefined),
       `${t.slug} player view leaked secret hit metadata`,
     );
+
+    // Regression: ground/water/street/park/wall surfaces must face +Y (overhead camera)
+    let surfaceChecks = 0;
+    layer.group.traverse((obj) => {
+      if (
+        obj.isMesh &&
+        !obj.isInstancedMesh &&
+        typeof obj.name === 'string' &&
+        (obj.name.includes('city-bp-park:') ||
+          obj.name.includes('city-bp-lake:') ||
+          obj.name.includes('city-bp-canal:') ||
+          obj.name.includes('city-bp-street:') ||
+          obj.name.includes('city-bp-wall:'))
+      ) {
+        const nAttr = obj.geometry.getAttribute('normal');
+        if (nAttr && nAttr.count > 0) {
+          let sumY = 0;
+          for (let i = 0; i < nAttr.count; i += 1) sumY += nAttr.getY(i);
+          assert.ok(sumY / nAttr.count > 0.5, `${obj.name} normal must point +Y (got ${(sumY / nAttr.count).toFixed(2)})`);
+          surfaceChecks += 1;
+        }
+      }
+    });
+    assert.ok(surfaceChecks > 0, `${t.slug} should have checked >= 1 surface mesh normal`);
   }
+
+  // Regression P1: retained city detail at span in [120, 150) must reproject when switching GM -> Player
+  const dornellPlace = mod.terraConaBlueprintPlaceBySlug('16-dornell');
+  await layer.sync({
+    enabled: true,
+    mapScale: 'world',
+    span: 40,
+    cameraX: dornellPlace.x,
+    cameraZ: dornellPlace.z,
+    presetId: 'balanced',
+    settlementCapital: null,
+    isPlayerView: false,
+    sampleGroundY: () => 2.5,
+  });
+  assert.equal(layer.getStats().loadedLandmarks, 16, 'GM view at span=40 should have 16 landmarks');
+  await layer.sync({
+    enabled: true,
+    mapScale: 'world',
+    span: 135,
+    cameraX: dornellPlace.x,
+    cameraZ: dornellPlace.z,
+    presetId: 'balanced',
+    settlementCapital: null,
+    isPlayerView: true,
+    sampleGroundY: () => 2.5,
+  });
+  assert.equal(
+    layer.getStats().loadedLandmarks,
+    13,
+    'Retained detail at span=135 must reproject secret landmarks on GM -> Player switch',
+  );
+  assert.ok(
+    layer.listRenderedBuildings().every((h) => h.interiorSecretForPlayers !== true && h.gmNote === undefined),
+    'Retained detail at span=135 must strip secret metadata in player view',
+  );
+
+  // Regression P2: building edit deletion & rename must invalidate cached city detail
+  const sampleBeforeEdit = layer.listRenderedBuildings().find((h) => !h.landmark);
+  assert.ok(sampleBeforeEdit, 'Need sample lot before edit test');
+  const countBeforeDelete = layer.getStats().loadedLots;
+  await layer.sync({
+    enabled: true,
+    mapScale: 'world',
+    span: 40,
+    cameraX: dornellPlace.x,
+    cameraZ: dornellPlace.z,
+    presetId: 'balanced',
+    settlementCapital: null,
+    activeBlueprintSlug: '16-dornell',
+    isPlayerView: false,
+    buildingEdits: {
+      overrides: {
+        [sampleBeforeEdit.buildingId]: { id: sampleBeforeEdit.buildingId, deleted: true },
+      },
+      customBuildings: [],
+    },
+    sampleGroundY: () => 2.5,
+  });
+  assert.equal(layer.getStats().loadedLots, countBeforeDelete - 1, 'Deleted lot must be removed immediately');
+  assert.equal(layer.getBuildingHitById(sampleBeforeEdit.buildingId), null, 'Deleted lot must not stay pickable');
+
+  const sampleForRename = layer.listRenderedBuildings().find((h) => !h.landmark);
+  await layer.sync({
+    enabled: true,
+    mapScale: 'world',
+    span: 40,
+    cameraX: dornellPlace.x,
+    cameraZ: dornellPlace.z,
+    presetId: 'balanced',
+    settlementCapital: null,
+    activeBlueprintSlug: '16-dornell',
+    isPlayerView: false,
+    buildingEdits: {
+      overrides: {
+        [sampleForRename.buildingId]: {
+          id: sampleForRename.buildingId,
+          customName: 'Umbenanntes Kontor',
+          gmNote: 'Geheime Notiz',
+        },
+      },
+      customBuildings: [],
+    },
+    sampleGroundY: () => 2.5,
+  });
+  const renamedHit = layer.getBuildingHitById(sampleForRename.buildingId);
+  assert.equal(renamedHit?.customName, 'Umbenanntes Kontor', 'Renamed lot metadata must refresh immediately');
+  assert.equal(renamedHit?.gmNote, 'Geheime Notiz', 'GM note metadata must refresh immediately');
 
   // Zoom-out + dispose verification
   const disposedBefore = layer.getStats().disposedCount;

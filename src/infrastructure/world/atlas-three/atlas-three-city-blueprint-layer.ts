@@ -10,7 +10,11 @@
  */
 
 import * as THREE from 'three';
-import type { TerraConaBuildingOverride } from '../../../domains/world/atlas';
+import {
+  fingerprintTerraConaBuildingEdits,
+  fingerprintTerraConaGeometryEdits,
+  type TerraConaBuildingOverride,
+} from '../../../domains/world/atlas';
 import {
   listTerraConaBlueprintPlaces,
   terraConaBlueprintPlaceBySlug,
@@ -160,6 +164,7 @@ export class AtlasThreeCityBlueprintLayer {
   async sync(input: AtlasThreeTerraConaSyncInput): Promise<boolean> {
     if (this.disposed) return false;
     const isPlayerView = input.isPlayerView ?? true;
+    const viewerChanged = isPlayerView !== this.lastPlayerView;
     const sampleY = input.sampleGroundY ?? (() => 1);
     this.lastSampleGroundY = sampleY;
     this.lastPlayerView = isPlayerView;
@@ -192,22 +197,26 @@ export class AtlasThreeCityBlueprintLayer {
     }
 
     // 2) Lazy city-detail CityBlueprintV1 loading on zoom-in or explicit selection
-    const target = this.resolveTargetPlace(input);
+    const editsFp = `${fingerprintTerraConaGeometryEdits(input.buildingEdits)}:${fingerprintTerraConaBuildingEdits(input.buildingEdits)}`;
+    const resolvedTarget = this.resolveTargetPlace(input);
+    const keepActive =
+      !resolvedTarget &&
+      input.mapScale === 'world' &&
+      input.span < 150 &&
+      this.activeDetailGroup !== null &&
+      this.activePlace !== null &&
+      !input.activeBlueprintSlug;
+    const target = resolvedTarget ?? (keepActive ? this.activePlace : null);
     if (!target) {
-      const keepActive =
-        input.mapScale === 'world' &&
-        input.span < 150 &&
-        this.activeDetailGroup !== null &&
-        !input.activeBlueprintSlug;
-      if (!keepActive && this.activeDetailGroup) {
+      if (this.activeDetailGroup || viewerChanged) {
         this.clearDetail();
         changed = true;
       }
       return changed;
     }
 
-    const loadKey = `${target.slug}:${input.mapScale}:${isPlayerView ? 'player' : 'gm'}`;
-    if (loadKey === this.activeLoadKey && this.activeDetailGroup) {
+    const loadKey = `${target.slug}:${input.mapScale}:${isPlayerView ? 'player' : 'gm'}:${editsFp}`;
+    if (!viewerChanged && loadKey === this.activeLoadKey && this.activeDetailGroup) {
       return changed;
     }
 

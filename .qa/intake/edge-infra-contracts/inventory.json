@@ -39973,7 +39973,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-            "sha256": "ada80778cac2dd83ee29004c93e85b0c7965e5ff82dc5a6b9575904d09e8bb3e"
+            "sha256": "7bdfa536b681e0190319430e1d5a1d57632fd81e8eec7b9bd7d1664c5e4e5d07"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
@@ -39981,7 +39981,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
-            "sha256": "2e8bc6a90b0a56a716b8503c76a0dfa5739bd40b4ef9a69b114bcbc4eb9d15eb"
+            "sha256": "e8863fbc25ebe2d2b60db464001d6e056c31ea2ad7e711eafc0584372fb7daa5"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts",
@@ -40193,7 +40193,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "c0150be57dac7618cc3fcaf6a5a171fbeb1c29897a3901a755d467cba81d0c55",
+      "sourceContractSha256": "85ad8a93d47ba0a1c741708af62873a73f16d5aeae43f3358abe48adc4f4f99f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40760,50 +40760,50 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 48,
-          "endLine": 74,
+          "line": 52,
+          "endLine": 78,
           "name": "toPickHit"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 155,
-          "endLine": 158,
+          "line": 159,
+          "endLine": 162,
           "name": "clear"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 160,
-          "endLine": 273,
+          "line": 164,
+          "endLine": 282,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 275,
-          "endLine": 290,
+          "line": 284,
+          "endLine": 299,
           "name": "pickBuilding"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 292,
-          "endLine": 305,
+          "line": 301,
+          "endLine": 314,
           "name": "listRenderedBuildings"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 307,
-          "endLine": 321,
+          "line": 316,
+          "endLine": 330,
           "name": "getBuildingHitById"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 323,
-          "endLine": 334,
+          "line": 332,
+          "endLine": 343,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 336,
-          "endLine": 344,
+          "line": 345,
+          "endLine": 353,
           "name": "dispose"
         },
         {
@@ -40881,37 +40881,37 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
           "line": 69,
-          "endLine": 118,
+          "endLine": 119,
           "name": "buildRibbonGeometry"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
-          "line": 120,
-          "endLine": 155,
+          "line": 121,
+          "endLine": 149,
           "name": "buildPolygonGeometry"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
-          "line": 162,
-          "endLine": 254,
+          "line": 156,
+          "endLine": 248,
           "name": "buildWorldBlueprintNodesGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
-          "line": 198,
-          "endLine": 248,
+          "line": 192,
+          "endLine": 242,
           "name": "mountSettlementTier"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
-          "line": 263,
-          "endLine": 586,
+          "line": 257,
+          "endLine": 580,
           "name": "buildCityBlueprintDetailGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
-          "line": 588,
-          "endLine": 597,
+          "line": 582,
+          "endLine": 591,
           "name": "disposeBlueprintObjectGroup"
         },
         {

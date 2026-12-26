@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `c0150be57dac7618cc3fcaf6a5a171fbeb1c29897a3901a755d467cba81d0c55`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `85ad8a93d47ba0a1c741708af62873a73f16d5aeae43f3358abe48adc4f4f99f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1914,7 +1914,7 @@ export function dampAtlasThreeView(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:37
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:41
 
 ```ts
 export type AtlasThreeCityBlueprintStats = {
@@ -1929,7 +1929,7 @@ export type AtlasThreeCityBlueprintStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:76
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:80
 
 ```ts
 export class AtlasThreeCityBlueprintLayer {
@@ -2019,6 +2019,7 @@ export class AtlasThreeCityBlueprintLayer {
   async sync(input: AtlasThreeTerraConaSyncInput): Promise<boolean> {
     if (this.disposed) return false;
     const isPlayerView = input.isPlayerView ?? true;
+    const viewerChanged = isPlayerView !== this.lastPlayerView;
     const sampleY = input.sampleGroundY ?? (() => 1);
     this.lastSampleGroundY = sampleY;
     this.lastPlayerView = isPlayerView;
@@ -2051,22 +2052,26 @@ export class AtlasThreeCityBlueprintLayer {
     }
 
     // 2) Lazy city-detail CityBlueprintV1 loading on zoom-in or explicit selection
-    const target = this.resolveTargetPlace(input);
+    const editsFp = `${fingerprintTerraConaGeometryEdits(input.buildingEdits)}:${fingerprintTerraConaBuildingEdits(input.buildingEdits)}`;
+    const resolvedTarget = this.resolveTargetPlace(input);
+    const keepActive =
+      !resolvedTarget &&
+      input.mapScale === 'world' &&
+      input.span < 150 &&
+      this.activeDetailGroup !== null &&
+      this.activePlace !== null &&
+      !input.activeBlueprintSlug;
+    const target = resolvedTarget ?? (keepActive ? this.activePlace : null);
     if (!target) {
-      const keepActive =
-        input.mapScale === 'world' &&
-        input.span < 150 &&
-        this.activeDetailGroup !== null &&
-        !input.activeBlueprintSlug;
-      if (!keepActive && this.activeDetailGroup) {
+      if (this.activeDetailGroup || viewerChanged) {
         this.clearDetail();
         changed = true;
       }
       return changed;
     }
 
-    const loadKey = `${target.slug}:${input.mapScale}:${isPlayerView ? 'player' : 'gm'}`;
-    if (loadKey === this.activeLoadKey && this.activeDetailGroup) {
+    const loadKey = `${target.slug}:${input.mapScale}:${isPlayerView ? 'player' : 'gm'}:${editsFp}`;
+    if (!viewerChanged && loadKey === this.activeLoadKey && this.activeDetailGroup) {
       return changed;
     }
 
@@ -2440,7 +2445,7 @@ export function blueprintToWorld(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:162
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:156
 
 ```ts
 export function buildWorldBlueprintNodesGroup(
@@ -2538,7 +2543,7 @@ export function buildWorldBlueprintNodesGroup(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:256
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:250
 
 ```ts
 export type BuiltCityBlueprintDetail = {
@@ -2549,7 +2554,7 @@ export type BuiltCityBlueprintDetail = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:263
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:257
 
 ```ts
 export function buildCityBlueprintDetailGroup(args: {
@@ -2878,7 +2883,7 @@ export function buildCityBlueprintDetailGroup(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:588
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:582
 
 ```ts
 export function disposeBlueprintObjectGroup(group: THREE.Group): void {
@@ -18815,9 +18820,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `a7110738ba4304df86ea3952e177960bbeb16d7c122a135a18dd467ed9a77dbf` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `ada80778cac2dd83ee29004c93e85b0c7965e5ff82dc5a6b9575904d09e8bb3e` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `7bdfa536b681e0190319430e1d5a1d57632fd81e8eec7b9bd7d1664c5e4e5d07` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `96cd3d5b86cfed76ff794d3ffaacd982adbdbd6db68c9f69ca353aa0b5fe15f6` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `2e8bc6a90b0a56a716b8503c76a0dfa5739bd40b4ef9a69b114bcbc4eb9d15eb` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `e8863fbc25ebe2d2b60db464001d6e056c31ea2ad7e711eafc0584372fb7daa5` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `09b9f95deaaf3d2e2d5f7e95b716ef87f820d34ec0628278ff3143b5ddcf0e63` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts` | `bc75d9c4e1c152f7c9d448710b135d8d73ce6cc59d8fb8c35831a639031140ee` |
