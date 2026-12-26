@@ -306,6 +306,66 @@ try {
     (await req(gmId, 'POST', `${base}/canvas/${liveId}/nodes`, { kind: 'lore_article', refId: secretArt.data.item.id, title: 'Geheim', x: 0, y: 0 })).status === 404,
     'linking gm_only article onto party board blocked',
   );
+  // 3b. selected_players article honored on private board, blocked on party board & redacted for non-granted player
+  const playerBId = '44444444-4444-4444-8444-444444444444';
+  actors.set(playerBId, { kind: 'remote-account', actorId: playerBId, sessionId: 's-pb', email: 'pb@t', linkedSoloActorIds: [] });
+  db.prepare(
+    `INSERT INTO project_members (project_id, user_id, role, active, joined_at)
+     VALUES (?, ?, 'player', 1, ?)`,
+  ).run(projectId, playerBId, now);
+  const grantedArt = await req(gmId, 'POST', `${base}/articles`, {
+    title: 'Geheimer Hinweis für A',
+    visibility: 'selected_players',
+    visibleToUserIds: [playerId],
+  });
+  check(grantedArt.status === 201, 'selected_players article created');
+  const pABoard = await req(playerId, 'POST', `${base}/canvas`, { title: 'Player A Privat', visibility: 'private' });
+  check(pABoard.status === 201, 'player A private board created');
+  const pALink = await req(playerId, 'POST', `${base}/canvas/${pABoard.data.item.id}/nodes`, {
+    kind: 'lore_article',
+    refId: grantedArt.data.item.id,
+    title: 'Geheimer Hinweis für A',
+    x: 0,
+    y: 0,
+  });
+  check(pALink.status === 201, 'granted player can link selected_players article onto private board');
+  const pABundle = await req(playerId, 'GET', `${base}/canvas/${pABoard.data.item.id}`);
+  check(pABundle.status === 200 && pABundle.data.nodes[0]?.refId === grantedArt.data.item.id, 'granted player sees unredacted selected_players link');
+  check(
+    (await req(gmId, 'POST', `${base}/canvas/${liveId}/nodes`, {
+      kind: 'lore_article',
+      refId: grantedArt.data.item.id,
+      title: 'Geheimer Hinweis für A',
+      x: 0,
+      y: 0,
+    })).status === 404,
+    'linking selected_players article onto party board blocked',
+  );
+  const pBBoard = await req(playerBId, 'POST', `${base}/canvas`, { title: 'Player B Privat', visibility: 'private' });
+  check(
+    (await req(playerBId, 'POST', `${base}/canvas/${pBBoard.data.item.id}/nodes`, {
+      kind: 'lore_article',
+      refId: grantedArt.data.item.id,
+      title: 'Hack',
+      x: 0,
+      y: 0,
+    })).status === 404,
+    'non-granted player blocked from linking selected_players article',
+  );
+  const gmPrivBoard = await req(gmId, 'POST', `${base}/canvas`, { title: 'GM Priv', visibility: 'private' });
+  const gmPrivNode = await req(gmId, 'POST', `${base}/canvas/${gmPrivBoard.data.item.id}/nodes`, {
+    kind: 'lore_article',
+    refId: grantedArt.data.item.id,
+    title: 'Geheimer Hinweis für A',
+    x: 0,
+    y: 0,
+  });
+  check(gmPrivNode.status === 201, 'GM links selected_players article onto GM private board');
+  db.prepare(`UPDATE lore_canvas_boards SET visibility = 'party' WHERE id = ?`).run(gmPrivBoard.data.item.id);
+  const viewA = await req(playerId, 'GET', `${base}/canvas/${gmPrivBoard.data.item.id}`);
+  const viewB = await req(playerBId, 'GET', `${base}/canvas/${gmPrivBoard.data.item.id}`);
+  check(viewA.status === 200 && viewA.data.nodes[0]?.refId === grantedArt.data.item.id, 'granted player sees unredacted link on board bundle');
+  check(viewB.status === 200 && viewB.data.nodes[0]?.refId === null && viewB.data.nodes[0]?.title === '🔒', 'non-granted player gets redacted 🔒 on board bundle');
   // 4. Blank note title rejected 400
   const note = await req(gmId, 'POST', `${base}/notes`, { title: 'Notiz', visibility: 'private' });
   check(

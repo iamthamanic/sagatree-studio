@@ -41,6 +41,7 @@ import {
   safeStrokeColor,
   safeStrokeWidth,
   type CanvasPoint,
+  type CanvasTool,
 } from './lore-canvas-types';
 
 export function LoreCanvasTopBar({
@@ -250,20 +251,26 @@ export function LoreCanvasBoardModal({
 }
 
 export function LoreCanvasSvgLayer({
+  tool,
+  selectedId,
   drawingNodes,
   draftStroke,
   strokeColor,
   edges,
   nodeById,
   canEditBoard,
+  onSelectDrawing,
   onDeleteEdge,
 }: {
+  tool: CanvasTool;
+  selectedId: string | null;
   drawingNodes: readonly LoreCanvasNode[];
   draftStroke: readonly CanvasPoint[];
   strokeColor: string;
   edges: readonly LoreCanvasEdge[];
   nodeById: ReadonlyMap<string, LoreCanvasNode>;
   canEditBoard: boolean;
+  onSelectDrawing: (nodeId: string) => void;
   onDeleteEdge: (edgeId: string) => void;
 }) {
   const { t } = useLocale();
@@ -280,7 +287,7 @@ export function LoreCanvasSvgLayer({
 
   return (
     <>
-      <svg className="pointer-events-none absolute inset-0 h-[4000px] w-[4000px] overflow-visible" style={{ zIndex: 2 }} aria-hidden>
+      <svg className="pointer-events-none absolute inset-0 h-[4000px] w-[4000px] overflow-visible" style={{ zIndex: 2 }} role="presentation">
         <defs>
           <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" style={{ fill: 'var(--primary)' }} />
@@ -289,16 +296,53 @@ export function LoreCanvasSvgLayer({
         {drawingNodes.map((dn) => {
           const pts = parseDrawingPoints(dn.meta);
           if (pts.length < 2) return null;
+          const svgPts = pointsToSvgPolyline(pts);
+          const strokeW = safeStrokeWidth(dn.meta.strokeWidth);
+          const isSelected = selectedId === dn.id;
           return (
-            <polyline
-              key={dn.id}
-              points={pointsToSvgPolyline(pts)}
-              fill="none"
-              stroke={safeStrokeColor(dn.meta.strokeColor)}
-              strokeWidth={safeStrokeWidth(dn.meta.strokeWidth)}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <g key={dn.id}>
+              {isSelected ? (
+                <polyline
+                  points={svgPts}
+                  fill="none"
+                  style={{ stroke: 'var(--primary)' }}
+                  strokeOpacity={0.35}
+                  strokeWidth={strokeW + 8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ) : null}
+              <polyline
+                points={svgPts}
+                fill="none"
+                stroke={safeStrokeColor(dn.meta.strokeColor)}
+                strokeWidth={strokeW}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {canEditBoard && tool === 'select' ? (
+                <polyline
+                  points={svgPts}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={18}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={dn.title || t('workspace.lore.canvas.drawingLabel')}
+                  data-testid={`canvas-drawing-${dn.id}`}
+                  onPointerDown={(e) => { e.stopPropagation(); onSelectDrawing(dn.id); }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectDrawing(dn.id);
+                    }
+                  }}
+                />
+              ) : null}
+            </g>
           );
         })}
         {draftStroke.length >= 2 ? (

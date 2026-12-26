@@ -211,6 +211,8 @@ export const workspaceDe = {
   'lore.notes.visGm': 'Nur Spielleiter',
   'lore.notes.newNote': 'Neue Notiz',
   'lore.notes.editNote': 'Notiz bearbeiten',
+  'lore.notes.read': 'Lesen',
+  'lore.notes.readOnlyDesc': 'Geteilte Notiz — Leseansicht.',
   'lore.notes.modalDesc': 'Halte Ideen, Sitzungsnotizen oder Geheimnisse fest und steuere die Sichtbarkeit.',
   'lore.notes.emptyTitle': 'Keine Notizen',
   'lore.notes.emptyHint': 'Lege deine erste Notiz an — privat, für die Gruppe oder nur für die Spielleitung.',

@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import {
   canSee,
+  effectiveVisibility,
   mapAge,
   mapBoard,
   mapCalendar,
@@ -15,6 +16,7 @@ import {
   mapNote,
   normalizeBasicVisibility,
   nowIso,
+  parseStringArrayJson,
   type LoreAccess,
 } from './lorekeeper-store-shared.ts';
 
@@ -549,6 +551,16 @@ export function createLorekeeperChronicleStore(db: HostDatabase) {
     return deleted;
   }
 
+  function checkArticleAccess(refId: string, projectId: string, access: LoreAccess) {
+    const row = db
+      .prepare(`SELECT visibility, reveal_scope, visible_to_user_ids_json, owner_user_id FROM lore_articles WHERE id = ? AND project_id = ? LIMIT 1`)
+      .get(refId, projectId) as Record<string, unknown> | undefined;
+    if (!row) return { visible: false, vis: 'gm_only' };
+    const vis = effectiveVisibility(row);
+    const visible = canSee(vis, String(row.owner_user_id ?? ''), access, parseStringArrayJson(row.visible_to_user_ids_json));
+    return { visible, vis };
+  }
+
   function getBoardBundle(boardId: string, projectId: string, access: LoreAccess) {
     const boardRow = db
       .prepare(`SELECT * FROM lore_canvas_boards WHERE id = ? AND project_id = ? AND archived = 0`)
@@ -565,10 +577,7 @@ export function createLorekeeperChronicleStore(db: HostDatabase) {
       if (access.isGm || !node.refId) return node;
       // Zero-Spoilers redaction for linked articles/quests whose visibility restricts this actor.
       if (node.kind === 'lore_article') {
-        const art = db
-          .prepare(`SELECT visibility, owner_user_id FROM lore_articles WHERE id = ? AND project_id = ? LIMIT 1`)
-          .get(node.refId, projectId) as Record<string, unknown> | undefined;
-        if (!art || !canSee(String(art.visibility ?? 'gm'), String(art.owner_user_id ?? ''), access)) {
+        if (!checkArticleAccess(node.refId, projectId, access).visible) {
           return { ...node, refId: null, title: '🔒', body: '' };
         }
       } else if (node.kind === 'quest') {
@@ -613,15 +622,9 @@ export function createLorekeeperChronicleStore(db: HostDatabase) {
     const cleanRefId = input.refId?.trim() || null;
     if (cleanRefId) {
       if (input.kind === 'lore_article') {
-        const art = db
-          .prepare(`SELECT visibility, owner_user_id FROM lore_articles WHERE id = ? AND project_id = ? LIMIT 1`)
-          .get(cleanRefId, projectId) as Record<string, unknown> | undefined;
-        if (!art || !canSee(String(art.visibility ?? 'gm'), String(art.owner_user_id ?? ''), access)) {
-          return null;
-        }
-        if (bundle.board.visibility === 'party' && String(art.visibility ?? 'gm') !== 'party') {
-          return null;
-        }
+        const art = checkArticleAccess(cleanRefId, projectId, access);
+        if (!art.visible) return null;
+        if (bundle.board.visibility === 'party' && art.vis !== 'party' && art.vis !== 'public_candidate') return null;
       } else if (input.kind === 'quest') {
         const q = db
           .prepare(`SELECT visibility, owner_user_id FROM lore_quests WHERE id = ? AND project_id = ? LIMIT 1`)

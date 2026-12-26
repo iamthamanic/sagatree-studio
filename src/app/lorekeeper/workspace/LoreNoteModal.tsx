@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '../../../shared/ui/select';
 import { Button } from '../../../shared/ui/button';
+import { Badge } from '../../../shared/ui/badge';
 import { Input } from '../../../shared/ui/input';
 import { Textarea } from '../../../shared/ui/textarea';
 import type { LoreNote } from '../../../domains/lorekeeper';
@@ -33,6 +34,7 @@ export function LoreNoteModal({
   sagaPublicId,
   note,
   isGm,
+  readOnly = false,
   onSaved,
 }: {
   open: boolean;
@@ -40,6 +42,7 @@ export function LoreNoteModal({
   sagaPublicId: string;
   note: LoreNote | null;
   isGm: boolean;
+  readOnly?: boolean;
   onSaved: () => void;
 }) {
   const { t } = useLocale();
@@ -120,6 +123,51 @@ export function LoreNoteModal({
       setBusy(false);
     }
   };
+
+  if (readOnly && note) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          className="max-h-[90vh] overflow-y-auto border-border bg-card sm:max-w-xl"
+          data-testid="lore-note-modal"
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold tracking-tight">
+              <NotePencil size={18} className="text-primary" aria-hidden />
+              {note.title}
+            </DialogTitle>
+            <DialogDescription>
+              {t('workspace.lore.notes.readOnlyDesc')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <div className="max-h-[55vh] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-muted/20 p-3.5 text-sm leading-relaxed text-foreground">
+              {note.bodyMarkdown || t('workspace.lore.common.none')}
+            </div>
+            {note.tags.length > 0 ? (
+              <div className="flex flex-wrap gap-1">
+                {note.tags.map((tag) => (
+                  <Badge key={tag} variant="secondary" className="text-[11px] font-normal">
+                    #{tag}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => onOpenChange(false)}
+            >
+              {t('workspace.lore.common.close')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

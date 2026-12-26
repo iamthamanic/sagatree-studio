@@ -211,6 +211,8 @@ export const workspaceEn = {
   'lore.notes.visGm': 'GM only',
   'lore.notes.newNote': 'New note',
   'lore.notes.editNote': 'Edit note',
+  'lore.notes.read': 'Read',
+  'lore.notes.readOnlyDesc': 'Shared note — read-only view.',
   'lore.notes.modalDesc': 'Capture ideas, session notes, or secrets and control visibility.',
   'lore.notes.emptyTitle': 'No notes',
   'lore.notes.emptyHint': 'Create your first note — private, shared with the party, or GM only.',

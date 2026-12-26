@@ -4,6 +4,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Eye,
   MagnifyingGlass,
   NotePencil,
   PencilSimple,
@@ -323,7 +324,19 @@ export function LoreNotesPane({
                       {t('workspace.lore.common.edit')}
                     </Button>
                   </div>
-                ) : null}
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 gap-1 px-3"
+                    data-testid={`lore-note-read-${n.id}`}
+                    onClick={() => openEdit(n)}
+                  >
+                    <Eye size={14} aria-hidden />
+                    {t('workspace.lore.notes.read')}
+                  </Button>
+                )}
               </div>
             </li>
           ))}
@@ -336,6 +349,7 @@ export function LoreNotesPane({
         sagaPublicId={sagaPublicId}
         note={editing}
         isGm={isGm}
+        readOnly={Boolean(editing && !isGm && editing.ownerUserId !== user?.id)}
         onSaved={() => void reload()}
       />
     </div>

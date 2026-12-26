@@ -57,8 +57,7 @@ export function LoreCanvasPane({
   const [connectFromId, setConnectFromId] = useState<string | null>(null);
   const [strokeColor, setStrokeColor] = useState<string>(STROKE_COLORS[0].hex);
   const [draftStroke, setDraftStroke] = useState<CanvasPoint[]>([]);
-  const [undoStack, setUndoStack] = useState<CanvasSnapshot[]>([]);
-  const [redoStack, setRedoStack] = useState<CanvasSnapshot[]>([]);
+  const [history, setHistory] = useState<{ undo: CanvasSnapshot[]; redo: CanvasSnapshot[] }>({ undo: [], redo: [] });
   const [entityModalOpen, setEntityModalOpen] = useState(false);
   const [boardModal, setBoardModal] = useState<'create' | 'rename' | 'delete' | null>(null);
   const [boardTitleInput, setBoardTitleInput] = useState('');
@@ -67,6 +66,9 @@ export function LoreCanvasPane({
   nodesRef.current = nodes;
   const edgesRef = useRef(edges);
   edgesRef.current = edges;
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  const syncGenRef = useRef(0);
   const boardSeqRef = useRef(0);
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
   const skipNextBoardResetRef = useRef<string | null>(null);
@@ -76,8 +78,12 @@ export function LoreCanvasPane({
   const drawRef = useRef<CanvasPoint[]>([]);
 
   const pushHistory = useCallback(() => {
-    setUndoStack((prev) => [...prev.slice(-(MAX_UNDO - 1)), cloneSnapshot(nodesRef.current, edgesRef.current)]);
-    setRedoStack([]);
+    const next = {
+      undo: [...historyRef.current.undo.slice(-(MAX_UNDO - 1)), cloneSnapshot(nodesRef.current, edgesRef.current)],
+      redo: [],
+    };
+    historyRef.current = next;
+    setHistory(next);
   }, []);
 
   const reloadBoards = useCallback(async () => {
@@ -114,8 +120,9 @@ export function LoreCanvasPane({
       skipNextBoardResetRef.current = null;
       return;
     }
-    setUndoStack([]);
-    setRedoStack([]);
+    const cleared = { undo: [], redo: [] };
+    historyRef.current = cleared;
+    setHistory(cleared);
     setSelectedId(null);
     setEditingId(null);
     setConnectFromId(null);
@@ -295,10 +302,14 @@ export function LoreCanvasPane({
   const syncSnapshot = useCallback((target: CanvasSnapshot) => {
     if (!activeBoardId) return;
     const boardId = activeBoardId;
+    const gen = ++syncGenRef.current;
     syncQueueRef.current = syncQueueRef.current.then(async () => {
+      if (gen !== syncGenRef.current) return;
       try {
-        const curNodes = nodesRef.current;
-        const curEdges = edgesRef.current;
+        const serverBundle = await loreApi.getBoard(sagaPublicId, boardId);
+        if (gen !== syncGenRef.current) return;
+        const curNodes = serverBundle.nodes;
+        const curEdges = serverBundle.edges;
         const targetNodeIds = new Set(target.nodes.map((n) => n.id));
         const targetEdgeIds = new Set(target.edges.map((e) => e.id));
         const curEdgeIds = new Set(curEdges.map((e) => e.id));
@@ -321,32 +332,42 @@ export function LoreCanvasPane({
             });
           }
         }
-        await reloadBoard(boardId);
+        if (gen === syncGenRef.current) await reloadBoard(boardId);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : t('workspace.lore.common.error'));
-        await reloadBoard(boardId).catch(() => {});
+        if (gen === syncGenRef.current) await reloadBoard(boardId).catch(() => {});
       }
     });
   }, [activeBoardId, persistNode, reloadBoard, sagaPublicId, t]);
 
   const undo = useCallback(() => {
-    setUndoStack((prev) => {
-      if (prev.length === 0) return prev;
-      const snap = prev[prev.length - 1];
-      setRedoStack((r) => [...r, cloneSnapshot(nodesRef.current, edgesRef.current)]);
-      void syncSnapshot(snap);
-      return prev.slice(0, -1);
-    });
+    const prevUndo = historyRef.current.undo;
+    if (prevUndo.length === 0) return;
+    const snap = prevUndo[prevUndo.length - 1];
+    const current = cloneSnapshot(nodesRef.current, edgesRef.current);
+    const nextHistory = { undo: prevUndo.slice(0, -1), redo: [...historyRef.current.redo, current] };
+    historyRef.current = nextHistory;
+    setHistory(nextHistory);
+    nodesRef.current = snap.nodes;
+    edgesRef.current = snap.edges;
+    setNodes(snap.nodes);
+    setEdges(snap.edges);
+    void syncSnapshot(snap);
   }, [syncSnapshot]);
 
   const redo = useCallback(() => {
-    setRedoStack((prev) => {
-      if (prev.length === 0) return prev;
-      const snap = prev[prev.length - 1];
-      setUndoStack((u) => [...u, cloneSnapshot(nodesRef.current, edgesRef.current)]);
-      void syncSnapshot(snap);
-      return prev.slice(0, -1);
-    });
+    const prevRedo = historyRef.current.redo;
+    if (prevRedo.length === 0) return;
+    const snap = prevRedo[prevRedo.length - 1];
+    const current = cloneSnapshot(nodesRef.current, edgesRef.current);
+    const nextHistory = { undo: [...historyRef.current.undo, current], redo: prevRedo.slice(0, -1) };
+    historyRef.current = nextHistory;
+    setHistory(nextHistory);
+    nodesRef.current = snap.nodes;
+    edgesRef.current = snap.edges;
+    setNodes(snap.nodes);
+    setEdges(snap.edges);
+    void syncSnapshot(snap);
   }, [syncSnapshot]);
 
   const fitView = () => {
@@ -528,7 +549,7 @@ export function LoreCanvasPane({
 
   return (
     <div className="lore-vault space-y-2.5" data-lorekeeper-canvas>
-      <LoreCanvasTopBar boards={boards} activeBoardId={activeBoardId} activeBoard={activeBoard} canEditBoard={canEditBoard} canUndo={undoStack.length > 0 && canEditBoard} canRedo={redoStack.length > 0 && canEditBoard} showGrid={showGrid} zoom={zoom} onChangeBoard={setActiveBoardId} onOpenBoardModal={(m) => { if (m === 'create') setBoardTitleInput(''); if (m === 'rename' && activeBoard) setBoardTitleInput(activeBoard.title); setBoardModal(m); }} onUndo={undo} onRedo={redo} onToggleGrid={() => setShowGrid((g) => !g)} onZoomChange={setZoom} onFitView={fitView} />
+      <LoreCanvasTopBar boards={boards} activeBoardId={activeBoardId} activeBoard={activeBoard} canEditBoard={canEditBoard} canUndo={history.undo.length > 0 && canEditBoard} canRedo={history.redo.length > 0 && canEditBoard} showGrid={showGrid} zoom={zoom} onChangeBoard={setActiveBoardId} onOpenBoardModal={(m) => { if (m === 'create') setBoardTitleInput(''); if (m === 'rename' && activeBoard) setBoardTitleInput(activeBoard.title); setBoardModal(m); }} onUndo={undo} onRedo={redo} onToggleGrid={() => setShowGrid((g) => !g)} onZoomChange={setZoom} onFitView={fitView} />
 
       {tool === 'connect' ? (
         <div className="flex items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs">
@@ -556,10 +577,12 @@ export function LoreCanvasPane({
               <span className={`size-5 rounded-full border ${selectedNode.meta.color === c.id ? 'ring-2 ring-primary' : 'border-border'}`} style={{ backgroundColor: c.border }} />
             </button>
           )) : null}
-          <Button type="button" variant="outline" size="sm" className="ml-auto min-h-11 gap-1" onClick={() => { pushHistory(); setEditingId(selectedNode.id); }}>
-            <PencilSimple size={14} aria-hidden />{t('workspace.lore.common.edit')}
-          </Button>
-          <Button type="button" variant="outline" size="sm" className="min-h-11 gap-1" onClick={() => void duplicateSelected()}>
+          {visualNodeKind(selectedNode) !== 'drawing' ? (
+            <Button type="button" variant="outline" size="sm" className="ml-auto min-h-11 gap-1" onClick={() => { pushHistory(); setEditingId(selectedNode.id); }}>
+              <PencilSimple size={14} aria-hidden />{t('workspace.lore.common.edit')}
+            </Button>
+          ) : null}
+          <Button type="button" variant="outline" size="sm" className={visualNodeKind(selectedNode) === 'drawing' ? 'ml-auto min-h-11 gap-1' : 'min-h-11 gap-1'} onClick={() => void duplicateSelected()}>
             <Copy size={14} aria-hidden />{t('workspace.lore.canvas.duplicate')}
           </Button>
           <Button type="button" variant="ghost" size="sm" className="min-h-11 gap-1 text-destructive hover:bg-destructive/10" onClick={() => void deleteNode(selectedNode.id)}>
@@ -577,7 +600,7 @@ export function LoreCanvasPane({
             </div>
           ) : null}
           <div className="lore-canva-world z-[1]" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
-            <LoreCanvasSvgLayer drawingNodes={drawingNodes} draftStroke={draftStroke} strokeColor={strokeColor} edges={edges} nodeById={nodeById} canEditBoard={canEditBoard} onDeleteEdge={(id) => void deleteEdge(id)} />
+            <LoreCanvasSvgLayer tool={tool} selectedId={selectedId} drawingNodes={drawingNodes} draftStroke={draftStroke} strokeColor={strokeColor} edges={edges} nodeById={nodeById} canEditBoard={canEditBoard} onSelectDrawing={setSelectedId} onDeleteEdge={(id) => void deleteEdge(id)} />
             {cardNodes.map((n) => (
               <LoreCanvasNodeCard key={n.id} node={n} tool={tool} selected={selectedId === n.id} editing={editingId === n.id} connectSource={connectFromId === n.id} canEdit={canEditBoard} onSelect={() => setSelectedId(n.id)} onConnectClick={() => void handleConnectClick(n.id)} onStartDrag={(e) => { pushHistory(); try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ } dragRef.current = { id: n.id, startX: e.clientX, startY: e.clientY, origX: n.x, origY: n.y, moved: false }; }} onStartResize={(e) => { pushHistory(); try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ignore */ } resizeRef.current = { id: n.id, startX: e.clientX, startY: e.clientY, origW: n.width, origH: n.height, moved: false }; }} onStartEdit={() => { pushHistory(); setEditingId(n.id); }} onChangeDraft={(patch) => setNodes((prev) => prev.map((row) => (row.id === n.id ? { ...row, ...patch } : row)))} onSaveEdit={() => { if (!activeBoardId) return; void persistNode(activeBoardId, n).then(() => { setEditingId(null); toast.success(t('workspace.lore.canvas.cardSaved')); }).catch((err) => toast.error(err instanceof Error ? err.message : t('workspace.lore.common.error'))); }} />
             ))}
