@@ -12,6 +12,16 @@ Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 - Source: `scripts/stack-migration-db/atlas-product.spec.ts`, `scripts/ci-docs-only-check.mjs`, `.github/workflows/verify.yml`
 - Note: Eliminated SwiftShader GPU contention between `ownerContext` and `playerContext` and added a fail-closed docs-only fast-path skipping the 8 Browser E2E shards on pure Markdown PRs.
 
+## [2026-12-25] ingest | Calendar v10 (#1014) & safe dependency bumps
+- Updated: `src/shared/ui/calendar.tsx`, `vite.config.ts`, `package.json`, `package-lock.json`
+- Source: PR `#1442` (`eed846bad`)
+- Note: Migrated Calendar to `react-day-picker` v10 (`^10.0.2`), removed stale v8 alias, bumped Tailwind `4.3.5` and `react-hook-form` `7.94.0`.
+
+## [2026-12-25] ingest | Tauri 2 Desktop Alpha scaffold (#788)
+- Updated: `docs/wiki/index.md`, `docs/wiki/architecture/desktop-tauri-alpha.md`
+- Source: branch `feat/tauri-desktop-alpha-788` (`src-tauri/*`, `.github/workflows/desktop-release.yml`, `scripts/desktop-product-tauri.self-test.mjs`)
+- Note: Added Tauri 2 3-OS desktop packaging, loopback Node/Hono sidecar, strict CSP, Ed25519 GitHub Releases updater config, and fail-closed Alpha Draft Release workflow; standalone `externalBin` host bundling tracked as `#788` follow-up.
+
 ## [2026-12-25] fix | Post-Feature 4-Skill Hardening Sprint (#1411, PRs #1438–#1440 + S4)
 - Updated: `docs/wiki/architecture/atlas-3d-stack.md`, `docs/wiki/decisions/design-tief-obsidian-and-style-c.md`, `docs/wiki/pitfalls/ci-and-testing.md`
 - Source: PR `#1438` (`099b4b58d`, `#667` closed), PR `#1439` (`08617f6a8`, `#1328` updated), PR `#1440` (`317585101`), Slice 4 (`feat/hardening-s4-e2e-ux-finish`)

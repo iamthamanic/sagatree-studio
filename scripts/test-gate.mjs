@@ -1285,6 +1285,11 @@ function checkMig703TauriIntegration() {
       stdio: 'inherit',
     },
   );
+  console.log('Desktop Tauri 2 product Alpha (#788): shell + real server/ sidecar + updater contracts...');
+  execFileSync(process.execPath, ['scripts/desktop-product-tauri.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
 }
 
 function checkMig306MediaAdapter() {
