@@ -1,7 +1,7 @@
 # Composition Gate — deep-clean-s3-loc-ratchet
 
 - Feature slug: `deep-clean-s3-loc-ratchet`
-- HEAD_SHA: d1d26468442bfb77ec3a27c9e26c0bf133888610
+- HEAD_SHA: a3e6e3a241e9bbfbaf0115ba8d7b6df6b652d2a6
 - BASE_SHA: 3dd4f9f4862f506503b80c73d0c78ed17ea29eb0
 - HOP_DIGEST: 9ad5ee60df08366afa30c40377d991e4b86971d592c40f2c6bf7718b80343357
 - Date: 2026-12-26
