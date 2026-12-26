@@ -106,8 +106,24 @@
       "sha256": "7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b"
     },
     {
+      "path": "src/infrastructure/host/host-library-assets-http.ts",
+      "sha256": "a0e00943d53279f4679d1257f72bc0f407d6e98e2c9a14edb6fd6d90fa9f954b"
+    },
+    {
+      "path": "src/infrastructure/host/host-library-http-core.ts",
+      "sha256": "f458452461d6472158ea16b2c397196cfd5928eab8566153301e0d137dfce037"
+    },
+    {
       "path": "src/infrastructure/host/host-library-http.ts",
-      "sha256": "4127f76a3aa6db4917b3ff4d1475c741bbcc98c4bb5c59f6be5fa3e017c104de"
+      "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+    },
+    {
+      "path": "src/infrastructure/host/host-library-npcs-http.ts",
+      "sha256": "f572ebf558947a638d958108113287b87bdc0a3beb8b0864b16fe8a5f64fffb4"
+    },
+    {
+      "path": "src/infrastructure/host/host-library-presets-avatars-http.ts",
+      "sha256": "cce953554c01e253b066d7eeb8ace9e8017f24b8d61ac6ec02b0f8e7623d775f"
     },
     {
       "path": "src/infrastructure/host/host-session-http.ts",
@@ -477,67 +493,67 @@
     },
     {
       "kind": "TypeAliasDeclaration",
-      "name": "EnvLike",
-      "path": "src/infrastructure/host/host-library-http.ts",
+      "name": "HostPublishedAssetDto",
+      "path": "src/infrastructure/host/host-library-assets-http.ts",
       "line": 10,
-      "endLine": 12,
-      "text": "type EnvLike = {\n  readonly VITE_SAGATREE_HOST_AUTH_URL?: string;\n};"
+      "endLine": 17,
+      "text": "export type HostPublishedAssetDto = {\n  readonly assetId: string;\n  readonly contentType: string;\n  readonly byteSize: number;\n  readonly checksumSha256: string;\n  readonly url: string;\n  readonly storagePath: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "HostLibraryEnvLike",
+      "path": "src/infrastructure/host/host-library-http-core.ts",
+      "line": 7,
+      "endLine": 9,
+      "text": "export type HostLibraryEnvLike = {\n  readonly VITE_SAGATREE_HOST_AUTH_URL?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostLibraryCharacterDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 59,
-      "endLine": 72,
+      "line": 60,
+      "endLine": 73,
       "text": "export type HostLibraryCharacterDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly name: string;\n  readonly description?: string;\n  readonly class?: string;\n  readonly race?: string;\n  readonly level?: number;\n  readonly sheetStatus?: string;\n  readonly portraitUrl?: string | null;\n  readonly sheet?: Readonly<Record<string, unknown>>;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostLibraryProjectDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 87,
-      "endLine": 108,
+      "line": 88,
+      "endLine": 109,
       "text": "export type HostLibraryProjectDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly code?: string;\n  readonly name: string;\n  readonly description?: string | null;\n  readonly worldId?: string | null;\n  readonly worldProfileId?: string | null;\n  readonly defaultLookProfileId?: string | null;\n  readonly allowPlayerCharacterLookOverride?: boolean;\n  readonly sagaId?: string | null;\n  readonly sagaVersionId?: string | null;\n  readonly sagaTitle?: string | null;\n  readonly sagaSlug?: string | null;\n  readonly sagaOrigin?: string | null;\n  readonly gmUserId: string;\n  readonly status?: string;\n  readonly memberCount?: number;\n  readonly sessionCount?: number;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostLibraryWorldDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 123,
-      "endLine": 133,
+      "line": 124,
+      "endLine": 134,
       "text": "export type HostLibraryWorldDto = {\n  readonly id: string;\n  readonly title: string;\n  readonly createdAt: string;\n  /** CUT-10 — WO-XXXXX when present. */\n  readonly publicId?: string | null;\n  /** LORE-01 — world-agnostic setting metadata. */\n  readonly settingGenre?: string;\n  readonly currencyLabel?: string;\n  readonly namingStyleTags?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "FetchHostLibraryItemsOptions",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 762,
-      "endLine": 767,
+      "line": 404,
+      "endLine": 409,
       "text": "export type FetchHostLibraryItemsOptions = {\n  readonly worldProfileId?: string | null;\n  readonly query?: string;\n  readonly includeArchived?: boolean;\n  readonly origins?: readonly ('standard' | 'personal' | 'world')[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostNpcControllerAssignmentDto",
-      "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 1053,
-      "endLine": 1059,
+      "path": "src/infrastructure/host/host-library-npcs-http.ts",
+      "line": 167,
+      "endLine": 173,
       "text": "export type HostNpcControllerAssignmentDto = {\n  readonly projectId: string;\n  readonly definitionId: string;\n  readonly controllerUserId: string | null;\n  readonly assignedBy?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostNpcInstanceDto",
-      "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 1112,
-      "endLine": 1125,
+      "path": "src/infrastructure/host/host-library-npcs-http.ts",
+      "line": 226,
+      "endLine": 239,
       "text": "export type HostNpcInstanceDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly sessionId: string | null;\n  readonly definitionId: string;\n  readonly displayName: string;\n  readonly instanceKind: string;\n  readonly sequenceNumber: number;\n  readonly snapshot: Record<string, unknown>;\n  readonly runtime: Record<string, unknown>;\n  readonly createdBy?: string;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
-      "name": "HostPublishedAssetDto",
-      "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 1234,
-      "endLine": 1241,
-      "text": "export type HostPublishedAssetDto = {\n  readonly assetId: string;\n  readonly contentType: string;\n  readonly byteSize: number;\n  readonly checksumSha256: string;\n  readonly url: string;\n  readonly storagePath: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",

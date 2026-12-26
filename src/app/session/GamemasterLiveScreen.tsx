@@ -5,12 +5,10 @@
  * Reuses SharedScene/Program/Knowledge/Combat/MediaPlane GM controls.
  * Route grants no rights: GM Regie-Docks render only when Session membership confirms Gamemaster role.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DiceSix, Eye, Flag } from '@phosphor-icons/react';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
-import { Input } from '../../shared/ui/input';
-import { Label } from '../../shared/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { useAuth } from '../../lib/auth-context';
 import { useLocale } from '../../lib/i18n';
@@ -39,11 +37,7 @@ import { useSessionKnowledge } from './hooks/useSessionKnowledge';
 import { useSessionRuntime } from './hooks/useSessionRuntime';
 import { useSharedScenePresentation } from './hooks/useSharedScenePresentation';
 import { useSessionMediaPlane } from './media/useSessionMediaPlane';
-import type {
-  GmOverlayOption,
-  PlaytableParticipantTileModel,
-  StageSlotOverride,
-} from '../../domains/session/contracts/playtable-shell';
+import type { GmOverlayOption } from '../../domains/session/contracts/playtable-shell';
 import type { RulesetKey } from '../../domains/rules/kernel';
 import type { NpcCreatureInstance } from '../../domains/npc-creature';
 import { currentEncounterActor } from '../../domains/session/contracts/combat-encounter';
@@ -51,7 +45,6 @@ import {
   readActiveGroupCheck,
   readRollFeed,
 } from '../../domains/session/contracts/shared-rolls';
-import { readBoard2DState } from '../../domains/session/contracts/board-2d';
 import { listNpcCreatureInstances } from '../../infrastructure/npc-creature/npc-creature-service';
 import {
   listSessionCharacterSheets,
@@ -73,25 +66,27 @@ import {
   PlaytableStageSlot,
   RollFeed,
   usePlaytableMembership,
-  type BoardAddTokenInput,
-  type DiceConsoleRollInput,
-  type GmGroupCheckPromptInput,
 } from './playtable';
+import {
+  buildGmWebcamParticipants,
+  DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
+  isNavTab,
+  makeGmRollKey,
+  resolveGmOpenSheetState,
+  type NavTab,
+  type ViewAsMode,
+} from './gm-live-helpers';
+import { useGamemasterLiveBoard } from './useGamemasterLiveBoard';
+import { useGamemasterLiveDice } from './useGamemasterLiveDice';
+import { GamemasterLiveActionRail } from './GamemasterLiveActionRail';
+import { GamemasterLiveViewAsCard } from './GamemasterLiveViewAsCard';
+import { GamemasterLiveMobileRail } from './GamemasterLiveMobileRail';
 
 type GamemasterLiveScreenProps = {
   sagaPublicId: string;
   sessionPublicId: string;
   onNavigateHome: () => void;
 };
-
-type NavTab = 'scenes' | 'npcs' | 'knowledge' | 'items' | 'world' | 'impro';
-const NAV_TABS: readonly NavTab[] = ['scenes', 'npcs', 'knowledge', 'items', 'world', 'impro'] as const;
-function isNavTab(value: string): value is NavTab {
-  return (NAV_TABS as readonly string[]).includes(value);
-}
-type ViewAsMode = 'gm' | 'player';
-
-const DEFAULT_OVERLAY_COUNTDOWN_SECONDS = 10;
 
 export function GamemasterLiveScreen({
   sagaPublicId,
@@ -109,21 +104,13 @@ export function GamemasterLiveScreen({
   const [countdownSeconds, setCountdownSeconds] = useState<number>(
     DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
   );
-  const [stageOverride, setStageOverride] = useState<StageSlotOverride>('auto');
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [focusEntityLabel, setFocusEntityLabel] = useState<string | null>(null);
   const [worldFactsSearch, setWorldFactsSearch] = useState<string>('');
-  const [gmDiceDrawer, setGmDiceDrawer] = useState<'none' | 'group-check' | 'secret-roll'>('none');
-  const [gmSecretRollMode, setGmSecretRollMode] = useState<boolean>(true);
   const [gmNpcInstances, setGmNpcInstances] = useState<NpcCreatureInstance[]>([]);
   const [gmSheets, setGmSheets] = useState<readonly SessionCharacterSheetEntry[]>([]);
   const [gmOpenSheetCharacterId, setGmOpenSheetCharacterId] = useState<string | null>(null);
-  const [boardBusy, setBoardBusy] = useState<boolean>(false);
-  const boardInFlightRef = useRef(false);
   const [mobileSection, setMobileSection] = useState<'dice' | 'nav' | 'actions'>('dice');
-  const groupCheckTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const secretRollTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const lastDrawerTriggerRef = useRef<'group-check' | 'secret-roll' | null>(null);
 
   const { user } = useAuth();
   const membership = usePlaytableMembership({
@@ -132,13 +119,11 @@ export function GamemasterLiveScreen({
     requestedView: 'gamemaster',
   });
   const mediaPlane = useSessionMediaPlane({ preferMemory: true });
-
   const { projects } = useProjectSummaries({ enabled: true });
   const gmProjects = projects.filter(
     (project) => user !== null && project.gmUserId === user.id,
   );
   const activeProjectId = membership.projectId;
-
   const sharedScene = useSharedScenePresentation({ sagaPublicId, sessionPublicId });
   const program = useProgramPresentation({ sagaPublicId, sessionPublicId });
   const knowledge = useSessionKnowledge({
@@ -152,11 +137,7 @@ export function GamemasterLiveScreen({
           : { role: 'gamemaster', capabilities: [], characterId: null },
   });
   const canUseGmControls = !membership.isLoading && membership.decision.canUseGmControls;
-  const combat = useCombatEncounter({
-    sagaPublicId,
-    sessionPublicId,
-    enabled: canUseGmControls,
-  });
+  const combat = useCombatEncounter({ sagaPublicId, sessionPublicId, enabled: canUseGmControls });
   const runtimeSessionId = membership.sessionId;
   const runtime = useSessionRuntime(canUseGmControls ? runtimeSessionId : null);
   const gmAccess = useMemo(
@@ -177,7 +158,6 @@ export function GamemasterLiveScreen({
     projects.find((p) => (p.publicId ?? '').trim().toUpperCase() === normalizedSagaId) ?? null;
   const worldProfileId = activeProject?.worldProfileId ?? null;
 
-  // Countdown tick for GM Einblendungsoptionen
   useEffect(() => {
     if (!automaticMode || !canUseGmControls) return;
     const timer = setInterval(() => {
@@ -203,9 +183,7 @@ export function GamemasterLiveScreen({
       .catch(() => {
         if (!controller.signal.aborted) setGmSheets([]);
       });
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [canUseGmControls, runtimeSessionId, combat.roster.length]);
 
   useEffect(() => {
@@ -232,181 +210,24 @@ export function GamemasterLiveScreen({
     };
   }, [canUseGmControls, activeProjectId, runtimeSessionId]);
 
-  const gmBoard = useMemo(
-    () =>
-      readBoard2DState(runtime.state?.gameplay.shared ?? program.shared, {
-        allowGmOnly: canUseGmControls,
-      }),
-    [runtime.state?.gameplay.shared, program.shared, canUseGmControls],
-  );
-  const effectiveStageOverride: StageSlotOverride =
-    stageOverride === 'auto' && gmBoard?.enabled ? 'board-2d' : stageOverride;
-
-  const runBoardCommand = async (payload: Record<string, unknown>, prefix: string): Promise<boolean> => {
-    if (!canUseGmControls || !runtimeSessionId || boardInFlightRef.current) return false;
-    boardInFlightRef.current = true;
-    setBoardBusy(true);
-    try {
-      const next = await runtime.applyCommand({
-        kind: 'scene',
-        payload,
-        idempotencyKey: `gm-board:${prefix}:${crypto.randomUUID()}`,
-      });
+  const board = useGamemasterLiveBoard({
+    canUseGmControls,
+    runtimeSessionId,
+    sharedSource: runtime.state?.gameplay.shared ?? program.shared,
+    applySceneCommand: async (payload, idempotencyKey) => {
+      const next = await runtime.applyCommand({ kind: 'scene', payload, idempotencyKey });
       return next !== null;
-    } finally {
-      boardInFlightRef.current = false;
-      setBoardBusy(false);
-    }
-  };
+    },
+    gmSheets,
+    roster: combat.roster,
+    setActiveOverlay,
+    setCountdownSeconds,
+  });
 
-  const handleGmInitBoard = async (): Promise<boolean> => {
-    const seenIds = new Set<string>();
-    const rawList =
-      gmSheets.length > 0
-        ? gmSheets.map((s, idx) => ({
-            id: `pc-${s.id}`,
-            label: s.name || `SC ${idx + 1}`,
-            kind: 'pc' as const,
-            characterId: s.id,
-          }))
-        : combat.roster
-            .filter((r) => typeof r.characterId === 'string' && r.characterId.trim())
-            .map((r, idx) => ({
-              id: `pc-${r.characterId}`,
-              label: `SC ${idx + 1}`,
-              kind: 'pc' as const,
-              characterId: r.characterId,
-            }));
-    const initialTokens = rawList
-      .filter((t) => {
-        if (seenIds.has(t.id)) return false;
-        seenIds.add(t.id);
-        return true;
-      })
-      .map((t, idx) => ({
-        ...t,
-        x: idx % 8,
-        y: Math.min(5, 4 + Math.floor(idx / 8)),
-        gmOnly: false,
-        visibility: 'public' as const,
-      }));
-    return runBoardCommand(
-      {
-        boardAction: 'initBoard',
-        enabled: true,
-        cols: 8,
-        rows: 6,
-        gridLabel: 'Taktisches 2D-Brett',
-        ...(initialTokens.length > 0 ? { tokens: initialTokens } : {}),
-      },
-      'init',
-    );
-  };
-
-  const handleGmAddBoardToken = (input: BoardAddTokenInput): Promise<boolean> =>
-    runBoardCommand(
-      {
-        boardAction: 'addToken',
-        label: input.label,
-        kind: input.kind,
-        x: input.x,
-        y: input.y,
-        gmOnly: input.gmOnly,
-        ...(input.characterId ? { characterId: input.characterId } : {}),
-      },
-      'add',
-    );
-
-  const handleGmMoveBoardToken = (tokenId: string, x: number, y: number): Promise<boolean> =>
-    runBoardCommand({ boardAction: 'moveToken', tokenId, x, y }, 'move');
-
-  const handleGmRemoveBoardToken = (tokenId: string): Promise<boolean> =>
-    runBoardCommand({ boardAction: 'removeToken', tokenId }, 'remove');
-
-  const handleGmToggleBoardGmOnly = (tokenId: string, gmOnly: boolean): Promise<boolean> =>
-    runBoardCommand({ boardAction: 'toggleGmOnly', tokenId, gmOnly }, 'toggle');
-
-  const handleStageOverrideChange = (nextOverride: StageSlotOverride) => {
-    setStageOverride(nextOverride);
-    if (!canUseGmControls || !runtimeSessionId) return;
-    if (nextOverride === 'board-2d') {
-      if (!gmBoard) {
-        void handleGmInitBoard();
-      } else if (!gmBoard.enabled) {
-        void runBoardCommand({ boardAction: 'setBoardMode', enabled: true }, 'mode-on');
-      }
-    } else if (nextOverride === 'auto' || nextOverride === 'scene-image') {
-      if (gmBoard?.enabled) {
-        void runBoardCommand({ boardAction: 'setBoardMode', enabled: false }, 'mode-off');
-      }
-    }
-  };
-
-  const handleOverlayChange = (option: GmOverlayOption) => {
-    setActiveOverlay(option);
-    setCountdownSeconds(DEFAULT_OVERLAY_COUNTDOWN_SECONDS);
-    if (option === 'map') {
-      handleStageOverrideChange('board-2d');
-    } else if (option === 'live') {
-      handleStageOverrideChange('auto');
-    }
-  };
-
-  const webcamParticipants = useMemo<readonly PlaytableParticipantTileModel[]>(() => {
-    const presenceParticipants = mediaPlane.presence?.participants ?? [];
-    if (combat.roster.length === 0) {
-      return [
-        {
-          id: 'gm-seat-1',
-          displayName: 'Spieler 1',
-          characterName: 'Wartet auf Beitritt',
-          roleLabel: 'Spieler',
-          avatarUrl: null,
-          characterPortraitUrl: null,
-          isOnline: false,
-          isSelf: false,
-          isSpeaking: false,
-          micActive: false,
-          cameraActive: false,
-          isPlaceholder: true,
-        },
-        {
-          id: 'gm-seat-2',
-          displayName: 'Spieler 2',
-          characterName: 'Freier Sitz',
-          roleLabel: 'Spieler',
-          avatarUrl: null,
-          characterPortraitUrl: null,
-          isOnline: false,
-          isSelf: false,
-          isSpeaking: false,
-          micActive: false,
-          cameraActive: false,
-          isPlaceholder: true,
-        },
-      ];
-    }
-    return combat.roster.map((entry, idx) => {
-      const mediaMatch = presenceParticipants.find((p) => p.identity === entry.userId);
-      const published = mediaMatch?.published ?? [];
-      return {
-        id: entry.userId,
-        displayName: `Spieler ${idx + 1}`,
-        characterName: entry.characterId
-          ? `PC ${entry.characterId.slice(0, 6)}`
-          : `Sitz ${idx + 1}`,
-        roleLabel: 'Spieler',
-        avatarUrl: null,
-        characterPortraitUrl: null,
-        isOnline: entry.isOnline,
-        isSelf: false,
-        isSpeaking: false,
-        micActive: published.includes('microphone'),
-        cameraActive: published.includes('camera'),
-        isPlaceholder: false,
-      };
-    });
-  }, [combat.roster, mediaPlane.presence]);
+  const webcamParticipants = useMemo(
+    () => buildGmWebcamParticipants(combat.roster, mediaPlane.presence?.participants ?? []),
+    [combat.roster, mediaPlane.presence],
+  );
 
   const filteredWorldFactsProjection = useMemo(() => {
     if (!knowledge.projection) return null;
@@ -454,85 +275,30 @@ export function GamemasterLiveScreen({
     [sharedGameplay, activeRulesetKey, canUseGmControls],
   );
 
-  useEffect(() => {
-    if (gmDiceDrawer === 'none') return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      const last = lastDrawerTriggerRef.current;
-      setGmDiceDrawer('none');
-      requestAnimationFrame(() => {
-        if (last === 'group-check') groupCheckTriggerRef.current?.focus();
-        else if (last === 'secret-roll') secretRollTriggerRef.current?.focus();
-      });
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gmDiceDrawer]);
-
-  const closeDiceDrawerAndRestoreFocus = () => {
-    const last = lastDrawerTriggerRef.current;
-    setGmDiceDrawer('none');
-    requestAnimationFrame(() => {
-      if (last === 'group-check') groupCheckTriggerRef.current?.focus();
-      else if (last === 'secret-roll') secretRollTriggerRef.current?.focus();
-    });
-  };
+  const {
+    gmDiceDrawer,
+    setGmDiceDrawer,
+    gmSecretRollMode,
+    setGmSecretRollMode,
+    groupCheckTriggerRef,
+    secretRollTriggerRef,
+    lastDrawerTriggerRef,
+    closeDiceDrawerAndRestoreFocus,
+    handleGmRollFormula,
+    handleGmPromptGroupCheck,
+    handleGmClearGroupCheck,
+  } = useGamemasterLiveDice({
+    canUseGmControls,
+    applyRollCommand: async (payload, idempotencyKey) => {
+      const next = await runtime.applyCommand({ kind: 'roll', payload, idempotencyKey });
+      return next !== null;
+    },
+  });
 
   const lastGmCheckEntry = useMemo(
     () => [...gmRollFeed].reverse().find((entry) => entry.kind === 'check' && !entry.isSecret) ?? null,
     [gmRollFeed],
   );
-
-  const makeGmRollKey = (prefix: string): string => {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return `${prefix}:${crypto.randomUUID()}`;
-    }
-    return `${prefix}:${Date.now()}:${performance.now()}`;
-  };
-
-  const handleGmRollFormula = async (input: DiceConsoleRollInput): Promise<boolean> => {
-    if (!canUseGmControls) return false;
-    const payload: Record<string, unknown> = {
-      intent: 'dice-formula',
-      formula: input.formula.trim(),
-      mode: input.mode,
-    };
-    if (input.gmOnly) payload.gmOnly = true;
-    if (input.label) payload.label = input.label;
-    if (input.followUpToRollId) payload.followUpToRollId = input.followUpToRollId;
-    const next = await runtime.applyCommand({
-      kind: 'roll',
-      payload,
-      idempotencyKey: makeGmRollKey('gm-dice'),
-    });
-    return next !== null;
-  };
-
-  const handleGmPromptGroupCheck = async (input: GmGroupCheckPromptInput): Promise<boolean> => {
-    if (!canUseGmControls) return false;
-    const next = await runtime.applyCommand({
-      kind: 'roll',
-      payload: {
-        action: 'promptGroupCheck',
-        skill: input.skill,
-        target: input.target,
-        mode: input.mode,
-        note: input.note,
-      },
-      idempotencyKey: makeGmRollKey('gm-group-check'),
-    });
-    return next !== null;
-  };
-
-  const handleGmClearGroupCheck = async (): Promise<boolean> => {
-    if (!canUseGmControls) return false;
-    const next = await runtime.applyCommand({
-      kind: 'roll',
-      payload: { action: 'clearGroupCheck' },
-      idempotencyKey: makeGmRollKey('gm-group-check-clear'),
-    });
-    return next !== null;
-  };
 
   const gmDiceError = runtime.commandError ?? runtime.error;
 
@@ -574,10 +340,7 @@ export function GamemasterLiveScreen({
             error={sharedScene.error}
             onPublish={sharedScene.publishScene}
           />
-          <ProgramGmControls
-            isSwitching={program.isSwitching}
-            onSwitch={program.switchProgram}
-          />
+          <ProgramGmControls isSwitching={program.isSwitching} onSwitch={program.switchProgram} />
         </TabsContent>
         <TabsContent value="npcs" className="mt-2 min-h-0 flex-1 overflow-y-auto">
           <AdventureNpcCreatureInstancesPanel gmProjects={gmProjects} />
@@ -596,27 +359,12 @@ export function GamemasterLiveScreen({
           </div>
         </TabsContent>
         <TabsContent value="world" className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
-          <SessionLookSettings
-            sagaPublicId={sagaPublicId}
-            sessionPublicId={sessionPublicId}
-          />
+          <SessionLookSettings sagaPublicId={sagaPublicId} sessionPublicId={sessionPublicId} />
           <AuenweltProvisionPanel />
-          <GoldenAdventureDornhainPanel
-            sessionId={runtimeSessionId}
-            access={gmAccess}
-          />
-          <AdventureRuntimeControls
-            sessionId={runtimeSessionId}
-            access={gmAccess}
-          />
-          <SagaSimulationGmPanel
-            sessionId={runtimeSessionId}
-            access={gmAccess}
-          />
-          <SagaPartyLocationGmPanel
-            sessionId={runtimeSessionId}
-            access={gmAccess}
-          />
+          <GoldenAdventureDornhainPanel sessionId={runtimeSessionId} access={gmAccess} />
+          <AdventureRuntimeControls sessionId={runtimeSessionId} access={gmAccess} />
+          <SagaSimulationGmPanel sessionId={runtimeSessionId} access={gmAccess} />
+          <SagaPartyLocationGmPanel sessionId={runtimeSessionId} access={gmAccess} />
           {worldProfileId ? (
             <div data-gm-party-map className="space-y-2">
               <p className="text-xs text-muted-foreground">Gruppe auf der Karte verschieben</p>
@@ -672,7 +420,6 @@ export function GamemasterLiveScreen({
       }
       data-gm-live-session-rail="v1"
     >
-      {/* Right-top: GM Dice & Live Feed (MP-U02 / #1361) */}
       <div className="space-y-2.5" data-gm-dice-and-feed-rail="v1">
         {gmDiceError ? (
           <p
@@ -723,7 +470,6 @@ export function GamemasterLiveScreen({
         />
       </div>
 
-      {/* Right-mid: Search + Fakten zur Welt + Create Charakter / Create Item */}
       <PlaytableGmWorldFactsCard
         searchQuery={worldFactsSearch}
         onSearchQueryChange={setWorldFactsSearch}
@@ -746,60 +492,21 @@ export function GamemasterLiveScreen({
         }
       />
 
-      {/* View-as-Player toggle */}
-      <div className="space-y-2 rounded-xl border border-border bg-card p-3" data-gm-view-as-player="v1">
-        <Label className="text-xs font-semibold">Ansicht</Label>
-        <div className="flex gap-2" role="group" aria-label="Vorschau-Rolle">
-          <Button
-            type="button"
-            size="sm"
-            className="min-h-11 flex-1"
-            variant={viewAs === 'gm' ? 'default' : 'outline'}
-            aria-pressed={viewAs === 'gm'}
-            onClick={() => setViewAs('gm')}
-          >
-            GM
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="min-h-11 flex-1"
-            variant={viewAs === 'player' ? 'default' : 'outline'}
-            aria-pressed={viewAs === 'player'}
-            onClick={() => setViewAs('player')}
-          >
-            View-as-Player
-          </Button>
-        </div>
-        {viewAs === 'player' ? (
-          <div className="space-y-1">
-            <Label htmlFor="view-as-character" className="text-xs">
-              Character ID (Read Projection)
-            </Label>
-            <Input
-              id="view-as-character"
-              className="min-h-11 w-full min-w-0 text-xs"
-              value={viewAsCharacterId}
-              onChange={(e) => setViewAsCharacterId(e.target.value.trim())}
-              placeholder="Charakter-ID"
-              data-gm-view-as-character
-            />
-            <p className="text-[10px] text-muted-foreground">
-              Ändert keine Membership — nur Knowledge-Projektion.
-            </p>
-          </div>
-        ) : null}
+      <div data-gm-view-as-player="v1">
+        <GamemasterLiveViewAsCard
+          viewAs={viewAs}
+          viewAsCharacterId={viewAsCharacterId}
+          onViewAsChange={setViewAs}
+          onCharacterIdChange={setViewAsCharacterId}
+        />
       </div>
 
-      {/* Right-bottom: Recordingübersicht (● REC + 4 Mic-VU-Meter) */}
       <PlaytableGmRecordingCard
         participants={recordingParticipants}
         mediaHealth={mediaPlane.status.health}
       />
 
-      {runtimeSessionId ? (
-        <SessionInviteShareButton sessionId={runtimeSessionId} />
-      ) : null}
+      {runtimeSessionId ? <SessionInviteShareButton sessionId={runtimeSessionId} /> : null}
 
       <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
         Zurück
@@ -812,61 +519,63 @@ export function GamemasterLiveScreen({
       className="max-h-[40vh] overflow-y-auto border-t border-border p-2 md:max-h-[38vh]"
       data-gm-live-action-rail="v1"
     >
-      <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">
-        Actions & Encounter-Steuerung
-      </p>
-      <div data-gm-generic-action-slot="primary" className="mb-3">
-        <GmActionPalette
-          access={gmAccess}
-          isBusy={runtime.isLoading}
-          errorDetail={gmDiceError}
+      <GamemasterLiveActionRail
+      paletteSlot={
+        <div data-gm-generic-action-slot="primary" className="mb-3">
+          <GmActionPalette
+            access={gmAccess}
+            isBusy={runtime.isLoading}
+            errorDetail={gmDiceError}
+            roster={combat.roster}
+            npcInstances={gmNpcInstances}
+            onExecute={async (command) => {
+              const next = await runtime.applyCommand({
+                kind: command.kind,
+                payload: command.payload,
+                idempotencyKey: makeGmRollKey(`gm-action:${command.actionId}`),
+              });
+              return next !== null;
+            }}
+          />
+        </div>
+      }
+      encounterSlot={
+        <CombatEncounterGmPanel
+          projectId={activeProjectId}
           roster={combat.roster}
-          npcInstances={gmNpcInstances}
-          onExecute={async (command) => {
-            const next = await runtime.applyCommand({
-              kind: command.kind,
-              payload: command.payload,
-              idempotencyKey: makeGmRollKey(`gm-action:${command.actionId}`),
-            });
-            return next !== null;
+          encounter={combat.encounter}
+          combatActive={combat.combatActive}
+          isBusy={combat.isBusy || combat.isLoading}
+          error={combat.error}
+          sessionId={combat.sessionId ?? runtimeSessionId}
+          access={gmAccess}
+          rulesetKey={activeRulesetKey}
+          instances={gmNpcInstances}
+          selectedEntityId={selectedEntityId}
+          onSelectEntity={(participant) => {
+            setSelectedEntityId(participant.id);
+            setFocusEntityLabel(participant.name);
           }}
+          onStart={async (participants) => combat.runCombat({ action: 'start', participants })}
+          onEnd={async () => combat.runCombat({ action: 'end' })}
+          onNextTurn={async () => combat.runCombat({ action: 'nextTurn' })}
+          onDamage={async (participantId, amount, mode) =>
+            combat.applyDamage({ participantId, amount, mode })
+          }
+          onCondition={async (participantId, op, condition) =>
+            combat.applyCondition({ participantId, op, condition })
+          }
+          onSpendAction={async (participantId, slot) =>
+            combat.runCombat({ action: 'spendAction', participantId, slot })
+          }
         />
-      </div>
-      <CombatEncounterGmPanel
-        projectId={activeProjectId}
-        roster={combat.roster}
-        encounter={combat.encounter}
-        combatActive={combat.combatActive}
-        isBusy={combat.isBusy || combat.isLoading}
-        error={combat.error}
-        sessionId={combat.sessionId ?? runtimeSessionId}
-        access={gmAccess}
-        rulesetKey={activeRulesetKey}
-        instances={gmNpcInstances}
-        selectedEntityId={selectedEntityId}
-        onSelectEntity={(participant) => {
-          setSelectedEntityId(participant.id);
-          setFocusEntityLabel(participant.name);
-        }}
-        onStart={async (participants) => combat.runCombat({ action: 'start', participants })}
-        onEnd={async () => combat.runCombat({ action: 'end' })}
-        onNextTurn={async () => combat.runCombat({ action: 'nextTurn' })}
-        onDamage={async (participantId, amount, mode) =>
-          combat.applyDamage({ participantId, amount, mode })
-        }
-        onCondition={async (participantId, op, condition) =>
-          combat.applyCondition({ participantId, op, condition })
-        }
-        onSpendAction={async (participantId, slot) =>
-          combat.runCombat({ action: 'spendAction', participantId, slot })
-        }
+      }
       />
     </div>
   );
 
   const gmCenterStage = (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-3">
-      {/* Top: Horizontal strip of all player webcams (always with character avatar inset) */}
       <section
         aria-label="Spieler-Webcams"
         data-gm-webcam-strip="v1"
@@ -922,7 +631,6 @@ export function GamemasterLiveScreen({
         </div>
       </section>
 
-      {/* Active Encounter Initiative Bar (MP-U03 / #1362) */}
       {combat.encounter?.status === 'active' ? (
         <InitiativeBar
           encounter={combat.encounter}
@@ -939,38 +647,37 @@ export function GamemasterLiveScreen({
         />
       ) : null}
 
-      {/* Bottom-left & Center split: Large "Live Bild vom Geschehen" + Spieler/Encounter Carousel */}
       <div
         className={
-          effectiveStageOverride === 'board-2d'
+          board.effectiveStageOverride === 'board-2d'
             ? 'grid shrink-0 grid-cols-1 gap-3 xl:grid-cols-12'
             : 'grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-12'
         }
       >
         <div
           className={
-            effectiveStageOverride === 'board-2d'
+            board.effectiveStageOverride === 'board-2d'
               ? 'flex shrink-0 min-w-0 flex-col xl:col-span-7'
               : 'flex min-h-0 min-w-0 flex-col xl:col-span-7'
           }
         >
           <PlaytableStageSlot
-            className={effectiveStageOverride === 'board-2d' ? 'shrink-0' : 'min-h-0 flex-1'}
+            className={board.effectiveStageOverride === 'board-2d' ? 'shrink-0' : 'min-h-0 flex-1'}
             readModel={program.readModel}
-            stageOverride={effectiveStageOverride}
+            stageOverride={board.effectiveStageOverride}
             focusLabel={focusEntityLabel}
             boardContent={
               <PlaytableBoard2D
-                board={gmBoard}
+                board={board.gmBoard}
                 role="gm"
                 actorUserId={user?.id ?? null}
-                isBusy={boardBusy}
+                isBusy={board.boardBusy}
                 errorDetail={runtime.commandError}
-                onInitBoard={handleGmInitBoard}
-                onAddToken={handleGmAddBoardToken}
-                onMoveToken={handleGmMoveBoardToken}
-                onRemoveToken={handleGmRemoveBoardToken}
-                onToggleGmOnly={handleGmToggleBoardGmOnly}
+                onInitBoard={board.handleGmInitBoard}
+                onAddToken={board.handleGmAddBoardToken}
+                onMoveToken={board.handleGmMoveBoardToken}
+                onRemoveToken={board.handleGmRemoveBoardToken}
+                onToggleGmOnly={board.handleGmToggleBoardGmOnly}
               />
             }
             programContent={
@@ -985,10 +692,10 @@ export function GamemasterLiveScreen({
                 automaticMode={automaticMode}
                 onAutomaticModeChange={setAutomaticMode}
                 activeOverlay={activeOverlay}
-                onOverlayChange={handleOverlayChange}
+                onOverlayChange={board.handleOverlayChange}
                 countdownSeconds={countdownSeconds}
-                stageOverride={effectiveStageOverride}
-                onStageOverrideChange={handleStageOverrideChange}
+                stageOverride={board.effectiveStageOverride}
+                onStageOverrideChange={board.handleStageOverrideChange}
               />
             }
           />
@@ -1017,6 +724,11 @@ export function GamemasterLiveScreen({
       </div>
     </div>
   );
+
+  const openSheetState =
+    canUseGmControls && gmOpenSheetCharacterId
+      ? resolveGmOpenSheetState(gmSheets, gmOpenSheetCharacterId, sharedGameplay, combat.encounter)
+      : null;
 
   return (
     <div
@@ -1188,38 +900,13 @@ export function GamemasterLiveScreen({
           rightRail={phone ? undefined : rightRail}
           bottomRail={
             phone ? (
-              <div className="max-h-[55vh] overflow-y-auto" data-gm-mobile-bottom-rail="v1">
-                <div
-                  className="sticky top-0 z-10 flex flex-wrap gap-1 border-b border-border bg-card p-2"
-                  role="group"
-                  aria-label="Mobile GM-Bereiche"
-                >
-                  {(
-                    [
-                      ['dice', 'Würfel & Feed'],
-                      ['nav', 'Abenteuer'],
-                      ['actions', 'Aktionen'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <Button
-                      key={key}
-                      type="button"
-                      size="sm"
-                      variant={mobileSection === key ? 'default' : 'outline'}
-                      className="min-h-11 flex-1 basis-[5.5rem] text-xs"
-                      aria-pressed={mobileSection === key}
-                      onClick={() => setMobileSection(key)}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-                {mobileSection === 'dice'
-                  ? rightRail
-                  : mobileSection === 'nav'
-                    ? leftNav
-                    : actionRail}
-              </div>
+              <GamemasterLiveMobileRail
+                mobileSection={mobileSection}
+                onSelectSection={setMobileSection}
+                rightRail={rightRail}
+                leftNav={leftNav}
+                actionRail={actionRail}
+              />
             ) : (
               actionRail
             )
@@ -1227,92 +914,60 @@ export function GamemasterLiveScreen({
         />
       )}
 
-      {canUseGmControls && gmOpenSheetCharacterId ? (() => {
-        const entry = gmSheets.find((s) => s.id === gmOpenSheetCharacterId) ?? null;
-        if (!entry) return null;
-        const notesMap =
-          sharedGameplay?.gmNotesByCharacter && typeof sharedGameplay.gmNotesByCharacter === 'object' && !Array.isArray(sharedGameplay.gmNotesByCharacter)
-            ? (sharedGameplay.gmNotesByCharacter as Record<string, unknown>)
-            : {};
-        const liveNote =
-          Object.hasOwn(notesMap, entry.id) && typeof notesMap[entry.id] === 'string'
-            ? (notesMap[entry.id] as string)
-            : (entry.gmNotes ?? '');
-        const resMap =
-          sharedGameplay?.resourcesByCharacter && typeof sharedGameplay.resourcesByCharacter === 'object' && !Array.isArray(sharedGameplay.resourcesByCharacter)
-            ? (sharedGameplay.resourcesByCharacter as Record<string, unknown>)
-            : {};
-        const driveMap =
-          sharedGameplay?.driveByCharacter && typeof sharedGameplay.driveByCharacter === 'object' && !Array.isArray(sharedGameplay.driveByCharacter)
-            ? (sharedGameplay.driveByCharacter as Record<string, unknown>)
-            : {};
-        const liveResRaw = Object.hasOwn(resMap, entry.id) ? resMap[entry.id] : null;
-        const liveRes =
-          liveResRaw && typeof liveResRaw === 'object' && !Array.isArray(liveResRaw)
-            ? (liveResRaw as Record<string, unknown>)
-            : {};
-        const liveDrive = Object.hasOwn(driveMap, entry.id) ? driveMap[entry.id] : liveRes.drive;
-        const encounterPc =
-          combat.encounter?.status === 'active'
-            ? (combat.encounter.participants.find((p) => p.kind === 'pc' && p.refId === entry.id) ?? null)
-            : null;
-        const encounterNpcs =
-          combat.encounter?.status === 'active'
-            ? combat.encounter.participants.filter((p) => p.kind === 'npc')
-            : [];
-        return (
-          <FullCharacterSheetOverlay
-            open
-            onOpenChange={(nextOpen) => {
-              if (!nextOpen) setGmOpenSheetCharacterId(null);
-            }}
-            role="gm"
-            characterId={entry.id}
-            publicId={entry.publicId}
-            name={entry.name}
-            level={entry.level}
-            sheet={entry.sheet}
-            resources={{
-              tempHp: typeof liveRes.tempHp === 'number' ? liveRes.tempHp : entry.resources.tempHp,
-              drive: typeof liveDrive === 'number' ? liveDrive : entry.resources.drive,
-              driveMax: typeof liveRes.driveMax === 'number' ? liveRes.driveMax : entry.resources.driveMax,
-              lastRest: typeof liveRes.lastRest === 'string' ? liveRes.lastRest : entry.resources.lastRest,
-            }}
-            encounterHp={
-              encounterPc && !encounterPc.hpRedacted
-                ? { hpCurrent: encounterPc.hpCurrent, hpMax: encounterPc.hpMax }
-                : null
-            }
-            gmNotes={liveNote}
-            sceneVisible={sharedGameplay?.sceneVisible !== false}
-            encounterNpcs={encounterNpcs}
-            errorDetail={gmDiceError ?? combat.error}
-            onRollFormula={handleGmRollFormula}
-            onSheetAction={async (action, extra) => {
-              const next = await runtime.applyCommand({
-                kind: 'gameplay',
-                payload: { ...extra, sheetAction: action },
-                idempotencyKey: makeGmRollKey(`gm-sheet:${action}`),
-              });
-              return next !== null;
-            }}
-            onDamage={
-              encounterPc
-                ? async (amount, mode) =>
-                    combat.applyDamage({ participantId: encounterPc.id, amount, mode })
-                : undefined
-            }
-            onToggleNpcHidden={async (participantId, hidden) => {
-              const next = await runtime.applyCommand({
-                kind: 'combat',
-                payload: { action: 'setHidden', participantId, hidden },
-                idempotencyKey: makeGmRollKey('gm-npc-hidden'),
-              });
-              return next !== null;
-            }}
-          />
-        );
-      })() : null}
+      {openSheetState ? (
+        <FullCharacterSheetOverlay
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setGmOpenSheetCharacterId(null);
+          }}
+          role="gm"
+          characterId={openSheetState.entry.id}
+          publicId={openSheetState.entry.publicId}
+          name={openSheetState.entry.name}
+          level={openSheetState.entry.level}
+          sheet={openSheetState.entry.sheet}
+          resources={openSheetState.resources}
+          encounterHp={
+            openSheetState.encounterPc && !openSheetState.encounterPc.hpRedacted
+              ? {
+                  hpCurrent: openSheetState.encounterPc.hpCurrent,
+                  hpMax: openSheetState.encounterPc.hpMax,
+                }
+              : null
+          }
+          gmNotes={openSheetState.liveNote}
+          sceneVisible={sharedGameplay?.sceneVisible !== false}
+          encounterNpcs={openSheetState.encounterNpcs}
+          errorDetail={gmDiceError ?? combat.error}
+          onRollFormula={handleGmRollFormula}
+          onSheetAction={async (action, extra) => {
+            const next = await runtime.applyCommand({
+              kind: 'gameplay',
+              payload: { ...extra, sheetAction: action },
+              idempotencyKey: makeGmRollKey(`gm-sheet:${action}`),
+            });
+            return next !== null;
+          }}
+          onDamage={
+            openSheetState.encounterPc
+              ? async (amount, mode) =>
+                  combat.applyDamage({
+                    participantId: openSheetState.encounterPc!.id,
+                    amount,
+                    mode,
+                  })
+              : undefined
+          }
+          onToggleNpcHidden={async (participantId, hidden) => {
+            const next = await runtime.applyCommand({
+              kind: 'combat',
+              payload: { action: 'setHidden', participantId, hidden },
+              idempotencyKey: makeGmRollKey('gm-npc-hidden'),
+            });
+            return next !== null;
+          }}
+        />
+      ) : null}
     </div>
   );
 }

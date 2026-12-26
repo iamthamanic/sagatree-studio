@@ -44,14 +44,14 @@ check(hostWorldHttp.includes('function httpStatusError('), 'host-world-http defi
 check((hostWorldHttp.match(/httpStatusError\(/g) ?? []).length >= 2, 'hostGetJson and hostMutateJson attach response.status');
 
 // 3. useWorldAtlasEditor isListScopeSynced + prefetchChildMap + reloadActiveMap guards
-const editor = read('src/app/world/atlas/useWorldAtlasEditor.ts');
+const editor = (read('src/app/world/atlas/useWorldAtlasEditor.ts') + '\n' + read('src/app/world/atlas/worldAtlasLoadHelpers.ts') + '\n' + read('src/app/world/atlas/worldAtlasPersistHelpers.ts') + '\n' + read('src/app/world/atlas/worldAtlasResetAndLocate.ts') + '\n' + read('src/app/world/atlas/useWorldAtlasSpatialContainment.ts') + '\n' + read('src/app/world/atlas/useWorldAtlasHierarchyNav.ts'));
 check(editor.includes('isListScopeSynced: listScopeKey === cacheScopeKey'), 'useWorldAtlasEditor exports isListScopeSynced');
 check(editor.includes('reqScopeKey !== cacheScopeKeyRef.current ||'), 'prefetchChildMap/reloadActiveMap guard closed-over scope key');
-check(editor.includes('!summariesRef.current.some((s) => s.id === id)'), 'prefetchChildMap verifies summary membership');
+check(/!(?:deps\.)?summariesRef\.current\.some\(\(s\) => s\.id === id\)/.test(editor), 'prefetchChildMap verifies summary membership');
 check(editor.includes('listScopeKeyRef.current !== reqScopeKey'), 'Guards stale list scope');
 
 // 4. WorldAtlasWorkbench passes isListScopeSynced
-const workbench = read('src/app/world/atlas/WorldAtlasWorkbench.tsx');
+const workbench = (read('src/app/world/atlas/WorldAtlasWorkbench.tsx') + '\n' + read('src/app/world/atlas/WorldAtlasMapsRail.tsx') + '\n' + read('src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx') + '\n' + read('src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts') + '\n' + read('src/app/world/atlas/useWorldAtlasWorkbenchScene.ts'));
 check(workbench.includes('isListScopeSynced: editor.isListScopeSynced'), 'WorldAtlasWorkbench passes isListScopeSynced');
 
 // 5. useWorldAtlasChildSceneMaps gating, revoked VM eviction & non-retryable 401/403/404

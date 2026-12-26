@@ -4141,6 +4141,10 @@ function checkArchitectureBoundaries() {
     cwd: root,
     stdio: 'inherit',
   });
+  execFileSync(process.execPath, ['scripts/loc-ratchet.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   console.log('SagaTree name ban: legacy product name must not reappear...');
   execFileSync(process.execPath, ['scripts/sagatree-name-ban-check.mjs'], {
     cwd: root,

@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { checkLocRatchet, DEFAULT_LOC_RATCHET_REL } from './loc-ratchet-check.mjs';
 
 const root = process.cwd();
 const srcRoot = join(root, 'src');
@@ -985,7 +986,9 @@ export function runArchitectureBoundaryCheck(options = {}) {
   const rootDir = options.root ?? root;
   const src = options.srcRoot ?? join(rootDir, 'src');
   const baselinePath = options.legacyBaselinePath ?? join(rootDir, '.qa/architecture/legacy-freeze-baseline.json');
+  const locRatchetPath = options.locRatchetPath ?? join(rootDir, DEFAULT_LOC_RATCHET_REL);
   const skipLegacyFreeze = options.skipLegacyFreeze === true;
+  const skipLocRatchet = options.skipLocRatchet === true;
 
   const domainFiles = collectUnder('domains', src);
   const rulesFiles = domainFiles.filter((file) => file.includes('domains/rules/'));
@@ -1031,6 +1034,13 @@ export function runArchitectureBoundaryCheck(options = {}) {
   violations.push(...checkRegisteredHostPackages(rootDir));
   violations.push(...checkHostDrizzlePersistenceBoundaries(rootDir));
 
+  let locRatchetCounts = { scanned: 0, over800: 0, over1000: 0, over1200: 0, pinned: 0 };
+  if (!skipLocRatchet && !skipLegacyFreeze) {
+    const locResult = checkLocRatchet(rootDir, locRatchetPath);
+    violations.push(...locResult.violations);
+    locRatchetCounts = locResult.counts;
+  }
+
   if (!skipLegacyFreeze) {
     violations.push(...checkEradicatedLegacyRoots(rootDir));
     violations.push(...checkAllowedSrcCodeRoots(rootDir));
@@ -1060,6 +1070,7 @@ export function runArchitectureBoundaryCheck(options = {}) {
       legacyCurrent: legacyCurrent.length,
       legacyBaseline: legacyBaseline.length,
       legacyRemoved,
+      locRatchet: locRatchetCounts,
     },
   };
 }
@@ -1078,6 +1089,6 @@ if (isMain) {
   }
 
   console.log(
-    `Architecture boundary check passed (${counts.domain} domain, ${counts.infrastructure} infrastructure, ${counts.app} app, ${counts.sharedUi} shared/ui; legacy eradicated ${counts.legacyRemoved}/${counts.legacyBaseline} baseline paths removed, current=${counts.legacyCurrent}).`,
+    `Architecture boundary check passed (${counts.domain} domain, ${counts.infrastructure} infrastructure, ${counts.app} app, ${counts.sharedUi} shared/ui; legacy eradicated ${counts.legacyRemoved}/${counts.legacyBaseline} baseline paths removed, current=${counts.legacyCurrent}; loc-ratchet pinned=${counts.locRatchet.pinned}, >800=${counts.locRatchet.over800}, >1000=${counts.locRatchet.over1000}, >1200=${counts.locRatchet.over1200}).`,
   );
 }

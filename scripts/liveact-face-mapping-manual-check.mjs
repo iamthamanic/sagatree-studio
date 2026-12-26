@@ -27,7 +27,7 @@ function check(cond, msg) {
 
 const draftSrc = read('src/domains/character/avatar/face-mapping-draft-v1.ts');
 const raycastSrc = read('src/infrastructure/character/avatar/face-mapping-raycast.ts');
-const studio = read('src/infrastructure/character/avatar/character-studio-runtime.ts');
+const studio = (read('src/infrastructure/character/avatar/character-studio-runtime.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-model-helpers.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-lighting.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-camera.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-face-mapping.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-scene-ops.ts'));
 const settings = read('src/app/character/avatar/AvatarPreviewSettings.tsx');
 const controls = read('src/app/character/liveact/LiveActViewportControls.tsx');
 const panel = read('src/app/character/liveact/FaceMappingAuthoringPanel.tsx');

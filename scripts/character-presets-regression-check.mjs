@@ -31,10 +31,11 @@ const dialog = read('src/app/character/creation/CreateCharacterEntryDialog.tsx')
 const startingTemplatePicker = read('src/app/character/creation/StartingTemplatePicker.tsx');
 const bootstrap = read('src/app/character/shared/characterEditorBootstrap.ts');
 const editor = [
-  read('src/app/character/edit/CharacterEditor.tsx'),
+  (read('src/app/character/edit/CharacterEditor.tsx') + '\n' + read('src/app/character/edit/characterEditorLogic.ts') + '\n' + read('src/app/character/edit/characterEditorBootstrapRunner.ts') + '\n' + read('src/app/character/edit/CharacterEditorSections.tsx')),
   read('src/app/character/edit/useCharacterAvatarEditor.ts'),
+  read('src/app/character/edit/characterAvatarEditorHelpers.ts'),
 ].join('\n');
-const library = read('src/app/library/Library.tsx');
+const library = (read('src/app/library/Library.tsx') + '\n' + read('src/app/library/library-helpers.ts') + '\n' + read('src/app/library/LibraryEntityCards.tsx') + '\n' + read('src/app/library/LibraryEntityModals.tsx'));
 const dashboard = read('src/app/dashboard/Dashboard.tsx');
 const characterTypes = read('src/domains/character/domain/sagatree-profile.entity.ts');
 const characterNormalize = read('src/domains/character/use-cases/normalize-character.ts');

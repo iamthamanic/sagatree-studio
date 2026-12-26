@@ -5,39 +5,22 @@
  * Product default for normal first-run (idempotent owner-scoped Terra Cona seed).
  * durable crosswalk. Linked solo admins reuse the solo-owned Terra Cona catalog.
  */
-import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
 import type { Actor } from '../../../modules/identity/index.ts';
 import type { HostDatabase } from '../../../persistence/index.ts';
 import { isSqliteBusyError } from '../../../persistence/index.ts';
 import { dornhainFixtureCatalog } from '../../../migration/cutover/index.ts';
 import {
-  AUENWELT_CANVAS_REVISION,
   AUENWELT_DATA_VERSION,
   AUENWELT_JOURNEY,
   AUENWELT_LEGACY_DATA_VERSIONS,
   AUENWELT_PACKAGE_ID,
   AUENWELT_PREVIOUS_DATA_VERSION,
-  AUENWELT_PROJECT_TITLE,
   AUENWELT_SAGA_SLUG,
-  AUENWELT_SAGA_TITLE,
-  AUENWELT_SEED,
   AUENWELT_SOURCE,
   AUENWELT_WORLD_TITLE,
 } from './constants.ts';
-import {
-  loadTerraConaContentPack,
-  terraConaNpcDefinitionPayload,
-  type TerraConaNpcCreatureSeed,
-} from './content-pack.ts';
-import {
-  AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS,
-  AUENWELT_PREVIOUS_LORE_BODY_SHA256,
-  AUENWELT_PREVIOUS_LORE_FIELDS,
-  AUENWELT_PREVIOUS_NPC_PAYLOADS,
-} from './legacy-fixture-ownership.ts';
+import { loadTerraConaContentPack } from './content-pack.ts';
 import {
   copyMissingCrosswalkVersion,
   crosswalkKey,
@@ -46,562 +29,28 @@ import {
   type AuenweltEntityKind,
   type CrosswalkRow,
 } from './crosswalk.ts';
+import { syncPlacesAndMaps } from './provision-canvas-sync.ts';
+import { syncLoreAndContent } from './provision-content-sync.ts';
+import {
+  allocateJoinCode,
+  allocateProjectPublicId,
+  allocateWorldPublicId,
+  bumpCount,
+  characterDescriptionFixtureOwned,
+  defaultFixtureDir,
+  dornhainScopedCatalogId,
+  dornhainScopedPublicId,
+  isRecord,
+  loadTerraConaHierarchy,
+  ownedSlug,
+  provisionOwnerUserId,
+  publicIdBody,
+  scopedId,
+  type ProvisionAuenweltInput,
+  type ProvisionAuenweltResult,
+} from './provision-helpers.ts';
 
-export type ProvisionAuenweltInput = {
-  readonly dryRun?: boolean;
-  /** Override fixture root (tests). Default: repo `.qa/fixtures/auenwelt-v1`. */
-  readonly fixtureDir?: string;
-};
-
-export type ProvisionAuenweltResult =
-  | {
-      readonly ok: true;
-      readonly value: {
-        readonly created: boolean;
-        readonly dryRun: boolean;
-        readonly worldId: string;
-        readonly worldPublicId: string;
-        readonly sagaId: string;
-        readonly sagaVersionId: string;
-        readonly projectId: string;
-        readonly projectPublicId: string;
-        readonly crosswalk: readonly CrosswalkRow[];
-        readonly counts: {
-          readonly created: number;
-          readonly reused: number;
-          readonly byKind: Readonly<Record<string, number>>;
-        };
-        readonly journey: readonly string[];
-        readonly rolePlacementNotes: readonly string[];
-        readonly capabilities: readonly {
-          readonly dataKind: string;
-          readonly status: string;
-          readonly detail: string;
-        }[];
-      };
-    }
-  | { readonly ok: false; readonly error: string };
-
-type PlaceSeed = {
-  readonly sourceId: string;
-  readonly seedKey: string;
-  readonly name: string;
-  readonly kind: string;
-  readonly subtype: string | null;
-  readonly description: string;
-  readonly parentSourceId: string | null;
-  readonly sortOrder: number;
-  readonly anchor: { readonly x: number; readonly y: number } | null;
-  /** When set, link place to this map sourceId (may be shared across burgs). */
-  readonly primaryMapSourceId?: string | null;
-};
-
-type MapSeed = {
-  readonly sourceId: string;
-  readonly seedKey: string;
-  /** Place seed_key for primary link; null = root map without place primary. */
-  readonly placeSeedKey: string | null;
-  readonly title: string;
-  readonly kind: string;
-  readonly parentMapSourceId: string | null;
-  readonly parentAnchor: {
-    readonly centerX: number;
-    readonly centerY: number;
-    readonly extentX: number;
-    readonly extentY: number;
-  };
-  readonly canvasRelPath: string | null;
-  readonly sortOrder: number;
-};
-
-type TerraConaHierarchy = {
-  readonly mapName?: string;
-  readonly worldTitle?: string;
-  readonly hierarchyRevision?: number;
-  readonly journey?: readonly string[];
-  readonly obsoleteSourceIds?: readonly string[];
-  readonly obsoleteMapSourceIds?: readonly string[];
-  readonly places?: readonly PlaceSeed[];
-  readonly maps?: readonly MapSeed[];
-  readonly demoHost?: { readonly sourceId?: string; readonly name?: string } | null;
-  readonly counts?: Readonly<Record<string, number>>;
-};
-
-function loadTerraConaHierarchy(fixtureDir: string): TerraConaHierarchy | null {
-  const path = join(fixtureDir, 'terra-cona-hierarchy.json');
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8')) as TerraConaHierarchy;
-  } catch {
-    return null;
-  }
-}
-
-function defaultFixtureDir(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  // provision_auenwelt_test_saga → terra-cona-provision → application → src → server → repo
-  return join(here, '../../../../../.qa/fixtures/auenwelt-v1');
-}
-
-function ownedSlug(ownerUserId: string): string {
-  if (ownerUserId.startsWith('solo-')) return AUENWELT_SAGA_SLUG;
-  const digest = createHash('sha256').update(ownerUserId).digest('hex').slice(0, 12);
-  return `${AUENWELT_SAGA_SLUG}__${digest}`;
-}
-
-function scopedId(ownerUserId: string, stableId: string): string {
-  const digest = createHash('sha256')
-    .update(`${ownerUserId}:auenwelt:${stableId}`)
-    .digest('hex')
-    .slice(0, 16);
-  return `aw-${digest}`;
-}
-
-/** Stable owner-scoped catalog ID for starter player characters. */
-function dornhainScopedCatalogId(ownerUserId: string, stableId: string): string {
-  if (ownerUserId.startsWith('solo-')) return stableId;
-  const digest = createHash('sha256')
-    .update(`${ownerUserId}:${stableId}`)
-    .digest('hex')
-    .slice(0, 12);
-  return `${stableId}__${digest}`;
-}
-
-function dornhainScopedPublicId(ownerUserId: string, publicId: string): string {
-  if (ownerUserId.startsWith('solo-')) return publicId;
-  const dash = publicId.indexOf('-');
-  const prefix = dash > 0 ? publicId.slice(0, dash).toUpperCase() : 'CH';
-  const seed = `${ownerUserId}:${publicId}`;
-  let hash = createHash('sha256').update(seed).digest();
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  for (let attempt = 0; attempt < 64; attempt += 1) {
-    if (attempt > 0) {
-      hash = createHash('sha256').update(hash).update(String(attempt)).digest();
-    }
-    let body = '';
-    for (let i = 0; i < 5; i += 1) {
-      body += alphabet[hash[i]! % alphabet.length] ?? 'A';
-    }
-    let hasLetter = false;
-    let hasDigit = false;
-    for (const ch of body) {
-      if (ch >= 'A' && ch <= 'Z') hasLetter = true;
-      if (ch >= '2' && ch <= '9') hasDigit = true;
-    }
-    if (hasLetter && hasDigit) return `${prefix}-${body}`;
-  }
-  return `${prefix}-A2BC3`;
-}
-
-function provisionOwnerUserId(actor: Actor): string {
-  if (
-    actor.kind === 'remote-account' &&
-    Array.isArray(actor.linkedSoloActorIds) &&
-    typeof actor.linkedSoloActorIds[0] === 'string' &&
-    actor.linkedSoloActorIds[0].length > 0
-  ) {
-    return actor.linkedSoloActorIds[0];
-  }
-  return actor.actorId;
-}
-
-function publicIdBody(seed: string): string {
-  const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let hash = createHash('sha256').update(seed).digest();
-  for (let attempt = 0; attempt < 32; attempt += 1) {
-    if (attempt > 0) hash = createHash('sha256').update(hash).update(String(attempt)).digest();
-    let body = '';
-    for (let i = 0; i < 5; i += 1) body += ALPHABET[hash[i]! % ALPHABET.length] ?? 'A';
-    let hasLetter = false;
-    let hasDigit = false;
-    for (const ch of body) {
-      if (ch >= 'A' && ch <= 'Z') hasLetter = true;
-      if (ch >= '2' && ch <= '9') hasDigit = true;
-    }
-    if (hasLetter && hasDigit) return body;
-  }
-  return 'A2BC3';
-}
-
-/** Local public-id helpers — avoid importing module `internal/` from application. */
-function allocateWorldPublicId(seed: string): string {
-  return `WO-${publicIdBody(`world:${seed}`)}`;
-}
-
-function allocateProjectPublicId(seed: string): string {
-  return `SA-${publicIdBody(`project:${seed}`)}`;
-}
-
-function allocateJoinCode(): string {
-  return randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
-}
-
-function emptyLayers(): Record<string, boolean> {
-  return {
-    terrain: true,
-    roads: true,
-    region: true,
-    city: true,
-    interior: true,
-    drawings: true,
-    objects: true,
-    grid: false,
-  };
-}
-
-function stubCanvas(titleHint: string): Record<string, unknown> {
-  // Fallback only — parent maps must ship Terra Cona fixture; avoid mega-grass stubs.
-  return {
-    format: 'sagatree-unified-atlas-v1',
-    layers: emptyLayers(),
-    rooms: [{ id: 'w.ocean', material: 'wasser', x: 0, y: 0, w: 1000, h: 1000 }],
-    strokes: [],
-    objects: [],
-    walls: [],
-    doors: [],
-    demoSeed: false,
-    _auenweltHint: titleHint,
-  };
-}
-
-type TerraConaMeta = {
-  readonly basemapPublicUrl?: string;
-  readonly basemapTileLayer?: Readonly<Record<string, unknown>>;
-  readonly atlasLabels?: readonly Record<string, unknown>[];
-  readonly canvasRevision?: number;
-  readonly hierarchyRevision?: number;
-  readonly mapName?: string;
-  readonly azgaarVersion?: string;
-  readonly seed?: string;
-};
-
-function loadTerraConaMeta(fixtureDir: string): TerraConaMeta | null {
-  const path = join(fixtureDir, 'terra-cona-meta.json');
-  if (!existsSync(path)) return null;
-  try {
-    return JSON.parse(readFileSync(path, 'utf8')) as TerraConaMeta;
-  } catch {
-    return null;
-  }
-}
-
-function loadCanvas(fixtureDir: string, rel: string | null, titleHint: string): Record<string, unknown> {
-  if (!rel) return stubCanvas(titleHint);
-  const path = join(fixtureDir, rel);
-  if (!existsSync(path)) {
-    throw new Error(`auenwelt-canvas-missing:${rel}`);
-  }
-  const raw = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-  return { ...raw, demoSeed: false };
-}
-
-function buildMapGeneratorMeta(input: {
-  readonly fixtureDir: string;
-  readonly map: MapSeed;
-  readonly parentMapId: string | null;
-  readonly canvas: Record<string, unknown>;
-}): Record<string, unknown> {
-  const terra = input.map.canvasRelPath?.includes('terra-cona')
-    ? loadTerraConaMeta(input.fixtureDir)
-    : null;
-  return {
-    engine: 'unified_canvas',
-    seed: input.map.seedKey,
-    packageId: AUENWELT_PACKAGE_ID,
-    dataVersion: AUENWELT_DATA_VERSION,
-    canvasRevision: terra?.canvasRevision ?? AUENWELT_CANVAS_REVISION,
-    hierarchyRevision: terra?.hierarchyRevision ?? terra?.canvasRevision ?? AUENWELT_CANVAS_REVISION,
-    mapStatus: 'ready',
-    nativeTag: 'SagaTree Native',
-    auenwelt: true,
-    demoSeed: false,
-    unifiedCanvas: input.canvas,
-    ...(terra
-      ? {
-          basemapPublicUrl: terra.basemapPublicUrl ?? '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg',
-          ...(terra.basemapTileLayer ? { basemapTileLayer: terra.basemapTileLayer } : {}),
-          atlasLabels: terra.atlasLabels ?? [],
-          terraCona: {
-            mapName: terra.mapName ?? 'Terra Cona',
-            azgaarVersion: terra.azgaarVersion ?? null,
-            seed: terra.seed ?? null,
-          },
-        }
-      : {}),
-    mapFrame: {
-      parentAnchor: input.parentMapId
-        ? {
-            parentMapId: input.parentMapId,
-            centerX: input.map.parentAnchor.centerX,
-            centerY: input.map.parentAnchor.centerY,
-            extentX: input.map.parentAnchor.extentX,
-            extentY: input.map.parentAnchor.extentY,
-            rotationRad: 0,
-            metersPerUnit: null,
-          }
-        : null,
-    },
-  };
-}
-
-/** True when a null-canvas region map still carries a full Terra Cona world document. */
-function needsStaleWorldCanvasClear(rawMeta: string | null | undefined): boolean {
-  if (!rawMeta) return false;
-  try {
-    const meta = JSON.parse(rawMeta) as Record<string, unknown>;
-    const canvas = meta.unifiedCanvas as Record<string, unknown> | undefined;
-    if (!canvas || typeof canvas !== 'object') return false;
-    if (canvas._auenweltHint) return false;
-    const hf = canvas.heightfield as { cols?: number } | undefined;
-    if ((hf?.cols ?? 0) >= 64) return true;
-    const labels = meta.atlasLabels;
-    return Array.isArray(labels) && labels.length >= 50;
-  } catch {
-    return false;
-  }
-}
-
-function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
-  if (!rawMeta) return true;
-  try {
-    const meta = JSON.parse(rawMeta) as Record<string, unknown>;
-    const rev = typeof meta.canvasRevision === 'number' ? meta.canvasRevision : 0;
-    if (rev < AUENWELT_CANVAS_REVISION) return true;
-    const hier =
-      typeof meta.hierarchyRevision === 'number'
-        ? meta.hierarchyRevision
-        : typeof meta.canvasRevision === 'number'
-          ? meta.canvasRevision
-          : 0;
-    if (hier < AUENWELT_CANVAS_REVISION) return true;
-    const canvas = meta.unifiedCanvas as Record<string, unknown> | undefined;
-    if (!canvas || typeof canvas !== 'object') return true;
-    if (canvas._auenweltHint) return true;
-    const rooms = Array.isArray(canvas.rooms) ? canvas.rooms : [];
-    // Legacy mega-grass stub from Phase B 1.0.0
-    if (
-      rooms.some(
-        (r) =>
-          r &&
-          typeof r === 'object' &&
-          (r as { id?: string }).id === 'g.land' &&
-          (r as { material?: string }).material === 'gras',
-      )
-    ) {
-      return true;
-    }
-    const seed = typeof meta.seed === 'string' ? meta.seed : '';
-    // Dense atlasLabels belong on world/continent Terra Cona parents only — settlement /
-    // indoor fixture maps intentionally omit them and must not force a full canvas rewrite.
-    const expectsDenseAtlasLabels =
-      seed.includes('auenwelt.v1.map.world') ||
-      seed.includes('auenwelt.v1.map.continent.terra-cona');
-    if (expectsDenseAtlasLabels) {
-      const labels = meta.atlasLabels;
-      if (!Array.isArray(labels) || labels.length < 50) return true;
-      const basemap = typeof meta.basemapPublicUrl === 'string' ? meta.basemapPublicUrl : '';
-      if (
-        !basemap.includes('terra-cona-world-map-v8-unlabeled') &&
-        !basemap.includes('terra-cona-basemap.png')
-      ) {
-        return true;
-      }
-      if (basemap.includes('terra-cona-basemap.png') && meta.canvasRevision !== AUENWELT_CANVAS_REVISION) {
-        return true;
-      }
-    }
-    // Integrations-Spike: world/continent Terra Cona canvases must carry heightfield.
-    if (
-      seed.includes('auenwelt.v1.map.world') ||
-      seed.includes('auenwelt.v1.map.continent.terra-cona') ||
-      seed.includes('auenwelt.v1.map.country.')
-    ) {
-      const hf = canvas.heightfield;
-      if (!hf || typeof hf !== 'object' || !Array.isArray((hf as { heights?: unknown }).heights)) {
-        return true;
-      }
-    }
-    if (seed.includes('auenwelt.v1.map.place.burg.16')) {
-      const src = typeof canvas._auenweltSource === 'string' ? canvas._auenweltSource : '';
-      // Accept v1+ settlement stamps (v2 hand layout; v3+ UA-SETTLE-GEN).
-      if (!src.startsWith('terra-cona-vlonvhel-settlement-v')) return true;
-    }
-    // Non-demo capital settlements must not reuse the world heightfield as a fake city.
-    if (/auenwelt\.v1\.map\.place\.burg\.\d+/.test(seed) && !seed.includes('burg.16')) {
-      const src = typeof canvas._auenweltSource === 'string' ? canvas._auenweltSource : '';
-      const hf = canvas.heightfield as { cols?: number } | undefined;
-      if (src.includes('terra-cona-azgaar') || src.includes('terra-cona-world') || (hf?.cols ?? 0) >= 64) {
-        return true;
-      }
-      if (!src.includes('stamp-settlement-empty')) return true;
-    }
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-function rewriteLegacyAuenweltBasemapUrls(
-  meta: Record<string, unknown>,
-): Record<string, unknown> | null {
-  let changed = false;
-  let next: Record<string, unknown> = meta;
-  if (typeof meta.basemapPublicUrl === 'string' && meta.basemapPublicUrl.startsWith('/auenwelt/')) {
-    next = {
-      ...next,
-      basemapPublicUrl: meta.basemapPublicUrl.replace(/^\/auenwelt\//, '/terra-cona/'),
-    };
-    changed = true;
-  }
-  if (isRecord(meta.basemapTileLayer)) {
-    let tileChanged = false;
-    const nextTile: Record<string, unknown> = { ...meta.basemapTileLayer };
-    for (const [key, value] of Object.entries(nextTile)) {
-      if (typeof value === 'string' && value.startsWith('/auenwelt/')) {
-        nextTile[key] = value.replace(/^\/auenwelt\//, '/terra-cona/');
-        tileChanged = true;
-      }
-    }
-    if (tileChanged) {
-      next = { ...next, basemapTileLayer: nextTile };
-      changed = true;
-    }
-  }
-  return changed ? next : null;
-}
-
-function bumpCount(byKind: Record<string, number>, kind: string, created: boolean): void {
-  byKind[kind] = (byKind[kind] ?? 0) + 1;
-  byKind[created ? '_created' : '_reused'] = (byKind[created ? '_created' : '_reused'] ?? 0) + 1;
-}
-
-function sha256Utf8(value: string): string {
-  return createHash('sha256').update(value, 'utf8').digest('hex');
-}
-
-function parseJsonUnknown(raw: string | null | undefined): unknown {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as unknown;
-  } catch {
-    return null;
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((entry) => stableJson(entry)).join(',')}]`;
-  if (isRecord(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
-}
-
-function loreArticleFixtureOwned(input: {
-  readonly articleId: string;
-  readonly currentBody: string;
-  readonly propertiesJson: string | null;
-  readonly nextBody: string;
-}): boolean {
-  const currentHash = sha256Utf8(input.currentBody);
-  const props = parseJsonUnknown(input.propertiesJson);
-  const storedHash =
-    isRecord(props) && typeof props.fixtureBodySha256 === 'string' ? props.fixtureBodySha256 : null;
-  if (storedHash !== null) return storedHash === currentHash;
-  if (currentHash === sha256Utf8(input.nextBody)) return true;
-  return currentHash === AUENWELT_PREVIOUS_LORE_BODY_SHA256[input.articleId];
-}
-
-function loreFieldFixtureOwned(
-  stored: string,
-  previous: string | undefined,
-  next: string,
-): boolean {
-  if (stored === next) return true;
-  return previous !== undefined && stored === previous;
-}
-
-function loreTagsFixtureOwned(
-  storedTags: readonly string[],
-  previous: readonly string[] | undefined,
-  next: readonly string[],
-): boolean {
-  const storedCanon = stableJson(storedTags);
-  if (storedCanon === stableJson(next)) return true;
-  return previous !== undefined && storedCanon === stableJson(previous);
-}
-
-function parseStoredTags(raw: string | null): readonly string[] {
-  const parsed = parseJsonUnknown(raw);
-  if (!Array.isArray(parsed)) return [];
-  const tags: string[] = [];
-  for (const entry of parsed) {
-    if (typeof entry !== 'string') return [];
-    tags.push(entry);
-  }
-  return tags;
-}
-
-function mergeLoreFixtureProperties(
-  storedJson: string | null,
-  articleId: string,
-  placeSourceId: string | null,
-  bodyMarkdown: string,
-): string {
-  const parsed = parseJsonUnknown(storedJson);
-  const stored = isRecord(parsed) ? parsed : {};
-  return JSON.stringify({
-    ...stored,
-    nativeSourceId: articleId,
-    placeSourceId,
-    packageId: AUENWELT_PACKAGE_ID,
-    fixtureBodySha256: sha256Utf8(bodyMarkdown),
-  });
-}
-
-function characterDescriptionFixtureOwned(
-  characterId: string,
-  storedDescription: string | null,
-  nextDescription: string,
-): boolean {
-  if (storedDescription === nextDescription) return true;
-  return storedDescription === AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS[characterId];
-}
-
-function npcPayloadFixtureOwned(
-  entry: TerraConaNpcCreatureSeed,
-  storedPayload: string | null,
-): boolean {
-  const parsed = parseJsonUnknown(storedPayload);
-  if (!isRecord(parsed)) return false;
-  const storedCanon = stableJson(parsed);
-  if (storedCanon === stableJson(terraConaNpcDefinitionPayload(entry))) return true;
-  const previous = AUENWELT_PREVIOUS_NPC_PAYLOADS[entry.id];
-  return previous !== undefined && storedCanon === stableJson(previous);
-}
-
-function atlasLabelsNeedRefresh(
-  rawMeta: string | null | undefined,
-  expectedLabels: unknown,
-): Record<string, unknown> | null {
-  if (!Array.isArray(expectedLabels) || expectedLabels.length === 0) return null;
-  const parsed = parseJsonUnknown(rawMeta);
-  if (!isRecord(parsed)) return null;
-  const labelsMatch = stableJson(parsed.atlasLabels) === stableJson(expectedLabels);
-  const versionMatch = parsed.dataVersion === AUENWELT_DATA_VERSION;
-  if (labelsMatch && versionMatch) return null;
-  return {
-    ...parsed,
-    atlasLabels: expectedLabels,
-    dataVersion: AUENWELT_DATA_VERSION,
-  };
-}
+export type { ProvisionAuenweltInput, ProvisionAuenweltResult } from './provision-helpers.ts';
 
 export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDatabase }) {
   const { db } = deps;
@@ -713,1001 +162,356 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
     };
 
     try {
-    if (!dryRun) {
-      db.exec('BEGIN IMMEDIATE');
-      txOpen = true;
-      if (previousCrosswalk.size > 0) {
-        copyMissingCrosswalkVersion(
-          db,
-          ownerUserId,
-          AUENWELT_PACKAGE_ID,
-          previousDataVersion,
-          AUENWELT_DATA_VERSION,
-          now,
-        );
-        existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
-      }
-    }
-
-    const worldRes = resolveOrCreate('world', AUENWELT_SOURCE.world, () =>
-      scopedId(ownerUserId, 'world'),
-    );
-    let worldPublicId = '';
-    if (!dryRun) {
-      if (worldRes.created) {
-        worldPublicId = allocateWorldPublicId(`${ownerUserId}:${worldRes.id}`);
-        db.prepare(
-          `INSERT INTO worlds (id, owner_user_id, title, created_at, public_id) VALUES (?, ?, ?, ?, ?)`,
-        ).run(worldRes.id, ownerUserId, worldTitle, now, worldPublicId);
-      } else {
-        const row = db
-          .prepare(`SELECT public_id, owner_user_id, title FROM worlds WHERE id = ?`)
-          .get(worldRes.id) as
-          | { public_id: string; owner_user_id: string; title: string }
-          | undefined;
-        if (!row || row.owner_user_id !== ownerUserId) {
-          return abortTx({ ok: false, error: '42501' });
-        }
-        worldPublicId = row.public_id;
-        if (row.title !== worldTitle) {
-          db.prepare(`UPDATE worlds SET title = ? WHERE id = ?`).run(worldTitle, worldRes.id);
-          byKind._worldTitleUpdated = (byKind._worldTitleUpdated ?? 0) + 1;
+      if (!dryRun) {
+        db.exec('BEGIN IMMEDIATE');
+        txOpen = true;
+        if (previousCrosswalk.size > 0) {
+          copyMissingCrosswalkVersion(
+            db,
+            ownerUserId,
+            AUENWELT_PACKAGE_ID,
+            previousDataVersion,
+            AUENWELT_DATA_VERSION,
+            now,
+          );
+          existing = loadCrosswalk(db, ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION);
         }
       }
-    } else {
-      worldPublicId = worldRes.created ? 'WO-DRY01' : 'WO-EXIST';
-    }
 
-    // Seed Terra-Cona-native playable characters before saga payload so refs use runtime IDs.
-    const catalog = dornhainFixtureCatalog();
-    const pregenRefs: { id: string; displayName: string }[] = [];
-    for (const ch of contentPack.characters) {
-      const res = resolveOrCreate('character', ch.id, () => scopedId(ownerUserId, ch.id));
-      pregenRefs.push({ id: res.id, displayName: ch.displayName });
-      if (!dryRun && res.created) {
-        const pub = `CH-${publicIdBody(`${ownerUserId}:${ch.id}`)}`;
-        db.prepare(
-          `INSERT OR IGNORE INTO characters
-           (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
-            updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
-           VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`,
-        ).run(
-          res.id,
-          ownerUserId,
-          ch.displayName,
-          now,
-          pub,
-          now,
-          ch.description,
-          ch.level,
-          JSON.stringify({
-            archetype: ch.archetype,
-            sagaSlug: AUENWELT_SAGA_SLUG,
-            nativeSourceId: ch.id,
-            homePlaceSourceId: ch.homePlaceSourceId,
-            packageId: AUENWELT_PACKAGE_ID,
-          }),
-        );
-      } else if (!dryRun) {
-        const storedRaw: unknown = db
-          .prepare(
-            `SELECT description FROM characters
-             WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
-          )
-          .get(res.id, ownerUserId);
-        const storedDescription =
-          isRecord(storedRaw) &&
-          (typeof storedRaw.description === 'string' || storedRaw.description === null)
-            ? storedRaw.description
-            : undefined;
-        if (
-          storedDescription !== undefined &&
-          characterDescriptionFixtureOwned(ch.id, storedDescription, ch.description) &&
-          storedDescription !== ch.description
-        ) {
+      const worldRes = resolveOrCreate('world', AUENWELT_SOURCE.world, () =>
+        scopedId(ownerUserId, 'world'),
+      );
+      let worldPublicId = '';
+      if (!dryRun) {
+        if (worldRes.created) {
+          worldPublicId = allocateWorldPublicId(`${ownerUserId}:${worldRes.id}`);
           db.prepare(
-            `UPDATE characters SET description = ?, updated_at = ?
-             WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
-          ).run(ch.description, now, res.id, ownerUserId);
+            `INSERT INTO worlds (id, owner_user_id, title, created_at, public_id) VALUES (?, ?, ?, ?, ?)`,
+          ).run(worldRes.id, ownerUserId, worldTitle, now, worldPublicId);
+        } else {
+          const row = db
+            .prepare(`SELECT public_id, owner_user_id, title FROM worlds WHERE id = ?`)
+            .get(worldRes.id) as
+            | { public_id: string; owner_user_id: string; title: string }
+            | undefined;
+          if (!row || row.owner_user_id !== ownerUserId) {
+            return abortTx({ ok: false, error: '42501' });
+          }
+          worldPublicId = row.public_id;
+          if (row.title !== worldTitle) {
+            db.prepare(`UPDATE worlds SET title = ? WHERE id = ?`).run(worldTitle, worldRes.id);
+            byKind._worldTitleUpdated = (byKind._worldTitleUpdated ?? 0) + 1;
+          }
         }
+      } else {
+        worldPublicId = worldRes.created ? 'WO-DRY01' : 'WO-EXIST';
       }
-    }
 
-    // Keep the starter player characters playable in the Terra Cona saga.
-    const dornhainPcSheets: Record<string, { classLabel: string; raceLabel: string }> = {
-      warrior: { classLabel: 'Kriegerin', raceLabel: 'Mensch' },
-      scout: { classLabel: 'Kundschafter', raceLabel: 'Mensch' },
-      diplomat: { classLabel: 'Diplomatin', raceLabel: 'Mensch' },
-      mystic: { classLabel: 'Mystiker', raceLabel: 'Mensch' },
-    };
-    for (const ch of catalog.characters) {
-      const runtimeId = dornhainScopedCatalogId(ownerUserId, ch.id);
-      const existingById = dryRun
-        ? undefined
-        : (db
+      // Seed Terra-Cona-native playable characters before saga payload so refs use runtime IDs.
+      const catalog = dornhainFixtureCatalog();
+      const pregenRefs: { id: string; displayName: string }[] = [];
+      for (const ch of contentPack.characters) {
+        const res = resolveOrCreate('character', ch.id, () => scopedId(ownerUserId, ch.id));
+        pregenRefs.push({ id: res.id, displayName: ch.displayName });
+        if (!dryRun && res.created) {
+          const pub = `CH-${publicIdBody(`${ownerUserId}:${ch.id}`)}`;
+          db.prepare(
+            `INSERT OR IGNORE INTO characters
+             (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
+              updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
+             VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`,
+          ).run(
+            res.id,
+            ownerUserId,
+            ch.displayName,
+            now,
+            pub,
+            now,
+            ch.description,
+            ch.level,
+            JSON.stringify({
+              archetype: ch.archetype,
+              sagaSlug: AUENWELT_SAGA_SLUG,
+              nativeSourceId: ch.id,
+              homePlaceSourceId: ch.homePlaceSourceId,
+              packageId: AUENWELT_PACKAGE_ID,
+            }),
+          );
+        } else if (!dryRun) {
+          const storedRaw: unknown = db
             .prepare(
-              `SELECT id FROM characters
+              `SELECT description FROM characters
                WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
             )
-            .get(runtimeId, ownerUserId) as { id: string } | undefined);
-      const existingByName =
-        dryRun || existingById
+            .get(res.id, ownerUserId);
+          const storedDescription =
+            isRecord(storedRaw) &&
+            (typeof storedRaw.description === 'string' || storedRaw.description === null)
+              ? storedRaw.description
+              : undefined;
+          if (
+            storedDescription !== undefined &&
+            characterDescriptionFixtureOwned(ch.id, storedDescription, ch.description) &&
+            storedDescription !== ch.description
+          ) {
+            db.prepare(
+              `UPDATE characters SET description = ?, updated_at = ?
+               WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+            ).run(ch.description, now, res.id, ownerUserId);
+          }
+        }
+      }
+
+      // Keep the starter player characters playable in the Terra Cona saga.
+      const dornhainPcSheets: Record<string, { classLabel: string; raceLabel: string }> = {
+        warrior: { classLabel: 'Kriegerin', raceLabel: 'Mensch' },
+        scout: { classLabel: 'Kundschafter', raceLabel: 'Mensch' },
+        diplomat: { classLabel: 'Diplomatin', raceLabel: 'Mensch' },
+        mystic: { classLabel: 'Mystiker', raceLabel: 'Mensch' },
+      };
+      for (const ch of catalog.characters) {
+        const runtimeId = dornhainScopedCatalogId(ownerUserId, ch.id);
+        const existingById = dryRun
           ? undefined
           : (db
               .prepare(
                 `SELECT id FROM characters
-                 WHERE owner_user_id = ? AND name = ? AND deleted_at IS NULL
-                 LIMIT 1`,
+                 WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
               )
-              .get(ownerUserId, ch.displayName) as { id: string } | undefined);
-      const keptId = existingById?.id ?? existingByName?.id ?? runtimeId;
-      pregenRefs.push({ id: keptId, displayName: ch.displayName });
-      if (!dryRun && !existingById && !existingByName) {
-        const labels = dornhainPcSheets[ch.archetype] ?? {
-          classLabel: ch.archetype,
-          raceLabel: 'Mensch',
-        };
-        db.prepare(
-          `INSERT OR IGNORE INTO characters
-           (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
-            updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
-           VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, 1, ?, NULL, NULL)`,
-        ).run(
-          runtimeId,
-          ownerUserId,
-          ch.displayName,
-          now,
-          dornhainScopedPublicId(ownerUserId, ch.publicId),
-          now,
-          ch.archetype,
-          JSON.stringify({
-            archetype: ch.archetype,
-            class: labels.classLabel,
-            race: labels.raceLabel,
-            classLabel: labels.classLabel,
-            raceLabel: labels.raceLabel,
-            nativeTag: 'SagaTree Native',
-            sagaSlug: AUENWELT_SAGA_SLUG,
-            takenOverFrom: 'dornhain.whisper',
-            nativeSourceId: ch.id,
-          }),
-        );
-      }
-    }
-
-    const slug = ownedSlug(ownerUserId);
-    const sagaRes = resolveOrCreate('saga', AUENWELT_SOURCE.world, () =>
-      scopedId(ownerUserId, 'saga'),
-    );
-    const versionRes = resolveOrCreate('saga_version', `${AUENWELT_SOURCE.world}:v1`, () =>
-      scopedId(ownerUserId, 'saga-version'),
-    );
-    const sagaSynopsis = `${worldTitle} — Standard-Saga mit Terra-Cona-Welt, Karte und Lore.`;
-    const sagaPayload = JSON.stringify({
-      title: worldTitle,
-      blurb: `Testwelt ${worldTitle} (Terra Cona Azgaar hierarchy).`,
-      synopsis: journeyLabels.join(' → '),
-      packageId: AUENWELT_PACKAGE_ID,
-      knowledgeFacts: [],
-      locations: [
-        {
-          id: hierarchy.demoHost?.sourceId ?? 'burg:16',
-          label: journeyLabels[1] ?? 'Dornell',
-        },
-        { id: AUENWELT_SOURCE.building, label: journeyLabels[2] ?? 'Herberge (Demo)' },
-        { id: AUENWELT_SOURCE.roomGastraum, label: journeyLabels[3] ?? 'Gastraum' },
-      ],
-      pregens: pregenRefs,
-      initialAdventure: { scene: 'gastraum', journey: journeyLabels },
-    });
-    if (!dryRun && sagaRes.created) {
-      db.prepare(
-        `INSERT INTO saga_definitions
-         (id, slug, title, synopsis, origin, owner_user_id, draft_revision, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'user', ?, 0, ?, ?)`,
-      ).run(sagaRes.id, slug, worldTitle, sagaSynopsis, ownerUserId, now, now);
-      db.prepare(
-        `INSERT INTO saga_definition_versions
-         (id, saga_id, version_label, status, payload, published_at, created_at)
-         VALUES (?, ?, 'v1', 'published', ?, ?, ?)`,
-      ).run(versionRes.id, sagaRes.id, sagaPayload, now, now);
-    } else if (!dryRun) {
-      // Reused auenwelt.v1 install: keep saga library + published payload on Terra Cona titles.
-      db.prepare(
-        `UPDATE saga_definitions SET slug = ?, title = ?, synopsis = ?, updated_at = ? WHERE id = ?`,
-      ).run(slug, worldTitle, sagaSynopsis, now, sagaRes.id);
-      db.prepare(`UPDATE saga_definition_versions SET payload = ? WHERE id = ?`).run(
-        sagaPayload,
-        versionRes.id,
-      );
-      byKind._sagaMigrated = (byKind._sagaMigrated ?? 0) + 1;
-    }
-
-    const projectRes = resolveOrCreate('project', AUENWELT_SOURCE.world, () =>
-      scopedId(ownerUserId, 'project'),
-    );
-    let projectPublicId = '';
-    if (!dryRun) {
-      if (projectRes.created) {
-        projectPublicId = allocateProjectPublicId(`${ownerUserId}:${projectRes.id}`);
-        const code = allocateJoinCode();
-        db.prepare(
-          `INSERT INTO projects
-           (id, world_id, gm_user_id, title, created_at, saga_id, saga_version_id, public_id, status, description, code)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
-        ).run(
-          projectRes.id,
-          worldRes.id,
-          ownerUserId,
-          `${worldTitle} — Testabenteuer`,
-          now,
-          sagaRes.id,
-          versionRes.id,
-          projectPublicId,
-          `${worldTitle} Testabenteuer`,
-          code,
-        );
-        db.prepare(
-          `INSERT OR IGNORE INTO project_members
-           (project_id, user_id, role, active, joined_at, id, character_id)
-           VALUES (?, ?, 'gm', 1, ?, ?, NULL)`,
-        ).run(projectRes.id, ownerUserId, now, randomUUID());
-      } else {
-        const row = db
-          .prepare(`SELECT public_id, gm_user_id, COALESCE(status, 'active') AS status FROM projects WHERE id = ?`)
-          .get(projectRes.id) as
-          | { public_id: string; gm_user_id: string; status: string }
-          | undefined;
-        if (!row || row.gm_user_id !== ownerUserId) return abortTx({ ok: false, error: '42501' });
-        if (row.status === 'archived') {
-          db.prepare(`UPDATE projects SET status = 'active', updated_at = ? WHERE id = ?`).run(
-            now,
-            projectRes.id,
-          );
-        }
-        projectPublicId = row.public_id;
-        const wantTitle = `${worldTitle} — Testabenteuer`;
-        db.prepare(`UPDATE projects SET title = ?, description = ? WHERE id = ?`).run(
-          wantTitle,
-          `${worldTitle} Testabenteuer`,
-          projectRes.id,
-        );
-      }
-    } else {
-      projectPublicId = projectRes.created ? 'SA-DRY01' : 'SA-EXIST';
-    }
-
-    // Places (Terra Cona hierarchy — create + rename sync)
-    const placeIds = new Map<string, string>();
-    for (const place of PLACE_SEEDS) {
-      const res = resolveOrCreate('place', place.sourceId, () => scopedId(ownerUserId, place.seedKey));
-      placeIds.set(place.sourceId, res.id);
-      placeIds.set(place.seedKey, res.id);
-      if (!dryRun) {
-        const parentId = place.parentSourceId ? placeIds.get(place.parentSourceId) ?? null : null;
-        if (res.created) {
+              .get(runtimeId, ownerUserId) as { id: string } | undefined);
+        const existingByName =
+          dryRun || existingById
+            ? undefined
+            : (db
+                .prepare(
+                  `SELECT id FROM characters
+                   WHERE owner_user_id = ? AND name = ? AND deleted_at IS NULL
+                   LIMIT 1`,
+                )
+                .get(ownerUserId, ch.displayName) as { id: string } | undefined);
+        const keptId = existingById?.id ?? existingByName?.id ?? runtimeId;
+        pregenRefs.push({ id: keptId, displayName: ch.displayName });
+        if (!dryRun && !existingById && !existingByName) {
+          const labels = dornhainPcSheets[ch.archetype] ?? {
+            classLabel: ch.archetype,
+            raceLabel: 'Mensch',
+          };
           db.prepare(
-            `INSERT INTO world_places
-             (id, world_profile_id, parent_place_id, kind, name, description, status,
-              seed_key, sort_order, revision, subtype, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, 'canonical', ?, ?, 0, ?, ?, ?)`,
+            `INSERT OR IGNORE INTO characters
+             (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
+              updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
+             VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, 1, ?, NULL, NULL)`,
           ).run(
-            res.id,
-            worldRes.id,
-            parentId,
-            place.kind,
-            place.name,
-            place.description,
-            place.seedKey,
-            place.sortOrder,
-            place.subtype,
-            now,
-            now,
-          );
-        } else {
-          db.prepare(
-            `UPDATE world_places
-             SET parent_place_id = ?, kind = ?, name = ?, description = ?, status = 'canonical',
-                 sort_order = ?, subtype = ?, updated_at = ?
-             WHERE id = ? AND world_profile_id = ?`,
-          ).run(
-            parentId,
-            place.kind,
-            place.name,
-            place.description,
-            place.sortOrder,
-            place.subtype,
-            now,
-            res.id,
-            worldRes.id,
-          );
-          byKind._placeSynced = (byKind._placeSynced ?? 0) + 1;
-        }
-      }
-    }
-
-    // Archive Phase-B fantasy placeholders (Westbogen / Lindenmark / Brückefurt …)
-    if (!dryRun) {
-      for (const obsoleteId of obsoleteSourceIds) {
-        const key = crosswalkKey('place', obsoleteId);
-        const runtimeId = existing.get(key);
-        if (!runtimeId) continue;
-        db.prepare(
-          `UPDATE world_places
-           SET status = 'archived', name = CASE
-             WHEN name LIKE '(alt)%' THEN name
-             ELSE '(alt) ' || name
-           END, updated_at = ?
-           WHERE id = ? AND world_profile_id = ? AND status != 'archived'`,
-        ).run(now, runtimeId, worldRes.id);
-        byKind._obsoleteArchived = (byKind._obsoleteArchived ?? 0) + 1;
-      }
-    }
-
-    // Maps + links (refresh Terra Cona parent canvases when revision lags)
-    const mapIds = new Map<string, string>();
-    let upgradedHierarchyAnchors = false;
-    for (const map of MAP_SEEDS) {
-      const res = resolveOrCreate('map', map.sourceId, () => scopedId(ownerUserId, map.seedKey));
-      mapIds.set(map.sourceId, res.id);
-      if (!dryRun) {
-        const parentMapId = map.parentMapSourceId
-          ? mapIds.get(map.parentMapSourceId) ?? null
-          : null;
-        const canvas = loadCanvas(fixtureDir, map.canvasRelPath, map.title);
-        const generatorMeta = buildMapGeneratorMeta({
-          fixtureDir,
-          map,
-          parentMapId,
-          canvas,
-        });
-        let refreshedMapRow = false;
-        if (res.created) {
-          db.prepare(
-            `INSERT INTO world_atlas_maps (
-               id, world_profile_id, parent_map_id, kind, title, sort_order,
-               bounds, layers, generator_meta, revision, created_at, updated_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-          ).run(
-            res.id,
-            worldRes.id,
-            parentMapId,
-            map.kind,
-            map.title,
-            map.sortOrder,
-            JSON.stringify({ minX: 0, minY: 0, maxX: 1000, maxY: 1000 }),
-            JSON.stringify({ type: 'FeatureCollection', features: [] }),
-            JSON.stringify(generatorMeta),
-            now,
-            now,
-          );
-        } else {
-          const existingMap = db
-            .prepare(`SELECT generator_meta, revision, title FROM world_atlas_maps WHERE id = ?`)
-            .get(res.id) as
-            | { generator_meta: string | null; revision: number; title: string }
-            | undefined;
-          let existingHierRev = 0;
-          try {
-            const parsed = existingMap?.generator_meta
-              ? (JSON.parse(existingMap.generator_meta) as Record<string, unknown>)
-              : null;
-            existingHierRev =
-              typeof parsed?.hierarchyRevision === 'number'
-                ? parsed.hierarchyRevision
-                : typeof parsed?.canvasRevision === 'number'
-                  ? parsed.canvasRevision
-                  : 0;
-          } catch {
-            existingHierRev = 0;
-          }
-          // Refresh fixture-backed canvases when revision/heightfield/settlement lags, and
-          // clear stale full-world docs or stale hierarchy revisions from state/burg maps.
-          const refreshCanvas =
-            existingMap &&
-            ((Boolean(map.canvasRelPath) && needsCanvasRefresh(existingMap.generator_meta)) ||
-              (!map.canvasRelPath &&
-                (needsStaleWorldCanvasClear(existingMap.generator_meta) ||
-                  existingHierRev < AUENWELT_CANVAS_REVISION)));
-          if (existingMap && existingHierRev < AUENWELT_CANVAS_REVISION) {
-            upgradedHierarchyAnchors = true;
-          }
-          if (refreshCanvas) {
-            refreshedMapRow = true;
-            db.prepare(
-              `UPDATE world_atlas_maps
-               SET title = ?, parent_map_id = ?, sort_order = ?, generator_meta = ?,
-                   revision = ?, updated_at = ?
-               WHERE id = ?`,
-            ).run(
-              map.title,
-              parentMapId,
-              map.sortOrder,
-              JSON.stringify(generatorMeta),
-              (existingMap?.revision ?? 0) + 1,
-              now,
-              res.id,
-            );
-            byKind._canvasRefreshed = (byKind._canvasRefreshed ?? 0) + 1;
-          } else if (existingMap) {
-            const refreshedLabels = atlasLabelsNeedRefresh(
-              existingMap.generator_meta,
-              generatorMeta.atlasLabels,
-            );
-            const baseMeta = refreshedLabels ?? parseJsonUnknown(existingMap.generator_meta);
-            const rewrittenBasemap = isRecord(baseMeta)
-              ? rewriteLegacyAuenweltBasemapUrls(baseMeta)
-              : null;
-            const nextMeta = rewrittenBasemap ?? refreshedLabels;
-            const titleChanged = existingMap.title !== map.title;
-            if (nextMeta || titleChanged) {
-              db.prepare(
-                `UPDATE world_atlas_maps
-                 SET title = ?, parent_map_id = ?, sort_order = ?, generator_meta = ?,
-                     revision = ?, updated_at = ?
-                 WHERE id = ?`,
-              ).run(
-                map.title,
-                parentMapId,
-                map.sortOrder,
-                nextMeta ? JSON.stringify(nextMeta) : existingMap.generator_meta,
-                existingMap.revision + 1,
-                now,
-                res.id,
-              );
-              if (refreshedLabels) {
-                byKind._atlasLabelsRefreshed = (byKind._atlasLabelsRefreshed ?? 0) + 1;
-              }
-              if (rewrittenBasemap) {
-                byKind._basemapUrlMigrated = (byKind._basemapUrlMigrated ?? 0) + 1;
-              }
-            }
-          }
-        }
-        if (map.placeSeedKey) {
-          const placeId = placeIds.get(map.placeSeedKey);
-          if (placeId) {
-            const linkSource = `link:${map.sourceId}`;
-            const linkRes = resolveOrCreate('place_map_link', linkSource, () =>
-              scopedId(ownerUserId, linkSource),
-            );
-            const linkAnchor =
-              map.sourceId.startsWith('map:state:') || map.sourceId.startsWith('map:burg:')
-                ? { x: 500, y: 500 }
-                : { x: map.parentAnchor.centerX, y: map.parentAnchor.centerY };
-            if (linkRes.created) {
-              db.prepare(
-                `INSERT INTO world_place_map_links
-                 (id, world_profile_id, place_id, map_id, usage, feature_id, anchor, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, 'primary', NULL, ?, ?, ?)`,
-              ).run(
-                linkRes.id,
-                worldRes.id,
-                placeId,
-                res.id,
-                JSON.stringify(linkAnchor),
-                now,
-                now,
-              );
-            } else if (refreshedMapRow) {
-              db.prepare(
-                `UPDATE world_place_map_links
-                 SET anchor = ?, updated_at = ?
-                 WHERE id = ?`,
-              ).run(JSON.stringify(linkAnchor), now, linkRes.id);
-            }
-          }
-        }
-      } else if (dryRun && map.placeSeedKey) {
-        resolveOrCreate('place_map_link', `link:${map.sourceId}`, () =>
-          scopedId(ownerUserId, `link:${map.sourceId}`),
-        );
-      }
-    }
-
-    // Remove obsolete Phase-B map rows (Lindenmark / Brückefurt). Maps have no archive
-    // status column; listMaps returns every world row, so title-prefix was ineffective.
-    if (!dryRun) {
-      for (const obsoleteMap of hierarchy.obsoleteMapSourceIds ?? ['map:country', 'map:place']) {
-        const key = crosswalkKey('map', obsoleteMap);
-        const runtimeId = existing.get(key);
-        if (!runtimeId) continue;
-        const del = db
-          .prepare(`DELETE FROM world_atlas_maps WHERE id = ? AND world_profile_id = ?`)
-          .run(runtimeId, worldRes.id);
-        if (del.changes > 0) {
-          db.prepare(
-            `DELETE FROM auenwelt_import_crosswalk
-             WHERE owner_user_id = ? AND package_id = ? AND data_version = ?
-               AND entity_kind = 'map' AND source_id = ?`,
-          ).run(ownerUserId, AUENWELT_PACKAGE_ID, AUENWELT_DATA_VERSION, obsoleteMap);
-          existing.delete(key);
-          byKind._obsoleteMapsDeleted = (byKind._obsoleteMapsDeleted ?? 0) + 1;
-        }
-      }
-    }
-
-    // Shared primary links (non-capital burgs → state map; place.anchor in state-local coords)
-    for (const place of PLACE_SEEDS) {
-      const mapSourceId = place.primaryMapSourceId;
-      if (!mapSourceId) continue;
-      // Capitals / states already linked via map.placeSeedKey — skip duplicate link source.
-      if (MAP_SEEDS.some((m) => m.sourceId === mapSourceId && m.placeSeedKey === place.seedKey)) {
-        continue;
-      }
-      const placeId = placeIds.get(place.sourceId);
-      const mapId = mapIds.get(mapSourceId);
-      if (!placeId || !mapId) continue;
-      const linkSource = `link:place:${place.sourceId}`;
-      if (dryRun) {
-        resolveOrCreate('place_map_link', linkSource, () => scopedId(ownerUserId, linkSource));
-        continue;
-      }
-      const linkRes = resolveOrCreate('place_map_link', linkSource, () =>
-        scopedId(ownerUserId, linkSource),
-      );
-      const anchorJson = JSON.stringify({
-        x: place.anchor?.x ?? 500,
-        y: place.anchor?.y ?? 500,
-      });
-      if (linkRes.created) {
-        db.prepare(
-          `INSERT INTO world_place_map_links
-           (id, world_profile_id, place_id, map_id, usage, feature_id, anchor, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'primary', NULL, ?, ?, ?)`,
-        ).run(
-          linkRes.id,
-          worldRes.id,
-          placeId,
-          mapId,
-          anchorJson,
-          now,
-          now,
-        );
-      } else if (upgradedHierarchyAnchors) {
-        db.prepare(
-          `UPDATE world_place_map_links
-           SET anchor = ?, updated_at = ?
-           WHERE id = ?`,
-        ).run(anchorJson, now, linkRes.id);
-      }
-    }
-
-    // Lorekeeper wiki: categories + canon articles for the provisioned saga.
-    const loreCategoryIds = new Map<string, string>();
-    for (const category of contentPack.lore.categories) {
-      const bySlug = !dryRun
-        ? (db
-            .prepare(
-              `SELECT id FROM lore_categories WHERE project_id = ? AND slug = ? AND archived = 0 LIMIT 1`,
-            )
-            .get(projectRes.id, category.slug) as { id: string } | undefined)
-        : undefined;
-      if (bySlug) {
-        const key = crosswalkKey('lore_category', category.id);
-        const mapped = existing.get(key);
-        if (mapped !== bySlug.id) {
-          existing.set(key, bySlug.id);
-          remember('lore_category', category.id, bySlug.id, false);
-        } else {
-          resolveOrCreate('lore_category', category.id, () => bySlug.id);
-        }
-        loreCategoryIds.set(category.slug, bySlug.id);
-        continue;
-      }
-      const res = resolveOrCreate('lore_category', category.id, () =>
-        scopedId(ownerUserId, category.id),
-      );
-      if (!dryRun && res.created) {
-        db.prepare(
-          `INSERT INTO lore_categories
-           (id, world_id, project_id, scope, owner_user_id, slug, name, description, icon, sort_order, archived, created_at, updated_at)
-           VALUES (?, ?, ?, 'saga', ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-        ).run(
-          res.id,
-          worldRes.id,
-          projectRes.id,
-          ownerUserId,
-          category.slug,
-          category.name,
-          category.description,
-          category.icon,
-          category.sortOrder,
-          now,
-          now,
-        );
-      }
-      loreCategoryIds.set(category.slug, res.id);
-    }
-    for (const article of contentPack.lore.articles) {
-      const res = resolveOrCreate('lore_article', article.id, () =>
-        scopedId(ownerUserId, article.id),
-      );
-      if (!dryRun && res.created) {
-        db.prepare(
-          `INSERT INTO lore_articles
-           (id, world_id, project_id, scope, owner_user_id, category_id, entity_type_id, title, summary,
-            body_markdown, cover_asset_id, properties_json, tags_json, visibility, status, publish_status,
-            created_at, updated_at)
-           VALUES (?, ?, ?, 'saga', ?, ?, NULL, ?, ?, ?, NULL, ?, ?, 'party', 'canon', 'approved', ?, ?)`,
-        ).run(
-          res.id,
-          worldRes.id,
-          projectRes.id,
-          ownerUserId,
-          loreCategoryIds.get(article.categorySlug) ?? null,
-          article.title,
-          article.summary,
-          article.bodyMarkdown,
-          JSON.stringify({
-            nativeSourceId: article.id,
-            placeSourceId: article.placeSourceId,
-            packageId: AUENWELT_PACKAGE_ID,
-            fixtureBodySha256: sha256Utf8(article.bodyMarkdown),
-          }),
-          JSON.stringify([...article.tags]),
-          now,
-          now,
-        );
-      } else if (!dryRun) {
-        const rowRaw: unknown = db
-          .prepare(
-            `SELECT title, summary, body_markdown, tags_json, properties_json FROM lore_articles
-             WHERE id = ? AND owner_user_id = ?`,
-          )
-          .get(res.id, ownerUserId);
-        const row = isRecord(rowRaw)
-          ? {
-              title: typeof rowRaw.title === 'string' ? rowRaw.title : '',
-              summary: typeof rowRaw.summary === 'string' ? rowRaw.summary : '',
-              body_markdown: typeof rowRaw.body_markdown === 'string' ? rowRaw.body_markdown : '',
-              tags_json:
-                typeof rowRaw.tags_json === 'string' || rowRaw.tags_json === null
-                  ? rowRaw.tags_json
-                  : null,
-              properties_json:
-                typeof rowRaw.properties_json === 'string' || rowRaw.properties_json === null
-                  ? rowRaw.properties_json
-                  : null,
-            }
-          : null;
-        if (row) {
-          const fixtureOwned = loreArticleFixtureOwned({
-            articleId: article.id,
-            currentBody: row.body_markdown,
-            propertiesJson: row.properties_json,
-            nextBody: article.bodyMarkdown,
-          });
-          if (fixtureOwned) {
-            const previous = AUENWELT_PREVIOUS_LORE_FIELDS[article.id];
-            const storedTags = parseStoredTags(row.tags_json);
-            db.prepare(
-              `UPDATE lore_articles
-               SET title = ?, summary = ?, body_markdown = ?, tags_json = ?, properties_json = ?, updated_at = ?
-               WHERE id = ? AND owner_user_id = ?`,
-            ).run(
-              loreFieldFixtureOwned(row.title, previous?.title, article.title)
-                ? article.title
-                : row.title,
-              loreFieldFixtureOwned(row.summary, previous?.summary, article.summary)
-                ? article.summary
-                : row.summary,
-              article.bodyMarkdown,
-              JSON.stringify(
-                loreTagsFixtureOwned(storedTags, previous?.tags, article.tags)
-                  ? [...article.tags]
-                  : [...storedTags],
-              ),
-              mergeLoreFixtureProperties(
-                row.properties_json,
-                article.id,
-                article.placeSourceId,
-                article.bodyMarkdown,
-              ),
-              now,
-              res.id,
-              ownerUserId,
-            );
-          }
-        }
-      }
-    }
-
-    // World item catalog stays a Dornhain fixture copy (out of Phase C scope).
-    for (const itemId of catalog.itemDefinitionIds) {
-      const res = resolveOrCreate('item_definition', itemId, () => scopedId(ownerUserId, itemId));
-      if (!dryRun && res.created) {
-        const pub = `IT-${publicIdBody(`${ownerUserId}:${itemId}`)}`;
-        db.prepare(
-          `INSERT OR IGNORE INTO inventory_item_definitions
-           (id, public_id, origin, owner_user_id, world_profile_id, status, name, payload_json, created_at, updated_at)
-           VALUES (?, ?, 'world', ?, ?, 'active', ?, ?, ?, ?)`,
-        ).run(
-          res.id,
-          pub,
-          ownerUserId,
-          worldRes.id,
-          itemId,
-          JSON.stringify({ copiedFrom: itemId, packageId: AUENWELT_PACKAGE_ID }),
-          now,
-          now,
-        );
-      }
-    }
-    const roleNotes: string[] = [];
-    const demoBurgName = hierarchy.demoHost?.name ?? journeyLabels[1] ?? 'Dornell';
-
-    for (const [index, entry] of contentPack.npcCreatures.entries()) {
-      const defKind = entry.kind === 'creature' ? 'creature_definition' : 'npc_definition';
-      const instKind = entry.kind === 'creature' ? 'creature_instance' : 'npc_instance';
-      const defRes = resolveOrCreate(defKind, entry.id, () => `world:${scopedId(ownerUserId, entry.id)}`);
-      if (!dryRun && defRes.created) {
-        const pub = `NPCC-${publicIdBody(`${ownerUserId}:${entry.id}`)}`;
-        db.prepare(
-          `INSERT OR IGNORE INTO npc_creature_definitions
-           (id, scope, owner_user_id, world_profile_id, status, payload, created_at, updated_at, public_id, payload_version)
-           VALUES (?, 'world', ?, ?, 'active', ?, ?, ?, ?, 1)`,
-        ).run(
-          defRes.id,
-          ownerUserId,
-          worldRes.id,
-          JSON.stringify(terraConaNpcDefinitionPayload(entry)),
-          now,
-          now,
-          pub,
-        );
-      } else if (!dryRun) {
-        const storedDefRaw: unknown = db
-          .prepare(
-            `SELECT payload FROM npc_creature_definitions
-             WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
-          )
-          .get(defRes.id, ownerUserId, worldRes.id);
-        const storedPayload =
-          isRecord(storedDefRaw) &&
-          (typeof storedDefRaw.payload === 'string' || storedDefRaw.payload === null)
-            ? storedDefRaw.payload
-            : undefined;
-        const nextPayload = JSON.stringify(terraConaNpcDefinitionPayload(entry));
-        if (
-          storedPayload !== undefined &&
-          npcPayloadFixtureOwned(entry, storedPayload) &&
-          storedPayload !== nextPayload
-        ) {
-          db.prepare(
-            `UPDATE npc_creature_definitions
-             SET payload = ?, updated_at = ?
-             WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
-          ).run(nextPayload, now, defRes.id, ownerUserId, worldRes.id);
-        }
-      }
-      const instSource = `inst:${entry.id}`;
-      const instRes = resolveOrCreate(instKind, instSource, () => scopedId(ownerUserId, instSource));
-      const placeId =
-        entry.placement === 'unlocated' || !entry.targetSourceId
-          ? null
-          : placeIds.get(entry.targetSourceId) ?? null;
-      if (!dryRun) {
-        const snapshot = {
-          displayName: entry.displayName,
-          placement: entry.placement,
-          placeId,
-          nativeSourceId: entry.id,
-          packageId: AUENWELT_PACKAGE_ID,
-        };
-        const runtime = {
-          placeId,
-          placement: entry.placement,
-          unlocated: entry.placement === 'unlocated',
-        };
-        if (instRes.created) {
-          db.prepare(
-            `INSERT OR IGNORE INTO npc_creature_instances
-             (id, project_id, session_id, definition_id, display_name, instance_kind,
-              sequence_number, snapshot, runtime, created_by, created_at, updated_at)
-             VALUES (?, ?, NULL, ?, ?, 'persistent', ?, ?, ?, ?, ?, ?)`,
-          ).run(
-            instRes.id,
-            projectRes.id,
-            defRes.id,
-            entry.displayName,
-            index + 1,
-            JSON.stringify(snapshot),
-            JSON.stringify(runtime),
+            runtimeId,
             ownerUserId,
+            ch.displayName,
             now,
+            dornhainScopedPublicId(ownerUserId, ch.publicId),
             now,
+            ch.archetype,
+            JSON.stringify({
+              archetype: ch.archetype,
+              class: labels.classLabel,
+              race: labels.raceLabel,
+              classLabel: labels.classLabel,
+              raceLabel: labels.raceLabel,
+              nativeTag: 'SagaTree Native',
+              sagaSlug: AUENWELT_SAGA_SLUG,
+              takenOverFrom: 'dornhain.whisper',
+              nativeSourceId: ch.id,
+            }),
           );
-        } else {
-          const existingInst = db
-            .prepare(`SELECT runtime FROM npc_creature_instances WHERE id = ?`)
-            .get(instRes.id) as { runtime: string | null } | undefined;
-          let existingPlaceId: string | null = null;
-          try {
-            const rt = existingInst?.runtime
-              ? (JSON.parse(existingInst.runtime) as { placeId?: string | null })
-              : null;
-            existingPlaceId = typeof rt?.placeId === 'string' ? rt.placeId : null;
-          } catch {
-            existingPlaceId = null;
-          }
-          let pointsToObsoletePlace = existingPlaceId !== placeId && existingPlaceId !== null;
-          if (pointsToObsoletePlace && existingPlaceId) {
-            const pRow = db
-              .prepare(`SELECT status FROM world_places WHERE id = ?`)
-              .get(existingPlaceId) as { status?: string } | undefined;
-            if (pRow && pRow.status !== 'archived') {
-              pointsToObsoletePlace = false;
-            }
-          }
-          if (
-            pointsToObsoletePlace ||
-            (existingPlaceId === null && placeId !== null && upgradedHierarchyAnchors)
-          ) {
-            db.prepare(
-              `UPDATE npc_creature_instances
-               SET snapshot = ?, runtime = ?, updated_at = ?
-               WHERE id = ?`,
-            ).run(JSON.stringify(snapshot), JSON.stringify(runtime), now, instRes.id);
-          }
         }
       }
-      roleNotes.push(`${entry.displayName}: ${entry.placementNote}`);
-      resolveOrCreate('actor_placement', entry.id, () =>
-        scopedId(ownerUserId, `placement:${entry.id}`),
+
+      const slug = ownedSlug(ownerUserId);
+      const sagaRes = resolveOrCreate('saga', AUENWELT_SOURCE.world, () =>
+        scopedId(ownerUserId, 'saga'),
       );
-    }
-
-    // Hide leftover Phase-B Dornhain copies on upgraded installs without touching renamed user edits.
-    if (!dryRun) {
-      const legacyRuntimeId = (kind: AuenweltEntityKind, sourceId: string): string | undefined =>
-        existing.get(crosswalkKey(kind, sourceId)) ?? previousCrosswalk.get(crosswalkKey(kind, sourceId));
-
-      for (const ch of catalog.characters) {
-        const runtimeId = legacyRuntimeId('character', ch.id);
-        if (!runtimeId) continue;
+      const versionRes = resolveOrCreate('saga_version', `${AUENWELT_SOURCE.world}:v1`, () =>
+        scopedId(ownerUserId, 'saga-version'),
+      );
+      const sagaSynopsis = `${worldTitle} — Standard-Saga mit Terra-Cona-Welt, Karte und Lore.`;
+      const sagaPayload = JSON.stringify({
+        title: worldTitle,
+        blurb: `Testwelt ${worldTitle} (Terra Cona Azgaar hierarchy).`,
+        synopsis: journeyLabels.join(' → '),
+        packageId: AUENWELT_PACKAGE_ID,
+        knowledgeFacts: [],
+        locations: [
+          {
+            id: hierarchy.demoHost?.sourceId ?? 'burg:16',
+            label: journeyLabels[1] ?? 'Dornell',
+          },
+          { id: AUENWELT_SOURCE.building, label: journeyLabels[2] ?? 'Herberge (Demo)' },
+          { id: AUENWELT_SOURCE.roomGastraum, label: journeyLabels[3] ?? 'Gastraum' },
+        ],
+        pregens: pregenRefs,
+        initialAdventure: { scene: 'gastraum', journey: journeyLabels },
+      });
+      if (!dryRun && sagaRes.created) {
         db.prepare(
-          `UPDATE characters SET deleted_at = ?, updated_at = ?
-           WHERE id = ? AND owner_user_id = ? AND name = ? AND deleted_at IS NULL`,
-        ).run(now, now, runtimeId, ownerUserId, ch.displayName);
+          `INSERT INTO saga_definitions
+           (id, slug, title, synopsis, origin, owner_user_id, draft_revision, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'user', ?, 0, ?, ?)`,
+        ).run(sagaRes.id, slug, worldTitle, sagaSynopsis, ownerUserId, now, now);
+        db.prepare(
+          `INSERT INTO saga_definition_versions
+           (id, saga_id, version_label, status, payload, published_at, created_at)
+           VALUES (?, ?, 'v1', 'published', ?, ?, ?)`,
+        ).run(versionRes.id, sagaRes.id, sagaPayload, now, now);
+      } else if (!dryRun) {
+        // Reused auenwelt.v1 install: keep saga library + published payload on Terra Cona titles.
+        db.prepare(
+          `UPDATE saga_definitions SET slug = ?, title = ?, synopsis = ?, updated_at = ? WHERE id = ?`,
+        ).run(slug, worldTitle, sagaSynopsis, now, sagaRes.id);
+        db.prepare(`UPDATE saga_definition_versions SET payload = ? WHERE id = ?`).run(
+          sagaPayload,
+          versionRes.id,
+        );
+        byKind._sagaMigrated = (byKind._sagaMigrated ?? 0) + 1;
       }
 
-      const archiveLegacyDefinition = (runtimeId: string, displayName: string): boolean => {
-        const row = db
-          .prepare(
-            `SELECT payload FROM npc_creature_definitions
-             WHERE id = ? AND owner_user_id = ? AND world_profile_id = ? AND status = 'active'`,
-          )
-          .get(runtimeId, ownerUserId, worldRes.id) as { payload: string | null } | undefined;
-        if (!row?.payload) return false;
-        let payloadName = '';
-        try {
-          const parsed = JSON.parse(row.payload) as { displayName?: unknown; name?: unknown };
-          payloadName =
-            typeof parsed.displayName === 'string'
-              ? parsed.displayName
-              : typeof parsed.name === 'string'
-                ? parsed.name
-                : '';
-        } catch {
-          return false;
-        }
-        if (payloadName !== displayName) return false;
-        db.prepare(
-          `UPDATE npc_creature_definitions SET status = 'archived', updated_at = ?
-           WHERE id = ? AND owner_user_id = ? AND world_profile_id = ?`,
-        ).run(now, runtimeId, ownerUserId, worldRes.id);
-        return true;
-      };
-
-      for (const mon of catalog.monsters) {
-        const runtimeId = legacyRuntimeId('monster_definition', mon.id);
-        if (runtimeId) archiveLegacyDefinition(runtimeId, mon.displayName);
-      }
-
-      const legacyNpcRoles = [
-        { source: 'npc.innkeeper', displayName: 'Wirtin Mara' },
-        { source: 'npc.guard', displayName: 'Stadtwache Torm' },
-        { source: 'npc.bandit-a', displayName: 'Bandit Rusk' },
-        { source: 'npc.bandit-b', displayName: 'Banditin Vexa' },
-      ] as const;
-      for (const role of legacyNpcRoles) {
-        const definitionId = legacyRuntimeId('npc_definition', `npc-def:${role.source}`);
-        if (definitionId) archiveLegacyDefinition(definitionId, role.displayName);
-        if (definitionId) {
-          const definition = db
-            .prepare(
-              `SELECT status, payload FROM npc_creature_definitions
-               WHERE id = ? AND owner_user_id = ? AND world_profile_id = ?`,
-            )
-            .get(definitionId, ownerUserId, worldRes.id) as
-            | { status: string; payload: string | null }
+      const projectRes = resolveOrCreate('project', AUENWELT_SOURCE.world, () =>
+        scopedId(ownerUserId, 'project'),
+      );
+      let projectPublicId = '';
+      if (!dryRun) {
+        if (projectRes.created) {
+          projectPublicId = allocateProjectPublicId(`${ownerUserId}:${projectRes.id}`);
+          const code = allocateJoinCode();
+          db.prepare(
+            `INSERT INTO projects
+             (id, world_id, gm_user_id, title, created_at, saga_id, saga_version_id, public_id, status, description, code)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
+          ).run(
+            projectRes.id,
+            worldRes.id,
+            ownerUserId,
+            `${worldTitle} — Testabenteuer`,
+            now,
+            sagaRes.id,
+            versionRes.id,
+            projectPublicId,
+            `${worldTitle} Testabenteuer`,
+            code,
+          );
+          db.prepare(
+            `INSERT OR IGNORE INTO project_members
+             (project_id, user_id, role, active, joined_at, id, character_id)
+             VALUES (?, ?, 'gm', 1, ?, ?, NULL)`,
+          ).run(projectRes.id, ownerUserId, now, randomUUID());
+        } else {
+          const row = db
+            .prepare(`SELECT public_id, gm_user_id, COALESCE(status, 'active') AS status FROM projects WHERE id = ?`)
+            .get(projectRes.id) as
+            | { public_id: string; gm_user_id: string; status: string }
             | undefined;
-          if (definition?.status === 'active' && definition.payload) {
-            let payloadName = '';
-            try {
-              const parsed = JSON.parse(definition.payload) as {
-                displayName?: unknown;
-                name?: unknown;
-              };
-              payloadName =
-                typeof parsed.displayName === 'string'
-                  ? parsed.displayName
-                  : typeof parsed.name === 'string'
-                    ? parsed.name
-                    : '';
-            } catch {
-              payloadName = '';
-            }
-            if (payloadName && payloadName !== role.displayName) continue;
+          if (!row || row.gm_user_id !== ownerUserId) return abortTx({ ok: false, error: '42501' });
+          if (row.status === 'archived') {
+            db.prepare(`UPDATE projects SET status = 'active', updated_at = ? WHERE id = ?`).run(
+              now,
+              projectRes.id,
+            );
           }
-        }
-        const instanceId = legacyRuntimeId('npc_instance', `npc-inst:${role.source}`);
-        if (!instanceId) continue;
-        const inst = db
-          .prepare(`SELECT display_name FROM npc_creature_instances WHERE id = ? AND project_id = ?`)
-          .get(instanceId, projectRes.id) as { display_name: string } | undefined;
-        if (inst?.display_name === role.displayName) {
-          db.prepare(`DELETE FROM npc_creature_instances WHERE id = ? AND project_id = ?`).run(
-            instanceId,
+          projectPublicId = row.public_id;
+          const wantTitle = `${worldTitle} — Testabenteuer`;
+          db.prepare(`UPDATE projects SET title = ?, description = ? WHERE id = ?`).run(
+            wantTitle,
+            `${worldTitle} Testabenteuer`,
             projectRes.id,
           );
         }
+      } else {
+        projectPublicId = projectRes.created ? 'SA-DRY01' : 'SA-EXIST';
       }
-    }
 
-    const capabilities = [
-      {
-        dataKind: 'hierarchy_places',
-        status: 'IMPORTED_NATIVE',
-        detail: `Terra Cona: ${hierarchy.counts?.states ?? 23} states → ${hierarchy.counts?.burgs ?? 537} burgs (+ demo indoor)`,
-      },
-      {
-        dataKind: 'terra_cona_atlas_labels',
-        status: 'IMPORTED_NATIVE',
-        detail: 'State/province/capital/burg labels from Azgaar Full JSON',
-      },
-      {
-        dataKind: 'unified_canvas_p01_b01_f0',
-        status: 'IMPORTED_NATIVE',
-        detail: `Herberge/Gastraum demo under ${demoBurgName}`,
-      },
-      {
-        dataKind: 'provinces_as_world_nodes',
-        status: 'PRESERVED_SOURCE',
-        detail: 'Provinces are Draufsicht labels only (no WorldNodeKind for province)',
-      },
-      {
-        dataKind: 'role_placement',
-        status: 'IMPLEMENTED_AND_TESTED',
-        detail: `Velra Oss→Gastraum, Tarn Quill→${demoBurgName}; Salzweg-Figuren unlocated`,
-      },
-      {
-        dataKind: 'terra_cona_lore_wiki',
-        status: 'IMPORTED_NATIVE',
-        detail: `${contentPack.lore.articles.length} Lorekeeper-Artikel, ${contentPack.characters.length} Charaktere, ${contentPack.npcCreatures.length} NPCs/Kreaturen`,
-      },
-    ];
-
-    const anyCreated = createdTotal > 0;
-    return commitTx({
-      ok: true,
-      value: {
-        created: dryRun ? false : anyCreated,
+      const { placeIds, upgradedHierarchyAnchors } = syncPlacesAndMaps({
+        db,
         dryRun,
+        ownerUserId,
         worldId: worldRes.id,
-        worldPublicId,
-        sagaId: sagaRes.id,
-        sagaVersionId: versionRes.id,
+        fixtureDir,
+        hierarchy,
+        placeSeeds: PLACE_SEEDS,
+        mapSeeds: MAP_SEEDS,
+        obsoleteSourceIds,
+        existing,
+        byKind,
+        now,
+        resolveOrCreate,
+      });
+
+      const roleNotes = syncLoreAndContent({
+        db,
+        dryRun,
+        ownerUserId,
+        worldId: worldRes.id,
         projectId: projectRes.id,
-        projectPublicId,
-        crosswalk,
-        counts: { created: createdTotal, reused: reusedTotal, byKind },
-        journey: journeyLabels,
-        rolePlacementNotes: roleNotes,
-        capabilities,
-      },
-    });
+        contentPack,
+        catalog,
+        placeIds,
+        upgradedHierarchyAnchors,
+        existing,
+        previousCrosswalk,
+        now,
+        remember,
+        resolveOrCreate,
+      });
+
+      const demoBurgName = hierarchy.demoHost?.name ?? journeyLabels[1] ?? 'Dornell';
+      const capabilities = [
+        {
+          dataKind: 'hierarchy_places',
+          status: 'IMPORTED_NATIVE',
+          detail: `Terra Cona: ${hierarchy.counts?.states ?? 23} states → ${hierarchy.counts?.burgs ?? 537} burgs (+ demo indoor)`,
+        },
+        {
+          dataKind: 'terra_cona_atlas_labels',
+          status: 'IMPORTED_NATIVE',
+          detail: 'State/province/capital/burg labels from Azgaar Full JSON',
+        },
+        {
+          dataKind: 'unified_canvas_p01_b01_f0',
+          status: 'IMPORTED_NATIVE',
+          detail: `Herberge/Gastraum demo under ${demoBurgName}`,
+        },
+        {
+          dataKind: 'provinces_as_world_nodes',
+          status: 'PRESERVED_SOURCE',
+          detail: 'Provinces are Draufsicht labels only (no WorldNodeKind for province)',
+        },
+        {
+          dataKind: 'role_placement',
+          status: 'IMPLEMENTED_AND_TESTED',
+          detail: `Velra Oss→Gastraum, Tarn Quill→${demoBurgName}; Salzweg-Figuren unlocated`,
+        },
+        {
+          dataKind: 'terra_cona_lore_wiki',
+          status: 'IMPORTED_NATIVE',
+          detail: `${contentPack.lore.articles.length} Lorekeeper-Artikel, ${contentPack.characters.length} Charaktere, ${contentPack.npcCreatures.length} NPCs/Kreaturen`,
+        },
+      ];
+
+      const anyCreated = createdTotal > 0;
+      return commitTx({
+        ok: true,
+        value: {
+          created: dryRun ? false : anyCreated,
+          dryRun,
+          worldId: worldRes.id,
+          worldPublicId,
+          sagaId: sagaRes.id,
+          sagaVersionId: versionRes.id,
+          projectId: projectRes.id,
+          projectPublicId,
+          crosswalk,
+          counts: { created: createdTotal, reused: reusedTotal, byKind },
+          journey: journeyLabels,
+          rolePlacementNotes: roleNotes,
+          capabilities,
+        },
+      });
     } catch (err) {
       if (txOpen) {
         try {

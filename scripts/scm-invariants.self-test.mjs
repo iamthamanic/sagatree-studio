@@ -579,12 +579,9 @@ let passed = 0;
 {
   // Workbench wiring: SCM commit/undo/redo share editor FIFO; no pre-queue content-key /
   // history-length stale reject (queued undo must compose after a prior FIFO commit).
-  const workbenchSrc = readFileSync(
-    join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'),
-    'utf8',
-  );
+  const workbenchSrc = (readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasMapsRail.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchScene.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasSpatialContainment.ts'), 'utf8'));
   assert.ok(
-    workbenchSrc.includes('editor.runSerializedPersist(task)'),
+    /(?:editor\.)?runSerializedPersist\(task\)/.test(workbenchSrc),
     'SCM enqueuePersist must share editor.runSerializedPersist FIFO',
   );
   assert.ok(

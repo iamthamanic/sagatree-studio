@@ -18,12 +18,17 @@ const acceptance = readFileSync(join(root, '.qa/acceptance/atl2-e04.md'), 'utf8'
 const design = readFileSync(join(root, '.qa/design/atl2-e04-hierarchy-lod.md'), 'utf8');
 const gate = readFileSync(join(root, 'scripts/test-gate.mjs'), 'utf8');
 const barrel = readFileSync(join(root, 'src/domains/world/atlas/index.ts'), 'utf8');
-const editorHook = readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasEditor.ts'), 'utf8');
-const workbench = readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8');
-const unified = readFileSync(
-  join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'),
-  'utf8',
-);
+const editorHook = (readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasEditor.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasLoadHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasPersistHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasResetAndLocate.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasSpatialContainment.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasHierarchyNav.ts'), 'utf8'));
+const workbench = (readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasMapsRail.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchScene.ts'), 'utf8'));
+const unified = [
+  'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx',
+  'src/app/world/atlas/unified/useUnifiedAtlasEditHistory.ts',
+  'src/app/world/atlas/unified/useUnifiedAtlasBasemapAssets.ts',
+  'src/app/world/atlas/unified/useUnifiedAtlasForges.ts',
+  'src/app/world/atlas/unified/useUnifiedAtlas2dCamera.ts',
+  'src/app/world/atlas/unified/UnifiedAtlas2dHeaderChrome.tsx',
+  'src/app/world/atlas/unified/UnifiedAtlasForgePanelGroup.tsx',
+].map((p) => readFileSync(join(root, p), 'utf8')).join('\n');
 
 assert.ok(acceptance.includes('atl2-e04'));
 assert.ok(acceptance.includes('IV-01'));

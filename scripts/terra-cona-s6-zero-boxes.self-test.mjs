@@ -122,10 +122,14 @@ const rossa = world.terraConaRealmByName('Rossa');
 assert.ok(rossa && !rossa.fabricIds.includes('desert-windtower-house-v1'), 'Rossa/Adakan must not use desert windtower house');
 
 // 2) Zero untextured `lod2` box massing in renderer
-const tcSrc = readFileSync(
-  join(root, 'src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts'),
-  'utf8',
-);
+const tcSrc = [
+  'src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts',
+  'src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts',
+  'src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts',
+  'src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts',
+  'src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts',
+  'src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts',
+].map((p) => readFileSync(join(root, p), 'utf8')).join('\n');
 for (const forbidden of [
   'mountLod2Massing',
   'lod2WallGeo',
@@ -160,7 +164,7 @@ assert.ok(!tcSrc.includes('new THREE.RingGeometry('), 'flat RingGeometry must be
 assert.ok(tcSrc.includes('applyCrownVerticalShading'), 'tree crowns use vertical vertex-color shading');
 assert.ok(tcSrc.includes('vertexColors: true'), 'tree crown materials enable vertex colors');
 assert.ok(
-  tcSrc.includes('this.treeShadowGeo.dispose()') && tcSrc.includes('this.treeShadowMat.dispose()'),
+  /(?:this|ctx)\.treeShadowGeo\.dispose\(\)/.test(tcSrc) && /(?:this|ctx)\.treeShadowMat\.dispose\(\)/.test(tcSrc),
   'tree contact-shadow disc resources disposed cleanly',
 );
 

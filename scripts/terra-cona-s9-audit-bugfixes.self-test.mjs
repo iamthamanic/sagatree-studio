@@ -90,10 +90,13 @@ for (const lvl of [-2, 0, 1, 2]) {
 }
 
 // 2) Static regression checks across S9 UI files
-const workbenchSrc = readFileSync(
-  join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'),
-  'utf8',
-);
+const workbenchSrc = [
+  'src/app/world/atlas/WorldAtlasWorkbench.tsx',
+  'src/app/world/atlas/WorldAtlasMapsRail.tsx',
+  'src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx',
+  'src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts',
+  'src/app/world/atlas/useWorldAtlasWorkbenchScene.ts',
+].map((p) => readFileSync(join(root, p), 'utf8')).join('\n');
 assert.ok(
   workbenchSrc.includes("virtualBuilding || isPersistedBuildingActive || activeMapScale === 'interior'") &&
     workbenchSrc.includes('hierarchyLodBand={effectiveHierarchyLodBand}'),
@@ -108,10 +111,14 @@ assert.ok(
   'WorldAtlasWorkbench replaces ambiguous Vollansicht label with GM-Ansicht',
 );
 
-const hookSrc = readFileSync(
-  join(root, 'src/app/world/atlas/useWorldAtlasEditor.ts'),
-  'utf8',
-);
+const hookSrc = [
+  'src/app/world/atlas/useWorldAtlasEditor.ts',
+  'src/app/world/atlas/worldAtlasLoadHelpers.ts',
+  'src/app/world/atlas/worldAtlasPersistHelpers.ts',
+  'src/app/world/atlas/worldAtlasResetAndLocate.ts',
+  'src/app/world/atlas/useWorldAtlasSpatialContainment.ts',
+  'src/app/world/atlas/useWorldAtlasHierarchyNav.ts',
+].map((p) => readFileSync(join(root, p), 'utf8')).join('\n');
 assert.ok(
   hookSrc.includes('canEdit && !playerView') &&
     hookSrc.includes('listScopeKey !== cacheScopeKey'),

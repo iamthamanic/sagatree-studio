@@ -66,17 +66,9 @@ mustInclude(
   'dornhain full-sheet migration',
 );
 
-mustInclude(
-  'src/app/character/edit/CharacterEditor.tsx',
-  ['normalizeSagaTreeRaceKey(payload.race)'],
-  'editor race hydrate',
-);
+{ const _bundle = (read('src/app/character/edit/CharacterEditor.tsx') + '\n' + read('src/app/character/edit/characterEditorLogic.ts') + '\n' + read('src/app/character/edit/characterEditorBootstrapRunner.ts') + '\n' + read('src/app/character/edit/CharacterEditorSections.tsx')); for (const _needle of ['normalizeSagaTreeRaceKey(payload.race)']) { if (!_bundle.includes(_needle)) throw new Error('editor race hydrate' + ': missing ' + _needle); } }
 
-mustInclude(
-  'src/app/library/Library.tsx',
-  ['normalizeSagaTreeRaceKey(char.race)', 'getCharacterCreationOptionLabel'],
-  'library race labels',
-);
+{ const _bundle = (read('src/app/library/Library.tsx') + '\n' + read('src/app/library/library-helpers.ts') + '\n' + read('src/app/library/LibraryEntityCards.tsx') + '\n' + read('src/app/library/LibraryEntityModals.tsx')); for (const _needle of ['normalizeSagaTreeRaceKey(char.race)', 'getCharacterCreationOptionLabel']) { if (!_bundle.includes(_needle)) throw new Error('library race labels' + ': missing ' + _needle); } }
 
 mustInclude(
   '.qa/acceptance/dornhain-pregen-full-sheets.md',

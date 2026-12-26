@@ -27,10 +27,15 @@ const runtimeSrc = readFileSync(
   join(root, 'src/app/world/atlas/unified/prototype3d/atlas-prototype-runtime.mjs'),
   'utf8',
 );
-const editorSrc = readFileSync(
-  join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'),
-  'utf8',
-);
+const editorSrc = [
+  'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx',
+  'src/app/world/atlas/unified/useUnifiedAtlasEditHistory.ts',
+  'src/app/world/atlas/unified/useUnifiedAtlasBasemapAssets.ts',
+  'src/app/world/atlas/unified/useUnifiedAtlasForges.ts',
+  'src/app/world/atlas/unified/useUnifiedAtlas2dCamera.ts',
+  'src/app/world/atlas/unified/UnifiedAtlas2dHeaderChrome.tsx',
+  'src/app/world/atlas/unified/UnifiedAtlasForgePanelGroup.tsx',
+].map((p) => readFileSync(join(root, p), 'utf8')).join('\n');
 
 assert.ok(acceptance.includes('atl2-d04'));
 assert.ok(acceptance.includes('IV-01'));

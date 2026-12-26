@@ -1,0 +1,414 @@
+/**
+ * atlas-three-runtime-scene-sync — Multi-map/single-doc scene builds, lighting sync, camera sync & pin projection.
+ * Location: src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts
+ */
+import * as THREE from 'three';
+import {
+  buildAtlasWorldScenePlan,
+  resolveAtlasGeometryLodTier,
+  resolveAtlasStreamingBudget,
+  type AtlasAtmosphereState,
+  type AtlasGeometryLodTier,
+  type AtlasGraphicsPresetId,
+  type AtlasMapPin,
+  type AtlasMapScale,
+  type AtlasReferenceImageLayer,
+  type AtlasWorldCameraState,
+  type AtlasWorldSceneMapInput,
+  type AtlasWorldScenePlan,
+  type UnifiedCanvasDoc,
+} from '../../../domains/world/atlas';
+import type { TerraConaMapStyle } from '../../../domains/world/auenwelt';
+import { buildAtlasThreeCameraRig, type AtlasThreeCameraView } from './atlas-three-camera';
+import { projectAtlasThreePins } from './atlas-three-camera-ops';
+import type { AtlasThreeRainSystem } from './atlas-three-atmosphere';
+import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
+import {
+  syncAtlasThreeLightingAndSurfaces,
+  type LightingSyncCache,
+} from './atlas-three-lighting-sync';
+import type { AtlasThreeMultiMapGraph, AtlasThreeWorldMapSource } from './atlas-three-multimap';
+import type { AtlasThreeFogOverlayHandle } from './atlas-three-play-objects';
+import type { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
+import {
+  buildAtlasThreeScenePlan,
+  type AtlasThreeLook,
+  type AtlasThreeScenePlan,
+  type AtlasThreeSurfaceKey,
+} from './atlas-three-scene';
+import {
+  mountAtlasThreeSingleDocScene,
+  type AtlasThreeScatterTierMesh,
+  type AtlasThreeSmokePuff,
+  type AtlasThreeTorchLight,
+} from './atlas-three-single-scene-builder';
+import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
+import type {
+  AtlasThreeLightingMode,
+  AtlasThreeProjectedPin,
+  AtlasThreeRuntimeConfig,
+  AtlasThreeStyleMode,
+} from './atlas-three-runtime-shaders';
+
+export type RuntimeSceneSyncContext = {
+  readonly config: AtlasThreeRuntimeConfig;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  readonly root: THREE.Group;
+  readonly midDetailGroup: THREE.Group;
+  readonly nearDetailGroup: THREE.Group;
+  readonly multiMap: AtlasThreeMultiMapGraph;
+  readonly envRig: AtlasThreeEnvironmentRig;
+  readonly hemi: THREE.HemisphereLight;
+  readonly sun: THREE.DirectionalLight;
+  readonly fill: THREE.DirectionalLight;
+  readonly rainSystem: AtlasThreeRainSystem;
+  readonly referenceImageLayer: AtlasThreeReferenceImageLayer;
+  readonly lightingCache: LightingSyncCache;
+  readonly groundPlane: THREE.Plane;
+  readonly tmpHorizon: THREE.Color;
+  readonly tmpMist: THREE.Color;
+  readonly sceneBg: THREE.Color;
+  readonly sceneFog: THREE.FogExp2;
+  readonly worldMaps: readonly AtlasWorldSceneMapInput[];
+  readonly worldSources: Map<string, AtlasThreeWorldMapSource>;
+  readonly focusTargetMapId: string | null;
+  readonly doc: UnifiedCanvasDoc | null;
+  readonly mapScale: AtlasMapScale;
+  readonly look: AtlasThreeLook;
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly seed: string;
+  readonly hideRoofs: boolean;
+  readonly hideRoads: boolean;
+  readonly activeFloorLevel: number | null;
+  readonly isPlayerView: boolean;
+  readonly lightingMode: AtlasThreeLightingMode;
+  readonly atmosphereState: AtlasAtmosphereState | null;
+  readonly styleMode: AtlasThreeStyleMode;
+  readonly showGrid: boolean;
+  readonly pins: readonly AtlasMapPin[];
+  readonly selectedId: string | null;
+  readonly selectedTerraConaBuildingId: string | null;
+  readonly gizmoVisible: boolean;
+  readonly streamingAuthScopeKey: string;
+  readonly terraCona: AtlasThreeTerraConaLayer | null;
+  readonly terraConaEnabled: boolean;
+  readonly terraConaMapStyle: TerraConaMapStyle;
+  readonly referenceImageState: AtlasReferenceImageLayer | null;
+  readonly referenceImageUrl: string | null;
+  readonly view: AtlasThreeCameraView;
+  readonly onProjectedPins?: (pins: readonly AtlasThreeProjectedPin[]) => void;
+  readonly getMaterial: (key: AtlasThreeSurfaceKey, seedOverride?: string) => THREE.Material;
+  readonly getWorldCameraState: () => AtlasWorldCameraState;
+  readonly computeEffectiveLodSpan: () => { readonly span: number; readonly scale: AtlasMapScale };
+  readonly applyLodTierVisibility: () => void;
+  readonly applyScaleQualityHints: (forceIndoor?: boolean) => void;
+  readonly applyStyleToMaterials: (applyToMultiMap?: boolean) => void;
+  readonly applyTerraConaWorldOverride: () => void;
+  readonly updateSelectionGizmo: () => void;
+  readonly syncActiveCamera: (w: number, h: number) => { readonly rig: ReturnType<typeof buildAtlasThreeCameraRig> };
+  zoomAnchor: import('./atlas-three-camera-ops').AtlasThreeZoomAnchor | null;
+  renderDirty: boolean;
+  readonly clearRoot: () => void;
+  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
+  fogOverlayHandle: AtlasThreeFogOverlayHandle | null;
+  plan: AtlasThreeScenePlan | null;
+  worldScenePlan: AtlasWorldScenePlan | null;
+  lastReportedEditorMapId: string | null | undefined;
+  deepIndoorFocus: boolean;
+  needReapplyTerraConaOverride: boolean;
+  clearRootCount: number;
+  lodTier: AtlasGeometryLodTier;
+  scatterInstanceCount: number;
+  singleDocMaxElevation: number;
+  sceneKey: string;
+  lastPinEmitKey: string;
+  pickables: THREE.Mesh[];
+  scatterTierMeshes: AtlasThreeScatterTierMesh[];
+  smokePuffs: AtlasThreeSmokePuff[];
+  torchLights: AtlasThreeTorchLight[];
+};
+
+export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
+    if (ctx.fogOverlayHandle) {
+      ctx.fogOverlayHandle.dispose();
+      ctx.fogOverlayHandle = null;
+    }
+    if (ctx.root.children.length > 0) {
+      ctx.clearRootCount += 1;
+    }
+    const disposeGroupChildren = (group: THREE.Group): void => {
+      for (const child of [...group.children]) {
+        group.remove(child);
+        if (child instanceof THREE.Group) {
+          disposeGroupChildren(child);
+          continue;
+        }
+        if (child instanceof THREE.InstancedMesh) {
+          child.dispose();
+        }
+        if (child instanceof THREE.Mesh) child.geometry.dispose();
+        if (child instanceof THREE.PointLight) child.dispose();
+      }
+    };
+    disposeGroupChildren(ctx.root);
+    ctx.smokePuffs.length = 0;
+    ctx.torchLights.length = 0;
+    ctx.pickables.length = 0;
+    ctx.scatterTierMeshes.length = 0;
+    ctx.scatterInstanceCount = 0;
+    ctx.plan = null;
+  }
+
+export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {
+    if (ctx.worldMaps.length > 0) {
+      // SWS-04 + Phase 1/2 Multi-Map Scene Graph: shared chunked world terrain +
+      // smooth `detailWeight` crossfade with ZERO clearRoot() calls during zoom/navigation.
+      ctx.root.visible = false;
+      ctx.multiMap.rootGroup.visible = true;
+      if (ctx.needReapplyTerraConaOverride) {
+        ctx.needReapplyTerraConaOverride = false;
+        ctx.applyTerraConaWorldOverride();
+      }
+      const w = Math.max(1, ctx.config.canvas.clientWidth || 1280);
+      const h = Math.max(1, ctx.config.canvas.clientHeight || 800);
+      const camState = ctx.getWorldCameraState();
+      const streamingBudget = resolveAtlasStreamingBudget(ctx.presetId, ctx.worldMaps.length);
+      const nextPlan = buildAtlasWorldScenePlan({
+        maps: ctx.worldMaps,
+        camera: camState,
+        viewportPx: { width: w, height: h },
+        previousPlan: ctx.worldScenePlan,
+        focusTargetMapId: ctx.focusTargetMapId,
+        config: {
+          maxActiveMaps: streamingBudget.maxActiveMaps,
+          sseRefinePx: streamingBudget.sseRefinePx,
+          sseCoarsenPx: streamingBudget.sseCoarsenPx,
+          sseReplaceParentPx: streamingBudget.sseReplaceParentPx,
+        },
+      });
+      ctx.worldScenePlan = nextPlan;
+      if (nextPlan.activeEditorMapId !== ctx.lastReportedEditorMapId) {
+        ctx.lastReportedEditorMapId = nextPlan.activeEditorMapId;
+        ctx.config.onActiveEditorMapChange?.(nextPlan.activeEditorMapId);
+      }
+      // Editor look/scale may stay outdoor/world while SWS focuses an indoor child map —
+      // derive indoor from the active editor source (Gastraum path).
+      const activeSrc = nextPlan.activeEditorMapId
+        ? ctx.worldSources.get(nextPlan.activeEditorMapId)
+        : undefined;
+      const indoorFocus =
+        activeSrc?.look === 'indoor' ||
+        activeSrc?.mapScale === 'interior' ||
+        ctx.look === 'indoor' ||
+        ctx.mapScale === 'interior';
+      if (ctx.deepIndoorFocus !== indoorFocus) {
+        ctx.deepIndoorFocus = indoorFocus;
+        ctx.applyScaleQualityHints(indoorFocus);
+      } else if (indoorFocus) {
+        ctx.deepIndoorFocus = true;
+      }
+      const lodCtx = ctx.computeEffectiveLodSpan();
+      ctx.lodTier = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, ctx.presetId, ctx.lodTier);
+      ctx.multiMap.sync({
+        scenePlan: nextPlan,
+        sources: ctx.worldSources,
+        presetId: ctx.presetId,
+        hideRoofs: ctx.hideRoofs,
+        hideRoads: ctx.hideRoads,
+        viewSpan: ctx.view.span,
+        camera: camState,
+        viewportPx: { width: w, height: h },
+        dtSec,
+        // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).
+        suspendWorldTerrain: indoorFocus,
+        activeFloorLevel: ctx.activeFloorLevel,
+        lodTier: ctx.lodTier,
+        isPlayerView: ctx.isPlayerView,
+        authScopeKey: ctx.streamingAuthScopeKey,
+        streamingBudget,
+      });
+      ctx.applyStyleToMaterials(true);
+      ctx.updateSelectionGizmo();
+      return;
+    }
+
+}
+
+export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: string, effectiveHideRoofs: boolean): void {
+
+    ctx.clearRoot();
+    const warmWindows = true;
+    const plan = buildAtlasThreeScenePlan(ctx.doc, {
+      mapScale: ctx.mapScale,
+      look: ctx.look,
+      span: ctx.view.span,
+      presetId: ctx.presetId,
+      seed: ctx.seed,
+      hideRoofs: effectiveHideRoofs,
+      hideRoads: ctx.hideRoads,
+      warmWindows,
+      activeFloorLevel: ctx.mapScale === 'interior' ? ctx.activeFloorLevel : null,
+      isPlayerView: ctx.isPlayerView,
+    });
+
+    const mounted = mountAtlasThreeSingleDocScene({
+      plan,
+      root: ctx.root,
+      midDetailGroup: ctx.midDetailGroup,
+      nearDetailGroup: ctx.nearDetailGroup,
+      pickables: ctx.pickables,
+      scatterTierMeshes: ctx.scatterTierMeshes,
+      smokePuffs: ctx.smokePuffs,
+      torchLights: ctx.torchLights,
+      getMaterial: (surfaceKey) => ctx.getMaterial(surfaceKey),
+      waterMat: ctx.envRig.waterMat,
+      aoMat: ctx.envRig.aoMat,
+      mistMat: ctx.envRig.mistMat,
+      haloMat: ctx.envRig.haloMat,
+      presetId: ctx.presetId,
+      deepIndoorFocus: ctx.deepIndoorFocus,
+      look: ctx.look,
+      lightingMode: ctx.lightingMode,
+      isPlayerView: ctx.isPlayerView,
+    });
+    ctx.lodTier = resolveAtlasGeometryLodTier(ctx.view.span, ctx.mapScale, ctx.presetId, ctx.lodTier);
+    ctx.scatterInstanceCount += mounted.scatterInstanceCount;
+    ctx.applyLodTierVisibility();
+    ctx.plan = plan;
+    ctx.fogOverlayHandle = mounted.fogOverlayHandle;
+    ctx.sceneKey = key;
+    ctx.applyStyleToMaterials();
+    ctx.updateSelectionGizmo();
+  }
+
+export function syncRuntimeActiveCamera(
+  ctx: RuntimeSceneSyncContext,w: number, h: number): {
+    readonly rig: ReturnType<typeof buildAtlasThreeCameraRig>;
+  } {
+    const aspect = w / Math.max(1, h);
+    const sampledY =
+      ctx.worldMaps.length > 0 ? ctx.multiMap.getActiveEditorElevationY(ctx.view.x, ctx.view.z) : 0;
+    const activeY =
+      ctx.zoomAnchor && Number.isFinite(ctx.view.y) ? ctx.view.y! : sampledY;
+    ctx.groundPlane.constant = -activeY;
+    const rig = buildAtlasThreeCameraRig({ ...ctx.view, y: activeY }, aspect);
+    if (rig.perspective) {
+      const cam =
+        ctx.camera instanceof THREE.PerspectiveCamera
+          ? ctx.camera
+          : new THREE.PerspectiveCamera();
+      cam.fov = rig.fovYDeg;
+      cam.aspect = aspect;
+      cam.near = rig.near;
+      cam.far = rig.far;
+      ctx.camera = cam;
+    } else {
+      const cam =
+        ctx.camera instanceof THREE.OrthographicCamera
+          ? ctx.camera
+          : new THREE.OrthographicCamera();
+      cam.left = -rig.halfWidth;
+      cam.right = rig.halfWidth;
+      cam.top = rig.halfHeight;
+      cam.bottom = -rig.halfHeight;
+      cam.near = rig.near;
+      cam.far = rig.far;
+      ctx.camera = cam;
+    }
+    ctx.camera.position.set(rig.eye[0], rig.eye[1], rig.eye[2]);
+    ctx.camera.up.set(rig.up[0], rig.up[1], rig.up[2]);
+    ctx.camera.lookAt(rig.at[0], rig.at[1], rig.at[2]);
+    ctx.camera.updateProjectionMatrix();
+    ctx.camera.updateMatrixWorld(true);
+    return { rig };
+  }
+
+export function syncRuntimeCameraAndLighting(
+  ctx: RuntimeSceneSyncContext,w: number, h: number, elapsedSec: number): void {
+    const { rig } = ctx.syncActiveCamera(w, h);
+    const lodCtx = ctx.computeEffectiveLodSpan();
+    const nextLod = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, ctx.presetId, ctx.lodTier);
+    if (nextLod !== ctx.lodTier) {
+      ctx.lodTier = nextLod;
+      ctx.applyLodTierVisibility();
+      ctx.renderDirty = true;
+    }
+    const indoor = ctx.deepIndoorFocus || ctx.look === 'indoor' || ctx.mapScale === 'interior';
+    const { rainDirty } = syncAtlasThreeLightingAndSurfaces({
+      w,
+      h,
+      elapsedSec,
+      rigAt: rig.at,
+      rigEye: rig.eye,
+      rigDistance: rig.distance,
+      view: ctx.view,
+      hasWorldMaps: ctx.worldMaps.length > 0,
+      doc: ctx.doc,
+      singleDocMaxElevation: ctx.singleDocMaxElevation,
+      multiMap: ctx.multiMap,
+      plan: ctx.plan,
+      indoor,
+      look: ctx.look,
+      mapScale: ctx.mapScale,
+      showGrid: ctx.showGrid,
+      lightingMode: ctx.lightingMode,
+      styleMode: ctx.styleMode,
+      presetId: ctx.presetId,
+      seed: ctx.seed,
+      atmosphereState: ctx.atmosphereState,
+      referenceImageState: ctx.referenceImageState,
+      referenceImageUrl: ctx.referenceImageUrl,
+      isPlayerView: ctx.isPlayerView,
+      terraConaEnabled: ctx.terraConaEnabled,
+      terraConaMapStyle: ctx.terraConaMapStyle,
+      scene: ctx.scene,
+      renderer: ctx.renderer,
+      sceneBg: ctx.sceneBg,
+      sceneFog: ctx.sceneFog,
+      tmpHorizon: ctx.tmpHorizon,
+      tmpMist: ctx.tmpMist,
+      skyDome: ctx.envRig.skyDome,
+      skyMat: ctx.envRig.skyMat,
+      infiniteOcean: ctx.envRig.infiniteOcean,
+      infiniteMeadow: ctx.envRig.infiniteMeadow,
+      meadowMat: ctx.envRig.meadowMat,
+      gridMesh: ctx.envRig.gridMesh,
+      gridMat: ctx.envRig.gridMat,
+      waterMat: ctx.envRig.waterMat,
+      hemi: ctx.hemi,
+      sun: ctx.sun,
+      fill: ctx.fill,
+      rainSystem: ctx.rainSystem,
+      referenceImageLayer: ctx.referenceImageLayer,
+      smokePuffs: ctx.smokePuffs,
+      torchLights: ctx.torchLights,
+      cache: ctx.lightingCache,
+    });
+    if (rainDirty) ctx.renderDirty = true;
+  }
+
+export function emitRuntimeProjectedPins(
+  ctx: RuntimeSceneSyncContext,w: number, h: number): void {
+    if (!ctx.onProjectedPins) return;
+    if (ctx.pins.length === 0) {
+      if (ctx.lastPinEmitKey !== '') {
+        ctx.lastPinEmitKey = '';
+        ctx.onProjectedPins([]);
+      }
+      return;
+    }
+    const { projected, key } = projectAtlasThreePins({
+      pins: ctx.pins,
+      w,
+      h,
+      camera: ctx.camera,
+      viewSpan: ctx.view.span,
+      isWorldMode: ctx.worldMaps.length > 0,
+      multiMap: ctx.multiMap,
+    });
+    if (key !== ctx.lastPinEmitKey) {
+      ctx.lastPinEmitKey = key;
+      ctx.onProjectedPins(projected);
+    }
+  }

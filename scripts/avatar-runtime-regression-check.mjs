@@ -19,11 +19,11 @@ function requireDependency(record, name, expected, label) {
   }
 }
 
-const runtime = read('src/infrastructure/character/avatar/character-studio-runtime.ts');
+const runtime = (read('src/infrastructure/character/avatar/character-studio-runtime.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-model-helpers.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-lighting.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-camera.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-face-mapping.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-scene-ops.ts'));
 const canvas = read('src/app/character/avatar/AvatarCanvas.tsx');
 const manifests = read('src/infrastructure/character/avatar/avatar-asset-manifests.ts');
 const editor = [
-  read('src/app/character/edit/CharacterEditor.tsx'),
+  (read('src/app/character/edit/CharacterEditor.tsx') + '\n' + read('src/app/character/edit/characterEditorLogic.ts') + '\n' + read('src/app/character/edit/characterEditorBootstrapRunner.ts') + '\n' + read('src/app/character/edit/CharacterEditorSections.tsx')),
   read('src/app/character/edit/useCharacterAvatarEditor.ts'),
 ].join('\n');
 const packageJson = JSON.parse(read('package.json'));
@@ -37,7 +37,7 @@ requireMatch(runtime, /VRMUtils\.rotateVRM0\(vrm\)/, 'VRM0 orientation normaliza
 requireMatch(runtime, /this\.currentVrm\?\.update\(delta\)/, 'VRM per-frame update');
 requireMatch(runtime, /this\.resize\(\)/, 'responsive canvas resize in the render loop');
 requireMatch(runtime, /const safeUrl = normalizeAvatarModelUrl\(url\)/, 'runtime-level model URL validation');
-requireMatch(runtime, /this\.loader\.loadAsync\(safeUrl\)/, 'loader using only the validated model URL');
+requireMatch(runtime, /(?:this|args)\.loader\.loadAsync\((?:args\.)?safeUrl\)/, 'loader using only the validated model URL');
 requireMatch(runtime, /version !== this\.loadVersion/, 'stale async model load protection');
 requireMatch(runtime, /VRMUtils\.deepDispose\(root\)/, 'late/stale model disposal');
 requireMatch(runtime, /this\.renderer\.setAnimationLoop\(null\)/, 'animation-loop cleanup');
@@ -64,7 +64,7 @@ requireMatch(editor, /pendingAutoPortraitRef/, 'auto portrait after Meshy/import
 requireMatch(runtime, /setInspectMode\(/, 'inspect mode toggles orbit limits');
 requireMatch(runtime, /applyCameraFrame\(/, 'camera frame presets');
 requireMatch(runtime, /fitRegionCamera\(/, 'region framing helper');
-requireMatch(runtime, /applyOrbitLimits\(/, 'default vs inspect orbit limits');
+requireMatch(runtime, /apply(?:Studio)?OrbitLimits\(/, 'default vs inspect orbit limits');
 requireMatch(canvas, /AvatarCameraViewControls/, 'camera view controls UI');
 
 const dependencies = packageJson.dependencies;
