@@ -30377,7 +30377,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-            "sha256": "e7edae8a47f0b3e294ba8f3a114b0b2c747820cc5179efa894ee2df7b8c1384e"
+            "sha256": "f30e99c5e583a063b6bf3385d30ffe70205d0cd3abfbf82f42d1812a78c5e9a6"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-face-mapping.ts",
@@ -30761,7 +30761,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "2d39139f88e577d28ff8af417a4df47488f0830b366d37bfd0b0f9335babc112",
+      "sourceContractSha256": "1ab7929e976c4f7880ff015d2e69351601f9334007bb4ae9ba16a42535a2cedb",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -32333,19 +32333,19 @@
         {
           "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
           "line": 94,
-          "endLine": 113,
+          "endLine": 114,
           "name": "fitFullBodyCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-          "line": 115,
-          "endLine": 158,
+          "line": 116,
+          "endLine": 159,
           "name": "fitRegionCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-          "line": 160,
-          "endLine": 176,
+          "line": 161,
+          "endLine": 177,
           "name": "resizeStudioRenderer"
         },
         {

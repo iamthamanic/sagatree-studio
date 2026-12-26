@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `2d39139f88e577d28ff8af417a4df47488f0830b366d37bfd0b0f9335babc112`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `1ab7929e976c4f7880ff015d2e69351601f9334007bb4ae9ba16a42535a2cedb`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6469,7 +6469,7 @@ export function applyStudioOrbitLimits(
     controls.enablePan = true;
     controls.screenSpacePanning = true;
     controls.minDistance = 0.35;
-    controls.maxDistance = 8;
+    controls.maxDistance = 18;
     controls.minPolarAngle = 0.08;
     controls.maxPolarAngle = Math.PI - 0.08;
     return;
@@ -6477,7 +6477,7 @@ export function applyStudioOrbitLimits(
   controls.enablePan = false;
   controls.screenSpacePanning = false;
   controls.minDistance = 1.4;
-  controls.maxDistance = 7;
+  controls.maxDistance = 16;
   controls.minPolarAngle = Math.PI * 0.18;
   controls.maxPolarAngle = Math.PI * 0.72;
 }
@@ -6573,6 +6573,7 @@ export function fitFullBodyCamera(
   const center = bounds.getCenter(new THREE.Vector3());
   const verticalFov = THREE.MathUtils.degToRad(camera.fov);
   const distance = Math.max(1.4, (size.y * 0.62) / Math.tan(verticalFov / 2));
+  controls.maxDistance = Math.max(controls.maxDistance, distance * 1.35);
   controls.target.set(center.x, center.y * 0.96, center.z);
   camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.1);
   camera.near = Math.max(0.01, distance / 100);
@@ -6582,7 +6583,7 @@ export function fitFullBodyCamera(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-camera.ts:115
+### src/infrastructure/character/avatar/character-studio-camera.ts:116
 
 ```ts
 export function fitRegionCamera(
@@ -6631,7 +6632,7 @@ export function fitRegionCamera(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-camera.ts:160
+### src/infrastructure/character/avatar/character-studio-camera.ts:161
 
 ```ts
 export function resizeStudioRenderer(
@@ -15540,7 +15541,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-export-service.ts` | `d62fbbc1856d319a3d21ac786652634a081610bc207533f3da8b90f7df1ed591` |
 | `src/infrastructure/character/avatar/character-avatar-import-service.ts` | `4710e74cf60e361730d8e5da3f8b9a3345603303ba06fffb2c43397b9c4ebaed` |
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
-| `src/infrastructure/character/avatar/character-studio-camera.ts` | `e7edae8a47f0b3e294ba8f3a114b0b2c747820cc5179efa894ee2df7b8c1384e` |
+| `src/infrastructure/character/avatar/character-studio-camera.ts` | `f30e99c5e583a063b6bf3385d30ffe70205d0cd3abfbf82f42d1812a78c5e9a6` |
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
 | `src/infrastructure/character/avatar/character-studio-lighting.ts` | `a1e795962df1b490ed9078cd621c9204eda784a5d590c3bd5dc7c98e5035b10d` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |

@@ -89,7 +89,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-      "sha256": "e7edae8a47f0b3e294ba8f3a114b0b2c747820cc5179efa894ee2df7b8c1384e"
+      "sha256": "f30e99c5e583a063b6bf3385d30ffe70205d0cd3abfbf82f42d1812a78c5e9a6"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-face-mapping.ts",
@@ -11518,7 +11518,7 @@
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
       "line": 11,
       "endLine": 30,
-      "text": "export function applyStudioOrbitLimits(\n  controls: OrbitControls,\n  mode: 'default' | 'inspect',\n): void {\n  if (mode === 'inspect') {\n    controls.enablePan = true;\n    controls.screenSpacePanning = true;\n    controls.minDistance = 0.35;\n    controls.maxDistance = 8;\n    controls.minPolarAngle = 0.08;\n    controls.maxPolarAngle = Math.PI - 0.08;\n    return;\n  }\n  controls.enablePan = false;\n  controls.screenSpacePanning = false;\n  controls.minDistance = 1.4;\n  controls.maxDistance = 7;\n  controls.minPolarAngle = Math.PI * 0.18;\n  controls.maxPolarAngle = Math.PI * 0.72;\n}"
+      "text": "export function applyStudioOrbitLimits(\n  controls: OrbitControls,\n  mode: 'default' | 'inspect',\n): void {\n  if (mode === 'inspect') {\n    controls.enablePan = true;\n    controls.screenSpacePanning = true;\n    controls.minDistance = 0.35;\n    controls.maxDistance = 18;\n    controls.minPolarAngle = 0.08;\n    controls.maxPolarAngle = Math.PI - 0.08;\n    return;\n  }\n  controls.enablePan = false;\n  controls.screenSpacePanning = false;\n  controls.minDistance = 1.4;\n  controls.maxDistance = 16;\n  controls.minPolarAngle = Math.PI * 0.18;\n  controls.maxPolarAngle = Math.PI * 0.72;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
@@ -11541,19 +11541,19 @@
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
       "line": 94,
-      "endLine": 113,
-      "text": "export function fitFullBodyCamera(\n  modelContainer: THREE.Object3D,\n  camera: THREE.PerspectiveCamera,\n  controls: OrbitControls,\n): void {\n  modelContainer.updateWorldMatrix(true, true);\n  const bounds = new THREE.Box3().setFromObject(modelContainer);\n  if (bounds.isEmpty()) return;\n\n  const size = bounds.getSize(new THREE.Vector3());\n  const center = bounds.getCenter(new THREE.Vector3());\n  const verticalFov = THREE.MathUtils.degToRad(camera.fov);\n  const distance = Math.max(1.4, (size.y * 0.62) / Math.tan(verticalFov / 2));\n  controls.target.set(center.x, center.y * 0.96, center.z);\n  camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.1);\n  camera.near = Math.max(0.01, distance / 100);\n  camera.far = Math.max(30, distance * 8);\n  camera.updateProjectionMatrix();\n  controls.update();\n}"
+      "endLine": 114,
+      "text": "export function fitFullBodyCamera(\n  modelContainer: THREE.Object3D,\n  camera: THREE.PerspectiveCamera,\n  controls: OrbitControls,\n): void {\n  modelContainer.updateWorldMatrix(true, true);\n  const bounds = new THREE.Box3().setFromObject(modelContainer);\n  if (bounds.isEmpty()) return;\n\n  const size = bounds.getSize(new THREE.Vector3());\n  const center = bounds.getCenter(new THREE.Vector3());\n  const verticalFov = THREE.MathUtils.degToRad(camera.fov);\n  const distance = Math.max(1.4, (size.y * 0.62) / Math.tan(verticalFov / 2));\n  controls.maxDistance = Math.max(controls.maxDistance, distance * 1.35);\n  controls.target.set(center.x, center.y * 0.96, center.z);\n  camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.1);\n  camera.near = Math.max(0.01, distance / 100);\n  camera.far = Math.max(30, distance * 8);\n  camera.updateProjectionMatrix();\n  controls.update();\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-      "line": 115,
-      "endLine": 158,
+      "line": 116,
+      "endLine": 159,
       "text": "export function fitRegionCamera(\n  modelContainer: THREE.Object3D,\n  camera: THREE.PerspectiveCamera,\n  controls: OrbitControls,\n  options: {\n    bandMin: number;\n    bandMax: number;\n    heightScale: number;\n    preferBone: THREE.Object3D | null;\n    boneYBias: number;\n    minDistance?: number;\n  },\n): void {\n  modelContainer.updateWorldMatrix(true, true);\n  const bounds = new THREE.Box3().setFromObject(modelContainer);\n  if (bounds.isEmpty()) return;\n\n  const size = bounds.getSize(new THREE.Vector3());\n  const fullCenter = bounds.getCenter(new THREE.Vector3());\n  const regionMinY = bounds.min.y + size.y * options.bandMin;\n  const regionMaxY = bounds.min.y + size.y * options.bandMax;\n  const regionHeight = Math.max(0.2, regionMaxY - regionMinY);\n  const center = new THREE.Vector3(fullCenter.x, (regionMinY + regionMaxY) / 2, fullCenter.z);\n\n  if (options.preferBone) {\n    const boneWorld = new THREE.Vector3();\n    options.preferBone.getWorldPosition(boneWorld);\n    center.x = boneWorld.x;\n    center.z = boneWorld.z;\n    center.y = boneWorld.y + regionHeight * options.boneYBias;\n  }\n\n  const verticalFov = THREE.MathUtils.degToRad(camera.fov);\n  const distance = Math.max(\n    options.minDistance ?? 0.45,\n    (regionHeight * options.heightScale) / Math.tan(verticalFov / 2),\n  );\n  controls.target.copy(center);\n  camera.position.set(center.x, center.y + regionHeight * 0.02, center.z + distance);\n  camera.near = Math.max(0.01, distance / 100);\n  camera.far = Math.max(30, distance * 8);\n  camera.updateProjectionMatrix();\n  controls.update();\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-      "line": 160,
-      "endLine": 176,
+      "line": 161,
+      "endLine": 177,
       "text": "export function resizeStudioRenderer(\n  renderer: THREE.WebGLRenderer,\n  camera: THREE.PerspectiveCamera,\n): void {\n  const canvas = renderer.domElement;\n  const width = Math.max(1, Math.round(canvas.clientWidth));\n  const height = Math.max(1, Math.round(canvas.clientHeight));\n  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);\n  const targetWidth = Math.round(width * pixelRatio);\n  const targetHeight = Math.round(height * pixelRatio);\n  if (canvas.width !== targetWidth || canvas.height !== targetHeight) {\n    renderer.setPixelRatio(pixelRatio);\n    renderer.setSize(width, height, false);\n    camera.aspect = width / height;\n    camera.updateProjectionMatrix();\n  }\n}"
     },
     {
@@ -14813,7 +14813,7 @@
       "line": 11,
       "endLine": 30,
       "name": "applyStudioOrbitLimits",
-      "text": "export function applyStudioOrbitLimits(\n  controls: OrbitControls,\n  mode: 'default' | 'inspect',\n): void {\n  if (mode === 'inspect') {\n    controls.enablePan = true;\n    controls.screenSpacePanning = true;\n    controls.minDistance = 0.35;\n    controls.maxDistance = 8;\n    controls.minPolarAngle = 0.08;\n    controls.maxPolarAngle = Math.PI - 0.08;\n    return;\n  }\n  controls.enablePan = false;\n  controls.screenSpacePanning = false;\n  controls.minDistance = 1.4;\n  controls.maxDistance = 7;\n  controls.minPolarAngle = Math.PI * 0.18;\n  controls.maxPolarAngle = Math.PI * 0.72;\n}"
+      "text": "export function applyStudioOrbitLimits(\n  controls: OrbitControls,\n  mode: 'default' | 'inspect',\n): void {\n  if (mode === 'inspect') {\n    controls.enablePan = true;\n    controls.screenSpacePanning = true;\n    controls.minDistance = 0.35;\n    controls.maxDistance = 18;\n    controls.minPolarAngle = 0.08;\n    controls.maxPolarAngle = Math.PI - 0.08;\n    return;\n  }\n  controls.enablePan = false;\n  controls.screenSpacePanning = false;\n  controls.minDistance = 1.4;\n  controls.maxDistance = 16;\n  controls.minPolarAngle = Math.PI * 0.18;\n  controls.maxPolarAngle = Math.PI * 0.72;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
@@ -14839,21 +14839,21 @@
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
       "line": 94,
-      "endLine": 113,
+      "endLine": 114,
       "name": "fitFullBodyCamera",
-      "text": "export function fitFullBodyCamera(\n  modelContainer: THREE.Object3D,\n  camera: THREE.PerspectiveCamera,\n  controls: OrbitControls,\n): void {\n  modelContainer.updateWorldMatrix(true, true);\n  const bounds = new THREE.Box3().setFromObject(modelContainer);\n  if (bounds.isEmpty()) return;\n\n  const size = bounds.getSize(new THREE.Vector3());\n  const center = bounds.getCenter(new THREE.Vector3());\n  const verticalFov = THREE.MathUtils.degToRad(camera.fov);\n  const distance = Math.max(1.4, (size.y * 0.62) / Math.tan(verticalFov / 2));\n  controls.target.set(center.x, center.y * 0.96, center.z);\n  camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.1);\n  camera.near = Math.max(0.01, distance / 100);\n  camera.far = Math.max(30, distance * 8);\n  camera.updateProjectionMatrix();\n  controls.update();\n}"
+      "text": "export function fitFullBodyCamera(\n  modelContainer: THREE.Object3D,\n  camera: THREE.PerspectiveCamera,\n  controls: OrbitControls,\n): void {\n  modelContainer.updateWorldMatrix(true, true);\n  const bounds = new THREE.Box3().setFromObject(modelContainer);\n  if (bounds.isEmpty()) return;\n\n  const size = bounds.getSize(new THREE.Vector3());\n  const center = bounds.getCenter(new THREE.Vector3());\n  const verticalFov = THREE.MathUtils.degToRad(camera.fov);\n  const distance = Math.max(1.4, (size.y * 0.62) / Math.tan(verticalFov / 2));\n  controls.maxDistance = Math.max(controls.maxDistance, distance * 1.35);\n  controls.target.set(center.x, center.y * 0.96, center.z);\n  camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.1);\n  camera.near = Math.max(0.01, distance / 100);\n  camera.far = Math.max(30, distance * 8);\n  camera.updateProjectionMatrix();\n  controls.update();\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-      "line": 115,
-      "endLine": 158,
+      "line": 116,
+      "endLine": 159,
       "name": "fitRegionCamera",
       "text": "export function fitRegionCamera(\n  modelContainer: THREE.Object3D,\n  camera: THREE.PerspectiveCamera,\n  controls: OrbitControls,\n  options: {\n    bandMin: number;\n    bandMax: number;\n    heightScale: number;\n    preferBone: THREE.Object3D | null;\n    boneYBias: number;\n    minDistance?: number;\n  },\n): void {\n  modelContainer.updateWorldMatrix(true, true);\n  const bounds = new THREE.Box3().setFromObject(modelContainer);\n  if (bounds.isEmpty()) return;\n\n  const size = bounds.getSize(new THREE.Vector3());\n  const fullCenter = bounds.getCenter(new THREE.Vector3());\n  const regionMinY = bounds.min.y + size.y * options.bandMin;\n  const regionMaxY = bounds.min.y + size.y * options.bandMax;\n  const regionHeight = Math.max(0.2, regionMaxY - regionMinY);\n  const center = new THREE.Vector3(fullCenter.x, (regionMinY + regionMaxY) / 2, fullCenter.z);\n\n  if (options.preferBone) {\n    const boneWorld = new THREE.Vector3();\n    options.preferBone.getWorldPosition(boneWorld);\n    center.x = boneWorld.x;\n    center.z = boneWorld.z;\n    center.y = boneWorld.y + regionHeight * options.boneYBias;\n  }\n\n  const verticalFov = THREE.MathUtils.degToRad(camera.fov);\n  const distance = Math.max(\n    options.minDistance ?? 0.45,\n    (regionHeight * options.heightScale) / Math.tan(verticalFov / 2),\n  );\n  controls.target.copy(center);\n  camera.position.set(center.x, center.y + regionHeight * 0.02, center.z + distance);\n  camera.near = Math.max(0.01, distance / 100);\n  camera.far = Math.max(30, distance * 8);\n  camera.updateProjectionMatrix();\n  controls.update();\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-      "line": 160,
-      "endLine": 176,
+      "line": 161,
+      "endLine": 177,
       "name": "resizeStudioRenderer",
       "text": "export function resizeStudioRenderer(\n  renderer: THREE.WebGLRenderer,\n  camera: THREE.PerspectiveCamera,\n): void {\n  const canvas = renderer.domElement;\n  const width = Math.max(1, Math.round(canvas.clientWidth));\n  const height = Math.max(1, Math.round(canvas.clientHeight));\n  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);\n  const targetWidth = Math.round(width * pixelRatio);\n  const targetHeight = Math.round(height * pixelRatio);\n  if (canvas.width !== targetWidth || canvas.height !== targetHeight) {\n    renderer.setPixelRatio(pixelRatio);\n    renderer.setSize(width, height, false);\n    camera.aspect = width / height;\n    camera.updateProjectionMatrix();\n  }\n}"
     },
