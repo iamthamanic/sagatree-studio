@@ -52,6 +52,7 @@ export function AibertoScholarConsentCard({
     return (
       <div
         className="mb-2 shrink-0 space-y-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3"
+        role="alert"
         data-aiberto-scholar-unsupported
       >
         <div className="flex items-start gap-2">
@@ -94,15 +95,16 @@ export function AibertoScholarConsentCard({
   const model = hardware.scholar.recommendedModel;
 
   if (snapshot.status === 'ready' || snapshot.status === 'generating') {
-    const modelLabel = snapshot.modelId || model.displayName;
+    const modelLabel = model.displayName || snapshot.modelId;
     return (
       <div
         className="relative z-10 mb-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-primary/40 bg-card px-3 py-1.5 text-xs"
+        role="status"
         data-aiberto-scholar-ready
       >
         <span
-          className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold text-cyan-800 dark:text-primary"
-          title={modelLabel}
+          className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold text-cyan-800 dark:text-cyan-300"
+          title={snapshot.modelId ?? modelLabel}
         >
           <Cpu size={15} weight="regular" className="shrink-0" aria-hidden />
           <span className="truncate">
@@ -140,13 +142,20 @@ export function AibertoScholarConsentCard({
         className="mb-2 shrink-0 space-y-2 rounded-xl border border-primary/40 bg-card p-3"
         data-aiberto-scholar-progress
       >
-        <div className="flex items-center justify-between gap-2 text-xs" role="status">
-          <span className="font-semibold text-foreground">{label}</span>
-          <span className="font-mono font-bold text-cyan-800 dark:text-primary">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate font-semibold text-foreground" title={snapshot.detailText ?? label}>
+            {label}
+          </span>
+          <span className="shrink-0 font-mono font-bold text-cyan-800 dark:text-cyan-300">
             {snapshot.percent}%
           </span>
         </div>
         <Progress value={snapshot.percent} className="h-2" aria-label={label} />
+        {snapshot.detailText ? (
+          <p className="truncate font-mono text-[10px] text-muted-foreground" title={snapshot.detailText}>
+            {snapshot.detailText}
+          </p>
+        ) : null}
         <div className="flex justify-end">
           <Button
             type="button"
