@@ -209,7 +209,6 @@ import {
   type HostBetterAuth,
 } from '../auth/index.ts';
 import { provision_auenwelt_test_saga } from '../application/commands/provision_auenwelt_test_saga.ts';
-import { ensureDornhainDefaultCatalog } from './ensure-dornhain-default.ts';
 import { resolveCredentialsEncryptionKey } from './credentials-encryption-key.ts';
 
 export type HostInstance = {
@@ -307,7 +306,6 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     const schemaVersion = persistence.schemaVersion;
 
     // Solo product default: Terra Cona must exist without a separate opt-in.
-    // Dornhain stays available through ensure-dornhain-default for CI / Golden Reset.
     if (db) {
       try {
         const seeded = provision_auenwelt_test_saga({ db })(
@@ -862,12 +860,6 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
             permissions,
             session: sessionPorts,
             db,
-            // CI / Golden Reset: each remote demo user can still get an owned Dornhain copy
-            // through explicit ensure-starter. Normal first-run uses Terra Cona.
-            ensureOwnedDornhainStarter: (ownerUserId) => {
-              const before = ensureDornhainDefaultCatalog(db, ownerUserId);
-              return { projectId: before.projectId, created: before.seeded };
-            },
           })
         : createProjectInfraPortsStub();
 

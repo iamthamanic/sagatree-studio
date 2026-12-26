@@ -1,9 +1,8 @@
 /**
  * provision_auenwelt_test_saga — Owner-scoped Terra Cona World+Saga+Atlas+content provision.
- * Location: server/src/application/auenwelt-provision/provision_auenwelt_test_saga/index.ts
+ * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/index.ts
  *
- * Product default for normal first-run. Dornhain golden seeds stay on the
- * explicit CI / Golden Reset path (`ensure-dornhain-default`). Idempotent via
+ * Product default for normal first-run (idempotent owner-scoped Terra Cona seed).
  * durable crosswalk. Linked solo admins reuse the solo-owned Terra Cona catalog.
  */
 import { createHash, randomUUID } from 'node:crypto';
@@ -140,7 +139,7 @@ function loadTerraConaHierarchy(fixtureDir: string): TerraConaHierarchy | null {
 
 function defaultFixtureDir(): string {
   const here = dirname(fileURLToPath(import.meta.url));
-  // provision_auenwelt_test_saga → auenwelt-provision → application → src → server → repo
+  // provision_auenwelt_test_saga → terra-cona-provision → application → src → server → repo
   return join(here, '../../../../../.qa/fixtures/auenwelt-v1');
 }
 
@@ -158,7 +157,7 @@ function scopedId(ownerUserId: string, stableId: string): string {
   return `aw-${digest}`;
 }
 
-/** Match ensure-dornhain-default owner scoping so golden ensure reuses these PCs. */
+/** Stable owner-scoped catalog ID for starter player characters. */
 function dornhainScopedCatalogId(ownerUserId: string, stableId: string): string {
   if (ownerUserId.startsWith('solo-')) return stableId;
   const digest = createHash('sha256')
@@ -319,7 +318,7 @@ function buildMapGeneratorMeta(input: {
     unifiedCanvas: input.canvas,
     ...(terra
       ? {
-          basemapPublicUrl: terra.basemapPublicUrl ?? '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg',
+          basemapPublicUrl: terra.basemapPublicUrl ?? '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg',
           ...(terra.basemapTileLayer ? { basemapTileLayer: terra.basemapTileLayer } : {}),
           atlasLabels: terra.atlasLabels ?? [],
           terraCona: {
@@ -401,7 +400,10 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
       const labels = meta.atlasLabels;
       if (!Array.isArray(labels) || labels.length < 50) return true;
       const basemap = typeof meta.basemapPublicUrl === 'string' ? meta.basemapPublicUrl : '';
-      if (!basemap.includes('terra-cona-world-map-v8-unlabeled') && !basemap.includes('terra-cona-basemap.png')) {
+      if (
+        basemap.startsWith('/auenwelt/') ||
+        (!basemap.includes('terra-cona-world-map-v8-unlabeled') && !basemap.includes('terra-cona-basemap.png'))
+      ) {
         return true;
       }
       if (basemap.includes('terra-cona-basemap.png') && meta.canvasRevision !== AUENWELT_CANVAS_REVISION) {
@@ -782,8 +784,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
       }
     }
 
-    // Keep the known Dornhain player characters playable in the Terra Cona saga.
-    // IDs match ensure-dornhain-default so a later golden ensure does not duplicate them.
+    // Keep the starter player characters playable in the Terra Cona saga.
     const dornhainPcSheets: Record<string, { classLabel: string; raceLabel: string }> = {
       warrior: { classLabel: 'Kriegerin', raceLabel: 'Mensch' },
       scout: { classLabel: 'Kundschafter', raceLabel: 'Mensch' },

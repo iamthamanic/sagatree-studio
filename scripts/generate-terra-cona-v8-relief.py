@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate deterministic 128x128 3D relief heightfield + canonical biome grid from
-public/auenwelt/terra-cona-world-map-v8-unlabeled.jpg for the expandable
+public/terra-cona/terra-cona-world-map-v8-unlabeled.jpg for the expandable
 3400x3400 Terra Cona 3D world (`[-1200..+2200]`).
 
 Outputs:
@@ -32,7 +32,7 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
-IMG_PATH = ROOT / "public/auenwelt/terra-cona-world-map-v8-unlabeled.jpg"
+IMG_PATH = ROOT / "public/terra-cona/terra-cona-world-map-v8-unlabeled.jpg"
 WORLD_TS = ROOT / "src/domains/world/auenwelt/terra-cona-canonical-world.ts"
 OUT_TS = ROOT / "src/domains/world/auenwelt/terra-cona-v8-relief.ts"
 GRID = 128

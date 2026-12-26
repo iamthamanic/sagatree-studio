@@ -190,15 +190,7 @@ export function createProjectInfraPorts(deps: {
   readonly world: WorldPorts;
   readonly permissions: PermissionsPorts;
   readonly session: SessionPorts;
-  /**
-   * FE-HOST-10: when native (owner-null) Dornhain is absent, seed an owned copy
-   * for this actor and return its project id.
-   */
-  readonly ensureOwnedDornhainStarter?: (actorId: string) => {
-    readonly projectId: string;
-    readonly created: boolean;
-  };
-  /** Required for Auenwelt provision (SQLite crosswalk + atlas writes). */
+  /** Required for Terra Cona / Auenwelt provision (SQLite crosswalk + atlas writes). */
   readonly db?: HostDatabase;
 }): ProjectInfraPorts {
   const createSession = create_project_session(deps.session);
@@ -234,23 +226,24 @@ export function createProjectInfraPorts(deps: {
     ensureNativeStarterProject: (actor, slug) => {
       const primary = mapOkValue(ensureStarter(actor, slug));
       if (primary.ok) return primary;
+      if (primary.error !== 'P0002') return primary;
       const trimmed = typeof slug === 'string' ? slug.trim() : '';
-      const wantsDornhain = trimmed === '' || trimmed === 'dornhain.whisper';
-      if (!wantsDornhain || !deps.ensureOwnedDornhainStarter || !actor?.actorId) {
+      const wantsDefault =
+        trimmed === '' || trimmed === 'terra-cona' || trimmed === 'dornhain.whisper';
+      if (!wantsDefault || !provisionAuenwelt || !actor?.actorId) {
         return primary;
       }
-      const seeded = deps.ensureOwnedDornhainStarter(actor.actorId);
-      const project = deps.project.getProject(seeded.projectId);
-      if (!project.ok) return { ok: false, error: project.error };
+      const seeded = provisionAuenwelt(actor, { dryRun: false });
+      if (!seeded.ok) return { ok: false, error: seeded.error };
       return {
         ok: true,
         value: {
-          id: project.value.id,
-          publicId: project.value.publicId ?? project.value.id,
-          created: seeded.created,
-          name: project.value.title,
-          sagaId: project.value.sagaId,
-          sagaVersionId: project.value.sagaVersionId,
+          id: seeded.value.projectId,
+          publicId: seeded.value.projectPublicId,
+          created: seeded.value.created,
+          name: 'Terra Cona',
+          sagaId: seeded.value.sagaId,
+          sagaVersionId: seeded.value.sagaVersionId,
         },
       };
     },

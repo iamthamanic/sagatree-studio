@@ -41,3 +41,8 @@ Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 - Updated: `docs/wiki/architecture/character-cc-pipeline.md`, `public/assets/avatars/species/PROVENANCE.md`, `docs/licensing/asset-inventory.json`
 - Source: `chore/deep-clean-s1-legacy-avatars` (`e2e/liveact-face-setup-e2e.spec.ts`, `scripts/liveact-face-*-check.mjs`, `scripts/species-template-gender-model-preview-check.mjs`, `scripts/test-gate.mjs`)
 - Note: Deleted 19 legacy `human-*-quality-20260921-*` / `human-preview-lod-v1*` files (`public/` `504.00 MiB` → `110.35 MiB`), 5 `scripts/liveact-423-*` scripts, and `scripts/toonlab-compatibility-spike-check.mjs`; migrated LiveAct checks and the stripped-GLB E2E fallback test to CC-01 master VRMs (`uncleared=0`, `584` tracked media assets).
+
+## [2026-12-26] ingest | Deep-Clean Slice 2 — Dornhain bootstrap cutover & `auenwelt` → `terra-cona` folder rename
+- Updated: `docs/wiki/pitfalls/ci-and-testing.md`, `server/src/bootstrap/create-host.ts`, `server/src/application/project-infra/index.ts`, `scripts/stack-migration-db/{product-run.mjs,atlas-product.spec.ts}`, `e2e/helpers/atlas-host.ts`, `e2e/atl4-l01-atmosphere.spec.ts`, `scripts/browser-e2e-shard.mjs`, `scripts/test-gate.mjs`
+- Source: `chore/deep-clean-s2-dornhain-cutover`
+- Note: Renamed `public/auenwelt/` → `public/terra-cona/` (178 files, `40.95 MiB`) and `server/src/application/auenwelt-provision/` → `server/src/application/terra-cona-provision/`; deleted `dornhain-default-world-mirror.ts` (20,027 LOC), Dornhain bootstrap seeders, 24 superseded Dornhain E2E specs (+ snapshots), and 21 superseded ATL2/ATL3/Dornhain scripts; switched `ensure-starter` fallback and `atlas-product.spec.ts` to Terra Cona.

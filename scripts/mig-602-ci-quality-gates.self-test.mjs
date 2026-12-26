@@ -197,10 +197,10 @@ test('browser-e2e-shard partitions specs deterministically with zero drops or du
   assert.ok(!filterRe.test('/home/runner/work/repo/e2e/other-host-negative-authz-parity.spec.ts'));
 
   const fileCounts = new Map([
-    ['atlas-slice7-quality-gate.spec.ts', 4],
-    ['e2e/scm-spatial-containment.spec.ts', 4],
-    ['atl3-c01-satellite-view.spec.ts', 3],
-    ['e2e/atlas-slice3-terrain-biomes.spec.ts', 2],
+    ['character-editor.spec.ts', 4],
+    ['e2e/validate-character-editor-rules-ux.spec.ts', 4],
+    ['terra-cona-world-editor.spec.ts', 3],
+    ['e2e/hardening-s4-ux-journey.spec.ts', 2],
     ['host-negative-authz-parity.spec.ts', 1],
     ['brand-new-future.spec.ts', 3],
   ]);
@@ -211,10 +211,10 @@ test('browser-e2e-shard partitions specs deterministically with zero drops or du
   assert.equal(new Set(all).size, fileCounts.size, 'no duplicate spec across shards');
   // The 4 heaviest specs must land in 4 distinct shards (including `e2e/`-prefixed paths).
   const heavy = new Set([
-    'atlas-slice7-quality-gate.spec.ts',
-    'e2e/scm-spatial-containment.spec.ts',
-    'atl3-c01-satellite-view.spec.ts',
-    'e2e/atlas-slice3-terrain-biomes.spec.ts',
+    'character-editor.spec.ts',
+    'e2e/validate-character-editor-rules-ux.spec.ts',
+    'terra-cona-world-editor.spec.ts',
+    'e2e/hardening-s4-ux-journey.spec.ts',
   ]);
   for (const s of shards) {
     const heavyCount = s.files.filter((f) => heavy.has(f)).length;

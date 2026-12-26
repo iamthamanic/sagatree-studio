@@ -39142,7 +39142,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-            "sha256": "a8f882a13644f2fdcd7ea989fdeadd07fe5a77da044c99a4ccf6da9ce312937d"
+            "sha256": "856e0583da4450a18de8c4a2bf2313120e8ed06a24f7d1c8e53965fa2dce4042"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-cartography-lod.ts",
@@ -39166,7 +39166,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-tiles.ts",
-            "sha256": "b5e153a326da80e30a78eb77a64497c7dd59645cb478436903007b027e64e598"
+            "sha256": "e3b0b1e4d4e7aa73c8174bb73eb407f6c909518cb0d084d62d0ba1d44263615d"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-v8-relief.ts",
@@ -39486,7 +39486,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "c529d23a8951c629a863e49d73eb68543e7900831bfa6326b845229d11d17613",
+      "sourceContractSha256": "c95efca4f6ba42cb3f2d13e6a9000d3d460e72f5e0c2d3ed00501429288f8a06",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

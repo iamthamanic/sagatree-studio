@@ -1,6 +1,6 @@
 /**
  * generate-terra-cona-thumbnails — Reproducible studio thumbnail renderer for all 54 unique
- * Terra Cona Meshopt `game` GLBs -> `public/auenwelt/terra-cona-thumbs/<assetId>.webp`.
+ * Terra Cona Meshopt `game` GLBs -> `public/terra-cona/terra-cona-thumbs/<assetId>.webp`.
  * Also writes an optional 9×6 contact sheet if `--contact-sheet <path>` is passed.
  *
  * Usage:

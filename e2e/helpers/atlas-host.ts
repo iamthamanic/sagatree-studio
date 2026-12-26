@@ -2,7 +2,7 @@
  * Shared HOST Browser-E2E helpers for the productive Custom-WebGL atlas (ATL2-H01+).
  * Location: e2e/helpers/atlas-host.ts
  *
- * Opens the seeded Dornhain world atlas in the 3D surface through the real product
+ * Opens the seeded Terra Cona world atlas in the 3D surface through the real product
  * route (Host Better Auth + SQLite) and reads the runtime bridge. Reusable by later
  * ATL2-H / ATL3 specs so they do not grow private copies.
  */
@@ -71,23 +71,23 @@ export async function forceAtlasCustomWebglLite(page: Page): Promise<void> {
   await waitAtlas3dReady(page);
 }
 
-/** Seeded Dornhain starter → world atlas route → 3D surface ready. */
-export async function openDornhainAtlas3d(
+/** Seeded Terra Cona starter → world atlas route → 3D surface ready. */
+export async function openTerraConaAtlas3d(
   page: Page,
   opts: { readonly customWebglLite?: boolean } = {},
 ): Promise<{ worldPublicId: string }> {
   await ensureLoggedIn(page);
   const origin = new URL(page.url()).origin;
-  const ensure = await page.request.post('/api/v1/projects/ensure-starter', {
+  const prov = await page.request.post('/api/v1/projects/provision-auenwelt', {
     headers: { Origin: origin, 'Content-Type': 'application/json' },
-    data: { slug: 'dornhain.whisper' },
+    data: {},
   });
-  expect(ensure.ok(), await ensure.text()).toBeTruthy();
+  expect(prov.ok(), await prov.text()).toBeTruthy();
   const worlds = await page.request.get('/api/v1/library/worlds', { headers: { Origin: origin } });
   const body = (await worlds.json()) as { worlds?: Array<{ title?: string; publicId?: string }> };
-  const publicId = (body.worlds ?? []).find((w) => w.title === 'Dornhain')?.publicId;
-  expect(publicId, 'Dornhain starter world').toBeTruthy();
-  if (!publicId) throw new Error('Dornhain starter world missing');
+  const publicId = (body.worlds ?? []).find((w) => w.title === 'Terra Cona')?.publicId;
+  expect(publicId, 'Terra Cona starter world').toBeTruthy();
+  if (!publicId) throw new Error('Terra Cona starter world missing');
   // Seed Sparsam before navigation so the first 3D mount never boots Three then remounts.
   if (opts.customWebglLite) {
     await page.addInitScript((key) => {
@@ -115,7 +115,7 @@ export async function openDornhainAtlas3d(
   return { worldPublicId: publicId };
 }
 
-/** World profile id of the open Dornhain atlas (DB nav root row `world:<id>`). */
+/** World profile id of the open Terra Cona atlas (DB nav root row `world:<id>`). */
 export async function atlasWorldId(page: Page): Promise<string> {
   const id = await page.evaluate(() =>
     document

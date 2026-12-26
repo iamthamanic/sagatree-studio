@@ -80,11 +80,11 @@ for (const asset of TERRA_CONA_ASSET_CATALOG) {
 }
 
 assert.ok(
-  existsSync(join(root, 'public/auenwelt/terra-cona-world-map-v8-unlabeled.jpg')),
+  existsSync(join(root, 'public/terra-cona/terra-cona-world-map-v8-unlabeled.jpg')),
   'unlabeled world map',
 );
 assert.ok(
-  existsSync(join(root, 'public/auenwelt/terra-cona-world-map-final-labeled.jpg')),
+  existsSync(join(root, 'public/terra-cona/terra-cona-world-map-final-labeled.jpg')),
   'labeled reference map',
 );
 
@@ -108,10 +108,10 @@ for (const capital of ['Uson', 'Dornell', 'Biton Axa', 'Shima Bay']) {
   assert.ok(a.instances.some((inst) => inst.landmark), `${capital} signature landmarks`);
 }
 
-const gameCount = readdirSync(join(root, 'public/auenwelt/terra-cona-3d/game'), {
+const gameCount = readdirSync(join(root, 'public/terra-cona/terra-cona-3d/game'), {
   recursive: true,
 }).filter((name) => String(name).endsWith('.glb')).length;
-const lodCount = readdirSync(join(root, 'public/auenwelt/terra-cona-3d/lod1'), {
+const lodCount = readdirSync(join(root, 'public/terra-cona/terra-cona-3d/lod1'), {
   recursive: true,
 }).filter((name) => String(name).endsWith('.glb')).length;
 assert.equal(gameCount, 54, '54 game-glb files on disk');

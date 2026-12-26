@@ -6,4 +6,4 @@ export {
   provisionAuenweltTestSagaUseCase as provision_auenwelt_test_saga,
   type ProvisionAuenweltInput,
   type ProvisionAuenweltResult,
-} from '../auenwelt-provision/provision_auenwelt_test_saga/index.ts';
+} from '../terra-cona-provision/provision_auenwelt_test_saga/index.ts';

@@ -454,7 +454,7 @@ try {
     method: 'POST',
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
-    body: { slug: 'dornhain.whisper' },
+    body: { slug: 'terra-cona' },
   });
   assert.equal(ensure.res.status, 200, `ensure-starter ${ensure.text}`);
   const projectId = ensure.json?.id;
@@ -468,7 +468,7 @@ try {
     method: 'POST',
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
-    body: { slug: 'dornhain.whisper' },
+    body: { slug: 'terra-cona' },
   });
   assert.equal(ensureAgain.res.status, 200, `repeat ensure-starter ${ensureAgain.text}`);
   assert.equal(ensureAgain.json?.id, projectId, 'repeat ensure-starter keeps identical projectId');
@@ -481,36 +481,34 @@ try {
     cookie: ownerCookie,
   });
   assert.equal(worlds.res.status, 200, worlds.text);
-  const dornhain = (worlds.json?.worlds ?? []).find((w) => w.title === 'Dornhain');
-  assert.ok(dornhain?.id, 'Dornhain world present');
-  evidence.host.worldPublicId = dornhain.publicId ?? null;
+  const terraWorld = (worlds.json?.worlds ?? []).find((w) => w.title === 'Terra Cona');
+  assert.ok(terraWorld?.id, 'Terra Cona world present');
+  evidence.host.worldPublicId = terraWorld.publicId ?? null;
 
-  const mapsRes = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const mapsRes = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
   });
   assert.equal(mapsRes.res.status, 200, mapsRes.text);
   const mapRows = mapsRes.json?.maps ?? [];
   evidence.host.ownerMapCount = mapRows.length;
-  assert.ok(mapRows.length >= 6, `expected >= 6 Golden maps, got ${mapRows.length}`);
+  assert.ok(mapRows.length >= 6, `expected >= 6 Terra Cona maps, got ${mapRows.length}`);
 
   for (const requiredTitle of [
-    'Welt',
-    'Kontinent Westmark',
-    'Nordreich',
-    'Dornhain',
-    'Taverne Zum Flüstern',
-    'Krypta unter dem Hügel',
+    'Terra Cona',
+    'Dornell',
+    'Herberge (Demo)',
+    'Gastraum',
   ]) {
     assert.ok(
       mapRows.some((m) => m.title === requiredTitle),
-      `missing Golden map title ${requiredTitle}`,
+      `missing Terra Cona map title ${requiredTitle}`,
     );
   }
 
-  // 2a) Golden map save & reload round-trip with stable resource/element ID parity
-  const targetSummary = mapRows.find((m) => m.title === 'Dornhain');
-  assert.ok(targetSummary?.id, 'Dornhain map summary');
+  // 2a) Terra Cona map save & reload round-trip with stable resource/element ID parity
+  const targetSummary = mapRows.find((m) => m.title === 'Dornell');
+  assert.ok(targetSummary?.id, 'Dornell map summary');
   const detailBefore = await httpJson(hostUrl, `/api/v1/worlds/atlas/maps/${targetSummary.id}`, {
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
@@ -553,7 +551,7 @@ try {
     features: [...origFeatures, roundTripFeature],
   };
 
-  const saveRes = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const saveRes = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     method: 'PUT',
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
@@ -606,7 +604,7 @@ try {
   evidence.host.roundTripElementIdsPreserved = true;
 
   // 2b) Stale-revision conflict protection (409 Conflict, no silent overwrite)
-  const staleRes = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const staleRes = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     method: 'PUT',
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
@@ -628,7 +626,7 @@ try {
   assert.equal(staleRes.json?.error, '40001');
   evidence.host.staleRevisionStatus = staleRes.res.status;
 
-  const missingRevRes = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const missingRevRes = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     method: 'PUT',
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
@@ -657,7 +655,7 @@ try {
   assert.equal(noOverwriteVm.title, vmBefore.title, 'stale write did not silently overwrite title');
 
   // 2c) Unauthenticated -> 401
-  const unauthList = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const unauthList = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     headers: { Origin: hostUrl },
   });
   assert.equal(unauthList.res.status, 401, `expected 401 unauth list, got ${unauthList.res.status}`);
@@ -665,7 +663,7 @@ try {
     headers: { Origin: hostUrl },
   });
   assert.equal(unauthGet.res.status, 401, `expected 401 unauth get, got ${unauthGet.res.status}`);
-  const unauthPut = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const unauthPut = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     method: 'PUT',
     headers: { Origin: hostUrl },
     body: { mapId: vmBefore.id, title: 'Unauth', expectedRevision: rev0 + 1 },
@@ -677,7 +675,7 @@ try {
 
   // 2d) Outsider -> 403 / 404
   const outsiderCookie = await signUpOrIn(hostUrl, 'outsider-atl4-q01@sagatree.test', 'Outsider');
-  const outsiderList = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const outsiderList = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     headers: { Origin: hostUrl },
     cookie: outsiderCookie,
   });
@@ -687,7 +685,7 @@ try {
     cookie: outsiderCookie,
   });
   assert.ok([403, 404].includes(outsiderGet.res.status), `outsider get expected 403/404, got ${outsiderGet.res.status}`);
-  const outsiderPut = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const outsiderPut = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     method: 'PUT',
     headers: { Origin: hostUrl },
     cookie: outsiderCookie,
@@ -708,31 +706,80 @@ try {
   evidence.host.outsiderGetStatus = outsiderGet.res.status;
   evidence.host.outsiderPutStatus = outsiderPut.res.status;
 
-  // 2e) Active player & playerView redaction of GM-only / Krypta / secret content
-  const cryptSummary = mapRows.find((m) => m.title === 'Krypta unter dem Hügel');
-  const weltSummary = mapRows.find((m) => m.title === 'Welt');
-  assert.ok(cryptSummary?.id, 'Krypta map summary');
-  assert.ok(weltSummary?.id, 'Welt map summary');
+  // 2e) Active player & playerView redaction of GM-only / Gastraum / secret content
+  const secretMapSummary = mapRows.find((m) => m.title === 'Gastraum');
+  const weltSummary = mapRows.find((m) => m.title === 'Terra Cona');
+  assert.ok(secretMapSummary?.id, 'Gastraum map summary');
+  assert.ok(weltSummary?.id, 'Terra Cona map summary');
 
-  const placesRes = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/places`, {
+  const placesRes = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/places`, {
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
   });
   assert.equal(placesRes.res.status, 200, placesRes.text);
   const placesList = placesRes.json?.places ?? [];
-  const cryptPlace = placesList.find((p) => p.seedKey === 'loc.crypt' || p.name === 'Krypta unter dem Hügel');
-  const dornhainPlace = placesList.find((p) => p.seedKey === 'place.dornhain' || p.name === 'Dornhain');
-  assert.ok(cryptPlace?.id, 'Krypta place');
-  assert.ok(dornhainPlace?.id, 'Dornhain place');
+  const gastraumPlace = placesList.find((p) => p.name === 'Gastraum');
+  const dornellPlace = placesList.find((p) => p.name === 'Dornell');
+  assert.ok(gastraumPlace?.id, 'Gastraum place');
+  assert.ok(dornellPlace?.id, 'Dornell place');
 
-  // Verify GM sees secret markers on Welt / Krypta before redaction
+  // Seed secret object + GM-only dungeon notes + editorSecret on Gastraum to verify redaction
+  const secretMapGmRes = await httpJson(hostUrl, `/api/v1/worlds/atlas/maps/${secretMapSummary.id}`, {
+    headers: { Origin: hostUrl },
+    cookie: ownerCookie,
+  });
+  assert.equal(secretMapGmRes.res.status, 200, secretMapGmRes.text);
+  const secretMapGm = secretMapGmRes.json?.map ?? secretMapGmRes.json;
+  const secretMapMeta = secretMapGm.generatorMeta ?? {};
+  const secretMapCanvas = secretMapMeta.unifiedCanvas ?? {
+    rooms: [],
+    objects: [],
+    strokes: [],
+    walls: [],
+    doors: [],
+  };
+  const seedSecretRes = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
+    method: 'PUT',
+    headers: { Origin: hostUrl },
+    cookie: ownerCookie,
+    body: {
+      mapId: secretMapGm.id,
+      parentMapId: secretMapGm.parentMapId ?? null,
+      kind: secretMapGm.kind,
+      title: secretMapGm.title,
+      sortOrder: secretMapGm.sortOrder,
+      bounds: secretMapGm.bounds,
+      layers: secretMapGm.layers ?? { type: 'FeatureCollection', features: [] },
+      basemapStoragePath: secretMapGm.basemapStoragePath ?? null,
+      azgaarMapStoragePath: secretMapGm.azgaarMapStoragePath ?? null,
+      generatorMeta: {
+        ...secretMapMeta,
+        unifiedCanvas: {
+          ...secretMapCanvas,
+          objects: [
+            ...(secretMapCanvas.objects ?? []),
+            { id: 's.obj.crypt', type: 'marker', x: 120, y: 120, size: 16, secret: true },
+          ],
+        },
+        dungeon: {
+          themeKey: 'stone_crypt',
+          gmOnlyNotes: 'gm-only-secret',
+        },
+        editorSecret: 'top-secret',
+      },
+      expectedRevision: secretMapGm.revision,
+    },
+  });
+  assert.equal(seedSecretRes.res.status, 200, `Gastraum secret seed failed: ${seedSecretRes.res.status} ${seedSecretRes.text}`);
+
+  // Verify GM sees Terra Cona world canvas before redaction
   const weltGm = await httpJson(hostUrl, `/api/v1/worlds/atlas/maps/${weltSummary.id}`, {
     headers: { Origin: hostUrl },
     cookie: ownerCookie,
   });
   assert.equal(weltGm.res.status, 200);
   const weltGmCanvas = (weltGm.json?.map ?? weltGm.json)?.generatorMeta?.unifiedCanvas;
-  assert.ok(weltGmCanvas, 'Welt GM unifiedCanvas');
+  assert.ok(weltGmCanvas, 'Terra Cona GM unifiedCanvas');
 
   const playerCookie = await signUpOrIn(hostUrl, 'player-atl4-q01@sagatree.test', 'Player Q01');
   const playerSession = await httpJson(hostUrl, '/api/auth/get-session', {
@@ -754,50 +801,50 @@ try {
          (project_id, user_id, role, active, joined_at, id, character_id)
        VALUES (?, ?, 'player', 1, ?, ?, NULL)`,
     ).run(projectId, playerUserId, nowIso, randomUUID());
-    // Reveal only Dornhain settlement initially — NOT Krypta
+    // Reveal only Dornell settlement initially — NOT Gastraum
     db.prepare(
       `INSERT INTO saga_asset_bindings
          (id, project_id, asset_kind, asset_id, reveal, label, metadata, world_place_id, updated_at)
-       VALUES (?, ?, 'location', ?, 'party', 'Q01 Dornhain reveal', '{}', ?, ?)`,
-    ).run(randomUUID(), projectId, dornhainPlace.id, dornhainPlace.id, nowIso);
+       VALUES (?, ?, 'location', ?, 'party', 'Q01 Dornell reveal', '{}', ?, ?)`,
+    ).run(randomUUID(), projectId, dornellPlace.id, dornellPlace.id, nowIso);
   } finally {
     db.close();
   }
 
-  // Unrevealed Krypta must be hidden from active player list & direct GET (and GM playerView=1 list)
+  // Unrevealed Gastraum must be hidden from active player list & direct GET (and GM playerView=1 list)
   const playerListBefore = await httpJson(
     hostUrl,
-    `/api/v1/worlds/${dornhain.id}/atlas/maps?sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
+    `/api/v1/worlds/${terraWorld.id}/atlas/maps?sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
     { headers: { Origin: hostUrl }, cookie: playerCookie },
   );
   assert.equal(playerListBefore.res.status, 200, playerListBefore.text);
   assert.equal(
-    (playerListBefore.json?.maps ?? []).some((m) => m.id === cryptSummary.id),
+    (playerListBefore.json?.maps ?? []).some((m) => m.id === secretMapSummary.id),
     false,
-    'unrevealed Krypta omitted from active player map list',
+    'unrevealed Gastraum omitted from active player map list',
   );
 
   const playerCryptBefore = await httpJson(
     hostUrl,
-    `/api/v1/worlds/atlas/maps/${cryptSummary.id}?sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
+    `/api/v1/worlds/atlas/maps/${secretMapSummary.id}?sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
     { headers: { Origin: hostUrl }, cookie: playerCookie },
   );
-  assert.equal(playerCryptBefore.res.status, 404, 'unrevealed Krypta returns 404 for active player');
+  assert.equal(playerCryptBefore.res.status, 404, 'unrevealed Gastraum returns 404 for active player');
   evidence.host.unrevealedPlayerCryptStatus = playerCryptBefore.res.status;
 
   const gmPlayerViewList = await httpJson(
     hostUrl,
-    `/api/v1/worlds/${dornhain.id}/atlas/maps?playerView=1&sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
+    `/api/v1/worlds/${terraWorld.id}/atlas/maps?playerView=1&sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
     { headers: { Origin: hostUrl }, cookie: ownerCookie },
   );
   assert.equal(gmPlayerViewList.res.status, 200, gmPlayerViewList.text);
   assert.equal(
-    (gmPlayerViewList.json?.maps ?? []).some((m) => m.id === cryptSummary.id),
+    (gmPlayerViewList.json?.maps ?? []).some((m) => m.id === secretMapSummary.id),
     false,
-    'unrevealed Krypta omitted from GM playerView=1 list',
+    'unrevealed Gastraum omitted from GM playerView=1 list',
   );
 
-  // Now reveal Krypta to party and verify secret entities & dungeon metadata are redacted in both playerView=1 and active player GET
+  // Now reveal Gastraum to party and verify secret entities & dungeon metadata are redacted in both playerView=1 and active player GET
   const dbReveal = new DatabaseSync(dbPath);
   try {
     const nowIso = new Date().toISOString();
@@ -805,9 +852,9 @@ try {
       .prepare(
         `INSERT INTO saga_asset_bindings
            (id, project_id, asset_kind, asset_id, reveal, label, metadata, world_place_id, updated_at)
-         VALUES (?, ?, 'location', ?, 'party', 'Q01 Krypta reveal', '{}', ?, ?)`,
+         VALUES (?, ?, 'location', ?, 'party', 'Q01 Gastraum reveal', '{}', ?, ?)`,
       )
-      .run(randomUUID(), projectId, cryptPlace.id, cryptPlace.id, nowIso);
+      .run(randomUUID(), projectId, gastraumPlace.id, gastraumPlace.id, nowIso);
   } finally {
     dbReveal.close();
   }
@@ -827,7 +874,7 @@ try {
       false,
       `${label} partyPayloadLeaksSecrets must be false`,
     );
-    assert.ok(meta?.dungeon?.themeKey, `${label} Krypta dungeon meta must include themeKey`);
+    assert.ok(meta?.dungeon?.themeKey, `${label} Gastraum dungeon meta must include themeKey`);
     assert.equal(
       Object.keys(meta.dungeon).every((k) => k === 'themeKey'),
       true,
@@ -839,7 +886,7 @@ try {
   }
 
   // Active player cannot write/PUT atlas maps -> 403 Forbidden
-  const playerPut = await httpJson(hostUrl, `/api/v1/worlds/${dornhain.id}/atlas/maps`, {
+  const playerPut = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     method: 'PUT',
     headers: { Origin: hostUrl },
     cookie: playerCookie,
@@ -862,18 +909,18 @@ try {
 
   const gmPlayerViewCrypt = await httpJson(
     hostUrl,
-    `/api/v1/worlds/atlas/maps/${cryptSummary.id}?playerView=1&sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
+    `/api/v1/worlds/atlas/maps/${secretMapSummary.id}?playerView=1&sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
     { headers: { Origin: hostUrl }, cookie: ownerCookie },
   );
-  assertRedactedCryptResponse(gmPlayerViewCrypt, 'GM playerView=1 Krypta');
+  assertRedactedCryptResponse(gmPlayerViewCrypt, 'GM playerView=1 Gastraum');
   evidence.host.playerViewRedactionVerified = true;
 
   const activePlayerCrypt = await httpJson(
     hostUrl,
-    `/api/v1/worlds/atlas/maps/${cryptSummary.id}?sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
+    `/api/v1/worlds/atlas/maps/${secretMapSummary.id}?sagaPublicId=${encodeURIComponent(sagaPublicId)}`,
     { headers: { Origin: hostUrl }, cookie: playerCookie },
   );
-  assertRedactedCryptResponse(activePlayerCrypt, 'Active player Krypta');
+  assertRedactedCryptResponse(activePlayerCrypt, 'Active player Gastraum');
   evidence.host.activePlayerCryptRedactionVerified = true;
 } finally {
   if (host && typeof host.stop === 'function') {

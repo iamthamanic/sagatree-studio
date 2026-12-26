@@ -21,19 +21,15 @@ const persistenceUrl = pathToFileURL(join(root, 'server/src/persistence/index.ts
 const cmdUrl = pathToFileURL(
   join(root, 'server/src/application/commands/provision_auenwelt_test_saga.ts'),
 ).href;
-const dornhainUrl = pathToFileURL(
-  join(root, 'server/src/bootstrap/ensure-dornhain-default.ts'),
-).href;
 const legacyUrl = pathToFileURL(
   join(
     root,
-    'server/src/application/auenwelt-provision/provision_auenwelt_test_saga/legacy-fixture-ownership.ts',
+    'server/src/application/terra-cona-provision/provision_auenwelt_test_saga/legacy-fixture-ownership.ts',
   ),
 ).href;
 
 const { bootstrapHostPersistence } = await import(persistenceUrl);
 const { provision_auenwelt_test_saga } = await import(cmdUrl);
-const { ensureDornhainDefaultCatalog } = await import(dornhainUrl);
 const {
   AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS,
   AUENWELT_PREVIOUS_NPC_PAYLOADS,
@@ -592,16 +588,6 @@ try {
     .get(O.actorId, stranger.value.worldId).n;
   assert(ownerNpc === 0, 'owner defs not attached to stranger world');
 
-  const dornhain = ensureDornhainDefaultCatalog(db, O.actorId);
-  assert(dornhain.worldId, 'dornhain world');
-  const dornhainWorld = db.prepare(`SELECT title FROM worlds WHERE id = ?`).get(dornhain.worldId);
-  assert(dornhainWorld?.title === 'Dornhain', 'Dornhain ensure still seeds Dornhain');
-  const brenna = db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' AND deleted_at IS NULL`,
-    )
-    .get(O.actorId).n;
-  assert(brenna === 1, 'Dornhain golden PC Brenna stays unique after later Dornhain ensure');
   const linkedAdmin = provision(
     {
       kind: 'remote-account',
@@ -619,7 +605,7 @@ try {
     .get('admin-auenwelt').n;
   assert(adminOwnedWorlds === 0, 'linked admin does not create a second Terra Cona catalog');
   const terraWorldStill = db.prepare(`SELECT title FROM worlds WHERE id = ?`).get(first.value.worldId);
-  assert(terraWorldStill?.title === 'Terra Cona', 'Terra Cona world intact after Dornhain ensure');
+  assert(terraWorldStill?.title === 'Terra Cona', 'Terra Cona world intact after linked admin provision');
 
   const U = { kind: 'solo-local', actorId: 'upgrade-auenwelt' };
   const upgraded = provision(U, { dryRun: false, fixtureDir });

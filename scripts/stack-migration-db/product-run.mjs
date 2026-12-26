@@ -144,26 +144,26 @@ try {
   const playerCookie = await signUpActor(hostUrl, emails.player1, password, 'player1');
   await signUpActor(hostUrl, emails.player2, password, 'player2');
 
-  const starter = await httpJson(hostUrl, '/api/v1/projects/ensure-starter', {
+  const starter = await httpJson(hostUrl, '/api/v1/projects/provision-auenwelt', {
     method: 'POST',
     cookie: ownerCookie,
     headers: { Origin: hostUrl },
-    body: { slug: 'dornhain.whisper' },
+    body: {},
   });
-  if (starter.res.status !== 200) {
-    throw new Error(`owner ensure-starter failed: ${starter.res.status} ${starter.text}`);
+  if (starter.res.status !== 200 && starter.res.status !== 201) {
+    throw new Error(`owner provision-auenwelt failed: ${starter.res.status} ${starter.text}`);
   }
 
   const worlds = await httpJson(hostUrl, '/api/v1/library/worlds', {
     cookie: ownerCookie,
     headers: { Origin: hostUrl },
   });
-  const dornhainWorld = (worlds.json?.worlds ?? []).find((w) => w.title === 'Dornhain');
-  if (!dornhainWorld?.id || !dornhainWorld?.publicId) {
-    throw new Error(`Dornhain world missing: ${worlds.text}`);
+  const terraWorld = (worlds.json?.worlds ?? []).find((w) => w.title === 'Terra Cona');
+  if (!terraWorld?.id || !terraWorld?.publicId) {
+    throw new Error(`Terra Cona world missing: ${worlds.text}`);
   }
 
-  const atlasMaps = await httpJson(hostUrl, `/api/v1/worlds/${dornhainWorld.id}/atlas/maps`, {
+  const atlasMaps = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     cookie: ownerCookie,
     headers: { Origin: hostUrl },
   });
@@ -175,9 +175,9 @@ try {
     : Array.isArray(atlasMaps.json)
       ? atlasMaps.json
       : [];
-  if (maps.length < 1) throw new Error('Dornhain atlas maps empty');
+  if (maps.length < 1) throw new Error('Terra Cona atlas maps empty');
 
-  const places = await httpJson(hostUrl, `/api/v1/worlds/${dornhainWorld.id}/places`, {
+  const places = await httpJson(hostUrl, `/api/v1/worlds/${terraWorld.id}/places`, {
     cookie: ownerCookie,
     headers: { Origin: hostUrl },
   });
@@ -185,28 +185,28 @@ try {
     throw new Error(`places failed: ${places.res.status} ${places.text}`);
   }
   const placeRows = Array.isArray(places.json?.places) ? places.json.places : [];
-  if (placeRows.length < 1) throw new Error('Dornhain places empty');
+  if (placeRows.length < 1) throw new Error('Terra Cona places empty');
   const place = placeRows[0];
 
-  const playerStarter = await httpJson(hostUrl, '/api/v1/projects/ensure-starter', {
+  const playerStarter = await httpJson(hostUrl, '/api/v1/projects/provision-auenwelt', {
     method: 'POST',
     cookie: playerCookie,
     headers: { Origin: hostUrl },
-    body: { slug: 'dornhain.whisper' },
+    body: {},
   });
-  if (playerStarter.res.status !== 200) {
-    throw new Error(`player ensure-starter failed: ${playerStarter.res.status} ${playerStarter.text}`);
+  if (playerStarter.res.status !== 200 && playerStarter.res.status !== 201) {
+    throw new Error(`player provision-auenwelt failed: ${playerStarter.res.status} ${playerStarter.text}`);
   }
   const playerWorlds = await httpJson(hostUrl, '/api/v1/library/worlds', {
     cookie: playerCookie,
     headers: { Origin: hostUrl },
   });
-  const playerWorld = (playerWorlds.json?.worlds ?? []).find((w) => w.title === 'Dornhain');
+  const playerWorld = (playerWorlds.json?.worlds ?? []).find((w) => w.title === 'Terra Cona');
   if (!playerWorld?.id || !playerWorld?.publicId) {
-    throw new Error(`player Dornhain world missing: ${playerWorlds.text}`);
+    throw new Error(`player Terra Cona world missing: ${playerWorlds.text}`);
   }
-  if (playerWorld.id === dornhainWorld.id) {
-    throw new Error('player Dornhain must be an isolated copy (not owner world id)');
+  if (playerWorld.id === terraWorld.id) {
+    throw new Error('player Terra Cona must be an isolated copy (not owner world id)');
   }
 
   const fixturePath = join(workDir, 'product-fixture.json');
@@ -216,12 +216,12 @@ try {
     frontendUrl,
     password,
     emails,
-    worldId: dornhainWorld.id,
-    worldPublicId: String(dornhainWorld.publicId).toUpperCase(),
+    worldId: terraWorld.id,
+    worldPublicId: String(terraWorld.publicId).toUpperCase(),
     playerWorldId: playerWorld.id,
     playerWorldPublicId: String(playerWorld.publicId).toUpperCase(),
     placeId: place.id,
-    placeLabel: place.label || place.name || 'Dornhain',
+    placeLabel: place.label || place.name || 'Terra Cona',
     rootMapId: maps[0]?.id ?? null,
   };
   await writeFile(fixturePath, JSON.stringify(fixture), { mode: 0o600 });

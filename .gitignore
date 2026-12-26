@@ -94,9 +94,9 @@ public/assets/avatars/canonical/*.vrm
 
 # Terra Cona Azgaar hi-res tile pack (~525MB, 273×~6k PNG) — local symlink only.
 # Link: node scripts/auenwelt-link-terra-cona-tiles.mjs --src "/path/to/Terra Cona …"
-# Overview PNG `public/auenwelt/terra-cona-basemap.png` stays committed.
-public/auenwelt/terra-cona-tiles
-public/auenwelt/terra-cona-tiles/**
+# Overview PNG `public/terra-cona/terra-cona-basemap.png` stays committed.
+public/terra-cona/terra-cona-tiles
+public/terra-cona/terra-cona-tiles/**
 
 # Local daily release-readiness state (OpenClaw/runtime only)
 .qa/release/runtime/

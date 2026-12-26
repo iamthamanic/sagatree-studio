@@ -1,6 +1,6 @@
 /**
  * Terra Cona Phase C fixture packs — lore, playable characters, NPCs & creatures.
- * Location: server/src/application/auenwelt-provision/provision_auenwelt_test_saga/content-pack.ts
+ * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/content-pack.ts
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

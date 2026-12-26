@@ -267,10 +267,13 @@ export function WorldAtlasWorkbench({
     const worldSummary = editor.summaries.find((s) => s.kind === 'world');
     return worldSummary?.id ?? editor.summaries[0]?.id ?? null;
   }, [editor.summaries]);
-  const terraConaBasemapUrl =
+  const rawTerraConaBasemapUrl =
     typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
       ? editor.map.generatorMeta.basemapPublicUrl
       : null;
+  const terraConaBasemapUrl = rawTerraConaBasemapUrl?.startsWith('/auenwelt/')
+    ? rawTerraConaBasemapUrl.replace(/^\/auenwelt\//, '/terra-cona/')
+    : rawTerraConaBasemapUrl;
   const terraConaActive =
     isTerraConaBasemapUrl(terraConaBasemapUrl) || editor.map?.generatorMeta?.auenwelt === true;
   const {
@@ -1650,10 +1653,10 @@ export function WorldAtlasWorkbench({
               basemapUrl={
                 virtualBuilding
                   ? null
-                  : typeof editor.map?.generatorMeta?.basemapPublicUrl === 'string'
-                    ? editor.map.generatorMeta.basemapPublicUrl
+                  : terraConaBasemapUrl
+                    ? terraConaBasemapUrl
                     : terraConaActive
-                      ? '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg'
+                      ? '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg'
                       : null
               }
               basemapTileLayer={

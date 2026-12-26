@@ -68,7 +68,7 @@ export type TerraConaTileRect = {
 };
 
 export const DEFAULT_TERRA_CONA_TILE_LAYER: TerraConaTileLayerSpec = {
-  urlTemplate: '/auenwelt/terra-cona-tiles/{id}.png',
+  urlTemplate: '/terra-cona/terra-cona-tiles/{id}.png',
   rows: TERRA_CONA_TILE_ROW_COUNT,
   cols: TERRA_CONA_TILE_COL_COUNT,
   rowLetters: TERRA_CONA_TILE_ROWS,

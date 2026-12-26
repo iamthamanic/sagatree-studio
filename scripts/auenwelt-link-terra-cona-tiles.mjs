@@ -19,7 +19,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dest = join(root, 'public/auenwelt/terra-cona-tiles');
+const dest = join(root, 'public/terra-cona/terra-cona-tiles');
 
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(name);
