@@ -34,6 +34,8 @@ import {
   type TerraConaTreeKind,
 } from './terra-cona-metropolis';
 import {
+  TERRA_CONA_RELIEF_WORLD_EXTENT,
+  TERRA_CONA_WORLD_SCALE,
   findNearestTerraConaDryLand,
   isTerraConaLand,
   sampleTerraConaReliefElevation,
@@ -117,8 +119,9 @@ function treeKindForStyle(stylePack: TerraConaStylePackId): TerraConaTreeKind {
       return 'cypress';
     case 'nordic-lakes':
     case 'steppe-slavic':
-    case 'orkland':
       return 'pine';
+    case 'orkland':
+      return 'volcanic';
     default:
       return 'broadleaf';
   }
@@ -324,12 +327,19 @@ function buildAllSites(): {
     minGap: number,
     siteRadius: number,
   ): { x: number; z: number } => {
+    const s = TERRA_CONA_WORLD_SCALE;
+    const min28 = 28 * s;
+    const max972 = TERRA_CONA_RELIEF_WORLD_EXTENT - min28;
+    const min22 = 22 * s;
+    const max978 = TERRA_CONA_RELIEF_WORLD_EXTENT - min22;
+    const min24 = 24 * s;
+    const max976 = TERRA_CONA_RELIEF_WORLD_EXTENT - min24;
     const cx = realm.realmX;
     const cy = realm.realmY;
     const baseAngle = rng() * Math.PI * 2;
     const isIsland = /insel/i.test(realm.geoType);
-    const maxDist = isIsland ? 52 : 92;
-    const minDist = isIsland ? 24 : 44;
+    const maxDist = (isIsland ? 52 : 92) * s;
+    const minDist = (isIsland ? 24 : 44) * s;
 
     // Pass 1: well-separated verified dry land around realm center/capital
     for (let attempt = 0; attempt < 64; attempt += 1) {
@@ -338,8 +348,8 @@ function buildAllSites(): {
       const dist = minDist + ringT * (maxDist - minDist);
       const originX = attempt % 2 === 0 ? realm.capitalX : cx;
       const originZ = attempt % 2 === 0 ? realm.capitalY : cy;
-      const tx = Math.max(28, Math.min(972, originX + Math.cos(ang) * dist));
-      const tz = Math.max(28, Math.min(972, originZ + Math.sin(ang) * dist));
+      const tx = Math.max(min28, Math.min(max972, originX + Math.cos(ang) * dist));
+      const tz = Math.max(min28, Math.min(max972, originZ + Math.sin(ang) * dist));
       if (!isTerraConaLand(tx, tz, 0.3, siteRadius)) continue;
       if (!farEnough(tx, tz, minGap)) continue;
       return { x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10 };
@@ -348,9 +358,9 @@ function buildAllSites(): {
     // Pass 2: wider regional search (still strictly dry land & separated from capitals!)
     for (let attempt = 0; attempt < 96; attempt += 1) {
       const ang = baseAngle + attempt * 1.9;
-      const dist = 28 + (attempt / 96) * 86;
-      const tx = Math.max(22, Math.min(978, realm.capitalX + Math.cos(ang) * dist));
-      const tz = Math.max(22, Math.min(978, realm.capitalY + Math.sin(ang) * dist));
+      const dist = (28 + (attempt / 96) * 86) * s;
+      const tx = Math.max(min22, Math.min(max978, realm.capitalX + Math.cos(ang) * dist));
+      const tz = Math.max(min22, Math.min(max978, realm.capitalY + Math.sin(ang) * dist));
       if (!isTerraConaLand(tx, tz, 0.25, Math.max(1.5, siteRadius * 0.5))) continue;
       if (!farEnough(tx, tz, Math.max(7.5, siteRadius + 1.5))) continue;
       return { x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10 };
@@ -359,9 +369,9 @@ function buildAllSites(): {
     // Pass 3: slightly tighter site-site spacing still clear of ALL capitals
     for (let attempt = 0; attempt < 96; attempt += 1) {
       const ang = baseAngle + attempt * 2.39996;
-      const dist = 34 + (attempt / 96) * 90;
-      const tx = Math.max(22, Math.min(978, realm.capitalX + Math.cos(ang) * dist));
-      const tz = Math.max(22, Math.min(978, realm.capitalY + Math.sin(ang) * dist));
+      const dist = (34 + (attempt / 96) * 90) * s;
+      const tx = Math.max(min22, Math.min(max978, realm.capitalX + Math.cos(ang) * dist));
+      const tz = Math.max(min22, Math.min(max978, realm.capitalY + Math.sin(ang) * dist));
       if (!isTerraConaLand(tx, tz, 0.22, Math.max(1.2, siteRadius * 0.35))) continue;
       if (!farEnough(tx, tz, Math.max(6.5, siteRadius + 1.0))) continue;
       let clearOfCapitals = true;
@@ -381,9 +391,9 @@ function buildAllSites(): {
 
     // Fallback: guaranteed nearest dry land pixel near realm capital
     const fallback = findNearestTerraConaDryLand(
-      Math.max(24, Math.min(976, realm.capitalX + Math.cos(baseAngle) * 20)),
-      Math.max(24, Math.min(976, realm.capitalY + Math.sin(baseAngle) * 20)),
-      60,
+      Math.max(min24, Math.min(max976, realm.capitalX + Math.cos(baseAngle) * 20 * s)),
+      Math.max(min24, Math.min(max976, realm.capitalY + Math.sin(baseAngle) * 20 * s)),
+      60 * s,
       0.3,
       Math.max(1.5, siteRadius * 0.5),
     );
@@ -483,11 +493,13 @@ function buildAllSites(): {
         const feat = findMatchingMountainFeature(realm, poiName);
         if (feat) {
           let best: { x: number; z: number; e: number } | null = null;
-          for (let rad = 4; rad <= 52; rad += 6) {
+          const m20 = 20 * TERRA_CONA_WORLD_SCALE;
+          const mMax = TERRA_CONA_RELIEF_WORLD_EXTENT - m20;
+          for (let rad = 4 * TERRA_CONA_WORLD_SCALE; rad <= 52 * TERRA_CONA_WORLD_SCALE; rad += 6 * TERRA_CONA_WORLD_SCALE) {
             for (let a = 0; a < 16; a += 1) {
               const ang = (a / 16) * Math.PI * 2 + idx * 0.3;
-              const tx = Math.max(20, Math.min(980, feat.x + Math.cos(ang) * rad));
-              const tz = Math.max(20, Math.min(980, feat.z + Math.sin(ang) * rad));
+              const tx = Math.max(m20, Math.min(mMax, feat.x + Math.cos(ang) * rad));
+              const tz = Math.max(m20, Math.min(mMax, feat.z + Math.sin(ang) * rad));
               if (!isTerraConaLand(tx, tz, 0.5, 1.2)) continue;
               if (!farEnough(tx, tz, 6.5)) continue;
               const e = sampleTerraConaReliefElevation(tx, tz);
@@ -506,14 +518,16 @@ function buildAllSites(): {
       // 4) Coastal / bay / reef / lighthouse / cliff / polder POIs — dry ocean shoreline near water
       if (!pos && topo === 'coastal') {
         const baseAngle = rng() * Math.PI * 2;
+        const c20 = 20 * TERRA_CONA_WORLD_SCALE;
+        const cMax = TERRA_CONA_RELIEF_WORLD_EXTENT - c20;
         for (const checkR of [2.0, 1.6]) {
           for (let attempt = 0; attempt < 128; attempt += 1) {
             const ang = baseAngle + attempt * 2.39996;
-            const dist = 16 + (attempt / 128) * 90;
-            const tx = Math.max(20, Math.min(980, realm.capitalX + Math.cos(ang) * dist));
-            const tz = Math.max(20, Math.min(980, realm.capitalY + Math.sin(ang) * dist));
+            const dist = (16 + (attempt / 128) * 90) * TERRA_CONA_WORLD_SCALE;
+            const tx = Math.max(c20, Math.min(cMax, realm.capitalX + Math.cos(ang) * dist));
+            const tz = Math.max(c20, Math.min(cMax, realm.capitalY + Math.sin(ang) * dist));
             if (!isTerraConaLand(tx, tz, 0.25, checkR)) continue;
-            if (!isNearCoastlineWu(tx, tz, 15)) continue;
+            if (!isNearCoastlineWu(tx, tz, 15 * TERRA_CONA_WORLD_SCALE)) continue;
             if (!farEnough(tx, tz, 7.0)) continue;
             pos = { x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10 };
             break;

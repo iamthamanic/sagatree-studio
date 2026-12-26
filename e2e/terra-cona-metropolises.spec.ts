@@ -104,11 +104,11 @@ test('Terra Cona S3: dense organic 3D metropolises (Dornell, Uson, Shima Bay, Bi
   // Canonical capitals + oblique establishing angles matching reference sheets
   // (S6: thresholds reflect honestly-counted 100%-textured Meshy game+lod1 instances, zero untextured lod2 boxes)
   const capitals = [
-    { name: 'Dornell', x: 421.7, z: 152.3, span: 105, yaw: 0.35, pitch: 0.78, shot: 's3-01-dornell-metropolis.png', min: 130 },
-    { name: 'Dornell Closeup', x: 421.7, z: 152.3, span: 42, yaw: 0.4, pitch: 0.72, shot: 's3-01b-dornell-closeup.png', min: 130 },
-    { name: 'Uson', x: 503.8, z: 743.4, span: 105, yaw: -0.45, pitch: 0.76, shot: 's3-02-uson-metropolis.png', min: 130 },
-    { name: 'Shima Bay', x: 932.5, z: 434.1, span: 86, yaw: 0.55, pitch: 0.72, shot: 's3-03-shima-bay-metropolis.png', min: 100 },
-    { name: 'Biton Axa', x: 683.4, z: 581.1, span: 96, yaw: -0.35, pitch: 0.72, shot: 's3-04-biton-axa-metropolis.png', min: 120 },
+    { name: 'Dornell', x: 653.6, z: 236.1, span: 124, yaw: 0.35, pitch: 0.78, shot: 's3-01-dornell-metropolis.png', min: 130 },
+    { name: 'Dornell Closeup', x: 653.6, z: 236.1, span: 50, yaw: 0.4, pitch: 0.72, shot: 's3-01b-dornell-closeup.png', min: 130 },
+    { name: 'Uson', x: 780.9, z: 1152.3, span: 124, yaw: -0.45, pitch: 0.76, shot: 's3-02-uson-metropolis.png', min: 130 },
+    { name: 'Shima Bay', x: 1445.4, z: 672.9, span: 102, yaw: 0.55, pitch: 0.72, shot: 's3-03-shima-bay-metropolis.png', min: 100 },
+    { name: 'Biton Axa', x: 1059.3, z: 900.7, span: 113, yaw: -0.35, pitch: 0.72, shot: 's3-04-biton-axa-metropolis.png', min: 120 },
   ] as const;
 
   for (const cap of capitals) {

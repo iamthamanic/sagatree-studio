@@ -36,9 +36,10 @@ import type {
 } from './atlas-three-terra-cona';
 
 import {
-  EMPTY_TERRA_CONA_STATS, createProceduralWarmEnvMap, type AtlasThreeLightingMode, type AtlasThreeProjectedPin,
+  EMPTY_TERRA_CONA_STATS, type AtlasThreeLightingMode, type AtlasThreeProjectedPin,
   type AtlasThreeRuntimeConfig, type AtlasThreeStyleMode,
 } from './atlas-three-runtime-shaders';
+import { AtlasThreeRuntimeFx } from './atlas-three-runtime-fx';
 import { createAtlasThreeEnvironmentRig, disposeAtlasThreeEnvironmentRig, type AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import { type AtlasThreeScatterTierMesh, type AtlasThreeSmokePuff, type AtlasThreeTorchLight } from './atlas-three-single-scene-builder';
 import { updateAtlasThreeSelectionGizmo } from './atlas-three-gizmo';
@@ -134,7 +135,7 @@ export class AtlasThreeRuntime {
   private readonly materialKit: AtlasThreeMaterialKit;
   private readonly smokePuffs: AtlasThreeSmokePuff[] = [];
   private readonly torchLights: AtlasThreeTorchLight[] = [];
-  private envMap: THREE.Texture;
+  private readonly fx: AtlasThreeRuntimeFx;
   private readonly pickables: THREE.Mesh[] = [];
   private readonly interiorPbrCache = new AtlasThreePbrMapCache(4);
   private readonly interiorPbrMaterials = new Map<AtlasThreeSurfaceKey, THREE.MeshStandardMaterial>();
@@ -195,11 +196,11 @@ export class AtlasThreeRuntime {
   private manualPitchOverride = false;
   private view: AtlasThreeCameraView = {
     mode: 'diorama-oblique',
-    x: 500,
-    z: 500,
-    span: 430,
+    x: 775,
+    z: 775,
+    span: 660,
     yawRad: 0.42,
-    pitchRad: autoAtlasThreePitchForSpan('diorama-oblique', 430),
+    pitchRad: autoAtlasThreePitchForSpan('diorama-oblique', 660),
   };
   private targetView: AtlasThreeCameraView = { ...this.view };
   /** Active cursor-pinned 3D world anchor maintained across every intermediate damped frame (Phase A). */
@@ -261,11 +262,10 @@ export class AtlasThreeRuntime {
         sagaPublicId: this.sagaPublicId,
       },
     });
-    this.envMap = createProceduralWarmEnvMap(this.renderer);
-    this.scene.environment = this.envMap;
-    this.scene.environmentIntensity = 0.58;
-
     this.envRig = createAtlasThreeEnvironmentRig();
+    this.fx = new AtlasThreeRuntimeFx(this.renderer, this.scene, this.envRig, () => {
+      this.renderDirty = true;
+    });
     this.sun.castShadow = true;
     this.scene.add(
       this.envRig.skyDome,
@@ -286,15 +286,16 @@ export class AtlasThreeRuntime {
       ev.preventDefault();
       this.contextLost = true;
       this.rainSystem.handleContextLost();
+      this.fx.handleContextLost();
       this.referenceImageLayer.handleContextLost();
       this.onContextLostChange?.(true);
     };
     this.onContextRestoredListener = () => {
       if (this.disposed) return;
       this.contextLost = false;
-      this.envMap.dispose();
-      this.envMap = createProceduralWarmEnvMap(this.renderer);
-      this.scene.environment = this.envMap;
+      this.fx.handleContextRestored(() => {
+        this.renderDirty = true;
+      });
       this.envRig.haloTex.needsUpdate = true;
       this.envRig.aoTex.needsUpdate = true;
       this.envRig.mistTex.needsUpdate = true;
@@ -362,7 +363,7 @@ export class AtlasThreeRuntime {
     return {
       config: s.config, renderer: s.renderer, scene: s.scene, root: s.root,
       midDetailGroup: s.midDetailGroup, nearDetailGroup: s.nearDetailGroup,
-      multiMap: s.multiMap, envRig: s.envRig, hemi: s.hemi, sun: s.sun, fill: s.fill,
+      multiMap: s.multiMap, envRig: s.envRig, fx: s.fx, hemi: s.hemi, sun: s.sun, fill: s.fill,
       rainSystem: s.rainSystem, referenceImageLayer: s.referenceImageLayer,
       lightingCache: s.lightingCache, groundPlane: s.groundPlane,
       editPlane: s.editPlane, editPlaneNormal: s.editPlaneNormal, raycaster: s.raycaster,
@@ -922,9 +923,8 @@ export class AtlasThreeRuntime {
     for (const mat of this.interiorPbrMaterials.values()) mat.dispose();
     this.interiorPbrMaterials.clear();
     this.interiorPbrCache.dispose();
+    this.fx.dispose();
     this.materialKit.dispose();
-    this.scene.environment = null;
-    this.envMap.dispose();
     disposeAtlasThreeEnvironmentRig(this.envRig);
     if (this.sun.shadow.map) {
       this.sun.shadow.map.dispose();

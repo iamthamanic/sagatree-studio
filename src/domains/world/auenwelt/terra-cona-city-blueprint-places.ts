@@ -23,6 +23,8 @@ import {
 } from './terra-cona-hydrology';
 import {
   TERRA_CONA_RELIEF_WATER_LEVEL,
+  TERRA_CONA_RELIEF_WORLD_EXTENT,
+  TERRA_CONA_WORLD_SCALE,
   isTerraConaLand,
   sampleTerraConaReliefElevation,
 } from './terra-cona-v8-relief';
@@ -47,8 +49,8 @@ export type TerraConaBlueprintPlace = {
   readonly inspirationShort: string;
 };
 
-const WORLD_MARGIN = 18;
-const WORLD_MAX = 1000 - WORLD_MARGIN;
+const WORLD_MARGIN = 18 * TERRA_CONA_WORLD_SCALE;
+const WORLD_MAX = TERRA_CONA_RELIEF_WORLD_EXTENT - WORLD_MARGIN;
 
 function hashString(text: string): number {
   let h = 2166136261;
@@ -117,10 +119,11 @@ function findSettlementPosition(
   placed: readonly TerraConaBlueprintPlace[],
   worldSites: readonly { readonly x: number; readonly z: number }[],
 ): { x: number; z: number } {
-  const capMargin = tier === 'medium' ? 14 : 11;
-  const siblingMinDist = tier === 'medium' ? 7.5 : 5.5;
-  const siteMinDist = 6.0;
-  const lakeMargin = 3.5;
+  const s = TERRA_CONA_WORLD_SCALE;
+  const capMargin = (tier === 'medium' ? 14 : 11) * s;
+  const siblingMinDist = (tier === 'medium' ? 7.5 : 5.5) * s;
+  const siteMinDist = 6.0 * s;
+  const lakeMargin = 3.5 * s;
 
   const anchorX = (realm.realmX + realm.capitalX) * 0.5;
   const anchorZ = (realm.realmY + realm.capitalY) * 0.5;
@@ -162,11 +165,11 @@ function findSettlementPosition(
 
   // Pass 1: strict realm ownership + dry-land halo + full clearances
   const passes = [
-    { maxR: 135, stepR: 3.5, reqNearest: true, reqHalo: true, sib: siblingMinDist, site: siteMinDist, capPad: capMargin },
+    { maxR: 135 * s, stepR: 3.5 * s, reqNearest: true, reqHalo: true, sib: siblingMinDist, site: siteMinDist, capPad: capMargin },
     // Pass 2: coastal/island relaxation (still dry land & lake-safe & clear of capitals/siblings)
-    { maxR: 110, stepR: 2.5, reqNearest: true, reqHalo: false, sib: 5.0, site: 4.5, capPad: Math.max(5, capMargin - 5) },
+    { maxR: 110 * s, stepR: 2.5 * s, reqNearest: true, reqHalo: false, sib: 5.0 * s, site: 4.5 * s, capPad: Math.max(5 * s, capMargin - 5 * s) },
     // Pass 3: wider realm-border relaxation if tiny island realm is crowded
-    { maxR: 165, stepR: 3.0, reqNearest: false, reqHalo: false, sib: 4.4, site: 4.0, capPad: 4 },
+    { maxR: 165 * s, stepR: 3.0 * s, reqNearest: false, reqHalo: false, sib: 4.4 * s, site: 4.0 * s, capPad: 4 * s },
   ];
 
   const centers: ReadonlyArray<readonly [number, number]> = [
@@ -178,7 +181,7 @@ function findSettlementPosition(
   for (const pass of passes) {
     for (const [cx, cz] of centers) {
       for (let r = pass.stepR * 2; r <= pass.maxR; r += pass.stepR) {
-        const steps = Math.max(12, Math.round((2 * Math.PI * r) / 6));
+        const steps = Math.max(12, Math.round((2 * Math.PI * r) / (6 * s)));
         for (let i = 0; i < steps; i += 1) {
           const theta = angleOffset + (i / steps) * Math.PI * 2;
           const x = cx + Math.cos(theta) * r;
@@ -191,14 +194,14 @@ function findSettlementPosition(
     }
   }
 
-  // Last-resort guaranteed dry-land fallback clear of capitals and siblings >= 4.0 wu
-  for (let r = 4; r <= 320; r += 2.5) {
-    const steps = Math.max(16, Math.round((2 * Math.PI * r) / 5));
+  // Last-resort guaranteed dry-land fallback clear of capitals and siblings >= 4.0 * s wu
+  for (let r = 4 * s; r <= 320 * s; r += 2.5 * s) {
+    const steps = Math.max(16, Math.round((2 * Math.PI * r) / (5 * s)));
     for (let i = 0; i < steps; i += 1) {
       const theta = angleOffset + (i / steps) * Math.PI * 2;
       const x = realm.capitalX + Math.cos(theta) * r;
       const z = realm.capitalY + Math.sin(theta) * r;
-      if (passesCheck(x, z, false, false, 4.1, 3.0, 2.0)) {
+      if (passesCheck(x, z, false, false, 4.1 * s, 3.0 * s, 2.0 * s)) {
         return { x: round2(x), z: round2(z) };
       }
     }

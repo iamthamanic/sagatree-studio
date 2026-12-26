@@ -33,6 +33,112 @@
   .lore-workstation[data-layout='wiki-edit'] {
     grid-template-columns: minmax(12.5rem, 14.5rem) minmax(0, 1fr) minmax(17rem, 21rem);
   }
+
+  .lore-workstation[data-layout='wiki-two-col'] {
+    grid-template-columns: minmax(18rem, 0.92fr) minmax(0, 1.08fr);
+  }
+}
+
+.lore-filter-chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.lore-filter-chip:hover {
+  border-color: var(--accent);
+  color: var(--foreground);
+}
+
+.lore-filter-chip[data-active='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.lore-canva-stage[data-grid='false']::before {
+  display: none;
+}
+
+.lore-canva-stage[data-tool='draw'] {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.lore-timeline-axis {
+  position: relative;
+}
+
+.lore-timeline-spine {
+  position: absolute;
+  top: 1.25rem;
+  bottom: 1.25rem;
+  left: 1.75rem;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--primary) 65%, transparent) 10%,
+    color-mix(in srgb, var(--primary) 65%, transparent) 90%,
+    transparent
+  );
+}
+
+.lore-timeline-row {
+  position: relative;
+  padding-left: 2.75rem;
+}
+
+.lore-timeline-node {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.32rem;
+  z-index: 2;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  border-width: 2px;
+  border-style: solid;
+}
+
+@container lore-vault (min-width: 44rem) {
+  .lore-timeline-spine {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .lore-timeline-row {
+    width: 50%;
+    padding-left: 0;
+  }
+
+  .lore-timeline-row[data-side='left'] {
+    padding-right: 1.75rem;
+  }
+
+  .lore-timeline-row[data-side='left'] .lore-timeline-node {
+    left: auto;
+    right: -0.4375rem;
+  }
+
+  .lore-timeline-row[data-side='right'] {
+    margin-left: 50%;
+    padding-left: 1.75rem;
+  }
+
+  .lore-timeline-row[data-side='right'] .lore-timeline-node {
+    left: -0.4375rem;
+  }
 }
 
 /* Quiet card surface — matches shared Card / bg-card */
@@ -219,7 +325,7 @@
   min-height: 18rem;
   border-radius: 0.75rem;
   border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-  background: color-mix(in srgb, var(--card) 70%, #020617);
+  background: var(--muted);
 }
 
 .lore-graph-stage::before,
@@ -255,7 +361,7 @@
 
 .lore-canva {
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
+  grid-template-columns: 3.75rem minmax(0, 1fr);
   min-height: min(64vh, 520px);
   border-radius: 0.75rem;
   border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
@@ -268,7 +374,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.65rem 0.4rem;
+  padding: 0.5rem 0.375rem;
   border-right: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
   background: color-mix(in srgb, var(--muted) 35%, var(--card));
 }
@@ -277,8 +383,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 0.5rem;
   border: 1px solid transparent;
   color: var(--muted-foreground);
@@ -315,6 +421,7 @@
 
 .lore-canva-stage[data-tool='pan'] {
   cursor: grab;
+  touch-action: none;
 }
 
 .lore-canva-stage[data-tool='pan'][data-panning='true'] {
@@ -436,6 +543,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lore-filter-chip,
   .lore-vault-item,
   .lore-note-card,
   .lore-sticky,

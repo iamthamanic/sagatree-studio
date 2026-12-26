@@ -26,7 +26,6 @@
     "src/app/character/edit/useCharacterAvatarEditor.ts": 928,
     "src/app/character/liveact/useLiveActViewport.ts": 885,
     "src/app/library/Library.tsx": 887,
-    "src/app/lorekeeper/workspace/LoreWikiPane.tsx": 1019,
     "src/app/npc-creature/NpcCreatureEditorScreen.tsx": 815,
     "src/app/session/GamemasterLiveScreen.tsx": 973,
     "src/app/session/playtable/FullCharacterSheetOverlay.tsx": 948,
@@ -64,7 +63,6 @@
     "src/infrastructure/world/atlas-three/atlas-three-material-kit.ts": 942,
     "src/infrastructure/world/atlas-three/atlas-three-runtime.ts": 941,
     "src/infrastructure/world/atlas-three/atlas-three-scene.ts": 972,
-    "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts": 976,
-    "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts": 987
+    "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts": 976
   }
 }

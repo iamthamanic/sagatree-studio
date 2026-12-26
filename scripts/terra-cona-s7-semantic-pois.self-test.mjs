@@ -200,8 +200,8 @@ let coastalChecked = 0;
 for (const site of dungeonPois) {
   if (pois.classifyTerraConaPoiTopology(site.name) !== 'coastal') continue;
   assert.ok(
-    pois.isNearCoastlineWu(site.x, site.z, 15.5),
-    `coastal POI '${site.name}' (${site.x},${site.z}) must lie within 15.5 wu of ocean water`,
+    pois.isNearCoastlineWu(site.x, site.z, 15.5 * 1.55),
+    `coastal POI '${site.name}' (${site.x},${site.z}) must lie within ${(15.5 * 1.55).toFixed(1)} wu of ocean water`,
   );
   coastalChecked += 1;
 }

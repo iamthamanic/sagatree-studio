@@ -96,11 +96,11 @@ test('Terra Cona S7: lake island POIs sit IN water with shrine landmarks & resid
   await satBtn.click();
   await expect(satBtn).toHaveAttribute('aria-pressed', 'true');
 
-  // 1) Insel des Seegeistes sitting right on the central island of Die Sinobellen Seenplatte (340, 400)
+  // 1) Insel des Seegeistes sitting right on the central island of Die Sinobellen Seenplatte (527, 620)
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 340, z: 400, span: 55, mode: 'diorama-oblique', yawRad: 0.35, pitchRad: 0.62 },
+      { x: 527, z: 620, span: 85, mode: 'diorama-oblique', yawRad: 0.35, pitchRad: 0.62 },
       false,
     );
   });
@@ -114,11 +114,11 @@ test('Terra Cona S7: lake island POIs sit IN water with shrine landmarks & resid
   await page.mouse.move(10, 10);
   await captureShot('s7-01-insel-des-seegeistes-in-water.png');
 
-  // 2) Insel im Edal See sitting right on the central island of Der Edal See (400, 175) — ZERO Dornell houses!
+  // 2) Insel im Edal See sitting right on the central island of Der Edal See (620, 271.3) — ZERO Dornell houses!
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 400, z: 175, span: 50, mode: 'diorama-oblique', yawRad: -0.32, pitchRad: 0.60 },
+      { x: 620, z: 271.3, span: 78, mode: 'diorama-oblique', yawRad: -0.32, pitchRad: 0.60 },
       false,
     );
   });
@@ -130,7 +130,7 @@ test('Terra Cona S7: lake island POIs sit IN water with shrine landmarks & resid
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 372, z: 444, span: 28, mode: 'diorama-oblique', yawRad: 0.42, pitchRad: 0.64 },
+      { x: 576.6, z: 688.2, span: 33, mode: 'diorama-oblique', yawRad: 0.42, pitchRad: 0.64 },
       false,
     );
   });

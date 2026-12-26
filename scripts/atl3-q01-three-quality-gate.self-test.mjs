@@ -548,13 +548,19 @@ const sceneResults = [];
   for (const field of ['geometries:', 'textures:', 'contextLost:']) {
     assert.ok(getStatsBridgeMatch[0].includes(field), `window.__sagatreeAtlas.getStats() fallback exposes ${field}`);
   }
+  const runtimeFxSrc = readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts'),
+    'utf8',
+  );
   assert.ok(
-    runtimeSrc.includes('this.envMap.dispose();') &&
-      runtimeSrc.includes('this.envMap = createProceduralWarmEnvMap(this.renderer);') &&
+    runtimeFxSrc.includes('this.ibl.dispose(this.scene);') &&
+      runtimeFxSrc.includes('createProceduralWarmEnvMap(this.renderer)') &&
+      runtimeSrc.includes('this.fx.handleContextRestored(') &&
+      runtimeSrc.includes('this.fx.dispose();') &&
       runtimeSrc.includes('this.sun.dispose();') &&
       runtimeSrc.includes('this.hemi.dispose();') &&
       runtimeSrc.includes('this.fill.dispose();'),
-    'AtlasThreeRuntime restores envMap on context restore and disposes directional/hemi light resources',
+    'AtlasThreeRuntime restores envMap/IBL on context restore and disposes directional/hemi light resources',
   );
   assert.ok(
     workstationSrc.includes('data-atlas-context-lost="true"'),

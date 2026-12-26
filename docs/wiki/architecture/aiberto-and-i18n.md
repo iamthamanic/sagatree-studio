@@ -1,6 +1,6 @@
 ---
 title: Aiberto Tiers, WebGPU Worker, MCP Tools & i18n
-updated: 2026-12-25
+updated: 2026-12-26
 status: active
 sources:
   - src/domains/ai-providers/aiberto-tier-contract.ts
@@ -9,7 +9,7 @@ sources:
   - src/infrastructure/ai/aiberto-orchestrator.ts
   - server/src/api/mcp-routes.ts
   - src/lib/i18n/core.ts
-  - PR #1404, #1406, #1407, #1410, #1412, #1413, #1421, #1422, #1424, #1425
+  - PR #1404, #1406, #1407, #1410, #1412, #1413, #1421, #1422, #1424, #1425, #1458
 ---
 
 # Aiberto Tiers, WebGPU Worker, MCP Tools & i18n
@@ -35,9 +35,12 @@ Key modules:
 - Selection uses avalanche-mixed FNV-1a hashing (`fnv1aHash`, L126) with independent opener (`OPENER_RING_BUFFER_SIZE = 8`) and body (`NOVICE_RING_BUFFER_SIZE = 12`) anti-repetition ring buffers.
 - Self-test / E2E: `scripts/aiberto-novice-phrases.self-test.mjs`, `e2e/aiberto-novice-phrases.spec.ts`.
 
-## WebGPU Scholar Worker (`#1412`)
-- `src/infrastructure/ai/aiberto-hardware-probe.ts` checks device capability before consent (`AibertoScholarConsentCard.tsx`).
-- `aiberto-scholar-webgpu-runtime.ts` lazily spawns `aiberto-scholar-webgpu.worker.ts`; falls back cleanly when unsupported.
+## WebGPU Scholar Worker & Live Streaming (`#1412`, `#1458`)
+- `src/infrastructure/ai/aiberto-hardware-probe.ts` checks device capability before consent (`AibertoScholarConsentCard.tsx`) and maps to exact verified MLC IDs (`Qwen2.5-1.5B-Instruct-q4f16_1-MLC`, `Qwen2.5-0.5B-Instruct-q4f16_1-MLC`, `Qwen2.5-0.5B-Instruct-q4f32_1-MLC`).
+- `aiberto-scholar-webgpu-runtime.ts` lazily spawns `aiberto-scholar-webgpu.worker.ts`, which dynamically imports `@mlc-ai/web-llm` strictly inside the ES module worker chunk (never in main/vendor bundles), enforces `KNOWN_WEBLLM_MODELS` allowlist, serialized `initTail`/`generationTail`, real MB/% `initProgressCallback` parsing, and `tvmjs-cos-hash-meta` + IndexedDB cache clearing.
+- `shouldAttachRulebookRag(prompt, locale)` in `aiberto-tier-contract.ts` keeps casual chat freeform while attaching `<rule_excerpts>` + widgets only on rules/rolls/sheet/navigation queries.
+- ChatGPT-style live streaming works across all 3 tiers (`Novize` word-chunk streaming via `aiberto-novice-stream.ts` respecting `prefers-reduced-motion` / in-app `reduceMotion`, `Gelehrter` WebLLM token stream, `Weiser` host SSE stream) with Stop (`AbortController` / `interruptGenerate()`).
+- E2E: `e2e/aiberto-live-streaming.spec.ts`, `e2e/aiberto-tiers-scholar.spec.ts`, `e2e/aiberto-tiers-novice.spec.ts`.
 
 ## MCP Facade & Host AI Tools (PRs `#1403`, `#1404`, `#1406`, `#1421`)
 - Host routes: `server/src/api/mcp-routes.ts`, bridge `scripts/sagatree-mcp-bridge.mjs`.

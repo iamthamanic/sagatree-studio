@@ -37,7 +37,7 @@ export async function handleLobbyReadyStream(
   if (!actorResult.ok) {
     return c.json({ error: actorResult.error }, actorResult.status);
   }
-  const access = infra.getPlaySession(actorResult.actor.actorId, sessionId);
+  const access = infra.getPlaySession(actorResult.actor, sessionId);
   if (!access.ok) {
     return c.json({ error: access.error }, infraStatus(access.error));
   }

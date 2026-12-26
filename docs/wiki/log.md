@@ -72,6 +72,11 @@ Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 - Source: PR `#1452` (`df667eb7e`), PR `#1453` (`b017f2a1e`), branch `feat/city-blueprint-v1-2d-stadtplan-ui`
 - Note: Shipped world-agnostic `CityBlueprintV1` domain + 207 compact Terra Cona presets (`7.775 MB`, `ODbL-1.0` cleared, `uncleared=0`), lazy 3D Atlas layer (dry-land placement, lazy PBR `CanvasTexture`s, distance-sorted picking, `handleContextRestored()`), and adaptive 2D Stadtplan UI (`< 500` LOC per file, `UnifiedAtlasEditor.tsx` `925 <= 939` LOC, Retina Canvas2D, `Pergament/Nacht`, `1+3+5` switcher, 207-template Preset-Picker + custom generator, GM/Spieler Zero-Spoiler, `+Haus` street-snap, ODbL SVG export).
 
+## [2026-12-26] feat | Real WebLLM Scholar + live streaming (`#1458`) & Lorekeeper UX overhaul
+- Updated: `docs/wiki/architecture/aiberto-and-i18n.md`, `docs/wiki/architecture/lorekeeper.md`, `docs/wiki/index.md`
+- Source: PR `#1458` (`34c6d2b1b`), branch `feat/lorekeeper-ux-overhaul-canvas-timeline-notes`
+- Note: Shipped real lazy-worker `@mlc-ai/web-llm` inference + live token streaming across all 3 Aiberto tiers (`#1458`). Overhauled Lorekeeper with Radix `<Dialog>` article/event/note modals, zero native `<select>` elements across `src/app/lorekeeper/`, extracted whiteboard Canvas with 8 tools + SVG Bezier arrows + freehand polylines + entity links + undo/redo, always-visible Chronicle timeline axis, full DE/EN `workspace.ts` i18n, host PATCH/DELETE endpoints (split `lorekeeper-routes-canvas.ts`), and pruned `LoreWikiPane.tsx` from `.qa/loc-ratchet.json`.
+
 ## [2026-12-26] feat | CC-04 Real-Time PBR Master Character & CC-03 Fidelity Upgrade
 - Updated: `src/domains/character/avatar/mtoon-profile.ts`, `src/infrastructure/character/avatar/{character-studio-lighting,character-studio-scene-ops,character-studio-runtime,mtoon-style-applier,avatar-creator-shader-materials,avatar-creator-shader-canvas,avatar-creator-shader-pbr-maps,avatar-creator-shader-runtime}.ts`, `scripts/blender/{prepare-master-textures.py,build-master-avatar.py,pack-master-avatars.mjs,prepare-cc03-textures.py,build-avatar-content-pack.py,compact-cc03-glbs.mjs}`, `public/assets/avatars/**`, `docs/wiki/architecture/character-cc-pipeline.md`
 - Source: branch `feat/cc-04-aaa-character-fidelity` (Phase A `4aa09d32a` + Phase B `95c732796`)

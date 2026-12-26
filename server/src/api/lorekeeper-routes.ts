@@ -4,6 +4,7 @@
  */
 import type { Hono } from 'hono';
 import { createLorekeeperArticleHandlers } from './lorekeeper-routes-articles.ts';
+import { createLorekeeperCanvasHandlers } from './lorekeeper-routes-canvas.ts';
 import { createLorekeeperExtraHandlers } from './lorekeeper-routes-extras.ts';
 import {
   LORE_RELATION_TYPES,
@@ -22,6 +23,7 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
 
   const base = '/api/v1/sagas/:sagaPublicId/lorekeeper';
   const articles = createLorekeeperArticleHandlers(deps, ports);
+  const canvas = createLorekeeperCanvasHandlers(deps, ports);
   const extras = createLorekeeperExtraHandlers(deps, ports);
 
   app.get(`${base}/bootstrap`, async (c) => {
@@ -130,14 +132,19 @@ export function mountLorekeeperHttpRoutes(app: Hono, deps: LorekeeperHttpDeps): 
   app.post(`${base}/calendars`, extras.createCalendar);
   app.post(`${base}/ages`, extras.createAge);
   app.post(`${base}/events`, extras.createEvent);
+  app.patch(`${base}/events/:id`, extras.updateEvent);
+  app.delete(`${base}/events/:id`, extras.deleteEvent);
   app.get(`${base}/notes`, extras.listNotes);
   app.post(`${base}/notes`, extras.createNote);
   app.patch(`${base}/notes/:id`, extras.updateNote);
-  app.get(`${base}/canvas`, extras.listBoards);
-  app.post(`${base}/canvas`, extras.createBoard);
-  app.get(`${base}/canvas/:boardId`, extras.getBoardBundle);
-  app.post(`${base}/canvas/:boardId/nodes`, extras.upsertCanvasNode);
-  app.post(`${base}/canvas/:boardId/edges`, extras.createCanvasEdge);
+  app.get(`${base}/canvas`, canvas.listBoards);
+  app.post(`${base}/canvas`, canvas.createBoard);
+  app.patch(`${base}/canvas/:boardId`, canvas.updateBoard);
+  app.get(`${base}/canvas/:boardId`, canvas.getBoardBundle);
+  app.post(`${base}/canvas/:boardId/nodes`, canvas.upsertCanvasNode);
+  app.delete(`${base}/canvas/:boardId/nodes/:nodeId`, canvas.deleteCanvasNode);
+  app.post(`${base}/canvas/:boardId/edges`, canvas.createCanvasEdge);
+  app.delete(`${base}/canvas/:boardId/edges/:edgeId`, canvas.deleteCanvasEdge);
   app.get(`${base}/quests`, extras.listQuests);
   app.get(`${base}/quests/:id`, extras.getQuest);
   app.post(`${base}/quests`, extras.createQuest);

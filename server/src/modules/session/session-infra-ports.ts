@@ -329,6 +329,14 @@ function asActor(actorId: string): Actor {
 }
 
 /**
+ * Prefer the resolved Actor so linkedSoloActorIds survive the infra bridge
+ * (asActor(id) alone drops linked solos and falsely 403s migrated owners).
+ */
+function resolveActor(actorOrId: Actor | string): Actor {
+  return typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+}
+
+/**
  * Wrap nested session module ports into the flat dual-path surface used by
  * `createHostSessionAdapter` / HostSessionPorts.
  */
@@ -382,7 +390,7 @@ export function createSessionInfraPorts(
       actorOrId: Actor | string,
       command: ApplyCommandInput,
     ): SessionInfraResult<Record<string, unknown>> {
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const actor = resolveActor(actorOrId);
       const r = session.commands.apply(actor, command);
       if (!r.ok) return { ok: false, error: r.error };
       const projectId =
@@ -402,13 +410,13 @@ export function createSessionInfraPorts(
       };
     },
     createPlaySession(
-      actorId: string,
+      actorOrId: Actor | string,
       projectId: string,
       name?: string | null,
       rulesetKey?: string | null,
     ): SessionInfraResult<Record<string, unknown>> {
       const r = session.lifecycle.createPlaySession(
-        asActor(actorId),
+        resolveActor(actorOrId),
         projectId,
         name ?? null,
         rulesetKey,
@@ -416,24 +424,24 @@ export function createSessionInfraPorts(
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     createSessionInvite(
-      actorId: string,
+      actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.access.createSessionInvite(asActor(actorId), sessionId);
+      const r = session.access.createSessionInvite(resolveActor(actorOrId), sessionId);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     getSessionRecap(
-      actorId: string,
+      actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.recap.getSessionRecap(asActor(actorId), sessionId);
+      const r = session.recap.getSessionRecap(resolveActor(actorOrId), sessionId);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     getSessionRuntimeSnapshot(
       actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const actor = resolveActor(actorOrId);
       const r = session.queries.getSnapshot(actor, sessionId);
       if (!r.ok) return { ok: false, error: r.error };
       // Flat RPC-shaped payload (revision/status/roster on value.*), plus projectId.
@@ -451,7 +459,7 @@ export function createSessionInfraPorts(
       actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<{ readonly canWrite: boolean }> {
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const actor = resolveActor(actorOrId);
       if (!session.store?.resolveMembership) {
         const snap = session.queries.getSnapshot(actor, sessionId);
         return snap.ok ? { ok: true, value: { canWrite: false } } : { ok: false, error: snap.error };
@@ -473,7 +481,7 @@ export function createSessionInfraPorts(
         readonly payload: Record<string, unknown>;
       }[];
     }> {
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const actor = resolveActor(actorOrId);
       if (!session.store?.listEventsSince) {
         return { ok: false, error: 'store-unavailable' };
       }
@@ -497,18 +505,18 @@ export function createSessionInfraPorts(
       };
     },
     joinSessionByCode(
-      actorId: string,
+      actorOrId: Actor | string,
       code: string,
       characterId?: string | null,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.access.joinSessionByCode(asActor(actorId), code, characterId ?? null);
+      const r = session.access.joinSessionByCode(resolveActor(actorOrId), code, characterId ?? null);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     leavePlaySession(
-      actorId: string,
+      actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<{ readonly sessionId: string }> {
-      const r = session.access.leavePlaySession(asActor(actorId), sessionId);
+      const r = session.access.leavePlaySession(resolveActor(actorOrId), sessionId);
       return r.ok
         ? { ok: true, value: { sessionId } }
         : { ok: false, error: r.error };
@@ -517,16 +525,14 @@ export function createSessionInfraPorts(
       actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<{ readonly sessionId: string }> {
-      // Prefer resolved Actor so linkedSoloActorIds survive (asActor drops them → false 403).
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
-      const r = session.lifecycle.deletePlaySession(actor, sessionId);
+      const r = session.lifecycle.deletePlaySession(resolveActor(actorOrId), sessionId);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     resolveSessionInvite(
-      actorId: string,
+      actorOrId: Actor | string,
       token: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.access.resolveSessionInvite(asActor(actorId), token);
+      const r = session.access.resolveSessionInvite(resolveActor(actorOrId), token);
       if (r.ok) {
         const { ok: _ok, ...invite } = r;
         return { ok: true, value: invite };
@@ -537,10 +543,10 @@ export function createSessionInfraPorts(
       return { ok: false, error: r.error_code };
     },
     revokeSessionInvite(
-      actorId: string,
+      actorOrId: Actor | string,
       token: string,
     ): SessionInfraResult<{ readonly token: string }> {
-      const r = session.access.revokeSessionInvite(asActor(actorId), token);
+      const r = session.access.revokeSessionInvite(resolveActor(actorOrId), token);
       return r.ok
         ? { ok: true, value: { token } }
         : { ok: false, error: r.error };
@@ -552,7 +558,7 @@ export function createSessionInfraPorts(
       status?: string | null,
     ): SessionInfraResult<Record<string, unknown>> {
       // Prefer resolved Actor so linkedSoloActorIds survive (asActor drops them → false 403).
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const actor = resolveActor(actorOrId);
       const r = session.recap.saveSessionRecapSummary(
         actor,
         sessionId,
@@ -568,7 +574,7 @@ export function createSessionInfraPorts(
       idempotencyKey: string,
       presence: Readonly<Record<string, unknown>>,
     ): SessionInfraResult<Record<string, unknown>> {
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
+      const actor = resolveActor(actorOrId);
       const payload = {
         ...presence,
         userId:
@@ -600,25 +606,24 @@ export function createSessionInfraPorts(
       };
     },
     setSessionStatus(
-      actorId: string,
+      actorOrId: Actor | string,
       sessionId: string,
       status: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.lifecycle.setSessionStatus(asActor(actorId), sessionId, status);
+      const r = session.lifecycle.setSessionStatus(resolveActor(actorOrId), sessionId, status);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     getPlaySession(
       actorOrId: Actor | string,
       sessionId: string,
     ): SessionInfraResult<Record<string, unknown>> {
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
-      const r = session.lifecycle.getPlaySession(actor, sessionId);
+      const r = session.lifecycle.getPlaySession(resolveActor(actorOrId), sessionId);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     listAccessiblePlaySessions(
-      actorId: string,
+      actorOrId: Actor | string,
     ): SessionInfraResult<readonly Record<string, unknown>[]> {
-      const r = session.lifecycle.listAccessiblePlaySessions(asActor(actorId));
+      const r = session.lifecycle.listAccessiblePlaySessions(resolveActor(actorOrId));
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     setSessionLookProfile(
@@ -626,11 +631,8 @@ export function createSessionInfraPorts(
       sessionId: string,
       lookProfileId: string | null,
     ): SessionInfraResult<Record<string, unknown>> {
-      // Prefer the resolved Actor so linkedSoloActorIds survive the infra bridge
-      // (asActor(id) alone drops linked solos and falsely 403s migrated owners).
-      const actor = typeof actorOrId === 'string' ? asActor(actorOrId) : actorOrId;
       const r = session.lifecycle.setSessionLookProfile(
-        actor,
+        resolveActor(actorOrId),
         sessionId,
         lookProfileId,
       );

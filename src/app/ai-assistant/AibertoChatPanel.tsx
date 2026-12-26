@@ -77,7 +77,7 @@ import {
 } from './useAibertoWriteProposals';
 import { useAibertoMentionMenu } from './useAibertoMentionMenu';
 import { executeAibertoToolNavigate, executeAibertoToolSearch } from './aiberto-chat-tools';
-import { executeAibertoSend } from './aiberto-chat-send';
+import { buildConversationHistory, executeAibertoSend } from './aiberto-chat-send';
 import { AibertoChatExternalView } from './AibertoChatExternalView';
 import { AibertoChatMessageList } from './AibertoChatMessageList';
 import { AibertoChatContextBar } from './AibertoChatContextBar';
@@ -90,16 +90,12 @@ export type AibertoChatPanelProps = {
 
 export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const { locale, t } = useLocale();
-  const chatAiEnabled = isAibertoChatEnabled();
-  const toolsEnabled = isAibertoToolsReadEnabled();
-  const writeToolsEnabled = isAibertoToolsWriteEnabled();
-  const {
-    navigateToPath,
-    pathname,
-    route: appRoute,
-    currentView,
-    sagaPublicId,
-  } = useAppLocation();
+  const [chatAiEnabled, toolsEnabled, writeToolsEnabled] = [
+    isAibertoChatEnabled(),
+    isAibertoToolsReadEnabled(),
+    isAibertoToolsWriteEnabled(),
+  ];
+  const { navigateToPath, pathname, route: appRoute, currentView, sagaPublicId } = useAppLocation();
   const recentPhraseIdsRef = useRef<string[]>([]);
   const lastLocaleRef = useRef(locale);
   if (lastLocaleRef.current !== locale) {
@@ -155,6 +151,8 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
+  const messagesRef = useRef<ChatMessage[]>(messages);
+  messagesRef.current = messages;
   const bottomRef = useRef<HTMLLIElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -299,15 +297,18 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
   }, []);
 
   useEffect(() => {
+    // Message list handles smart bottom-sticking auto-scroll internally during streaming.
+    if (pending.length === 0 && activities.length === 0) return;
     const reduce =
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     bottomRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
-  }, [messages.length, busy, activities.length, pending.length]);
+  }, [activities.length, pending.length]);
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      scholarRuntimeRef.current.cancelActiveAsk();
       if (recordTimerRef.current) clearInterval(recordTimerRef.current);
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
@@ -323,9 +324,6 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
     scholarRuntimeRef.current.cancelActiveAsk();
     setMessages((prev) => prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)));
     setAibertoMotionMode(getAibertoRestMode());
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => composerRef.current?.focus());
-    }
   }, []);
 
   const removePending = useCallback(
@@ -482,6 +480,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         question,
         attachments,
         contextChips,
+        history: buildConversationHistory(messagesRef.current),
         activeTier,
         chatAiEnabled,
         locale,
@@ -498,20 +497,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         setBusy,
       });
     },
-    [
-      activeTier,
-      busy,
-      chatAiEnabled,
-      clearMentions,
-      contextChips,
-      draft,
-      locale,
-      pathname,
-      pending,
-      recording,
-      stopRecording,
-      t,
-    ],
+    [activeTier, busy, chatAiEnabled, clearMentions, contextChips, draft, locale, pathname, pending, recording, stopRecording, t],
   );
 
   const send = useCallback(() => sendPromptText(), [sendPromptText]);
@@ -707,7 +693,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           <div className="min-w-0 flex-1">
             {recording ? (
               <p className="flex min-h-11 items-center gap-2 px-2 text-sm text-destructive" role="status">
-                <span className="size-2 animate-pulse rounded-full bg-destructive" aria-hidden />
+                <span className="size-2 animate-pulse rounded-full bg-destructive motion-reduce:animate-none" aria-hidden />
                 {t('aiberto.composer.recordingStatus', {
                   duration: formatDuration(recordSeconds),
                 })}

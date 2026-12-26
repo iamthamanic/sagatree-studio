@@ -122,17 +122,17 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       if (captureHigh) b?.setQualityPreset?.('high');
       b?.setView(
-        { x: 500, z: 500, span: 560, mode: 'diorama-oblique', yawRad: 0.25, pitchRad: 0.92 },
+        { x: 775, z: 775, span: 868, mode: 'diorama-oblique', yawRad: 0.25, pitchRad: 0.92 },
         false,
       );
     }, Boolean(shotDir));
     await waitFrames(page, 8);
     await captureShot('s1-01-world-ocean-relief.png');
 
-    // Verify camera allows zooming out past legacy 2400 limit on expanded 3400x3400 world
+    // Verify camera allows zooming out past legacy 2400 limit on expanded 4450x4450 world
     const wideSpan = await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
-      b?.setView({ x: 500, z: 500, span: 2800 }, false);
+      b?.setView({ x: 775, z: 775, span: 2800 }, false);
       return b?.getState().camera.span ?? 0;
     });
     expect(wideSpan).toBeGreaterThanOrEqual(2700);
@@ -141,7 +141,7 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
     await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       b?.setView(
-        { x: 675, z: 365, span: 240, mode: 'diorama-oblique', yawRad: 0.55, pitchRad: 0.72 },
+        { x: 1046, z: 566, span: 372, mode: 'diorama-oblique', yawRad: 0.55, pitchRad: 0.72 },
         false,
       );
     });
@@ -152,7 +152,7 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
     await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       b?.setView(
-        { x: 421.7, z: 152.3, span: 52, mode: 'diorama-oblique', yawRad: 0.45, pitchRad: 0.68 },
+        { x: 653.6, z: 236.1, span: 61, mode: 'diorama-oblique', yawRad: 0.45, pitchRad: 0.68 },
         false,
       );
     });
