@@ -30219,7 +30219,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-            "sha256": "58f75e179a9eb0fab4408a3c0666bf17d7891f8191ed8488bf93e6eeeed65592"
+            "sha256": "567566395991b292dad2cbf383762d43f0ddd05cb67f23530800ba418be75604"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts",
@@ -30607,7 +30607,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "25bb90a2fa0892313411df2d7392fe6706c15f50d3a0298b34f22b30f5088386",
+      "sourceContractSha256": "0288c7130f31f2e82726337309a46026471b34a304f7e9d4a87197f14c0b13e8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31092,170 +31092,188 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 63,
-          "endLine": 65,
+          "line": 71,
+          "endLine": 73,
           "name": "materialsOf"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 67,
-          "endLine": 81,
+          "line": 75,
+          "endLine": 93,
           "name": "captureBaseline"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 83,
-          "endLine": 111,
+          "line": 95,
+          "endLine": 136,
           "name": "restoreBaseline"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 113,
-          "endLine": 137,
+          "line": 142,
+          "endLine": 148,
+          "name": "isHairMaterialName"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 150,
+          "endLine": 156,
+          "name": "isFacialHairMaterialName"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 158,
+          "endLine": 178,
+          "name": "applyAlphaCutoutFlags"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
+          "line": 180,
+          "endLine": 204,
           "name": "setMatTextures"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 139,
-          "endLine": 145,
+          "line": 206,
+          "endLine": 212,
           "name": "createOffscreenCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 147,
-          "endLine": 151,
+          "line": 214,
+          "endLine": 218,
           "name": "sanitizeColorHex"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 153,
-          "endLine": 157,
+          "line": 220,
+          "endLine": 224,
           "name": "hexToRgb"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 159,
-          "endLine": 170,
+          "line": 226,
+          "endLine": 237,
           "name": "mixRgb"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 172,
-          "endLine": 174,
+          "line": 239,
+          "endLine": 241,
           "name": "rgbCss"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 176,
-          "endLine": 179,
+          "line": 243,
+          "endLine": 246,
           "name": "smoothstep01"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 186,
-          "endLine": 202,
+          "line": 253,
+          "endLine": 269,
           "name": "computeNaturalLipRgb"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 208,
-          "endLine": 296,
+          "line": 275,
+          "endLine": 363,
           "name": "drawSoftRealFaceShading"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 303,
-          "endLine": 433,
+          "line": 370,
+          "endLine": 500,
           "name": "buildFaceUvLut"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 435,
-          "endLine": 481,
+          "line": 502,
+          "endLine": 548,
           "name": "drawWrinkles"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 483,
-          "endLine": 675,
+          "line": 550,
+          "endLine": 742,
           "name": "drawSkinLayerOnFace"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 498,
-          "endLine": 502,
+          "line": 565,
+          "endLine": 569,
           "name": "applyTransform"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 542,
-          "endLine": 560,
+          "line": 609,
+          "endLine": 627,
           "name": "drawRune"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 619,
-          "endLine": 651,
+          "line": 686,
+          "endLine": 718,
           "name": "drawSeams"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 677,
-          "endLine": 790,
+          "line": 744,
+          "endLine": 857,
           "name": "drawEyeTexture"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 792,
-          "endLine": 823,
+          "line": 859,
+          "endLine": 890,
           "name": "drawHairGradient"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 871,
-          "endLine": 902,
+          "line": 938,
+          "endLine": 968,
           "name": "registerAdditionalMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 905,
-          "endLine": 921,
+          "line": 971,
+          "endLine": 988,
           "name": "unregisterAdditionalRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 962,
-          "endLine": 1025,
+          "line": 1085,
+          "endLine": 1148,
           "name": "bind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 966,
-          "endLine": 970,
+          "line": 1089,
+          "endLine": 1093,
           "name": "registerBaseline"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 1027,
-          "endLine": 1243,
+          "line": 1150,
+          "endLine": 1366,
           "name": "applyStyle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 1246,
-          "endLine": 1252,
+          "line": 1369,
+          "endLine": 1375,
           "name": "invalidateDirtyKeys"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 1313,
-          "endLine": 1331,
+          "line": 1436,
+          "endLine": 1454,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 1346,
-          "endLine": 1356,
+          "line": 1469,
+          "endLine": 1479,
           "name": "dispose"
         },
         {

@@ -46,6 +46,10 @@ interface MaterialBaseline {
   originalEmissiveIntensity: number;
   originalMetalness: number;
   originalRoughness: number;
+  originalAlphaTest: number;
+  originalTransparent: boolean;
+  originalDepthWrite: boolean;
+  originalSide: THREE.Side;
 }
 
 type MutableMat = THREE.Material & {
@@ -58,6 +62,10 @@ type MutableMat = THREE.Material & {
   emissiveIntensity?: number;
   metalness?: number;
   roughness?: number;
+  alphaTest: number;
+  transparent: boolean;
+  depthWrite: boolean;
+  side: THREE.Side;
 };
 
 function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
@@ -77,6 +85,10 @@ function captureBaseline(material: THREE.Material): MaterialBaseline {
     originalEmissiveIntensity: typeof m.emissiveIntensity === 'number' ? m.emissiveIntensity : 0,
     originalMetalness: typeof m.metalness === 'number' ? m.metalness : 0,
     originalRoughness: typeof m.roughness === 'number' ? m.roughness : 0.72,
+    originalAlphaTest: typeof m.alphaTest === 'number' ? m.alphaTest : 0,
+    originalTransparent: Boolean(m.transparent),
+    originalDepthWrite: typeof m.depthWrite === 'boolean' ? m.depthWrite : true,
+    originalSide: m.side,
   };
 }
 
@@ -105,9 +117,64 @@ function restoreBaseline(b: MaterialBaseline): void {
   if ('emissiveIntensity' in m) m.emissiveIntensity = b.originalEmissiveIntensity;
   if ('metalness' in m) m.metalness = b.originalMetalness;
   if ('roughness' in m) m.roughness = b.originalRoughness;
+  if (m.alphaTest !== b.originalAlphaTest) {
+    m.alphaTest = b.originalAlphaTest;
+    defineChanged = true;
+  }
+  if (m.transparent !== b.originalTransparent) {
+    m.transparent = b.originalTransparent;
+    defineChanged = true;
+  }
+  m.depthWrite = b.originalDepthWrite;
+  if (m.side !== b.originalSide) {
+    m.side = b.originalSide;
+    defineChanged = true;
+  }
   if (defineChanged) {
     b.material.needsUpdate = true;
   }
+}
+
+const EXACT_HAIR_MAT_RE = /^hair(\.\d+)?$/i;
+const EXACT_FACIAL_HAIR_MAT_RE = /^(eyebrow|beard)(\.\d+)?$/i;
+const HAIR_ACCESSORY_EXCL_RE = /(?:accent|led|ring|cable|band)/i;
+
+function isHairMaterialName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  if (EXACT_HAIR_MAT_RE.test(trimmed)) return true;
+  const lower = trimmed.toLowerCase();
+  return lower.includes('hair') && !HAIR_ACCESSORY_EXCL_RE.test(lower);
+}
+
+function isFacialHairMaterialName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  if (EXACT_FACIAL_HAIR_MAT_RE.test(trimmed)) return true;
+  const lower = trimmed.toLowerCase();
+  return lower.includes('eyebrow') && !HAIR_ACCESSORY_EXCL_RE.test(lower);
+}
+
+function applyAlphaCutoutFlags(m: MutableMat, baseline: MaterialBaseline | undefined): boolean {
+  const hasAlpha = Boolean(
+    baseline && (baseline.originalAlphaTest > 0 || baseline.originalTransparent),
+  );
+  if (!hasAlpha) return false;
+  let defineChanged = false;
+  if (m.alphaTest !== 0.42) {
+    m.alphaTest = 0.42;
+    defineChanged = true;
+  }
+  if (m.transparent) {
+    m.transparent = false;
+    defineChanged = true;
+  }
+  m.depthWrite = true;
+  if (m.side !== THREE.DoubleSide) {
+    m.side = THREE.DoubleSide;
+    defineChanged = true;
+  }
+  return defineChanged;
 }
 
 function setMatTextures(
@@ -875,8 +942,7 @@ export class AvatarCreatorShaderRuntime {
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       for (const mat of materialsOf(obj)) {
-        const lower = (mat.name ?? '').toLowerCase();
-        if (lower.includes('eyebrow') || lower.includes('beard')) {
+        if (isFacialHairMaterialName(mat.name ?? '')) {
           if (!this.facialHairMaterials.includes(mat)) {
             this.facialHairMaterials.push(mat);
             addedFacialHair = true;
@@ -884,7 +950,7 @@ export class AvatarCreatorShaderRuntime {
           if (!this.baselineMap.has(mat)) {
             this.baselineMap.set(mat, captureBaseline(mat));
           }
-        } else if (lower.includes('hair')) {
+        } else if (isHairMaterialName(mat.name ?? '')) {
           if (!this.hairMaterials.includes(mat)) {
             this.hairMaterials.push(mat);
             addedHairTex = true;
@@ -903,6 +969,7 @@ export class AvatarCreatorShaderRuntime {
 
   /** Remove material references belonging to an unmounted modular hair/beard root (CC-03). */
   unregisterAdditionalRoot(root: THREE.Object3D): void {
+    if (this.disposed) return;
     const mats = new Set<THREE.Material>();
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
@@ -924,37 +991,93 @@ export class AvatarCreatorShaderRuntime {
     const safeHairHex = sanitizeColorHex(hairColorHex, '#231D1A');
     const hairBase = sanitizeColorHex(style.hair.baseColor || safeHairHex, safeHairHex);
     const hairHi = sanitizeColorHex(style.hair.highlightColor, '#6C5442');
-    const hairKey = `${hairBase}|${hairHi}|${style.hair.highlightStrength}|${style.hair.graying}`;
-    if (this.hairMaterials.length > 0 && hairKey !== this.lastHairKey) {
+    const hiStrength = Number.isFinite(style.hair.highlightStrength)
+      ? Math.max(0, Math.min(1, style.hair.highlightStrength))
+      : 0;
+    const graying = Number.isFinite(style.hair.graying)
+      ? Math.max(0, Math.min(1, style.hair.graying))
+      : 0;
+
+    // Live sRGB-converted tint for textured hair/beard maps (preserves alpha cutouts & strand shading)
+    const blendedHair = mixRgb(
+      mixRgb(hexToRgb(hairBase), hexToRgb(hairHi), hiStrength * 0.42),
+      [208, 212, 218],
+      graying * 0.78,
+    );
+    const hairTint = new THREE.Color().setRGB(
+      blendedHair[0] / 255,
+      blendedHair[1] / 255,
+      blendedHair[2] / 255,
+      THREE.SRGBColorSpace,
+    );
+    const hairShadeTint = hairTint.clone().multiplyScalar(0.68);
+
+    const untexturedHairMats: THREE.Material[] = [];
+    for (const mat of this.hairMaterials) {
+      const baseline = this.baselineMap.get(mat);
+      const m = mat as MutableMat;
+      if (baseline?.originalMap) {
+        // Never overwrite authored strand/alpha texture with opaque gradient CanvasTexture.
+        let defineChanged = setMatTextures(m, {
+          map: baseline.originalMap,
+          shadeMultiplyTexture: baseline.originalMap,
+        });
+        if (applyAlphaCutoutFlags(m, baseline)) defineChanged = true;
+        m.color?.copy(hairTint);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShadeTint);
+        if (defineChanged) mat.needsUpdate = true;
+      } else {
+        untexturedHairMats.push(mat);
+      }
+    }
+
+    const hairKey = `${hairBase}|${hairHi}|${hiStrength}|${graying}`;
+    if (untexturedHairMats.length > 0 && hairKey !== this.lastHairKey) {
       this.lastHairKey = hairKey;
       const hCanvas = this.ensureCanvas('hair', HAIR_SIZE);
       const ctx = hCanvas?.getContext('2d');
       if (hCanvas && ctx) {
-        drawHairGradient(ctx, hairBase, hairHi, style.hair.highlightStrength, style.hair.graying);
+        drawHairGradient(ctx, hairBase, hairHi, hiStrength, graying);
         this.hairTex = this.ensureTexture('hair', hCanvas);
         this.hairTex.needsUpdate = true;
       }
     }
-    if (this.hairMaterials.length > 0 && this.hairTex) {
-      const hairShade = new THREE.Color(hairBase).multiplyScalar(0.72);
-      for (const mat of this.hairMaterials) {
+    if (untexturedHairMats.length > 0 && this.hairTex) {
+      for (const mat of untexturedHairMats) {
         const m = mat as MutableMat;
         const defineChanged = setMatTextures(m, {
           map: this.hairTex,
           shadeMultiplyTexture: this.hairTex,
         });
         m.color?.set('#ffffff');
-        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShade);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShadeTint);
         if (defineChanged) mat.needsUpdate = true;
       }
     }
+
     if (this.facialHairMaterials.length > 0) {
-      const effectiveFacial = mixRgb(hexToRgb(hairBase), [208, 212, 218], style.hair.graying * 0.78);
-      const tint = new THREE.Color(effectiveFacial[0] / 255, effectiveFacial[1] / 255, effectiveFacial[2] / 255);
+      const effectiveFacial = mixRgb(hexToRgb(hairBase), [208, 212, 218], graying * 0.78);
+      const facialTint = new THREE.Color().setRGB(
+        effectiveFacial[0] / 255,
+        effectiveFacial[1] / 255,
+        effectiveFacial[2] / 255,
+        THREE.SRGBColorSpace,
+      );
+      const facialShade = facialTint.clone().multiplyScalar(0.68);
       for (const mat of this.facialHairMaterials) {
+        const baseline = this.baselineMap.get(mat);
         const m = mat as MutableMat;
-        m.color?.copy(tint);
-        if (m.shadeColorFactor) m.shadeColorFactor.copy(tint).multiplyScalar(0.72);
+        let defineChanged = false;
+        if (baseline?.originalMap) {
+          defineChanged = setMatTextures(m, {
+            map: baseline.originalMap,
+            shadeMultiplyTexture: baseline.originalMap,
+          });
+          if (applyAlphaCutoutFlags(m, baseline)) defineChanged = true;
+        }
+        m.color?.copy(facialTint);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(facialShade);
+        if (defineChanged) mat.needsUpdate = true;
       }
     }
   }
@@ -986,10 +1109,10 @@ export class AvatarCreatorShaderRuntime {
         } else if (lower === 'eye_right' || lower.includes('eye_right')) {
           if (!this.eyeRightMaterials.includes(mat)) this.eyeRightMaterials.push(mat);
           registerBaseline(mat);
-        } else if (lower.includes('eyebrow') || lower.includes('beard')) {
+        } else if (isFacialHairMaterialName(mat.name ?? '')) {
           if (!this.facialHairMaterials.includes(mat)) this.facialHairMaterials.push(mat);
           registerBaseline(mat);
-        } else if (lower.includes('hair')) {
+        } else if (isHairMaterialName(mat.name ?? '')) {
           if (!this.hairMaterials.includes(mat)) this.hairMaterials.push(mat);
           registerBaseline(mat);
         }

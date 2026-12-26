@@ -42,9 +42,14 @@ Supports 7 species and 23+1 bipolar morphs.
 
 ## Modular CC0-1.0 GLBs (CC-03, PR `#1427`, `#1432`)
 
-Total: **141 modular GLBs** (`26.90 MiB` after `EXT_meshopt_compression`), **0 Meshy credits**.
+Total: **141 modular GLBs** (`39.50 MiB` / `41,415,876` B after `EXT_meshopt_compression`, max single `672.20 KiB` / `688,328` B <= `700 KiB` budget), **0 Meshy credits**.
 Source: `public/assets/avatars/traits/PROVENANCE.md` + `public/assets/avatars/traits/manifest.json`.
-Generators: `scripts/blender/build-avatar-content-pack.py`, `scripts/blender/compact-cc03-glbs.mjs`.
+Generators: `scripts/blender/prepare-cc03-textures.py` (host Pillow texture cache), `scripts/blender/build-avatar-content-pack.py`, `scripts/blender/compact-cc03-glbs.mjs`.
+
+### Character Quality Rescue PR 2 (`fix/character-hair-outfits-rescue-p2`)
+- **Hair & beard alpha-strand pipeline:** Host-Python Pillow preprocessor (`scripts/blender/prepare-cc03-textures.py`, relative paths + symlink/containment guards + inline CC0 validation) normalizes CC0-1.0 hair/beard diffuse textures into neutral luminance-preserving strand shading (`[0.52..1.0]`), peaks alpha to `255`, optimizes RGBA PNGs (`alphaMode="MASK"`, `alphaCutoff=0.42`, `doubleSided=true` enforced by `compact-cc03-glbs.mjs`), and validates normal maps numerically as tangent-space Z-up blue (`mean_b >= 200`, rejecting `wild`, `buzz-undercut`, and `zero-g-float` object-space maps). Note: 9 hair GLBs (`braided`, `ponytail-tech`, `silver-cascade` × 3) are opaque `image/jpeg` without `alphaMode="MASK"`. `AvatarCreatorShaderRuntime.applyHairOnly()` anchors hair/beard material matching so `Hair_Neon_Accent*`, `Beard_Gold_Ring`, and `Beard_Cyber_LED` keep their authored metallic/emissive finishes, preserves `baseline.originalMap`, enforces `alphaTest`/`transparent`/`depthWrite`/`side` flags, and tints live in sRGB (`hairBase` / `hairHi` / `graying`).
+- **7-species head conformance:** Replaced centroid-only translation in `transfer_shape_keys_knn` (`rigid_head_group=True`) with smooth `k=12` head-surface inverse-distance-squared weighting blended smoothly at long hair tips (`> 0.05 m`) toward the per-key head bounding-box affine transform (`skip_thresh=1e-5`). Rigid hair/beard accessories (`data_cables`, `hair_neon_band`, `beard_rings`, `cyber_chin_led`) receive `head_affine_only=True` before joining. Zero missing `sd_species_orc` across all hair & beard GLBs; procedural head-props/cyberware carry bbox-affine `HEAD_MORPH_KEYS` (`amulet` uses `OUTFIT_MORPH_KEYS`).
+- **Multi-zone CC0-1.0 PBR outfits & floating belt removal:** Preserves separate per-piece material slots before `join_meshes()` (e.g., `leather`: `TUNIC_Viking` ≠ `PantsViking` ≠ `BootsViking`; `armor`: dark slate gambeson ≠ brushed steel `Helios` plate ≠ gold pauldrons; color-graded `robe`, `ranger-cloak`, `monk-wraps`, `noble`, `corpo-suit`, `flight-suit`, `void-cloak`, `street-synth`, `casual`, `lab-coat`) using `image/jpeg` `baseColorTexture` + `normalTexture` + calibrated scalar `metallicFactor`/`roughnessFactor` (`0` `metallicRoughnessTexture` maps). Removed all detached floating waist torus rings from `add_outfit_detail_parts()`. Coplanar `dissolve_limit(12°)` fallback keeps all 22 morph targets on `armor` under the `700 KiB` budget.
 
 | Category | Directory | GLB Count |
 | --- | --- | ---: |

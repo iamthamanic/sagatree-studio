@@ -35,18 +35,54 @@ function align4(n) {
   return (n + 3) & ~3;
 }
 
+let tmpCounter = 0;
+
+function writeFileAtomic(filePath, buffer) {
+  tmpCounter += 1;
+  const tmpPath = `${filePath}.${process.pid}.${tmpCounter}.tmp`;
+  fs.writeFileSync(tmpPath, buffer, { flag: 'wx' });
+  fs.renameSync(tmpPath, filePath);
+}
+
 function readGlb(filePath) {
   const buf = fs.readFileSync(filePath);
+  if (buf.length < 28) throw new Error(`GLB truncated: ${filePath}`);
   const magic = buf.readUInt32LE(0);
   if (magic !== 0x46546c67) throw new Error(`Not a GLB: ${filePath}`);
+  if (buf.readUInt32LE(4) !== 2) throw new Error(`Unsupported GLB version: ${filePath}`);
+  const totalLen = buf.readUInt32LE(8);
+  if (totalLen !== buf.length) throw new Error(`GLB length mismatch: ${filePath}`);
   const jsonLen = buf.readUInt32LE(12);
+  if (jsonLen % 4 !== 0 || 20 + jsonLen + 8 > buf.length) {
+    throw new Error(`Invalid JSON chunk bounds: ${filePath}`);
+  }
   const jsonType = buf.readUInt32LE(16);
   if (jsonType !== 0x4e4f534a) throw new Error(`Missing JSON chunk: ${filePath}`);
   const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
   const binHeader = 20 + jsonLen;
   const binLen = buf.readUInt32LE(binHeader);
+  const binType = buf.readUInt32LE(binHeader + 4);
+  if (binType !== 0x004e4942) throw new Error(`Missing BIN chunk: ${filePath}`);
+  if (binHeader + 8 + binLen > buf.length) throw new Error(`Invalid BIN chunk bounds: ${filePath}`);
   const bin = buf.subarray(binHeader + 8, binHeader + 8 + binLen);
-  return { gltf, bin };
+  return { gltf, bin, rawBuf: buf, jsonLen };
+}
+
+function rewriteJsonChunk(filePath, origBuf, origJsonLen, gltf) {
+  const jsonRaw = Buffer.from(JSON.stringify(gltf), 'utf8');
+  const jsonPad = align4(jsonRaw.length) - jsonRaw.length;
+  const jsonChunk = jsonPad ? Buffer.concat([jsonRaw, Buffer.alloc(jsonPad, 0x20)]) : jsonRaw;
+  const rest = origBuf.subarray(20 + origJsonLen);
+  const finalBuf = Buffer.alloc(12 + 8 + jsonChunk.length + rest.length);
+  finalBuf.writeUInt32LE(0x46546c67, 0);
+  finalBuf.writeUInt32LE(2, 4);
+  finalBuf.writeUInt32LE(finalBuf.length, 8);
+  finalBuf.writeUInt32LE(jsonChunk.length, 12);
+  finalBuf.writeUInt32LE(0x4e4f534a, 16);
+  jsonChunk.copy(finalBuf, 20);
+  rest.copy(finalBuf, 20 + jsonChunk.length);
+  writeFileAtomic(filePath, finalBuf);
+  return finalBuf.length;
 }
 
 function writeGlb(filePath, gltf, binChunks) {
@@ -73,17 +109,53 @@ function writeGlb(filePath, gltf, binChunks) {
     cursor += c.length;
   }
   if (binPad) out.fill(0, cursor, cursor + binPad);
-  fs.writeFileSync(filePath, out);
+  writeFileAtomic(filePath, out);
   return out.length;
 }
 
+function enforceHairAlphaMask(gltf, filePath) {
+  const isHairOrBeard =
+    filePath.includes(`${path.sep}traits${path.sep}hair${path.sep}`) ||
+    filePath.includes(`${path.sep}traits${path.sep}beard${path.sep}`);
+  if (!isHairOrBeard) return false;
+  let changed = false;
+  for (const mat of gltf.materials ?? []) {
+    const lower = (mat.name ?? '').toLowerCase();
+    if (!lower.includes('hair') && !lower.includes('beard')) continue;
+    const baseTex = mat.pbrMetallicRoughness?.baseColorTexture;
+    if (!baseTex) continue;
+    const tex = gltf.textures?.[baseTex.index];
+    const img = tex ? gltf.images?.[tex.source] : null;
+    if (img?.mimeType === 'image/png') {
+      if (mat.alphaMode !== 'MASK') {
+        mat.alphaMode = 'MASK';
+        changed = true;
+      }
+      if (mat.alphaCutoff !== 0.42) {
+        mat.alphaCutoff = 0.42;
+        changed = true;
+      }
+      if (mat.doubleSided !== true) {
+        mat.doubleSided = true;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
 function compactGlb(filePath) {
-  const { gltf, bin } = readGlb(filePath);
+  const { gltf, bin, rawBuf, jsonLen } = readGlb(filePath);
   const views = gltf.bufferViews ?? [];
   const accessors = gltf.accessors ?? [];
 
-  // Skip already-compressed GLBs
+  const alphaFixed = enforceHairAlphaMask(gltf, filePath);
+
+  // Skip already-compressed GLBs (if alphaMode was patched, rewrite JSON chunk only to preserve fallback buffer 1)
   if ((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression')) {
+    if (alphaFixed) {
+      return rewriteJsonChunk(filePath, rawBuf, jsonLen, gltf);
+    }
     return fs.statSync(filePath).size;
   }
 
@@ -209,6 +281,9 @@ function compactGlb(filePath) {
   }
 
   if (!compressedAny) {
+    if (alphaFixed) {
+      writeGlb(filePath, gltf, [bin]);
+    }
     return fs.statSync(filePath).size;
   }
 
@@ -221,34 +296,18 @@ function compactGlb(filePath) {
 
   // Put real data in buffer 0; define virtual fallback buffer 1 per EXT_meshopt_compression spec.
   writeGlb(filePath, gltf, rawChunks);
-  const { gltf: checkGltf } = readGlb(filePath);
-  const totalUncomp = views
-    .filter((v) => v.buffer === 1)
-    .reduce((sum, v) => sum + v.byteLength, 0);
+  const { gltf: checkGltf, rawBuf: checkBuf, jsonLen: checkJsonLen } = readGlb(filePath);
+  const totalUncomp = align4(
+    views.filter((v) => v.buffer === 1).reduce((sum, v) => sum + v.byteLength, 0),
+  );
   checkGltf.buffers.push({
     byteLength: totalUncomp,
     extensions: { EXT_meshopt_compression: { fallback: true } },
   });
-  // Rewrite JSON header only with fallback buffer entry
-  const jsonRaw = Buffer.from(JSON.stringify(checkGltf), 'utf8');
-  const jsonPad = align4(jsonRaw.length) - jsonRaw.length;
-  const jsonChunk = jsonPad ? Buffer.concat([jsonRaw, Buffer.alloc(jsonPad, 0x20)]) : jsonRaw;
-  const origBuf = fs.readFileSync(filePath);
-  const origJsonLen = origBuf.readUInt32LE(12);
-  const rest = origBuf.subarray(20 + origJsonLen);
-  const finalBuf = Buffer.alloc(12 + 8 + jsonChunk.length + rest.length);
-  finalBuf.writeUInt32LE(0x46546c67, 0);
-  finalBuf.writeUInt32LE(2, 4);
-  finalBuf.writeUInt32LE(finalBuf.length, 8);
-  finalBuf.writeUInt32LE(jsonChunk.length, 12);
-  finalBuf.writeUInt32LE(0x4e4f534a, 16);
-  jsonChunk.copy(finalBuf, 20);
-  rest.copy(finalBuf, 20 + jsonChunk.length);
-  const tmpPath = `${filePath}.tmp`;
-  fs.writeFileSync(tmpPath, finalBuf);
-  fs.renameSync(tmpPath, filePath);
-  return finalBuf.length;
+  return rewriteJsonChunk(filePath, checkBuf, checkJsonLen, checkGltf);
 }
+
+const escapeMd = (v) => String(v ?? '').replace(/\|/g, '\\|');
 
 function writeProvenance(manifest) {
   const uniqueById = new Map();
@@ -263,6 +322,9 @@ function writeProvenance(manifest) {
         variantsBytes: [a.bytes],
       });
     } else {
+      if (existing.license !== a.license) {
+        throw new Error(`License mismatch across variants for ${key}: ${existing.license} vs ${a.license}`);
+      }
       for (const s of a.sources) existing.sourcesSet.add(s);
       for (const au of a.authors) existing.authorsSet.add(au);
       existing.variantsBytes.push(a.bytes);
@@ -274,9 +336,9 @@ function writeProvenance(manifest) {
       const avgKb = Math.round(
         a.variantsBytes.reduce((s, x) => s + x, 0) / Math.max(1, a.variantsBytes.length) / 1024,
       );
-      const sources = [...a.sourcesSet].sort().join(', ');
-      const authors = [...a.authorsSet].sort().join(', ');
-      return `| \`${a.category}\` | \`${a.id}\` | ${a.label} | ${sources} | ${authors} | ${a.license} | ~${avgKb} KB |`;
+      const sources = [...a.sourcesSet].sort().map(escapeMd).join(', ');
+      const authors = [...a.authorsSet].sort().map(escapeMd).join(', ');
+      return `| \`${escapeMd(a.category)}\` | \`${escapeMd(a.id)}\` | ${escapeMd(a.label)} | ${sources} | ${authors} | ${escapeMd(a.license)} | ~${avgKb} KiB |`;
     })
     .join('\n');
 
@@ -284,8 +346,8 @@ function writeProvenance(manifest) {
 
 - **License:** \`CC0-1.0\` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** \`0\`
-- **Generator script:** \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
-- **Total assets:** \`${manifest.count}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MB\` total after \`EXT_meshopt_compression\`)
+- **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
+- **Total assets:** \`${manifest.count}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MiB\` / \`${manifest.totalBytes} B\` total after \`EXT_meshopt_compression\`)
 
 ## Source Packs (CC0-1.0 verified per \`.mhclo\` header)
 - \`makehuman_system_assets_cc0.zip\` (MakeHuman Community)
@@ -310,13 +372,14 @@ async function main() {
   const before = manifest.assets.reduce((s, a) => s + a.bytes, 0);
   let after = 0;
   let maxSingle = 0;
-  const allowedRoot = path.join(ROOT, 'public/assets/avatars') + path.sep;
+  const allowedRoot = fs.realpathSync(path.join(ROOT, 'public/assets/avatars')) + path.sep;
   for (const entry of manifest.assets) {
     const abs = path.resolve(ROOT, 'public', entry.path.replace(/^\/+/, ''));
-    if (!abs.startsWith(allowedRoot)) {
+    const real = fs.realpathSync(abs);
+    if (!real.startsWith(allowedRoot)) {
       throw new Error(`Manifest path escapes public/assets/avatars/: ${entry.path}`);
     }
-    const nextBytes = compactGlb(abs);
+    const nextBytes = compactGlb(real);
     entry.bytes = nextBytes;
     after += nextBytes;
     if (nextBytes > maxSingle) maxSingle = nextBytes;
