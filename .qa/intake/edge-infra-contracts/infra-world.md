@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `86d36c27a3ba2be20fb9ef72c9d8696e7f9ab0aa97ce76f57da0987febf0ae88`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `e21a75f6300edbb8c3d08319d315bd9c24750b4ff69b359c964fa556b5a779d8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2887,7 +2887,7 @@ export type PlannedBlueprintAssetPair = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:66
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:67
 
 ```ts
 export type CityBlueprintMeshyPlan = {
@@ -2904,7 +2904,7 @@ export type CityBlueprintMeshyPlan = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:124
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:125
 
 ```ts
 export function planCityBlueprintMeshyAssets(args: {
@@ -2992,6 +2992,7 @@ export function planCityBlueprintMeshyAssets(args: {
       targetScale,
       baseCustomName: lm.name,
       ...(isPlayerView ? {} : { baseGmNote: lm.note }),
+      ...(!isPlayerView && lm.gmOnly ? { baseSecretForPlayers: true } : {}),
     });
     addPair(assetId, 'game');
     occupied.push({ x: wx, z: wz, r: Math.max(1.8, targetScale * 1.35) });
@@ -3033,7 +3034,7 @@ export function planCityBlueprintMeshyAssets(args: {
   };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
@@ -3083,6 +3084,7 @@ export function planCityBlueprintMeshyAssets(args: {
       item, distSq: lx * lx + lz * lz, idx, styleZone: lot.styleZone, role: lot.role, targetScale,
       baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
+      ...(!isPlayerView && lot.gmOnly ? { baseSecretForPlayers: true } : {}),
     });
   });
 
@@ -3113,6 +3115,7 @@ export function planCityBlueprintMeshyAssets(args: {
       targetScale: c.targetScale,
       baseCustomName: c.baseCustomName,
       baseGmNote: c.baseGmNote,
+      baseSecretForPlayers: c.baseSecretForPlayers,
     });
     addPair(c.item.assetId, lod);
   }
@@ -3178,7 +3181,7 @@ export function planCityBlueprintMeshyAssets(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:412
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:416
 
 ```ts
 export function mountCityBlueprintMeshyDetail(args: {
@@ -3226,6 +3229,7 @@ export function mountCityBlueprintMeshyDetail(args: {
         inst.userData.terraConaBaseDefaults = list.map((e) => ({
           customName: e.baseCustomName,
           gmNote: e.baseGmNote,
+          secretForPlayers: e.baseSecretForPlayers,
         }));
         list.forEach((entry, idx) => {
           const lx = entry.item.worldX - anchorX;
@@ -3366,7 +3370,7 @@ export function mountCityBlueprintMeshyDetail(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:600
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:605
 
 ```ts
 export async function buildWorldMeshySettlementsGroup(args: {
@@ -15955,7 +15959,7 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
       const instances = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!instances) continue;
       const baseDefaults = mesh.userData.terraConaBaseDefaults as
-        | ReadonlyArray<{ readonly customName?: string; readonly gmNote?: string }>
+        | ReadonlyArray<{ readonly customName?: string; readonly gmNote?: string; readonly secretForPlayers?: boolean }>
         | undefined;
       mesh.userData.terraConaInstances = instances.map((item, idx) => {
         if (item.isCustom) {
@@ -15984,7 +15988,7 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
           interiorHasSecretDungeon: ov?.interiorHasSecretDungeon,
           interiorDungeonTheme: ov?.interiorDungeonTheme,
           interiorSeedOffset: ov?.interiorSeedOffset,
-          interiorSecretForPlayers: ov?.interiorSecretForPlayers,
+          interiorSecretForPlayers: ov?.interiorSecretForPlayers ?? base?.secretForPlayers,
           hasOverride: Boolean(ov),
         };
       });
@@ -20831,7 +20835,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `9f50ce8de29b67efdb5e838aefa04e0c1bca0b53c3a67510c3268eef47432bb1` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `2d3447be262db8244e1ec2748e447268426abb0f8ca75f1b1f7f9f8f33b99eac` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `4af23465cb48a2be66055963979b95e1c2e30daaf9518129aa0a034ee0cfa78d` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `861aad5fa2a48bd7db0766f87c2e1dd4d3508d48a302beaf4d3d06fcedb464db` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `50e70e133b933715c1daf7a280187d4dda6faec2f2785517c64bf7c85b457b5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `eed101ee58dda1d088f5a31c704b72dd480753368a30870c8f276636aa071767` |
@@ -20868,7 +20872,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `9a11a79625ce23fa8499938f1c5b408a0e04dc332c33a5c8d72baba4ac44c55e` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `e80ee628af1617520005963109eb3e967bf8ea6ec81c4377980d8f9cb2faac56` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `4cb1e1e4b0ef27c55d11b748788b0dcf236c818343bb61bdcb64b3478ea27c92` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `1344d11e22565663f5970c62440d95a4ba25a44f379f09fcb5ae433c94723431` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d` |

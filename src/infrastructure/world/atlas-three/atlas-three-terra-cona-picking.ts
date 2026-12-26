@@ -394,7 +394,7 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
       const instances = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!instances) continue;
       const baseDefaults = mesh.userData.terraConaBaseDefaults as
-        | ReadonlyArray<{ readonly customName?: string; readonly gmNote?: string }>
+        | ReadonlyArray<{ readonly customName?: string; readonly gmNote?: string; readonly secretForPlayers?: boolean }>
         | undefined;
       mesh.userData.terraConaInstances = instances.map((item, idx) => {
         if (item.isCustom) {
@@ -423,7 +423,7 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
           interiorHasSecretDungeon: ov?.interiorHasSecretDungeon,
           interiorDungeonTheme: ov?.interiorDungeonTheme,
           interiorSeedOffset: ov?.interiorSeedOffset,
-          interiorSecretForPlayers: ov?.interiorSecretForPlayers,
+          interiorSecretForPlayers: ov?.interiorSecretForPlayers ?? base?.secretForPlayers,
           hasOverride: Boolean(ov),
         };
       });

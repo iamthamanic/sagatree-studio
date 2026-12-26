@@ -40059,7 +40059,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-            "sha256": "4af23465cb48a2be66055963979b95e1c2e30daaf9518129aa0a034ee0cfa78d"
+            "sha256": "861aad5fa2a48bd7db0766f87c2e1dd4d3508d48a302beaf4d3d06fcedb464db"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts",
@@ -40207,7 +40207,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-            "sha256": "e80ee628af1617520005963109eb3e967bf8ea6ec81c4377980d8f9cb2faac56"
+            "sha256": "4cb1e1e4b0ef27c55d11b748788b0dcf236c818343bb61bdcb64b3478ea27c92"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts",
@@ -40299,7 +40299,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "86d36c27a3ba2be20fb9ef72c9d8696e7f9ab0aa97ce76f57da0987febf0ae88",
+      "sourceContractSha256": "e21a75f6300edbb8c3d08319d315bd9c24750b4ff69b359c964fa556b5a779d8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41046,80 +41046,80 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 79,
-          "endLine": 93,
+          "line": 80,
+          "endLine": 94,
           "name": "toWorld"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 95,
-          "endLine": 105,
+          "line": 96,
+          "endLine": 106,
           "name": "pointInPoly"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 107,
-          "endLine": 109,
+          "line": 108,
+          "endLine": 110,
           "name": "realmForPlace"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 111,
-          "endLine": 122,
+          "line": 112,
+          "endLine": 123,
           "name": "buildItemWithMeta"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 124,
-          "endLine": 392,
+          "line": 125,
+          "endLine": 396,
           "name": "planCityBlueprintMeshyAssets"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 144,
-          "endLine": 149,
+          "line": 145,
+          "endLine": 150,
           "name": "addPair"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 221,
-          "endLine": 241,
+          "line": 223,
+          "endLine": 243,
           "name": "canPlace"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 242,
-          "endLine": 247,
+          "line": 244,
+          "endLine": 249,
           "name": "registerCell"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 394,
-          "endLine": 410,
+          "line": 398,
+          "endLine": 414,
           "name": "groundBuildingY"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 412,
-          "endLine": 594,
+          "line": 416,
+          "endLine": 599,
           "name": "mountCityBlueprintMeshyDetail"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 431,
-          "endLine": 488,
+          "line": 435,
+          "endLine": 493,
           "name": "mountEntries"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 494,
-          "endLine": 525,
+          "line": 499,
+          "endLine": 530,
           "name": "mountInfra"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 600,
-          "endLine": 756,
+          "line": 605,
+          "endLine": 761,
           "name": "buildWorldMeshySettlementsGroup"
         },
         {

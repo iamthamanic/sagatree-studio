@@ -61,6 +61,7 @@ type RenderEntry = {
   readonly targetScale: number;
   readonly baseCustomName?: string;
   readonly baseGmNote?: string;
+  readonly baseSecretForPlayers?: boolean;
 };
 
 export type CityBlueprintMeshyPlan = {
@@ -206,6 +207,7 @@ export function planCityBlueprintMeshyAssets(args: {
       targetScale,
       baseCustomName: lm.name,
       ...(isPlayerView ? {} : { baseGmNote: lm.note }),
+      ...(!isPlayerView && lm.gmOnly ? { baseSecretForPlayers: true } : {}),
     });
     addPair(assetId, 'game');
     occupied.push({ x: wx, z: wz, r: Math.max(1.8, targetScale * 1.35) });
@@ -247,7 +249,7 @@ export function planCityBlueprintMeshyAssets(args: {
   };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
@@ -297,6 +299,7 @@ export function planCityBlueprintMeshyAssets(args: {
       item, distSq: lx * lx + lz * lz, idx, styleZone: lot.styleZone, role: lot.role, targetScale,
       baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
+      ...(!isPlayerView && lot.gmOnly ? { baseSecretForPlayers: true } : {}),
     });
   });
 
@@ -327,6 +330,7 @@ export function planCityBlueprintMeshyAssets(args: {
       targetScale: c.targetScale,
       baseCustomName: c.baseCustomName,
       baseGmNote: c.baseGmNote,
+      baseSecretForPlayers: c.baseSecretForPlayers,
     });
     addPair(c.item.assetId, lod);
   }
@@ -454,6 +458,7 @@ export function mountCityBlueprintMeshyDetail(args: {
         inst.userData.terraConaBaseDefaults = list.map((e) => ({
           customName: e.baseCustomName,
           gmNote: e.baseGmNote,
+          secretForPlayers: e.baseSecretForPlayers,
         }));
         list.forEach((entry, idx) => {
           const lx = entry.item.worldX - anchorX;

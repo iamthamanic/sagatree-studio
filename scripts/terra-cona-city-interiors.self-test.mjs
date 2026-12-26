@@ -71,6 +71,8 @@ test('1) deterministic multi-floor + cellar + secret dungeon for all 23 Terra Co
       buildingId: sample.id,
       assetId: sample.assetId,
       landmark: sample.landmark,
+      interiorHasCellar: true,
+      interiorHasSecretDungeon: true,
     };
     const specA = buildTerraConaBuildingInteriorDoc(ref);
     const specB = buildTerraConaBuildingInteriorDoc(ref);
