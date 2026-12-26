@@ -25,6 +25,8 @@ jobs:
           cache-dependency-path: scripts/stack-migration-pocs/gate-01/package-lock.json
       - run: npm ci --prefix scripts/stack-migration-pocs/gate-01
       - run: npm run check --prefix scripts/stack-migration-pocs/gate-01
+      - name: Repeat real SQLite atomicity and crash proof
+        run: node scripts/stack-migration-pocs/gate-04/check.mjs --check
       - name: Audit generator and runtime dependencies
         run: npm audit --prefix scripts/stack-migration-pocs/gate-01 --audit-level=high
       - name: Upload executed candidate evidence

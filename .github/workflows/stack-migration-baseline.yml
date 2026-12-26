@@ -34,27 +34,6 @@ jobs:
           path: scripts/stack-migration-db/artifacts/
           if-no-files-found: error
 
-  rls-canary:
-    name: Actual RLS regression canary
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: scripts/stack-migration-db/package-lock.json
-      - run: npm ci --prefix scripts/stack-migration-db
-      # Green means the deliberately opened policy was detected, not safe parity.
-      - run: npm run canary --prefix scripts/stack-migration-db
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: actual-rls-canary-${{ github.run_id }}-${{ github.run_attempt }}
-          path: scripts/stack-migration-db/artifacts/canary/
-          if-no-files-found: error
-
   atlas-isolated-product:
     name: Atlas isolated real product journey
     runs-on: ubuntu-latest

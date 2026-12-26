@@ -16,8 +16,6 @@ const REQUIRED = [
   'Test Gate',
   'Composition Gate',
   'ECC Merge Gate',
-  'Actual RLS regression canary',
-  'RPC source regeneration and migration contracts',
   'Browser E2E',
   'Atlas isolated real product journey',
   'PostgreSQL baseline security and persistence',
@@ -52,10 +50,10 @@ test('merge-gate.yaml lists host/DB/transport/browser quality gates as required'
 
 test('migration CI workflows never use continue-on-error', () => {
   for (const rel of [
+    '.github/workflows/ecc-merge-gate.yml',
     '.github/workflows/stack-migration-baseline.yml',
     '.github/workflows/stack-migration-pocs.yml',
     '.github/workflows/verify.yml',
-    '.github/workflows/stack-migration-contracts.yml',
   ]) {
     const text = read(rel);
     assert.doesNotMatch(text, /continue-on-error\s*:/, `${rel} must not continue-on-error`);
@@ -69,25 +67,24 @@ function artifactJobs(workflowText) {
     .filter((block) => /upload-artifact/.test(block));
 }
 
-test('baseline workflow owns distinct Atlas / RLS / Postgres jobs with fail-closed artifacts', () => {
+test('baseline workflow owns distinct Atlas / Postgres jobs with fail-closed artifacts', () => {
   const text = read('.github/workflows/stack-migration-baseline.yml');
   assert.match(text, /name:\s*Atlas isolated real product journey/);
-  assert.match(text, /name:\s*Actual RLS regression canary/);
   assert.match(text, /name:\s*PostgreSQL baseline security and persistence/);
   assert.match(text, /npm run product --prefix scripts\/stack-migration-db/);
-  assert.match(text, /npm run canary --prefix scripts\/stack-migration-db/);
   const jobs = artifactJobs(text);
-  assert.equal(jobs.length, 3, 'baseline workflow must keep three artifact-backed jobs');
+  assert.equal(jobs.length, 2, 'baseline workflow must keep two artifact-backed jobs');
   for (const block of jobs) {
     assert.match(block, /if-no-files-found:\s*error/, 'each artifact upload must be fail-closed');
   }
   assert.doesNotMatch(text, /test\.skip/);
 });
 
-test('GATE-01/02/03 candidate workflows stay distinct and artifact-backed', () => {
+test('GATE-01/02/03/04 candidate workflows stay distinct and artifact-backed', () => {
   const text = read('.github/workflows/stack-migration-pocs.yml');
   assert.match(text, /name:\s*GATE-01 real SQLite policy candidates/);
   assert.match(text, /name:\s*GATE-02 and GATE-03 real browser, auth and transport candidates/);
+  assert.match(text, /node scripts\/stack-migration-pocs\/gate-04\/check\.mjs --check/);
   const jobs = artifactJobs(text);
   assert.equal(jobs.length, 2, 'pocs workflow must keep two artifact-backed jobs');
   for (const block of jobs) {
@@ -97,6 +94,8 @@ test('GATE-01/02/03 candidate workflows stay distinct and artifact-backed', () =
 
 test('ECC Merge Gate re-runs on isolated candidates and waits for long MIG-602 jobs', () => {
   const text = read('.github/workflows/ecc-merge-gate.yml');
+  assert.match(text, /-\s*Quality Gates/);
+  assert.match(text, /-\s*Stack migration baseline/);
   assert.match(text, /Stack migration isolated candidates/);
   assert.match(text, /ECC_MERGE_GATE_CHECK_WAIT_MS:\s*'1200000'/);
   assert.match(text, /timeout-minutes:\s*28/);

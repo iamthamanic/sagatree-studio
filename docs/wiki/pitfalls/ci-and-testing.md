@@ -5,6 +5,7 @@ status: active
 sources:
   - .github/workflows/verify.yml
   - .github/workflows/stack-migration-baseline.yml
+  - .github/workflows/stack-migration-pocs.yml
   - .github/workflows/ecc-merge-gate.yml
   - scripts/stack-migration-db/atlas-product.spec.ts
   - scripts/stack-migration-prep-check.mjs
@@ -20,7 +21,7 @@ sources:
 - **Fix:** `ownerContext` is now closed in its own `try/finally` before opening `playerContext`, `expectProductAtlasSurface` uses a `60s` surface wait, and Test 3 sets `test.setTimeout(150_000)` for two sequential SwiftShader boots with zero overlap. Never open concurrent live WebGL contexts in SwiftShader CI specs.
 
 ## 2. Stack-Migration Contract Hashes (`mig-002.json`)
-- Changes under `src/infrastructure/**`, RPC signatures, or Edge/infra inventories can fail `RPC source regeneration and migration contracts` (`npm run check:stack-migration-prep`, workflow `.github/workflows/stack-migration-contracts.yml`).
+- Changes under `src/infrastructure/**`, RPC signatures, or Edge/infra inventories can fail `npm run check:stack-migration-prep` (note: `.github/workflows/stack-migration-contracts.yml` and the legacy `RPC source regeneration and migration contracts` check were retired in Slice 4 / `#1328` after Ben removed the two legacy Supabase checks from ruleset `25743850` on 2026-12-25; the SQLite atomicity/crash proof `scripts/stack-migration-pocs/gate-04/check.mjs --check` moved to `.github/workflows/stack-migration-pocs.yml`).
 - When those files legitimately change, refresh the generated `.qa/intake/edge-infra-contracts/*` inventories and re-pin `.qa/evidence/stack-migration-prep/completion/mig-002.json`, then verify `npm run check:stack-migration-prep` passes.
 
 ## 3. Git Worktree Isolation & `no --delete-branch`
@@ -41,5 +42,5 @@ sources:
 ## 6. Hardening Sprint Pitfalls (PRs `#1438`–`#1440` & Slice 4)
 - **Vite `__vitePreload` hoist (`vite.config.ts`):** Rollup can hoist Vite's preload helper into a heavy manual chunk (e.g. `gltf-transform`), forcing an eager `<link rel="modulepreload">` on boot. Always route `vite/preload-helper` and `\0vite/` to `'vendor'`.
 - **Reused `<canvas>` + `forceContextLoss()`:** Calling `renderer.forceContextLoss()` inside `dispose()` kills subsequent runtimes mounted onto the same DOM element (e.g. `ItemModelPreview` on `modelUrl` change) unless keyed (`key={modelUrl}`) or recreated.
-- **Asset/doc retention (`#1328`):** `archive/supabase-legacy/` is cleared for removal in Slice 4 after the two legacy Supabase checks were removed from ruleset `25743850` on 2026-12-25. `public/terra-cona/` (renamed from `public/auenwelt/`) and `server/src/application/terra-cona-provision/` (renamed from `auenwelt-provision/`) are active runtime assets — keep them; `dornhain-default-world-mirror.ts` and Dornhain bootstrap seeders were removed in Slice 2 (`chore/deep-clean-s2-dornhain-cutover`).
+- **Asset/doc retention (`#1328`):** `archive/supabase-legacy/` (`2.0 MB`) has zero runtime references from `src/` or `server/`, but is **retained read-only** as fixture data for `GATE-01`, `PostgreSQL baseline`, the licensing audit (`docs/licensing/status.json`), and `102` scripts wired in `scripts/test-gate.mjs` (including `mig-*.self-test.mjs` parity tests). The two legacy Supabase checks were removed from ruleset `25743850` on 2026-12-25 and from `.qa/merge-gate.yaml` in Slice 4 (`chore/deep-clean-s4-close-1328`). `public/terra-cona/` (renamed from `public/auenwelt/`) and `server/src/application/terra-cona-provision/` (renamed from `auenwelt-provision/`) are active runtime assets — keep them; `dornhain-default-world-mirror.ts` and Dornhain bootstrap seeders were removed in Slice 2 (`chore/deep-clean-s2-dornhain-cutover`).
 - **Legacy `isInertSupabaseEnv()` E2E skip:** `e2e/saga-workspace-phase-2-3-verify-ui.spec.ts` still skips under the Node/SQLite host due to a legacy Supabase guard (tracked as Tech-Debt under `#568`).

@@ -31,7 +31,6 @@ on:
     workflows:
       - Quality Gates
       - Stack migration baseline
-      - Stack migration source contracts
       # MIG-602/#847 — GATE-01/02/03 live here; without this, a late candidate
       # failure (or a sticky 8‑min poll fail) never re-triggers ECC evaluate.
       - Stack migration isolated candidates
