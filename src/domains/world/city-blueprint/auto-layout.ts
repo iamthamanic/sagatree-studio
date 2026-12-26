@@ -50,7 +50,8 @@ function hashSeed(seed: number | string | undefined): number {
 function createSeededRandom(seed: number | string | undefined): () => number {
   let state = hashSeed(seed);
   return () => {
-    state = (Math.imul(state, 48271)) % 2147483647;
+    // 2147483646 * 48271 = ~1.037e14, well within Number.MAX_SAFE_INTEGER.
+    state = (state * 48271) % 2147483647;
     return (state - 1) / 2147483646;
   };
 }

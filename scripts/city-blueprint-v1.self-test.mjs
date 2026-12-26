@@ -175,6 +175,10 @@ const syntheticBp = cb.generateCustomCityBlueprint({
 const synthErrors = cb.validateCityBlueprintV1(syntheticBp);
 check(synthErrors.length === 0, `generateCustomCityBlueprint invalid: ${synthErrors.join('; ')}`);
 check(syntheticBp.originWorld === 'Aethelgard', 'Custom blueprint must keep originWorld');
+check(
+  syntheticBp.lots.every((lot) => lot.floors >= 1 && lot.w > 0 && lot.d > 0),
+  'Generated lots must all have positive floors, width, and depth',
+);
 
 const syntheticBp2 = cb.generateCustomCityBlueprint({
   name: 'Sternenwacht',
