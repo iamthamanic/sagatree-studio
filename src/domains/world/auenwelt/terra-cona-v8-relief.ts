@@ -19,7 +19,7 @@ import {
 } from '../atlas/atlas-world-terrain-chunks';
 
 import { TERRA_CONA_WORLD_SCALE, applyTerraConaHydrologyElevation } from './terra-cona-hydrology';
-
+import { migrateLegacyTerraConaHeightfield } from './terra-cona-heightfield-migration';
 export { TERRA_CONA_WORLD_SCALE };
 
 export const TERRA_CONA_RELIEF_GRID_SIZE = 128 as const;
@@ -696,7 +696,6 @@ export function emptyTerraConaDeltaHeightfield(): AtlasHeightfield {
   });
 }
 
-/** Combined canonical + user-sculpted elevation at `(x, z)` across the expandable world. */
 export function sampleTerraConaCombinedElevation(
   userHf: AtlasHeightfield | null | undefined,
   x: number,
@@ -704,8 +703,8 @@ export function sampleTerraConaCombinedElevation(
 ): number {
   const base = sampleTerraConaBaseElevation(x, z);
   if (!userHf || userHf.biomeOnly) return base;
-  if (userHf.deltaMode) return base + sampleHeightfield(userHf, x, z);
-  return sampleHeightfield(userHf, x, z);
+  const eff = migrateLegacyTerraConaHeightfield(userHf, emptyTerraConaDeltaHeightfield()) ?? userHf;
+  return eff.deltaMode ? base + sampleHeightfield(eff, x, z) : sampleHeightfield(eff, x, z);
 }
 
 /** True when (x, z) and its circular margin sit firmly above the Terra Cona waterline. */
@@ -758,24 +757,19 @@ export function findNearestTerraConaDryLand(
   return { x, z, elevation: Math.max(0.25, sampleTerraConaReliefElevation(x, z)) };
 }
 
-/**
- * Canonical AtlasWorldHeightfieldSource driving the ONE shared 3D terrain mesh & ocean shoreline.
- * Composes the expandable `3400x3400` ocean, Terra Cona `128x128` relief + biome grid, and any
- * user-sculpted `deltaMode` heightfield / painted biome masks seamlessly.
- */
 export function buildTerraConaWorldHeightfieldSource(
   userHf?: AtlasHeightfield | null,
 ): AtlasWorldHeightfieldSource {
   const hasUserEdit = Boolean(userHf && (userHf.deltaMode || userHf.biomeMask));
   if (!hasUserEdit && cachedDefaultSource) return cachedDefaultSource;
-
-  const rootHeightfield = userHf && hasUserEdit ? userHf : emptyTerraConaDeltaHeightfield();
-  const fp = userHf && hasUserEdit ? heightfieldContentFingerprint(userHf) : 'base';
+  const tmpl = emptyTerraConaDeltaHeightfield();
+  const eff = userHf && hasUserEdit ? (migrateLegacyTerraConaHeightfield(userHf, tmpl) ?? tmpl) : tmpl;
+  const fp = hasUserEdit ? heightfieldContentFingerprint(eff) : 'base';
   const source: AtlasWorldHeightfieldSource = {
     format: ATLAS_WORLD_TERRAIN_CHUNK_FORMAT,
     revisionKey: `${TERRA_CONA_RELIEF_REVISION_KEY}:${fp}`,
     worldBounds: TERRA_CONA_WORLD_BOUNDS,
-    rootHeightfield,
+    rootHeightfield: eff,
     waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
     detailSeed: 138608,
     overlays: [],

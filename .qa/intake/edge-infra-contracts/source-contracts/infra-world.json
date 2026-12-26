@@ -735,7 +735,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/index.ts",
-      "sha256": "f54013a8bd251b4e95277cf45947a775be529b0dd3c748b4b4cadfcf64fb868b"
+      "sha256": "3d94f78367e2c8d4d7d39bbee7568fac590a3a7bcc1206b78cfdfba802e3e784"
     },
     {
       "path": "src/domains/world/auenwelt/role-placement.ts",
@@ -760,6 +760,10 @@
     {
       "path": "src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts",
       "sha256": "34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be"
+    },
+    {
+      "path": "src/domains/world/auenwelt/terra-cona-heightfield-migration.ts",
+      "sha256": "a9e53bde40beafbf9e88e084d660a7f3020d1bcd080cdd629ed21b8d1e3c5b1f"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
@@ -791,7 +795,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-v8-relief.ts",
-      "sha256": "36607fc413394cf9f0b9b6fdb044a9559b55272657c62bc0d45cea6a983a2a29"
+      "sha256": "5615d3127daf1f756dc655f430e48810b8d2d0472c7bad74519edc14f9ffbe84"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",

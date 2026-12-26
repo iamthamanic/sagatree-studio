@@ -201,6 +201,11 @@ export {
 } from './terra-cona-v8-relief';
 
 export {
+  isLegacyTerraConaHeightfield,
+  migrateLegacyTerraConaHeightfield,
+} from './terra-cona-heightfield-migration';
+
+export {
   TERRA_CONA_POLITICAL_MAP_SIZE,
   TERRA_CONA_REALM_PASTEL_COLORS,
   buildTerraConaPoliticalMapBuffer,

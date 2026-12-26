@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `56d30eb99b01540bd026ed3058e74939005fdba375a8461a17a5cf854e9860be`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a8ea9241d7f4247227a2a52a8462472201671494df6a6f73e54f6abb53276275`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -20106,13 +20106,14 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/auenwelt/constants.ts` | `d26255b4bbc71a587562cb7401f2b6b3e1c08d108b605a9f8c97eebdfc56eb07` |
 | `src/domains/world/auenwelt/hierarchy-plan.ts` | `0a5e69f24c06c2ff8a450b9e186a9a139282f1a9a0afd05dba59d5cffb9c88d8` |
-| `src/domains/world/auenwelt/index.ts` | `f54013a8bd251b4e95277cf45947a775be529b0dd3c748b4b4cadfcf64fb868b` |
+| `src/domains/world/auenwelt/index.ts` | `3d94f78367e2c8d4d7d39bbee7568fac590a3a7bcc1206b78cfdfba802e3e784` |
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
 | `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `f0800afa097ccd09add13d194feaeee77d09897d303a626343354ca003a7b4b5` |
 | `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `0effb8e91acd517b056c7fbbab9f9195606c6010a4d7a0af3961bb6b2ce78b76` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts` | `8af75283525521613d968fae99c85be17529fac7ef0c96f8784ec54b489e2a22` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts` | `34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be` |
+| `src/domains/world/auenwelt/terra-cona-heightfield-migration.ts` | `a9e53bde40beafbf9e88e084d660a7f3020d1bcd080cdd629ed21b8d1e3c5b1f` |
 | `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `6c252543678f07e004aed5911755a435a0d83720d36b86fa10a82ae11f72b95f` |
 | `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `e18fbf2d9bc3fd4a7405c2d522d0900a224cf2cadc84bbbeb49eeaa26159468e` |
 | `src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts` | `4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc` |
@@ -20120,7 +20121,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `b2ded518672a499dec68e65a9a4ec2e28055f239f5ff309d1b15807ec56d9abc` |
 | `src/domains/world/auenwelt/terra-cona-political-map.ts` | `9bd4aafec1b5f07f9c3d468a2435e06a4bbbcff79a08287a57fce086bae06bf8` |
 | `src/domains/world/auenwelt/terra-cona-tiles.ts` | `e3b0b1e4d4e7aa73c8174bb73eb407f6c909518cb0d084d62d0ba1d44263615d` |
-| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `36607fc413394cf9f0b9b6fdb044a9559b55272657c62bc0d45cea6a983a2a29` |
+| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `5615d3127daf1f756dc655f430e48810b8d2d0472c7bad74519edc14f9ffbe84` |
 | `src/domains/world/auenwelt/terra-cona-world-pois.ts` | `18b389b1e4930846bcd568725b7e4b0078142d9dcfabb64a30bcd548514ef582` |
 | `src/domains/world/auenwelt/types.ts` | `e3b3af981d4ac8e25671eeeb2f083c58231ff6ceedb6732a046c02532818f18f` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |

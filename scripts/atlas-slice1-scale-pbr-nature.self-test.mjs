@@ -72,6 +72,7 @@ await esbuild.build({
   stdin: {
     contents: `
       export * from './src/domains/world/auenwelt/index.ts';
+      export { emptyAtlasHeightfield, heightfieldIndex, sampleHeightfield } from './src/domains/world/atlas/atlas-heightfield.ts';
       export { buildBranchedTreeTrunk, buildFoliageCardCrown, buildSculptedRockGeometry } from './src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts';
       export { isPostFxEnabledForPreset } from './src/infrastructure/world/atlas-three/atlas-three-postfx.ts';
     `,
@@ -124,6 +125,44 @@ const postFxSrc = readFileSync(
 assert.ok(postFxSrc.includes('setPixelRatio('), 'PostFX synchronizes composer pixel ratio with renderer DPR');
 assert.ok(postFxSrc.includes('this.pixelRatio !== dpr'), 'PostFX reacts to DPR changes without CSS resize');
 assert.ok(postFxSrc.includes('autoReset = false') && postFxSrc.includes('info.reset()') && postFxSrc.includes('finally'), 'PostFX preserves whole-frame renderer.info stats');
+
+// 4) Legacy Terra Cona heightfield migration (1.55x affine resample, idempotent)
+const legacyCell = 3400 / 127;
+const legacyHf = mod.emptyAtlasHeightfield({
+  originX: -1200,
+  originZ: -1200,
+  cols: 128,
+  rows: 128,
+  cellSize: legacyCell,
+  waterLevel: 0,
+  deltaMode: true,
+});
+const legC = Math.round((513 - (-1200)) / legacyCell);
+const legR = Math.round((513 - (-1200)) / legacyCell);
+const legHeights = [...legacyHf.heights];
+const legMask = new Array(128 * 128).fill(0);
+const legWeights = new Array(128 * 128).fill(0);
+const legIdx = mod.heightfieldIndex(128, legC, legR);
+legHeights[legIdx] = 12;
+legMask[legIdx] = 4;
+legWeights[legIdx] = 1;
+const legacyWithPeak = { ...legacyHf, heights: legHeights, biomeMask: legMask, biomeWeights: legWeights };
+assert.equal(mod.isLegacyTerraConaHeightfield(legacyWithPeak), true);
+const migratedSource = mod.buildTerraConaWorldHeightfieldSource(legacyWithPeak);
+const migrated = migratedSource.rootHeightfield;
+assert.equal(migrated.originX, -1450);
+assert.ok(Math.abs(migrated.cellSize - 4450 / 127) < 1e-6);
+const peakNew = mod.sampleHeightfield(migrated, 795, 795);
+const peakOld = mod.sampleHeightfield(migrated, 513, 513);
+assert.ok(peakNew > 9, `migrated peak should move near (795,795), got ${peakNew}`);
+assert.ok(peakOld < 1, `old location (513,513) should no longer hold peak, got ${peakOld}`);
+const newC = Math.round((795 - migrated.originX) / migrated.cellSize);
+const newR = Math.round((795 - migrated.originZ) / migrated.cellSize);
+assert.equal(migrated.biomeMask?.[mod.heightfieldIndex(128, newC, newR)], 4, 'biome mask migrates with peak');
+const combinedAtNew = mod.sampleTerraConaCombinedElevation(legacyWithPeak, 795, 795);
+assert.ok(combinedAtNew > mod.sampleTerraConaBaseElevation(795, 795) + 9);
+assert.equal(mod.isLegacyTerraConaHeightfield(migrated), false);
+assert.equal(mod.migrateLegacyTerraConaHeightfield(migrated, mod.emptyTerraConaDeltaHeightfield()), migrated);
 
 rmSync(cacheDir, { recursive: true, force: true });
 console.log('atlas-slice1-scale-pbr-nature.self-test: PASS');
