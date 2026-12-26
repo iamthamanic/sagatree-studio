@@ -133,11 +133,14 @@ export class AtlasThreeCityBlueprintMaterialKit {
   readonly unitTreeCrownGeo = new THREE.IcosahedronGeometry(0.55, 1);
   readonly unitRingGeo = new THREE.RingGeometry(0.84, 1.0, 28);
 
-  private readonly facadeTextures: {
-    readonly map: THREE.CanvasTexture;
-    readonly roughnessMap: THREE.CanvasTexture;
-  } | null;
-  private readonly roofTexture: THREE.CanvasTexture | null;
+  private facadeTextures:
+    | {
+        readonly map: THREE.CanvasTexture;
+        readonly roughnessMap: THREE.CanvasTexture;
+      }
+    | null
+    | undefined = undefined;
+  private roofTexture: THREE.CanvasTexture | null | undefined = undefined;
   private readonly lotMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly roofMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly landmarkMaterials = new Map<string, THREE.MeshStandardMaterial>();
@@ -227,8 +230,31 @@ export class AtlasThreeCityBlueprintMaterialKit {
 
   constructor() {
     this.unitRingGeo.rotateX(-Math.PI * 0.5);
-    this.facadeTextures = createFacadeTextures();
-    this.roofTexture = createRoofTexture();
+  }
+
+  private ensureFacadeTextures() {
+    if (this.facadeTextures === undefined) {
+      this.facadeTextures = createFacadeTextures();
+    }
+    return this.facadeTextures;
+  }
+
+  private ensureRoofTexture() {
+    if (this.roofTexture === undefined) {
+      this.roofTexture = createRoofTexture();
+    }
+    return this.roofTexture;
+  }
+
+  handleContextRestored(): void {
+    if (this.disposed) return;
+    if (this.facadeTextures) {
+      this.facadeTextures.map.needsUpdate = true;
+      this.facadeTextures.roughnessMap.needsUpdate = true;
+    }
+    if (this.roofTexture) {
+      this.roofTexture.needsUpdate = true;
+    }
   }
 
   resolveLotColorHex(styleZone: string | undefined, role: string, bp: CityBlueprintV1): string {
@@ -249,10 +275,11 @@ export class AtlasThreeCityBlueprintMaterialKit {
     const key = `${styleZone ?? 'base'}:${role}:${hex}`;
     const cached = this.lotMaterials.get(key);
     if (cached) return cached;
+    const facade = this.ensureFacadeTextures();
     const mat = new THREE.MeshStandardMaterial({
       color: parseHexColor(hex, '#C4956A'),
-      map: this.facadeTextures?.map ?? null,
-      roughnessMap: this.facadeTextures?.roughnessMap ?? null,
+      map: facade?.map ?? null,
+      roughnessMap: facade?.roughnessMap ?? null,
       roughness: 0.84,
       metalness: 0.04,
     });
@@ -272,7 +299,7 @@ export class AtlasThreeCityBlueprintMaterialKit {
     const tinted = parseHexColor(baseHex, '#8C5E44').multiplyScalar(0.62);
     const mat = new THREE.MeshStandardMaterial({
       color: tinted,
-      map: this.roofTexture,
+      map: this.ensureRoofTexture(),
       roughness: 0.88,
       metalness: 0.05,
     });
@@ -292,7 +319,7 @@ export class AtlasThreeCityBlueprintMaterialKit {
     if (cached) return cached;
     const mat = new THREE.MeshStandardMaterial({
       color: parseHexColor(hex, '#097D92'),
-      map: this.facadeTextures?.map ?? null,
+      map: this.ensureFacadeTextures()?.map ?? null,
       roughness: 0.58,
       metalness: 0.14,
     });

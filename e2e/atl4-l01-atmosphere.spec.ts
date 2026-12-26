@@ -123,9 +123,9 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
       await expect
         .poll(async () => {
           const atm = (await getBridgeState(page)).atmosphere;
-          return `${atm?.timeOfDay}:${atm?.fogPreset}:${atm?.weather}`;
+          return `${atm?.timeOfDay}:${atm?.fogPreset}:${atm?.weather}:${atm?.rain.active ? 'rain-on' : 'rain-off'}`;
         }, { timeout: 15_000 })
-        .toBe('night:dense:rain');
+        .toBe('night:dense:rain:rain-on');
 
       // 5) WebGL context loss/restore disposes rain GPU resources and recovers cleanly
       const disposedBefore = (await getBridgeState(page)).atmosphere?.rain.disposedCount ?? 0;

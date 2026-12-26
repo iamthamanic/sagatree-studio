@@ -281,7 +281,13 @@ export class AtlasThreeCityBlueprintLayer {
     }
   }
 
-  pickBuilding(raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
+  handleContextRestored(): void {
+    if (!this.disposed) this.materials.handleContextRestored();
+  }
+
+  pickBuildingWithDistance(
+    raycaster: THREE.Raycaster,
+  ): { readonly hit: TerraConaBuildingPickHit; readonly distance: number } | null {
     if (this.disposed) return null;
     const meshes = [...this.detailPickMeshes, ...this.worldPickMeshes];
     if (meshes.length === 0) return null;
@@ -293,9 +299,13 @@ export class AtlasThreeCityBlueprintLayer {
       const item = meta?.[hit.instanceId];
       if (!item) continue;
       const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : hit.point.y;
-      return toPickHit(item, y);
+      return { hit: toPickHit(item, y), distance: hit.distance };
     }
     return null;
+  }
+
+  pickBuilding(raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
+    return this.pickBuildingWithDistance(raycaster)?.hit ?? null;
   }
 
   listRenderedBuildings(capital?: string): readonly TerraConaBuildingPickHit[] {

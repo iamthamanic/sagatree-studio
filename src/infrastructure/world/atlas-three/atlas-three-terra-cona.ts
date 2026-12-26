@@ -34,7 +34,7 @@ import {
 } from './atlas-three-terra-cona-materials';
 import {
   disposeTerraConaHighlightRings, ensureTerraConaHighlightRings, getTerraConaBuildingCanvasTransform,
-  getTerraConaBuildingHitById, listTerraConaRenderedBuildings, pickTerraConaBuilding,
+  getTerraConaBuildingHitById, listTerraConaRenderedBuildings, pickTerraConaBuildingWithDistance,
   rebuildTerraConaPickableMeshes, refreshTerraConaHoveredRing, refreshTerraConaSelectedRing,
   resolveTerraConaOverrideItems, setTerraConaHoveredBuilding, setTerraConaSelectedBuilding,
   syncTerraConaPickMetadata, terraConaCanvasPointToWorld,
@@ -180,8 +180,13 @@ export class AtlasThreeTerraConaLayer {
   setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaHoveredBuilding(this.pickingCtx(), hit); }
   canvasPointToWorld(canvasX: number, canvasZ: number) { return terraConaCanvasPointToWorld(this.pickingCtx(), canvasX, canvasZ); }
   setSelectedBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaSelectedBuilding(this.pickingCtx(), hit); }
-  pickBuilding(raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null { return this.cityBlueprint.pickBuilding(raycaster) ?? pickTerraConaBuilding(this.pickingCtx(), raycaster); }
-  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return [...this.cityBlueprint.listRenderedBuildings(capital), ...listTerraConaRenderedBuildings(this.pickingCtx(), capital)]; }
+  pickBuilding(raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
+    const bp = this.cityBlueprint.pickBuildingWithDistance(raycaster);
+    const tc = pickTerraConaBuildingWithDistance(this.pickingCtx(), raycaster);
+    if (bp && tc) return bp.distance <= tc.distance ? bp.hit : tc.hit;
+    return bp?.hit ?? tc?.hit ?? null;
+  }
+  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return [...listTerraConaRenderedBuildings(this.pickingCtx(), capital), ...this.cityBlueprint.listRenderedBuildings(capital)]; }
   getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null { return this.cityBlueprint.getBuildingHitById(buildingId) ?? getTerraConaBuildingHitById(this.pickingCtx(), buildingId); }
   getBuildingCanvasTransform(buildingId: string) { return getTerraConaBuildingCanvasTransform(this.pickingCtx(), buildingId); }
   private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void { syncTerraConaPickMetadata(this.pickingCtx(), edits); }
@@ -255,6 +260,7 @@ export class AtlasThreeTerraConaLayer {
   }
 
   handleContextRestored(): void {
+    this.cityBlueprint.handleContextRestored();
     if (this.cobbleTexture) this.cobbleTexture.needsUpdate = true;
     const seen = new Set<THREE.Texture>();
     for (const asset of this.cache.values()) {

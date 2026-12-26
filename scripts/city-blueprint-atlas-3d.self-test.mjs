@@ -178,6 +178,7 @@ try {
 
   console.log('CityBlueprint Atlas 3D: mounting Dornell, Durgai, Margheritano, tur-qamar, tur-bahla…');
   const layer = new mod.AtlasThreeCityBlueprintLayer(loader);
+  layer.handleContextRestored(); // safe before any detail mount / lazy texture creation
   const targets = [
     { slug: '16-dornell', minLots: 2500, gmLandmarks: 16, playerLandmarks: 13 },
     { slug: '12-durgai', minLots: 2500, gmLandmarks: 16, playerLandmarks: 13 },
@@ -356,6 +357,21 @@ try {
   const renamedHit = layer.getBuildingHitById(sampleForRename.buildingId);
   assert.equal(renamedHit?.customName, 'Umbenanntes Kontor', 'Renamed lot metadata must refresh immediately');
   assert.equal(renamedHit?.gmNote, 'Geheime Notiz', 'GM note metadata must refresh immediately');
+
+  // Verify handleContextRestored() and pickBuildingWithDistance() after detail mount
+  layer.handleContextRestored();
+  const THREE = await import('three');
+  const raycaster = new THREE.Raycaster(
+    new THREE.Vector3(sampleForRename.worldX, sampleForRename.worldY + 40, sampleForRename.worldZ),
+    new THREE.Vector3(0, -1, 0),
+  );
+  const distPick = layer.pickBuildingWithDistance(raycaster);
+  assert.ok(distPick, 'pickBuildingWithDistance should hit mounted building directly beneath ray');
+  assert.ok(
+    Number.isFinite(distPick.distance) && distPick.distance >= 0,
+    `Expected finite distance >= 0, got ${distPick.distance}`,
+  );
+  assert.ok(distPick.hit.buildingId.length > 0, 'Picked hit must carry buildingId');
 
   // Zoom-out + dispose verification
   const disposedBefore = layer.getStats().disposedCount;
