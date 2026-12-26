@@ -4872,6 +4872,18 @@ function checkCc03ModularAssets() {
   );
 }
 
+function checkCc04CharacterEffects() {
+  console.log('CC-04 (#1429): PostFX bloom bypass, Look adapter postFx, SSS, secondary motion & HDR seams...');
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-04-character-effects-check.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkHardeningS3WebglDispose() {
   console.log('Hardening S3 (#1411): WebGL/media disposal & lazy route split contracts...');
   execFileSync(
@@ -4939,6 +4951,7 @@ checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkCc02CreatorStyle();
 checkCc03ModularAssets();
+checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkCityBlueprintV1();

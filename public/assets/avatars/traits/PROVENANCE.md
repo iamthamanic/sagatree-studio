@@ -3,8 +3,9 @@
 - **License:** `CC0-1.0` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** `0`
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `141` GLBs (`40.81 MiB` / `42797532 B` total after `EXT_meshopt_compression`)
+- **Total assets:** `141` GLBs (`41.00 MiB` / `42995996 B` total after `EXT_meshopt_compression`)
 - **CC-04 PBR Map Coverage:** All `39` outfit GLBs, `45` hair GLBs, and `18` beard GLBs include OpenGL `+Y` `normalTexture` + packed ORM `metallicRoughnessTexture` / `occlusionTexture` (`subsampling=0`, tileable anisotropic procedural noise for cloth/leather/metal/hair, `0` white `[1,1,1]` `KHR_materials_sheen` washouts). The 6 non-PBR slots in `hair/data-cables` (`Cable_Black`, `Cable_Cyan_Tip` × 3 variants) and 3 in `beard/stubble-cyber` (`Beard_Cyber_LED` × 3) are emissive/accent materials. Nine hair GLBs (`braided`, `ponytail-tech`, `silver-cascade` × 3) use opaque JPEG diffuse without `alphaMode="MASK"`.
+- **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
 - `makehuman_system_assets_cc0.zip` (MakeHuman Community)
@@ -24,11 +25,11 @@
 | `beard` | `goatee` | Kinnbart | clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo | culturalibre | CC0-1.0 | ~231 KiB |
 | `beard` | `mustache-thin` | Schnurrbart | clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo | Rehman Polanski | CC0-1.0 | ~203 KiB |
 | `beard` | `stubble-cyber` | Cyber-Stoppel | clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo | Rehman Polanski | CC0-1.0 | ~203 KiB |
-| `cyberware` | `cranial-ports` | Schädelports | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~50 KiB |
+| `cyberware` | `cranial-ports` | Schädelports | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~73 KiB |
 | `cyberware` | `hud-lens` | HUD-Linse | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~29 KiB |
-| `cyberware` | `jaw-plate` | Kieferplatte | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~36 KiB |
-| `cyberware` | `neural-lace` | Neural Lace | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~44 KiB |
-| `cyberware` | `optic-implant` | Optik-Implantat | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~40 KiB |
+| `cyberware` | `jaw-plate` | Kieferplatte | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~39 KiB |
+| `cyberware` | `neural-lace` | Neural Lace | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~53 KiB |
+| `cyberware` | `optic-implant` | Optik-Implantat | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~50 KiB |
 | `hair` | `braided` | Geflochten | hair/braid01/braid01.mhclo | MakeHuman Community | CC0-1.0 | ~357 KiB |
 | `hair` | `buzz-undercut` | Undercut | hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo | MakeHuman Community | CC0-1.0 | ~357 KiB |
 | `hair` | `crew-cut` | Crew Cut | hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~437 KiB |
@@ -64,4 +65,4 @@
 | `outfit` | `ranger-cloak` | Waldläufer | clothes/donitz_monk_robe/donitz_monk_robe.mhclo, clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo | Donitz | CC0-1.0 | ~416 KiB |
 | `outfit` | `robe` | Magierrobe | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~480 KiB |
 | `outfit` | `street-synth` | Street Synth | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~382 KiB |
-| `outfit` | `void-cloak` | Void-Mantel | clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo, clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo | MatCreator, culturalibre | CC0-1.0 | ~529 KiB |
+| `outfit` | `void-cloak` | Void-Mantel | clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo, clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo | MatCreator, culturalibre | CC0-1.0 | ~549 KiB |

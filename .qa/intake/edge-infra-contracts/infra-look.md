@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-look.json](source-contracts/infra-look.json) (SHA-256 `2df621509dff9c4045ccc66c04cb95e802941d954e0cef71d4fbb1ab7ce79136`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-look.json](source-contracts/infra-look.json) (SHA-256 `fa56fb390559de3eeb6e23f92a1f4654bf9ecfbc39dffc0c3606d84965690769`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -62,7 +62,7 @@ Enclosing operation: `src/infrastructure/look/look-reference-analysis-service.ts
 
 ## Complete public declarations and facade operation contracts
 
-### src/infrastructure/look/adapters/host-mtoon-look-adapter.ts:78
+### src/infrastructure/look/adapters/host-mtoon-look-adapter.ts:93
 
 ```ts
 export function createHostMtoonLookAdapter(): LookStyleAdapter {
@@ -74,6 +74,7 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
     unavailableReasonDe: null,
     restoreBaseline: (target) => {
       restoreSnapshots(target);
+      asPostFx(target.postFx)?.setEnabled(false);
       const scene = asScene(target.scene);
       const lights = asLights(target.styleLights);
       if (scene && lights) {
@@ -94,7 +95,9 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
       const root = asObject3D(target.root);
       const scene = asScene(target.scene);
       const lights = asLights(target.styleLights);
+      const postFx = asPostFx(target.postFx);
       const applied = new Set<LookCapability>();
+      let postFxOutcome: LookPostFxApplyOutcome | null = null;
 
       if (!root || !scene || !lights) {
         return {
@@ -103,7 +106,7 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
           profileId: version.profileId,
           version: version.version,
           executionMode,
-          capabilities: capabilityResults(version, applied),
+          capabilities: capabilityResults(version, applied, postFxOutcome),
           noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',
         };
       }
@@ -131,10 +134,15 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
       }
 
       if (version.capabilities.includes('postFx')) {
-        applied.add('postFx');
+        if (postFx) {
+          postFxOutcome = postFx.setEnabled(true);
+          applied.add('postFx');
+        }
+      } else {
+        postFx?.setEnabled(false);
       }
 
-      const caps = capabilityResults(version, applied);
+      const caps = capabilityResults(version, applied, postFxOutcome);
       const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');
       return {
         status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',
@@ -479,12 +487,30 @@ export type LookRuntimeApplyResult = {
 ### src/infrastructure/look/look-runtime-types.ts:51
 
 ```ts
+export type LookPostFxApplyOutcome = {
+  readonly status: 'applied' | 'partial';
+  readonly noticeDe: string | null;
+};
+```
+
+### src/infrastructure/look/look-runtime-types.ts:56
+
+```ts
+export type LookPostFxController = {
+  readonly setEnabled: (enabled: boolean) => LookPostFxApplyOutcome;
+};
+```
+
+### src/infrastructure/look/look-runtime-types.ts:60
+
+```ts
 export type LookRuntimeTarget = {
   readonly root: unknown;
   readonly scene: unknown;
   readonly styleLights: unknown;
   /** Load-time material snapshots — restore before every apply. */
   readonly materialSnapshots: unknown;
+  readonly postFx?: LookPostFxController | null;
   readonly isImportModel: boolean;
   readonly colors: {
     readonly skin?: string;
@@ -495,7 +521,7 @@ export type LookRuntimeTarget = {
 };
 ```
 
-### src/infrastructure/look/look-runtime-types.ts:66
+### src/infrastructure/look/look-runtime-types.ts:76
 
 ```ts
 export type LookStyleAdapter = {
@@ -966,14 +992,14 @@ async function invokeHostLookReferenceAnalysis(
 | `src/infrastructure/host/host-library-http.ts` | `fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4` |
 | `src/infrastructure/host/host-library-npcs-http.ts` | `f572ebf558947a638d958108113287b87bdc0a3beb8b0864b16fe8a5f64fffb4` |
 | `src/infrastructure/host/host-library-presets-avatars-http.ts` | `cce953554c01e253b066d7eeb8ace9e8017f24b8d61ac6ec02b0f8e7623d775f` |
-| `src/infrastructure/look/adapters/host-mtoon-look-adapter.ts` | `19b2f7008ffa27b5bd6c951019a55bde20d82f195ff9f798aa91b4d0a729e3a5` |
+| `src/infrastructure/look/adapters/host-mtoon-look-adapter.ts` | `ed94a34dd656ecb9ca8ddf2f389dd2589b5c78d8100453f6648371ac6c539be4` |
 | `src/infrastructure/look/adapters/toonlab-look-adapter.ts` | `4edeab261bda3b114a4a9c9d7dcdb16a1cc73c24df0db23539480aa3a0834acb` |
 | `src/infrastructure/look/host-look-adapter.ts` | `f1c8129f9ff83fb5e586da01b59cf26e3d6e54385f20e631ee353d0802c409c1` |
 | `src/infrastructure/look/host-look-ports.contract.ts` | `f815bac34628b904e1c813d4929872b688d6dc140bebdf2a17a586c11556cf0f` |
 | `src/infrastructure/look/index.ts` | `9459251bdf2ae00dab0a11fdd0d77cc113264577367b61273e3a04c658aec47f` |
 | `src/infrastructure/look/look-material-roles.ts` | `2e8161b18a046bb073664a586bb645dc1428c5796d04ade0b625c9339f8cfcdb` |
 | `src/infrastructure/look/look-reference-analysis-service.ts` | `6d7aa8c45fd62cd4448f273eb642f681279613a88c2216b95a2f3fa74a8599fd` |
-| `src/infrastructure/look/look-runtime-types.ts` | `c31d27eaf600ed47e69f16120e584b06a985f29618923118a4c08570f276b2c6` |
+| `src/infrastructure/look/look-runtime-types.ts` | `f342a11b7eaddf755594cda1bddec8db03f87f906b1ab4c15e4b936ec2231669` |
 | `src/infrastructure/look/look-runtime.ts` | `64487d02f2831514e86b721d41b0964ac8e99b37faf1a33b8771b4fa7b955d23` |
 | `src/infrastructure/look/look-service.ts` | `3cfd97ccbc21d072865088cf1a0fe5f61e0a43e574f895d869ac80451cc25188` |
 | `src/infrastructure/look/look.persistence.ts` | `ed0a97cba6560930610fc032bd7679b5a7e4b49f837e401cd5a872974598f482` |

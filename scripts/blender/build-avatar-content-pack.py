@@ -1101,7 +1101,13 @@ def add_torus_ring(
         bm.faces.new(rings[-1])
 
 
-def add_outfit_detail_parts(rig: bpy.types.Object, outfit_id: str, spec: dict, lm: Dict[str, Vector]) -> List[bpy.types.Object]:
+def add_outfit_detail_parts(
+    rig: bpy.types.Object,
+    outfit_id: str,
+    spec: dict,
+    lm: Dict[str, Vector],
+    garment_obj: Optional[bpy.types.Object] = None,
+) -> List[bpy.types.Object]:
     detail = spec.get("detail")
     if not detail:
         return []
@@ -1155,15 +1161,52 @@ def add_outfit_detail_parts(rig: bpy.types.Object, outfit_id: str, spec: dict, l
         mat_core = make_mat("Marine_Cyan_Core", accent, roughness=0.15, emission=accent, emission_strength=3.8)
         parts.append(make_bmesh_object(f"{outfit_id}_core", bm_core, mat_core, "upperChest", rig))
 
-    elif detail in ("noble_trim", "cyber_collar", "void_trim", "corpo_accent"):
+    elif detail == "void_trim":
+        # Fitted collar trim + sleek arcane HDR glowing seams snapped to fitted garment surface (#1429 #26)
+        bm = bmesh.new()
+        add_torus_ring(bm, neck_c + Vector((0, 0.008, -0.012)), 0.078, 0.078, 0.0065, tilt_x=0.22, segments=22)
+        mat_b = make_mat(f"{outfit_id}_Accent", accent, roughness=0.26, metallic=0.68)
+        parts.append(make_bmesh_object(f"{outfit_id}_accent", bm, mat_b, "chest", rig))
+
+        g_kd: Optional[KDTree] = None
+        if garment_obj is not None and len(garment_obj.data.vertices) > 0:
+            mw = garment_obj.matrix_world
+            g_kd = KDTree(len(garment_obj.data.vertices))
+            for gi, gv in enumerate(garment_obj.data.vertices):
+                g_kd.insert(mw @ gv.co, gi)
+            g_kd.balance()
+
+        def snap_to_cloth(pt: Vector, offset_mm: float = 0.0022) -> Vector:
+            if g_kd is None:
+                return pt
+            co, _idx, _dist = g_kd.find(pt)
+            out_dir = Vector((pt.x, pt.y - chest_c.y, 0.0))
+            if out_dir.length < 1e-4:
+                out_dir = Vector((0.0, -1.0, 0.0))
+            out_dir.normalize()
+            return co + out_dir * offset_mm
+
+        bm_seam = bmesh.new()
+        for side in (-1.0, 1.0):
+            s_pts = [
+                snap_to_cloth(neck_c + Vector((side * 0.062, -0.042, -0.022))),
+                snap_to_cloth(chest_c + Vector((side * 0.088, -(chest_ry + 0.012), 0.055))),
+                snap_to_cloth(chest_c + Vector((side * 0.062, -(chest_ry + 0.014), -0.010))),
+                snap_to_cloth(chest_c + Vector((side * 0.048, -(chest_ry + 0.016), -0.075))),
+            ]
+            make_curved_tube(bm_seam, s_pts, [0.0028, 0.0032, 0.0030, 0.0024], segs=6)
+        mat_seam = make_mat("Void_Seam_HDR", (0.74, 0.36, 1.0), roughness=0.14, emission=(0.74, 0.36, 1.0), emission_strength=4.2)
+        parts.append(make_bmesh_object(f"{outfit_id}_seam_hdr", bm_seam, mat_seam, "upperChest", rig))
+
+    elif detail in ("noble_trim", "cyber_collar", "corpo_accent"):
         # Fitted collar/tie trims only — zero detached floating waist torus rings
         bm = bmesh.new()
-        if detail in ("noble_trim", "cyber_collar", "void_trim"):
+        if detail in ("noble_trim", "cyber_collar"):
             add_torus_ring(bm, neck_c + Vector((0, 0.008, -0.012)), 0.078, 0.078, 0.0065, tilt_x=0.22, segments=22)
         if detail == "corpo_accent":
             m = Matrix.Translation(chest_c + Vector((0, -(chest_ry + 0.022), 0.02)))
             bmesh.ops.create_cube(bm, size=1.0, matrix=m @ Matrix.Diagonal((0.028, 0.009, 0.19, 1.0)))
-        em = accent if is_scifi and detail in ("corpo_accent", "void_trim") else None
+        em = accent if is_scifi and detail == "corpo_accent" else None
         mat_b = make_mat(f"{outfit_id}_Accent", accent, roughness=0.32 if not em else 0.22, metallic=0.68 if not em else 0.2, emission=em, emission_strength=2.2 if em else 0.0)
         parts.append(make_bmesh_object(f"{outfit_id}_accent", bm, mat_b, "chest", rig))
 
@@ -1177,12 +1220,17 @@ def add_outfit_detail_parts(rig: bpy.types.Object, outfit_id: str, spec: dict, l
 
 def measure_landmarks(body: bpy.types.Object, rig: bpy.types.Object) -> Dict[str, Vector]:
     bpy.context.view_layer.update()
-    # Read vertices belonging to 'body' vertex group (before helper strip) or all skin polys
+    # Evaluate depsgraph so variant-specific morph/modifier deformations determine real head/crown height.
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    eval_body = body.evaluated_get(depsgraph)
+    eval_mesh = eval_body.to_mesh()
+    mw = eval_body.matrix_world
     body_vg = body.vertex_groups.get("body")
     if body_vg:
-        pts = [v.co for v in body.data.vertices if any(g.group == body_vg.index and g.weight > 0.5 for g in v.groups)]
+        pts = [mw @ v.co for v in eval_mesh.vertices if any(g.group == body_vg.index and g.weight > 0.5 for g in v.groups)]
     else:
-        pts = [v.co for v in body.data.vertices]
+        pts = [mw @ v.co for v in eval_mesh.vertices]
+    eval_body.to_mesh_clear()
     max_z = max(p.z for p in pts)
     min_z = min(p.z for p in pts)
     height = max_z - min_z
@@ -1438,10 +1486,12 @@ def build_procedural_prop(
         m = Matrix.Translation(op) @ Euler((math.pi / 2, 0, 0)).to_matrix().to_4x4()
         bmesh.ops.create_cone(bm_h, cap_ends=True, segments=18, radius1=0.023, radius2=0.019, depth=0.020, matrix=m)
         bmesh.ops.create_cone(bm_l, cap_ends=True, segments=16, radius1=0.011, radius2=0.011, depth=0.023, matrix=m)
+        # Rim glow seam around optic housing (#1429 #26)
+        add_torus_ring(bm_l, op + Vector((0.0, -0.008, 0.0)), 0.0205, 0.0205, 0.0022, tilt_x=math.pi / 2, segments=18)
         # Temple housing arm
         make_curved_tube(bm_h, [op + Vector((-0.018, 0.005, 0.004)), Vector((-hr * 1.03, eye_r.y + 0.015, eye_r.z + 0.008)), Vector((-hr * 0.98, hc.y + 0.055, eye_r.z + 0.018))], [0.009, 0.008, 0.006], segs=8)
         parts.append(make_bmesh_object("optic_housing", bm_h, make_mat("Cyber_Chrome", (0.30, 0.34, 0.40), roughness=0.22, metallic=0.92), bone, rig))
-        parts.append(make_bmesh_object("optic_lens", bm_l, make_mat("Cyber_Optic_Cyan", (0.10, 0.92, 1.0), roughness=0.06, emission=(0.10, 0.92, 1.0), emission_strength=4.2), bone, rig))
+        parts.append(make_bmesh_object("optic_lens", bm_l, make_mat("Cyber_Optic_Cyan", (0.10, 0.92, 1.0), roughness=0.06, emission=(0.10, 0.92, 1.0), emission_strength=4.8), bone, rig))
 
     elif prop_id == "jaw-plate":
         category = "cyberware"
@@ -1456,9 +1506,11 @@ def build_procedural_prop(
         ]
         make_curved_tube(bm, pts, [0.013, 0.016, 0.019, 0.016, 0.013], segs=10)
         parts.append(make_bmesh_object("jaw_plate_chrome", bm, make_mat("Cyber_Jaw_Steel", (0.28, 0.31, 0.36), roughness=0.25, metallic=0.90), bone, rig))
+        # Offset both LED seams cleanly outside the 0.019m steel tube surface (#1429 #26)
         bm_s = bmesh.new()
-        make_curved_tube(bm_s, [p + Vector((0, -0.014, 0.004)) for p in pts[1:4]], [0.003, 0.0035, 0.003], segs=6)
-        parts.append(make_bmesh_object("jaw_plate_led", bm_s, make_mat("Cyber_Jaw_LED", (0.13, 0.85, 0.96), roughness=0.15, emission=(0.13, 0.85, 0.96), emission_strength=3.2), bone, rig))
+        make_curved_tube(bm_s, [p + Vector((0, -0.0205, 0.0075)) for p in pts[1:4]], [0.0028, 0.0032, 0.0028], segs=6)
+        make_curved_tube(bm_s, [p + Vector((0, -0.0205, -0.0055)) for p in pts[1:4]], [0.0024, 0.0028, 0.0024], segs=6)
+        parts.append(make_bmesh_object("jaw_plate_led", bm_s, make_mat("Cyber_Jaw_LED", (0.13, 0.85, 0.96), roughness=0.14, emission=(0.13, 0.85, 0.96), emission_strength=3.8), bone, rig))
 
     elif prop_id == "cranial-ports":
         category = "cyberware"
@@ -1471,8 +1523,16 @@ def build_procedural_prop(
                 m = Matrix.Translation(base) @ Euler((0, math.pi / 2, 0)).to_matrix().to_4x4()
                 bmesh.ops.create_cone(bm_p, cap_ends=True, segments=12, radius1=0.012, radius2=0.009, depth=0.022, matrix=m)
                 bmesh.ops.create_uvsphere(bm_l, u_segments=8, v_segments=6, radius=0.0045, matrix=Matrix.Translation(base + Vector((side * 0.012, 0, 0))))
+                # Closed manifold socket glow ring (no single-sided backface culling) (#1429 #26)
+                bm_r = bmesh.new()
+                add_torus_ring(bm_r, Vector((0, 0, 0)), 0.0125, 0.0125, 0.0018, tilt_x=0.0, segments=14, tube_segs=6)
+                bmesh.ops.transform(bm_r, matrix=Matrix.Translation(base + Vector((side * 0.005, 0, 0))) @ Euler((0, math.pi / 2, 0)).to_matrix().to_4x4(), verts=bm_r.verts)
+                vmap = {v: bm_l.verts.new(v.co) for v in bm_r.verts}
+                for f in bm_r.faces:
+                    bm_l.faces.new([vmap[v] for v in f.verts])
+                bm_r.free()
         parts.append(make_bmesh_object("cranial_ports_metal", bm_p, make_mat("Cyber_Port_Steel", (0.34, 0.37, 0.42), roughness=0.20, metallic=0.94), bone, rig))
-        parts.append(make_bmesh_object("cranial_ports_led", bm_l, make_mat("Cyber_Port_LED", (0.12, 0.90, 0.98), roughness=0.12, emission=(0.12, 0.90, 0.98), emission_strength=3.8), bone, rig))
+        parts.append(make_bmesh_object("cranial_ports_led", bm_l, make_mat("Cyber_Port_LED", (0.12, 0.90, 0.98), roughness=0.12, emission=(0.12, 0.90, 0.98), emission_strength=4.2), bone, rig))
 
     elif prop_id == "hud-lens":
         category = "cyberware"
@@ -1485,12 +1545,13 @@ def build_procedural_prop(
         # Side frame strut
         make_curved_tube(bm_f, [visor_p + Vector((0.048, 0.002, 0)), Vector((hr * 1.02, eye_l.y + 0.012, eye_l.z + 0.006)), Vector((hr * 1.00, hc.y + 0.048, eye_l.z + 0.016))], [0.005, 0.0045, 0.004], segs=6)
         parts.append(make_bmesh_object("hud_frame", bm_f, make_mat("HUD_Frame", (0.20, 0.24, 0.28), roughness=0.25, metallic=0.90), bone, rig))
-        parts.append(make_bmesh_object("hud_glass", bm_v, make_mat("HUD_Holo_Cyan", (0.12, 0.88, 0.98), roughness=0.05, emission=(0.12, 0.88, 0.98), emission_strength=2.4, alpha=0.58, double_sided=True), bone, rig))
+        parts.append(make_bmesh_object("hud_glass", bm_v, make_mat("HUD_Holo_Cyan", (0.12, 0.88, 0.98), roughness=0.05, emission=(0.12, 0.88, 0.98), emission_strength=3.2, alpha=0.58, double_sided=True), bone, rig))
 
     elif prop_id == "neural-lace":
         category = "cyberware"
         label = "Neural Lace"
         bm = bmesh.new()
+        bm_seam = bmesh.new()
         add_torus_ring(bm, Vector((0, hc.y + 0.008, eye_l.z + 0.048)), hr * 1.03, (hb - hy) * 0.51, 0.0038, tilt_x=0.14, segments=28)
         for side in (-1.0, 1.0):
             pts = [
@@ -1499,7 +1560,9 @@ def build_procedural_prop(
                 Vector((side * hr * 0.35, hc.y + 0.06, cz - 0.015)),
             ]
             make_curved_tube(bm, pts, [0.0035, 0.0032, 0.0028], segs=8)
-        parts.append(make_bmesh_object("neural_lace_gold", bm, make_mat("Neural_Gold_Cyan", (0.86, 0.68, 0.24), roughness=0.20, metallic=0.92, emission=(0.13, 0.83, 0.93), emission_strength=1.2), bone, rig))
+            make_curved_tube(bm_seam, [p + Vector((side * 0.0018, -0.0018, 0.0015)) for p in pts], [0.0018, 0.0016, 0.0015], segs=6)
+        parts.append(make_bmesh_object("neural_lace_gold", bm, make_mat("Neural_Gold_Cyan", (0.86, 0.68, 0.24), roughness=0.20, metallic=0.92), bone, rig))
+        parts.append(make_bmesh_object("neural_lace_seam", bm_seam, make_mat("Neural_Synapse_HDR", (0.12, 0.90, 1.0), roughness=0.12, emission=(0.12, 0.90, 1.0), emission_strength=3.8), bone, rig))
 
     else:
         raise ValueError(f"Unknown procedural prop: {prop_id}")
@@ -1666,7 +1729,7 @@ def build_for_variant(
                 authors.append(lic["author"])
             joined = join_meshes(parts, f"Outfit_{oid}")
             # Attach custom Blender-authored collar/pauldron/LED details (no floating waist torus rings)
-            detail_objs = add_outfit_detail_parts(rig, oid, spec, lm)
+            detail_objs = add_outfit_detail_parts(rig, oid, spec, lm, garment_obj=joined)
             if detail_objs:
                 joined = join_meshes([joined] + detail_objs, f"Outfit_{oid}")
             n_sk = transfer_shape_keys_knn(

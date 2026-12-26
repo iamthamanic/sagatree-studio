@@ -17,6 +17,8 @@ import {
 } from '../../character/avatar/mtoon-style-applier';
 import type {
   LookCapabilityApplyResult,
+  LookPostFxApplyOutcome,
+  LookPostFxController,
   LookRuntimeApplyResult,
   LookRuntimeTarget,
   LookStyleAdapter,
@@ -38,9 +40,16 @@ function asSnapshots(value: unknown): MaterialStyleSnapshot[] {
   return Array.isArray(value) ? (value as MaterialStyleSnapshot[]) : [];
 }
 
+function asPostFx(value: unknown): LookPostFxController | null {
+  return value && typeof value === 'object' && typeof (value as LookPostFxController).setEnabled === 'function'
+    ? (value as LookPostFxController)
+    : null;
+}
+
 function capabilityResults(
   version: LookProfileVersion,
   applied: ReadonlySet<LookCapability>,
+  postFxOutcome: LookPostFxApplyOutcome | null,
 ): LookCapabilityApplyResult[] {
   return version.capabilities.map((capability) => {
     if (capability === 'character' || capability === 'lighting') {
@@ -53,11 +62,17 @@ function capabilityResults(
       };
     }
     if (capability === 'postFx') {
+      if (postFxOutcome) {
+        return {
+          capability,
+          status: postFxOutcome.status,
+          noticeDe: postFxOutcome.noticeDe,
+        };
+      }
       return {
         capability,
         status: 'partial',
-        noticeDe:
-          'PostFX ist auf dem Host-MToon-Pfad vorbereitet, aber noch ohne eigenen Pass (no-op).',
+        noticeDe: 'PostFX-Controller nicht an das aktuelle Render-Ziel gebunden.',
       };
     }
     return {
@@ -84,6 +99,7 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
     unavailableReasonDe: null,
     restoreBaseline: (target) => {
       restoreSnapshots(target);
+      asPostFx(target.postFx)?.setEnabled(false);
       const scene = asScene(target.scene);
       const lights = asLights(target.styleLights);
       if (scene && lights) {
@@ -104,7 +120,9 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
       const root = asObject3D(target.root);
       const scene = asScene(target.scene);
       const lights = asLights(target.styleLights);
+      const postFx = asPostFx(target.postFx);
       const applied = new Set<LookCapability>();
+      let postFxOutcome: LookPostFxApplyOutcome | null = null;
 
       if (!root || !scene || !lights) {
         return {
@@ -113,7 +131,7 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
           profileId: version.profileId,
           version: version.version,
           executionMode,
-          capabilities: capabilityResults(version, applied),
+          capabilities: capabilityResults(version, applied, postFxOutcome),
           noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',
         };
       }
@@ -141,10 +159,15 @@ export function createHostMtoonLookAdapter(): LookStyleAdapter {
       }
 
       if (version.capabilities.includes('postFx')) {
-        applied.add('postFx');
+        if (postFx) {
+          postFxOutcome = postFx.setEnabled(true);
+          applied.add('postFx');
+        }
+      } else {
+        postFx?.setEnabled(false);
       }
 
-      const caps = capabilityResults(version, applied);
+      const caps = capabilityResults(version, applied, postFxOutcome);
       const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');
       return {
         status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',

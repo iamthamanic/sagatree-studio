@@ -5,7 +5,7 @@
   "sourceFiles": [
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "sha256": "19b2f7008ffa27b5bd6c951019a55bde20d82f195ff9f798aa91b4d0a729e3a5"
+      "sha256": "ed94a34dd656ecb9ca8ddf2f389dd2589b5c78d8100453f6648371ac6c539be4"
     },
     {
       "path": "src/infrastructure/look/adapters/toonlab-look-adapter.ts",
@@ -33,7 +33,7 @@
     },
     {
       "path": "src/infrastructure/look/look-runtime-types.ts",
-      "sha256": "c31d27eaf600ed47e69f16120e584b06a985f29618923118a4c08570f276b2c6"
+      "sha256": "f342a11b7eaddf755594cda1bddec8db03f87f906b1ab4c15e4b936ec2231669"
     },
     {
       "path": "src/infrastructure/look/look-runtime.ts",
@@ -822,10 +822,10 @@
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
       "line": 18,
-      "endLine": 23,
+      "endLine": 25,
       "module": "../look-runtime-types",
       "resolvedPath": "src/infrastructure/look/look-runtime-types.ts",
-      "expression": "import type {\n  LookCapabilityApplyResult,\n  LookRuntimeApplyResult,\n  LookRuntimeTarget,\n  LookStyleAdapter,\n} from '../look-runtime-types';"
+      "expression": "import type {\n  LookCapabilityApplyResult,\n  LookPostFxApplyOutcome,\n  LookPostFxController,\n  LookRuntimeApplyResult,\n  LookRuntimeTarget,\n  LookStyleAdapter,\n} from '../look-runtime-types';"
     },
     {
       "path": "src/infrastructure/look/adapters/toonlab-look-adapter.ts",
@@ -967,9 +967,9 @@
   "publicDeclarations": [
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 78,
-      "endLine": 160,
-      "text": "export function createHostMtoonLookAdapter(): LookStyleAdapter {\n  const profile = createSagaTreeMToonProfileV1();\n\n  return {\n    id: 'host-mtoon',\n    isAvailable: () => true,\n    unavailableReasonDe: null,\n    restoreBaseline: (target) => {\n      restoreSnapshots(target);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      if (scene && lights) {\n        applyNeutralPreviewLights(scene, lights);\n      }\n      return {\n        status: 'restored',\n        providerId: 'host-mtoon',\n        profileId: null,\n        version: null,\n        executionMode: null,\n        capabilities: [],\n        noticeDe: null,\n      };\n    },\n    apply: ({ version, target, executionMode }) => {\n      restoreSnapshots(target);\n      const root = asObject3D(target.root);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      const applied = new Set<LookCapability>();\n\n      if (!root || !scene || !lights) {\n        return {\n          status: 'unsupported',\n          providerId: 'host-mtoon',\n          profileId: version.profileId,\n          version: version.version,\n          executionMode,\n          capabilities: capabilityResults(version, applied),\n          noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',\n        };\n      }\n\n      if (version.capabilities.includes('lighting')) {\n        applyMtoonProfileToScene(scene, lights, profile);\n        applied.add('lighting');\n      } else {\n        applyNeutralPreviewLights(scene, lights);\n      }\n\n      if (version.capabilities.includes('character')) {\n        applyMtoonProfileToModel({\n          root,\n          profile,\n          isImportModel: target.isImportModel,\n          colors: {\n            skin: target.colors.skin,\n            hair: target.colors.hair,\n            clothing: target.colors.clothing,\n            eyes: target.colors.eyes,\n          },\n        });\n        applied.add('character');\n      }\n\n      if (version.capabilities.includes('postFx')) {\n        applied.add('postFx');\n      }\n\n      const caps = capabilityResults(version, applied);\n      const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');\n      return {\n        status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',\n        providerId: 'host-mtoon',\n        profileId: version.profileId,\n        version: version.version,\n        executionMode,\n        capabilities: caps,\n        noticeDe: null,\n      };\n    },\n  };\n}"
+      "line": 93,
+      "endLine": 183,
+      "text": "export function createHostMtoonLookAdapter(): LookStyleAdapter {\n  const profile = createSagaTreeMToonProfileV1();\n\n  return {\n    id: 'host-mtoon',\n    isAvailable: () => true,\n    unavailableReasonDe: null,\n    restoreBaseline: (target) => {\n      restoreSnapshots(target);\n      asPostFx(target.postFx)?.setEnabled(false);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      if (scene && lights) {\n        applyNeutralPreviewLights(scene, lights);\n      }\n      return {\n        status: 'restored',\n        providerId: 'host-mtoon',\n        profileId: null,\n        version: null,\n        executionMode: null,\n        capabilities: [],\n        noticeDe: null,\n      };\n    },\n    apply: ({ version, target, executionMode }) => {\n      restoreSnapshots(target);\n      const root = asObject3D(target.root);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      const postFx = asPostFx(target.postFx);\n      const applied = new Set<LookCapability>();\n      let postFxOutcome: LookPostFxApplyOutcome | null = null;\n\n      if (!root || !scene || !lights) {\n        return {\n          status: 'unsupported',\n          providerId: 'host-mtoon',\n          profileId: version.profileId,\n          version: version.version,\n          executionMode,\n          capabilities: capabilityResults(version, applied, postFxOutcome),\n          noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',\n        };\n      }\n\n      if (version.capabilities.includes('lighting')) {\n        applyMtoonProfileToScene(scene, lights, profile);\n        applied.add('lighting');\n      } else {\n        applyNeutralPreviewLights(scene, lights);\n      }\n\n      if (version.capabilities.includes('character')) {\n        applyMtoonProfileToModel({\n          root,\n          profile,\n          isImportModel: target.isImportModel,\n          colors: {\n            skin: target.colors.skin,\n            hair: target.colors.hair,\n            clothing: target.colors.clothing,\n            eyes: target.colors.eyes,\n          },\n        });\n        applied.add('character');\n      }\n\n      if (version.capabilities.includes('postFx')) {\n        if (postFx) {\n          postFxOutcome = postFx.setEnabled(true);\n          applied.add('postFx');\n        }\n      } else {\n        postFx?.setEnabled(false);\n      }\n\n      const caps = capabilityResults(version, applied, postFxOutcome);\n      const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');\n      return {\n        status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',\n        providerId: 'host-mtoon',\n        profileId: version.profileId,\n        version: version.version,\n        executionMode,\n        capabilities: caps,\n        noticeDe: null,\n      };\n    },\n  };\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/toonlab-look-adapter.ts",
@@ -1112,13 +1112,25 @@
     {
       "path": "src/infrastructure/look/look-runtime-types.ts",
       "line": 51,
-      "endLine": 64,
-      "text": "export type LookRuntimeTarget = {\n  readonly root: unknown;\n  readonly scene: unknown;\n  readonly styleLights: unknown;\n  /** Load-time material snapshots — restore before every apply. */\n  readonly materialSnapshots: unknown;\n  readonly isImportModel: boolean;\n  readonly colors: {\n    readonly skin?: string;\n    readonly hair?: string;\n    readonly clothing?: string;\n    readonly eyes?: string;\n  };\n};"
+      "endLine": 54,
+      "text": "export type LookPostFxApplyOutcome = {\n  readonly status: 'applied' | 'partial';\n  readonly noticeDe: string | null;\n};"
     },
     {
       "path": "src/infrastructure/look/look-runtime-types.ts",
-      "line": 66,
-      "endLine": 76,
+      "line": 56,
+      "endLine": 58,
+      "text": "export type LookPostFxController = {\n  readonly setEnabled: (enabled: boolean) => LookPostFxApplyOutcome;\n};"
+    },
+    {
+      "path": "src/infrastructure/look/look-runtime-types.ts",
+      "line": 60,
+      "endLine": 74,
+      "text": "export type LookRuntimeTarget = {\n  readonly root: unknown;\n  readonly scene: unknown;\n  readonly styleLights: unknown;\n  /** Load-time material snapshots — restore before every apply. */\n  readonly materialSnapshots: unknown;\n  readonly postFx?: LookPostFxController | null;\n  readonly isImportModel: boolean;\n  readonly colors: {\n    readonly skin?: string;\n    readonly hair?: string;\n    readonly clothing?: string;\n    readonly eyes?: string;\n  };\n};"
+    },
+    {
+      "path": "src/infrastructure/look/look-runtime-types.ts",
+      "line": 76,
+      "endLine": 86,
       "text": "export type LookStyleAdapter = {\n  readonly id: LookStyleProviderId;\n  readonly isAvailable: () => boolean;\n  readonly unavailableReasonDe: string | null;\n  readonly apply: (input: {\n    readonly version: LookProfileVersion;\n    readonly target: LookRuntimeTarget;\n    readonly executionMode: LookExecutionMode;\n  }) => LookRuntimeApplyResult;\n  readonly restoreBaseline: (target: LookRuntimeTarget) => LookRuntimeApplyResult;\n};"
     },
     {
@@ -1269,92 +1281,99 @@
   "operationDeclarations": [
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 25,
-      "endLine": 27,
+      "line": 27,
+      "endLine": 29,
       "name": "asObject3D",
       "text": "function asObject3D(value: unknown): Object3D | null {\n  return value && typeof value === 'object' ? (value as Object3D) : null;\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 29,
-      "endLine": 31,
+      "line": 31,
+      "endLine": 33,
       "name": "asScene",
       "text": "function asScene(value: unknown): Scene | null {\n  return value && typeof value === 'object' ? (value as Scene) : null;\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 33,
-      "endLine": 35,
+      "line": 35,
+      "endLine": 37,
       "name": "asLights",
       "text": "function asLights(value: unknown): MtoonStyleLights | null {\n  return value && typeof value === 'object' ? (value as MtoonStyleLights) : null;\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 37,
-      "endLine": 39,
+      "line": 39,
+      "endLine": 41,
       "name": "asSnapshots",
       "text": "function asSnapshots(value: unknown): MaterialStyleSnapshot[] {\n  return Array.isArray(value) ? (value as MaterialStyleSnapshot[]) : [];\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 41,
-      "endLine": 69,
+      "line": 43,
+      "endLine": 47,
+      "name": "asPostFx",
+      "text": "function asPostFx(value: unknown): LookPostFxController | null {\n  return value && typeof value === 'object' && typeof (value as LookPostFxController).setEnabled === 'function'\n    ? (value as LookPostFxController)\n    : null;\n}"
+    },
+    {
+      "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
+      "line": 49,
+      "endLine": 84,
       "name": "capabilityResults",
-      "text": "function capabilityResults(\n  version: LookProfileVersion,\n  applied: ReadonlySet<LookCapability>,\n): LookCapabilityApplyResult[] {\n  return version.capabilities.map((capability) => {\n    if (capability === 'character' || capability === 'lighting') {\n      return {\n        capability,\n        status: applied.has(capability) ? 'applied' : 'unsupported',\n        noticeDe: applied.has(capability)\n          ? null\n          : 'Fähigkeit konnte auf dem Host-Adapter nicht angewendet werden.',\n      };\n    }\n    if (capability === 'postFx') {\n      return {\n        capability,\n        status: 'partial',\n        noticeDe:\n          'PostFX ist auf dem Host-MToon-Pfad vorbereitet, aber noch ohne eigenen Pass (no-op).',\n      };\n    }\n    return {\n      capability,\n      status: 'unsupported',\n      noticeDe: 'Welt-Domain noch nicht verfügbar.',\n    };\n  });\n}"
+      "text": "function capabilityResults(\n  version: LookProfileVersion,\n  applied: ReadonlySet<LookCapability>,\n  postFxOutcome: LookPostFxApplyOutcome | null,\n): LookCapabilityApplyResult[] {\n  return version.capabilities.map((capability) => {\n    if (capability === 'character' || capability === 'lighting') {\n      return {\n        capability,\n        status: applied.has(capability) ? 'applied' : 'unsupported',\n        noticeDe: applied.has(capability)\n          ? null\n          : 'Fähigkeit konnte auf dem Host-Adapter nicht angewendet werden.',\n      };\n    }\n    if (capability === 'postFx') {\n      if (postFxOutcome) {\n        return {\n          capability,\n          status: postFxOutcome.status,\n          noticeDe: postFxOutcome.noticeDe,\n        };\n      }\n      return {\n        capability,\n        status: 'partial',\n        noticeDe: 'PostFX-Controller nicht an das aktuelle Render-Ziel gebunden.',\n      };\n    }\n    return {\n      capability,\n      status: 'unsupported',\n      noticeDe: 'Welt-Domain noch nicht verfügbar.',\n    };\n  });\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 45,
-      "endLine": 68,
+      "line": 54,
+      "endLine": 83,
       "name": "callback",
-      "text": "(capability) => {\n    if (capability === 'character' || capability === 'lighting') {\n      return {\n        capability,\n        status: applied.has(capability) ? 'applied' : 'unsupported',\n        noticeDe: applied.has(capability)\n          ? null\n          : 'Fähigkeit konnte auf dem Host-Adapter nicht angewendet werden.',\n      };\n    }\n    if (capability === 'postFx') {\n      return {\n        capability,\n        status: 'partial',\n        noticeDe:\n          'PostFX ist auf dem Host-MToon-Pfad vorbereitet, aber noch ohne eigenen Pass (no-op).',\n      };\n    }\n    return {\n      capability,\n      status: 'unsupported',\n      noticeDe: 'Welt-Domain noch nicht verfügbar.',\n    };\n  }"
+      "text": "(capability) => {\n    if (capability === 'character' || capability === 'lighting') {\n      return {\n        capability,\n        status: applied.has(capability) ? 'applied' : 'unsupported',\n        noticeDe: applied.has(capability)\n          ? null\n          : 'Fähigkeit konnte auf dem Host-Adapter nicht angewendet werden.',\n      };\n    }\n    if (capability === 'postFx') {\n      if (postFxOutcome) {\n        return {\n          capability,\n          status: postFxOutcome.status,\n          noticeDe: postFxOutcome.noticeDe,\n        };\n      }\n      return {\n        capability,\n        status: 'partial',\n        noticeDe: 'PostFX-Controller nicht an das aktuelle Render-Ziel gebunden.',\n      };\n    }\n    return {\n      capability,\n      status: 'unsupported',\n      noticeDe: 'Welt-Domain noch nicht verfügbar.',\n    };\n  }"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 71,
-      "endLine": 76,
+      "line": 86,
+      "endLine": 91,
       "name": "restoreSnapshots",
       "text": "function restoreSnapshots(target: LookRuntimeTarget): void {\n  const snapshots = asSnapshots(target.materialSnapshots);\n  if (snapshots.length > 0) {\n    restoreMaterialStyleSnapshots(snapshots);\n  }\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 78,
-      "endLine": 160,
+      "line": 93,
+      "endLine": 183,
       "name": "createHostMtoonLookAdapter",
-      "text": "export function createHostMtoonLookAdapter(): LookStyleAdapter {\n  const profile = createSagaTreeMToonProfileV1();\n\n  return {\n    id: 'host-mtoon',\n    isAvailable: () => true,\n    unavailableReasonDe: null,\n    restoreBaseline: (target) => {\n      restoreSnapshots(target);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      if (scene && lights) {\n        applyNeutralPreviewLights(scene, lights);\n      }\n      return {\n        status: 'restored',\n        providerId: 'host-mtoon',\n        profileId: null,\n        version: null,\n        executionMode: null,\n        capabilities: [],\n        noticeDe: null,\n      };\n    },\n    apply: ({ version, target, executionMode }) => {\n      restoreSnapshots(target);\n      const root = asObject3D(target.root);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      const applied = new Set<LookCapability>();\n\n      if (!root || !scene || !lights) {\n        return {\n          status: 'unsupported',\n          providerId: 'host-mtoon',\n          profileId: version.profileId,\n          version: version.version,\n          executionMode,\n          capabilities: capabilityResults(version, applied),\n          noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',\n        };\n      }\n\n      if (version.capabilities.includes('lighting')) {\n        applyMtoonProfileToScene(scene, lights, profile);\n        applied.add('lighting');\n      } else {\n        applyNeutralPreviewLights(scene, lights);\n      }\n\n      if (version.capabilities.includes('character')) {\n        applyMtoonProfileToModel({\n          root,\n          profile,\n          isImportModel: target.isImportModel,\n          colors: {\n            skin: target.colors.skin,\n            hair: target.colors.hair,\n            clothing: target.colors.clothing,\n            eyes: target.colors.eyes,\n          },\n        });\n        applied.add('character');\n      }\n\n      if (version.capabilities.includes('postFx')) {\n        applied.add('postFx');\n      }\n\n      const caps = capabilityResults(version, applied);\n      const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');\n      return {\n        status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',\n        providerId: 'host-mtoon',\n        profileId: version.profileId,\n        version: version.version,\n        executionMode,\n        capabilities: caps,\n        noticeDe: null,\n      };\n    },\n  };\n}"
+      "text": "export function createHostMtoonLookAdapter(): LookStyleAdapter {\n  const profile = createSagaTreeMToonProfileV1();\n\n  return {\n    id: 'host-mtoon',\n    isAvailable: () => true,\n    unavailableReasonDe: null,\n    restoreBaseline: (target) => {\n      restoreSnapshots(target);\n      asPostFx(target.postFx)?.setEnabled(false);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      if (scene && lights) {\n        applyNeutralPreviewLights(scene, lights);\n      }\n      return {\n        status: 'restored',\n        providerId: 'host-mtoon',\n        profileId: null,\n        version: null,\n        executionMode: null,\n        capabilities: [],\n        noticeDe: null,\n      };\n    },\n    apply: ({ version, target, executionMode }) => {\n      restoreSnapshots(target);\n      const root = asObject3D(target.root);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      const postFx = asPostFx(target.postFx);\n      const applied = new Set<LookCapability>();\n      let postFxOutcome: LookPostFxApplyOutcome | null = null;\n\n      if (!root || !scene || !lights) {\n        return {\n          status: 'unsupported',\n          providerId: 'host-mtoon',\n          profileId: version.profileId,\n          version: version.version,\n          executionMode,\n          capabilities: capabilityResults(version, applied, postFxOutcome),\n          noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',\n        };\n      }\n\n      if (version.capabilities.includes('lighting')) {\n        applyMtoonProfileToScene(scene, lights, profile);\n        applied.add('lighting');\n      } else {\n        applyNeutralPreviewLights(scene, lights);\n      }\n\n      if (version.capabilities.includes('character')) {\n        applyMtoonProfileToModel({\n          root,\n          profile,\n          isImportModel: target.isImportModel,\n          colors: {\n            skin: target.colors.skin,\n            hair: target.colors.hair,\n            clothing: target.colors.clothing,\n            eyes: target.colors.eyes,\n          },\n        });\n        applied.add('character');\n      }\n\n      if (version.capabilities.includes('postFx')) {\n        if (postFx) {\n          postFxOutcome = postFx.setEnabled(true);\n          applied.add('postFx');\n        }\n      } else {\n        postFx?.setEnabled(false);\n      }\n\n      const caps = capabilityResults(version, applied, postFxOutcome);\n      const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');\n      return {\n        status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',\n        providerId: 'host-mtoon',\n        profileId: version.profileId,\n        version: version.version,\n        executionMode,\n        capabilities: caps,\n        noticeDe: null,\n      };\n    },\n  };\n}"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 83,
-      "endLine": 83,
+      "line": 98,
+      "endLine": 98,
       "name": "callback",
       "text": "() => true"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 85,
-      "endLine": 101,
+      "line": 100,
+      "endLine": 117,
       "name": "callback",
-      "text": "(target) => {\n      restoreSnapshots(target);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      if (scene && lights) {\n        applyNeutralPreviewLights(scene, lights);\n      }\n      return {\n        status: 'restored',\n        providerId: 'host-mtoon',\n        profileId: null,\n        version: null,\n        executionMode: null,\n        capabilities: [],\n        noticeDe: null,\n      };\n    }"
+      "text": "(target) => {\n      restoreSnapshots(target);\n      asPostFx(target.postFx)?.setEnabled(false);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      if (scene && lights) {\n        applyNeutralPreviewLights(scene, lights);\n      }\n      return {\n        status: 'restored',\n        providerId: 'host-mtoon',\n        profileId: null,\n        version: null,\n        executionMode: null,\n        capabilities: [],\n        noticeDe: null,\n      };\n    }"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 102,
-      "endLine": 158,
+      "line": 118,
+      "endLine": 181,
       "name": "callback",
-      "text": "({ version, target, executionMode }) => {\n      restoreSnapshots(target);\n      const root = asObject3D(target.root);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      const applied = new Set<LookCapability>();\n\n      if (!root || !scene || !lights) {\n        return {\n          status: 'unsupported',\n          providerId: 'host-mtoon',\n          profileId: version.profileId,\n          version: version.version,\n          executionMode,\n          capabilities: capabilityResults(version, applied),\n          noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',\n        };\n      }\n\n      if (version.capabilities.includes('lighting')) {\n        applyMtoonProfileToScene(scene, lights, profile);\n        applied.add('lighting');\n      } else {\n        applyNeutralPreviewLights(scene, lights);\n      }\n\n      if (version.capabilities.includes('character')) {\n        applyMtoonProfileToModel({\n          root,\n          profile,\n          isImportModel: target.isImportModel,\n          colors: {\n            skin: target.colors.skin,\n            hair: target.colors.hair,\n            clothing: target.colors.clothing,\n            eyes: target.colors.eyes,\n          },\n        });\n        applied.add('character');\n      }\n\n      if (version.capabilities.includes('postFx')) {\n        applied.add('postFx');\n      }\n\n      const caps = capabilityResults(version, applied);\n      const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');\n      return {\n        status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',\n        providerId: 'host-mtoon',\n        profileId: version.profileId,\n        version: version.version,\n        executionMode,\n        capabilities: caps,\n        noticeDe: null,\n      };\n    }"
+      "text": "({ version, target, executionMode }) => {\n      restoreSnapshots(target);\n      const root = asObject3D(target.root);\n      const scene = asScene(target.scene);\n      const lights = asLights(target.styleLights);\n      const postFx = asPostFx(target.postFx);\n      const applied = new Set<LookCapability>();\n      let postFxOutcome: LookPostFxApplyOutcome | null = null;\n\n      if (!root || !scene || !lights) {\n        return {\n          status: 'unsupported',\n          providerId: 'host-mtoon',\n          profileId: version.profileId,\n          version: version.version,\n          executionMode,\n          capabilities: capabilityResults(version, applied, postFxOutcome),\n          noticeDe: 'Look-Ziel (Root/Scene/Lights) fehlt.',\n        };\n      }\n\n      if (version.capabilities.includes('lighting')) {\n        applyMtoonProfileToScene(scene, lights, profile);\n        applied.add('lighting');\n      } else {\n        applyNeutralPreviewLights(scene, lights);\n      }\n\n      if (version.capabilities.includes('character')) {\n        applyMtoonProfileToModel({\n          root,\n          profile,\n          isImportModel: target.isImportModel,\n          colors: {\n            skin: target.colors.skin,\n            hair: target.colors.hair,\n            clothing: target.colors.clothing,\n            eyes: target.colors.eyes,\n          },\n        });\n        applied.add('character');\n      }\n\n      if (version.capabilities.includes('postFx')) {\n        if (postFx) {\n          postFxOutcome = postFx.setEnabled(true);\n          applied.add('postFx');\n        }\n      } else {\n        postFx?.setEnabled(false);\n      }\n\n      const caps = capabilityResults(version, applied, postFxOutcome);\n      const anyApplied = caps.some((c) => c.status === 'applied' || c.status === 'partial');\n      return {\n        status: anyApplied ? (caps.every((c) => c.status === 'applied') ? 'applied' : 'partial') : 'unsupported',\n        providerId: 'host-mtoon',\n        profileId: version.profileId,\n        version: version.version,\n        executionMode,\n        capabilities: caps,\n        noticeDe: null,\n      };\n    }"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 148,
-      "endLine": 148,
+      "line": 171,
+      "endLine": 171,
       "name": "callback",
       "text": "(c) => c.status === 'applied' || c.status === 'partial'"
     },
     {
       "path": "src/infrastructure/look/adapters/host-mtoon-look-adapter.ts",
-      "line": 150,
-      "endLine": 150,
+      "line": 173,
+      "endLine": 173,
       "name": "callback",
       "text": "(c) => c.status === 'applied'"
     },

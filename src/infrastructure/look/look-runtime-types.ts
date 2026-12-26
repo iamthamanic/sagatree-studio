@@ -48,12 +48,22 @@ export type LookRuntimeApplyResult = {
   readonly noticeDe: string | null;
 };
 
+export type LookPostFxApplyOutcome = {
+  readonly status: 'applied' | 'partial';
+  readonly noticeDe: string | null;
+};
+
+export type LookPostFxController = {
+  readonly setEnabled: (enabled: boolean) => LookPostFxApplyOutcome;
+};
+
 export type LookRuntimeTarget = {
   readonly root: unknown;
   readonly scene: unknown;
   readonly styleLights: unknown;
   /** Load-time material snapshots — restore before every apply. */
   readonly materialSnapshots: unknown;
+  readonly postFx?: LookPostFxController | null;
   readonly isImportModel: boolean;
   readonly colors: {
     readonly skin?: string;

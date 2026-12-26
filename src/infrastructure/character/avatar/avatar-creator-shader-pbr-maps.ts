@@ -18,6 +18,7 @@ import {
   type MutableMat,
 } from './avatar-creator-shader-materials';
 import type { AvatarSkinLayerV1 } from '../../../domains/character/avatar';
+import { attachSkinSubsurfaceShader, updateSkinSssUniforms } from './avatar-creator-shader-sss';
 
 export const PBR_SKIN_SIZE = 1024;
 export const PBR_FACE_SIZE = 768;
@@ -361,6 +362,8 @@ export function applySkinPbrToMaterials(args: {
     if ('sheenRoughness' in m) m.sheenRoughness = 0.68;
     if (m.sheenColor) m.sheenColor.copy(sheenColor);
     if ('envMapIntensity' in m) m.envMapIntensity = args.isPbrMode ? 0.88 : 0.76;
+    attachSkinSubsurfaceShader(mat);
+    updateSkinSssUniforms(mat, args.baseRgb, metallic, args.isPbrMode);
 
     if (args.hasEmissive && args.skinEmissiveTex) {
       m.emissive?.set('#ffffff');

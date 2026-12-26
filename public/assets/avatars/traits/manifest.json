@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 141,
-  "totalBytes": 42797532,
+  "totalBytes": 42995996,
   "assets": [
     {
       "id": "robe",
@@ -297,8 +297,8 @@
       "variant": "masculine",
       "label": "Void-Mantel",
       "path": "/assets/avatars/wearables/outfits/void-cloak/masculine.glb",
-      "bytes": 541356,
-      "verts": 2084,
+      "bytes": 561984,
+      "verts": 2296,
       "shapeKeys": 22,
       "hideRegions": [
         "torso",
@@ -712,7 +712,7 @@
       "variant": "masculine",
       "label": "Antennen",
       "path": "/assets/avatars/traits/head-props/antennae/masculine.glb",
-      "bytes": 49640,
+      "bytes": 49312,
       "verts": 208,
       "shapeKeys": 10,
       "sources": [
@@ -814,8 +814,8 @@
       "variant": "masculine",
       "label": "Optik-Implantat",
       "path": "/assets/avatars/traits/cyberware/optic-implant/masculine.glb",
-      "bytes": 41516,
-      "verts": 92,
+      "bytes": 51436,
+      "verts": 236,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -831,8 +831,8 @@
       "variant": "masculine",
       "label": "Kieferplatte",
       "path": "/assets/avatars/traits/cyberware/jaw-plate/masculine.glb",
-      "bytes": 37296,
-      "verts": 68,
+      "bytes": 40460,
+      "verts": 86,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -848,8 +848,8 @@
       "variant": "masculine",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/masculine.glb",
-      "bytes": 51520,
-      "verts": 264,
+      "bytes": 73876,
+      "verts": 360,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -865,7 +865,7 @@
       "variant": "masculine",
       "label": "HUD-Linse",
       "path": "/assets/avatars/traits/cyberware/hud-lens/masculine.glb",
-      "bytes": 29892,
+      "bytes": 29900,
       "verts": 26,
       "shapeKeys": 10,
       "sources": [
@@ -882,8 +882,8 @@
       "variant": "masculine",
       "label": "Neural Lace",
       "path": "/assets/avatars/traits/cyberware/neural-lace/masculine.glb",
-      "bytes": 44920,
-      "verts": 272,
+      "bytes": 54520,
+      "verts": 308,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -1183,8 +1183,8 @@
       "variant": "feminine",
       "label": "Void-Mantel",
       "path": "/assets/avatars/wearables/outfits/void-cloak/feminine.glb",
-      "bytes": 544700,
-      "verts": 2084,
+      "bytes": 564876,
+      "verts": 2296,
       "shapeKeys": 22,
       "hideRegions": [
         "torso",
@@ -1598,7 +1598,7 @@
       "variant": "feminine",
       "label": "Antennen",
       "path": "/assets/avatars/traits/head-props/antennae/feminine.glb",
-      "bytes": 49752,
+      "bytes": 49696,
       "verts": 208,
       "shapeKeys": 10,
       "sources": [
@@ -1700,8 +1700,8 @@
       "variant": "feminine",
       "label": "Optik-Implantat",
       "path": "/assets/avatars/traits/cyberware/optic-implant/feminine.glb",
-      "bytes": 41484,
-      "verts": 92,
+      "bytes": 51832,
+      "verts": 236,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -1717,8 +1717,8 @@
       "variant": "feminine",
       "label": "Kieferplatte",
       "path": "/assets/avatars/traits/cyberware/jaw-plate/feminine.glb",
-      "bytes": 37264,
-      "verts": 68,
+      "bytes": 40400,
+      "verts": 86,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -1734,8 +1734,8 @@
       "variant": "feminine",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/feminine.glb",
-      "bytes": 51964,
-      "verts": 264,
+      "bytes": 74940,
+      "verts": 360,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -1751,7 +1751,7 @@
       "variant": "feminine",
       "label": "HUD-Linse",
       "path": "/assets/avatars/traits/cyberware/hud-lens/feminine.glb",
-      "bytes": 29868,
+      "bytes": 29860,
       "verts": 26,
       "shapeKeys": 10,
       "sources": [
@@ -1768,8 +1768,8 @@
       "variant": "feminine",
       "label": "Neural Lace",
       "path": "/assets/avatars/traits/cyberware/neural-lace/feminine.glb",
-      "bytes": 45328,
-      "verts": 272,
+      "bytes": 54808,
+      "verts": 308,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -2069,8 +2069,8 @@
       "variant": "neutral",
       "label": "Void-Mantel",
       "path": "/assets/avatars/wearables/outfits/void-cloak/neutral.glb",
-      "bytes": 538384,
-      "verts": 2084,
+      "bytes": 558644,
+      "verts": 2296,
       "shapeKeys": 22,
       "hideRegions": [
         "torso",
@@ -2484,7 +2484,7 @@
       "variant": "neutral",
       "label": "Antennen",
       "path": "/assets/avatars/traits/head-props/antennae/neutral.glb",
-      "bytes": 49168,
+      "bytes": 49304,
       "verts": 208,
       "shapeKeys": 10,
       "sources": [
@@ -2586,8 +2586,8 @@
       "variant": "neutral",
       "label": "Optik-Implantat",
       "path": "/assets/avatars/traits/cyberware/optic-implant/neutral.glb",
-      "bytes": 41116,
-      "verts": 92,
+      "bytes": 51472,
+      "verts": 236,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -2603,8 +2603,8 @@
       "variant": "neutral",
       "label": "Kieferplatte",
       "path": "/assets/avatars/traits/cyberware/jaw-plate/neutral.glb",
-      "bytes": 36880,
-      "verts": 68,
+      "bytes": 40024,
+      "verts": 86,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -2620,8 +2620,8 @@
       "variant": "neutral",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/neutral.glb",
-      "bytes": 51220,
-      "verts": 264,
+      "bytes": 74368,
+      "verts": 360,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -2637,7 +2637,7 @@
       "variant": "neutral",
       "label": "HUD-Linse",
       "path": "/assets/avatars/traits/cyberware/hud-lens/neutral.glb",
-      "bytes": 29492,
+      "bytes": 29496,
       "verts": 26,
       "shapeKeys": 10,
       "sources": [
@@ -2654,8 +2654,8 @@
       "variant": "neutral",
       "label": "Neural Lace",
       "path": "/assets/avatars/traits/cyberware/neural-lace/neutral.glb",
-      "bytes": 44436,
-      "verts": 272,
+      "bytes": 54452,
+      "verts": 308,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"

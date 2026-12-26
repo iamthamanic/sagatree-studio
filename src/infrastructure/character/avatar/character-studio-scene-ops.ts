@@ -11,7 +11,10 @@ import type { FacialCanonicalKey } from '../../../domains/character/avatar/facia
 import type { FaceTrackingDrive } from '../../../domains/character/avatar/face-tracking-contract';
 import type { LookProfileVersion, LookExecutionMode } from '../../../domains/look/types';
 import type { LookRuntime } from '../../look/look-runtime';
-import type { LookRuntimeApplyResult } from '../../look/look-runtime-types';
+import type { LookRuntimeApplyResult, LookPostFxController } from '../../look/look-runtime-types';
+import type { AvatarLightingModeId } from '../../../domains/character/avatar';
+import type { CharacterStudioPostFx } from './character-studio-postfx';
+import type { StudioEnvironmentIblManager } from './character-studio-lighting';
 import type { MaterialStyleSnapshot, MtoonStyleLights } from './mtoon-style-applier';
 import type { AvatarFacialRuntime } from './avatar-facial-runtime';
 import { materialsOf } from './character-studio-model-helpers';
@@ -38,6 +41,7 @@ export function restorePbrNeutralLookHelper(args: {
   scene: THREE.Scene;
   styleLights: MtoonStyleLights;
   materialSnapshots: MaterialStyleSnapshot[];
+  postFx?: LookPostFxController | null;
   isImportModel: boolean;
 }): LookRuntimeApplyResult {
   return args.lookRuntime.restorePbrNeutral({
@@ -45,6 +49,7 @@ export function restorePbrNeutralLookHelper(args: {
     scene: args.scene,
     styleLights: args.styleLights,
     materialSnapshots: args.materialSnapshots,
+    postFx: args.postFx ?? null,
     isImportModel: args.isImportModel,
     colors: {},
   });
@@ -182,6 +187,54 @@ export function disposeStudioSceneResources(
 
 export function isLookApplySupported(result: LookRuntimeApplyResult): boolean {
   return result.status === 'applied' || result.status === 'partial';
+}
+
+export function renderStudioFrame(args: {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  postFx: CharacterStudioPostFx;
+  mode: AvatarLightingModeId;
+  prefersReducedMotion: boolean;
+}): void {
+  const el = args.renderer.domElement;
+  const dpr = Math.max(1, args.renderer.getPixelRatio());
+  args.postFx.sync({
+    camera: args.camera,
+    mode: args.mode,
+    prefersReducedMotion: args.prefersReducedMotion,
+    width: el.clientWidth > 0 ? el.clientWidth : Math.floor((el.width || 0) / dpr),
+    height: el.clientHeight > 0 ? el.clientHeight : Math.floor((el.height || 0) / dpr),
+  });
+  if (!args.postFx.render()) {
+    args.renderer.render(args.scene, args.camera);
+  }
+}
+
+export function attachStudioContextLossHandlers(args: {
+  canvas: HTMLCanvasElement;
+  scene: THREE.Scene;
+  iblManager: StudioEnvironmentIblManager;
+  postFx: CharacterStudioPostFx;
+  getLightingMode: () => AvatarLightingModeId;
+  onRestored: () => void;
+}): () => void {
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    args.postFx.handleContextLost();
+  };
+  const onRestored = () => {
+    args.postFx.handleContextRestored();
+    args.iblManager.resetForContextRestore(args.scene);
+    args.iblManager.apply(args.scene, args.getLightingMode());
+    args.onRestored();
+  };
+  args.canvas.addEventListener('webglcontextlost', onLost, false);
+  args.canvas.addEventListener('webglcontextrestored', onRestored, false);
+  return () => {
+    args.canvas.removeEventListener('webglcontextlost', onLost, false);
+    args.canvas.removeEventListener('webglcontextrestored', onRestored, false);
+  };
 }
 
 export type { LookProfileVersion };
