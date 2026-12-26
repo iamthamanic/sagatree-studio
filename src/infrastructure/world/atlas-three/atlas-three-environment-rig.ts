@@ -52,40 +52,47 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
       uHorizon: { value: new THREE.Color('#9ec2c6') },
       uSunGlow: { value: new THREE.Color('#fff1d1') },
       uSunDir: { value: new THREE.Vector3(-12, 16, 10).normalize() },
+      uPostFxActive: { value: 0.0 },
     },
   });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(18000, 32, 16), skyMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(22000, 32, 16), skyMat);
   skyDome.frustumCulled = false;
   skyDome.renderOrder = -10;
 
-  // 2) Infinite Ocean Plane (28,000×28,000, locked to camera X/Z every frame — ZERO square borders!)
+  // 2) Infinite Ocean Plane (36,000×36,000, locked to camera X/Z every frame — ZERO square borders!)
   const waterMat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERTEX,
     fragmentShader: WATER_FRAGMENT,
     side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
     uniforms: {
       uTime: { value: 0 },
-      uTile: { value: 26 },
-      uDeep: { value: new THREE.Color('#134f6e') },
-      uShallow: { value: new THREE.Color('#2f8ea1') },
+      uTile: { value: 28 },
+      uDeep: { value: new THREE.Color('#0d3b54') },
+      uShallow: { value: new THREE.Color('#1f8a96') },
       uSky: { value: new THREE.Color('#a8cfd4') },
+      uHorizonColor: { value: new THREE.Color('#9ec2c6') },
+      uZenithColor: { value: new THREE.Color('#3e748c') },
+      uWaterQuality: { value: 1.0 },
       uSunDir: { value: new THREE.Vector3(-12, 16, 10).normalize() },
       uFogColor: { value: new THREE.Color('#9ec2c6') },
-      uFocus: { value: new THREE.Vector2(500, 500) },
-      uSpan: { value: 430 },
+      uFocus: { value: new THREE.Vector2(775, 775) },
+      uSpan: { value: 660 },
       uOpacity: { value: 1.0 },
       uTopDown: { value: 0.0 },
       uPolitical: { value: 0.0 },
+      uPostFxActive: { value: 0.0 },
       uWorldHeightTex: { value: null },
       uHasWorldHeight: { value: 0.0 },
-      uHeightMin: { value: -12.0 },
-      uHeightMax: { value: 36.0 },
+      uHeightMin: { value: -16.0 },
+      uHeightMax: { value: 72.0 },
       uWaterLevel: { value: 0.0 },
-      uWorldMin: { value: new THREE.Vector2(0, 0) },
-      uWorldExtent: { value: new THREE.Vector2(1000, 1000) },
+      uWorldMin: { value: new THREE.Vector2(-1450, -1450) },
+      uWorldExtent: { value: new THREE.Vector2(4450, 4450) },
     },
   });
-  const oceanGeo = new THREE.PlaneGeometry(28000, 28000, 1, 1);
+  const oceanGeo = new THREE.PlaneGeometry(36000, 36000, 1, 1);
   oceanGeo.rotateX(-Math.PI / 2);
   const infiniteOcean = new THREE.Mesh(oceanGeo, waterMat);
   infiniteOcean.frustumCulled = false;
@@ -100,13 +107,14 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
       uLight: { value: new THREE.Color('#8bb562') },
       uDark: { value: new THREE.Color('#5d874a') },
       uFogColor: { value: new THREE.Color('#9ec2c6') },
-      uFocus: { value: new THREE.Vector2(500, 500) },
+      uFocus: { value: new THREE.Vector2(775, 775) },
       uSpan: { value: 220 },
       uIndoor: { value: 0 },
       uTopDown: { value: 0.0 },
+      uPostFxActive: { value: 0.0 },
     },
   });
-  const meadowGeo = new THREE.PlaneGeometry(28000, 28000, 1, 1);
+  const meadowGeo = new THREE.PlaneGeometry(36000, 36000, 1, 1);
   meadowGeo.rotateX(-Math.PI / 2);
   const infiniteMeadow = new THREE.Mesh(meadowGeo, meadowMat);
   infiniteMeadow.frustumCulled = false;

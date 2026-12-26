@@ -113,10 +113,16 @@ for (const r of TERRA_CONA_REALMS) {
 assert.ok(durgaiWallSegments >= 1, `Durgai has >= 1 connected ring-wall segment (got ${durgaiWallSegments})`);
 
 // 3) Static shader & renderer guards
-const terrainSrc = readFileSync(
-  join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'),
-  'utf8',
-);
+const terrainSrc =
+  readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'),
+    'utf8',
+  ) +
+  '\n' +
+  readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts'),
+    'utf8',
+  );
 assert.ok(
   terrainSrc.includes('HEIGHT_TEX_RES = 512'),
   'world terrain uses 512px bathymetry height texture',

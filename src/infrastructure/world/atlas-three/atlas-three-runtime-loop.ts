@@ -14,7 +14,8 @@ import type { AtlasThreeZoomAnchor } from './atlas-three-camera-ops';
 import { stepAtlasThreeTerraConaSync } from './atlas-three-lighting-sync';
 import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
 import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
-import type { AtlasThreeRuntimeConfig } from './atlas-three-runtime-shaders';
+import type { AtlasThreeRuntimeConfig, AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
+import type { AtlasThreeRuntimeFx } from './atlas-three-runtime-fx';
 import type { RuntimeFlight } from './atlas-three-runtime-viewport';
 
 export type RuntimeTickContext = {
@@ -23,6 +24,10 @@ export type RuntimeTickContext = {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   readonly multiMap: AtlasThreeMultiMapGraph;
+  readonly fx: AtlasThreeRuntimeFx;
+  readonly lightingMode: AtlasThreeLightingMode;
+  readonly look: 'outdoor' | 'indoor';
+  readonly deepIndoorFocus?: boolean;
   readonly worldMaps: readonly AtlasWorldSceneMapInput[];
   readonly doc: unknown;
   readonly disposed: boolean;
@@ -168,7 +173,19 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
           ctx.renderDirty = true;
         },
       });
-      ctx.renderer.render(ctx.scene, ctx.camera);
+      ctx.fx.syncAndRender({
+        presetId: ctx.presetId,
+        lightingMode: ctx.lightingMode,
+        indoor: Boolean(ctx.look === 'indoor' || ctx.deepIndoorFocus),
+        political: ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.terraConaMapStyle === 'political',
+        topDown: ctx.view.mode === 'ortho-topdown',
+        terraConaEnabled: ctx.terraConaEnabled,
+        mapScale: ctx.mapScale,
+        camera: ctx.camera,
+        width: w,
+        height: h,
+        elapsedSec: (now - ctx.startTime) * 0.001,
+      });
       if (ctx.lastRenderAtMs > 0) {
         const dt = now - ctx.lastRenderAtMs;
         if (dt > 0 && dt < 250) {

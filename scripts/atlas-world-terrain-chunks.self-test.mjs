@@ -532,7 +532,7 @@ let passed = 0;
   );
 
   // Aggregate fallback unionBounds uniform + CPU early-out verification (PR #1347 Kody P2 fix)
-  const fallbackSrc = (readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts'), 'utf8'));
+  const fallbackSrc = (readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts'), 'utf8'));
   assert.ok(
     fallbackSrc.includes('atlasFallbackUnionBounds') && fallbackSrc.includes('unionBounds'),
     'terrain fallback shader includes aggregate unionBounds early-out',

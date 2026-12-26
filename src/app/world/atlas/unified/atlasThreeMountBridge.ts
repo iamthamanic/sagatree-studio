@@ -114,9 +114,9 @@ export function createAtlasThreeWindowBridge(deps: AtlasThreeBridgeDeps): AtlasT
       const multiMap = rt?.getMultiMapStats() ?? buildFallbackAtlasMultiMapStats(emptyTerrain);
       const view = rt?.getView() ?? {
         mode: 'diorama-oblique' as const,
-        x: 500,
-        z: 500,
-        span: 430,
+        x: 775,
+        z: 775,
+        span: 660,
         yawRad: 0.42,
         pitchRad: 0.94,
       };

@@ -160,7 +160,7 @@ export class AtlasThreeTerraConaLayer {
   private mountCtx() {
     const s = this;
     return {
-      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, cityAnchors: s.cityAnchors, cache: s.cache, get disposed() { return s.disposed; }, get pendingSync() { return s.pendingSync; }, get activeSettlementTransform() { return s.activeSettlementTransform; },
+      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, cityAnchors: s.cityAnchors, cache: s.cache, pbrMapCache: s.pbrMapCache, get disposed() { return s.disposed; }, get pendingSync() { return s.pendingSync; }, get activeSettlementTransform() { return s.activeSettlementTransform; },
       loadAsset: (a: string, l: 'game' | 'lod1') => s.loadAsset(a, l),
       resolveRenderAssetId: (item: ResolvedRenderItem) => resolveRenderAssetId(item),
       ensureTreeResources: (k: TerraConaTreeKind) => s.ensureTreeResources(k),

@@ -1,0 +1,121 @@
+/**
+ * atlas-slice1-scale-pbr-nature.self-test — Slice 1 verification:
+ *   - 1.55x linear (~2.40x area) Terra Cona world scale, 207 dry-land places, 23 realms, 15 geo features
+ *   - ZERO IcosahedronGeometry lollipop trees in nature kit, terra-cona meshes, or city-blueprint materials
+ *   - Valid branched trunk + foliage crown geometries for all 7 tree kinds + 3 sculpted rock variants
+ *   - CC0 HDRI (#?RADIANCE), bark PBR triplet, 6 alpha foliage WebPs, and PROVENANCE.md files
+ *   - PostFX bloom disabled on lite and enabled on balanced/high + custom shader double-gamma guard
+ */
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { pathToFileURL } from 'node:url';
+import esbuild from 'esbuild';
+
+const root = process.cwd();
+
+// 1) Asset integrity & provenance
+const hdriPath = path.join(root, 'public/assets/atlas/env/puresky_1k.hdr');
+assert.ok(existsSync(hdriPath), 'CC0 sky HDRI exists');
+const hdriHeader = readFileSync(hdriPath).subarray(0, 12).toString('ascii');
+assert.ok(hdriHeader.startsWith('#?RADIANCE'), `HDRI must have #?RADIANCE header, got ${hdriHeader}`);
+assert.ok(statSync(hdriPath).size < 2 * 1024 * 1024, 'HDRI under 2 MB');
+assert.ok(existsSync(path.join(root, 'public/assets/atlas/env/PROVENANCE.md')), 'env PROVENANCE.md exists');
+
+for (const name of [
+  'bark_diff.webp',
+  'bark_nor.webp',
+  'bark_rough.webp',
+  'foliage_broadleaf_alpha.webp',
+  'foliage_pine_alpha.webp',
+  'foliage_cypress_alpha.webp',
+  'foliage_palm_alpha.webp',
+  'foliage_cherry_alpha.webp',
+  'foliage_volcanic_alpha.webp',
+]) {
+  const fp = path.join(root, 'public/assets/atlas/pbr', name);
+  assert.ok(existsSync(fp), `missing asset ${name}`);
+  const hdr = readFileSync(fp).subarray(0, 12);
+  assert.equal(hdr.subarray(0, 4).toString('ascii'), 'RIFF', `${name} RIFF header`);
+  assert.equal(hdr.subarray(8, 12).toString('ascii'), 'WEBP', `${name} WEBP header`);
+  assert.ok(statSync(fp).size <= 250 * 1024, `${name} <= 250 KB`);
+}
+const pbrProv = readFileSync(path.join(root, 'public/assets/atlas/pbr/PROVENANCE.md'), 'utf8');
+assert.ok(pbrProv.includes('bark_brown_02'), 'PROVENANCE documents bark_brown_02');
+
+// 2) Zero lollipop IcosahedronGeometry & PostFX double-gamma guard
+for (const rel of [
+  'src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts',
+  'src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts',
+  'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts',
+]) {
+  const src = readFileSync(path.join(root, rel), 'utf8');
+  assert.ok(
+    !/IcosahedronGeometry\s*\(/.test(src),
+    `${rel} must NOT instantiate IcosahedronGeometry`,
+  );
+}
+const shaderSrc = readFileSync(
+  path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts'),
+  'utf8',
+);
+assert.ok(shaderSrc.includes('uPostFxActive'), 'custom shaders guard tonemapping/colorspace with uPostFxActive');
+assert.ok(shaderSrc.includes('gerstnerNormalJacobian'), 'water shader includes Gerstner waves + Jacobian foam');
+assert.ok(shaderSrc.includes('beerTransmittance'), 'water shader includes Beer-Lambert depth absorption');
+
+// 3) Bundle & verify domain + nature kit + PostFX tier gates
+const cacheDir = path.join(root, 'node_modules/.cache/atlas-slice1-test');
+mkdirSync(cacheDir, { recursive: true });
+const bundlePath = path.join(cacheDir, 'bundle.mjs');
+await esbuild.build({
+  stdin: {
+    contents: `
+      export * from './src/domains/world/auenwelt/index.ts';
+      export { buildBranchedTreeTrunk, buildFoliageCardCrown, buildSculptedRockGeometry } from './src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts';
+      export { isPostFxEnabledForPreset } from './src/infrastructure/world/atlas-three/atlas-three-postfx.ts';
+    `,
+    resolveDir: root,
+    loader: 'ts',
+  },
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  packages: 'external',
+  outfile: bundlePath,
+});
+
+const mod = await import(pathToFileURL(bundlePath).href);
+assert.equal(mod.TERRA_CONA_WORLD_SCALE, 1.55);
+assert.equal(mod.TERRA_CONA_RELIEF_WORLD_EXTENT, 1550);
+assert.equal(mod.TERRA_CONA_WORLD_CENTER, 775);
+assert.equal(mod.TERRA_CONA_REALMS.length, 23);
+assert.equal(mod.TERRA_CONA_GEOGRAPHY.length, 15);
+const places = mod.listTerraConaBlueprintPlaces();
+assert.equal(places.length, 207);
+for (const p of places) {
+  if (p.tier === 'capital') continue;
+  assert.ok(mod.isTerraConaLand(p.x, p.z), `Place ${p.slug} must sit on dry land`);
+}
+
+for (const kind of ['broadleaf', 'autumn', 'pine', 'cypress', 'palm', 'cherry', 'volcanic']) {
+  const trunk = mod.buildBranchedTreeTrunk(kind);
+  const crown = mod.buildFoliageCardCrown(kind);
+  assert.ok(trunk.getAttribute('position').count > 24, `trunk ${kind} has geometry`);
+  assert.ok(crown.getAttribute('position').count > 12, `crown ${kind} has foliage cards`);
+  trunk.dispose();
+  crown.dispose();
+}
+for (const variant of ['boulder', 'cliff', 'slab']) {
+  const rock = mod.buildSculptedRockGeometry(variant);
+  assert.ok(rock.getAttribute('position').count > 24, `rock ${variant} has geometry`);
+  assert.ok(rock.getAttribute('uv').count > 24, `rock ${variant} has UVs`);
+  rock.dispose();
+}
+
+assert.equal(mod.isPostFxEnabledForPreset('lite'), false);
+assert.equal(mod.isPostFxEnabledForPreset('balanced'), true);
+assert.equal(mod.isPostFxEnabledForPreset('high'), true);
+
+rmSync(cacheDir, { recursive: true, force: true });
+console.log('atlas-slice1-scale-pbr-nature.self-test: PASS');

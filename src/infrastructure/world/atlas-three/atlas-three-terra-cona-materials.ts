@@ -3,7 +3,6 @@
  * Location: src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type {
   TerraConaCityApronStyle,
   TerraConaCityWallStyle,
@@ -13,9 +12,40 @@ import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import { createCobblestoneTexture, type ResolvedRenderItem } from './atlas-three-terra-cona-types';
 import {
   apronColorForStyle,
-  buildStylizedTreeCrown,
   crownColorForTree,
 } from './atlas-three-terra-cona-meshes';
+import {
+  buildBranchedTreeTrunk,
+  buildFoliageCardCrown,
+  createBarkMaterial,
+  createFoliageMaterial,
+  disposeSharedNatureTextures,
+} from './atlas-three-nature-kit';
+
+const branchedTrunkGeoCache = new WeakMap<
+  TerraConaMaterialsContext,
+  Map<TerraConaTreeKind, THREE.BufferGeometry>
+>();
+const barkMatCache = new WeakMap<TerraConaMaterialsContext, THREE.MeshStandardMaterial>();
+const softTreeShadowTexCache = new WeakMap<TerraConaMaterialsContext, THREE.CanvasTexture>();
+
+function createSoftRadialShadowTex(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx2d = c.getContext('2d');
+  if (!ctx2d) return null;
+  const g = ctx2d.createRadialGradient(32, 32, 4, 32, 32, 32);
+  g.addColorStop(0.0, 'rgba(8, 12, 10, 0.56)');
+  g.addColorStop(0.55, 'rgba(8, 12, 10, 0.24)');
+  g.addColorStop(1.0, 'rgba(8, 12, 10, 0.0)');
+  ctx2d.fillStyle = g;
+  ctx2d.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 export type TerraConaMaterialsContext = {
   readonly pbrMapCache: AtlasThreePbrMapCache;
@@ -268,39 +298,40 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
     shadowGeo: THREE.BufferGeometry;
     shadowMat: THREE.MeshBasicMaterial;
   } {
-    if (!ctx.trunkGeo) {
-      const geo = new THREE.CylinderGeometry(0.10, 0.18, 1.15, 6);
-      geo.translate(0, 0.575, 0);
-      ctx.trunkGeo = geo;
+    let trunkMap = branchedTrunkGeoCache.get(ctx);
+    if (!trunkMap) {
+      trunkMap = new Map<TerraConaTreeKind, THREE.BufferGeometry>();
+      branchedTrunkGeoCache.set(ctx, trunkMap);
     }
-    if (!ctx.palmTrunkGeo) {
-      const segs: THREE.BufferGeometry[] = [];
-      for (let i = 0; i < 4; i += 1) {
-        const s = new THREE.CylinderGeometry(0.08 - i * 0.008, 0.13 - i * 0.01, 0.44, 6);
-        s.rotateZ(-0.10 - i * 0.04);
-        s.translate(i * 0.045, 0.22 + i * 0.40, 0);
-        segs.push(s);
-      }
-      const curved = mergeGeometries(segs, false) ?? segs[0]!;
-      for (const s of segs) {
-        if (s !== curved) s.dispose();
-      }
-      curved.computeVertexNormals();
-      ctx.palmTrunkGeo = curved;
+    let trunkGeo = trunkMap.get(kind);
+    if (!trunkGeo) {
+      trunkGeo = buildBranchedTreeTrunk(kind);
+      trunkMap.set(kind, trunkGeo);
     }
-    if (!ctx.trunkMat) {
-      ctx.trunkMat = new THREE.MeshStandardMaterial({ color: 0x563f2a, roughness: 0.94, metalness: 0 });
+    let trunkMat = barkMatCache.get(ctx);
+    if (!trunkMat) {
+      trunkMat = createBarkMaterial(ctx.pbrMapCache);
+      barkMatCache.set(ctx, trunkMat);
     }
     if (!ctx.treeShadowGeo) {
-      const sGeo = new THREE.CircleGeometry(1.05, 14);
+      const sGeo = new THREE.PlaneGeometry(2.6, 2.6);
       sGeo.rotateX(-Math.PI / 2);
       ctx.treeShadowGeo = sGeo;
     }
     if (!ctx.treeShadowMat) {
+      let sTex = softTreeShadowTexCache.get(ctx);
+      if (!sTex) {
+        const created = createSoftRadialShadowTex();
+        if (created) {
+          sTex = created;
+          softTreeShadowTexCache.set(ctx, created);
+        }
+      }
       ctx.treeShadowMat = new THREE.MeshBasicMaterial({
-        color: 0x0b120c,
+        color: sTex ? 0xffffff : 0x0b120c,
+        map: sTex ?? undefined,
         transparent: true,
-        opacity: 0.20,
+        opacity: sTex ? 0.62 : 0.22,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -3,
@@ -309,22 +340,17 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
     }
     let crownGeo = ctx.crownGeos.get(kind);
     if (!crownGeo) {
-      crownGeo = buildStylizedTreeCrown(kind);
+      crownGeo = buildFoliageCardCrown(kind);
       ctx.crownGeos.set(kind, crownGeo);
     }
     let crownMat = ctx.crownMats.get(kind);
     if (!crownMat) {
-      crownMat = new THREE.MeshStandardMaterial({
-        color: crownColorForTree(kind),
-        roughness: 0.88,
-        metalness: 0,
-        vertexColors: true,
-      });
+      crownMat = createFoliageMaterial(kind, crownColorForTree(kind));
       ctx.crownMats.set(kind, crownMat);
     }
     return {
-      trunkGeo: kind === 'palm' ? ctx.palmTrunkGeo : ctx.trunkGeo,
-      trunkMat: ctx.trunkMat,
+      trunkGeo,
+      trunkMat,
       crownGeo,
       crownMat,
       shadowGeo: ctx.treeShadowGeo,
@@ -343,11 +369,22 @@ export function disposeTerraConaMaterials(ctx: TerraConaMaterialsContext): void 
   if (ctx.towerGeo) { ctx.towerGeo.dispose(); ctx.towerGeo = null; }
   if (ctx.treeShadowGeo) { ctx.treeShadowGeo.dispose(); ctx.treeShadowGeo = null; }
   if (ctx.treeShadowMat) { ctx.treeShadowMat.dispose(); ctx.treeShadowMat = null; }
+  const sTex = softTreeShadowTexCache.get(ctx);
+  if (sTex) { sTex.dispose(); softTreeShadowTexCache.delete(ctx); }
   if (ctx.cobbleTexture) { ctx.cobbleTexture.dispose(); ctx.cobbleTexture = null; }
   if (ctx.buildingShadowGeo) { ctx.buildingShadowGeo.dispose(); ctx.buildingShadowGeo = null; }
   if (ctx.buildingShadowMat) { ctx.buildingShadowMat.dispose(); ctx.buildingShadowMat = null; }
   if (ctx.contactShadowTex) { ctx.contactShadowTex.dispose(); ctx.contactShadowTex = null; }
   ctx.pbrMapCache.dispose();
+  disposeSharedNatureTextures();
+  const trunkMap = branchedTrunkGeoCache.get(ctx);
+  if (trunkMap) {
+    for (const g of trunkMap.values()) g.dispose();
+    trunkMap.clear();
+    branchedTrunkGeoCache.delete(ctx);
+  }
+  const barkMat = barkMatCache.get(ctx);
+  if (barkMat) { barkMat.dispose(); barkMatCache.delete(ctx); }
   if (ctx.trunkGeo) { ctx.trunkGeo.dispose(); ctx.trunkGeo = null; }
   if (ctx.palmTrunkGeo) { ctx.palmTrunkGeo.dispose(); ctx.palmTrunkGeo = null; }
   if (ctx.trunkMat) { ctx.trunkMat.dispose(); ctx.trunkMat = null; }

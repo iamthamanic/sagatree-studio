@@ -123,6 +123,16 @@ function buildPitchedRoofGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
+import { buildFoliageCardCrown } from './atlas-three-nature-kit';
+
+function buildCityTreeCrownGeometry(): THREE.BufferGeometry {
+  const geo = buildFoliageCardCrown('broadleaf');
+  geo.scale(0.55, 0.52, 0.55);
+  geo.translate(0, -0.58, 0);
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 export class AtlasThreeCityBlueprintMaterialKit {
   readonly unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
   readonly unitRoofGeo = buildPitchedRoofGeometry();
@@ -130,7 +140,7 @@ export class AtlasThreeCityBlueprintMaterialKit {
   readonly unitDomeGeo = new THREE.SphereGeometry(0.5, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
   readonly unitSpireGeo = new THREE.ConeGeometry(0.32, 1, 8);
   readonly unitTreeTrunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1, 6);
-  readonly unitTreeCrownGeo = new THREE.IcosahedronGeometry(0.55, 1);
+  readonly unitTreeCrownGeo = buildCityTreeCrownGeometry();
   readonly unitRingGeo = new THREE.RingGeometry(0.84, 1.0, 28);
 
   private facadeTextures:
