@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `d0ff6f7b3ea9a30f5b51650ca9b3697bc7598d302a713134af5c5d09e8b7edfe`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8a10df736d3d5ec55e1eaa0c6d9cc09faccb80c9342a5a266015a323d4de4667`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6886,84 +6886,37 @@ export async function fetchFaceAnchorsManifestForModel(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-lighting.ts:137
+### src/infrastructure/character/avatar/character-studio-lighting.ts:126
 
 ```ts
 export class StudioEnvironmentIblManager {
-  private pmremGenerator: THREE.PMREMGenerator | null = null;
-  private readonly targets = new Map<AvatarLightingModeId, THREE.WebGLRenderTarget>();
-  private activeMode: AvatarLightingModeId | null = null;
-  private failed = false;
-  private disposed = false;
+  private readonly cache: SolavisSceneIblCache<AvatarLightingModeId>;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer) {}
+  constructor(renderer: THREE.WebGLRenderer) {
+    this.cache = new SolavisSceneIblCache<AvatarLightingModeId>(
+      renderer,
+      (mode) => buildStudioIblEnvScene(STUDIO_IBL_PALETTES[mode]),
+      { sigma: 0.04, near: 0.1, far: 100, position: new THREE.Vector3(0, 1.3, 0) },
+    );
+  }
 
   apply(scene: THREE.Scene, mode: AvatarLightingModeId, intensityOverride?: number): void {
-    if (this.disposed || this.failed) return;
     const palette = STUDIO_IBL_PALETTES[mode];
     const intensity = typeof intensityOverride === 'number' ? intensityOverride : palette.envIntensity;
-
-    let target = this.targets.get(mode);
-    if (!target) {
-      try {
-        if (!this.pmremGenerator) {
-          this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-        }
-        const envScene = buildStudioIblEnvScene(palette);
-        try {
-          target = this.pmremGenerator.fromScene(envScene, 0.04, 0.1, 100, {
-            position: new THREE.Vector3(0, 1.3, 0),
-          });
-          this.targets.set(mode, target);
-        } finally {
-          disposeTempEnvScene(envScene);
-        }
-      } catch {
-        this.pmremGenerator?.dispose();
-        this.pmremGenerator = null;
-        this.failed = true;
-        scene.environment = null;
-        return;
-      }
-    }
-
-    if (this.activeMode !== mode || scene.environment !== target.texture) {
-      scene.environment = target.texture;
-      this.activeMode = mode;
-    }
-    if ('environmentIntensity' in scene) {
-      (scene as THREE.Scene & { environmentIntensity: number }).environmentIntensity = intensity;
-    }
+    this.cache.apply(scene, mode, intensity);
   }
 
   resetForContextRestore(scene?: THREE.Scene): void {
-    if (this.disposed) return;
-    this.releaseResources(scene);
-    this.failed = false;
-  }
-
-  private releaseResources(scene?: THREE.Scene): void {
-    if (scene) {
-      scene.environment = null;
-    }
-    for (const target of this.targets.values()) {
-      target.dispose();
-    }
-    this.targets.clear();
-    this.pmremGenerator?.dispose();
-    this.pmremGenerator = null;
-    this.activeMode = null;
+    this.cache.handleContextRestored(scene);
   }
 
   dispose(scene?: THREE.Scene): void {
-    this.disposed = true;
-    this.releaseResources(scene);
-    this.failed = false;
+    this.cache.dispose(scene);
   }
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-lighting.ts:245
+### src/infrastructure/character/avatar/character-studio-lighting.ts:187
 
 ```ts
 export function createStudioFloorAndRing(scene: THREE.Scene): {
@@ -7014,7 +6967,7 @@ export function createStudioFloorAndRing(scene: THREE.Scene): {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-lighting.ts:292
+### src/infrastructure/character/avatar/character-studio-lighting.ts:234
 
 ```ts
 export function applyStudioLightingRig(args: {
@@ -7702,53 +7655,29 @@ export function applyStudioLookProfileHelper(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-postfx.ts:30
-
-```ts
-export function detectSoftwareWebGlRenderer(renderer: THREE.WebGLRenderer): boolean {
-  try {
-    const gl = renderer.getContext();
-    if (!gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    if (ext) {
-      const unmasked = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? '');
-      if (SOFTWARE_RENDERER_RE.test(unmasked)) return true;
-    }
-    const raw = String(gl.getParameter(gl.RENDERER) ?? '');
-    return SOFTWARE_RENDERER_RE.test(raw);
-  } catch {
-    return true;
-  }
-}
-```
-
-### src/infrastructure/character/avatar/character-studio-postfx.ts:46
+### src/infrastructure/character/avatar/character-studio-postfx.ts:25
 
 ```ts
 export class CharacterStudioPostFx implements LookPostFxController {
-  private composer: EffectComposer | null = null;
-  private renderPass: RenderPass | null = null;
-  private bloomPass: UnrealBloomPass | null = null;
-  private outputPass: OutputPass | null = null;
-  private width = 0;
-  private height = 0;
-  private pixelRatio = 1;
+  private readonly pipeline: SolavisPostFxPipeline;
   private readonly softwareRenderer: boolean;
   private explicitEnabled = true;
   private prefersReducedMotion = false;
   private contextLost = false;
-  private active = false;
   private disposed = false;
 
   constructor(
-    private readonly renderer: THREE.WebGLRenderer,
-    private readonly scene: THREE.Scene,
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
     softwareOverride?: boolean,
   ) {
     this.softwareRenderer =
       typeof softwareOverride === 'boolean'
         ? softwareOverride
         : detectSoftwareWebGlRenderer(renderer);
+    this.pipeline = new SolavisPostFxPipeline(renderer, scene, {
+      defaultBloom: BLOOM_TUNING.daylight,
+    });
   }
 
   isSoftwareBypassed(): boolean {
@@ -7756,7 +7685,7 @@ export class CharacterStudioPostFx implements LookPostFxController {
   }
 
   isEnabled(): boolean {
-    return this.active && !this.contextLost && !this.disposed && this.composer !== null;
+    return this.pipeline.isActive();
   }
 
   setEnabled(enabled: boolean): LookPostFxApplyOutcome {
@@ -7766,78 +7695,28 @@ export class CharacterStudioPostFx implements LookPostFxController {
   setExplicitEnabled(enabled: boolean): LookPostFxApplyOutcome {
     this.explicitEnabled = enabled;
     if (!enabled) {
-      this.active = false;
+      this.pipeline.disable();
       return { status: 'applied', noticeDe: null };
     }
     if (this.disposed) {
-      this.active = false;
       return { status: 'partial', noticeDe: 'PostFX-Pipeline bereits freigegeben.' };
     }
     if (this.contextLost) {
-      this.active = false;
       return { status: 'partial', noticeDe: 'PostFX wartet auf WebGL-Kontextwiederherstellung.' };
     }
     if (this.softwareRenderer) {
-      this.active = false;
       return {
         status: 'partial',
         noticeDe: 'Selective Bloom auf Software-WebGL (SwiftShader/Low-Perf) umgangen.',
       };
     }
     if (this.prefersReducedMotion) {
-      this.active = false;
       return {
         status: 'partial',
         noticeDe: 'Selective Bloom wegen reduzierter Bewegung deaktiviert.',
       };
     }
     return { status: 'applied', noticeDe: null };
-  }
-
-  private ensureComposer(camera: THREE.Camera, w: number, h: number): boolean {
-    if (this.disposed || this.contextLost) return false;
-    const safeW = Math.floor(w);
-    const safeH = Math.floor(h);
-    if (safeW < 8 || safeH < 8) return false;
-    const dpr = Math.min(Math.max(1, this.renderer.getPixelRatio()), 2);
-    if (!this.composer) {
-      try {
-        // Logical dimensions here; composer.setPixelRatio(dpr) scales RT + passes once (no double-DPR).
-        const rt = new THREE.WebGLRenderTarget(safeW, safeH, {
-          type: THREE.HalfFloatType,
-          samples: 0,
-        });
-        this.composer = new EffectComposer(this.renderer, rt);
-        this.renderPass = new RenderPass(this.scene, camera);
-        this.bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(Math.max(8, Math.floor(safeW * 0.5)), Math.max(8, Math.floor(safeH * 0.5))),
-          BLOOM_TUNING.daylight.strength,
-          BLOOM_TUNING.daylight.radius,
-          BLOOM_TUNING.daylight.threshold,
-        );
-        this.outputPass = new OutputPass();
-        this.composer.addPass(this.renderPass);
-        this.composer.addPass(this.bloomPass);
-        this.composer.addPass(this.outputPass);
-        this.composer.setPixelRatio(dpr);
-        this.width = safeW;
-        this.height = safeH;
-        this.pixelRatio = dpr;
-        return true;
-      } catch {
-        this.disposeComposer();
-        return false;
-      }
-    }
-    if (this.renderPass) this.renderPass.camera = camera;
-    if (this.width !== safeW || this.height !== safeH || this.pixelRatio !== dpr) {
-      this.width = safeW;
-      this.height = safeH;
-      this.pixelRatio = dpr;
-      this.composer.setPixelRatio(dpr);
-      this.composer.setSize(safeW, safeH);
-    }
-    return true;
   }
 
   sync(params: {
@@ -7848,76 +7727,43 @@ export class CharacterStudioPostFx implements LookPostFxController {
     readonly height: number;
   }): void {
     this.prefersReducedMotion = params.prefersReducedMotion;
-    const shouldEnable =
+    const enabled =
       !this.disposed &&
       !this.contextLost &&
       !this.softwareRenderer &&
       !params.prefersReducedMotion &&
       this.explicitEnabled;
-    if (!shouldEnable) {
-      this.active = false;
-      return;
-    }
-    if (!this.ensureComposer(params.camera, params.width, params.height) || !this.bloomPass) {
-      this.active = false;
-      return;
-    }
-    const tuning = BLOOM_TUNING[params.mode];
-    this.bloomPass.strength = tuning.strength;
-    this.bloomPass.radius = tuning.radius;
-    this.bloomPass.threshold = tuning.threshold;
-    this.active = true;
+    this.pipeline.sync({
+      enabled,
+      camera: params.camera,
+      width: params.width,
+      height: params.height,
+      bloom: BLOOM_TUNING[params.mode],
+    });
   }
 
   render(): boolean {
-    if (!this.active || this.contextLost || this.disposed || !this.composer) return false;
-    this.composer.render();
-    return true;
-  }
-
-  private disposeComposer(): void {
-    if (this.bloomPass) {
-      (this.bloomPass as UnrealBloomPass & { materialHighPassFilter?: THREE.Material })
-        .materialHighPassFilter?.dispose();
-      this.bloomPass.dispose();
-      this.bloomPass = null;
-    }
-    if (this.outputPass) {
-      this.outputPass.dispose();
-      this.outputPass = null;
-    }
-    if (this.renderPass) {
-      this.renderPass.dispose?.();
-      this.renderPass = null;
-    }
-    if (this.composer) {
-      this.composer.dispose();
-      this.composer = null;
-    }
-    this.width = 0;
-    this.height = 0;
-    this.pixelRatio = 1;
+    return this.pipeline.render();
   }
 
   handleContextLost(): void {
     this.contextLost = true;
-    this.active = false;
-    this.disposeComposer();
+    this.pipeline.handleContextLost();
   }
 
   handleContextRestored(): void {
     this.contextLost = false;
+    this.pipeline.handleContextRestored();
   }
 
   dispose(): void {
     this.disposed = true;
-    this.active = false;
-    this.disposeComposer();
+    this.pipeline.dispose();
   }
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:112
+### src/infrastructure/character/avatar/character-studio-runtime.ts:113
 
 ```ts
 export type AvatarRuntimeState =
@@ -7926,10 +7772,11 @@ export type AvatarRuntimeState =
   | { status: 'error'; message: string };
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:127
+### src/infrastructure/character/avatar/character-studio-runtime.ts:128
 
 ```ts
 export class CharacterStudioRuntime {
+  private readonly solavisEngine: SolavisEngine;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
@@ -8051,13 +7898,15 @@ export class CharacterStudioRuntime {
       this.animationRuntime.setPrefersReducedMotion(reduced);
       this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
-    this.renderer = new THREE.WebGLRenderer({
+    this.solavisEngine = createSolavisRenderer({
       canvas,
+      qualityTier: 'high',
       antialias: true,
       alpha: false,
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
+    this.renderer = this.solavisEngine.renderer;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
     this.iblManager = new StudioEnvironmentIblManager(this.renderer);
     this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);
@@ -8786,8 +8635,7 @@ export class CharacterStudioRuntime {
     this.postFx.dispose();
     this.iblManager.dispose(this.scene);
     disposeStudioSceneResources(this.scene, this.styleLights);
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.solavisEngine.dispose({ forceContextLoss: true });
   }
 }
 ```
@@ -15473,11 +15321,11 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-camera.ts` | `e7edae8a47f0b3e294ba8f3a114b0b2c747820cc5179efa894ee2df7b8c1384e` |
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
-| `src/infrastructure/character/avatar/character-studio-lighting.ts` | `a1e795962df1b490ed9078cd621c9204eda784a5d590c3bd5dc7c98e5035b10d` |
+| `src/infrastructure/character/avatar/character-studio-lighting.ts` | `0a82e7a310624c05e8521d4996619d0d501e02ffec26a4d8e66ac0a4a702bd15` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `7abb41551573e6585b2a4f5908640db12fd4a01c200381f5f7f9aa13cb1ba242` |
-| `src/infrastructure/character/avatar/character-studio-postfx.ts` | `5de974b5138b9d9bf0777fb4d784d2089d8ecfbb785ade2b866c0d55458960ee` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `c91f37180c944151d1feae9536f59c54822680ea4b424f8e3e536562c1a50fc2` |
+| `src/infrastructure/character/avatar/character-studio-postfx.ts` | `4a9779574a4fc06dc8604a63d879c08d642594d45bb1df81fc272356f50bb4b9` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `cfe91a4c86e91dffb76e0df7b44360ceb3c1269bf5579e1885dae6a3831a2ad7` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
@@ -15561,6 +15409,12 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/session/media/memory-media-plane-adapter.ts` | `31fc7cee75c49c1e3af09b784e4a8dad3446bbe5ae5ddd6f7b2c9aee142dc5be` |
 | `src/infrastructure/session/media/memory-media-plane-bus.ts` | `1616d229067f513a12c67319aec28649e3a0afdf77779f9071b595dc024ff193` |
 | `src/infrastructure/session/media/session-media-plane.ts` | `ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225` |
+| `src/infrastructure/solavis-engine/engine.ts` | `0423688b80b4b47ff5609c168af22d6d01020fc6d994ddba9b7e5f5395c6ca64` |
+| `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
+| `src/infrastructure/solavis-engine/index.ts` | `e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac` |
+| `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
+| `src/infrastructure/solavis-engine/postfx.ts` | `e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e` |
+| `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
 | `src/lib/authenticatedUser.ts` | `5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403` |
 | `src/lib/entityCache.ts` | `02b7a3d41ae651c6562d4523a1c94a395608aa13785f0849cfc9acd834aecd61` |
 | `src/lib/hostAuthBridge.ts` | `8fed9ec0c77b1bc11e692587005142376990d9e62d57ec094681ae86f2900bd2` |

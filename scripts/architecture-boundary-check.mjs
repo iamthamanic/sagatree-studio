@@ -982,6 +982,56 @@ export function checkLegacyFreeze(currentPaths, baselinePaths) {
   return violations;
 }
 
+const SOLAVIS_FORBIDDEN_CTOR_RE = /\bnew\s+(?:THREE\.)?(WebGLRenderer|PMREMGenerator|EffectComposer)\b/g;
+const SOLAVIS_FORBIDDEN_IMPORT_RE = /^(?:react(?:\/|$)|react-dom(?:\/|$))|(?:^|\/)(?:app|server)(?:\/|$)/;
+const SOLAVIS_PRIVATE_SUBIMPORT_RE = /(?:^|\/)solavis-engine\/(?!index(?:\.[a-z]+)?$)(.+)$/;
+
+export function checkSolavisEngineBoundaries(rootDir = root, srcRoot = join(rootDir, 'src')) {
+  const violations = [];
+  if (!existsSync(srcRoot)) return violations;
+  const allSrcFiles = walkFiles(srcRoot);
+  for (const file of allSrcFiles) {
+    const rel = relative(rootDir, file).replace(/\\/g, '/');
+    const inSolavis = rel.startsWith('src/infrastructure/solavis-engine/');
+    const raw = readFileSync(file, 'utf8');
+    const code = stripJsComments(raw);
+    if (!inSolavis) {
+      SOLAVIS_FORBIDDEN_CTOR_RE.lastIndex = 0;
+      const seenCtors = new Set();
+      let match;
+      while ((match = SOLAVIS_FORBIDDEN_CTOR_RE.exec(code)) !== null) {
+        if (seenCtors.has(match[1])) continue;
+        seenCtors.add(match[1]);
+        violations.push({
+          file: rel,
+          rule: `raw \`new ${match[1]}\` outside src/infrastructure/solavis-engine/ (use Solavis Engine barrel)`,
+          scope: 'solavis-engine',
+        });
+      }
+      for (const imp of extractImportPaths(raw)) {
+        if (SOLAVIS_PRIVATE_SUBIMPORT_RE.test(imp)) {
+          violations.push({
+            file: rel,
+            rule: `private solavis-engine sub-import (${imp}); import from src/infrastructure/solavis-engine`,
+            scope: 'solavis-engine',
+          });
+        }
+      }
+    } else {
+      for (const imp of extractImportPaths(raw)) {
+        if (SOLAVIS_FORBIDDEN_IMPORT_RE.test(imp)) {
+          violations.push({
+            file: rel,
+            rule: `forbidden React/app/server import inside solavis-engine (${imp})`,
+            scope: 'solavis-engine',
+          });
+        }
+      }
+    }
+  }
+  return violations;
+}
+
 export function runArchitectureBoundaryCheck(options = {}) {
   const rootDir = options.root ?? root;
   const src = options.srcRoot ?? join(rootDir, 'src');
@@ -1033,6 +1083,7 @@ export function runArchitectureBoundaryCheck(options = {}) {
 
   violations.push(...checkRegisteredHostPackages(rootDir));
   violations.push(...checkHostDrizzlePersistenceBoundaries(rootDir));
+  violations.push(...checkSolavisEngineBoundaries(rootDir, src));
 
   let locRatchetCounts = { scanned: 0, over800: 0, over1000: 0, over1200: 0, pinned: 0 };
   if (!skipLocRatchet && !skipLegacyFreeze) {

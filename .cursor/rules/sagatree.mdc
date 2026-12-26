@@ -20,6 +20,7 @@ Read [AGENTS.md](../../AGENTS.md) before changing code.
 
 - `src/domains/**` — pure business/rules (no React, no Host/ORM/HTTP SDKs)
 - `src/infrastructure/**` — Host HTTP / network adapters only
+- **Solavis Engine (`src/infrastructure/solavis-engine/`):** Sole owner of `WebGLRenderer`, `PMREMGenerator`, `EffectComposer`, quality tiers (`Hoch`/`Ausgewogen`/`Sparsam`), PBR cache, and future 3D audio. Zero React/`app`/`server` imports; consume only via `index.ts` barrel (enforced by `architecture-boundary-check`).
 - `src/app/<domain>/<slice>/` — vertical user journeys
 - `src/modules/**` / `src/components/**` eradicated — do not recreate
 - Character: `edit/` is composition root; consume `creation/` + `progression/` via public barrels only
