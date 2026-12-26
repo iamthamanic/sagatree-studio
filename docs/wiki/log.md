@@ -61,3 +61,8 @@ Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 - Updated: `docs/wiki/index.md`, `docs/wiki/log.md`, `docs/wiki/architecture/atlas-3d-stack.md`, `docs/wiki/architecture/character-cc-pipeline.md`, `docs/wiki/pitfalls/ci-and-testing.md`
 - Source: `docs/deep-clean-s5-wiki-and-hygiene`
 - Note: Synced exact post-Deep-Clean metrics (`public/` `110.35 MiB`, `public/assets/avatars/` `54.83 MiB`, `public/terra-cona/` `40.95 MiB`, `archive/supabase-legacy/` `1.58 MiB`, 44 `atlas-three/*` modules / `18,729` LOC, `.qa/loc-ratchet.json` `65` pinned / `20 > 1,000` / `3 > 1,200`). Audited all 6 non-main local worktrees — preserved all 6 (`sagatree-auenwelt`: 9 ahead; `sagatree-lorekeeper`: 29 ahead; `sagatree-wt-hub-embed`: 13 dirty; `sagatree-wt-mig001`: 25 ahead + 1 dirty; `sagatree-wt-preview-atlas` & `sagatree-wt-preview-main`: active preview worktrees with dirty data).
+
+## [2026-12-26] chore | Post-Deep-Clean Release-Readiness & `@playwright/test` `1.65.1`
+- Updated: `package.json`, `package-lock.json`, `docs/wiki/log.md`
+- Source: `chore/post-deep-clean-release-readiness` (supersedes PR `#1323`)
+- Note: Bumped `@playwright/test` to exact `1.65.1` (`playwright` / `playwright-core` `1.65.1`; `audit high+=0`), verified `npm run checks`, `npm run check:docs-runtime-drift`, `npm run test-gate`, and targeted 6-journey isolated-host E2E (`character-editor`, `hardening-s4-ux-journey` ×2, `lore-01-lorekeeper-upgrade`, `mp-q01-multiplayer-acceptance` at `55ms` sync, `terra-cona-world-editor` — `6/6` PASS in `2.0m`). `desktop-release-readiness.mjs` reports `ready: true, blockers: []` (0 workflow runs yet; `#788` open pending `externalBin`, 3-OS `dry_run=false` run, Ed25519 keys & owner sign-off).
