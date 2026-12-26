@@ -56,10 +56,18 @@ const hatchSrc = readFileSync(
   join(root, 'src/app/ai-assistant/mascot/AibertoHatchModal.tsx'),
   'utf8',
 );
+const hatchStep1Src = readFileSync(
+  join(root, 'src/app/ai-assistant/mascot/AibertoHatchStep1Customize.tsx'),
+  'utf8',
+);
 check(hatchSrc.includes('data-aiberto-hatch-step'), 'AibertoHatchModal exposes step marker');
+check(hatchSrc.includes('data-aiberto-hatch-yes'), 'AibertoHatchModal exposes original yes branch');
 check(hatchSrc.includes('data-aiberto-hatch-tier'), 'AibertoHatchModal exposes tier cards');
 check(hatchSrc.includes('data-aiberto-hatch-quickcheck'), 'AibertoHatchModal exposes quick-check step');
-check(hatchSrc.includes('InDomColorPicker'), 'AibertoHatchModal uses InDomColorPicker');
+check(
+  hatchStep1Src.includes('LiveColorRow') && appearanceSrc.includes('InDomColorPicker'),
+  'AibertoHatchStep1Customize reuses LiveColorRow (InDomColorPicker) for all 5 colors',
+);
 check(hatchSrc.includes('probeAibertoHardware'), 'AibertoHatchModal runs live hardware probe');
 check(hatchSrc.includes('useLocale'), 'AibertoHatchModal is localized via useLocale');
 

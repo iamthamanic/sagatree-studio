@@ -122,10 +122,17 @@ test.describe('Aiberto PR 1: compact tier header, In-DOM colorpicker & 3-step ha
 
     const modal = page.locator('[data-aiberto-hatch-modal]');
     await expect(modal).toBeVisible();
+    await expect(modal).toHaveAttribute('data-aiberto-hatch-step', 'question');
+    await expect(modal.locator('[data-aiberto-hatch-question]')).toContainText('aus dem Ei geholt');
+    await modal.locator('[data-aiberto-hatch-yes]').click();
     await expect(modal).toHaveAttribute('data-aiberto-hatch-step', '1');
+    await expect(modal.locator('[data-aiberto-hatch-yes-reply]')).toBeVisible();
 
-    // Step 1: set optional name & pick body color
+    // Step 1: set optional name & verify all 5 live color pickers exist
     await modal.locator('[data-aiberto-hatch-name]').fill('AibertoPrime');
+    for (const key of ['hatch-body', 'hatch-hat', 'hatch-band', 'hatch-star', 'hatch-eye']) {
+      await expect(modal.locator(`[data-colorpicker-trigger="${key}"]`)).toBeVisible();
+    }
     await modal.locator('[data-colorpicker-trigger="hatch-body"]').click();
     const hatchPopover = page.locator('[data-colorpicker-popover="hatch-body"]');
     await expect(hatchPopover).toBeVisible();
@@ -152,10 +159,13 @@ test.describe('Aiberto PR 1: compact tier header, In-DOM colorpicker & 3-step ha
       await page.screenshot({ path: `${SCREENSHOT_DIR}/aib-pr1-hatch-step2.png` });
     }
 
-    // Advance to Step 3 (quick check for Scholar)
+    // Advance to Step 3 (quick check for Scholar; technical details start collapsed)
     await modal.locator('[data-aiberto-hatch-next]').click();
     await expect(modal).toHaveAttribute('data-aiberto-hatch-step', '3');
     await expect(modal.locator('[data-aiberto-hatch-quickcheck="scholar"]')).toBeVisible();
+    const scholarDetails = modal.locator('[data-aiberto-hatch-scholar-details]');
+    await expect(scholarDetails).toBeVisible();
+    await expect(scholarDetails).not.toHaveJSProperty('open', true);
     if (SCREENSHOT_DIR) {
       await page.waitForTimeout(250);
       await page.screenshot({ path: `${SCREENSHOT_DIR}/aib-pr1-hatch-step3.png` });

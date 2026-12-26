@@ -7,8 +7,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookBookmark, CheckCircle, Cpu, Sparkle } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
-import { Input } from '../../../shared/ui/input';
-import { Label } from '../../../shared/ui/label';
 import {
   Dialog,
   DialogContent,
@@ -34,7 +32,6 @@ import {
 import { useLocale } from '../../../lib/i18n';
 import { LlmProviderConnectDialog } from '../../profile';
 import {
-  AIBERTO_MAX_NAME_LEN,
   defaultAibertoPrefs,
   patchAibertoPrefs,
   readAibertoPrefs,
@@ -42,12 +39,17 @@ import {
   subscribeAibertoPrefs,
   type AibertoPrefs,
 } from '../aiberto-prefs';
+import { getAibertoHatchCopy } from './aiberto-hatch-copy';
 import { effectiveDetailColors } from './aiberto-palette';
-import { InDomColorPicker } from './InDomColorPicker';
 import { previewAibertoGesture } from './aiberto-mascot-engine';
 import { setAibertoMotionMode } from './aiberto-runtime';
 import { AIBERTO_EGG_HINT_EVENT } from './aiberto-tutorial';
 import { AibertoHatchStage } from './AibertoHatchStage';
+import {
+  AibertoHatchIntroQuestion,
+  AibertoHatchStep1Customize,
+  type HatchColorKey,
+} from './AibertoHatchStep1Customize';
 import { AibertoHatchStep3Content, tierStatusBadge } from './AibertoHatchStep3';
 import {
   AIBERTO_SIDEBAR_ARRIVE_EVENT,
@@ -87,6 +89,7 @@ export function AibertoHatchModal({
 }: AibertoHatchModalProps) {
   const { locale, t } = useLocale();
   const [phase, setPhase] = useState<HatchPhase>('idle');
+  const [introAccepted, setIntroAccepted] = useState(false);
   const [wizardStep, setWizardStep] = useState<WizardStep>(1);
   const [outro, setOutro] = useState<Outro>('idle');
   const [teleport, setTeleport] = useState<TeleportSpec | null>(null);
@@ -170,6 +173,7 @@ export function AibertoHatchModal({
     setNameDraft(current.customName);
     setSelectedTier(current.tier);
     setPhase('idle');
+    setIntroAccepted(false);
     setWizardStep(1);
     setOutro('idle');
     setTeleport(null);
@@ -430,15 +434,15 @@ export function AibertoHatchModal({
     eyeHex: prefs.eyeHex,
   });
 
-  const applyColor = (key: 'body' | 'hatHex', hex: string) => {
+  const applyColor = (key: HatchColorKey, hex: string) => {
     if (key === 'body') {
       setPrefs(patchAibertoPrefs({ colorVariant: 'custom', customHex: hex }));
     } else {
-      setPrefs(patchAibertoPrefs({ hatHex: hex }));
+      setPrefs(patchAibertoPrefs({ [key]: hex }));
     }
   };
 
-  const resetColor = (key: 'body' | 'hatHex') => {
+  const resetColor = (key: HatchColorKey) => {
     if (key === 'body') {
       setPrefs(
         patchAibertoPrefs({
@@ -447,9 +451,11 @@ export function AibertoHatchModal({
         }),
       );
     } else {
-      setPrefs(patchAibertoPrefs({ hatHex: null }));
+      setPrefs(patchAibertoPrefs({ [key]: null }));
     }
   };
+
+  const hatchCopy = getAibertoHatchCopy(locale === 'en' ? 'en' : 'de');
 
   const tierCards: Array<{
     tier: AibertoTier;
@@ -485,7 +491,9 @@ export function AibertoHatchModal({
     },
   ];
 
-  const wizardVisible = phase === 'reveal' && !curlingToEgg && !leaving;
+  const revealVisible = phase === 'reveal' && !curlingToEgg && !leaving;
+  const questionVisible = revealVisible && !introAccepted;
+  const wizardVisible = revealVisible && introAccepted;
   const displayName = sanitizeAibertoName(nameDraft);
 
   return (
@@ -512,7 +520,9 @@ export function AibertoHatchModal({
             .filter(Boolean)
             .join(' ')}
           data-aiberto-hatch-modal
-          data-aiberto-hatch-step={wizardVisible ? String(wizardStep) : 'intro'}
+          data-aiberto-hatch-step={
+            wizardVisible ? String(wizardStep) : questionVisible ? 'question' : 'intro'
+          }
           data-teleport-hide={hideDialogChrome ? 'true' : undefined}
           onPointerDownOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
@@ -544,11 +554,13 @@ export function AibertoHatchModal({
               <DialogDescription
                 className={wizardVisible && wizardStep !== 3 ? 'text-xs text-muted-foreground' : 'sr-only'}
               >
-                {wizardStep === 1
-                  ? t('aiberto.hatch.step1Body')
-                  : wizardStep === 2
-                    ? t('aiberto.hatch.step2Subtitle')
-                    : t('aiberto.hatch.step3Title')}
+                {questionVisible
+                  ? hatchCopy.rant
+                  : wizardStep === 1
+                    ? t('aiberto.hatch.step1Body')
+                    : wizardStep === 2
+                      ? t('aiberto.hatch.step2Subtitle')
+                      : t('aiberto.hatch.step3Title')}
               </DialogDescription>
             </DialogHeader>
 
@@ -573,7 +585,7 @@ export function AibertoHatchModal({
               />
             ) : null}
 
-            {!wizardVisible && !curlingToEgg && !leaving ? (
+            {!wizardVisible && !questionVisible && !curlingToEgg && !leaving ? (
               <p className="text-center text-xs text-muted-foreground" aria-live={phase === 'crack' ? 'polite' : 'off'}>
                 {phase === 'crack' ? t('aiberto.hatch.cracking') : '…'}
               </p>
@@ -581,76 +593,50 @@ export function AibertoHatchModal({
 
             {curlingToEgg ? (
               <p className="text-center text-sm text-foreground" aria-live="polite">
-                {t('aiberto.hatch.noReply')}
+                {introAccepted ? t('aiberto.hatch.noReply') : hatchCopy.noReply}
               </p>
             ) : null}
 
-            {/* Step 1: Greeting + optional name + live Body/Hat In-DOM color pickers */}
+            {/* Original cheeky hatch question right after emerging */}
+            {questionVisible ? (
+              <>
+                <AibertoHatchIntroQuestion copy={hatchCopy} />
+                <DialogFooter className="flex-row justify-center gap-3 pt-1 sm:justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 min-w-24"
+                    onClick={() => beginReturnToEgg()}
+                    data-aiberto-hatch-no
+                  >
+                    {hatchCopy.noLabel}
+                  </Button>
+                  <Button
+                    type="button"
+                    className="min-h-11 min-w-24"
+                    onClick={() => {
+                      setIntroAccepted(true);
+                      previewAibertoGesture('nod');
+                    }}
+                    data-aiberto-hatch-yes
+                  >
+                    {hatchCopy.yesLabel}
+                  </Button>
+                </DialogFooter>
+              </>
+            ) : null}
+
+            {/* Step 1: Yes reply + optional name + all 5 live In-DOM color pickers */}
             {wizardVisible && wizardStep === 1 ? (
-              <div className="space-y-4">
-                <div className="text-center">
-                  <h3 className="text-base font-bold text-foreground">
-                    {t('aiberto.hatch.step1Title')}
-                  </h3>
-                </div>
-
-                <div className="grid gap-3 rounded-lg border border-border bg-muted/25 p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="aiberto-hatch-name" className="text-xs font-medium">
-                      {t('aiberto.hatch.step1NameLabel')}
-                    </Label>
-                    <Input
-                      id="aiberto-hatch-name"
-                      data-aiberto-hatch-name
-                      value={nameDraft}
-                      maxLength={AIBERTO_MAX_NAME_LEN}
-                      placeholder={t('aiberto.appearance.namePlaceholder')}
-                      className="h-11"
-                      onChange={(event) => {
-                        setNameDraft(event.target.value);
-                      }}
-                    />
-                  </div>
-
-                  <div className="flex items-end gap-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="hatch-body-picker" className="block text-xs font-medium text-muted-foreground">
-                        {t('aiberto.hatch.step1BodyColor')}
-                      </Label>
-                      <InDomColorPicker
-                        id="hatch-body"
-                        label={t('aiberto.hatch.step1BodyColor')}
-                        value={details.body}
-                        onChange={(hex) => applyColor('body', hex)}
-                        onReset={() => resetColor('body')}
-                        resetLabel={t('aiberto.appearance.reset')}
-                        svLabel={t('aiberto.appearance.pickerSv')}
-                        hueLabel={t('aiberto.appearance.pickerHue')}
-                        presetsLabel={t('aiberto.appearance.pickerPresets')}
-                        triggerClassName="h-11 w-11 shrink-0 rounded-md border border-border"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="hatch-hat-picker" className="block text-xs font-medium text-muted-foreground">
-                        {t('aiberto.hatch.step1HatColor')}
-                      </Label>
-                      <InDomColorPicker
-                        id="hatch-hat"
-                        label={t('aiberto.hatch.step1HatColor')}
-                        value={details.hat}
-                        onChange={(hex) => applyColor('hatHex', hex)}
-                        onReset={() => resetColor('hatHex')}
-                        resetDisabled={details.hatAuto}
-                        resetLabel={t('aiberto.appearance.reset')}
-                        svLabel={t('aiberto.appearance.pickerSv')}
-                        hueLabel={t('aiberto.appearance.pickerHue')}
-                        presetsLabel={t('aiberto.appearance.pickerPresets')}
-                        triggerClassName="h-11 w-11 shrink-0 rounded-md border border-border"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <AibertoHatchStep1Customize
+                copy={hatchCopy}
+                nameDraft={nameDraft}
+                details={details}
+                t={t}
+                onNameChange={setNameDraft}
+                onColorChange={applyColor}
+                onColorReset={resetColor}
+              />
             ) : null}
 
             {/* Step 2: 3-tier comparison cards */}

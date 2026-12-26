@@ -45,7 +45,7 @@ export const libraryDe = {
   'menu.worldDelete': 'Welt löschen',
   'menu.characterDuplicate': 'Charakter duplizieren',
   'menu.characterDelete': 'Charakter löschen',
-  'marketplace.title': 'Marktplatz',
+  'marketplace.title': 'Hub',
   'marketplace.subtitle': 'Vorlagen, Welten und Downloads findest du auf SagaTree.net. Der Handel läuft dort — Studio bleibt dein Arbeitsbereich.',
   'marketplace.openHub': 'SagaTree.net im Browser öffnen',
   'marketplace.paidDeferred': 'Kauf nicht verfügbar',

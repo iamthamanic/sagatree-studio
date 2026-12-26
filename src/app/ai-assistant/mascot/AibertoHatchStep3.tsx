@@ -1,8 +1,9 @@
 /**
- * AibertoHatchStep3 — Tier badge helper and Step 3 quick-check panels for AibertoHatchModal.
+ * AibertoHatchStep3 — Tier badge helper and plain-language Step 3 quick-check panels for AibertoHatchModal.
+ * Technical details (WebGPU, shader-f16, model ID) live inside a collapsed disclosure.
  */
-import type { RefObject } from 'react';
-import { CheckCircle, Info, WarningCircle } from '@phosphor-icons/react';
+import { useEffect, useState, type RefObject } from 'react';
+import { CaretDown, CheckCircle, DownloadSimple, Info, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
 import {
   getAibertoTierLabel,
@@ -13,6 +14,10 @@ import {
   type AibertoLlmProviderId,
 } from '../../../domains/ai-providers';
 import type { AibertoHardwareReport } from '../../../infrastructure/ai/aiberto-hardware-probe';
+import {
+  getSharedAibertoScholarRuntime,
+  type ScholarProgressSnapshot,
+} from '../../../infrastructure/ai/aiberto-scholar-webgpu-runtime';
 import type { useLocale } from '../../../lib/i18n';
 import { AibertoMascot } from './AibertoMascot';
 import { AibertoLlmProviderMark } from './AibertoLlmProviderMark';
@@ -95,6 +100,22 @@ export function AibertoHatchStep3Content({
   onSelectTier: (tier: AibertoTier) => void;
   onConnectProvider: (providerId: AibertoLlmProviderId) => void;
 }) {
+  const [scholarSnap, setScholarSnap] = useState<ScholarProgressSnapshot>(() =>
+    getSharedAibertoScholarRuntime().getSnapshot(),
+  );
+
+  useEffect(() => {
+    const rt = getSharedAibertoScholarRuntime();
+    setScholarSnap(rt.getSnapshot());
+    return rt.subscribe(setScholarSnap);
+  }, []);
+
+  const scholarSupported =
+    hardwareReport?.scholar.status === 'ready' || hardwareReport?.scholar.status === 'limited';
+  const scholarDownloading = scholarSnap.status === 'downloading';
+  const scholarReady = scholarSnap.status === 'ready' || scholarSnap.status === 'generating';
+  const scholarError = scholarSnap.status === 'error';
+
   return (
     <>
       <div className="flex items-center gap-2">
@@ -130,52 +151,128 @@ export function AibertoHatchStep3Content({
               <p className="text-sm font-semibold text-foreground">
                 {t('aiberto.hatch.step3ScholarTitle')}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 {hardwareLoading || !hardwareReport
                   ? t('aiberto.hardware.checking')
                   : hardwareReport.scholar.status === 'ready'
-                    ? t('aiberto.hatch.step3ScholarReady', {
-                        model: hardwareReport.scholar.recommendedModel.displayName,
-                        sizeMb: hardwareReport.scholar.recommendedModel.sizeMb,
-                      })
+                    ? t('aiberto.hatch.step3ScholarReady')
                     : hardwareReport.scholar.status === 'limited'
-                      ? t('aiberto.hatch.step3ScholarLimited', {
-                          model: hardwareReport.scholar.recommendedModel.displayName,
-                        })
+                      ? t('aiberto.hatch.step3ScholarLimited')
                       : t('aiberto.hatch.step3ScholarUnsupported')}
               </p>
+              {scholarSupported ? (
+                <p className="text-[11px] leading-snug text-muted-foreground/90">
+                  {t('aiberto.scholar.previewNote')}
+                </p>
+              ) : null}
             </div>
           </div>
-          {hardwareReport ? (
-            <dl className="grid grid-cols-2 gap-2 rounded-md border border-border/70 bg-muted/30 p-2.5 text-xs">
-              <div>
-                <dt className="text-muted-foreground">{t('aiberto.hardware.gpuLabel')}</dt>
-                <dd className="font-semibold text-foreground">
-                  {hardwareReport.snapshot.hasWebGpu && hardwareReport.snapshot.hasAdapter
-                    ? t('aiberto.hardware.gpuAvailable')
-                    : t('aiberto.hardware.gpuMissing')}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t('aiberto.hardware.f16Label')}</dt>
-                <dd className="font-semibold text-foreground">
-                  {hardwareReport.snapshot.shaderF16
-                    ? t('aiberto.hardware.yes')
-                    : t('aiberto.hardware.no')}
-                </dd>
-              </div>
-            </dl>
+
+          {scholarSupported && hardwareReport ? (
+            <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+              {scholarReady ? (
+                <div
+                  role="status"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 text-xs font-semibold text-cyan-800 dark:text-cyan-300"
+                  data-aiberto-hatch-scholar-ready
+                >
+                  <CheckCircle size={16} weight="fill" aria-hidden />
+                  <span>{t('aiberto.hatch.step3ScholarReadyBadge')}</span>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  className="min-h-11 gap-2"
+                  disabled={scholarDownloading}
+                  data-aiberto-hatch-scholar-download
+                  onClick={() => {
+                    if (hardwareReport.scholar.status === 'unsupported') return;
+                    void getSharedAibertoScholarRuntime().confirmDownload(
+                      hardwareReport.scholar.recommendedModel,
+                    );
+                  }}
+                >
+                  <DownloadSimple size={16} weight="regular" aria-hidden />
+                  <span>
+                    {scholarDownloading
+                      ? t('aiberto.hatch.step3ScholarInitializing', {
+                          percent: scholarSnap.percent,
+                        })
+                      : t('aiberto.hatch.step3ScholarDownloadButton')}
+                  </span>
+                </Button>
+              )}
+              {scholarDownloading ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => getSharedAibertoScholarRuntime().cancelDownload()}
+                >
+                  {t('aiberto.scholar.cancelButton')}
+                </Button>
+              ) : null}
+              {scholarError ? (
+                <p role="alert" className="w-full text-xs font-medium text-destructive">
+                  {t('aiberto.hatch.step3ScholarError')}
+                </p>
+              ) : null}
+            </div>
           ) : null}
+
           {hardwareReport?.scholar.status === 'unsupported' ? (
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="h-10"
+              className="min-h-11"
               onClick={() => onSelectTier('novice')}
             >
               {t('aiberto.scholar.switchToNovice')}
             </Button>
+          ) : null}
+
+          {hardwareReport ? (
+            <details
+              className="group rounded-md border border-border/70 bg-muted/25 text-xs"
+              data-aiberto-hatch-scholar-details
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-3 font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                <span>{t('aiberto.hatch.step3ScholarTechDetails')}</span>
+                <CaretDown
+                  size={14}
+                  weight="regular"
+                  className="transition-transform group-open:rotate-180"
+                  aria-hidden
+                />
+              </summary>
+              <dl className="grid grid-cols-2 gap-2 border-t border-border/60 p-2.5">
+                <div>
+                  <dt className="text-muted-foreground">{t('aiberto.hardware.gpuLabel')}</dt>
+                  <dd className="font-semibold text-foreground">
+                    {hardwareReport.snapshot.hasWebGpu && hardwareReport.snapshot.hasAdapter
+                      ? t('aiberto.hardware.gpuAvailable')
+                      : t('aiberto.hardware.gpuMissing')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">{t('aiberto.hardware.f16Label')}</dt>
+                  <dd className="font-semibold text-foreground">
+                    {hardwareReport.snapshot.shaderF16
+                      ? t('aiberto.hardware.yes')
+                      : t('aiberto.hardware.no')}
+                  </dd>
+                </div>
+                {hardwareReport.scholar.status !== 'unsupported' ? (
+                  <div className="col-span-2">
+                    <dt className="text-muted-foreground">{t('aiberto.hardware.recommendedModel')}</dt>
+                    <dd className="font-mono text-[11px] font-semibold text-foreground">
+                      {hardwareReport.scholar.recommendedModel.displayName} (~
+                      {hardwareReport.scholar.recommendedModel.sizeMb} MB)
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </details>
           ) : null}
         </div>
       ) : null}

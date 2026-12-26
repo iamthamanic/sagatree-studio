@@ -31,7 +31,7 @@ test('H2 Gilden-Portal icon renders across Idle, Hover (Gold), and Active (Petro
   await page.setViewportSize({ width: 1440, height: 900 });
   await ensureLoggedIn(page);
 
-  const marketBtn = page.getByRole('button', { name: 'Marktplatz' }).first();
+  const marketBtn = page.getByRole('button', { name: 'Hub' }).first();
   await expect(marketBtn).toBeVisible({ timeout: 30_000 });
   const icon = marketBtn.locator('svg[data-saga-icon="true"]').first();
   await expect(icon).toBeVisible();
