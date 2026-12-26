@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `75f704e7239df80b3192405a0793c225724ac13e1b7b9080c9310733a7810928`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `86d36c27a3ba2be20fb9ef72c9d8696e7f9ab0aa97ce76f57da0987febf0ae88`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3413,7 +3413,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
       : resolveSettlementClusterAssets(realm, place.tier as 'medium' | 'small');
     const count = isCap ? 7 : place.tier === 'medium' ? 4 : 2;
     for (let i = 0; i < count; i += 1) {
-      const id = makeCityBlueprintBuildingId(place.slug, i === 0 ? 'center' : `b-${i}`);
+      const id = makeCityBlueprintBuildingId(place.slug, `lm-${i + 1}`);
       const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
       if (ov?.deleted === true) continue;
       const assetId = ov?.assetId ?? assets[i % assets.length]!;
@@ -16690,6 +16690,10 @@ export class AtlasThreeTerraConaLayer {
         const stale = this.cityGroups.get(realm.capital);
         if (stale) this.disposeCity(realm.capital, stale, false);
         const bpAnchor = realm.capital === activeBpCapital ? this.cityBlueprint.getActiveAnchor() : null;
+        if (input.mapScale === 'settlement') {
+          const refBp = buildTerraConaCityBlueprint({ capital: realm.capital, radius: terraConaCityWorldRadius(realm), maxInstances: 16 });
+          this.activeSettlementTransform = { capital: realm.capital, worldAnchorX: refBp?.anchorX ?? realm.capitalX, worldAnchorZ: refBp?.anchorZ ?? realm.capitalY, canvasAnchorX: 500, canvasAnchorZ: 500, cityScale: 4.5 };
+        }
         if (bpAnchor) this.cityAnchors.set(realm.capital, { x: bpAnchor.x, z: bpAnchor.z, radius: bpAnchor.radius });
         else if (input.mapScale === 'world') this.cityAnchors.set(realm.capital, { x: realm.capitalX, z: realm.capitalY, radius: terraConaCityWorldRadius(realm) });
         continue;
@@ -20827,7 +20831,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `9f50ce8de29b67efdb5e838aefa04e0c1bca0b53c3a67510c3268eef47432bb1` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `2d3447be262db8244e1ec2748e447268426abb0f8ca75f1b1f7f9f8f33b99eac` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `e6a83b118cc47f2d8b41df5be7b756c428858cd10a4ccd5ba46a3ac81f6906b1` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `4af23465cb48a2be66055963979b95e1c2e30daaf9518129aa0a034ee0cfa78d` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `50e70e133b933715c1daf7a280187d4dda6faec2f2785517c64bf7c85b457b5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `eed101ee58dda1d088f5a31c704b72dd480753368a30870c8f276636aa071767` |
@@ -20866,7 +20870,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `e80ee628af1617520005963109eb3e967bf8ea6ec81c4377980d8f9cb2faac56` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `48c109385cfa66caeb3dc9a73b8fbb1e63f2165088ff4cd8667dd6e56a71b407` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `1344d11e22565663f5970c62440d95a4ba25a44f379f09fcb5ae433c94723431` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `01aeeaa34cf4ddbe316c93817797f7b5bb8ca7ba274768626a23957917531b62` |

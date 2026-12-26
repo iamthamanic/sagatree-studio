@@ -40059,7 +40059,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-            "sha256": "e6a83b118cc47f2d8b41df5be7b756c428858cd10a4ccd5ba46a3ac81f6906b1"
+            "sha256": "4af23465cb48a2be66055963979b95e1c2e30daaf9518129aa0a034ee0cfa78d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts",
@@ -40215,7 +40215,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-            "sha256": "48c109385cfa66caeb3dc9a73b8fbb1e63f2165088ff4cd8667dd6e56a71b407"
+            "sha256": "1344d11e22565663f5970c62440d95a4ba25a44f379f09fcb5ae433c94723431"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
@@ -40299,7 +40299,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "75f704e7239df80b3192405a0793c225724ac13e1b7b9080c9310733a7810928",
+      "sourceContractSha256": "86d36c27a3ba2be20fb9ef72c9d8696e7f9ab0aa97ce76f57da0987febf0ae88",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -43284,8 +43284,8 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-          "line": 521,
-          "endLine": 542,
+          "line": 525,
+          "endLine": 546,
           "name": "dispose"
         },
         {

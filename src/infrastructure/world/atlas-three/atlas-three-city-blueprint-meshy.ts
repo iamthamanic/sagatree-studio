@@ -641,7 +641,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
       : resolveSettlementClusterAssets(realm, place.tier as 'medium' | 'small');
     const count = isCap ? 7 : place.tier === 'medium' ? 4 : 2;
     for (let i = 0; i < count; i += 1) {
-      const id = makeCityBlueprintBuildingId(place.slug, i === 0 ? 'center' : `b-${i}`);
+      const id = makeCityBlueprintBuildingId(place.slug, `lm-${i + 1}`);
       const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
       if (ov?.deleted === true) continue;
       const assetId = ov?.assetId ?? assets[i % assets.length]!;
