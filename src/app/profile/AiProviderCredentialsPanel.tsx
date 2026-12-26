@@ -90,6 +90,8 @@ function buildCredentialRow(
 
 export function AiProviderCredentialsPanel({ tab }: AiProviderCredentialsPanelProps) {
   const { locale, t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const numberLocale = locale === 'de' ? 'de-DE' : 'en-US';
   const modality = settingsAiTabToModality(tab);
   const [providers, setProviders] = useState<AiProviderCredentialView[]>([]);
@@ -114,7 +116,7 @@ export function AiProviderCredentialsPanel({ tab }: AiProviderCredentialsPanelPr
       } catch (error) {
         if (!cancelled) {
           toast.error(
-            error instanceof Error ? error.message : t('shellHub.providers.loadError'),
+            error instanceof Error ? error.message : tRef.current('shellHub.providers.loadError'),
           );
           if (mounted.current) setProviders([]);
         }
@@ -125,7 +127,7 @@ export function AiProviderCredentialsPanel({ tab }: AiProviderCredentialsPanelPr
     return () => {
       cancelled = true;
     };
-  }, [modality, t]);
+  }, [modality]);
 
   const rows = useMemo(
     () => providers.map((provider) => buildCredentialRow(provider, t, numberLocale)),

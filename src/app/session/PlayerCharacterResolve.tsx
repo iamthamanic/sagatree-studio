@@ -4,7 +4,7 @@
  *
  * URL alone is not authorization; membership character_id is source of truth.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/button';
 import { useAuth } from '../../lib/auth-context';
 import { useLocale } from '../../lib/i18n';
@@ -26,6 +26,8 @@ export function PlayerCharacterResolve({
 }: PlayerCharacterResolveProps) {
   const { user } = useAuth();
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [error, setError] = useState<string | null>(null);
   const [statusKind, setStatusKind] = useState<'resolving' | 'redirecting'>('resolving');
 
@@ -34,7 +36,7 @@ export function PlayerCharacterResolve({
     const run = async () => {
       try {
         if (!user) {
-          setError(t('sagaSession.hooks.authRequired'));
+          setError(tRef.current('sagaSession.hooks.authRequired'));
           return;
         }
         const { session } = await projectService.getSessionByPublicIds(
@@ -46,14 +48,14 @@ export function PlayerCharacterResolve({
         if (cancelled) return;
         const membership = detail.players.find((p) => p.userId === user.id);
         if (!membership?.characterId) {
-          setError(t('sagaSession.hooks.playerPanel.noCharacterBound'));
+          setError(tRef.current('sagaSession.hooks.playerPanel.noCharacterBound'));
           return;
         }
         const character = await characterService.getCharacterById(membership.characterId);
         if (cancelled) return;
         const publicId = character.publicId?.trim().toUpperCase();
         if (!publicId) {
-          setError(t('sagaSession.session.playerResolve.noPublicId'));
+          setError(tRef.current('sagaSession.session.playerResolve.noPublicId'));
           return;
         }
         setStatusKind('redirecting');
@@ -65,7 +67,7 @@ export function PlayerCharacterResolve({
       } catch (err) {
         if (cancelled) return;
         setError(
-          err instanceof Error ? err.message : t('sagaSession.session.playerResolve.failed'),
+          err instanceof Error ? err.message : tRef.current('sagaSession.session.playerResolve.failed'),
         );
       }
     };
@@ -73,7 +75,7 @@ export function PlayerCharacterResolve({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, sessionPublicId, user, t]);
+  }, [sagaPublicId, sessionPublicId, user]);
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-3 p-6" data-player-character-resolve="v1">

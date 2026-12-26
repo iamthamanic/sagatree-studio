@@ -30,6 +30,8 @@ const MAP_PIN_MAX_BYTES = 5 * 1024 * 1024;
 
 export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }: Props) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [title, setTitle] = useState(() => t('worldTools.map.pin.defaultTitle'));
   const [imagePath, setImagePath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
     const isOpen = open != null;
     if (wasOpenRef.current && !isOpen) {
       resetIntake();
-      setTitle(t('worldTools.map.pin.defaultTitle'));
+      setTitle(tRef.current('worldTools.map.pin.defaultTitle'));
       setImagePath(null);
       setError(null);
       setBusy(false);
@@ -52,7 +54,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
       if (fileRef.current) fileRef.current.value = '';
     }
     wasOpenRef.current = isOpen;
-  }, [open, resetIntake, t]);
+  }, [open, resetIntake]);
 
   const runUpload = async (file: File) => {
     setBusy(true);

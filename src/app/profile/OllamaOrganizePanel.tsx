@@ -179,6 +179,8 @@ function buildRows(
 
 export function OllamaOrganizePanel() {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [credentials, setCredentials] = useState<AiProviderCredentialView[]>([]);
   const [ollama, setOllama] = useState<OllamaSettingsView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -219,7 +221,7 @@ export function OllamaOrganizePanel() {
       } catch (error) {
         if (!cancelled) {
           toast.error(
-            error instanceof Error ? error.message : t('shellHub.organize.loadError'),
+            error instanceof Error ? error.message : tRef.current('shellHub.organize.loadError'),
           );
         }
       } finally {
@@ -229,7 +231,7 @@ export function OllamaOrganizePanel() {
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, []);
 
   const providers = useMemo(
     () => buildRows(credentials, ollama, t),

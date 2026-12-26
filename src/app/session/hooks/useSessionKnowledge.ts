@@ -2,7 +2,7 @@
  * useSessionKnowledge — Knowledge projection + GM reveal (#367).
  * Location: src/app/session/hooks/useSessionKnowledge.ts
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../../lib/i18n';
 import {
   parseRevealCommandInput,
@@ -37,6 +37,8 @@ export function useSessionKnowledge(input: {
   access: LiveSessionAccess | null;
 }): UseSessionKnowledgeResult {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
@@ -66,7 +68,7 @@ export function useSessionKnowledge(input: {
       } catch (err) {
         if (cancelled) return;
         setBootstrapError(
-          err instanceof Error ? err.message : t('sagaSession.hooks.knowledge.loadError'),
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.knowledge.loadError'),
         );
         setIsBootstrapping(false);
       }
@@ -74,7 +76,7 @@ export function useSessionKnowledge(input: {
     return () => {
       cancelled = true;
     };
-  }, [input.sagaPublicId, input.sessionPublicId, t]);
+  }, [input.sagaPublicId, input.sessionPublicId]);
 
   const shared = runtime.state?.gameplay.shared ?? {};
   const projection =

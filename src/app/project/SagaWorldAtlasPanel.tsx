@@ -5,7 +5,7 @@
  * Same WorldAtlasWorkbench as Library / Welt→Karte (no legacy tile editor).
  * Orte/Lore bindings stay in a side Sheet for reveal control.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CircleNotch,
   MapTrifold as MapIcon,
@@ -92,6 +92,8 @@ export function SagaWorldAtlasPanel({
   onNavigate,
 }: SagaWorldAtlasPanelProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { model, isLoading, error } = useSagaOverview({ sagaPublicId });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [locations, setLocations] = useState<SagaAssetBindingVm[]>([]);
@@ -155,7 +157,7 @@ export function SagaWorldAtlasPanel({
       } catch (err) {
         if (!cancelled) {
           setDrawerError(
-            err instanceof Error ? err.message : t('sagaSession.project.worldAtlas.locationsLoadFailed'),
+            err instanceof Error ? err.message : tRef.current('sagaSession.project.worldAtlas.locationsLoadFailed'),
           );
         }
       }
@@ -163,7 +165,7 @@ export function SagaWorldAtlasPanel({
     return () => {
       cancelled = true;
     };
-  }, [drawerOpen, sagaPublicId, t]);
+  }, [drawerOpen, sagaPublicId]);
 
   const canReveal =
     Boolean(drawerPerms?.isGm)

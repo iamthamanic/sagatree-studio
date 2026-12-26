@@ -36,6 +36,8 @@ export interface UseSessionRuntimeResult {
  */
 export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeResult {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [state, setState] = useState<SessionRuntimeState | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : t('sagaSession.hooks.runtime.subscribeFailed'),
+            err instanceof Error ? err.message : tRef.current('sagaSession.hooks.runtime.subscribeFailed'),
           );
           setIsLoading(false);
         }
@@ -87,7 +89,7 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
       if (document.visibilityState === 'visible' && subRef.current) {
         void subRef.current.resync().catch((err: unknown) => {
           setError(
-            err instanceof Error ? err.message : t('sagaSession.hooks.runtime.resyncFailed'),
+            err instanceof Error ? err.message : tRef.current('sagaSession.hooks.runtime.resyncFailed'),
           );
         });
       }
@@ -101,7 +103,7 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
       subRef.current = null;
       if (sub) void sub.unsubscribe();
     };
-  }, [sessionId, t]);
+  }, [sessionId]);
 
   const resync = useCallback(async () => {
     if (!subRef.current) return;

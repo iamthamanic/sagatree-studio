@@ -4,7 +4,7 @@
  *
  * Default inherit saga Look; optional session override. No Look authoring knobs.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth-context';
 import { useLocale } from '../../lib/i18n';
 import {
@@ -42,6 +42,8 @@ export function SessionLookSettings({
 }: SessionLookSettingsProps) {
   const { user } = useAuth();
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,12 +87,12 @@ export function SessionLookSettings({
             if (cancelled) return;
             if (maybe?.status === 'archived') {
               setArchivedNotice(
-                t('sagaSession.session.look.archivedNotice', {
+                tRef.current('sagaSession.session.look.archivedNotice', {
                   name: maybe.current.displayName,
                 }),
               );
             } else {
-              setArchivedNotice(t('sagaSession.session.look.hiddenFallbackNotice'));
+              setArchivedNotice(tRef.current('sagaSession.session.look.hiddenFallbackNotice'));
             }
             overrideId = null;
             // Persist clear only after we know GM; handled below when userId matches project.gmUserId.
@@ -126,7 +128,7 @@ export function SessionLookSettings({
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : t('sagaSession.session.look.loadError'),
+            err instanceof Error ? err.message : tRef.current('sagaSession.session.look.loadError'),
           );
         }
       } finally {
@@ -136,7 +138,7 @@ export function SessionLookSettings({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, sessionPublicId, user?.id, t]);
+  }, [sagaPublicId, sessionPublicId, user?.id]);
 
   const refreshResolution = async (
     overrideId: string | null,

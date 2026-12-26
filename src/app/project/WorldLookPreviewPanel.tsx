@@ -4,7 +4,7 @@
  *
  * Temporary preview only until „Anwenden“. No Look Inspector; Library owns authoring.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth-context';
 import { useLocale } from '../../lib/i18n';
 import {
@@ -77,6 +77,8 @@ export function WorldLookPreviewPanel({
 }: WorldLookPreviewPanelProps) {
   const { user } = useAuth();
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,19 +143,19 @@ export function WorldLookPreviewPanel({
             setPreviewLookId(SYSTEM_SENTINEL);
             if (maybe?.status === 'archived') {
               setArchivedNotice(
-                t('sagaSession.project.worldLook.archivedNotice', {
+                tRef.current('sagaSession.project.worldLook.archivedNotice', {
                   name: maybe.current.displayName,
                 }),
               );
             } else {
-              setArchivedNotice(t('sagaSession.project.worldLook.missingNotice'));
+              setArchivedNotice(tRef.current('sagaSession.project.worldLook.missingNotice'));
             }
           }
         }
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : t('sagaSession.project.worldLook.loadFailed'),
+            err instanceof Error ? err.message : tRef.current('sagaSession.project.worldLook.loadFailed'),
           );
         }
       } finally {
@@ -163,7 +165,7 @@ export function WorldLookPreviewPanel({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, t]);
+  }, [sagaPublicId]);
 
   const apply = async () => {
     if (!projectId || !isGm || saving || !dirtyPreview) return;

@@ -82,6 +82,8 @@ function localizedIntakeStatus(
 export function AccountAvatarSection() {
   const { user } = useAuth();
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
   const mountedRef = useRef(true);
@@ -141,7 +143,7 @@ export function AccountAvatarSection() {
         console.error('Account profile load failed:', err);
         if (!cancelled) {
           toast.error(
-            err instanceof Error ? err.message : t('shellHub.avatar.loadFailed'),
+            err instanceof Error ? err.message : tRef.current('shellHub.avatar.loadFailed'),
           );
         }
       } finally {
@@ -152,7 +154,7 @@ export function AccountAvatarSection() {
     return () => {
       cancelled = true;
     };
-  }, [user, t]);
+  }, [user]);
 
   useEffect(() => {
     if (intake.previewUrl) {

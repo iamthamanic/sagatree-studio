@@ -5,7 +5,7 @@
  * Deterministic status→lifecycle navigation; lobby stays explicit.
  * Uses history.replaceState to avoid auto↔phase back-button loops.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/button';
 import { useLocale } from '../../lib/i18n';
 import { projectService } from '../../infrastructure/project/project-service';
@@ -31,6 +31,8 @@ export function SessionAutoPhaseRedirect({
   onNavigateHome,
 }: SessionAutoPhaseRedirectProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export function SessionAutoPhaseRedirect({
           setError(
             err instanceof Error
               ? err.message
-              : t('sagaSession.session.autoPhase.resolveError'),
+              : tRef.current('sagaSession.session.autoPhase.resolveError'),
           );
         }
       }
@@ -60,7 +62,7 @@ export function SessionAutoPhaseRedirect({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, sessionPublicId, t]);
+  }, [sagaPublicId, sessionPublicId]);
 
   return (
     <div

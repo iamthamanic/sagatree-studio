@@ -4,7 +4,7 @@
  *
  * Consumes Director Runtime (#375). Not GM gameplay. Route grants no capability.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../lib/i18n';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
@@ -29,6 +29,8 @@ export function DirectorControlRoomScreen({
   onNavigateHome,
 }: DirectorControlRoomScreenProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const sources: { id: string; label: string; source: SourceRef }[] = [
     { id: 'scene', label: t('sagaSession.director.sources.scene'), source: { kind: 'shared-scene' } },
     { id: 'neutral', label: t('sagaSession.director.sources.neutral'), source: { kind: 'neutral' } },
@@ -79,14 +81,14 @@ export function DirectorControlRoomScreen({
         }
       } catch (err) {
         if (!cancelled) {
-          setDenied(err instanceof Error ? err.message : t('sagaSession.director.accessFailed'));
+          setDenied(err instanceof Error ? err.message : tRef.current('sagaSession.director.accessFailed'));
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, sessionPublicId, user, t]);
+  }, [sagaPublicId, sessionPublicId, user]);
 
   const previewPane = (
     <div

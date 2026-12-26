@@ -6,7 +6,7 @@
  * Overview RPC is preferred for worldProfileId + GM flag. On cold miss / timeout,
  * fall back to the project row so Karte is not blanked by a hub refresh failure.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/button';
 import { projectService } from '../../infrastructure/project/project-service';
 import { useLocale } from '../../lib/i18n';
@@ -21,6 +21,8 @@ export type SagaWorldMapPanelProps = {
 
 export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPanelProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { model, isLoading, error } = useSagaOverview({ sagaPublicId });
   const [fallbackWorldId, setFallbackWorldId] = useState<string | null>(null);
   const [resolvingFallback, setResolvingFallback] = useState(false);
@@ -53,7 +55,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
         if (cancelled) return;
         setFallbackWorldId(null);
         setFallbackError(
-          err instanceof Error ? err.message : t('sagaSession.project.worldMap.profileLoadFailed'),
+          err instanceof Error ? err.message : tRef.current('sagaSession.project.worldMap.profileLoadFailed'),
         );
       })
       .finally(() => {
@@ -62,7 +64,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
     return () => {
       cancelled = true;
     };
-  }, [overviewWorldId, isLoading, model, sagaPublicId, t]);
+  }, [overviewWorldId, isLoading, model, sagaPublicId]);
 
   if ((isLoading && !model && !worldProfileId) || resolvingFallback) {
     return (

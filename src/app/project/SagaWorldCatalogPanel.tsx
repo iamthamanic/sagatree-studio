@@ -4,7 +4,7 @@
  *
  * Fills Phase-1 Look-only Welt shell with seeded Dornhain catalog rows.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CircleNotch,
   MapTrifold,
@@ -98,6 +98,8 @@ function BindingGroup(props: {
 
 export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -137,12 +139,12 @@ export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelPro
           setError(
             bindErr instanceof Error
               ? bindErr.message
-              : t('sagaSession.project.worldCatalog.bindingsLoadFailed'),
+              : tRef.current('sagaSession.project.worldCatalog.bindingsLoadFailed'),
           );
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('sagaSession.project.worldCatalog.loadFailed'));
+          setError(err instanceof Error ? err.message : tRef.current('sagaSession.project.worldCatalog.loadFailed'));
           setPerms(null);
           setProjectId(null);
         }
@@ -153,7 +155,7 @@ export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelPro
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, t]);
+  }, [sagaPublicId]);
 
   const canReveal =
     Boolean(perms?.isGm)

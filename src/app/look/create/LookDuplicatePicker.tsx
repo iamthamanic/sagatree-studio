@@ -2,7 +2,7 @@
  * LookDuplicatePicker — Pick an existing Look to duplicate (#353).
  * Location: src/app/look/create/LookDuplicatePicker.tsx
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { LookProfileRecord } from '../../../domains/look';
 import { duplicateLookProfile, listLookProfiles } from '../../../infrastructure/look';
 import { Button } from '../../../shared/ui/button';
@@ -15,6 +15,8 @@ export type LookDuplicatePickerProps = {
 
 export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePickerProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [looks, setLooks] = useState<LookProfileRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
         if (!cancelled) setLooks(rows);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('libraryItems.looks.browser.loadFailed'));
+          setError(err instanceof Error ? err.message : tRef.current('libraryItems.looks.browser.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -39,7 +41,7 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, []);
 
   const handleDuplicate = async (profileId: string, displayName: string) => {
     if (busyId) return;

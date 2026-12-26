@@ -4,7 +4,7 @@
  *
  * GM with saga.members.set_bundle assigns Gamemaster / Spieler bundles.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CircleNotch
 } from '@phosphor-icons/react';
@@ -42,6 +42,8 @@ function bundleLabelKey(bundleId: SagaBundleId) {
 export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsProps) {
   const { user } = useAuth();
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +79,7 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('sagaSession.project.permissions.loadFailed'));
+          setError(err instanceof Error ? err.message : tRef.current('sagaSession.project.permissions.loadFailed'));
           setMembers([]);
         }
       } finally {
@@ -87,7 +89,7 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, reloadToken, t]);
+  }, [sagaPublicId, reloadToken]);
 
   const onBundleChange = async (member: SagaMemberPermissionStateVm, bundleId: SagaBundleId) => {
     if (!projectId || !canSetBundle) return;

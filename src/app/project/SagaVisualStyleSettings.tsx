@@ -4,7 +4,7 @@
  *
  * GM picks default Look + player override flag. Links to Look Editor; no authoring knobs.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth-context';
 import { useLocale } from '../../lib/i18n';
 import {
@@ -46,6 +46,8 @@ export function SagaVisualStyleSettings({
 }: SagaVisualStyleSettingsProps) {
   const { user } = useAuth();
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,18 +96,18 @@ export function SagaVisualStyleSettings({
             setPreviewRecord(null);
             if (maybeArchived?.status === 'archived') {
               setArchivedNotice(
-                t('sagaSession.project.visualStyle.archivedLookNotice', {
+                tRef.current('sagaSession.project.visualStyle.archivedLookNotice', {
                   name: maybeArchived.current.displayName,
                 }),
               );
             } else {
-              setArchivedNotice(t('sagaSession.project.visualStyle.missingLookNotice'));
+              setArchivedNotice(tRef.current('sagaSession.project.visualStyle.missingLookNotice'));
             }
           }
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('sagaSession.project.visualStyle.loadFailed'));
+          setError(err instanceof Error ? err.message : tRef.current('sagaSession.project.visualStyle.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -114,7 +116,7 @@ export function SagaVisualStyleSettings({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, t]);
+  }, [sagaPublicId]);
 
   useEffect(() => {
     if (selectedLookId === SYSTEM_SENTINEL) {

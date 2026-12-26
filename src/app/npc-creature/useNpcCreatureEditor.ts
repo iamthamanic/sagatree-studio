@@ -147,6 +147,8 @@ export function previewDefinitionFromDraft(
 
 export function useNpcCreatureEditor(definitionId: string | null) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [record, setRecord] = useState<NpcCreatureCatalogRecord | null>(null);
   const [draft, setDraft] = useState<NpcCreatureEditorDraft | null>(null);
   const [baseline, setBaseline] = useState<string>('');
@@ -176,7 +178,7 @@ export function useNpcCreatureEditor(definitionId: string | null) {
   useEffect(() => {
     if (!definitionId) {
       setIsLoading(false);
-      setLoadError(t('libraryItems.npcs.editor.noneSelected'));
+      setLoadError(tRef.current('libraryItems.npcs.editor.noneSelected'));
       return;
     }
 
@@ -189,7 +191,7 @@ export function useNpcCreatureEditor(definitionId: string | null) {
         const loaded = await getNpcCreatureDefinition(definitionId);
         if (gen !== loadGen.current) return;
         if (!loaded) {
-          setLoadError(t('libraryItems.npcs.editor.notFound'));
+          setLoadError(tRef.current('libraryItems.npcs.editor.notFound'));
           setRecord(null);
           setDraft(null);
           return;
@@ -202,13 +204,13 @@ export function useNpcCreatureEditor(definitionId: string | null) {
         console.error('[npc-creature/editor] load failed', err);
         if (gen !== loadGen.current) return;
         setLoadError(
-          err instanceof Error ? err.message : t('libraryItems.npcs.editor.loadFailed'),
+          err instanceof Error ? err.message : tRef.current('libraryItems.npcs.editor.loadFailed'),
         );
       } finally {
         if (gen === loadGen.current) setIsLoading(false);
       }
     })();
-  }, [definitionId, t]);
+  }, [definitionId]);
 
   const updateDraft = (patch: Partial<NpcCreatureEditorDraft>) => {
     setDraft((current) => {

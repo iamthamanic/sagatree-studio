@@ -4,7 +4,7 @@
  *
  * Package metadata/secrets load from server (native saga definition); instantiate via runtime ops.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../lib/i18n';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import {
@@ -26,6 +26,8 @@ export function GoldenAdventureDornhainPanel({
   access,
 }: GoldenAdventureDornhainPanelProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const adventure = useAdventureRuntime({ sessionId, access });
   const [stress, setStress] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -45,14 +47,14 @@ export function GoldenAdventureDornhainPanel({
         setLoadError(
           err instanceof Error
             ? err.message
-            : t('sagaSession.adventure.dornhain.loadError'),
+            : tRef.current('sagaSession.adventure.dornhain.loadError'),
         );
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, []);
 
   const title = definition?.title ?? t('sagaSession.adventure.dornhain.defaultTitle');
   const synopsis = definition?.synopsis ?? definition?.payload.synopsis ?? '';

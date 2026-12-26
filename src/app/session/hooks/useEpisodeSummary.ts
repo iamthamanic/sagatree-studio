@@ -43,6 +43,8 @@ function mapPersistedStatus(status: EpisodeSummaryStatus | string | null | undef
 
 export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSummaryResult {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [status, setStatus] = useState<EpisodeSummaryUiStatus>('idle');
   const [summaryText, setSummaryText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -72,14 +74,14 @@ export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSumm
       } catch (err) {
         if (cancelled) return;
         setError(
-          err instanceof Error ? err.message : t('sagaSession.hooks.episodeSummary.loadError'),
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.episodeSummary.loadError'),
         );
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [input.enabled, input.sessionId, t]);
+  }, [input.enabled, input.sessionId]);
 
   const cancel = () => {
     abortRef.current?.abort();

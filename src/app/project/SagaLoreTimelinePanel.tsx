@@ -2,7 +2,7 @@
  * SagaLoreTimelinePanel — Lore / Verlauf timeline from RPC (#617).
  * Location: src/app/project/SagaLoreTimelinePanel.tsx
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   CircleNotch
@@ -17,6 +17,8 @@ export type SagaLoreTimelinePanelProps = {
 
 export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<SagaLoreTimelineVm | null>(null);
@@ -45,7 +47,7 @@ export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelPro
       } catch (err) {
         if (!cancelled) {
           setTimeline(null);
-          setError(err instanceof Error ? err.message : t('sagaSession.project.lore.loadFailed'));
+          setError(err instanceof Error ? err.message : tRef.current('sagaSession.project.lore.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -54,7 +56,7 @@ export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelPro
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, t]);
+  }, [sagaPublicId]);
 
   if (loading) {
     return (

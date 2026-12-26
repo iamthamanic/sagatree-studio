@@ -109,6 +109,8 @@ export function usePlayerPanel(input: {
   const enabled = input.enabled !== false;
   const { user } = useAuth();
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [character, setCharacter] = useState<CharacterVm | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
@@ -141,7 +143,7 @@ export function usePlayerPanel(input: {
         setSessionId(session.id);
 
         if (!input.characterPublicId) {
-          setBootstrapError(t('sagaSession.hooks.playerPanel.missingCharacterRoute'));
+          setBootstrapError(tRef.current('sagaSession.hooks.playerPanel.missingCharacterRoute'));
           setCharacter(null);
           setIsBootstrapping(false);
           return;
@@ -151,7 +153,7 @@ export function usePlayerPanel(input: {
         if (cancelled) return;
         const membership = detail.players.find((p) => p.userId === user?.id);
         if (!membership?.characterId) {
-          setBootstrapError(t('sagaSession.hooks.playerPanel.noCharacterBound'));
+          setBootstrapError(tRef.current('sagaSession.hooks.playerPanel.noCharacterBound'));
           setIsBootstrapping(false);
           return;
         }
@@ -167,7 +169,7 @@ export function usePlayerPanel(input: {
       } catch (err) {
         if (cancelled) return;
         setBootstrapError(
-          err instanceof Error ? err.message : t('sagaSession.hooks.playerPanel.loadError'),
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.playerPanel.loadError'),
         );
         setIsBootstrapping(false);
       }
@@ -177,7 +179,7 @@ export function usePlayerPanel(input: {
     return () => {
       cancelled = true;
     };
-  }, [enabled, input.sagaPublicId, input.sessionPublicId, input.characterPublicId, user?.id, t]);
+  }, [enabled, input.sagaPublicId, input.sessionPublicId, input.characterPublicId, user?.id]);
 
   const errorMessage = bootstrapError ?? runtime.error;
   const model = buildPlayerPanelModel({

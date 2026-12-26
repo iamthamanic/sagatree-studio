@@ -53,6 +53,8 @@ export function useItemAssets({
   ensureDraftId,
 }: UseItemAssetsOptions) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const definitionId = definition?.id ?? null;
   const canEdit = !readOnly;
   const canMutate =
@@ -145,19 +147,19 @@ export function useItemAssets({
           if (snap.signedUrl) setResolvedUrl(snap.signedUrl);
           setLocalPreviewUrl(null);
           if (snap.assetKey) onAssetKeyChangeRef.current(snap.assetKey);
-          toast.success(t('libraryItems.itemVisuals.thumb.generated'));
+          toast.success(tRef.current('libraryItems.itemVisuals.thumb.generated'));
           return;
         }
         if (snap.jobStatus === 'failed' || snap.jobStatus === 'canceled') {
           setPhase('failed');
-          setErrorMessage(snap.errorMessage || t('libraryItems.itemVisuals.assets.generateFailed'));
+          setErrorMessage(snap.errorMessage || tRef.current('libraryItems.itemVisuals.assets.generateFailed'));
           setJobId(null);
           return;
         }
         setPhase(mapJobToPhase(snap.jobStatus));
       } catch (error) {
         setPhase('failed');
-        setErrorMessage(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.pollFailed'));
+        setErrorMessage(error instanceof Error ? error.message : tRef.current('libraryItems.itemVisuals.assets.pollFailed'));
         setJobId(null);
       }
     };
@@ -173,7 +175,7 @@ export function useItemAssets({
         pollRef.current = null;
       }
     };
-  }, [jobId, phase, t]);
+  }, [jobId, phase]);
 
   const displayUrl = localPreviewUrl || resolvedUrl;
 
@@ -367,6 +369,8 @@ export function useItemModel3dAssets({
   ensureDraftId,
 }: UseItemModel3dAssetsOptions) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const definitionId = definition?.id ?? null;
   const canEdit = !readOnly;
   const canMutate =
@@ -453,19 +457,19 @@ export function useItemModel3dAssets({
           setErrorMessage('');
           if (snap.signedUrl) setResolvedUrl(snap.signedUrl);
           if (snap.model3d) onModel3dChangeRef.current(snap.model3d);
-          toast.success(t('libraryItems.itemVisuals.model3d.generated'));
+          toast.success(tRef.current('libraryItems.itemVisuals.model3d.generated'));
           return;
         }
         if (snap.jobStatus === 'failed' || snap.jobStatus === 'canceled') {
           setPhase('failed');
-          setErrorMessage(snap.errorMessage || t('libraryItems.itemVisuals.assets.generateFailed'));
+          setErrorMessage(snap.errorMessage || tRef.current('libraryItems.itemVisuals.assets.generateFailed'));
           setJobId(null);
           return;
         }
         setPhase(mapModel3dJobToPhase(snap.jobStatus));
       } catch (error) {
         setPhase('failed');
-        setErrorMessage(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.pollFailed'));
+        setErrorMessage(error instanceof Error ? error.message : tRef.current('libraryItems.itemVisuals.assets.pollFailed'));
         setJobId(null);
       }
     };
@@ -481,7 +485,7 @@ export function useItemModel3dAssets({
         pollRef.current = null;
       }
     };
-  }, [jobId, phase, t]);
+  }, [jobId, phase]);
 
   const runUpload = async (id: string, file: File) => {
     if (submitLock.current) return;

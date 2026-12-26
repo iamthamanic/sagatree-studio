@@ -2,7 +2,7 @@
  * useSessions — App-slice hook for session create/join/leave.
  * Location: src/app/session/hooks/useSessions.ts
  */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocale } from '../../../lib/i18n';
 import { sessionService } from '../../../infrastructure/session/session-service';
 import type { SessionVm, CreateSessionDto, JoinSessionDto } from '../../../domains/session/contracts/session.types';
@@ -22,6 +22,8 @@ interface UseSessionsReturn {
  */
 export function useSessions(): UseSessionsReturn {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [sessions, setSessions] = useState<SessionVm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,12 +35,12 @@ export function useSessions(): UseSessionsReturn {
       const data = await sessionService.getUserSessions();
       setSessions(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sagaSession.hooks.sessions.fetchFailed'));
+      setError(err instanceof Error ? err.message : tRef.current('sagaSession.hooks.sessions.fetchFailed'));
       console.error('Error fetching sessions:', err);
     } finally {
       setIsLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     fetchSessions();
@@ -103,6 +105,8 @@ export function useSessions(): UseSessionsReturn {
  */
 export function useSession(id: string | null) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [session, setSession] = useState<SessionVm | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +125,7 @@ export function useSession(id: string | null) {
         setSession(data);
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : t('sagaSession.hooks.sessions.fetchOneFailed'),
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.sessions.fetchOneFailed'),
         );
         console.error('Error fetching session:', err);
       } finally {
@@ -130,7 +134,7 @@ export function useSession(id: string | null) {
     };
 
     fetchSession();
-  }, [id, t]);
+  }, [id]);
 
   return { session, isLoading, error };
 }

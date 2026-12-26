@@ -4,7 +4,7 @@
  * Location: src/app/project/SagaWorkspaceCatalogSection.tsx
  */
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CircleNotch,
   Package,
@@ -94,6 +94,8 @@ export function SagaWorkspaceCatalogSection({
   onNavigate,
 }: SagaWorkspaceCatalogSectionProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [perms, setPerms] = useState<SagaMyPermissionsVm | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [bindings, setBindings] = useState<SagaAssetBindingVm[]>([]);
@@ -141,7 +143,7 @@ export function SagaWorkspaceCatalogSection({
         const labels = new Map<string, string>();
         if (userIds.length > 0) {
           const profiles = await userProfileService.getProfilesByUserIds(userIds);
-          const fallbackPlayer = t('sagaSession.project.roles.player');
+          const fallbackPlayer = tRef.current('sagaSession.project.roles.player');
           const byUser = new Map(
             profiles.map((row) => [
               row.id,
@@ -169,7 +171,7 @@ export function SagaWorkspaceCatalogSection({
     return () => {
       cancelled = true;
     };
-  }, [section, sagaPublicId, t]);
+  }, [section, sagaPublicId]);
 
   useEffect(() => {
     const kind = sectionToAssetKind(section);
@@ -188,7 +190,7 @@ export function SagaWorkspaceCatalogSection({
         if (!cancelled) {
           setBindings([]);
           setBindingsError(
-            err instanceof Error ? err.message : t('sagaSession.project.catalog.bindingsLoadFailed'),
+            err instanceof Error ? err.message : tRef.current('sagaSession.project.catalog.bindingsLoadFailed'),
           );
         }
       } finally {
@@ -198,7 +200,7 @@ export function SagaWorkspaceCatalogSection({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, section, t]);
+  }, [sagaPublicId, section]);
 
   const canReveal =
     Boolean(perms?.isGm)

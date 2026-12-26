@@ -38,6 +38,8 @@ export function useLookEditor({
   onCreated,
 }: UseLookEditorArgs) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [draft, setDraft] = useState<LookEditorUiDraft>(
     () => initialDraft ?? defaultLookEditorUiDraft(t('libraryItems.looks.editor.newLook')),
   );
@@ -75,13 +77,13 @@ export function useLookEditor({
         const loaded = await getLookProfile(lookId);
         if (cancelled) return;
         if (!loaded) {
-          setError(t('libraryItems.looks.editor.notFound'));
+          setError(tRef.current('libraryItems.looks.editor.notFound'));
           setLoading(false);
           return;
         }
         if (loaded.status === 'archived') {
           setReadOnly(true);
-          setStatusMessage(t('libraryItems.looks.editor.archivedReadOnly'));
+          setStatusMessage(tRef.current('libraryItems.looks.editor.archivedReadOnly'));
         }
         const ui = uiDraftFromRecord(loaded);
         setRecord(loaded);
@@ -91,7 +93,7 @@ export function useLookEditor({
         if (!cancelled) setVersions(history);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('libraryItems.looks.editor.loadFailed'));
+          setError(err instanceof Error ? err.message : tRef.current('libraryItems.looks.editor.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -100,7 +102,7 @@ export function useLookEditor({
     return () => {
       cancelled = true;
     };
-  }, [mode, lookId, t]);
+  }, [mode, lookId]);
 
   useEffect(() => {
     if (!dirty) return;

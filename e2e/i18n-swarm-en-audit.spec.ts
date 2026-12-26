@@ -11,7 +11,7 @@ import { seedAibertoHatched } from './helpers/aiberto-prefs';
 
 const SCREENSHOT_DIR =
   process.env.SAGATREE_SWARM_I18N_SHOT_DIR ||
-  '/Users/halteverbotsocialmacpro/.gemini/antigravity/brain/8cef114f-1a40-4c43-a04d-10319437d6e2/screenshots';
+  path.join(process.cwd(), '.qa', 'test-results', 'i18n-swarm-en-audit');
 
 const GERMAN_UI_TERMS: readonly { readonly pattern: RegExp; readonly label: string }[] = [
   { pattern: /\bEinstellungen\b/i, label: 'Einstellungen' },

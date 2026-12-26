@@ -68,6 +68,8 @@ export function CharacterLookSelector({
   disabled,
 }: CharacterLookSelectorProps) {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,14 +121,14 @@ export function CharacterLookSelector({
             if (cancelled) return;
             if (maybe?.status === 'archived') {
               setArchivedNotice(
-                t('libraryItems.looks.selector.archivedReset', { name: maybe.current.displayName }),
+                tRef.current('libraryItems.looks.selector.archivedReset', { name: maybe.current.displayName }),
               );
             } else if (!allow) {
               setArchivedNotice(
-                t('libraryItems.looks.selector.overrideDisallowed'),
+                tRef.current('libraryItems.looks.selector.overrideDisallowed'),
               );
             } else {
-              setArchivedNotice(t('libraryItems.looks.selector.notVisibleFallback'));
+              setArchivedNotice(tRef.current('libraryItems.looks.selector.notVisibleFallback'));
             }
             if (!allow || !owned) {
               personal = null;
@@ -160,12 +162,12 @@ export function CharacterLookSelector({
         setResolvedVersion(record?.current ?? null);
         if (!record) {
           setNotice(
-            t('libraryItems.looks.selector.notLoadableNotice', { id: resolved.profileId }),
+            tRef.current('libraryItems.looks.selector.notLoadableNotice', { id: resolved.profileId }),
           );
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('libraryItems.looks.selector.resolveFailed'));
+          setError(err instanceof Error ? err.message : tRef.current('libraryItems.looks.selector.resolveFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -184,10 +186,10 @@ export function CharacterLookSelector({
       studioRuntimeRef.current,
       resolvedVersion,
       neutralCompare,
-      t,
+      tRef.current,
     );
     if (msg) setNotice(msg);
-  }, [runtimeReady, loading, resolvedVersion, neutralCompare, studioRuntimeRef, t]);
+  }, [runtimeReady, loading, resolvedVersion, neutralCompare, studioRuntimeRef]);
 
   const selectValue =
     !allowOverride || personalLookProfileId === null

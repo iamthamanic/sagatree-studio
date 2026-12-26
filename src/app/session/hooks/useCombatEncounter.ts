@@ -39,6 +39,8 @@ export function useCombatEncounter(input: {
   enabled?: boolean;
 }): UseCombatEncounterResult {
   const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const enabled = input.enabled !== false;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function useCombatEncounter(input: {
       } catch (err) {
         if (cancelled || gen !== sessionGenRef.current) return;
         setBootstrapError(
-          err instanceof Error ? err.message : t('sagaSession.hooks.combat.loadError'),
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.combat.loadError'),
         );
         setIsBootstrapping(false);
       }
@@ -86,7 +88,7 @@ export function useCombatEncounter(input: {
     return () => {
       cancelled = true;
     };
-  }, [enabled, input.sagaPublicId, input.sessionPublicId, t]);
+  }, [enabled, input.sagaPublicId, input.sessionPublicId]);
 
   const shared = runtime.state?.gameplay.shared ?? {};
   const rulesetKey: RulesetKey =
