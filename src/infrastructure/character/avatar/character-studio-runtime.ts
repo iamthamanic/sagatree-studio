@@ -77,8 +77,8 @@ import {
   assertAvatarModelResponseIsNotHtml,
   AvatarModelPrecheckError,
   clothingTint,
+  computeAvatarStatureScale,
   fetchAndPrepareAvatarModel,
-  getSpeciesStatureScale,
   includesHint,
   isAbortError,
   isFirstPartyMasterModelUrl,
@@ -118,7 +118,7 @@ type RuntimeStateListener = (state: AvatarRuntimeState) => void;
 type RigAnalysisListener = (analysis: AvatarRigAnalysisResult | null) => void;
 type AnimationStateListener = (state: AvatarAnimationRuntimeState) => void;
 type FacialStateListener = (state: AvatarFacialRuntimeState) => void;
-type MorphInput = { body: Readonly<Record<string, number>>; face: Readonly<Record<string, number>>; age?: number };
+type MorphInput = { body: Readonly<Record<string, number>>; face: Readonly<Record<string, number>>; age?: number; ageYears?: number; heightMeters?: number };
 type OuterBindings = {
   readonly leftOuterBinding?: SagaTreeFaceAnchorTriangleBinding | null;
   readonly rightOuterBinding?: SagaTreeFaceAnchorTriangleBinding | null;
@@ -315,16 +315,18 @@ export class CharacterStudioRuntime {
   }
 
   private syncModelContainerScale(): void {
-    const avatar = this.currentAvatar;
-    const manifest = this.currentManifest;
+    const avatar = this.currentAvatar; const manifest = this.currentManifest;
     if (!avatar || !manifest) return;
-    const hasMorphState = Boolean(avatar.morph);
-    const widthScale = this.hasNativeBuildMorph && hasMorphState ? 1 : 0.88 + avatar.body.size * 0.0024;
-    const heightScale = this.hasNativeHeightMorph && hasMorphState ? 1 : 0.88 + avatar.body.height * 0.0024;
-    const baseScale = this.loadedModelIsFirstPartyMaster
-      ? getSpeciesStatureScale(this.currentSpeciesId)
-      : manifest.modelScale;
-    this.modelContainer.scale.set(baseScale * widthScale, baseScale * heightScale, baseScale * widthScale);
+    const prevY = this.modelContainer.scale.y;
+    const s = computeAvatarStatureScale({
+      heightMeters: this.pendingMorph?.heightMeters ?? avatar.morph?.heightMeters, speciesId: this.currentSpeciesId,
+      hasNativeHeightMorph: this.hasNativeHeightMorph, hasNativeBuildMorph: this.hasNativeBuildMorph,
+      hasMorphState: Boolean(avatar.morph), legacyHeightSlider: avatar.body.height,
+      legacySizeSlider: avatar.body.size, isFirstPartyMaster: this.loadedModelIsFirstPartyMaster,
+      manifestScale: manifest.modelScale,
+    });
+    this.modelContainer.scale.set(s.scaleX, s.scaleY, s.scaleZ); this.modelContainer.updateMatrixWorld(true);
+    if (this.currentRoot && Math.abs(s.scaleY - prevY) > 0.06) this.applyCameraFrame(this.lastCameraFrame);
   }
 
   async loadModel(url: string, avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): Promise<void> {
@@ -334,6 +336,7 @@ export class CharacterStudioRuntime {
     const abortController = new AbortController();
     this.loadAbortController = abortController;
     this.isModelLoading = true;
+    this.lastCameraFrame = 'full';
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
     this.faceAnchorsModelUrl = null;
@@ -743,9 +746,10 @@ export class CharacterStudioRuntime {
     this.controls.update();
   }
 
+  private lastCameraFrame: AvatarCameraFrameId = 'full';
   applyCameraFrame(frame: AvatarCameraFrameId): void {
     if (this.disposed || !this.currentRoot) return;
-    this.cameraTween = null;
+    this.lastCameraFrame = frame; this.cameraTween = null;
     if (frame === 'face' || frame === 'feet' || frame === 'portrait') this.setInspectMode(true);
     this.onCameraFrameChange?.(frame, this.inspectMode);
     applyStudioCameraFrameHelper({
@@ -763,7 +767,7 @@ export class CharacterStudioRuntime {
 
   resetCamera(): void {
     if (this.disposed) return;
-    this.cameraTween = null;
+    this.lastCameraFrame = 'full'; this.cameraTween = null;
     this.setInspectMode(false);
     this.onCameraFrameChange?.('full', false);
     this.fitCamera();
@@ -862,7 +866,7 @@ export class CharacterStudioRuntime {
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
     this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
-      this.lastFramedSpeciesId = this.currentSpeciesId;
+      this.lastFramedSpeciesId = this.currentSpeciesId; this.lastCameraFrame = 'full';
       this.fitCamera();
     }
   }

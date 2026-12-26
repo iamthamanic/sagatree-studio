@@ -158,12 +158,15 @@ def accumulate_targets(
     targets_root: Path,
     specs: Sequence[Tuple[str, float]],
     base_scale: float = 1.0,
+    strict: bool = False,
 ) -> Dict[int, Vector]:
     """Sum weighted MPFB2 target files into a single {vert_idx: Vector} delta map."""
     acc: Dict[int, Vector] = {}
     for rel, weight in specs:
         p = resolve_target_path(targets_root, rel)
         if not p:
+            if strict:
+                raise RuntimeError(f"Missing required MPFB2 target: {rel}")
             print(f"[WARN] Missing MPFB2 target: {rel}")
             continue
         for idx, d in load_target_deltas(p):
@@ -460,6 +463,89 @@ BODY_MORPH_SPECS: Dict[str, Tuple[List[Tuple[str, float]], List[Tuple[str, float
          ("legs/l-lowerleg-muscle-decr", 0.65),
          ("legs/r-lowerleg-muscle-decr", 0.65)],
     ),
+    # --- Paket A: Full anatomical body sculptor (+17 bipolar keys) ---
+    "neckWidth": (
+        [("neck/neck-scale-horiz-incr", 0.9), ("neck/neck-scale-depth-incr", 0.65), ("neck/measure-neck-circ-incr", 0.55)],
+        [("neck/neck-scale-horiz-decr", 0.9), ("neck/neck-scale-depth-decr", 0.65), ("neck/measure-neck-circ-decr", 0.55)],
+    ),
+    "neckLength": (
+        [("neck/neck-scale-vert-incr", 0.9), ("neck/measure-neck-height-incr", 0.55)],
+        [("neck/neck-scale-vert-decr", 0.9), ("neck/measure-neck-height-decr", 0.55)],
+    ),
+    "shoulderSlope": (
+        [("arms/l-upperarm-shoulder-muscle-decr", 0.55), ("arms/r-upperarm-shoulder-muscle-decr", 0.55), ("torso/measure-napetowaist-dist-decr", 0.45)],
+        [("arms/l-upperarm-shoulder-muscle-incr", 0.85), ("arms/r-upperarm-shoulder-muscle-incr", 0.85), ("torso/measure-napetowaist-dist-incr", 0.35)],
+    ),
+    "bustSize": (
+        [("breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness", 0.75), ("torso/measure-bust-circ-incr", 0.45)],
+        [("breast/female-young-averagemuscle-averageweight-mincup-averagefirmness", 0.75), ("torso/measure-bust-circ-decr", 0.45)],
+    ),
+    "bustHeight": (
+        [("breast/breast-trans-up", 0.95), ("breast/breast-volume-vert-up", 0.7)],
+        [("breast/breast-trans-down", 0.95), ("breast/breast-volume-vert-down", 0.7)],
+    ),
+    "backWidth": (
+        [("torso/torso-muscle-dorsi-incr", 0.9), ("torso/torso-vshape-incr", 0.65), ("torso/measure-shoulder-dist-incr", 0.35)],
+        [("torso/torso-muscle-dorsi-decr", 0.9), ("torso/torso-vshape-decr", 0.65)],
+    ),
+    "torsoDepth": (
+        [("torso/torso-scale-depth-incr", 0.95), ("torso/measure-frontchest-dist-incr", 0.55)],
+        [("torso/torso-scale-depth-decr", 0.95), ("torso/measure-frontchest-dist-decr", 0.55)],
+    ),
+    "stomach": (
+        [("stomach/stomach-pregnant-incr", 0.65), ("stomach/stomach-tone-decr", 0.65)],
+        [("stomach/stomach-tone-incr", 0.95), ("torso/measure-waist-circ-decr", 0.35)],
+    ),
+    "buttocks": (
+        [("buttocks/buttocks-volume-incr", 1.0), ("hip/hip-scale-depth-incr", 0.45)],
+        [("buttocks/buttocks-volume-decr", 1.0), ("hip/hip-scale-depth-decr", 0.45)],
+    ),
+    "pelvisWidth": (
+        [("hip/hip-scale-horiz-incr", 0.9), ("pelvis/pelvis-tone-decr", 0.35)],
+        [("hip/hip-scale-horiz-decr", 0.9), ("pelvis/pelvis-tone-incr", 0.45)],
+    ),
+    "upperArmSize": (
+        [("arms/l-upperarm-scale-horiz-incr", 0.75), ("arms/r-upperarm-scale-horiz-incr", 0.75),
+         ("arms/l-upperarm-scale-depth-incr", 0.75), ("arms/r-upperarm-scale-depth-incr", 0.75),
+         ("arms/measure-upperarm-circ-incr", 0.45)],
+        [("arms/l-upperarm-scale-horiz-decr", 0.75), ("arms/r-upperarm-scale-horiz-decr", 0.75),
+         ("arms/l-upperarm-scale-depth-decr", 0.75), ("arms/r-upperarm-scale-depth-decr", 0.75),
+         ("arms/measure-upperarm-circ-decr", 0.45)],
+    ),
+    "forearmSize": (
+        [("arms/l-lowerarm-scale-horiz-incr", 0.8), ("arms/r-lowerarm-scale-horiz-incr", 0.8),
+         ("arms/l-lowerarm-scale-depth-incr", 0.8), ("arms/r-lowerarm-scale-depth-incr", 0.8)],
+        [("arms/l-lowerarm-scale-horiz-decr", 0.8), ("arms/r-lowerarm-scale-horiz-decr", 0.8),
+         ("arms/l-lowerarm-scale-depth-decr", 0.8), ("arms/r-lowerarm-scale-depth-decr", 0.8)],
+    ),
+    "handSize": (
+        [("hands/l-hand-scale-incr", 0.95), ("hands/r-hand-scale-incr", 0.95), ("hands/measure-wrist-circ-incr", 0.45)],
+        [("hands/l-hand-scale-decr", 0.95), ("hands/r-hand-scale-decr", 0.95), ("hands/measure-wrist-circ-decr", 0.45)],
+    ),
+    "fingerLength": (
+        [("hands/l-hand-fingers-length-incr", 0.95), ("hands/r-hand-fingers-length-incr", 0.95)],
+        [("hands/l-hand-fingers-length-decr", 0.95), ("hands/r-hand-fingers-length-decr", 0.95)],
+    ),
+    "thighSize": (
+        [("legs/l-upperleg-scale-horiz-incr", 0.8), ("legs/r-upperleg-scale-horiz-incr", 0.8),
+         ("legs/l-upperleg-scale-depth-incr", 0.8), ("legs/r-upperleg-scale-depth-incr", 0.8),
+         ("legs/measure-thigh-circ-incr", 0.4)],
+        [("legs/l-upperleg-scale-horiz-decr", 0.8), ("legs/r-upperleg-scale-horiz-decr", 0.8),
+         ("legs/l-upperleg-scale-depth-decr", 0.8), ("legs/r-upperleg-scale-depth-decr", 0.8),
+         ("legs/measure-thigh-circ-decr", 0.4)],
+    ),
+    "calfSize": (
+        [("legs/l-lowerleg-scale-horiz-incr", 0.8), ("legs/r-lowerleg-scale-horiz-incr", 0.8),
+         ("legs/l-lowerleg-scale-depth-incr", 0.8), ("legs/r-lowerleg-scale-depth-incr", 0.8),
+         ("legs/measure-calf-circ-incr", 0.4)],
+        [("legs/l-lowerleg-scale-horiz-decr", 0.8), ("legs/r-lowerleg-scale-horiz-decr", 0.8),
+         ("legs/l-lowerleg-scale-depth-decr", 0.8), ("legs/r-lowerleg-scale-depth-decr", 0.8),
+         ("legs/measure-calf-circ-decr", 0.4)],
+    ),
+    "footSize": (
+        [("feet/l-foot-scale-incr", 0.95), ("feet/r-foot-scale-incr", 0.95), ("feet/measure-ankle-circ-incr", 0.4)],
+        [("feet/l-foot-scale-decr", 0.95), ("feet/r-foot-scale-decr", 0.95), ("feet/measure-ankle-circ-decr", 0.4)],
+    ),
 }
 
 FACE_MORPH_SPECS: Dict[str, Tuple[List[Tuple[str, float]], List[Tuple[str, float]]]] = {
@@ -516,6 +602,111 @@ FACE_MORPH_SPECS: Dict[str, Tuple[List[Tuple[str, float]], List[Tuple[str, float
     "earSize": (
         [("ears/l-ear-scale-incr", 0.95), ("ears/r-ear-scale-incr", 0.95)],
         [("ears/l-ear-scale-decr", 0.95), ("ears/r-ear-scale-decr", 0.95)],
+    ),
+    # --- Paket A: Full anatomical face sculptor (+26 bipolar keys) ---
+    "headDepth": (
+        [("head/head-scale-depth-incr", 0.9), ("head/head-back-scale-depth-incr", 0.55)],
+        [("head/head-scale-depth-decr", 0.9), ("head/head-back-scale-depth-decr", 0.55)],
+    ),
+    "foreheadHeight": (
+        [("forehead/forehead-scale-vert-incr", 0.95)],
+        [("forehead/forehead-scale-vert-decr", 0.95)],
+    ),
+    "foreheadSlope": (
+        [("forehead/forehead-trans-forward", 0.85), ("forehead/forehead-nubian-incr", 0.45)],
+        [("forehead/forehead-trans-backward", 0.85), ("forehead/forehead-nubian-decr", 0.45)],
+    ),
+    "browHeight": (
+        [("eyebrows/eyebrows-trans-up", 0.95)],
+        [("eyebrows/eyebrows-trans-down", 0.95)],
+    ),
+    "browAngle": (
+        [("eyebrows/eyebrows-angle-up", 0.95)],
+        [("eyebrows/eyebrows-angle-down", 0.95)],
+    ),
+    "eyeDepth": (
+        [("eyes/l-eye-push1-out", 0.85), ("eyes/r-eye-push1-out", 0.85), ("eyes/l-eye-push2-out", 0.55), ("eyes/r-eye-push2-out", 0.55)],
+        [("eyes/l-eye-push1-in", 0.85), ("eyes/r-eye-push1-in", 0.85), ("eyes/l-eye-push2-in", 0.55), ("eyes/r-eye-push2-in", 0.55)],
+    ),
+    "eyeHeight": (
+        [("eyes/l-eye-trans-up", 0.9), ("eyes/r-eye-trans-up", 0.9)],
+        [("eyes/l-eye-trans-down", 0.9), ("eyes/r-eye-trans-down", 0.9)],
+    ),
+    "upperEyelid": (
+        [("eyes/l-eye-eyefold-up", 0.85), ("eyes/r-eye-eyefold-up", 0.85), ("eyes/l-eye-height2-incr", 0.55), ("eyes/r-eye-height2-incr", 0.55)],
+        [("eyes/l-eye-eyefold-down", 0.85), ("eyes/r-eye-eyefold-down", 0.85), ("eyes/l-eye-height2-decr", 0.55), ("eyes/r-eye-height2-decr", 0.55)],
+    ),
+    "eyeShape": (
+        [("eyes/l-eye-epicanthus-in", 0.75), ("eyes/r-eye-epicanthus-in", 0.75), ("eyes/l-eye-corner2-up", 0.55), ("eyes/r-eye-corner2-up", 0.55)],
+        [("eyes/l-eye-epicanthus-out", 0.75), ("eyes/r-eye-epicanthus-out", 0.75), ("eyes/l-eye-height1-incr", 0.65), ("eyes/r-eye-height1-incr", 0.65)],
+    ),
+    "noseBridge": (
+        [("nose/nose-width1-incr", 0.9), ("nose/nose-width2-incr", 0.65)],
+        [("nose/nose-width1-decr", 0.9), ("nose/nose-width2-decr", 0.65)],
+    ),
+    "noseHump": (
+        [("nose/nose-hump-incr", 0.95), ("nose/nose-curve-convex", 0.5)],
+        [("nose/nose-hump-decr", 0.95), ("nose/nose-curve-concave", 0.5)],
+    ),
+    "noseTipAngle": (
+        [("nose/nose-point-up", 0.95), ("nose/nose-septumangle-incr", 0.55)],
+        [("nose/nose-point-down", 0.95), ("nose/nose-septumangle-decr", 0.55)],
+    ),
+    "noseTipDepth": (
+        [("nose/nose-scale-depth-incr", 0.95), ("nose/nose-trans-forward", 0.45)],
+        [("nose/nose-scale-depth-decr", 0.95), ("nose/nose-trans-backward", 0.45)],
+    ),
+    "nostrilWidth": (
+        [("nose/nose-nostrils-width-incr", 0.9), ("nose/nose-flaring-incr", 0.7)],
+        [("nose/nose-nostrils-width-decr", 0.9), ("nose/nose-flaring-decr", 0.7)],
+    ),
+    "upperLipSize": (
+        [("mouth/mouth-upperlip-volume-incr", 0.95), ("mouth/mouth-upperlip-height-incr", 0.7)],
+        [("mouth/mouth-upperlip-volume-decr", 0.95), ("mouth/mouth-upperlip-height-decr", 0.7)],
+    ),
+    "lowerLipSize": (
+        [("mouth/mouth-lowerlip-volume-incr", 0.95), ("mouth/mouth-lowerlip-height-incr", 0.7)],
+        [("mouth/mouth-lowerlip-volume-decr", 0.95), ("mouth/mouth-lowerlip-height-decr", 0.7)],
+    ),
+    "mouthHeight": (
+        [("mouth/mouth-trans-up", 0.95)],
+        [("mouth/mouth-trans-down", 0.95)],
+    ),
+    "mouthCorners": (
+        [("mouth/mouth-angles-up", 0.95)],
+        [("mouth/mouth-angles-down", 0.95)],
+    ),
+    "mouthDepth": (
+        [("mouth/mouth-trans-forward", 0.9), ("mouth/mouth-scale-depth-incr", 0.55)],
+        [("mouth/mouth-trans-backward", 0.9), ("mouth/mouth-scale-depth-decr", 0.55)],
+    ),
+    "cheekFullness": (
+        [("cheek/l-cheek-volume-incr", 0.95), ("cheek/r-cheek-volume-incr", 0.95)],
+        [("cheek/l-cheek-volume-decr", 0.95), ("cheek/r-cheek-volume-decr", 0.95)],
+    ),
+    "jawHeight": (
+        [("chin/chin-jaw-drop-incr", 0.9), ("chin/chin-height-incr", 0.45)],
+        [("chin/chin-jaw-drop-decr", 0.9), ("chin/chin-height-decr", 0.45)],
+    ),
+    "chinPrognathism": (
+        [("chin/chin-prognathism-incr", 0.95), ("chin/chin-prominent-incr", 0.45)],
+        [("chin/chin-prognathism-decr", 0.95), ("chin/chin-prominent-decr", 0.45)],
+    ),
+    "earPoint": (
+        [("ears/l-ear-shape-pointed", 1.2), ("ears/r-ear-shape-pointed", 1.2), ("ears/l-ear-scale-depth-incr", 0.45), ("ears/r-ear-scale-depth-incr", 0.45)],
+        [("ears/l-ear-shape-round", 1.0), ("ears/r-ear-shape-round", 1.0)],
+    ),
+    "earFlare": (
+        [("ears/l-ear-flap-incr", 0.95), ("ears/r-ear-flap-incr", 0.95)],
+        [("ears/l-ear-flap-decr", 0.95), ("ears/r-ear-flap-decr", 0.95)],
+    ),
+    "earHeight": (
+        [("ears/l-ear-trans-up", 0.95), ("ears/r-ear-trans-up", 0.95)],
+        [("ears/l-ear-trans-down", 0.95), ("ears/r-ear-trans-down", 0.95)],
+    ),
+    "earLobe": (
+        [("ears/l-ear-lobe-incr", 0.95), ("ears/r-ear-lobe-incr", 0.95)],
+        [("ears/l-ear-lobe-decr", 0.95), ("ears/r-ear-lobe-decr", 0.95)],
     ),
 }
 
@@ -1908,16 +2099,16 @@ def bake_master_shape_keys_before_strip(obj: bpy.types.Object, targets_root: Pat
     for key, (pos_specs, neg_specs) in BODY_MORPH_SPECS.items():
         pos_name = f"sd_body_{key}"
         neg_name = f"sd_body_{key}_neg"
-        add_shapekey_from_deltas(obj, pos_name, accumulate_targets(targets_root, pos_specs))
-        add_shapekey_from_deltas(obj, neg_name, accumulate_targets(targets_root, neg_specs))
+        add_shapekey_from_deltas(obj, pos_name, accumulate_targets(targets_root, pos_specs, strict=True))
+        add_shapekey_from_deltas(obj, neg_name, accumulate_targets(targets_root, neg_specs, strict=True))
         created_body.append(pos_name)
 
     created_face = []
     for key, (pos_specs, neg_specs) in FACE_MORPH_SPECS.items():
         pos_name = f"sd_face_{key}"
         neg_name = f"sd_face_{key}_neg"
-        add_shapekey_from_deltas(obj, pos_name, accumulate_targets(targets_root, pos_specs))
-        add_shapekey_from_deltas(obj, neg_name, accumulate_targets(targets_root, neg_specs))
+        add_shapekey_from_deltas(obj, pos_name, accumulate_targets(targets_root, pos_specs, strict=True))
+        add_shapekey_from_deltas(obj, neg_name, accumulate_targets(targets_root, neg_specs, strict=True))
         created_face.append(pos_name)
 
     add_shapekey_from_deltas(obj, "sd_age", accumulate_targets(targets_root, AGE_SPECS))

@@ -1,0 +1,73 @@
+{
+  "contractVersion": "SagaTreeFaceAnchorAnatomyQaV1",
+  "profileVersion": "liveact-face-anchor-anatomy-profile-v1",
+  "pass": true,
+  "violations": [],
+  "checks": {
+    "vertical_forehead_above_browL": {
+      "gap": 0.1913,
+      "min": 0.02
+    },
+    "vertical_forehead_above_browR": {
+      "gap": 0.1913,
+      "min": 0.02
+    },
+    "vertical_browL_above_eyeUpperL": {
+      "gap": 0.139,
+      "min": 0.01
+    },
+    "vertical_browR_above_eyeUpperR": {
+      "gap": 0.139,
+      "min": 0.01
+    },
+    "vertical_eyeL_aperture": {
+      "gap": 0.0888,
+      "min": 0.004
+    },
+    "vertical_eyeR_aperture": {
+      "gap": 0.0888,
+      "min": 0.004
+    },
+    "vertical_nose_above_mouth": {
+      "gap": 0.2403,
+      "min": 0.01
+    },
+    "vertical_mouth_aperture": {
+      "gap": 0.0649,
+      "min": 0.001
+    },
+    "vertical_mouth_above_chin": {
+      "gap": 0.1051,
+      "min": 0.01
+    },
+    "eyeUpper_near_forehead": {
+      "left": 0.3828,
+      "right": 0.3828,
+      "max": 0.045
+    },
+    "brow_inner_separation": {
+      "value": 0.3196,
+      "min": 0.04
+    },
+    "brow_center_lateral": {
+      "left": 0.3455,
+      "right": 0.3455,
+      "min": 0.06
+    },
+    "mouth_near_nose_ratio": {
+      "value": 0.2086,
+      "max": 0.85
+    }
+  },
+  "metrics": {
+    "faceH": 0.16906,
+    "faceW": 0.09544,
+    "mouthGap": 0.2028,
+    "eyeOpenL": 0.4543,
+    "eyeOpenR": 0.4543,
+    "browLiftL": 0.9636,
+    "browLiftR": 0.9636,
+    "eyeSymRel": 0,
+    "browSymRel": 0
+  }
+}

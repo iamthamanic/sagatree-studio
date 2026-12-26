@@ -90,7 +90,15 @@ test('CC-02: morph triangle, shaders, heterochromia, hex typing, skin layers, ha
   await expect(expertToggle).toHaveAttribute('aria-expanded', 'false');
   await expertToggle.click();
   await expect(expertToggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#avatar-face-expert-panel [role="slider"]')).toHaveCount(13);
+  const faceRegionToggles = page.locator('#avatar-face-expert-panel [data-testid^="face-region-toggle-"]');
+  const faceRegionCount = await faceRegionToggles.count();
+  for (let i = 0; i < faceRegionCount; i += 1) {
+    const btn = faceRegionToggles.nth(i);
+    if ((await btn.getAttribute('aria-expanded')) !== 'true') {
+      await btn.click();
+    }
+  }
+  await expect(page.locator('#avatar-face-expert-panel [role="slider"]')).toHaveCount(39);
 
   const triSvg = page.getByTestId('avatar-face-triangle-svg');
   await triSvg.focus();

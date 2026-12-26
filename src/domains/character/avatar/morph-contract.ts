@@ -8,41 +8,28 @@
  */
 
 import type { CharacterAvatarDto } from '../domain/character.entity';
+import {
+  AGE_YEARS_DEFAULT,
+  AGE_YEARS_MAX,
+  AGE_YEARS_MIN,
+  AVATAR_MORPH_BODY_KEYS,
+  AVATAR_MORPH_FACE_KEYS,
+  BODY_LABELS_DE,
+  FACE_LABELS_DE,
+  ageYearsToMorphWeight,
+  clampAgeYears,
+  clampHeightMeters,
+  heightMetersToBodyHeightMorph,
+  morphWeightToAgeYears,
+  type AvatarMorphBodyKey,
+  type AvatarMorphFaceKey,
+  type AvatarMorphParamKey,
+} from './morph-sculptor-catalog';
+
+export { AVATAR_MORPH_BODY_KEYS, AVATAR_MORPH_FACE_KEYS };
+export type { AvatarMorphBodyKey, AvatarMorphFaceKey, AvatarMorphParamKey };
 
 export const MORPH_CONTRACT_VERSION = 'SagaTreeAvatarMorphV1' as const;
-
-export const AVATAR_MORPH_BODY_KEYS = [
-  'height',
-  'headSize',
-  'shoulderWidth',
-  'chest',
-  'waist',
-  'hips',
-  'armLength',
-  'legLength',
-  'build',
-  'muscularity',
-] as const;
-
-export const AVATAR_MORPH_FACE_KEYS = [
-  'faceWidth',
-  'faceLength',
-  'jawWidth',
-  'chin',
-  'cheekbones',
-  'noseWidth',
-  'noseLength',
-  'eyeSize',
-  'eyeSpacing',
-  'eyeAngle',
-  'mouthWidth',
-  'lipFullness',
-  'earSize',
-] as const;
-
-export type AvatarMorphBodyKey = (typeof AVATAR_MORPH_BODY_KEYS)[number];
-export type AvatarMorphFaceKey = (typeof AVATAR_MORPH_FACE_KEYS)[number];
-export type AvatarMorphParamKey = AvatarMorphBodyKey | AvatarMorphFaceKey;
 
 export type AvatarMorphCapabilityFlag = 'morph-body-v1' | 'morph-face-v1';
 
@@ -83,6 +70,10 @@ export interface SagaTreeAvatarMorphStateV1 {
   traits: AvatarMorphTraitSlotsV1;
   /** Optional CC-01 age morph (`0..1`, default `0`). Drives `sd_age` when present. */
   age?: number;
+  /** Real-world age in years (`0..1000`, default `28`). Synced with `age` (`0..1`). */
+  ageYears?: number;
+  /** Real-world stature in meters (`0.45..5.00`, default `1.75`). Synced with `body.height` & D&D size bands. */
+  heightMeters?: number;
 }
 
 export interface AvatarMorphCapabilities {
@@ -104,35 +95,6 @@ const DEFAULT_HAIR = '#000000';
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 const MAX_TRAIT_IDS = 16;
 const TRAIT_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
-
-const BODY_LABELS_DE: Readonly<Record<AvatarMorphBodyKey, string>> = {
-  height: 'Körpergröße',
-  headSize: 'Kopfgröße',
-  shoulderWidth: 'Schulterbreite',
-  chest: 'Brust',
-  waist: 'Taille',
-  hips: 'Hüfte',
-  armLength: 'Armlänge',
-  legLength: 'Beinlänge',
-  build: 'Statur',
-  muscularity: 'Muskulatur',
-};
-
-const FACE_LABELS_DE: Readonly<Record<AvatarMorphFaceKey, string>> = {
-  faceWidth: 'Gesichtsbreite',
-  faceLength: 'Gesichtslänge',
-  jawWidth: 'Kieferbreite',
-  chin: 'Kinn',
-  cheekbones: 'Wangenknochen',
-  noseWidth: 'Nasenbreite',
-  noseLength: 'Nasenlänge',
-  eyeSize: 'Augengröße',
-  eyeSpacing: 'Augenabstand',
-  eyeAngle: 'Augenwinkel',
-  mouthWidth: 'Mundbreite',
-  lipFullness: 'Lippenfülle',
-  earSize: 'Ohrgröße',
-};
 
 function buildParamMeta(
   keys: readonly AvatarMorphParamKey[],
@@ -187,6 +149,7 @@ export function createDefaultAvatarMorphState(): SagaTreeAvatarMorphStateV1 {
     colors: { skin: DEFAULT_SKIN, eyes: DEFAULT_EYES, hair: DEFAULT_HAIR },
     traits: { markings: [], scars: [], cybernetics: [] },
     age: 0,
+    ageYears: AGE_YEARS_DEFAULT,
   };
 }
 
@@ -344,7 +307,9 @@ export function validateAvatarMorphInput(input: unknown): AvatarMorphValidationR
       key === 'face' ||
       key === 'colors' ||
       key === 'traits' ||
-      key === 'age'
+      key === 'age' ||
+      key === 'ageYears' ||
+      key === 'heightMeters'
     ) {
       continue;
     }
@@ -363,7 +328,7 @@ export function validateAvatarMorphInput(input: unknown): AvatarMorphValidationR
     warnings.push('Unbekannte Morph-Vertragsversion — Defaults für fehlende Felder');
   }
 
-  const body = applyBodyPartial(
+  let body = applyBodyPartial(
     base.body,
     record.body as Record<string, unknown> | undefined,
     ignoredKeys,
@@ -397,13 +362,59 @@ export function validateAvatarMorphInput(input: unknown): AvatarMorphValidationR
   };
 
   let age = 0;
-  if (record.age !== undefined) {
-    if (typeof record.age !== 'number' || !Number.isFinite(record.age)) {
+  let ageYears = AGE_YEARS_DEFAULT;
+  const hasAgeYears = record.ageYears !== undefined;
+  const hasAge = record.age !== undefined;
+  const validAge =
+    hasAge && typeof record.age === 'number' && Number.isFinite(record.age)
+      ? clampUnitValue(record.age)
+      : undefined;
+  if (hasAgeYears) {
+    if (typeof record.ageYears !== 'number' || !Number.isFinite(record.ageYears)) {
+      warnings.push('Alter (Jahre) ungültig — Fallback auf Alter/Default');
+      if (validAge !== undefined) {
+        age = validAge;
+        ageYears = morphWeightToAgeYears(age);
+      }
+    } else {
+      ageYears = clampAgeYears(record.ageYears);
+      if (record.ageYears < AGE_YEARS_MIN || record.ageYears > AGE_YEARS_MAX) {
+        warnings.push('Alter (Jahre) auf gültigen Bereich (0–1000) begrenzt');
+      }
+      age = ageYearsToMorphWeight(ageYears);
+    }
+  } else if (hasAge) {
+    if (validAge === undefined) {
       warnings.push('Alter ungültig — Default 0');
     } else {
-      age = clampUnitValue(record.age);
+      age = validAge;
       if (age !== record.age) {
         warnings.push('Alter auf gültigen Bereich (0–1) begrenzt');
+      }
+      ageYears = morphWeightToAgeYears(age);
+    }
+  }
+
+  let heightMeters: number | undefined;
+  const rawBodyObj =
+    record.body && typeof record.body === 'object' ? (record.body as Record<string, unknown>) : undefined;
+  const hasBodyHeight = Boolean(
+    rawBodyObj &&
+      Object.prototype.hasOwnProperty.call(rawBodyObj, 'height') &&
+      rawBodyObj.height !== undefined &&
+      typeof rawBodyObj.height === 'number' &&
+      Number.isFinite(rawBodyObj.height),
+  );
+  if (record.heightMeters !== undefined) {
+    if (typeof record.heightMeters !== 'number' || !Number.isFinite(record.heightMeters)) {
+      warnings.push('Körpergröße (m) ungültig — ignoriert');
+    } else {
+      heightMeters = clampHeightMeters(record.heightMeters);
+      if (Math.abs(heightMeters - record.heightMeters) > 0.005) {
+        warnings.push('Körpergröße auf gültigen Bereich (0,45–5,00 m) begrenzt');
+      }
+      if (!hasBodyHeight) {
+        body = { ...body, height: heightMetersToBodyHeightMorph(heightMeters) };
       }
     }
   }
@@ -417,6 +428,8 @@ export function validateAvatarMorphInput(input: unknown): AvatarMorphValidationR
       colors,
       traits,
       age,
+      ageYears,
+      ...(heightMeters !== undefined ? { heightMeters } : {}),
     },
     ignoredKeys,
     warnings,
@@ -487,11 +500,34 @@ export function mergeAvatarMorphPresets(
         : base.traits.cybernetics,
   };
 
-  const age =
+  const hasOverlayAgeYears =
+    Object.prototype.hasOwnProperty.call(overlayRecord, 'ageYears') &&
+    overlayRecord.ageYears !== undefined;
+  const hasOverlayAge =
     Object.prototype.hasOwnProperty.call(overlayRecord, 'age') &&
-    overlayRecord.age !== undefined
-      ? overlay.age ?? 0
-      : base.age ?? 0;
+    overlayRecord.age !== undefined;
+  const ageYears = hasOverlayAgeYears
+    ? (overlay.ageYears ?? AGE_YEARS_DEFAULT)
+    : hasOverlayAge
+      ? morphWeightToAgeYears(overlay.age ?? 0)
+      : (base.ageYears ?? AGE_YEARS_DEFAULT);
+  const age = hasOverlayAgeYears
+    ? ageYearsToMorphWeight(ageYears)
+    : hasOverlayAge
+      ? (overlay.age ?? 0)
+      : (base.age ?? 0);
+
+  const hasOverlayHeightMeters =
+    Object.prototype.hasOwnProperty.call(overlayRecord, 'heightMeters') &&
+    overlayRecord.heightMeters !== undefined;
+  const hasOverlayBodyHeight =
+    Object.prototype.hasOwnProperty.call(overlayBody, 'height') &&
+    overlayBody.height !== undefined;
+  const heightMeters = hasOverlayHeightMeters
+    ? overlay.heightMeters
+    : hasOverlayBodyHeight
+      ? undefined
+      : base.heightMeters;
 
   return {
     contractVersion: MORPH_CONTRACT_VERSION,
@@ -500,6 +536,8 @@ export function mergeAvatarMorphPresets(
     colors,
     traits,
     age,
+    ageYears,
+    ...(heightMeters !== undefined ? { heightMeters } : {}),
   };
 }
 

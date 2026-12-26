@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRM, VRMUtils } from '@pixiv/three-vrm';
 import {
+  HEIGHT_METERS_DEFAULT,
+  ageYearsToMorphWeight,
+  clampHeightMeters,
   resolveFacePresetTargetWeights,
   type AvatarFaceTriangleStateV1,
   type AvatarRigAnalysisResult,
@@ -264,21 +267,67 @@ export function hideOrcTusksIfNonOrc(root: THREE.Object3D, speciesId: string | n
   });
 }
 
+export function computeAvatarStatureScale(args: {
+  heightMeters?: number;
+  speciesId: string | null;
+  hasNativeHeightMorph: boolean;
+  hasNativeBuildMorph: boolean;
+  hasMorphState: boolean;
+  legacyHeightSlider: number;
+  legacySizeSlider: number;
+  isFirstPartyMaster: boolean;
+  manifestScale: number;
+}): { scaleX: number; scaleY: number; scaleZ: number } {
+  const widthScale =
+    args.hasNativeBuildMorph && args.hasMorphState ? 1 : 0.88 + args.legacySizeSlider * 0.0024;
+  if (
+    args.hasMorphState &&
+    typeof args.heightMeters === 'number' &&
+    Number.isFinite(args.heightMeters) &&
+    args.isFirstPartyMaster
+  ) {
+    const uniformHeight = clampHeightMeters(args.heightMeters) / HEIGHT_METERS_DEFAULT;
+    return {
+      scaleX: uniformHeight * widthScale,
+      scaleY: uniformHeight,
+      scaleZ: uniformHeight * widthScale,
+    };
+  }
+  const heightScale =
+    args.hasNativeHeightMorph && args.hasMorphState ? 1 : 0.88 + args.legacyHeightSlider * 0.0024;
+  const baseScale = args.isFirstPartyMaster
+    ? getSpeciesStatureScale(args.speciesId)
+    : args.manifestScale;
+  return {
+    scaleX: baseScale * widthScale,
+    scaleY: baseScale * heightScale,
+    scaleZ: baseScale * widthScale,
+  };
+}
+
 export function applyMorphStateToRoot(args: {
   root: THREE.Object3D;
   morph: {
     body: Readonly<Record<string, number>>;
     face: Readonly<Record<string, number>>;
     age?: number;
+    ageYears?: number;
+    heightMeters?: number;
   };
   speciesId: string | null;
   earsTraitId?: string | null;
   faceTriangle: AvatarFaceTriangleStateV1 | undefined;
 }): void {
   const bipolar = new Map<string, number>();
+  const hasExplicitHeightMeters =
+    typeof args.morph.heightMeters === 'number' && Number.isFinite(args.morph.heightMeters);
   for (const [key, value] of Object.entries(args.morph.body)) {
     if (typeof value === 'number' && Number.isFinite(value)) {
-      bipolar.set(`sd_body_${key}`, Math.max(-1, Math.min(1, value)));
+      // Avoid double scaling when uniform stature heightMeters is applied on modelContainer.scale.
+      bipolar.set(
+        `sd_body_${key}`,
+        key === 'height' && hasExplicitHeightMeters ? 0 : Math.max(-1, Math.min(1, value)),
+      );
     }
   }
   for (const [key, value] of Object.entries(args.morph.face)) {
@@ -286,15 +335,20 @@ export function applyMorphStateToRoot(args: {
       bipolar.set(`sd_face_${key}`, Math.max(-1, Math.min(1, value)));
     }
   }
-  // Ensure species-ear traits visibly morph ear size even on a human base body.
+  // Ensure species-ear traits visibly morph ear size & point on non-matching base species without double-stacking.
+  const speciesLower = args.speciesId?.trim().toLowerCase() ?? '';
   const earsId = args.earsTraitId?.trim().toLowerCase() ?? '';
-  if (earsId === 'elf-long') {
+  if (earsId === 'elf-long' && speciesLower !== 'elf') {
     bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.72));
-  } else if (earsId === 'orc-pointed') {
+    bipolar.set('sd_face_earPoint', Math.max(bipolar.get('sd_face_earPoint') ?? 0, 0.85));
+  } else if (earsId === 'orc-pointed' && speciesLower !== 'orc') {
     bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.58));
+    bipolar.set('sd_face_earPoint', Math.max(bipolar.get('sd_face_earPoint') ?? 0, 0.55));
   }
-  const ageWeight =
-    typeof args.morph.age === 'number' && Number.isFinite(args.morph.age)
+  const hasAgeYears = typeof args.morph.ageYears === 'number' && Number.isFinite(args.morph.ageYears);
+  const ageWeight = hasAgeYears
+    ? ageYearsToMorphWeight(args.morph.ageYears as number)
+    : typeof args.morph.age === 'number' && Number.isFinite(args.morph.age)
       ? Math.max(0, Math.min(1, args.morph.age))
       : 0;
   const activeSpeciesTarget =

@@ -56,26 +56,36 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   expect(await speciesSelect.evaluate((el) => el.tagName.toLowerCase())).not.toBe('select');
   expect(await speciesSelect.getAttribute('role')).toBe('combobox');
 
-  // On the CC-01 master VRM, all 23 body/face morph targets + Alter (sd_age) are live!
+  // On the CC-05A master VRM, all 66 body/face morph targets + Alter (sd_age) are live (67 sliders incl. Age + Height).
   await expect(page.getByTestId('avatar-morph-age')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-preset-no-visible-effect')).toHaveCount(0);
-  // CC-02 collapses the 13 expert face sliders behind `avatar-face-expert-toggle`.
+  // CC-02/CC-05A collapses the 39 expert face sliders behind `avatar-face-expert-toggle` and body/face regions behind accordions.
   const expertToggle = page.getByTestId('avatar-face-expert-toggle');
   await expect(expertToggle).toBeVisible({ timeout: 15_000 });
   if ((await expertToggle.getAttribute('aria-expanded')) !== 'true') {
     await expertToggle.click();
   }
-  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(24);
+  for (const prefix of ['body-region-toggle-', 'face-region-toggle-']) {
+    const toggles = morphEditor.locator(`[data-testid^="${prefix}"]`);
+    const count = await toggles.count();
+    for (let i = 0; i < count; i += 1) {
+      const btn = toggles.nth(i);
+      if ((await btn.getAttribute('aria-expanded')) !== 'true') {
+        await btn.click();
+      }
+    }
+  }
+  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(67);
 
-  // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 23-of-23 count.
+  // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 66-of-66 count.
   await speciesSelect.click();
   await page.getByRole('option', { name: 'Elf' }).click();
   await page.getByTestId('avatar-morph-species-apply').click();
   const confirmDialog = page.getByRole('alertdialog', { name: 'Species-Preset bestätigen' });
   await expect(confirmDialog).toBeVisible();
-  await expect(confirmDialog).toContainText('23 von 23 Morphs auf diesem Modell sichtbar');
+  await expect(confirmDialog).toContainText('66 von 66 Morphs auf diesem Modell sichtbar');
   await confirmDialog.getByRole('button', { name: 'Eigene Werte behalten' }).click();
   await expect(confirmDialog).toHaveCount(0);
 
@@ -93,7 +103,7 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
 
   await page.screenshot({
     path: path.join(EVIDENCE, '01-look-honest-traits-and-morphs.png'),
-    fullPage: true,
+    fullPage: false,
   });
 
   // 2) Import source: highlighted VRM/GLB CTA + VRoid Studio / ARKit52 hint, no conversion panel without dev flag.
@@ -118,7 +128,7 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
 
   await page.screenshot({
     path: path.join(EVIDENCE, '02-import-vroid-arkit-highlight.png'),
-    fullPage: true,
+    fullPage: false,
   });
 
   expect(pageErrors, `unexpected pageerrors: ${pageErrors.join('\n')}`).toEqual([]);

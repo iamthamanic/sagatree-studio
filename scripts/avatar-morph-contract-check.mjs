@@ -17,7 +17,10 @@ function check(cond, msg) {
   }
 }
 
-const contract = read('src/domains/character/avatar/morph-contract.ts');
+const contract =
+  read('src/domains/character/avatar/morph-contract.ts') +
+  '\n' +
+  read('src/domains/character/avatar/morph-sculptor-catalog.ts');
 const index = read('src/domains/character/avatar/index.ts');
 const entity = read('src/domains/character/domain/character.entity.ts');
 
