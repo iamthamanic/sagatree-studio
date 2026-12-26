@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `0d34b0c7de6643f0f994cdf57b67908ad596fcf03ad6866ccf77d9d1ece35d8d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `2d39139f88e577d28ff8af417a4df47488f0830b366d37bfd0b0f9335babc112`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7499,6 +7499,7 @@ export function hideOrcTusksIfNonOrc(root: THREE.Object3D, speciesId: string | n
 ```ts
 export function computeAvatarStatureScale(args: {
   heightMeters?: number;
+  referenceHeightMeters?: number;
   speciesId: string | null;
   hasNativeHeightMorph: boolean;
   hasNativeBuildMorph: boolean;
@@ -7516,7 +7517,13 @@ export function computeAvatarStatureScale(args: {
     Number.isFinite(args.heightMeters) &&
     args.isFirstPartyMaster
   ) {
-    const uniformHeight = clampHeightMeters(args.heightMeters) / HEIGHT_METERS_DEFAULT;
+    const refHeight =
+      typeof args.referenceHeightMeters === 'number' &&
+      Number.isFinite(args.referenceHeightMeters) &&
+      args.referenceHeightMeters > 0.2
+        ? args.referenceHeightMeters
+        : HEIGHT_METERS_DEFAULT;
+    const uniformHeight = clampHeightMeters(args.heightMeters) / refHeight;
     return {
       scaleX: uniformHeight * widthScale,
       scaleY: uniformHeight,
@@ -7536,7 +7543,7 @@ export function computeAvatarStatureScale(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:308
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:315
 
 ```ts
 export function applyMorphStateToRoot(args: {
@@ -7652,7 +7659,7 @@ export function applyMorphStateToRoot(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:420
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:427
 
 ```ts
 export function applyViewportOutfitVisibilityToRoot(
@@ -7690,7 +7697,7 @@ export function applyViewportOutfitVisibilityToRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:454
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:461
 
 ```ts
 export function resolveHumanoidBones(
@@ -7723,7 +7730,7 @@ export function resolveHumanoidBones(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:483
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:490
 
 ```ts
 export function applyStudioLookProfileHelper(args: {
@@ -8004,7 +8011,7 @@ export class CharacterStudioRuntime {
   private currentSpeciesId: string | null = null;
   private pendingMorph: MorphInput | null = null;
   private loadedModelIsFirstPartyMaster = false;
-  private lastFramedSpeciesId: string | null = null;
+  private lastFramedSpeciesId: string | null = null; private lastFramedScaleY = 1; private loadedModelBaseHeight = 1.75;
   private hasNativeHeightMorph = false;
   private hasNativeBuildMorph = false;
   private runtimeOverlays: RuntimeTraitOverlay[] = [];
@@ -8180,16 +8187,15 @@ export class CharacterStudioRuntime {
   private syncModelContainerScale(): void {
     const avatar = this.currentAvatar; const manifest = this.currentManifest;
     if (!avatar || !manifest) return;
-    const prevY = this.modelContainer.scale.y;
     const s = computeAvatarStatureScale({
-      heightMeters: this.pendingMorph?.heightMeters ?? avatar.morph?.heightMeters, speciesId: this.currentSpeciesId,
+      heightMeters: this.pendingMorph?.heightMeters ?? avatar.morph?.heightMeters, referenceHeightMeters: this.loadedModelBaseHeight, speciesId: this.currentSpeciesId,
       hasNativeHeightMorph: this.hasNativeHeightMorph, hasNativeBuildMorph: this.hasNativeBuildMorph,
       hasMorphState: Boolean(avatar.morph), legacyHeightSlider: avatar.body.height,
       legacySizeSlider: avatar.body.size, isFirstPartyMaster: this.loadedModelIsFirstPartyMaster,
       manifestScale: manifest.modelScale,
     });
     this.modelContainer.scale.set(s.scaleX, s.scaleY, s.scaleZ); this.modelContainer.updateMatrixWorld(true);
-    if (this.currentRoot && Math.abs(s.scaleY - prevY) > 0.06) this.applyCameraFrame(this.lastCameraFrame);
+    if (this.currentRoot && Math.abs(s.scaleY - this.lastFramedScaleY) > 0.06) this.applyCameraFrame(this.lastCameraFrame);
   }
 
   async loadModel(url: string, avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): Promise<void> {
@@ -8256,7 +8262,7 @@ export class CharacterStudioRuntime {
     this.currentRoot = root;
     this.currentVrm = vrm;
     hideOrcTusksIfNonOrc(root, this.currentSpeciesId);
-    this.modelContainer.add(root);
+    this.modelContainer.scale.set(1, 1, 1); this.modelContainer.add(root); this.modelContainer.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(root.getObjectByName('Body_Base') ?? root); this.loadedModelBaseHeight = bb.max.y - bb.min.y > 0.2 ? bb.max.y - bb.min.y : 1.75;
     this.mtoonStyleEnabled = Boolean(vrm);
     this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });
     const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
@@ -8612,7 +8618,7 @@ export class CharacterStudioRuntime {
   private lastCameraFrame: AvatarCameraFrameId = 'full';
   applyCameraFrame(frame: AvatarCameraFrameId): void {
     if (this.disposed || !this.currentRoot) return;
-    this.lastCameraFrame = frame; this.cameraTween = null;
+    this.lastCameraFrame = frame; this.lastFramedScaleY = this.modelContainer.scale.y; this.cameraTween = null;
     if (frame === 'face' || frame === 'feet' || frame === 'portrait') this.setInspectMode(true);
     this.onCameraFrameChange?.(frame, this.inspectMode);
     applyStudioCameraFrameHelper({
@@ -8736,7 +8742,7 @@ export class CharacterStudioRuntime {
 
   private fitCamera(): void {
     if (!this.currentRoot) return;
-    this.cameraTween = null;
+    this.lastFramedScaleY = this.modelContainer.scale.y; this.cameraTween = null;
     fitFullBodyCamera(this.modelContainer, this.camera, this.controls);
   }
 
@@ -15538,9 +15544,9 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
 | `src/infrastructure/character/avatar/character-studio-lighting.ts` | `a1e795962df1b490ed9078cd621c9204eda784a5d590c3bd5dc7c98e5035b10d` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `bddfe1494f9cb5caa2d4669063abe3bb64328cbf4a9a32e451d508ade2f33cf9` |
+| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `af38f27098b32375882076891238445374afdfa2388ccb90530ac65b3a497e91` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `5de974b5138b9d9bf0777fb4d784d2089d8ecfbb785ade2b866c0d55458960ee` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `195b9cfa294b030883bb9ef0a306f58eb863b7e899887aeb8ffde2989aa70a23` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `04af95186f451f8666d415ee1c07d33dbb253496ad782d1716102407e8d16041` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |

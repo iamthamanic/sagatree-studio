@@ -269,6 +269,7 @@ export function hideOrcTusksIfNonOrc(root: THREE.Object3D, speciesId: string | n
 
 export function computeAvatarStatureScale(args: {
   heightMeters?: number;
+  referenceHeightMeters?: number;
   speciesId: string | null;
   hasNativeHeightMorph: boolean;
   hasNativeBuildMorph: boolean;
@@ -286,7 +287,13 @@ export function computeAvatarStatureScale(args: {
     Number.isFinite(args.heightMeters) &&
     args.isFirstPartyMaster
   ) {
-    const uniformHeight = clampHeightMeters(args.heightMeters) / HEIGHT_METERS_DEFAULT;
+    const refHeight =
+      typeof args.referenceHeightMeters === 'number' &&
+      Number.isFinite(args.referenceHeightMeters) &&
+      args.referenceHeightMeters > 0.2
+        ? args.referenceHeightMeters
+        : HEIGHT_METERS_DEFAULT;
+    const uniformHeight = clampHeightMeters(args.heightMeters) / refHeight;
     return {
       scaleX: uniformHeight * widthScale,
       scaleY: uniformHeight,
