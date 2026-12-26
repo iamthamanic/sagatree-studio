@@ -44,9 +44,12 @@ export function enhanceWorldTerrainMaterial(
   mat.vertexColors = true;
   const enableDetailShader = resolveAtlasMaterialQualityTier(presetId).enableTerrainDetailShader;
   if (terraCona) {
-    // Keep PBR pipeline active without letting the single base grass map multiply
-    // snow, sand, rock or cobble vertex/splat layers; full PBR channels bind via uniforms.
+    // Clear inherited base grass maps so Terra Cona binds its own multi-layer PBR albedo,
+    // normal & roughness uniforms cleanly within the 16-unit WebGL2 fragment sampler budget
+    // (13 custom samplers + envMap + shadowMap = 15 <= 16).
     mat.map = null;
+    mat.normalMap = null;
+    mat.roughnessMap = null;
     mat.envMapIntensity = 1.05;
   } else if (base.normalMap || base.roughnessMap) {
     mat.normalMap = base.normalMap;

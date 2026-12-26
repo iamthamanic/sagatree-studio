@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `bafa416021f837cee5097ccf7e06e13aa9539c2a105d6c5b3df8181107565c08`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2d685df48f31110e427940564cb7b9b7bb15444ebf23c1e15c02630f981a6774`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2299,11 +2299,7 @@ export class AtlasThreeCityBlueprintMaterialKit {
     roughness: 0.95,
     metalness: 0.0,
   });
-  readonly treeCrownMat = new THREE.MeshStandardMaterial({
-    color: '#466A3E',
-    roughness: 0.88,
-    metalness: 0.0,
-  });
+  readonly treeCrownMat = createFoliageMaterial('broadleaf', 0x729f5e);
   readonly beaconCapitalRingMat = new THREE.MeshBasicMaterial({
     color: '#DBA038',
     side: THREE.DoubleSide,
@@ -11202,7 +11198,7 @@ export function frameRuntimeContentBounds(
     ctx.ensureScene();
     const bounds =
       ctx.terraConaEnabled && ctx.mapScale === 'world'
-        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        ? { centerX: TERRA_CONA_WORLD_CENTER, centerZ: TERRA_CONA_WORLD_CENTER, fitSpan: 868 }
         : (ctx.plan?.contentBounds ?? {
             centerX: ctx.mapScale === 'settlement' ? 370 : 500,
             centerZ: ctx.mapScale === 'settlement' ? 485 : 500,
@@ -11266,7 +11262,7 @@ export function resetRuntimeCamera(
     ctx.ensureScene();
     const bounds =
       ctx.terraConaEnabled && ctx.mapScale === 'world'
-        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        ? { centerX: TERRA_CONA_WORLD_CENTER, centerZ: TERRA_CONA_WORLD_CENTER, fitSpan: 868 }
         : (ctx.plan?.contentBounds ?? {
             centerX: ctx.mapScale === 'settlement' ? 370 : 500,
             centerZ: ctx.mapScale === 'settlement' ? 485 : 500,
@@ -13873,7 +13869,7 @@ export function mountAtlasThreeSingleDocScene(params: MountSingleDocSceneParams)
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:50
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:58
 
 ```ts
 export type TerraConaMaterialsContext = {
@@ -13897,7 +13893,7 @@ export type TerraConaMaterialsContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:70
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:78
 
 ```ts
 export function ensureTerraConaRoadMaterial(ctx: TerraConaMaterialsContext): THREE.MeshStandardMaterial {
@@ -13933,7 +13929,7 @@ export function ensureTerraConaRoadMaterial(ctx: TerraConaMaterialsContext): THR
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:102
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:110
 
 ```ts
 export function ensureTerraConaApronMaterial(ctx: TerraConaMaterialsContext,style: TerraConaCityApronStyle): THREE.MeshStandardMaterial {
@@ -13988,7 +13984,7 @@ varying float vApronAlpha;`,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:153
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:161
 
 ```ts
 export function ensureTerraConaWallMaterial(ctx: TerraConaMaterialsContext,
@@ -14015,7 +14011,7 @@ export function ensureTerraConaWallMaterial(ctx: TerraConaMaterialsContext,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:176
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:184
 
 ```ts
 export function ensureTerraConaContactShadowResources(ctx: TerraConaMaterialsContext): {
@@ -14062,7 +14058,7 @@ export function ensureTerraConaContactShadowResources(ctx: TerraConaMaterialsCon
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:220
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:228
 
 ```ts
 export function mountTerraConaBuildingContactShadows(ctx: TerraConaMaterialsContext,
@@ -14116,7 +14112,7 @@ export function mountTerraConaBuildingContactShadows(ctx: TerraConaMaterialsCont
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:270
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:278
 
 ```ts
 export function ensureTerraConaCanalMaterial(ctx: TerraConaMaterialsContext): THREE.MeshStandardMaterial {
@@ -14134,7 +14130,7 @@ export function ensureTerraConaCanalMaterial(ctx: TerraConaMaterialsContext): TH
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:284
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:292
 
 ```ts
 export function ensureTerraConaTowerGeometry(ctx: TerraConaMaterialsContext): THREE.BufferGeometry {
@@ -14147,7 +14143,7 @@ export function ensureTerraConaTowerGeometry(ctx: TerraConaMaterialsContext): TH
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:293
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:301
 
 ```ts
 export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind: TerraConaTreeKind): {
@@ -14158,20 +14154,20 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
     shadowGeo: THREE.BufferGeometry;
     shadowMat: THREE.MeshBasicMaterial;
   } {
-    let trunkMap = branchedTrunkGeoCache.get(ctx);
+    let trunkMap = branchedTrunkGeoCache.get(ctx.crownGeos);
     if (!trunkMap) {
       trunkMap = new Map<TerraConaTreeKind, THREE.BufferGeometry>();
-      branchedTrunkGeoCache.set(ctx, trunkMap);
+      branchedTrunkGeoCache.set(ctx.crownGeos, trunkMap);
     }
     let trunkGeo = trunkMap.get(kind);
     if (!trunkGeo) {
       trunkGeo = buildBranchedTreeTrunk(kind);
       trunkMap.set(kind, trunkGeo);
     }
-    let trunkMat = barkMatCache.get(ctx);
+    let trunkMat = barkMatCache.get(ctx.crownGeos);
     if (!trunkMat) {
       trunkMat = createBarkMaterial(ctx.pbrMapCache);
-      barkMatCache.set(ctx, trunkMat);
+      barkMatCache.set(ctx.crownGeos, trunkMat);
     }
     if (!ctx.treeShadowGeo) {
       const sGeo = new THREE.PlaneGeometry(2.6, 2.6);
@@ -14179,12 +14175,12 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
       ctx.treeShadowGeo = sGeo;
     }
     if (!ctx.treeShadowMat) {
-      let sTex = softTreeShadowTexCache.get(ctx);
+      let sTex = softTreeShadowTexCache.get(ctx.crownGeos);
       if (!sTex) {
         const created = createSoftRadialShadowTex();
         if (created) {
           sTex = created;
-          softTreeShadowTexCache.set(ctx, created);
+          softTreeShadowTexCache.set(ctx.crownGeos, created);
         }
       }
       ctx.treeShadowMat = new THREE.MeshBasicMaterial({
@@ -14220,7 +14216,7 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:362
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:370
 
 ```ts
 export function disposeTerraConaMaterials(ctx: TerraConaMaterialsContext): void {
@@ -14233,22 +14229,22 @@ export function disposeTerraConaMaterials(ctx: TerraConaMaterialsContext): void 
   if (ctx.towerGeo) { ctx.towerGeo.dispose(); ctx.towerGeo = null; }
   if (ctx.treeShadowGeo) { ctx.treeShadowGeo.dispose(); ctx.treeShadowGeo = null; }
   if (ctx.treeShadowMat) { ctx.treeShadowMat.dispose(); ctx.treeShadowMat = null; }
-  const sTex = softTreeShadowTexCache.get(ctx);
-  if (sTex) { sTex.dispose(); softTreeShadowTexCache.delete(ctx); }
+  const sTex = softTreeShadowTexCache.get(ctx.crownGeos);
+  if (sTex) { sTex.dispose(); softTreeShadowTexCache.delete(ctx.crownGeos); }
   if (ctx.cobbleTexture) { ctx.cobbleTexture.dispose(); ctx.cobbleTexture = null; }
   if (ctx.buildingShadowGeo) { ctx.buildingShadowGeo.dispose(); ctx.buildingShadowGeo = null; }
   if (ctx.buildingShadowMat) { ctx.buildingShadowMat.dispose(); ctx.buildingShadowMat = null; }
   if (ctx.contactShadowTex) { ctx.contactShadowTex.dispose(); ctx.contactShadowTex = null; }
   ctx.pbrMapCache.dispose();
   disposeSharedNatureTextures();
-  const trunkMap = branchedTrunkGeoCache.get(ctx);
+  const trunkMap = branchedTrunkGeoCache.get(ctx.crownGeos);
   if (trunkMap) {
     for (const g of trunkMap.values()) g.dispose();
     trunkMap.clear();
-    branchedTrunkGeoCache.delete(ctx);
+    branchedTrunkGeoCache.delete(ctx.crownGeos);
   }
-  const barkMat = barkMatCache.get(ctx);
-  if (barkMat) { barkMat.dispose(); barkMatCache.delete(ctx); }
+  const barkMat = barkMatCache.get(ctx.crownGeos);
+  if (barkMat) { barkMat.dispose(); barkMatCache.delete(ctx.crownGeos); }
   if (ctx.trunkGeo) { ctx.trunkGeo.dispose(); ctx.trunkGeo = null; }
   if (ctx.palmTrunkGeo) { ctx.palmTrunkGeo.dispose(); ctx.palmTrunkGeo = null; }
   if (ctx.trunkMat) { ctx.trunkMat.dispose(); ctx.trunkMat = null; }
@@ -16628,9 +16624,12 @@ export function enhanceWorldTerrainMaterial(
   mat.vertexColors = true;
   const enableDetailShader = resolveAtlasMaterialQualityTier(presetId).enableTerrainDetailShader;
   if (terraCona) {
-    // Keep PBR pipeline active without letting the single base grass map multiply
-    // snow, sand, rock or cobble vertex/splat layers; full PBR channels bind via uniforms.
+    // Clear inherited base grass maps so Terra Cona binds its own multi-layer PBR albedo,
+    // normal & roughness uniforms cleanly within the 16-unit WebGL2 fragment sampler budget
+    // (13 custom samplers + envMap + shadowMap = 15 <= 16).
     mat.map = null;
+    mat.normalMap = null;
+    mat.roughnessMap = null;
     mat.envMapIntensity = 1.05;
   } else if (base.normalMap || base.roughnessMap) {
     mat.normalMap = base.normalMap;
@@ -20156,7 +20155,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `eaae542ff69e3f3c298badd04bb1a0765f6f5d647386e8863e889211f63954b7` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `b594b0ab752f0ca3cf12854000d0d568763acbd2a5d2a1c61d2363a3b64b3cfb` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `14f57c5dd1abb4a6adf96f9acc085f0fcdeeb15e3c7b40fd5c9f21aaaf636a5d` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `e6c2be859e0b48ba68617cec19be95e2128df5cf61d076ff48400f78595b8e17` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `e8863fbc25ebe2d2b60db464001d6e056c31ea2ad7e711eafc0584372fb7daa5` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `50e70e133b933715c1daf7a280187d4dda6faec2f2785517c64bf7c85b457b5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
@@ -20183,7 +20182,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `733b9d352a9784bb808bc9af3ade219e1b2fc422f449f293fb6c7c07d2e2ef6e` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `a0efa6caa3f6f0f7fbeb91341c0ce6ec39df7b47aef5bce2222bcb38123a5d88` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `73d0b4c857329c960c8174f50f7f90ad39dec5dd58400691a83143ac552b2621` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `40b5df615118a69a05741695202e0dc7d9e8ca4607b7f5a78ad15e52ef591e70` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `c2682822495d908efbbfa763a42366d1e76d8c8f51b3c8d4cb4f790c8f36371c` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
@@ -20191,13 +20190,13 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-scene-terrain.ts` | `635fbe6190c0b2d32b3565f98ecc17d78a8ce4bb2c9fb405f6b2626190c00abc` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `1aaed8c8c78e29d3868f2d878ce2d022ca3cca05817de70a75dd1524109cdcff` |
 | `src/infrastructure/world/atlas-three/atlas-three-single-scene-builder.ts` | `1835883834ef1f721a7ce473902a023d344fc0ecd353ec281aa38b1b9c291a44` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `2f0dad0d26ca9618adf17a3513a8b794ddfb72a38db35648f13f6ef8937ce098` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `9a11a79625ce23fa8499938f1c5b408a0e04dc332c33a5c8d72baba4ac44c55e` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `f57f20f8bbcd18df05d7f5071ed3176bd976ae2a0602360c8e8a1401cac30d3d` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `c5908926fa4763a1b6c4853dc27e7436396d68d911981242b395040a75ad5241` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `9025eb063ac35d2a0618a7474d8b927258780895889138b167eac7e1d5e7196a` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `29dc3e7e12816bf2cf41defe1f5546d4f1b4c51348b107224b1b3a1eb6c5a9fc` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `7dc3d5ec93fd80feead8bc5b6cf92535d34a647c52c77560125a81130d968a1a` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `01aeeaa34cf4ddbe316c93817797f7b5bb8ca7ba274768626a23957917531b62` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `6ec5f81b36f9473de25ed5fbd657ed61f6e6f07b523969ae4f3acbacf48a1d34` |

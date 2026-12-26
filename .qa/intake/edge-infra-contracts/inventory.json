@@ -39990,7 +39990,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-            "sha256": "14f57c5dd1abb4a6adf96f9acc085f0fcdeeb15e3c7b40fd5c9f21aaaf636a5d"
+            "sha256": "e6c2be859e0b48ba68617cec19be95e2128df5cf61d076ff48400f78595b8e17"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
@@ -40098,7 +40098,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-            "sha256": "73d0b4c857329c960c8174f50f7f90ad39dec5dd58400691a83143ac552b2621"
+            "sha256": "40b5df615118a69a05741695202e0dc7d9e8ca4607b7f5a78ad15e52ef591e70"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
@@ -40130,7 +40130,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-            "sha256": "2f0dad0d26ca9618adf17a3513a8b794ddfb72a38db35648f13f6ef8937ce098"
+            "sha256": "a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts",
@@ -40154,7 +40154,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-            "sha256": "29dc3e7e12816bf2cf41defe1f5546d4f1b4c51348b107224b1b3a1eb6c5a9fc"
+            "sha256": "7dc3d5ec93fd80feead8bc5b6cf92535d34a647c52c77560125a81130d968a1a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -40234,7 +40234,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "bafa416021f837cee5097ccf7e06e13aa9539c2a105d6c5b3df8181107565c08",
+      "sourceContractSha256": "2d685df48f31110e427940564cb7b9b7bb15444ebf23c1e15c02630f981a6774",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40891,38 +40891,38 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-          "line": 259,
-          "endLine": 268,
+          "line": 255,
+          "endLine": 264,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-          "line": 270,
-          "endLine": 277,
+          "line": 266,
+          "endLine": 273,
           "name": "resolveLotColorHex"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-          "line": 279,
-          "endLine": 298,
+          "line": 275,
+          "endLine": 294,
           "name": "getLotMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-          "line": 300,
-          "endLine": 318,
+          "line": 296,
+          "endLine": 314,
           "name": "getRoofMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-          "line": 320,
-          "endLine": 338,
+          "line": 316,
+          "endLine": 334,
           "name": "getLandmarkMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-          "line": 340,
-          "endLine": 373,
+          "line": 336,
+          "endLine": 369,
           "name": "dispose"
         },
         {
@@ -42673,62 +42673,62 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 32,
-          "endLine": 48,
+          "line": 40,
+          "endLine": 56,
           "name": "createSoftRadialShadowTex"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 70,
-          "endLine": 100,
+          "line": 78,
+          "endLine": 108,
           "name": "ensureTerraConaRoadMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 102,
-          "endLine": 151,
+          "line": 110,
+          "endLine": 159,
           "name": "ensureTerraConaApronMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 153,
-          "endLine": 174,
+          "line": 161,
+          "endLine": 182,
           "name": "ensureTerraConaWallMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 176,
-          "endLine": 217,
+          "line": 184,
+          "endLine": 225,
           "name": "ensureTerraConaContactShadowResources"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 220,
-          "endLine": 268,
+          "line": 228,
+          "endLine": 276,
           "name": "mountTerraConaBuildingContactShadows"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 270,
-          "endLine": 282,
+          "line": 278,
+          "endLine": 290,
           "name": "ensureTerraConaCanalMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 284,
-          "endLine": 291,
+          "line": 292,
+          "endLine": 299,
           "name": "ensureTerraConaTowerGeometry"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 293,
-          "endLine": 360,
+          "line": 301,
+          "endLine": 368,
           "name": "ensureTerraConaTreeResources"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-          "line": 362,
-          "endLine": 395,
+          "line": 370,
+          "endLine": 403,
           "name": "disposeTerraConaMaterials"
         },
         {
@@ -43148,7 +43148,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
           "line": 37,
-          "endLine": 498,
+          "endLine": 501,
           "name": "enhanceWorldTerrainMaterial"
         },
         {

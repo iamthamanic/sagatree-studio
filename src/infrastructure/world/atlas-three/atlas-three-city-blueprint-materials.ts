@@ -123,7 +123,7 @@ function buildPitchedRoofGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-import { buildFoliageCardCrown } from './atlas-three-nature-kit';
+import { buildFoliageCardCrown, createFoliageMaterial } from './atlas-three-nature-kit';
 
 function buildCityTreeCrownGeometry(): THREE.BufferGeometry {
   const geo = buildFoliageCardCrown('broadleaf');
@@ -210,11 +210,7 @@ export class AtlasThreeCityBlueprintMaterialKit {
     roughness: 0.95,
     metalness: 0.0,
   });
-  readonly treeCrownMat = new THREE.MeshStandardMaterial({
-    color: '#466A3E',
-    roughness: 0.88,
-    metalness: 0.0,
-  });
+  readonly treeCrownMat = createFoliageMaterial('broadleaf', 0x729f5e);
   readonly beaconCapitalRingMat = new THREE.MeshBasicMaterial({
     color: '#DBA038',
     side: THREE.DoubleSide,

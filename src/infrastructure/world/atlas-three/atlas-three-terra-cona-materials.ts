@@ -22,12 +22,20 @@ import {
   disposeSharedNatureTextures,
 } from './atlas-three-nature-kit';
 
+// Key WeakMaps by `ctx.crownGeos` (the stable Map owned by AtlasThreeTerraConaLayer),
+// NEVER by the ephemeral `ctx` wrapper object created per `materialsCtx()` call.
 const branchedTrunkGeoCache = new WeakMap<
-  TerraConaMaterialsContext,
+  Map<TerraConaTreeKind, THREE.BufferGeometry>,
   Map<TerraConaTreeKind, THREE.BufferGeometry>
 >();
-const barkMatCache = new WeakMap<TerraConaMaterialsContext, THREE.MeshStandardMaterial>();
-const softTreeShadowTexCache = new WeakMap<TerraConaMaterialsContext, THREE.CanvasTexture>();
+const barkMatCache = new WeakMap<
+  Map<TerraConaTreeKind, THREE.BufferGeometry>,
+  THREE.MeshStandardMaterial
+>();
+const softTreeShadowTexCache = new WeakMap<
+  Map<TerraConaTreeKind, THREE.BufferGeometry>,
+  THREE.CanvasTexture
+>();
 
 function createSoftRadialShadowTex(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -298,20 +306,20 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
     shadowGeo: THREE.BufferGeometry;
     shadowMat: THREE.MeshBasicMaterial;
   } {
-    let trunkMap = branchedTrunkGeoCache.get(ctx);
+    let trunkMap = branchedTrunkGeoCache.get(ctx.crownGeos);
     if (!trunkMap) {
       trunkMap = new Map<TerraConaTreeKind, THREE.BufferGeometry>();
-      branchedTrunkGeoCache.set(ctx, trunkMap);
+      branchedTrunkGeoCache.set(ctx.crownGeos, trunkMap);
     }
     let trunkGeo = trunkMap.get(kind);
     if (!trunkGeo) {
       trunkGeo = buildBranchedTreeTrunk(kind);
       trunkMap.set(kind, trunkGeo);
     }
-    let trunkMat = barkMatCache.get(ctx);
+    let trunkMat = barkMatCache.get(ctx.crownGeos);
     if (!trunkMat) {
       trunkMat = createBarkMaterial(ctx.pbrMapCache);
-      barkMatCache.set(ctx, trunkMat);
+      barkMatCache.set(ctx.crownGeos, trunkMat);
     }
     if (!ctx.treeShadowGeo) {
       const sGeo = new THREE.PlaneGeometry(2.6, 2.6);
@@ -319,12 +327,12 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
       ctx.treeShadowGeo = sGeo;
     }
     if (!ctx.treeShadowMat) {
-      let sTex = softTreeShadowTexCache.get(ctx);
+      let sTex = softTreeShadowTexCache.get(ctx.crownGeos);
       if (!sTex) {
         const created = createSoftRadialShadowTex();
         if (created) {
           sTex = created;
-          softTreeShadowTexCache.set(ctx, created);
+          softTreeShadowTexCache.set(ctx.crownGeos, created);
         }
       }
       ctx.treeShadowMat = new THREE.MeshBasicMaterial({
@@ -369,22 +377,22 @@ export function disposeTerraConaMaterials(ctx: TerraConaMaterialsContext): void 
   if (ctx.towerGeo) { ctx.towerGeo.dispose(); ctx.towerGeo = null; }
   if (ctx.treeShadowGeo) { ctx.treeShadowGeo.dispose(); ctx.treeShadowGeo = null; }
   if (ctx.treeShadowMat) { ctx.treeShadowMat.dispose(); ctx.treeShadowMat = null; }
-  const sTex = softTreeShadowTexCache.get(ctx);
-  if (sTex) { sTex.dispose(); softTreeShadowTexCache.delete(ctx); }
+  const sTex = softTreeShadowTexCache.get(ctx.crownGeos);
+  if (sTex) { sTex.dispose(); softTreeShadowTexCache.delete(ctx.crownGeos); }
   if (ctx.cobbleTexture) { ctx.cobbleTexture.dispose(); ctx.cobbleTexture = null; }
   if (ctx.buildingShadowGeo) { ctx.buildingShadowGeo.dispose(); ctx.buildingShadowGeo = null; }
   if (ctx.buildingShadowMat) { ctx.buildingShadowMat.dispose(); ctx.buildingShadowMat = null; }
   if (ctx.contactShadowTex) { ctx.contactShadowTex.dispose(); ctx.contactShadowTex = null; }
   ctx.pbrMapCache.dispose();
   disposeSharedNatureTextures();
-  const trunkMap = branchedTrunkGeoCache.get(ctx);
+  const trunkMap = branchedTrunkGeoCache.get(ctx.crownGeos);
   if (trunkMap) {
     for (const g of trunkMap.values()) g.dispose();
     trunkMap.clear();
-    branchedTrunkGeoCache.delete(ctx);
+    branchedTrunkGeoCache.delete(ctx.crownGeos);
   }
-  const barkMat = barkMatCache.get(ctx);
-  if (barkMat) { barkMat.dispose(); barkMatCache.delete(ctx); }
+  const barkMat = barkMatCache.get(ctx.crownGeos);
+  if (barkMat) { barkMat.dispose(); barkMatCache.delete(ctx.crownGeos); }
   if (ctx.trunkGeo) { ctx.trunkGeo.dispose(); ctx.trunkGeo = null; }
   if (ctx.palmTrunkGeo) { ctx.palmTrunkGeo.dispose(); ctx.palmTrunkGeo = null; }
   if (ctx.trunkMat) { ctx.trunkMat.dispose(); ctx.trunkMat = null; }
