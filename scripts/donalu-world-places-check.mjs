@@ -101,11 +101,7 @@ mustInclude(
   'places panel',
 );
 
-mustInclude(
-  'src/app/world/atlas/WorldAtlasWorkbench.tsx',
-  ['WorldPlacesPanel', 'sagaPublicId', 'onCreateDetailMap', 'dungeonMeta'],
-  'workbench places + dungeon',
-);
+{ const _bundle = (read('src/app/world/atlas/WorldAtlasWorkbench.tsx') + '\n' + read('src/app/world/atlas/WorldAtlasMapsRail.tsx') + '\n' + read('src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx') + '\n' + read('src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts') + '\n' + read('src/app/world/atlas/useWorldAtlasWorkbenchScene.ts')); for (const _needle of ['WorldPlacesPanel', 'sagaPublicId', 'onCreateDetailMap', 'dungeonMeta']) { if (!_bundle.includes(_needle)) throw new Error('workbench places + dungeon' + ': missing ' + _needle); } }
 
 mustInclude(
   'src/app/project/SagaWorldMapPanel.tsx',
@@ -124,7 +120,7 @@ mustInclude(
   'dungeon meta + reforge guard',
 );
 
-const unifiedBundleText = (read('src/app/world/atlas/unified/UnifiedAtlasEditor.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasTypes.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasPointerOps.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasForges.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasKeyboard.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'));
+const unifiedBundleText = ((read('src/app/world/atlas/unified/UnifiedAtlasEditor.tsx') + '\n' + read('src/app/world/atlas/unified/useUnifiedAtlasEditHistory.ts') + '\n' + read('src/app/world/atlas/unified/useUnifiedAtlasBasemapAssets.ts') + '\n' + read('src/app/world/atlas/unified/useUnifiedAtlasForges.ts') + '\n' + read('src/app/world/atlas/unified/useUnifiedAtlas2dCamera.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlas2dHeaderChrome.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasForgePanelGroup.tsx')) + '\n' + read('src/app/world/atlas/unified/unifiedAtlasTypes.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasPointerOps.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasForges.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx') + '\n' + read('src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasKeyboard.ts') + '\n' + read('src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'));
 for (const n of ['dungeonNeedsReforgeConfirm', 'onDungeonMetaChange', 'data-atlas-dungeon-dirty']) { if (!unifiedBundleText.includes(n)) throw new Error('dungeon UI guard: missing ' + n); }
 
 mustInclude(

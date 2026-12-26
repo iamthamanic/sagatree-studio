@@ -1,0 +1,182 @@
+/**
+ * atlas-three-runtime-loop — Per-frame animation, camera damping, Terra Cona sync & render step.
+ * Location: src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts
+ */
+import type * as THREE from 'three';
+import type { AtlasGraphicsPresetId, AtlasMapScale, AtlasWorldSceneMapInput, TerraConaBuildingEditsState } from '../../../domains/world/atlas';
+import { sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/auenwelt';
+import {
+  dampAtlasThreeView,
+  interpolateAtlasThreeView,
+  type AtlasThreeCameraView,
+} from './atlas-three-camera';
+import type { AtlasThreeZoomAnchor } from './atlas-three-camera-ops';
+import { stepAtlasThreeTerraConaSync } from './atlas-three-lighting-sync';
+import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
+import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
+import type { AtlasThreeRuntimeConfig } from './atlas-three-runtime-shaders';
+import type { RuntimeFlight } from './atlas-three-runtime-viewport';
+
+export type RuntimeTickContext = {
+  readonly config: AtlasThreeRuntimeConfig;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
+  readonly multiMap: AtlasThreeMultiMapGraph;
+  readonly worldMaps: readonly AtlasWorldSceneMapInput[];
+  readonly doc: unknown;
+  readonly disposed: boolean;
+  rafId: number;
+  readonly contextLost: boolean;
+  readonly startTime: number;
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly mapScale: AtlasMapScale;
+  readonly terraCona: AtlasThreeTerraConaLayer | null;
+  readonly terraConaEnabled: boolean;
+  readonly terraConaMapStyle: TerraConaMapStyle;
+  readonly terraConaBuildingEdits: TerraConaBuildingEditsState | null;
+  readonly terraConaSettlementCapital: string | null;
+  readonly onCameraChange?: (view: AtlasThreeCameraView) => void;
+  readonly ensureScene: (dtSec?: number) => void;
+  readonly ensureTerraConaLayer: () => void;
+  readonly syncCameraAndLighting: (w: number, h: number, elapsedSec: number) => void;
+  readonly updateSelectionGizmo: () => void;
+  readonly emitProjectedPins: (w: number, h: number) => void;
+  lastFrameMs: number;
+  lastCameraNotifyMs: number;
+  lastIdleRenderMs: number;
+  lastRenderAtMs: number;
+  lastFps: number;
+  fpsSamples: number[];
+  terraConaSyncAt: number;
+  renderDirty: boolean;
+  view: AtlasThreeCameraView;
+  targetView: AtlasThreeCameraView;
+  zoomAnchor: AtlasThreeZoomAnchor | null;
+  flight: RuntimeFlight | null;
+};
+
+export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
+  const IDLE_RENDER_INTERVAL_MS = 250;
+      if (ctx.contextLost || !ctx.doc) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const dtSec = Math.min(0.05, Math.max(0.001, (now - ctx.lastFrameMs) / 1000));
+      ctx.lastFrameMs = now;
+
+      const w = ctx.config.canvas.clientWidth;
+      const h = ctx.config.canvas.clientHeight;
+      if (w < 8 || h < 8) return;
+      let resized = false;
+      const dpr = ctx.renderer.getPixelRatio();
+      if (
+        ctx.config.canvas.width !== Math.floor(w * dpr) ||
+        ctx.config.canvas.height !== Math.floor(h * dpr)
+      ) {
+        ctx.renderer.setSize(w, h, false);
+        resized = true;
+      }
+
+      let cameraActive = false;
+      if (ctx.flight) {
+        cameraActive = true;
+        const t = (now - ctx.flight.startMs) / ctx.flight.durationMs;
+        ctx.view = interpolateAtlasThreeView(ctx.flight.from, ctx.flight.to, t);
+        if (t >= 1) {
+          ctx.view = ctx.flight.to;
+          ctx.targetView = { ...ctx.view };
+          ctx.flight = null;
+          ctx.onCameraChange?.(ctx.view);
+        } else if (now - ctx.lastCameraNotifyMs > 48) {
+          ctx.lastCameraNotifyMs = now;
+          ctx.onCameraChange?.(ctx.view);
+        }
+      } else {
+        const aspect = w / Math.max(1, h);
+        const anchorCtx = ctx.zoomAnchor
+          ? {
+              anchorWorld: ctx.zoomAnchor.anchorWorld,
+              targetNdcX: ctx.zoomAnchor.targetNdcX,
+              targetNdcY: ctx.zoomAnchor.targetNdcY,
+              aspect,
+              sampleFocusElevation:
+                ctx.worldMaps.length > 0
+                  ? (wx: number, wz: number) => ctx.multiMap.getActiveEditorElevationY(wx, wz)
+                  : undefined,
+            }
+          : null;
+        const damped = dampAtlasThreeView(ctx.view, ctx.targetView, dtSec, 12.5, anchorCtx);
+        if (!damped.settled) {
+          cameraActive = true;
+          ctx.view = damped.next;
+          if (now - ctx.lastCameraNotifyMs > 48) {
+            ctx.lastCameraNotifyMs = now;
+            ctx.onCameraChange?.(ctx.view);
+          }
+        } else {
+          const changed =
+            ctx.view.x !== damped.next.x ||
+            ctx.view.z !== damped.next.z ||
+            (ctx.view.y ?? 0) !== (damped.next.y ?? 0) ||
+            ctx.view.span !== damped.next.span ||
+            ctx.view.yawRad !== damped.next.yawRad ||
+            ctx.view.pitchRad !== damped.next.pitchRad;
+          // Always finalize both `view` and `targetView` to `damped.next` BEFORE clearing
+          // `zoomAnchor` so the next frame never re-damps unanchored or suffers a Y jump!
+          ctx.view = damped.next;
+          ctx.targetView = { ...damped.next };
+          ctx.zoomAnchor = null;
+          if (changed) {
+            cameraActive = true;
+            ctx.onCameraChange?.(ctx.view);
+          }
+        }
+      }
+
+      const needsFullRate =
+        cameraActive ||
+        resized ||
+        ctx.renderDirty ||
+        ctx.multiMap.hasPendingOpacityTransition();
+      if (!needsFullRate && now - ctx.lastIdleRenderMs < IDLE_RENDER_INTERVAL_MS) {
+        return;
+      }
+      ctx.renderDirty = false;
+      ctx.lastIdleRenderMs = now;
+
+      ctx.ensureScene(dtSec);
+      ctx.syncCameraAndLighting(w, h, (now - ctx.startTime) * 0.001);
+      ctx.terraConaSyncAt = stepAtlasThreeTerraConaSync({
+        now,
+        lastSyncAt: ctx.terraConaSyncAt,
+        terraConaEnabled: ctx.terraConaEnabled,
+        terraCona: ctx.terraCona,
+        mapScale: ctx.mapScale,
+        view: ctx.view,
+        presetId: ctx.presetId,
+        terraConaSettlementCapital: ctx.terraConaSettlementCapital,
+        terraConaBuildingEdits: ctx.terraConaBuildingEdits,
+        terraConaMapStyle: ctx.terraConaMapStyle,
+        hasWorldMaps: ctx.worldMaps.length > 0,
+        multiMap: ctx.multiMap,
+        sampleReliefElevation: (x, z) => sampleTerraConaReliefElevation(x, z),
+        ensureTerraConaLayer: () => ctx.ensureTerraConaLayer(),
+        isDisposed: () => ctx.disposed,
+        onChanged: (gizmoRefresh) => {
+          if (gizmoRefresh) ctx.updateSelectionGizmo();
+          ctx.renderDirty = true;
+        },
+      });
+      ctx.renderer.render(ctx.scene, ctx.camera);
+      if (ctx.lastRenderAtMs > 0) {
+        const dt = now - ctx.lastRenderAtMs;
+        if (dt > 0 && dt < 250) {
+          ctx.fpsSamples.push(1000 / dt);
+          if (ctx.fpsSamples.length > 45) ctx.fpsSamples.shift();
+          let sum = 0;
+          for (const s of ctx.fpsSamples) sum += s;
+          ctx.lastFps = Math.round((sum / ctx.fpsSamples.length) * 10) / 10;
+        }
+      }
+      ctx.lastRenderAtMs = now;
+      ctx.emitProjectedPins(w, h);
+}

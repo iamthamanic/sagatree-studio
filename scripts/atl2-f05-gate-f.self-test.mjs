@@ -17,8 +17,8 @@ const jiti = createJiti(import.meta.url, { esmResolve: true });
 const acceptance = readFileSync(join(root, '.qa/acceptance/atl2-f05.md'), 'utf8');
 const composition = readFileSync(join(root, '.qa/runs/composition-gate-atl2-f05.md'), 'utf8');
 const gate = readFileSync(join(root, 'scripts/test-gate.mjs'), 'utf8');
-const editorSrc = (readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
-const hookSrc = readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasEditor.ts'), 'utf8');
+const editorSrc = ((readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlasEditHistory.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlasBasemapAssets.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlasForges.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlas2dCamera.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas2dHeaderChrome.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForgePanelGroup.tsx'), 'utf8')) + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
+const hookSrc = (readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasEditor.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasLoadHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasPersistHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasResetAndLocate.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasSpatialContainment.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasHierarchyNav.ts'), 'utf8'));
 const workbenchSrc = readFileSync(
   join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'),
   'utf8',
@@ -80,7 +80,7 @@ const gmForge = renderDungeonForgeForRole(true);
 assert.ok(gmForge.includes('UnifiedAtlasDungeonForgePanel'));
 assert.ok(editorSrc.includes('data-atlas-dungeon-forge-3d'));
 assert.ok(
-  /\{canEdit \? \(\s*<div[\s\S]*?data-atlas-dungeon-forge-3d[\s\S]*?\{dungeonForgePanel\}[\s\S]*?\) : null\}/.test(
+  /(?:\{canEdit \? \(|= canEdit \? \()\s*<div[\s\S]*?data-atlas-dungeon-forge-3d[\s\S]*?\{dungeonForgePanel\}[\s\S]*?\) : null/.test(
     editorSrc,
   ),
   '3D forge chrome must also be canEdit-gated',
@@ -96,7 +96,7 @@ assert.match(
   workbenchSrc,
   /onDungeonMetaChange=\{(?:virtualBuilding \? undefined : )?editor\.updateDungeonMeta\}/,
 );
-assert.ok(hookSrc.includes('mergeDungeonMetaIntoGeneratorMeta(generatorMeta, dungeonMeta)'));
+assert.match(hookSrc, /mergeDungeonMetaIntoGeneratorMeta\(generatorMeta, (?:input\.)?dungeonMeta\)/);
 assert.ok(hookSrc.includes('extractDungeonMetaFromGeneratorMeta(next.generatorMeta)'));
 assert.ok(hookSrc.includes('extractDungeonMetaFromGeneratorMeta(vm.generatorMeta)'));
 assert.match(hookSrc, /const saveCanvas = useCallback\(async \(\) => \{\s*if \(!map \|\| !canEdit\) return;/);

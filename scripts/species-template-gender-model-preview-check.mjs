@@ -29,13 +29,13 @@ function check(cond, msg) {
 const domain = read('src/domains/character/avatar/species-template-models-v1.ts');
 const barrel = read('src/domains/character/avatar/index.ts');
 const hook = read('src/app/character/edit/useCharacterAvatarEditor.ts');
-const editor = read('src/app/character/edit/CharacterEditor.tsx');
+const editor = (read('src/app/character/edit/CharacterEditor.tsx') + '\n' + read('src/app/character/edit/characterEditorLogic.ts') + '\n' + read('src/app/character/edit/characterEditorBootstrapRunner.ts') + '\n' + read('src/app/character/edit/CharacterEditorSections.tsx'));
 const canvas = read('src/app/character/avatar/AvatarCanvas.tsx');
 const viewer = read('src/app/character/avatar/AvatarSurfaceViewer.tsx');
 const variantSelect = read('src/app/character/avatar/HumanLiveActMeshVariantSelect.tsx');
 const devFlag = read('src/app/character/avatar/avatar-dev-tools-flag.ts');
 const output = read('src/infrastructure/character/liveact/liveact-avatar-output.ts');
-const studio = read('src/infrastructure/character/avatar/character-studio-runtime.ts');
+const studio = (read('src/infrastructure/character/avatar/character-studio-runtime.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-model-helpers.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-lighting.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-camera.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-face-mapping.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-scene-ops.ts'));
 
 check(/resolveSpeciesTemplateModelUrl/.test(domain), 'resolver url export');
 check(/resolveSpeciesTemplateModel/.test(domain), 'structured resolver export');
@@ -91,9 +91,11 @@ check(!/size="sm"/.test(variantSelect), 'HumanLiveActMeshVariantSelect keeps def
 check(/visibleOptions\.length <= 1/.test(variantSelect), 'HumanLiveActMeshVariantSelect hides itself when only SagaTree Human is visible');
 check(/assertAvatarModelResponseIsNotHtml/.test(studio), 'studio pre-checks content-type before GLTFLoader');
 check(/text\/html/.test(studio) && /looksLikeHtmlPrefix/.test(studio), 'studio rejects HTML content-type and HTML body prefix');
+const studioModelHelpers = read('src/infrastructure/character/avatar/character-studio-model-helpers.ts');
+const precheckIdx = studioModelHelpers.search(/await (?:\(args\.precheck \?\? )?assertAvatarModelResponseIsNotHtml\)?\(/);
+const loadAsyncIdx = studioModelHelpers.search(/await (?:this|args)\.loader\.loadAsync\((?:args\.)?safeUrl\)/);
 check(
-  studio.indexOf('await assertAvatarModelResponseIsNotHtml(') <
-    studio.indexOf('await this.loader.loadAsync(safeUrl)'),
+  loadAsyncIdx >= 0 && precheckIdx >= 0 && precheckIdx < loadAsyncIdx,
   'content-type pre-check runs before GLTFLoader.loadAsync',
 );
 check(/AbortController/.test(studio), 'studio aborts superseded/disposed model pre-checks');

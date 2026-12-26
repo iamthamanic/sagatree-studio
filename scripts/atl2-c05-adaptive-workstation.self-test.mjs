@@ -15,8 +15,8 @@ const ad = jiti(join(root, 'src/domains/world/atlas/atlas-workstation-adaptive.t
 
 const acceptance = readFileSync(join(root, '.qa/acceptance/atl2-c05.md'), 'utf8');
 const gate = readFileSync(join(root, 'scripts/test-gate.mjs'), 'utf8');
-const wb = readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8');
-const ed = readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8');
+const wb = (readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasMapsRail.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchScene.ts'), 'utf8'));
+const ed = (readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlasEditHistory.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlasBasemapAssets.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlasForges.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useUnifiedAtlas2dCamera.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas2dHeaderChrome.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForgePanelGroup.tsx'), 'utf8'));
 
 assert.ok(acceptance.includes('atl2-c05'));
 assert.ok(acceptance.includes('AU-CONTENT-WIDTH'));

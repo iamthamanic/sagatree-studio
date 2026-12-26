@@ -532,10 +532,7 @@ let passed = 0;
   );
 
   // Aggregate fallback unionBounds uniform + CPU early-out verification (PR #1347 Kody P2 fix)
-  const fallbackSrc = readFileSync(
-    join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'),
-    'utf8',
-  );
+  const fallbackSrc = (readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts'), 'utf8'));
   assert.ok(
     fallbackSrc.includes('atlasFallbackUnionBounds') && fallbackSrc.includes('unionBounds'),
     'terrain fallback shader includes aggregate unionBounds early-out',
@@ -608,8 +605,13 @@ let passed = 0;
       'point inside aggregate unionBounds but outside individual bounds stays visible',
     );
   }
+  const terrainLifecycleSrc = readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts'),
+    'utf8',
+  );
+  const hitVisibleSource = `${earlyOutTerrain.isTerrainHitVisible.toString()}\n${terrainLifecycleSrc.slice(terrainLifecycleSrc.indexOf('export function checkTerrainHitVisible('))}`;
   assert.match(
-    earlyOutTerrain.isTerrainHitVisible.toString(),
+    hitVisibleSource,
     /unionBounds[\s\S]{0,300}?return\s+true/,
     'isTerrainHitVisible enforces the aggregate unionBounds early-out before iterating bounds',
   );

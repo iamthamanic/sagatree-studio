@@ -22,7 +22,7 @@ const root = process.cwd();
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
 // 1. AtlasThreeRuntime
-const atlasRuntime = read('src/infrastructure/world/atlas-three/atlas-three-runtime.ts');
+const atlasRuntime = (read('src/infrastructure/world/atlas-three/atlas-three-runtime.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts'));
 assert.match(atlasRuntime, /dispose\(\):\s*void\s*\{\s*if\s*\(this\.disposed\)\s*return;/, 'AtlasThreeRuntime.dispose() is idempotent');
 assert.ok(atlasRuntime.includes('this.worldSources.clear();'), 'AtlasThreeRuntime clears worldSources');
 assert.ok(atlasRuntime.includes('this.scene.environment = null;'), 'AtlasThreeRuntime clears scene.environment');
@@ -31,10 +31,10 @@ assert.ok(atlasRuntime.includes('this.renderer.forceContextLoss();'), 'AtlasThre
 assert.ok(atlasRuntime.includes('this.multiMap.releaseSceneResources();'), 'AtlasThreeRuntime uses releaseSceneResources() on mode switch');
 
 // 2. AtlasThreeWorldTerrain + MultiMap
-const worldTerrain = read('src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts');
+const worldTerrain = (read('src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts'));
 assert.ok(worldTerrain.includes('releaseSceneResources(): void'), 'WorldTerrain defines releaseSceneResources()');
 assert.ok(worldTerrain.includes('if (this.disposed || token !== this.terraConaLoadToken) return;'), 'markReady guards disposed/stale token');
-const multiMap = read('src/infrastructure/world/atlas-three/atlas-three-multimap.ts');
+const multiMap = (read('src/infrastructure/world/atlas-three/atlas-three-multimap.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-multimap-helpers.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-multimap-sync.ts'));
 assert.ok(multiMap.includes('releaseSceneResources(): void'), 'MultiMap defines releaseSceneResources()');
 
 // 3. AtlasThreePbrMapCache + AtlasPbrTextureLibrary
@@ -78,8 +78,8 @@ const faceTracking = read('src/infrastructure/character/avatar/avatar-face-track
 assert.ok(faceTracking.includes('token !== this.startToken'), 'AvatarFaceTrackingRuntime uses startToken race guard');
 
 // 9. CharacterStudioRuntime
-const studio = read('src/infrastructure/character/avatar/character-studio-runtime.ts');
-assert.ok(studio.includes('this.styleLights.hemisphere.dispose();'), 'CharacterStudioRuntime disposes styleLights');
+const studio = (read('src/infrastructure/character/avatar/character-studio-runtime.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-model-helpers.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-lighting.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-camera.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-face-mapping.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-scene-ops.ts'));
+assert.ok(/(?:this\.)?styleLights\.hemisphere\.dispose\(\);/.test(studio), 'CharacterStudioRuntime disposes styleLights');
 
 // 10. Lazy routes in App.tsx (no eager WorldAtlasScreen / SessionResourceScreen)
 const app = read('src/App.tsx');
@@ -89,7 +89,7 @@ assert.ok(/const WorldAtlasScreen = lazy\(/.test(app), 'App.tsx lazy-loads World
 
 // 11. Additional Reviewer 1 & 2 checks
 assert.ok(read('src/app/items/workbench/ItemModelPreview.tsx').includes('key={modelUrl}'), 'ItemModelPreview keys canvas by modelUrl');
-assert.ok(worldTerrain.includes('this.disposeEnhancedMaterial();') && worldTerrain.includes('this.pbrMapsRequested = false;'), 'WorldTerrain releaseSceneResources resets PBR & enhancedMaterial');
+assert.ok(/(?:this|ctx)\.disposeEnhancedMaterial\(\);/.test(worldTerrain) && /(?:this|ctx)\.pbrMapsRequested = false;/.test(worldTerrain), 'WorldTerrain releaseSceneResources resets PBR & enhancedMaterial');
 assert.ok(atlasRuntime.includes('needReapplyTerraConaOverride'), 'AtlasThreeRuntime reapplies Terra Cona override after single-doc switch');
 assert.ok(app.includes("<LazyView>\n            <SagaResourceScreen"), 'adventure-editor wraps lazy SagaResourceScreen in LazyView');
 assert.ok(read('vite.config.ts').includes('vite/preload-helper'), 'vite.config.ts keeps preload-helper out of gltf-transform');

@@ -11,50 +11,19 @@ import {
 import { Button } from '../../shared/ui/button';
 import { Tabs, TabsContent } from '../../shared/ui/tabs';
 import { Input } from '../../shared/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../shared/ui/dialog';
-import {
-  Plus,
-  MagnifyingGlass,
-  PencilSimple,
-  Trash,
-  CircleNotch,
-  Copy,
-  CopySimple,
-  ArrowCounterClockwise
-} from '@phosphor-icons/react';
+import { Plus, MagnifyingGlass, CircleNotch, Copy } from '@phosphor-icons/react';
 import {
   useCharacterSummaries,
   CreateCharacterEntryDialog,
   setCharacterEditorBootstrap,
-  getSpeciesSketchUrl,
 } from '../character';
 import type { CharacterSummaryVm } from '../../domains/character';
 import { resolveAvatarSurfaceView } from '../../domains/character/avatar';
-import {
-  isSagatreeNativePregenName,
-  sagatreeNativePregenPortraitUrlByName,
-} from '../../domains/character/use-cases/sagatree-native-pregen-portraits';
 import { SAGATREE_NATIVE_CHIP } from './libraryNativeBadge';
-import {
-  getCharacterCreationOptionLabel,
-  normalizeSagaTreeRaceKey,
-  sagaTreeRaceOptions,
-} from '../../domains/rules/sagatree/character-creation';
 import {
   sagatreeNativeSagaCoverUrl,
   sagatreeNativeSagaCoverUrlByTitle,
 } from '../../domains/saga/use-cases/sagatree-native-saga-covers';
-import {
-  sagatreeNativeWorldCoverUrlByName,
-  sagatreeNativeWorldCoverUrlFromModules,
-} from '../../domains/world/use-cases/sagatree-native-world-covers';
 import { useProjectSummaries } from '../project';
 import type { ProjectSummaryVm } from '../../domains/project/contracts/project.types';
 import { projectService } from '../../infrastructure/project/project-service';
@@ -63,25 +32,31 @@ import { useAuth } from '../../lib/auth-context';
 import { useLocale } from '../../lib/i18n';
 import {
   parseLibraryTabFromPathname,
-  parseLibraryTabParam,
   pathForLibraryTab,
   pathForSagaNew,
   pathForSagaSection,
-  type LibraryTabId,
 } from '../shell';
 import { EntityBrowser, type EntityBrowserRenderContext } from './EntityBrowser';
 import { EntityBrowserCard, type EntityBrowserChip } from './EntityBrowserCard';
-import {
-  copyPublicIdMenuLabel,
-  EntityBrowserCornerMenuPortal,
-  EntityBrowserCornerMenuTrigger,
-  type EntityBrowserCornerMenuAnchor,
-  type EntityBrowserCornerMenuItem,
-} from './EntityBrowserCornerMenu';
-import { getSpeciesDevelopmentMode } from '../../domains/world/worldModuleRegistry';
+import { EntityBrowserCornerMenuTrigger } from './EntityBrowserCornerMenu';
 import { useWorldProfiles } from '../world';
 import type { CreateWorldProfileDto, WorldProfileVm } from '../../domains/world/contracts/world.types';
 import { toast } from 'sonner';
+import {
+  ADVENTURE_VIEW_MODE_STORAGE_KEY,
+  CHARACTER_VIEW_MODE_STORAGE_KEY,
+  PROJECT_STATUS_LABELS,
+  WORLD_VIEW_MODE_STORAGE_KEY,
+  copyTextToClipboard,
+  filterLibraryCharacters,
+  filterLibraryProjects,
+  filterLibraryWorlds,
+  readLibraryTabFromLocation,
+  type LibraryEntityMenuState,
+  type LibraryTab,
+} from './library-helpers';
+import { LibraryCharacterCard, LibraryWorldCard } from './LibraryEntityCards';
+import { LibraryEntityModals } from './LibraryEntityModals';
 
 const WorldProfileEditorDialog = lazy(() =>
   import('../world').then((module) => ({
@@ -120,74 +95,6 @@ interface LibraryProps {
   /** When false, Looks tab hides create/edit/duplicate/archive. Default true. */
   canMutateLooks?: boolean;
 }
-
-type LibraryTab = LibraryTabId;
-
-function readLibraryTabFromLocation(): LibraryTab {
-  if (typeof window === 'undefined') return 'characters';
-  // Legacy `?tab=` wins on bare `/library` bookmarks, then slash segment.
-  const fromQuery = parseLibraryTabParam(
-    new URLSearchParams(window.location.search).get('tab'),
-  );
-  if (fromQuery) return fromQuery;
-  return parseLibraryTabFromPathname(window.location.pathname) ?? 'characters';
-}
-
-const SPECIES_DEVELOPMENT_MODE_LABELS = {
-  explicit: 'Explizit',
-  progressive: 'Progressiv',
-  disabled: 'Deaktiviert',
-} as const;
-
-const CHARACTER_VIEW_MODE_STORAGE_KEY = 'sagatree_library_characters_view_mode';
-const ADVENTURE_VIEW_MODE_STORAGE_KEY = 'sagatree_library_adventures_view_mode';
-const WORLD_VIEW_MODE_STORAGE_KEY = 'sagatree_library_worlds_view_mode';
-
-const PROJECT_STATUS_LABELS: Record<ProjectSummaryVm['status'], string> = {
-  active: 'Aktiv',
-  paused: 'Pausiert',
-  completed: 'Abgeschlossen',
-  archived: 'Archiviert',
-};
-
-async function copyTextToClipboard(value: string): Promise<boolean> {
-  const text = value.trim();
-  if (!text) return false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-type LibraryEntityMenuState =
-  | {
-      kind: 'saga';
-      entity: ProjectSummaryVm;
-      anchor: EntityBrowserCornerMenuAnchor;
-    }
-  | {
-      kind: 'world';
-      entity: WorldProfileVm;
-      anchor: EntityBrowserCornerMenuAnchor;
-    }
-  | {
-      kind: 'character';
-      entity: CharacterSummaryVm;
-      anchor: EntityBrowserCornerMenuAnchor;
-    };
 
 const LIBRARY_TAB_BUTTONS: readonly {
   id: LibraryTab;
@@ -337,10 +244,7 @@ export function Library({
 
   const handleDeleteCharacter = async (char: CharacterSummaryVm) => {
     const label = char.publicId ? `„${char.name}“ (${char.publicId})` : `„${char.name}“`;
-    if (!confirm(`Möchtest du ${label} wirklich löschen?`)) {
-      return;
-    }
-
+    if (!confirm(`Möchtest du ${label} wirklich löschen?`)) return;
     setCharacterMenuBusyId(char.id);
     try {
       const success = await deleteCharacter(char.id);
@@ -356,9 +260,7 @@ export function Library({
     try {
       const created = await duplicateCharacter(char.id);
       if (created) {
-        toast.success(
-          `Charakter dupliziert${created.publicId ? ` (${created.publicId})` : ''}`,
-        );
+        toast.success(`Charakter dupliziert${created.publicId ? ` (${created.publicId})` : ''}`);
       } else {
         toast.error('Charakter konnte nicht dupliziert werden');
       }
@@ -381,12 +283,10 @@ export function Library({
     const saved = editingWorld
       ? await updateWorld(editingWorld.id, payload)
       : await createWorld(payload);
-
     if (!saved) {
       toast.error('Welt konnte nicht gespeichert werden');
       return false;
     }
-
     toast.success(editingWorld ? 'Welt gespeichert' : 'Welt erstellt');
     setEditingWorld(null);
     return true;
@@ -396,15 +296,11 @@ export function Library({
     if (!confirm(`Möchtest du die Welt „${world.name}“ (${world.publicId || world.id}) wirklich löschen?`)) {
       return;
     }
-
     setWorldMenuBusyId(world.id);
     try {
       const success = await deleteWorld(world.id);
-      if (success) {
-        toast.success('Welt gelöscht');
-      } else {
-        toast.error('Welt konnte nicht gelöscht werden');
-      }
+      if (success) toast.success('Welt gelöscht');
+      else toast.error('Welt konnte nicht gelöscht werden');
     } finally {
       setWorldMenuBusyId(null);
     }
@@ -427,10 +323,6 @@ export function Library({
   /** #571 — Library primary entry is always saga overview (not Leiten/Teilnehmen). */
   const openSagaOverview = (project: ProjectSummaryVm) => {
     onNavigate(pathForSagaSection(project.publicId, 'overview'));
-  };
-
-  const openProject = (project: ProjectSummaryVm) => {
-    openSagaOverview(project);
   };
 
   const runCountBySagaId = (() => {
@@ -504,106 +396,63 @@ export function Library({
     else toast.error(`${label} konnte nicht kopiert werden`);
   };
 
-  const closeEntityMenu = useCallback(() => {
-    setEntityMenu(null);
-  }, []);
+  const closeEntityMenu = useCallback(() => setEntityMenu(null), []);
 
   const toggleSagaMenu = useCallback(
     (project: ProjectSummaryVm, rect: DOMRect, triggerEl: HTMLElement) => {
-      setEntityMenu((prev) => {
-        if (prev?.kind === 'saga' && prev.entity.publicId === project.publicId) return null;
-        return {
-          kind: 'saga',
-          entity: project,
-          anchor: {
-            menuKey: project.publicId,
-            top: rect.bottom + 4,
-            left: rect.right - 224,
-            triggerEl,
-          },
-        };
-      });
+      setEntityMenu((prev) =>
+        prev?.kind === 'saga' && prev.entity.publicId === project.publicId
+          ? null
+          : {
+              kind: 'saga',
+              entity: project,
+              anchor: { menuKey: project.publicId, top: rect.bottom + 4, left: rect.right - 224, triggerEl },
+            },
+      );
     },
     [],
   );
 
   const toggleWorldMenu = useCallback(
     (world: WorldProfileVm, rect: DOMRect, triggerEl: HTMLElement) => {
-      setEntityMenu((prev) => {
-        if (prev?.kind === 'world' && prev.entity.id === world.id) return null;
-        return {
-          kind: 'world',
-          entity: world,
-          anchor: {
-            menuKey: world.publicId || world.id,
-            top: rect.bottom + 4,
-            left: rect.right - 224,
-            triggerEl,
-          },
-        };
-      });
+      setEntityMenu((prev) =>
+        prev?.kind === 'world' && prev.entity.id === world.id
+          ? null
+          : {
+              kind: 'world',
+              entity: world,
+              anchor: { menuKey: world.publicId || world.id, top: rect.bottom + 4, left: rect.right - 224, triggerEl },
+            },
+      );
     },
     [],
   );
 
   const toggleCharacterMenu = useCallback(
     (char: CharacterSummaryVm, rect: DOMRect, triggerEl: HTMLElement) => {
-      setEntityMenu((prev) => {
-        if (prev?.kind === 'character' && prev.entity.id === char.id) return null;
-        return {
-          kind: 'character',
-          entity: char,
-          anchor: {
-            menuKey: char.publicId || char.id,
-            top: rect.bottom + 4,
-            left: rect.right - 224,
-            triggerEl,
-          },
-        };
-      });
+      setEntityMenu((prev) =>
+        prev?.kind === 'character' && prev.entity.id === char.id
+          ? null
+          : {
+              kind: 'character',
+              entity: char,
+              anchor: { menuKey: char.publicId || char.id, top: rect.bottom + 4, left: rect.right - 224, triggerEl },
+            },
+      );
     },
     [],
   );
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
-  const filteredCharacters = characters.filter((char) => {
-    if (!normalizedSearch) return true;
-    return (
-      char.name.toLowerCase().includes(normalizedSearch)
-      || char.class.toLowerCase().includes(normalizedSearch)
-      || char.race.toLowerCase().includes(normalizedSearch)
-      || (char.publicId ?? '').toLowerCase().includes(normalizedSearch)
-      || getCharacterCreationOptionLabel(
-        sagaTreeRaceOptions,
-        normalizeSagaTreeRaceKey(char.race),
-      ).toLowerCase().includes(normalizedSearch)
-    );
-  });
-  const filteredWorlds = worlds.filter((world) =>
-    world.name.toLowerCase().includes(normalizedSearch) ||
-    world.description.toLowerCase().includes(normalizedSearch) ||
-    world.publicId.toLowerCase().includes(normalizedSearch)
-  );
-  const filteredProjects = projects.filter((project) =>
-    project.name.toLowerCase().includes(normalizedSearch) ||
-    (project.description ?? '').toLowerCase().includes(normalizedSearch) ||
-    project.code.toLowerCase().includes(normalizedSearch) ||
-    project.publicId.toLowerCase().includes(normalizedSearch) ||
-    (project.sagaTitle ?? '').toLowerCase().includes(normalizedSearch)
-  );
+  const filteredCharacters = filterLibraryCharacters(characters, normalizedSearch);
+  const filteredWorlds = filterLibraryWorlds(worlds, normalizedSearch);
+  const filteredProjects = filterLibraryProjects(projects, normalizedSearch);
 
   const renderProject = (project: ProjectSummaryVm, context: EntityBrowserRenderContext) => {
     const storyTitle = project.sagaTitle?.trim() || project.name;
     const runCount = project.sagaId ? (runCountBySagaId.get(project.sagaId) ?? 1) : 1;
-    const showGroupLabel = runCount > 1;
-    const isGm = Boolean(user?.id) && project.gmUserId === user?.id;
-    const menuBusy = sagaMenuBusyId === project.id;
-    const canDuplicate = isGm && Boolean(project.sagaId && project.sagaVersionId);
-
     const chips: EntityBrowserChip[] = [];
-    if (project.sagaOrigin === 'native') {
-      chips.push(SAGATREE_NATIVE_CHIP);
-    }
+    if (project.sagaOrigin === 'native') chips.push(SAGATREE_NATIVE_CHIP);
     chips.push({
       label: PROJECT_STATUS_LABELS[project.status],
       tone: project.status === 'active' ? 'success' : 'default',
@@ -612,29 +461,11 @@ export function Library({
       label: `${project.memberCount} Mitglied${project.memberCount !== 1 ? 'er' : ''}`,
       tone: 'muted',
     });
-    if (showGroupLabel) {
-      chips.push({ label: `Gruppe: ${project.name}`, tone: 'muted' });
-    }
-
+    if (runCount > 1) chips.push({ label: `Gruppe: ${project.name}`, tone: 'muted' });
     const coverUrl =
       (project.sagaSlug ? sagatreeNativeSagaCoverUrl(project.sagaSlug) : null)
       ?? sagatreeNativeSagaCoverUrlByTitle(storyTitle);
-
-    const stopMenuBubble = (event: { stopPropagation: () => void }) => {
-      event.stopPropagation();
-    };
-
-    const sagaCornerMenu = (
-      <EntityBrowserCornerMenuTrigger
-        compact={context.variant === 'list'}
-        busy={menuBusy}
-        label={`Aktionen für ${storyTitle}`}
-        menuKey={project.publicId}
-        open={entityMenu?.kind === 'saga' && entityMenu.entity.publicId === project.publicId}
-        onToggle={(rect, triggerEl) => toggleSagaMenu(project, rect, triggerEl)}
-        dataAttr="library-saga-menu"
-      />
-    );
+    const stopMenuBubble = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
     return (
       <EntityBrowserCard
@@ -667,13 +498,21 @@ export function Library({
         variant={context.variant}
         isCenter={context.isCenter}
         onOpen={
-          context.variant === 'list' ||
-          context.variant === 'grid' ||
-          context.isCenter
-            ? () => openProject(project)
+          context.variant === 'list' || context.variant === 'grid' || context.isCenter
+            ? () => openSagaOverview(project)
             : undefined
         }
-        cornerAction={sagaCornerMenu}
+        cornerAction={
+          <EntityBrowserCornerMenuTrigger
+            compact={context.variant === 'list'}
+            busy={sagaMenuBusyId === project.id}
+            label={`Aktionen für ${storyTitle}`}
+            menuKey={project.publicId}
+            open={entityMenu?.kind === 'saga' && entityMenu.entity.publicId === project.publicId}
+            onToggle={(rect, triggerEl) => toggleSagaMenu(project, rect, triggerEl)}
+            dataAttr="library-saga-menu"
+          />
+        }
         actions={
           <Button
             variant="default"
@@ -693,170 +532,33 @@ export function Library({
     );
   };
 
-  const renderWorld = (world: WorldProfileVm, context: EntityBrowserRenderContext) => {
-    const speciesDevelopmentMode = getSpeciesDevelopmentMode(world.modules);
-    const coverUrl =
-      sagatreeNativeWorldCoverUrlFromModules(world.modules)
-      ?? sagatreeNativeWorldCoverUrlByName(world.name);
-    const isNativeWorld = Boolean(coverUrl);
-    const menuKey = world.publicId || world.id;
-    const menuBusy = worldMenuBusyId === world.id;
-    const stopMenuBubble = (event: { stopPropagation: () => void }) => {
-      event.stopPropagation();
-    };
-    const worldChips: EntityBrowserChip[] = [
-      `Speziesentwicklung: ${SPECIES_DEVELOPMENT_MODE_LABELS[speciesDevelopmentMode]}`,
-    ];
-    if (isNativeWorld) {
-      worldChips.unshift(SAGATREE_NATIVE_CHIP);
-    }
-
-    return (
-      <EntityBrowserCard
-        title={world.name}
-        meta={world.description || 'Keine Beschreibung'}
-        imageUrl={coverUrl ?? undefined}
-        imageFallback={world.name}
-        imageAlt={`Welt ${world.name}`}
-        imageAspect="landscape"
-        imageObjectFit="cover"
-        imageObjectPosition="center bottom"
-        metaChips={worldChips}
-        variant={context.variant}
-        isCenter={context.isCenter}
-        onOpen={
-          context.variant === 'list' ||
-          context.variant === 'grid' ||
-          context.isCenter
-            ? () => openEditWorld(world)
-            : undefined
-        }
-        cornerAction={
-          <EntityBrowserCornerMenuTrigger
-            compact={context.variant === 'list'}
-            busy={menuBusy}
-            label={`Aktionen für ${world.name}`}
-            menuKey={menuKey}
-            open={entityMenu?.kind === 'world' && entityMenu.entity.id === world.id}
-            onToggle={(rect, triggerEl) => toggleWorldMenu(world, rect, triggerEl)}
-            dataAttr="library-world-menu"
-          />
-        }
-        actions={
-          <div className="flex w-full min-w-0 flex-col gap-1.5">
-            <Button
-              variant="default"
-              size="sm"
-              className="min-h-11 w-full min-w-0 bg-cyan-600 text-white hover:bg-cyan-500"
-              onClick={(event) => {
-                stopMenuBubble(event);
-                if (world.publicId) {
-                  onNavigate(`/library/worlds/${encodeURIComponent(world.publicId)}/map`);
-                }
-              }}
-              disabled={!world.publicId}
-              data-library-world-map={menuKey}
-            >
-              <SagaAtlasIcon className="mr-1 h-3 w-3 shrink-0" aria-hidden />
-              <span className="truncate text-xs">Karte</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-11 w-full min-w-0"
-              onClick={(event) => {
-                stopMenuBubble(event);
-                openEditWorld(world);
-              }}
-              data-library-world-open={menuKey}
-            >
-              <PencilSimple className="mr-1 h-3 w-3 shrink-0" />
-              <span className="truncate text-xs">Bearbeiten</span>
-            </Button>
-          </div>
-        }
-      />
-    );
-  };
-
-  const renderCharacter = (char: CharacterSummaryVm, context: EntityBrowserRenderContext) => {
-    const surface = resolveAvatarSurfaceView({
-      surface: 'library',
-      ref: {
-        characterId: char.id,
-        displayName: char.name,
-        portraitUrl: char.portraitUrl,
-      },
-    });
-    // Prefer owner portrait → Dornhain native art → Spezies-Skizze.
-    const nativePortrait = sagatreeNativePregenPortraitUrlByName(char.name);
-    const isNativeCharacter = isSagatreeNativePregenName(char.name);
-    const imageUrl =
-      surface.portraitUrl ?? nativePortrait ?? getSpeciesSketchUrl(char.race || 'human');
-    const imageObjectFit = surface.portraitUrl || nativePortrait ? 'cover' : 'contain';
-    const menuKey = char.publicId || char.id;
-    const menuBusy = characterMenuBusyId === char.id;
-    const openEditor = () => {
-      setCharacterEditorBootstrap({ kind: 'character-edit', characterId: char.id });
-      onNavigate('character-editor');
-    };
-    const stopMenuBubble = (event: { stopPropagation: () => void }) => {
-      event.stopPropagation();
-    };
-
-    return (
-    <EntityBrowserCard
-      title={char.name}
-      meta={`Level ${char.level} · ${getCharacterCreationOptionLabel(sagaTreeRaceOptions, normalizeSagaTreeRaceKey(char.race))} · ${char.class || '—'}`}
-      metaChips={isNativeCharacter ? [SAGATREE_NATIVE_CHIP] : undefined}
-      badges={
-        char.sheetStatus === 'incomplete'
-          ? [{ label: 'Unvollständig', variant: 'destructive' }]
-          : undefined
-      }
-      imageUrl={imageUrl}
-      imageAlt={`Portrait von ${char.name}`}
-      imageFallback={char.name}
-      imageObjectFit={imageObjectFit}
-      imageObjectPosition={imageObjectFit === 'cover' ? 'center 20%' : undefined}
-      variant={context.variant}
-      isCenter={context.isCenter}
-      onOpen={
-        context.variant === 'list' ||
-        context.variant === 'grid' ||
-        context.isCenter
-          ? openEditor
-          : undefined
-      }
-      cornerAction={
-        <EntityBrowserCornerMenuTrigger
-          compact={context.variant === 'list'}
-          busy={menuBusy}
-          label={`Aktionen für ${char.name}`}
-          menuKey={menuKey}
-          open={entityMenu?.kind === 'character' && entityMenu.entity.id === char.id}
-          onToggle={(rect, triggerEl) => toggleCharacterMenu(char, rect, triggerEl)}
-          dataAttr="library-character-menu"
-        />
-      }
-      actions={
-        <Button
-          variant="default"
-          size="sm"
-          className="min-h-11 w-full min-w-0 bg-cyan-600 text-white hover:bg-cyan-500"
-          onClick={(event) => {
-            stopMenuBubble(event);
-            openEditor();
-          }}
-          data-library-character-open={menuKey}
-        >
-          <PencilSimple className="mr-1 h-3 w-3 shrink-0" />
-          <span className="truncate text-xs">{t('library.actions.edit')}</span>
-        </Button>
-      }
+  const renderWorld = (world: WorldProfileVm, context: EntityBrowserRenderContext) => (
+    <LibraryWorldCard
+      world={world}
+      context={context}
+      worldMenuBusyId={worldMenuBusyId}
+      entityMenu={entityMenu}
+      onToggleWorldMenu={toggleWorldMenu}
+      onNavigate={onNavigate}
+      onEditWorld={openEditWorld}
     />
   );
-  };
+
+  const renderCharacter = (char: CharacterSummaryVm, context: EntityBrowserRenderContext) => (
+    <LibraryCharacterCard
+      char={char}
+      context={context}
+      t={t}
+      characterMenuBusyId={characterMenuBusyId}
+      entityMenu={entityMenu}
+      resolveAvatarSurface={resolveAvatarSurfaceView}
+      onToggleCharacterMenu={toggleCharacterMenu}
+      onOpenEditor={(characterId) => {
+        setCharacterEditorBootstrap({ kind: 'character-edit', characterId });
+        onNavigate('character-editor');
+      }}
+    />
+  );
 
   const worldsEmptyState = (
     <div className="text-center py-12">
@@ -908,9 +610,7 @@ export function Library({
       <div className="mx-auto min-w-0 max-w-7xl space-y-4 md:space-y-6">
         <div className="min-w-0">
           <h1 className="text-xl md:text-2xl">{t('library.title')}</h1>
-          <p className="text-muted-foreground text-sm md:text-base">
-            {t('library.subtitle')}
-          </p>
+          <p className="text-muted-foreground text-sm md:text-base">{t('library.subtitle')}</p>
         </div>
 
         {activeTab !== 'items' && activeTab !== 'npcs' && activeTab !== 'looks' ? (
@@ -968,7 +668,6 @@ export function Library({
                 <p className="break-words text-sm text-destructive">{error}</p>
               </div>
             )}
-
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
                 <CircleNotch className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -1012,8 +711,7 @@ export function Library({
                   onCreateNpc={handleNpcCreate}
                   onEditNpc={onNavigateToNpcEdit}
                   onNavigateToCharacterEditor={
-                    onNavigateToCharacterEditor
-                      ?? (() => onNavigate('character-editor'))
+                    onNavigateToCharacterEditor ?? (() => onNavigate('character-editor'))
                   }
                   gmProjects={gmProjects}
                 />
@@ -1027,7 +725,6 @@ export function Library({
                 <p className="break-words text-sm text-destructive">{projectsError}</p>
               </div>
             )}
-
             {projectsLoading ? (
               <div className="flex items-center justify-center py-12">
                 <CircleNotch className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -1078,7 +775,6 @@ export function Library({
                 </Button>
               </div>
             )}
-
             {worldsLoading ? (
               <div className="flex items-center justify-center py-12">
                 <CircleNotch className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -1167,172 +863,25 @@ export function Library({
         onNavigateToEditor={() => onNavigate('character-editor')}
       />
 
-      <Dialog
-        open={duplicateTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && sagaMenuBusyId === null) setDuplicateTarget(null);
-        }}
-      >
-        <DialogContent className="max-w-md" data-library-saga-duplicate-dialog>
-          <DialogHeader>
-            <DialogTitle>{t('library.duplicate.title')}</DialogTitle>
-            <DialogDescription>
-              {duplicateTarget
-                ? t('library.duplicate.descriptionNamed', {
-                    name: duplicateTarget.sagaTitle?.trim() || duplicateTarget.name,
-                  })
-                : t('library.duplicate.descriptionDefault')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
-            <Button
-              type="button"
-              className="min-h-11 w-full justify-start gap-2"
-              disabled={!duplicateTarget || sagaMenuBusyId === duplicateTarget.id}
-              onClick={() => {
-                if (duplicateTarget) void duplicateSagaRun(duplicateTarget, 'with_progress');
-              }}
-              data-library-saga-duplicate-progress
-            >
-              <CopySimple className="size-4 shrink-0" aria-hidden="true" />
-              {t('library.duplicate.withProgress')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full justify-start gap-2"
-              disabled={!duplicateTarget || sagaMenuBusyId === duplicateTarget.id}
-              onClick={() => {
-                if (duplicateTarget) void duplicateSagaRun(duplicateTarget, 'fresh');
-              }}
-              data-library-saga-duplicate-fresh
-            >
-              <ArrowCounterClockwise className="size-4 shrink-0" aria-hidden="true" />
-              {t('library.duplicate.fresh')}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 w-full"
-              disabled={Boolean(duplicateTarget && sagaMenuBusyId === duplicateTarget.id)}
-              onClick={() => setDuplicateTarget(null)}
-            >
-              {t('library.actions.cancel')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {entityMenu?.kind === 'saga' ? (
-        <EntityBrowserCornerMenuPortal
-          anchor={entityMenu.anchor}
-          busy={sagaMenuBusyId === entityMenu.entity.id}
-          dataAttr="library-saga-menu"
-          contentDataAttr="library-saga-menu-content"
-          onClose={closeEntityMenu}
-          items={(() => {
-            const project = entityMenu.entity;
-            const isGm = Boolean(user?.id) && project.gmUserId === user?.id;
-            const canDuplicate = isGm && Boolean(project.sagaId && project.sagaVersionId);
-            const items: EntityBrowserCornerMenuItem[] = [
-              {
-                id: 'copy-id',
-                label: copyPublicIdMenuLabel('Saga-ID', project.publicId),
-                icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
-                onSelect: () => void copyField('Saga-ID', project.publicId),
-              },
-            ];
-            if (canDuplicate) {
-              items.push({
-                id: 'duplicate',
-                label: t('library.menu.sagaDuplicate'),
-                icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
-                onSelect: () => setDuplicateTarget(project),
-              });
-            }
-            if (isGm) {
-              items.push({
-                id: 'delete',
-                label: t('library.menu.sagaDelete'),
-                icon: <Trash className="size-4 shrink-0" aria-hidden="true" />,
-                destructive: true,
-                separatorBefore: true,
-                onSelect: () => void deleteSagaRun(project),
-              });
-            }
-            return items;
-          })()}
-        />
-      ) : null}
-
-      {entityMenu?.kind === 'world' ? (
-        <EntityBrowserCornerMenuPortal
-          anchor={entityMenu.anchor}
-          busy={worldMenuBusyId === entityMenu.entity.id}
-          dataAttr="library-world-menu"
-          contentDataAttr="library-world-menu-content"
-          onClose={closeEntityMenu}
-          items={[
-            {
-              id: 'copy-id',
-              label: copyPublicIdMenuLabel('Welt-ID', entityMenu.entity.publicId),
-              icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
-              disabled: !entityMenu.entity.publicId,
-              onSelect: () => void copyField('Welt-ID', entityMenu.entity.publicId),
-            },
-            {
-              id: 'duplicate',
-              label: t('library.menu.worldDuplicate'),
-              icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
-              onSelect: () => void handleDuplicateWorld(entityMenu.entity),
-            },
-            {
-              id: 'delete',
-              label: t('library.menu.worldDelete'),
-              icon: <Trash className="size-4 shrink-0" aria-hidden="true" />,
-              destructive: true,
-              separatorBefore: true,
-              onSelect: () => void handleDeleteWorld(entityMenu.entity),
-            },
-          ]}
-        />
-      ) : null}
-
-      {entityMenu?.kind === 'character' ? (
-        <EntityBrowserCornerMenuPortal
-          anchor={entityMenu.anchor}
-          busy={characterMenuBusyId === entityMenu.entity.id}
-          dataAttr="library-character-menu"
-          contentDataAttr="library-character-menu-content"
-          onClose={closeEntityMenu}
-          items={[
-            {
-              id: 'copy-id',
-              label: copyPublicIdMenuLabel(
-                'Charakter-ID',
-                entityMenu.entity.publicId,
-              ),
-              icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
-              disabled: !entityMenu.entity.publicId,
-              onSelect: () => void copyField('Charakter-ID', entityMenu.entity.publicId ?? ''),
-            },
-            {
-              id: 'duplicate',
-              label: t('library.menu.characterDuplicate'),
-              icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
-              onSelect: () => void handleDuplicateCharacter(entityMenu.entity),
-            },
-            {
-              id: 'delete',
-              label: t('library.menu.characterDelete'),
-              icon: <Trash className="size-4 shrink-0" aria-hidden="true" />,
-              destructive: true,
-              separatorBefore: true,
-              onSelect: () => void handleDeleteCharacter(entityMenu.entity),
-            },
-          ]}
-        />
-      ) : null}
+      <LibraryEntityModals
+        t={t}
+        userId={user?.id}
+        duplicateTarget={duplicateTarget}
+        sagaMenuBusyId={sagaMenuBusyId}
+        worldMenuBusyId={worldMenuBusyId}
+        characterMenuBusyId={characterMenuBusyId}
+        entityMenu={entityMenu}
+        onCloseDuplicate={() => setDuplicateTarget(null)}
+        onDuplicateSagaRun={(project, mode) => void duplicateSagaRun(project, mode)}
+        onCloseEntityMenu={closeEntityMenu}
+        onCopyField={(label, value) => void copyField(label, value)}
+        onSetDuplicateTarget={setDuplicateTarget}
+        onDeleteSagaRun={(project) => void deleteSagaRun(project)}
+        onDuplicateWorld={(world) => void handleDuplicateWorld(world)}
+        onDeleteWorld={(world) => void handleDeleteWorld(world)}
+        onDuplicateCharacter={(char) => void handleDuplicateCharacter(char)}
+        onDeleteCharacter={(char) => void handleDeleteCharacter(char)}
+      />
     </div>
   );
 }

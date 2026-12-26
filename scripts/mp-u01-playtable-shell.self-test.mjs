@@ -344,7 +344,7 @@ describe('mp-u01-playtable-shell (#1360)', () => {
     assert.ok(lifecycleSrc.includes('joinCode: null, notes: null, worldState: \'{}\', players'), 'getPlaySession must strip GM-only fields for non-GMs');
     assert.ok(!lifecycleSrc.includes('#isActiveSessionPlayer'), 'getPlaySession must not bypass project_members check');
 
-    const routesSrc = read('server/src/api/session-routes.ts');
+    const routesSrc = (read('server/src/api/session-routes.ts') + '\n' + read('server/src/api/session-routes-helpers.ts') + '\n' + read('server/src/api/session-routes-runtime-handlers.ts'));
     assert.ok(routesSrc.includes('if (Array.isArray(raw.players))'), 'publicSessionDto must serialize players array');
     assert.ok(routesSrc.includes('infra.getPlaySession(actorResult.actor, sessionId)'), 'GET /sessions/:id must pass full Actor');
   });

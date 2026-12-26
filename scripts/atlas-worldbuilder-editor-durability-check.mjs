@@ -30,20 +30,20 @@ mustInclude('src/domains/world/atlas/atlas-persist-state.ts', [
   'isAtlasRevisionConflictMessage',
   'conflict',
 ]);
-mustInclude('src/app/world/atlas/useWorldAtlasEditor.ts', [
+{ const _bundle = (readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasEditor.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasLoadHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasPersistHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/worldAtlasResetAndLocate.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasSpatialContainment.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasHierarchyNav.ts'), 'utf8')); for (const _needle of [
   'persistStatus',
   'reloadActiveMap',
   'expectedRevision',
   'isAtlasRevisionConflictMessage',
   'saveInFlightRef',
-]);
-mustInclude('src/app/world/atlas/WorldAtlasWorkbench.tsx', [
+]) { if (!_bundle.includes(_needle)) throw new Error('src/app/world/atlas/useWorldAtlasEditor.ts' + ': missing ' + _needle); } }
+{ const _bundle = (readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasMapsRail.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchScene.ts'), 'utf8')); for (const _needle of [
   'data-atlas-revision-conflict',
   'data-atlas-conflict-reload',
   'data-atlas-conflict-retry',
   'beforeunload',
   'persistStatus === \'conflict\'',
-]);
+]) { if (!_bundle.includes(_needle)) throw new Error('src/app/world/atlas/WorldAtlasWorkbench.tsx' + ': missing ' + _needle); } }
 mustInclude('src/infrastructure/world/world-atlas-service.ts', [
   'expectedRevision',
   'upsertHostWorldAtlasMap',

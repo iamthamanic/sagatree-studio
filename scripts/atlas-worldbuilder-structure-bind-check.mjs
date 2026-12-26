@@ -36,11 +36,11 @@ mustInclude('src/app/world/places/WorldPlacesPanel.tsx', [
   'renameNode',
   'Platzhalter',
 ]);
-mustInclude('src/app/world/atlas/WorldAtlasWorkbench.tsx', [
+{ const _bundle = (readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasMapsRail.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchScene.ts'), 'utf8')); for (const _needle of [
   'data-atlas-weltstruktur',
   'placeNav',
   'Weltstruktur',
-]);
+]) { if (!_bundle.includes(_needle)) throw new Error('src/app/world/atlas/WorldAtlasWorkbench.tsx' + ': missing ' + _needle); } }
 
 const outDir = join(root, '.qa/tmp');
 mkdirSync(outDir, { recursive: true });

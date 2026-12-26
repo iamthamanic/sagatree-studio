@@ -517,7 +517,7 @@ const sceneResults = [];
 
 /* ── 3) Telemetry & Context-Loss Source Contract ───────────────────────────────────────────────── */
 {
-  const runtimeSrc = read('src/infrastructure/world/atlas-three/atlas-three-runtime.ts');
+  const runtimeSrc = (read('src/infrastructure/world/atlas-three/atlas-three-runtime.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts'));
   const getStatsMatch = runtimeSrc.match(/getStats\(\):[\s\S]*?\n  \}/);
   assert.ok(getStatsMatch, 'atlas-three-runtime.ts defines getStats()');
   const getStatsBody = getStatsMatch[0];
@@ -532,14 +532,18 @@ const sceneResults = [];
     'AtlasThreeRuntime attaches & detaches webglcontextlost/webglcontextrestored listeners',
   );
 
-  const workstationSrc = read('src/app/world/atlas/unified/AtlasThreeWorkstation.tsx');
-  const bridgeMatch = workstationSrc.match(/win\.__sagatreeAtlas\s*=\s*\{[\s\S]*?getState:\s*\(\)\s*=>\s*\{[\s\S]*?\n        \},/);
+  const workstationSrc = (read('src/app/world/atlas/unified/AtlasThreeWorkstation.tsx') + '\n' + read('src/app/world/atlas/unified/atlasThreeMountBridge.ts') + '\n' + read('src/app/world/atlas/unified/atlasThreeWindowBridge.ts') + '\n' + read('src/app/world/atlas/unified/useAtlasThreeSpatialState.ts') + '\n' + read('src/app/world/atlas/unified/useAtlasThreeRuntimeEffects.ts') + '\n' + read('src/app/world/atlas/unified/useAtlasThreeToolState.ts') + '\n' + read('src/app/world/atlas/unified/AtlasThreeToolsSections.tsx') + '\n' + read('src/app/world/atlas/unified/useAtlasThreeTerraConaLifecycle.ts') + '\n' + read('src/app/world/atlas/unified/AtlasThreeOverlays.tsx') + '\n' + read('src/app/world/atlas/unified/useAtlasThreePointerHandlers.ts'));
+  assert.ok(
+    /win\.__sagatreeAtlas\s*=\s*(?:\{|createAtlasThreeWindowBridge\()/.test(workstationSrc),
+    'AtlasThreeWorkstation.tsx mounts window.__sagatreeAtlas bridge',
+  );
+  const bridgeMatch = workstationSrc.match(/getState:\s*\(\)\s*=>\s*\{[\s\S]*?\n\s*\},/);
   assert.ok(bridgeMatch, 'AtlasThreeWorkstation.tsx defines window.__sagatreeAtlas.getState()');
   const bridgeBody = bridgeMatch[0];
   for (const field of ['geometries:', 'textures:', 'contextLost:']) {
     assert.ok(bridgeBody.includes(field), `window.__sagatreeAtlas.getState() exposes ${field}`);
   }
-  const getStatsBridgeMatch = workstationSrc.match(/getStats:\s*\(\)\s*=>\s*[\s\S]*?\n        \},/);
+  const getStatsBridgeMatch = workstationSrc.match(/getStats:\s*\(\)\s*=>\s*[\s\S]*?\n\s*\},/);
   assert.ok(getStatsBridgeMatch, 'AtlasThreeWorkstation.tsx defines window.__sagatreeAtlas.getStats()');
   for (const field of ['geometries:', 'textures:', 'contextLost:']) {
     assert.ok(getStatsBridgeMatch[0].includes(field), `window.__sagatreeAtlas.getStats() fallback exposes ${field}`);

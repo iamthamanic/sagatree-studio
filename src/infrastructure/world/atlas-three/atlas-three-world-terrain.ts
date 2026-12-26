@@ -13,29 +13,18 @@ import * as THREE from 'three';
 import {
   ATLAS_STREAMING_PRESET_BUDGETS,
   ATLAS_TERRAIN_CHUNK_MAX_LOD,
-  buildAtlasTerrainTileCacheKey,
-  computeChunkEdgeStitchFlags,
-  computeDirtyTerrainChunkIds,
   createRegionHeightfieldSource,
-  planMultiRegionTerrainChunks,
-  planWorldTerrainChunks,
   resolveAtlasMaterialQualityTier,
   sampleCatalogWorldHeight,
-  sampleWorldBiomeBlend,
-  sampleWorldChunkHeightGrid,
   sampleWorldHeight,
-  stitchChunkGridBoundaryHeights,
   type AtlasGraphicsPresetId,
   type AtlasMultiRegionTerrainChunkPlan,
   type AtlasStreamingPresetBudget,
   type AtlasTerrainChunkDescriptor,
-  type AtlasTerrainChunkEdgeStitch,
   type AtlasTerrainRegionCatalog,
-  type AtlasWorldCameraState,
   type AtlasWorldHeightfieldSource,
   type AtlasWorldTerrainBounds,
   type AtlasWorldTerrainChunkPlan,
-  type AtlasWorldTerrainChunkPlanConfig,
 } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_POLITICAL_MAP_SIZE,
@@ -44,305 +33,49 @@ import {
   buildTerraConaPoliticalMapBuffer,
   type TerraConaMapStyle,
 } from '../../../domains/world/auenwelt';
-import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
 import { type AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
 import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
+import { AtlasThreeTerrainTileCache } from './atlas-three-tile-cache';
 import {
-  AtlasThreeTerrainTileCache,
-  type AtlasThreeTileCacheStats,
-} from './atlas-three-tile-cache';
+  FALLBACK_HEIGHT_TOLERANCE,
+  HEIGHT_TEX_MAX,
+  HEIGHT_TEX_MIN,
+  MAX_FALLBACK_REFINEMENTS,
+  TERRAIN_LOD_LIFT_STEP,
+  createPlaceholder1x1Texture,
+  sampleFallbackHeight,
+  type AtlasThreeWorldTerrainStats,
+  type TerraConaTerrainUniforms,
+  type TerrainChunkNode,
+  type TerrainFallbackMask,
+} from './atlas-three-world-terrain-geometry';
+import {
+  disposeTerrain,
+  releaseTerrainSceneResources,
+  setTerrainCatalog,
+  setTerrainSource,
+  buildTerrainStats,
+  checkTerrainHitVisible,
+  readTerrainHeightFieldTexture,
+  type WorldTerrainLifecycleContext,
+} from './atlas-three-world-terrain-lifecycle';
+import {
+  rebuildWorldTerrainHeightTexture,
+  syncWorldTerrainChunks,
+  syncWorldTerrainFallbackMasks,
+  type WorldTerrainSyncContext,
+  type WorldTerrainSyncInput,
+} from './atlas-three-world-terrain-sync';
 
-const MAX_FALLBACK_REFINEMENTS = Math.max(
-  ...Object.values(ATLAS_STREAMING_PRESET_BUDGETS).map((budget) => budget.maxTerrainChunks),
-);
-
-type TerrainFallbackMask = {
-  readonly count: { value: number };
-  readonly unionBounds: { value: THREE.Vector4 };
-  readonly bounds: { value: THREE.Vector4[] };
-  readonly heightTexture: { value: THREE.DataTexture | null };
-  readonly heightBounds: { value: THREE.Vector4 };
-};
-
-export type TerraConaTerrainUniforms = {
-  readonly active: { value: number };
-  readonly map: { value: THREE.Texture | null };
-  readonly mapReady: { value: number };
-  readonly span: { value: number };
-  readonly cityHub: { value: THREE.Vector4 };
-  readonly political: { value: number };
-  readonly politicalMap: { value: THREE.DataTexture | null };
-  readonly politicalReady: { value: number };
-  readonly pbrGrass: { value: THREE.Texture | null };
-  readonly pbrForest: { value: THREE.Texture | null };
-  readonly pbrSand: { value: THREE.Texture | null };
-  readonly pbrRock: { value: THREE.Texture | null };
-  readonly pbrSnow: { value: THREE.Texture | null };
-  readonly pbrGroundNor: { value: THREE.Texture | null };
-  readonly pbrRockNor: { value: THREE.Texture | null };
-  readonly pbrReady: { value: number };
-};
-
-function createPlaceholder1x1Texture(r: number, g: number, b: number, srgb: boolean): THREE.DataTexture {
-  const data = new Uint8Array([r, g, b, 255]);
-  const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-type TerrainChunkNode = {
-  readonly chunkId: string;
-  revisionKey: string;
-  cacheKey: string;
-  readonly regionId: string | null;
-  readonly descriptor: AtlasTerrainChunkDescriptor;
-  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
-  readonly geometry: THREE.BufferGeometry;
-  readonly triangleCount: number;
-  readonly fallbackMask: TerrainFallbackMask | null;
-};
-
-export type AtlasThreeWorldTerrainStats = {
-  readonly enabled: boolean;
-  readonly revisionKey: string | null;
-  readonly chunkCount: number;
-  readonly maxActiveLod: number;
-  readonly coarseBaseCount: number;
-  readonly totalTriangles: number;
-  readonly liveGeometryCount: number;
-  readonly incrementalSyncCount: number;
-  readonly dirtyRemeshCount: number;
-  readonly activeRegionIds: readonly string[];
-  readonly chunks: readonly AtlasTerrainChunkDescriptor[];
-  readonly cache: AtlasThreeTileCacheStats;
-};
-
-/** Internal LOD T-junction skirts stay shallow; world AABB skirts drop under the ocean. */
-const SKIRT_DROP_INTERNAL = 1.6;
-const SKIRT_DROP_WORLD_EDGE = 14.0;
-const TERRAIN_LOD_LIFT_STEP = 0.002;
-
-/**
- * Build a vertex-colored Three.js `BufferGeometry` for a single terrain chunk
- * including 4 downward skirts along outer borders so coarse/fine neighbors never crack.
- */
-export function buildTerrainChunkGeometry(
-  source: AtlasWorldHeightfieldSource,
-  descriptor: AtlasTerrainChunkDescriptor,
-  stitch?: AtlasTerrainChunkEdgeStitch,
-): { readonly geometry: THREE.BufferGeometry; readonly triangleCount: number } {
-  const { resolution: res, heights } = sampleWorldChunkHeightGrid(source, descriptor);
-  if (stitch) {
-    stitchChunkGridBoundaryHeights(heights, res, stitch);
-  }
-  const stride = res + 1;
-  const { minX, minZ, maxX, maxZ } = descriptor.boundsWorld;
-  const stepX = (maxX - minX) / res;
-  const stepZ = (maxZ - minZ) / res;
-  // Subtle monotonic lift by LOD level so finer chunks always win depth over L0 coarse base
-  // without burying fine settlement architecture (~0.18 wu tall at Dornhain scale).
-  const lodLift = descriptor.lodLevel * TERRAIN_LOD_LIFT_STEP;
-
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const colors: number[] = [];
-
-  const hAt = (c: number, r: number): number => {
-    if (c >= 0 && c <= res && r >= 0 && r <= res) {
-      return heights[r * stride + c] ?? 0;
-    }
-    return sampleWorldHeight(source, minX + c * stepX, minZ + r * stepZ);
-  };
-
-  for (let r = 0; r <= res; r += 1) {
-    const wz = minZ + r * stepZ;
-    for (let c = 0; c <= res; c += 1) {
-      const wx = minX + c * stepX;
-      let elev = hAt(c, r);
-      const hL = hAt(c - 1, r);
-      const hR = hAt(c + 1, r);
-      const hU = hAt(c, r - 1);
-      const hD = hAt(c, r + 1);
-      // Continuous cross-chunk analytical normal (eliminates chunk border seams & skirt normal bleed!)
-      const nx = hL - hR;
-      const ny = Math.max(0.25, stepX + stepZ);
-      const nz = hU - hD;
-      const nLen = Math.hypot(nx, ny, nz) || 1;
-      const slope = Math.hypot(nx, nz) / ny;
-      // Smooth coastline intersection: let sloped bathymetry intersect the ONE opaque ocean plane
-      // for natural curved shorelines (no stair-step cliffs). Only keep legacy deep bury far below water.
-      const isTerraCona =
-        Boolean(source.baseRelief) || source.revisionKey.startsWith(TERRA_CONA_RELIEF_REVISION_KEY);
-      const submerged = elev < source.waterLevel + 0.05;
-      if (submerged && !isTerraCona) {
-        elev = source.waterLevel - 14;
-      }
-      const baseCol = submerged
-        ? new THREE.Color('#0c3548')
-        : terrainColorAt(elev, source.waterLevel, slope);
-      const col = submerged
-        ? baseCol
-        : blendTerrainVertexColor(baseCol, sampleWorldBiomeBlend(source, wx, wz));
-      positions.push(wx, elev + lodLift, wz);
-      normals.push(nx / nLen, ny / nLen, nz / nLen);
-      uvs.push(wx / 74, wz / 74);
-      colors.push(col.r, col.g, col.b);
-    }
-  }
-
-  // Smooth odd border vertices' normals & colors when stitched to a coarser neighbor so
-  // shading transitions cleanly without LOD normal bands (#1311).
-  if (stitch && (stitch.north || stitch.south || stitch.west || stitch.east)) {
-    const blendPair = (idxOut: number, idxA: number, idxB: number): void => {
-      const p = idxOut * 3;
-      const pa = idxA * 3;
-      const pb = idxB * 3;
-      const nx = 0.5 * ((normals[pa] ?? 0) + (normals[pb] ?? 0));
-      const ny = 0.5 * ((normals[pa + 1] ?? 1) + (normals[pb + 1] ?? 1));
-      const nz = 0.5 * ((normals[pa + 2] ?? 0) + (normals[pb + 2] ?? 0));
-      const nLen = Math.hypot(nx, ny, nz) || 1;
-      normals[p] = nx / nLen;
-      normals[p + 1] = ny / nLen;
-      normals[p + 2] = nz / nLen;
-      colors[p] = 0.5 * ((colors[pa] ?? 0) + (colors[pb] ?? 0));
-      colors[p + 1] = 0.5 * ((colors[pa + 1] ?? 0) + (colors[pb + 1] ?? 0));
-      colors[p + 2] = 0.5 * ((colors[pa + 2] ?? 0) + (colors[pb + 2] ?? 0));
-    };
-    if (stitch.north) {
-      for (let c = 1; c < res; c += 2) blendPair(c, c - 1, c + 1);
-    }
-    if (stitch.south) {
-      const base = res * stride;
-      for (let c = 1; c < res; c += 2) blendPair(base + c, base + c - 1, base + c + 1);
-    }
-    if (stitch.west) {
-      for (let r = 1; r < res; r += 2) blendPair(r * stride, (r - 1) * stride, (r + 1) * stride);
-    }
-    if (stitch.east) {
-      for (let r = 1; r < res; r += 2) {
-        blendPair(r * stride + res, (r - 1) * stride + res, (r + 1) * stride + res);
-      }
-    }
-  }
-
-  const index: number[] = [];
-  for (let r = 0; r < res; r += 1) {
-    for (let c = 0; c < res; c += 1) {
-      const i00 = r * stride + c;
-      const i10 = r * stride + c + 1;
-      const i01 = (r + 1) * stride + c;
-      const i11 = (r + 1) * stride + c + 1;
-      index.push(i00, i11, i10, i00, i01, i11);
-    }
-  }
-
-  // Append downward skirts along chunk borders using copied surface normals
-  // so skirts hide T-junction cracks without bleeding vertical normals into chunk edges!
-  const appendSkirtEdge = (edgeIndices: readonly number[], drop: number) => {
-    const baseStart = positions.length / 3;
-    for (let k = 0; k < edgeIndices.length; k += 1) {
-      const srcIdx = edgeIndices[k]!;
-      const p3 = srcIdx * 3;
-      const p2 = srcIdx * 2;
-      positions.push(positions[p3]!, positions[p3 + 1]! - drop, positions[p3 + 2]!);
-      normals.push(normals[p3]!, normals[p3 + 1]!, normals[p3 + 2]!);
-      uvs.push(uvs[p2]!, uvs[p2 + 1]!);
-      // Deep ocean-edge skirts match bathymetry tint so the HF AABB never reads as a plate.
-      const edgeTint = drop > SKIRT_DROP_INTERNAL + 0.01 ? 0.35 : 0.94;
-      colors.push(colors[p3]! * edgeTint, colors[p3 + 1]! * edgeTint, colors[p3 + 2]! * edgeTint);
-    }
-    for (let k = 0; k + 1 < edgeIndices.length; k += 1) {
-      const top0 = edgeIndices[k]!;
-      const top1 = edgeIndices[k + 1]!;
-      const bot0 = baseStart + k;
-      const bot1 = baseStart + k + 1;
-      index.push(top0, bot1, top1, top0, bot0, bot1);
-    }
-  };
-
-  {
-    const wb = source.worldBounds;
-    const eps = source.rootHeightfield.cellSize * 0.51;
-    const onNorth = Math.abs(minZ - wb.minZ) <= eps;
-    const onSouth = Math.abs(maxZ - wb.maxZ) <= eps;
-    const onWest = Math.abs(minX - wb.minX) <= eps;
-    const onEast = Math.abs(maxX - wb.maxX) <= eps;
-    // LOD>0: all four edges get T-junction skirts. L0: only world AABB edges (kill plate).
-    const skirtAllInternal = descriptor.lodLevel > 0;
-    if (skirtAllInternal || onNorth || onSouth || onWest || onEast) {
-      const north: number[] = [];
-      const south: number[] = [];
-      const west: number[] = [];
-      const east: number[] = [];
-      for (let i = 0; i <= res; i += 1) {
-        north.push(i);
-        south.push(res * stride + (res - i));
-        west.push((res - i) * stride);
-        east.push(i * stride + res);
-      }
-      if (skirtAllInternal || onNorth) {
-        appendSkirtEdge(north, onNorth ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
-      }
-      if (skirtAllInternal || onSouth) {
-        appendSkirtEdge(south, onSouth ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
-      }
-      if (skirtAllInternal || onWest) {
-        appendSkirtEdge(west, onWest ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
-      }
-      if (skirtAllInternal || onEast) {
-        appendSkirtEdge(east, onEast ? SKIRT_DROP_WORLD_EDGE : SKIRT_DROP_INTERNAL);
-      }
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(index);
-  geometry.computeBoundingSphere();
-  return { geometry, triangleCount: index.length / 3 };
-}
+export {
+  buildTerrainChunkGeometry,
+  type AtlasThreeWorldTerrainStats,
+  type TerraConaTerrainUniforms,
+} from './atlas-three-world-terrain-geometry';
 
 const HEIGHT_TEX_RES = 512;
-const HEIGHT_TEX_MIN = -16;
-const HEIGHT_TEX_MAX = 72;
-const FALLBACK_HEIGHT_TOLERANCE = (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN) / 255 * 1.5;
+export const TERRAIN_HEIGHT_TEX_RES = HEIGHT_TEX_RES;
 
-function sampleFallbackHeight(
-  mask: TerrainFallbackMask,
-  worldX: number,
-  worldZ: number,
-): number | null {
-  const data = mask.heightTexture.value?.image.data;
-  if (!(data instanceof Uint8Array)) return null;
-  const bounds = mask.heightBounds.value;
-  const texelX = (worldX - bounds.x) / bounds.z * HEIGHT_TEX_RES - 0.5;
-  const texelZ = (worldZ - bounds.y) / bounds.w * HEIGHT_TEX_RES - 0.5;
-  const col = Math.floor(texelX);
-  const row = Math.floor(texelZ);
-  const read = (sampleCol: number, sampleRow: number): number => {
-    const clampedCol = THREE.MathUtils.clamp(sampleCol, 0, HEIGHT_TEX_RES - 1);
-    const clampedRow = THREE.MathUtils.clamp(sampleRow, 0, HEIGHT_TEX_RES - 1);
-    return data[(clampedRow * HEIGHT_TEX_RES + clampedCol) * 4]! / 255;
-  };
-  const north = THREE.MathUtils.lerp(read(col, row), read(col + 1, row), texelX - col);
-  const south = THREE.MathUtils.lerp(read(col, row + 1), read(col + 1, row + 1), texelX - col);
-  const height = THREE.MathUtils.lerp(north, south, texelZ - row);
-  return height > 0 && height < 1 ? THREE.MathUtils.lerp(HEIGHT_TEX_MIN, HEIGHT_TEX_MAX, height) : null;
-}
-
-/**
- * Enhance a `MeshStandardMaterial` with world-space tri-scale procedural PBR detail
- * (macro biome warmth, mid meadow/earth grain, micro grass/pebble detail, steep cliff strata,
- * and coastal damp-sand band) while preserving 100% of Three.js PCF shadows, IBL, and ACES.
- * Zero extra textures or draw calls; completely deterministic in world space (ATL3-M01).
- */
 export function enhanceWorldTerrainMaterial(
   base: THREE.MeshStandardMaterial,
   fallbackMask?: TerrainFallbackMask,
@@ -1037,146 +770,52 @@ export class AtlasThreeWorldTerrain {
     this.tileCache.applyLimits(budget.maxCachedTerrainTiles, budget.maxCacheBytes);
   }
 
-  private markDirtyBounds(
-    dirtyWorldBounds: AtlasWorldTerrainBounds | null | undefined,
-    opts?: { readonly preserveCache?: boolean },
-  ): void {
-    const preserveCache = Boolean(opts?.preserveCache);
-    this.preserveCacheOnNextSync = preserveCache;
-    if (!dirtyWorldBounds || this.chunks.size === 0) {
-      this.dirtyChunkInvalidations.clear();
-      this.preserveNonDirtyOnRevisionChange = false;
-      this.forceFullRemesh = true;
-      if (!preserveCache) {
-        this.tileCache.invalidateByTerrainSourceKeyNot('__flush_all__');
-      }
-      return;
-    }
-    if (!preserveCache) {
-      this.tileCache.invalidateByWorldBounds(dirtyWorldBounds, 0.5);
-    }
-    if (this.forceFullRemesh) return;
-    const activeDescs = [...this.chunks.values()].map((c) => c.descriptor);
-    const dirtyIds = computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, 0.5);
-    for (const id of dirtyIds) {
-      this.dirtyChunkInvalidations.add(id);
-    }
-    if (!preserveCache) {
-      this.tileCache.invalidateByChunkIds(dirtyIds);
-    }
-    this.preserveNonDirtyOnRevisionChange = true;
+
+  private createLifecycleContext(): WorldTerrainLifecycleContext {
+    const s = this;
+    return {
+      rootGroup: s.rootGroup, chunks: s.chunks, stitchSignatures: s.stitchSignatures,
+      tileCache: s.tileCache, pbrMapCache: s.pbrMapCache,
+      placeholderWhiteTex: s.placeholderWhiteTex, placeholderNormalTex: s.placeholderNormalTex,
+      terraConaUniforms: s.terraConaUniforms, fallbackHeightTexture: s.fallbackHeightTexture, fallbackHeightBounds: s.fallbackHeightBounds,
+      dirtyChunkInvalidations: s.dirtyChunkInvalidations, regionSources: s.regionSources,
+      disposeEnhancedMaterial: () => s.disposeEnhancedMaterial(),
+      disposeChunkNode: (n) => s.disposeChunkNode(n),
+      dispose: () => s.dispose(),
+      rebuildHeightTextureFromBounds: (b, r, fn) => s.rebuildHeightTextureFromBounds(b, r, fn),
+      get source() { return s.source; }, set source(v) { s.source = v; },
+      get catalog() { return s.catalog; }, set catalog(v) { s.catalog = v; },
+      get lastPlan() { return s.lastPlan; }, set lastPlan(v) { s.lastPlan = v; },
+      get lastActiveRegionIds() { return s.lastActiveRegionIds; }, set lastActiveRegionIds(v) { s.lastActiveRegionIds = v; },
+      get lastDirtyBounds() { return s.lastDirtyBounds; }, set lastDirtyBounds(v) { s.lastDirtyBounds = v; },
+      get heightTex() { return s.heightTex; }, set heightTex(v) { s.heightTex = v; },
+      get heightTexBounds() { return s.heightTexBounds; }, set heightTexBounds(v) { s.heightTexBounds = v; },
+      get heightTexRevision() { return s.heightTexRevision; }, set heightTexRevision(v) { s.heightTexRevision = v; },
+      get terraConaPoliticalTex() { return s.terraConaPoliticalTex; }, set terraConaPoliticalTex(v) { s.terraConaPoliticalTex = v; },
+      get pbrMapsRequested() { return s.pbrMapsRequested; }, set pbrMapsRequested(v) { s.pbrMapsRequested = v; },
+      get terraConaTexture() { return s.terraConaTexture; }, set terraConaTexture(v) { s.terraConaTexture = v; }, get terraConaLoading() { return s.terraConaLoading; }, set terraConaLoading(v) { s.terraConaLoading = v; },
+      get terraConaLoadToken() { return s.terraConaLoadToken; }, set terraConaLoadToken(v) { s.terraConaLoadToken = v; },
+      get forceFullRemesh() { return s.forceFullRemesh; }, set forceFullRemesh(v) { s.forceFullRemesh = v; },
+      get preserveCacheOnNextSync() { return s.preserveCacheOnNextSync; }, set preserveCacheOnNextSync(v) { s.preserveCacheOnNextSync = v; },
+      get preserveNonDirtyOnRevisionChange() { return s.preserveNonDirtyOnRevisionChange; }, set preserveNonDirtyOnRevisionChange(v) { s.preserveNonDirtyOnRevisionChange = v; },
+      get disposed() { return s.disposed; }, set disposed(v) { s.disposed = v; },
+    };
   }
 
   setSource(
     source: AtlasWorldHeightfieldSource | null,
-    dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
-    opts?: { readonly preserveCache?: boolean },
+    dirtyBounds?: { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number } | null,
+    options?: { readonly preserveCache?: boolean },
   ): void {
-    if (
-      !this.catalog &&
-      this.source?.revisionKey === source?.revisionKey &&
-      Boolean(this.source) === Boolean(source)
-    ) {
-      return;
-    }
-    const prevRevKey = this.catalog?.revisionKey ?? this.source?.revisionKey ?? '';
-    if (source && (this.catalog !== null || this.source)) {
-      const effectiveDirty = this.catalog !== null ? null : dirtyWorldBounds;
-      this.markDirtyBounds(effectiveDirty, opts);
-      this.lastDirtyBounds =
-        effectiveDirty && !this.forceFullRemesh
-          ? {
-              prevRevisionKey: prevRevKey,
-              revisionKey: source.revisionKey,
-              minX: effectiveDirty.minX,
-              minZ: effectiveDirty.minZ,
-              maxX: effectiveDirty.maxX,
-              maxZ: effectiveDirty.maxZ,
-            }
-          : null;
-    } else {
-      this.dirtyChunkInvalidations.clear();
-      this.lastDirtyBounds = null;
-      this.preserveNonDirtyOnRevisionChange = false;
-      this.preserveCacheOnNextSync = false;
-      this.forceFullRemesh = false;
-    }
-    this.catalog = null;
-    this.regionSources.clear();
-    this.source = source;
-    if (!source) {
-      this.dispose();
-    } else {
-      if (source.regionId) this.regionSources.set(source.regionId, source);
-      this.rebuildHeightTextureFromBounds(source.worldBounds, source.revisionKey, (wx, wz) =>
-        sampleWorldHeight(source, wx, wz),
-      );
-    }
+    setTerrainSource(this.createLifecycleContext(), source, dirtyBounds, options);
   }
 
-  /**
-   * Option A multi-region catalog. Streams per-region chunk plans; evicts GPU resources
-   * for regions that leave the active set, and selectively remeshes only chunks intersecting
-   * `dirtyWorldBounds` when provided (#1311).
-   */
   setCatalog(
     catalog: AtlasTerrainRegionCatalog | null,
-    dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
-    opts?: { readonly preserveCache?: boolean },
+    dirtyBounds?: { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number } | null,
+    options?: { readonly preserveCache?: boolean },
   ): void {
-    if (this.catalog?.revisionKey === catalog?.revisionKey && Boolean(this.catalog) === Boolean(catalog)) {
-      return;
-    }
-    const prevRevKey = this.catalog?.revisionKey ?? this.source?.revisionKey ?? '';
-    if (catalog && (this.catalog || this.source)) {
-      const effectiveDirty = this.catalog ? dirtyWorldBounds : null;
-      this.markDirtyBounds(effectiveDirty, opts);
-      this.lastDirtyBounds =
-        effectiveDirty && !this.forceFullRemesh
-          ? {
-              prevRevisionKey: prevRevKey,
-              revisionKey: catalog.revisionKey,
-              minX: effectiveDirty.minX,
-              minZ: effectiveDirty.minZ,
-              maxX: effectiveDirty.maxX,
-              maxZ: effectiveDirty.maxZ,
-            }
-          : null;
-    } else {
-      this.dirtyChunkInvalidations.clear();
-      this.lastDirtyBounds = null;
-      this.preserveNonDirtyOnRevisionChange = false;
-      this.preserveCacheOnNextSync = false;
-      this.forceFullRemesh = false;
-    }
-    this.catalog = catalog;
-    this.source = null;
-    this.regionSources.clear();
-    if (!catalog) {
-      this.dispose();
-      return;
-    }
-    for (const region of catalog.regions) {
-      this.regionSources.set(region.regionId, createRegionHeightfieldSource(region));
-    }
-    const primary = catalog.regions[0]!;
-    const primarySource = this.regionSources.get(primary.regionId)!;
-    this.source = primarySource;
-    let minX = primarySource.worldBounds.minX;
-    let minZ = primarySource.worldBounds.minZ;
-    let maxX = primarySource.worldBounds.maxX;
-    let maxZ = primarySource.worldBounds.maxZ;
-    for (const src of this.regionSources.values()) {
-      if (src.worldBounds.minX < minX) minX = src.worldBounds.minX;
-      if (src.worldBounds.minZ < minZ) minZ = src.worldBounds.minZ;
-      if (src.worldBounds.maxX > maxX) maxX = src.worldBounds.maxX;
-      if (src.worldBounds.maxZ > maxZ) maxZ = src.worldBounds.maxZ;
-    }
-    this.rebuildHeightTextureFromBounds(
-      { minX, minZ, maxX, maxZ },
-      catalog.revisionKey,
-      (wx, wz) => sampleCatalogWorldHeight(catalog, wx, wz),
-    );
+    setTerrainCatalog(this.createLifecycleContext(), catalog, dirtyBounds, options);
   }
 
   getSource(): AtlasWorldHeightfieldSource | null {
@@ -1204,82 +843,26 @@ export class AtlasThreeWorldTerrain {
     return this.catalog;
   }
 
-  /** Lightweight 128×128 normalized heightfield bathymetry texture for organic shoreline water shading. */
-  getHeightFieldTexture(): {
-    readonly texture: THREE.DataTexture | null;
-    readonly minH: number;
-    readonly maxH: number;
-    readonly waterLevel: number;
-    readonly worldMinX: number;
-    readonly worldMinZ: number;
-    readonly worldExtentX: number;
-    readonly worldExtentZ: number;
-  } {
-    const b = this.heightTexBounds ?? this.source?.worldBounds ?? null;
-    const extentX = b ? Math.max(1e-3, b.maxX - b.minX) : 1000;
-    const extentZ = b ? Math.max(1e-3, b.maxZ - b.minZ) : 1000;
-    return {
-      texture: this.heightTex,
-      minH: HEIGHT_TEX_MIN,
-      maxH: HEIGHT_TEX_MAX,
-      waterLevel: this.catalog?.waterLevel ?? this.source?.waterLevel ?? 0,
-      worldMinX: b?.minX ?? 0,
-      worldMinZ: b?.minZ ?? 0,
-      worldExtentX: extentX,
-      worldExtentZ: extentZ,
-    };
+  getHeightFieldTexture() {
+    return readTerrainHeightFieldTexture(this.heightTex, this.heightTexBounds, this.source, this.catalog);
   }
 
   private rebuildHeightTextureFromBounds(
     bounds: AtlasWorldTerrainBounds,
     revisionKey: string,
-    sample: (wx: number, wz: number) => number,
+    sampleFn: (wx: number, wz: number) => number,
   ): void {
-    if (this.heightTex && this.heightTexRevision === revisionKey) return;
-    const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
-    const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
-    const texExists =
-      this.heightTex &&
-      this.heightTex.image.data instanceof Uint8Array &&
-      this.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
-    const data = texExists
-      ? (this.heightTex!.image.data as Uint8Array)
-      : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
-    const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
-    for (let r = 0; r < HEIGHT_TEX_RES; r += 1) {
-      const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
-      for (let c = 0; c < HEIGHT_TEX_RES; c += 1) {
-        const wx = bounds.minX + ((c + 0.5) / HEIGHT_TEX_RES) * spanX;
-        const h = sample(wx, wz);
-        const norm = Math.max(0, Math.min(1, (h - HEIGHT_TEX_MIN) * invRange));
-        const byte = Math.round(norm * 255);
-        const off = (r * HEIGHT_TEX_RES + c) * 4;
-        data[off] = byte;
-        data[off + 1] = byte;
-        data[off + 2] = byte;
-        data[off + 3] = 255;
-      }
-    }
-    if (texExists) {
-      this.heightTex!.needsUpdate = true;
-      this.fallbackHeightTexture.value = this.heightTex;
-      this.heightTexRevision = revisionKey;
-      this.heightTexBounds = bounds;
-      this.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
-      return;
-    }
-    const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
-    tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearFilter;
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.flipY = false;
-    tex.needsUpdate = true;
-    this.heightTex = tex;
-    this.fallbackHeightTexture.value = tex;
-    this.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
-    this.heightTexRevision = revisionKey;
-    this.heightTexBounds = bounds;
+    const state = {
+      heightTex: this.heightTex,
+      heightTexBounds: this.heightTexBounds,
+      heightTexRevision: this.heightTexRevision,
+      fallbackHeightTexture: this.fallbackHeightTexture,
+      fallbackHeightBounds: this.fallbackHeightBounds,
+    };
+    rebuildWorldTerrainHeightTexture(state, bounds, revisionKey, sampleFn);
+    this.heightTex = state.heightTex;
+    this.heightTexBounds = state.heightTexBounds;
+    this.heightTexRevision = state.heightTexRevision;
   }
 
   private resolveSourceForChunk(desc: AtlasTerrainChunkDescriptor): AtlasWorldHeightfieldSource | null {
@@ -1317,23 +900,7 @@ export class AtlasThreeWorldTerrain {
   }
 
   isTerrainHitVisible(object: THREE.Object3D, point: { readonly x: number; readonly y: number; readonly z: number }): boolean {
-    const node = this.chunks.get(object.userData.chunkId);
-    if (node?.mesh !== object) return !object.name.startsWith('atlas3:terrain-chunk:');
-    if (!this.rootGroup.visible || !object.visible) return false;
-    const mask = node.fallbackMask;
-    if (!mask || mask.count.value === 0) return true;
-    const ub = mask.unionBounds.value;
-    if (point.x < ub.x || point.x > ub.z || point.z < ub.y || point.z > ub.w) {
-      return true;
-    }
-    for (let index = 0; index < mask.count.value; index += 1) {
-      const bounds = mask.bounds.value[index]!;
-      if (point.x >= bounds.x && point.x <= bounds.z && point.z >= bounds.y && point.z <= bounds.w) {
-        const height = sampleFallbackHeight(mask, point.x, point.z);
-        return height === null || point.y <= height + FALLBACK_HEIGHT_TOLERANCE;
-      }
-    }
-    return true;
+    return checkTerrainHitVisible(this.chunks, this.rootGroup.visible, this.fallbackHeightTexture, this.fallbackHeightBounds, object, point);
   }
 
   sampleElevation(worldX: number, worldZ: number): number {
@@ -1347,340 +914,54 @@ export class AtlasThreeWorldTerrain {
     return sampleWorldHeight(this.source, worldX, worldZ) + ATLAS_TERRAIN_CHUNK_MAX_LOD * TERRAIN_LOD_LIFT_STEP;
   }
 
-  sync(input: {
-    readonly camera: AtlasWorldCameraState;
-    readonly viewportPx: { readonly width: number; readonly height: number };
-    readonly config?: Partial<AtlasWorldTerrainChunkPlanConfig> & { readonly maxActiveRegions?: number };
-    readonly authScopeKey?: string;
-    readonly streamingBudget?: AtlasStreamingPresetBudget;
-  }): AtlasWorldTerrainChunkPlan | null {
-    if (!this.catalog && !this.source) return null;
-    if (input.authScopeKey !== undefined) {
-      this.setAuthScope(input.authScopeKey);
-    }
-    if (input.streamingBudget) {
-      this.applyStreamingBudget(input.streamingBudget);
-    }
-    const activeBudget = input.streamingBudget ?? this.streamingBudget;
-    const effectiveConfig: Partial<AtlasWorldTerrainChunkPlanConfig> & {
-      readonly maxActiveRegions?: number;
-    } = {
-      ...(activeBudget
-        ? {
-            maxChunks: activeBudget.maxTerrainChunks,
-            maxLodLevel: activeBudget.maxTerrainLod,
-            chunkResolution: activeBudget.terrainChunkResolution,
-            splitScreenPx: activeBudget.terrainSplitScreenPx,
-          }
-        : {}),
-      ...(input.config ?? {}),
+
+  sync(input: WorldTerrainSyncInput): AtlasWorldTerrainChunkPlan | null {
+    // Live getter/setter context so applyStreamingBudget() / setAuthScope() updates
+    // take effect immediately during the same sync call.
+    const s = this;
+    const ctx: WorldTerrainSyncContext = {
+      rootGroup: s.rootGroup, chunks: s.chunks, stitchSignatures: s.stitchSignatures,
+      tileCache: s.tileCache, cloneRegistry: s.cloneRegistry,
+      getTerrainMaterial: s.getTerrainMaterial,
+      get source() { return s.source; },
+      get catalog() { return s.catalog; },
+      get presetId() { return s.presetId; },
+      get streamingBudget() { return s.streamingBudget; },
+      get terraConaUniforms() { return s.terraConaUniforms; },
+      fallbackHeightTexture: s.fallbackHeightTexture, fallbackHeightBounds: s.fallbackHeightBounds,
+      applyStreamingBudget: (b) => s.applyStreamingBudget(b),
+      setAuthScope: (k, f) => s.setAuthScope(k, f),
+      resolveSourceForChunk: (d) => s.resolveSourceForChunk(d),
+      resolveChunkMaterial: () => s.resolveChunkMaterial(),
+      disposeChunkNode: (n) => s.disposeChunkNode(n),
+      disposeChunkMaterial: (n) => s.disposeChunkMaterial(n),
+      enhanceMaterial: enhanceWorldTerrainMaterial,
+      syncFallbackMasks: () => s.syncFallbackMasks(),
+      dirtyChunkInvalidations: s.dirtyChunkInvalidations,
+      get dirtyRemeshCount() { return s.dirtyRemeshCount; }, set dirtyRemeshCount(v) { s.dirtyRemeshCount = v; },
+      get incrementalSyncCount() { return s.incrementalSyncCount; }, set incrementalSyncCount(v) { s.incrementalSyncCount = v; },
+      get lastActiveRegionIds() { return s.lastActiveRegionIds; }, set lastActiveRegionIds(v) { s.lastActiveRegionIds = v; },
+      get lastPlan() { return s.lastPlan; }, set lastPlan(v) { s.lastPlan = v; },
+      get forceFullRemesh() { return s.forceFullRemesh; }, set forceFullRemesh(v) { s.forceFullRemesh = v; },
+      get preserveCacheOnNextSync() { return s.preserveCacheOnNextSync; }, set preserveCacheOnNextSync(v) { s.preserveCacheOnNextSync = v; },
+      get preserveNonDirtyOnRevisionChange() { return s.preserveNonDirtyOnRevisionChange; }, set preserveNonDirtyOnRevisionChange(v) { s.preserveNonDirtyOnRevisionChange = v; },
     };
-    this.incrementalSyncCount += 1;
-
-    const plan = this.catalog
-      ? planMultiRegionTerrainChunks({
-          catalog: this.catalog,
-          camera: input.camera,
-          viewportPx: input.viewportPx,
-          config: effectiveConfig,
-          maxActiveRegions: effectiveConfig.maxActiveRegions,
-        })
-      : planWorldTerrainChunks({
-          source: this.source!,
-          camera: input.camera,
-          viewportPx: input.viewportPx,
-          config: effectiveConfig,
-        });
-    this.lastPlan = plan;
-    if (this.catalog) {
-      this.lastActiveRegionIds = (plan as AtlasMultiRegionTerrainChunkPlan).activeRegionIds;
-    } else if (this.source?.regionId) {
-      this.lastActiveRegionIds = [this.source.regionId];
-    } else {
-      this.lastActiveRegionIds = [];
-    }
-
-    const planRevision = this.catalog?.revisionKey ?? this.source!.revisionKey;
-    const currentAuthScopeKey = this.tileCache.getStats().authScopeKey;
-    const wantedIds = new Set(plan.chunks.map((c) => c.chunkId));
-    const stitchByChunk = computeChunkEdgeStitchFlags(plan.chunks);
-    const keepUnmodifiedChunks = this.preserveNonDirtyOnRevisionChange && !this.forceFullRemesh;
-    const preserveCache = this.preserveCacheOnNextSync;
-    this.preserveNonDirtyOnRevisionChange = false;
-    this.preserveCacheOnNextSync = false;
-    this.forceFullRemesh = false;
-
-    for (const [id, node] of [...this.chunks.entries()]) {
-      const evicted = !wantedIds.has(id);
-      const fullRevisionFlush = node.revisionKey !== planRevision && !keepUnmodifiedChunks;
-      const dirtyEvictFlush = this.dirtyChunkInvalidations.has(id) && !preserveCache;
-      if (fullRevisionFlush || (evicted && dirtyEvictFlush)) {
-        this.disposeChunkNode(node);
-        this.chunks.delete(id);
-        this.stitchSignatures.delete(id);
-      } else if (evicted) {
-        this.rootGroup.remove(node.mesh);
-        this.disposeChunkMaterial(node);
-        this.tileCache.put({
-          key: node.cacheKey,
-          authScopeKey: currentAuthScopeKey,
-          terrainSourceKey: node.revisionKey,
-          chunkId: node.chunkId,
-          chunkResolution: node.descriptor.resolution,
-          geometry: node.geometry,
-          worldBounds: node.descriptor.boundsWorld,
-        });
-        this.chunks.delete(id);
-        this.stitchSignatures.delete(id);
-      }
-    }
-
-    const material = this.resolveChunkMaterial();
-    for (const desc of plan.chunks) {
-      const stitch = stitchByChunk.get(desc.chunkId) ?? {
-        north: false,
-        south: false,
-        west: false,
-        east: false,
-      };
-      const stitchMaskBits =
-        (stitch.north ? 1 : 0) |
-        (stitch.south ? 2 : 0) |
-        (stitch.west ? 4 : 0) |
-        (stitch.east ? 8 : 0);
-      const stitchSig = `${stitch.north ? 1 : 0}${stitch.south ? 1 : 0}${stitch.west ? 1 : 0}${stitch.east ? 1 : 0}`;
-      const cacheKey = buildAtlasTerrainTileCacheKey({
-        authScopeKey: currentAuthScopeKey,
-        terrainSourceKey: planRevision,
-        chunkId: desc.chunkId,
-        chunkResolution: desc.resolution,
-        edgeStitchMask: stitchMaskBits,
-      });
-      const existing = this.chunks.get(desc.chunkId);
-      const isDirty = this.dirtyChunkInvalidations.has(desc.chunkId);
-      const prevStitchSig = this.stitchSignatures.get(desc.chunkId);
-      const prevB = existing?.descriptor.boundsWorld;
-      const sameBounds =
-        prevB != null &&
-        Math.abs(prevB.minX - desc.boundsWorld.minX) <= 1e-4 &&
-        Math.abs(prevB.minZ - desc.boundsWorld.minZ) <= 1e-4 &&
-        Math.abs(prevB.maxX - desc.boundsWorld.maxX) <= 1e-4 &&
-        Math.abs(prevB.maxZ - desc.boundsWorld.maxZ) <= 1e-4;
-      if (
-        existing &&
-        !isDirty &&
-        sameBounds &&
-        existing.descriptor.resolution === desc.resolution &&
-        prevStitchSig === stitchSig
-      ) {
-        existing.revisionKey = planRevision;
-        existing.cacheKey = cacheKey;
-        continue;
-      }
-      if (existing) {
-        if (!isDirty && (existing.revisionKey === planRevision || preserveCache)) {
-          this.rootGroup.remove(existing.mesh);
-          this.disposeChunkMaterial(existing);
-          this.tileCache.put({
-            key: existing.cacheKey,
-            authScopeKey: currentAuthScopeKey,
-            terrainSourceKey: existing.revisionKey,
-            chunkId: existing.chunkId,
-            chunkResolution: existing.descriptor.resolution,
-            geometry: existing.geometry,
-            worldBounds: existing.descriptor.boundsWorld,
-          });
-        } else {
-          this.disposeChunkNode(existing);
-        }
-        this.chunks.delete(desc.chunkId);
-        this.stitchSignatures.delete(desc.chunkId);
-      }
-      let geometry: THREE.BufferGeometry | null = !isDirty
-        ? this.tileCache.take(cacheKey, currentAuthScopeKey)
-        : null;
-      let triangleCount = 0;
-      if (geometry) {
-        const idxCount = geometry.getIndex()?.count ?? geometry.getAttribute('position')?.count ?? 0;
-        triangleCount = Math.floor(idxCount / 3);
-      } else {
-        const chunkSource = this.resolveSourceForChunk(desc);
-        if (!chunkSource) continue;
-        const built = buildTerrainChunkGeometry(chunkSource, desc, stitch);
-        geometry = built.geometry;
-        triangleCount = built.triangleCount;
-      }
-      if (isDirty) {
-        this.dirtyRemeshCount += 1;
-      }
-      let fallbackMask: TerrainFallbackMask | null = null;
-      let chunkMaterial = material;
-      const baseTerrainMaterial = this.getTerrainMaterial();
-      if (
-        desc.isCoarseBase &&
-        desc.lodLevel === 0 &&
-        baseTerrainMaterial instanceof THREE.MeshStandardMaterial
-      ) {
-        fallbackMask = {
-          count: { value: 0 },
-          unionBounds: { value: new THREE.Vector4(1, 1, -1, -1) },
-          bounds: { value: Array.from({ length: MAX_FALLBACK_REFINEMENTS }, () => new THREE.Vector4()) },
-          heightTexture: this.fallbackHeightTexture,
-          heightBounds: this.fallbackHeightBounds,
-        };
-        const enhancedL0 = enhanceWorldTerrainMaterial(
-          baseTerrainMaterial,
-          fallbackMask,
-          this.presetId,
-          this.terraConaUniforms.active.value > 0.5 ? this.terraConaUniforms : undefined,
-        );
-        if (enhancedL0 !== baseTerrainMaterial) {
-          this.cloneRegistry?.register(baseTerrainMaterial, enhancedL0);
-        }
-        chunkMaterial = enhancedL0;
-      }
-      const mesh = new THREE.Mesh(geometry, chunkMaterial);
-      mesh.castShadow = desc.lodLevel >= 1;
-      mesh.receiveShadow = true;
-      mesh.name = `atlas3:terrain-chunk:${desc.chunkId}`;
-      mesh.userData.chunkId = desc.chunkId;
-      mesh.userData.lodLevel = desc.lodLevel;
-      mesh.userData.regionId = desc.regionId ?? null;
-      mesh.renderOrder = desc.isCoarseBase && desc.lodLevel === 0 ? 0 : 1;
-      this.rootGroup.add(mesh);
-      this.stitchSignatures.set(desc.chunkId, stitchSig);
-      this.chunks.set(desc.chunkId, {
-        chunkId: desc.chunkId,
-        revisionKey: planRevision,
-        cacheKey,
-        regionId: desc.regionId ?? null,
-        descriptor: desc,
-        mesh,
-        geometry,
-        triangleCount,
-        fallbackMask,
-      });
-    }
-    this.syncFallbackMasks();
-    this.dirtyChunkInvalidations.clear();
-
-    return plan;
+    return syncWorldTerrainChunks(ctx, input);
   }
 
   getStats(): AtlasThreeWorldTerrainStats {
-    let totalTriangles = 0;
-    for (const node of this.chunks.values()) {
-      totalTriangles += node.triangleCount;
-    }
-    return {
-      enabled: Boolean(this.catalog || this.source),
-      revisionKey: this.catalog?.revisionKey ?? this.source?.revisionKey ?? null,
-      chunkCount: this.chunks.size,
-      maxActiveLod: this.lastPlan?.maxActiveLod ?? 0,
-      coarseBaseCount: this.lastPlan?.coarseBaseCount ?? 0,
-      totalTriangles,
-      liveGeometryCount: this.chunks.size,
-      incrementalSyncCount: this.incrementalSyncCount,
-      dirtyRemeshCount: this.dirtyRemeshCount,
-      activeRegionIds: this.lastActiveRegionIds,
-      chunks: this.lastPlan?.chunks ?? [],
-      cache: this.tileCache.getStats(),
-    };
+    return buildTerrainStats(
+      this.chunks, this.lastPlan, this.lastActiveRegionIds, this.catalog, this.source,
+      this.incrementalSyncCount, this.dirtyRemeshCount, this.tileCache,
+    );
   }
 
   releaseSceneResources(): void {
-    for (const node of this.chunks.values()) {
-      this.disposeChunkNode(node);
-    }
-    this.chunks.clear();
-    this.stitchSignatures.clear();
-    this.dirtyChunkInvalidations.clear();
-    this.lastDirtyBounds = null;
-    this.preserveCacheOnNextSync = false;
-    this.preserveNonDirtyOnRevisionChange = false;
-    this.forceFullRemesh = false;
-    if (this.heightTex) {
-      this.heightTex.dispose();
-      this.heightTex = null;
-      this.heightTexRevision = '';
-      this.heightTexBounds = null;
-    }
-    this.fallbackHeightTexture.value = null;
-    this.terraConaUniforms.map.value = null;
-    this.terraConaUniforms.mapReady.value = 0;
-    this.terraConaUniforms.active.value = 0;
-    this.terraConaLoadToken += 1;
-    this.terraConaLoading = false;
-    this.terraConaUniforms.political.value = 0;
-    this.terraConaUniforms.politicalMap.value = null;
-    this.terraConaUniforms.politicalReady.value = 0;
-    this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
-    if (this.terraConaTexture) {
-      this.terraConaTexture.dispose();
-      this.terraConaTexture = null;
-    }
-    if (this.terraConaPoliticalTex) {
-      this.terraConaPoliticalTex.dispose();
-      this.terraConaPoliticalTex = null;
-    }
-    this.lastPlan = null;
-    this.lastActiveRegionIds = [];
-    this.regionSources.clear();
-    this.terraConaUniforms.pbrReady.value = 0;
-    this.pbrMapsRequested = false;
-    this.disposeEnhancedMaterial();
-    this.catalog = null;
-    this.source = null;
+    releaseTerrainSceneResources(this.createLifecycleContext());
   }
 
   dispose(): void {
-    this.disposed = true;
-    this.tileCache.dispose();
-    for (const node of this.chunks.values()) {
-      this.disposeChunkNode(node);
-    }
-    this.chunks.clear();
-    this.stitchSignatures.clear();
-    this.dirtyChunkInvalidations.clear();
-    this.lastDirtyBounds = null;
-    this.preserveCacheOnNextSync = false;
-    this.preserveNonDirtyOnRevisionChange = false;
-    this.forceFullRemesh = false;
-    if (this.heightTex) {
-      this.heightTex.dispose();
-      this.heightTex = null;
-      this.heightTexRevision = '';
-      this.heightTexBounds = null;
-    }
-    this.fallbackHeightTexture.value = null;
-    this.terraConaUniforms.map.value = null;
-    this.terraConaUniforms.mapReady.value = 0;
-    this.terraConaUniforms.active.value = 0;
-    this.terraConaUniforms.political.value = 0;
-    this.terraConaUniforms.politicalMap.value = null;
-    this.terraConaUniforms.politicalReady.value = 0;
-    this.terraConaUniforms.cityHub.value.set(0, 0, 0, 0);
-    if (this.terraConaTexture) {
-      this.terraConaTexture.dispose();
-      this.terraConaTexture = null;
-    }
-    if (this.terraConaPoliticalTex) {
-      this.terraConaPoliticalTex.dispose();
-      this.terraConaPoliticalTex = null;
-    }
-    this.pbrMapCache.dispose();
-    this.placeholderWhiteTex.dispose();
-    this.placeholderNormalTex.dispose();
-    this.terraConaUniforms.pbrReady.value = 0;
-    this.pbrMapsRequested = false;
-    this.terraConaLoadToken += 1;
-    this.terraConaLoading = false;
-    this.disposeEnhancedMaterial();
-    this.lastPlan = null;
-    this.lastActiveRegionIds = [];
-    this.regionSources.clear();
-    this.catalog = null;
-    this.source = null;
+    disposeTerrain(this.createLifecycleContext());
   }
 
   private disposeChunkNode(node: TerrainChunkNode): void {
@@ -1698,36 +979,9 @@ export class AtlasThreeWorldTerrain {
     }
   }
 
+
   private syncFallbackMasks(): void {
-    for (const fallback of this.chunks.values()) {
-      const mask = fallback.fallbackMask;
-      if (!mask) continue;
-      const refinements: TerrainChunkNode[] = [];
-      for (const candidate of this.chunks.values()) {
-        if (candidate.descriptor.lodLevel === 0 || candidate.regionId !== fallback.regionId) continue;
-        refinements.push(candidate);
-      }
-      // Prioritize finest-detail refinements if caller exceeds MAX_FALLBACK_REFINEMENTS.
-      refinements.sort((left, right) => right.descriptor.lodLevel - left.descriptor.lodLevel);
-      const count = Math.min(refinements.length, MAX_FALLBACK_REFINEMENTS);
-      let minX = Infinity;
-      let minZ = Infinity;
-      let maxX = -Infinity;
-      let maxZ = -Infinity;
-      for (let index = 0; index < count; index += 1) {
-        const bounds = refinements[index]!.descriptor.boundsWorld;
-        mask.bounds.value[index]!.set(bounds.minX, bounds.minZ, bounds.maxX, bounds.maxZ);
-        if (bounds.minX < minX) minX = bounds.minX;
-        if (bounds.minZ < minZ) minZ = bounds.minZ;
-        if (bounds.maxX > maxX) maxX = bounds.maxX;
-        if (bounds.maxZ > maxZ) maxZ = bounds.maxZ;
-      }
-      mask.count.value = count;
-      if (count > 0) {
-        mask.unionBounds.value.set(minX, minZ, maxX, maxZ);
-      } else {
-        mask.unionBounds.value.set(1, 1, -1, -1);
-      }
-    }
+    syncWorldTerrainFallbackMasks({ chunks: this.chunks });
   }
 }
+
