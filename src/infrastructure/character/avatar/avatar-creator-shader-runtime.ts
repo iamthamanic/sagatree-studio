@@ -470,12 +470,15 @@ export class AvatarCreatorShaderRuntime {
       }
     }
 
-    // 3. Eye Studio (Left + Right independent for heterochromia!)
+    // 3. Eye Studio — viewer-perspective iris colors mapped to anatomical eye meshes/UV centers.
+    // Anatomical Eye_Left (+X) renders on viewer's RIGHT; Eye_Right (-X) renders on viewer's LEFT.
     const scleraHex = EYE_SCLERA_HEX[style.eyes.scleraColor];
-    const leftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
-    const rightIris = style.eyes.heterochromia
-      ? sanitizeColorHex(style.eyes.rightIrisColor, leftIris)
-      : leftIris;
+    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
+    const uiRightIris = style.eyes.heterochromia
+      ? sanitizeColorHex(style.eyes.rightIrisColor, uiLeftIris)
+      : uiLeftIris;
+    const leftIris = uiRightIris;
+    const rightIris = uiLeftIris;
     const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
     const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
 

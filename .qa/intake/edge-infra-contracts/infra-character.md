@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `e564931c0b9366ee73737661b528057d5200e88d2c3ba370866bf86183d8cc6e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `fa90dd8fdf89cf489dc883c3e1430f95f729ed8677a8cdbe1584b94623cb2a1c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1946,12 +1946,15 @@ export class AvatarCreatorShaderRuntime {
       }
     }
 
-    // 3. Eye Studio (Left + Right independent for heterochromia!)
+    // 3. Eye Studio — viewer-perspective iris colors mapped to anatomical eye meshes/UV centers.
+    // Anatomical Eye_Left (+X) renders on viewer's RIGHT; Eye_Right (-X) renders on viewer's LEFT.
     const scleraHex = EYE_SCLERA_HEX[style.eyes.scleraColor];
-    const leftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
-    const rightIris = style.eyes.heterochromia
-      ? sanitizeColorHex(style.eyes.rightIrisColor, leftIris)
-      : leftIris;
+    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
+    const uiRightIris = style.eyes.heterochromia
+      ? sanitizeColorHex(style.eyes.rightIrisColor, uiLeftIris)
+      : uiLeftIris;
+    const leftIris = uiRightIris;
+    const rightIris = uiLeftIris;
     const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
     const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
 
@@ -2961,7 +2964,7 @@ export type ModularTraitLoadStateEvent =
   | { groupId: AvatarTraitGroupId; status: 'error'; traitId: string; message: string };
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:213
+### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:206
 
 ```ts
 export interface ModularTraitsRuntimeCallbacks {
@@ -2974,7 +2977,7 @@ export interface ModularTraitsRuntimeCallbacks {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:222
+### src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts:215
 
 ```ts
 export class AvatarModularTraitsRuntime {
@@ -3085,7 +3088,7 @@ export class AvatarModularTraitsRuntime {
 
   /** Clear cached desired/failed URLs for a trait group so the next sync re-attempts loading. */
   clearSlotDesiredUrl(groupId: AvatarTraitGroupId): void {
-    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : [groupId];
+    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : groupId === 'hair' ? [groupId, 'beard'] : [groupId];
     for (const key of keys) {
       this.slotAbortControllers.get(key)?.abort();
       this.slotAbortControllers.delete(key);
@@ -3105,7 +3108,7 @@ export class AvatarModularTraitsRuntime {
 
   private emitGroupStatus(groupId: AvatarTraitGroupId): void {
     if (this.disposed) return;
-    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : [groupId];
+    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : groupId === 'hair' ? ['hair', 'beard'] : [groupId];
     let errorEntry: { status: 'error'; traitId: string; message: string } | null = null;
     let loadingEntry: { status: 'loading'; traitId: string } | null = null;
     for (const key of keys) {
@@ -3181,6 +3184,7 @@ export class AvatarModularTraitsRuntime {
 
   async syncDesiredTraits(input: {
     traits: Partial<Record<AvatarTraitGroupId, string | undefined>>;
+    beardTraitId?: string | null;
     equippedArmorOutfitId?: string | null;
     enabled: boolean;
   }): Promise<void> {
@@ -3223,6 +3227,10 @@ export class AvatarModularTraitsRuntime {
     };
 
     addSlot('hair', 'hair', input.traits.hair);
+    if (input.beardTraitId && input.beardTraitId !== 'none' && input.beardTraitId !== input.traits.hair) {
+      const bSpec = resolveModularTraitAssetSpec('hair', input.beardTraitId);
+      if (bSpec?.layerKind === 'beard') desired.push({ slotKey: 'beard', spec: bSpec, url: resolveModularTraitGlbUrl(bSpec, this.bodyVariant) });
+    }
     addSlot('ears', 'ears', input.traits.ears);
     addSlot('accessory', 'accessory', input.traits.accessory);
 
@@ -6191,6 +6199,19 @@ export async function fetchAndPrepareAvatarModel(args: {
 ### src/infrastructure/character/avatar/character-studio-model-helpers.ts:258
 
 ```ts
+export function hideOrcTusksIfNonOrc(root: THREE.Object3D, speciesId: string | null): void {
+  const isOrc = speciesId === 'orc';
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && (obj.name === 'Orc_Tusks' || obj.name.startsWith('Orc_Tusks'))) {
+      obj.visible = isOrc;
+    }
+  });
+}
+```
+
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:267
+
+```ts
 export function applyMorphStateToRoot(args: {
   root: THREE.Object3D;
   morph: {
@@ -6199,6 +6220,7 @@ export function applyMorphStateToRoot(args: {
     age?: number;
   };
   speciesId: string | null;
+  earsTraitId?: string | null;
   faceTriangle: AvatarFaceTriangleStateV1 | undefined;
 }): void {
   const bipolar = new Map<string, number>();
@@ -6211,6 +6233,13 @@ export function applyMorphStateToRoot(args: {
     if (typeof value === 'number' && Number.isFinite(value)) {
       bipolar.set(`sd_face_${key}`, Math.max(-1, Math.min(1, value)));
     }
+  }
+  // Ensure species-ear traits visibly morph ear size even on a human base body.
+  const earsId = args.earsTraitId?.trim().toLowerCase() ?? '';
+  if (earsId === 'elf-long') {
+    bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.72));
+  } else if (earsId === 'orc-pointed') {
+    bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.58));
   }
   const ageWeight =
     typeof args.morph.age === 'number' && Number.isFinite(args.morph.age)
@@ -6280,7 +6309,7 @@ export function applyMorphStateToRoot(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:346
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:363
 
 ```ts
 export function applyViewportOutfitVisibilityToRoot(
@@ -6318,7 +6347,7 @@ export function applyViewportOutfitVisibilityToRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:380
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:397
 
 ```ts
 export function resolveHumanoidBones(
@@ -6351,7 +6380,7 @@ export function resolveHumanoidBones(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:409
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:426
 
 ```ts
 export function applyStudioLookProfileHelper(args: {
@@ -6386,7 +6415,7 @@ export function applyStudioLookProfileHelper(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:118
+### src/infrastructure/character/avatar/character-studio-runtime.ts:119
 
 ```ts
 export type AvatarRuntimeState =
@@ -6395,7 +6424,7 @@ export type AvatarRuntimeState =
   | { status: 'error'; message: string };
 ```
 
-### src/infrastructure/character/avatar/character-studio-runtime.ts:133
+### src/infrastructure/character/avatar/character-studio-runtime.ts:134
 
 ```ts
 export class CharacterStudioRuntime {
@@ -6660,6 +6689,7 @@ export class CharacterStudioRuntime {
     this.isModelLoading = false;
     this.currentRoot = root;
     this.currentVrm = vrm;
+    hideOrcTusksIfNonOrc(root, this.currentSpeciesId);
     this.modelContainer.add(root);
     this.mtoonStyleEnabled = Boolean(vrm);
     this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
@@ -6762,6 +6792,7 @@ export class CharacterStudioRuntime {
     );
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -6858,6 +6889,7 @@ export class CharacterStudioRuntime {
     const effective = resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays);
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -7108,11 +7140,10 @@ export class CharacterStudioRuntime {
     }
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
     else this.creatorShaderRuntime.unbind();
-    void this.modularTraitsRuntime.syncDesiredTraits({
-      traits: effective.traits,
-      equippedArmorOutfitId: this.equippedArmorOutfitId,
-      enabled: isFirstPartyMaster,
-    });
+    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
+    if (isFirstPartyMaster) {
+      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });
+    }
     this.applyViewportOutfitVisibility();
   }
 
@@ -7130,12 +7161,8 @@ export class CharacterStudioRuntime {
     if (speciesId !== undefined) this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
     if (this.isModelLoading || !this.currentRoot) return;
     const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;
-    applyMorphStateToRoot({
-      root: this.currentRoot,
-      morph,
-      speciesId: this.currentSpeciesId,
-      faceTriangle: this.currentAvatar?.creator_style?.faceTriangle,
-    });
+    const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
+    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
     this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
@@ -13609,15 +13636,15 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/avatar-save-export.ts` | `723555abf953885005eb277de17ad37e0c74a39689fcf99b25afb89461e41dac` |
 | `src/domains/character/avatar/avatar-source.ts` | `8de1e469716b722f17e157e0e2297960ea92a94471b284670b7298f8f410f507` |
 | `src/domains/character/avatar/avatar-structure-analyzer-v2.ts` | `0aa35307f1895ec321898139ec2e6bc0ac932e93b498e7c1f3ddefd2741b5de7` |
-| `src/domains/character/avatar/base-body-contract.ts` | `533cc060b3e5a686a398cb37facb36b2df9b3096ea57f0040f02afc998fb4694` |
-| `src/domains/character/avatar/body-conversion-flow-v1.ts` | `7017bbf19812d2743363d0bdebf0a1ca114158202ee4376d5e5296b5749ac951` |
+| `src/domains/character/avatar/base-body-contract.ts` | `d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333` |
+| `src/domains/character/avatar/body-conversion-flow-v1.ts` | `efd2053102e6da8490ba7cfe94c44124450afeebfccb5fd6d68ee7bd9e895896` |
 | `src/domains/character/avatar/body-family-variant-resolver-v1.ts` | `ccbd4f02afefd7116ec37b386a73d938765d4d80bede0b7f4424884a4850b755` |
 | `src/domains/character/avatar/body-profile-contract-v1.ts` | `4db146c3b7effc7146d64574711fea862331c7f8f67d21f4a9421fcb17f672d9` |
 | `src/domains/character/avatar/body-region-mask-v1.ts` | `2f925a51bd534f23ce7c8bef812130a2f8009e233b28a2556db8ab80352e8eb9` |
 | `src/domains/character/avatar/canonical-body-families-v1.ts` | `0640921ac722240e6ac203a057601c6cc006b9bcc5603986f0b2307b7ae5f76f` |
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
-| `src/domains/character/avatar/content-pack-v1.ts` | `b4a44ed3104126621b1860f96cafd1c90b2c043d816d392d5a44ca8125165816` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `d4e47cc227c81930df1a1d3f6435cb28084f413bb50d781770cb6729727d5741` |
+| `src/domains/character/avatar/content-pack-v1.ts` | `468336be1419954044d28ca62f788b733c7b060a9b02ae36ddb923a9fb5af6d2` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `8e1833705187f81e06c3b821aafee833906e0e152aadcbf1639738ea6fa8eca2` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
 | `src/domains/character/avatar/editor-surface-resolver-v1.ts` | `f4e882a343eccf7568912b7919d100f9e55231d31c6129f2395e021b8f15ac18` |
@@ -13661,7 +13688,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/species-template-models-v1.ts` | `56cf153be50c1a92ac8731695cf261a5d047350919ce1149dddebd3576480474` |
 | `src/domains/character/avatar/species-template-pack-v1.ts` | `e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb` |
 | `src/domains/character/avatar/starter-wardrobe-manifest-v1.ts` | `fe01a2e66308f3d3681fa69eb948ea003be0e9e36a67b51c63435b02c18c8f1b` |
-| `src/domains/character/avatar/trait-catalog.ts` | `b53159d8fab438019aa7a052560b5c9db0de6177f384c8e2d03fe44e0628b37f` |
+| `src/domains/character/avatar/trait-catalog.ts` | `488ed58954fcb7b07057bebb2d2718e7e19ada71f074b1bcf1774d805b623110` |
 | `src/domains/character/avatar/trait-layers.ts` | `5817ec2ebc94700e618d0539853585f4c0d1ac25aea7781b10c11b0d28f4680a` |
 | `src/domains/character/avatar/trait-lifecycle-registry.ts` | `795e0fc147296467e9741c363b515051030d1ea083b7ee01a58c8ccff5e65e4b` |
 | `src/domains/character/avatar/types.ts` | `1d1984cc20e3bbbc2476a8ab5c04ddd6c6f65be37e0e665c9ce37e0bf0b76aeb` |
@@ -13737,7 +13764,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/liveact/liveact-temporal-solve.ts` | `eb38b7c31bdd52f5cab3c8db0ba09aee7f3a002d0b46e43cadfefb529072ad92` |
 | `src/domains/character/liveact/liveact-video-viewport-transform.ts` | `859550400ba76a025998d7d72b31e2e5025211d81b1c08b708840ab3005e1a88` |
 | `src/domains/character/use-cases/assert-character-persistence.ts` | `fd03cc2ee269937de791ed8be8d77561fa800b127d1bb22a2006f50ecb92dc55` |
-| `src/domains/character/use-cases/avatar-presets.ts` | `8d49ca20f98e0168298235f6f77610e92dc78da0d02e628f7168714d3a17a7bd` |
+| `src/domains/character/use-cases/avatar-presets.ts` | `46491e63ee5eb9deb47920d64c4f1b31fdc5d3d581d221c2191f66efc4cbdae9` |
 | `src/domains/character/use-cases/character-lore-examples.ts` | `df79463c8ceadd59ca98b67286fb9e1c336c27ab32a84b1ab0a140a6ee84f590` |
 | `src/domains/character/use-cases/character-lore-traits.ts` | `6620c55286f3275387a3e86dbe072855d60a5b38f0807e9ea8d4002d4cb7fba0` |
 | `src/domains/character/use-cases/dornhain-pregen-sheets.ts` | `c0c59df30e35a4eaaba21387dc0dc8e9cfeba2ab7d6e90ea8fcea9d73457e59b` |
@@ -13809,11 +13836,11 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `2acc382c9b6de74164d88ec9b7e183989ffb7c73f9131107f5936b444ae45b88` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `dfb272029ad09c51e1ef966d35fa4dc9548a0cbbbe1ff01e13942d3f04cd7a52` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `bdc58e4f1ef661fa3893803079ecc35c8d7fffa5a4cddbdd99cba35fbf9c41b2` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `3c8862de20bd9b95731e2263efc32462f828b5e547a4ee4c1b24a24eb07e264e` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `95aec9589229c8edbf02fdd6f4c4dab14d6f6c9ab37fad975496e6908e02cea9` |
-| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `a26bfdfc56ed569c6d5c94871ceef0870b45f32c53e89feb811cd5a58e658a50` |
+| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `976255571aa2358c9cd7c6f132565e1b67605031c01cf7e1783a0ef4868da954` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `8ac353045013c15319835fe5416cec578b26135116038da0cd02723bba89cf23` |
 | `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `c8d73799025eb41c19deb58a717945068070783d3a0f43d11c2d6b4e985ee156` |
 | `src/infrastructure/character/avatar/avatar-structure-scanner.ts` | `9b824439400cd99d35ecca9cabb9f1b945870a7b28feaf1d999f9ea85c41d6c1` |
@@ -13827,8 +13854,8 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
 | `src/infrastructure/character/avatar/character-studio-lighting.ts` | `48b28ba9e55141c882fe627e09efdac9da69cff88878e8e0eb56f46dd58312ee` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `edb597049510e868670b19557a9259c1be023dc3f614c4e9363b89aa2eee11e0` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `9619f416f95407656052a5a5079a65206714a5e60df657c760ec1a804319ffc7` |
+| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `44d6ac86e625726389cfc8bcd61f4f6184e6cd4ca6c7f590a054a960bb1b0e09` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `6655a0830bf9d86b67aaa5e008204a55b58c6faeb64e6416088a598491f1f983` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `ddd4231cab212e24e8dbbea69dad29eaa8e08161ef3077507d23924d3f48d61d` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |

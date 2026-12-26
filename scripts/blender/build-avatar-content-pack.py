@@ -450,17 +450,17 @@ HAIR_SPECS: List[dict] = [
     {"id": "dwarf-braids", "label": "Zwergenzöpfe", "mhclo": "hair/bob02/bob02.mhclo", "decimate": 0.65},
     {"id": "mage-hood-hair", "label": "Magierfrisur", "mhclo": "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo", "decimate": 0.55},
     {"id": "buzz-undercut", "label": "Undercut", "mhclo": "hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo", "decimate": 0.60},
-    {"id": "neon-spikes", "label": "Neon-Spikes", "mhclo": "hair/short03/short03.mhclo", "decimate": 0.72, "accent_glow": (0.13, 0.83, 0.93)},
+    {"id": "neon-spikes", "label": "Neon-Spikes", "mhclo": "hair/short03/short03.mhclo", "decimate": 0.72},
     {"id": "data-cables", "label": "Datenkabel", "mhclo": "hair/short02/short02.mhclo", "decimate": 0.72, "data_cables": True},
     {"id": "zero-g-float", "label": "Zero-G", "mhclo": "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo", "decimate": 0.55},
     {"id": "crew-cut", "label": "Crew Cut", "mhclo": "hair/short02/short02.mhclo", "decimate": 0.75},
-    {"id": "ponytail-tech", "label": "Tech-Pferdeschwanz", "mhclo": "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo", "decimate": 0.60, "accent_glow": (0.13, 0.83, 0.93)},
+    {"id": "ponytail-tech", "label": "Tech-Pferdeschwanz", "mhclo": "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo", "decimate": 0.60},
 ]
 
 BEARD_SPECS: List[dict] = [
     {"id": "beard-short", "label": "Kurzer Bart", "mhclo": "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo", "decimate": 0.75},
     {"id": "beard-full", "label": "Vollbart", "mhclo": "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo", "decimate": 0.70},
-    {"id": "beard-braided", "label": "Flechtbart", "mhclo": "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo", "decimate": 0.70, "beard_rings": True},
+    {"id": "beard-braided", "label": "Flechtbart", "mhclo": "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo", "decimate": 0.70},
     {"id": "goatee", "label": "Kinnbart", "mhclo": "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo", "decimate": 0.75},
     {"id": "stubble-cyber", "label": "Cyber-Stoppel", "mhclo": "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo", "decimate": 0.75, "cyber_chin": True},
     {"id": "mustache-thin", "label": "Schnurrbart", "mhclo": "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo", "decimate": 0.80},
@@ -531,13 +531,16 @@ OUTFIT_SPECS: List[dict] = [
     {
         "id": "ranger-cloak",
         "label": "Waldläufer",
-        "mhclo": ["clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"],
+        "mhclo": [
+            "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
+            "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo",
+        ],
         "hideRegions": ["torso", "arms", "legs"],
         "color": (0.10, 0.24, 0.13),
         "accent": (0.45, 0.30, 0.16),
         "roughness": 0.78,
         "metallic": 0.04,
-        "decimate": 0.40,
+        "decimate": 0.42,
         "push": 0.009,
     },
     {
@@ -1190,7 +1193,12 @@ def make_curved_tube(bm: bmesh.types.BMesh, points: Sequence[Vector], radii: Seq
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 
 
-def build_procedural_prop(prop_id: str, rig: bpy.types.Object, lm: Dict[str, Vector]) -> Tuple[bpy.types.Object, str, str]:
+def build_procedural_prop(
+    prop_id: str,
+    rig: bpy.types.Object,
+    lm: Dict[str, Vector],
+    human: Optional[bpy.types.Object] = None,
+) -> Tuple[bpy.types.Object, str, str]:
     """Returns (joined_mesh, category, display_label)."""
     hc = lm["head_center"]
     hr = lm["head_rx"]
@@ -1295,8 +1303,31 @@ def build_procedural_prop(prop_id: str, rig: bpy.types.Object, lm: Dict[str, Vec
     elif prop_id == "earring":
         label = "Ohrring"
         bm = bmesh.new()
+        mw = human.matrix_world if human is not None else Matrix.Identity(4)
+        body_vg = human.vertex_groups.get("body") if human is not None else None
         for side in (-1.0, 1.0):
-            add_torus_ring(bm, Vector((side * (hr + 0.009), hc.y - 0.004, eye_l.z - 0.032)), 0.009, 0.009, 0.0022, tilt_x=math.pi / 2, segments=16)
+            lobe: Optional[Vector] = None
+            if human is not None:
+                cands = []
+                for v in human.data.vertices:
+                    if body_vg is not None and not any(g.group == body_vg.index for g in v.groups):
+                        continue
+                    co = mw @ v.co
+                    # Strict anatomical ear-band: outer skull width scaled by hr, front/back near hc.y, Z below eye level.
+                    if (
+                        co.x * side > hr * 0.80
+                        and abs(co.y - hc.y) < 0.032
+                        and (eye_l.z - 0.048) <= co.z <= (eye_l.z - 0.012)
+                    ):
+                        cands.append(co)
+                if cands:
+                    # Anchor flush beneath the outer-lowest earlobe vertex.
+                    best = min(cands, key=lambda p: p.z - abs(p.x) * 0.20)
+                    lobe = Vector((best.x - side * 0.001, best.y, best.z - 0.0055))
+            if lobe is None:
+                lobe = Vector((side * hr * 0.94, hc.y - 0.004, eye_l.z - 0.036))
+            # Hang hoops parallel to cheek/jaw plane (YZ plane).
+            add_torus_ring(bm, lobe, 0.0065, 0.0065, 0.0018, tilt_x=0.0, segments=16)
         parts.append(make_bmesh_object("earring_gold", bm, make_mat("Earring_Gold", (0.88, 0.67, 0.22), roughness=0.20, metallic=0.95), bone, rig))
 
     elif prop_id == "amulet":
@@ -1613,14 +1644,6 @@ def build_for_variant(
                     extra, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx
                 )
                 h_obj = join_meshes([h_obj, extra], f"Hair_{hid}")
-            elif spec.get("accent_glow"):
-                bm_g = bmesh.new()
-                add_torus_ring(bm_g, Vector((0, lm["head_center"].y, lm["eye_l"].z + 0.055)), lm["head_rx"] * 1.04, (lm["head_back_y"] - lm["head_front_y"]) * 0.51, 0.004, tilt_x=0.14, segments=24)
-                band = make_bmesh_object("hair_neon_band", bm_g, make_mat("Hair_Neon_Accent", spec["accent_glow"], roughness=0.15, emission=spec["accent_glow"], emission_strength=3.0), "head", rig)
-                transfer_shape_keys_knn(
-                    band, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx
-                )
-                h_obj = join_meshes([h_obj, band], f"Hair_{hid}")
             out_path = out_root / "traits" / "hair" / hid / f"{variant}.glb"
             meta = {
                 "contractVersion": "SagaTreeModularAvatarGlbV1",
@@ -1667,16 +1690,7 @@ def build_for_variant(
             n_sk = transfer_shape_keys_knn(
                 b_obj, human, kd, HEAD_MORPH_KEYS, rigid_head_group=True, head_ctx=head_ctx
             )
-            if spec.get("beard_rings"):
-                bm_r = bmesh.new()
-                for side in (-0.018, 0.018):
-                    add_torus_ring(bm_r, Vector((side, lm["jaw_front_y"] - 0.012, lm["jaw_z"] - 0.028)), 0.0085, 0.0085, 0.0028, segments=12)
-                rings_obj = make_bmesh_object("beard_rings", bm_r, make_mat("Beard_Gold_Ring", (0.86, 0.65, 0.22), roughness=0.22, metallic=0.92), "head", rig)
-                transfer_shape_keys_knn(
-                    rings_obj, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx
-                )
-                b_obj = join_meshes([b_obj, rings_obj], f"Beard_{bid}")
-            elif spec.get("cyber_chin"):
+            if spec.get("cyber_chin"):
                 bm_c = bmesh.new()
                 bmesh.ops.create_cube(bm_c, size=1.0, matrix=Matrix.Translation(Vector((0, lm["jaw_front_y"] - 0.005, lm["jaw_z"] + 0.015))) @ Matrix.Diagonal((0.036, 0.008, 0.008, 1.0)))
                 c_obj = make_bmesh_object("cyber_chin_led", bm_c, make_mat("Beard_Cyber_LED", (0.12, 0.88, 0.98), roughness=0.15, emission=(0.12, 0.88, 0.98), emission_strength=3.0), "head", rig)
@@ -1714,7 +1728,7 @@ def build_for_variant(
         for pid in PROC_PROP_IDS:
             if only_ids is not None and pid not in only_ids:
                 continue
-            p_obj, cat, label = build_procedural_prop(pid, rig, lm)
+            p_obj, cat, label = build_procedural_prop(pid, rig, lm, human)
             if pid == "amulet":
                 n_sk = transfer_shape_keys_knn(p_obj, human, kd, OUTFIT_MORPH_KEYS, k=4)
             else:

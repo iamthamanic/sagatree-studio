@@ -104,13 +104,13 @@ export interface AvatarTraitSection {
   groups: readonly AvatarTraitGroupId[];
 }
 
-/** CharacterEditor card sections — Hick: few groups per section. */
+/** CharacterEditor card sections — Hick: few groups per section. Dead TAG-only `head` omitted (real presets live in Face Triangle). */
 export const AVATAR_TRAIT_SECTIONS: readonly AvatarTraitSection[] = [
   {
     id: 'features',
-    title: 'Haare & Merkmale',
-    description: 'Gesicht, Ohren und Frisur — Auswahl am Charakterbogen.',
-    groups: ['head', 'ears', 'hair'],
+    title: 'Haare, Bärte & Ohren',
+    description: 'Ohren, Frisur und Bart — direkt in 3D kombiniert.',
+    groups: ['ears', 'hair'],
   },
   {
     id: 'clothing',
@@ -120,8 +120,8 @@ export const AVATAR_TRAIT_SECTIONS: readonly AvatarTraitSection[] = [
   },
   {
     id: 'accessories',
-    title: 'Accessoires',
-    description: 'Kleine Details. Inventar-Items bleiben Overlays.',
+    title: 'Accessoires & Cyberware',
+    description: '3D-Details am Kopf & Körper. Inventar-Items bleiben Overlays.',
     groups: ['accessory'],
   },
 ];

@@ -195,15 +195,8 @@ const MODULAR_TRAIT_GROUP_IDS: readonly AvatarTraitGroupId[] = [
 
 function slotKeyToTraitGroupId(slotKey: string): AvatarTraitGroupId | null {
   if (slotKey === 'inv-armor') return 'clothing';
-  if (
-    slotKey === 'hair' ||
-    slotKey === 'ears' ||
-    slotKey === 'clothing' ||
-    slotKey === 'accessory'
-  ) {
-    return slotKey;
-  }
-  return null;
+  if (slotKey === 'beard') return 'hair';
+  return slotKey === 'hair' || slotKey === 'ears' || slotKey === 'clothing' || slotKey === 'accessory' ? slotKey : null;
 }
 
 type SlotLoadEntry =
@@ -327,7 +320,7 @@ export class AvatarModularTraitsRuntime {
 
   /** Clear cached desired/failed URLs for a trait group so the next sync re-attempts loading. */
   clearSlotDesiredUrl(groupId: AvatarTraitGroupId): void {
-    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : [groupId];
+    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : groupId === 'hair' ? [groupId, 'beard'] : [groupId];
     for (const key of keys) {
       this.slotAbortControllers.get(key)?.abort();
       this.slotAbortControllers.delete(key);
@@ -347,7 +340,7 @@ export class AvatarModularTraitsRuntime {
 
   private emitGroupStatus(groupId: AvatarTraitGroupId): void {
     if (this.disposed) return;
-    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : [groupId];
+    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : groupId === 'hair' ? ['hair', 'beard'] : [groupId];
     let errorEntry: { status: 'error'; traitId: string; message: string } | null = null;
     let loadingEntry: { status: 'loading'; traitId: string } | null = null;
     for (const key of keys) {
@@ -423,6 +416,7 @@ export class AvatarModularTraitsRuntime {
 
   async syncDesiredTraits(input: {
     traits: Partial<Record<AvatarTraitGroupId, string | undefined>>;
+    beardTraitId?: string | null;
     equippedArmorOutfitId?: string | null;
     enabled: boolean;
   }): Promise<void> {
@@ -465,6 +459,10 @@ export class AvatarModularTraitsRuntime {
     };
 
     addSlot('hair', 'hair', input.traits.hair);
+    if (input.beardTraitId && input.beardTraitId !== 'none' && input.beardTraitId !== input.traits.hair) {
+      const bSpec = resolveModularTraitAssetSpec('hair', input.beardTraitId);
+      if (bSpec?.layerKind === 'beard') desired.push({ slotKey: 'beard', spec: bSpec, url: resolveModularTraitGlbUrl(bSpec, this.bodyVariant) });
+    }
     addSlot('ears', 'ears', input.traits.ears);
     addSlot('accessory', 'accessory', input.traits.accessory);
 

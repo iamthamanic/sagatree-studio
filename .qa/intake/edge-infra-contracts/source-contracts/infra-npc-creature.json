@@ -31,7 +31,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "sha256": "d4e47cc227c81930df1a1d3f6435cb28084f413bb50d781770cb6729727d5741"
+      "sha256": "8e1833705187f81e06c3b821aafee833906e0e152aadcbf1639738ea6fa8eca2"
     },
     {
       "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -308,39 +308,39 @@
       "name": "AvatarHairShaderV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
       "line": 191,
-      "endLine": 196,
-      "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n}"
+      "endLine": 198,
+      "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarLightingModeId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 199,
-      "endLine": 199,
+      "line": 201,
+      "endLine": 201,
       "text": "export type AvatarLightingModeId = (typeof AVATAR_LIGHTING_MODES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarIdlePoseId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 208,
-      "endLine": 208,
+      "line": 210,
+      "endLine": 210,
       "text": "export type AvatarIdlePoseId = (typeof AVATAR_IDLE_POSES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarViewportOutfitMode",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 219,
-      "endLine": 219,
+      "line": 221,
+      "endLine": 221,
       "text": "export type AvatarViewportOutfitMode = (typeof AVATAR_VIEWPORT_OUTFIT_MODES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarCreatorStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 227,
-      "endLine": 234,
+      "line": 229,
+      "endLine": 236,
       "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n}"
     },
     {

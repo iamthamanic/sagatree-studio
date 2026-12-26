@@ -22,3 +22,12 @@ export type {
   UseImageLightboxResult,
 } from './useImageLightbox';
 export * from './adaptive';
+export {
+  InDomColorPicker,
+  AIBERTO_COLOR_PRESETS,
+  hexToHsv,
+  hsvToHex,
+  isValidHex,
+  normalizeHexColor,
+} from './in-dom-color-picker';
+export type { HsvColor, InDomColorPickerProps } from './in-dom-color-picker';

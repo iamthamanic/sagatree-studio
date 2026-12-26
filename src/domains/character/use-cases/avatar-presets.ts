@@ -34,7 +34,7 @@ const neutralPreset: AvatarRacePreset = {
   head: 'neutral-soft',
   ears: 'round',
   hair: 'short',
-  clothing: 'casual',
+  clothing: 'none',
   skinTone: DEFAULT_SKIN_TONE,
   hairColor: DEFAULT_HAIR_COLOR,
   bodySize: 50,
@@ -240,7 +240,7 @@ export function normalizeCharacterAppearance(
       appearance?.skin_tone ?? appearance?.avatar?.colors.skin ?? DEFAULT_SKIN_TONE,
       DEFAULT_SKIN_TONE,
     ),
-    clothing: appearance?.clothing ?? appearance?.avatar?.traits.clothing ?? 'casual',
+    clothing: appearance?.clothing ?? appearance?.avatar?.traits.clothing ?? 'none',
     ...(appearance?.gender_reading ? { gender_reading: appearance.gender_reading } : {}),
     ...(appearance?.personal_look_profile_id !== undefined
       ? { personal_look_profile_id: appearance.personal_look_profile_id }

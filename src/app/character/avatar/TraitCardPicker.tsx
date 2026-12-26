@@ -12,6 +12,7 @@ import {
   listTraitOptionsForGroup,
   traitGroupLabel,
   type AvatarTraitGroupId,
+  type AvatarTraitOption,
   type ContentPackSetting,
 } from '../../../domains/character/avatar';
 import { hasModular3dAsset } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
@@ -22,6 +23,14 @@ export type TraitGroupLoadState =
   | { status: 'loading'; traitId: string }
   | { status: 'error'; traitId: string; message: string; retryable?: boolean };
 
+const REAL_EAR_MORPH_IDS = new Set(['round', 'elf-long', 'orc-pointed']);
+
+function hasReal3dEffect(groupId: AvatarTraitGroupId, optionId: string): boolean {
+  if (optionId === 'none' || optionId === 'bald') return true;
+  if (groupId === 'ears' && REAL_EAR_MORPH_IDS.has(optionId)) return true;
+  return hasModular3dAsset(groupId, optionId);
+}
+
 interface TraitCardPickerProps {
   groupId: AvatarTraitGroupId;
   value: string;
@@ -29,6 +38,10 @@ interface TraitCardPickerProps {
   loadState: TraitGroupLoadState;
   onRetry?: (traitId: string) => void;
   settingFilter?: ContentPackSetting | 'all';
+  labelOverride?: string;
+  optionsOverride?: readonly AvatarTraitOption[];
+  groupDataAttrOverride?: string;
+  allowOptionIds?: readonly string[];
 }
 
 function traitSwatchClass(groupId: AvatarTraitGroupId, traitId: string): string {
@@ -53,10 +66,19 @@ export function TraitCardPicker({
   loadState,
   onRetry,
   settingFilter = 'all',
+  labelOverride,
+  optionsOverride,
+  groupDataAttrOverride,
+  allowOptionIds,
 }: TraitCardPickerProps) {
   const [localSetting, setLocalSetting] = useState<ContentPackSetting | 'all'>(settingFilter);
-  const options = listTraitOptionsForGroup(groupId, { setting: localSetting });
-  const label = traitGroupLabel(groupId);
+  const rawOptions = optionsOverride
+    ? optionsOverride.filter(
+        (opt) => localSetting === 'all' || opt.setting === localSetting || opt.setting === 'neutral',
+      )
+    : listTraitOptionsForGroup(groupId, { setting: localSetting });
+  const options = rawOptions.filter((opt) => hasReal3dEffect(groupId, opt.id));
+  const label = labelOverride ?? traitGroupLabel(groupId);
   const listRef = useRef<HTMLDivElement>(null);
   const prevStatusRef = useRef(loadState.status);
   const retryInitiatedRef = useRef(false);
@@ -85,7 +107,7 @@ export function TraitCardPicker({
   }, [value]);
 
   return (
-    <div className="space-y-2" data-trait-group={groupId}>
+    <div className="space-y-2" data-trait-group={groupDataAttrOverride ?? groupId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">{label}</p>
         <div
@@ -140,18 +162,23 @@ export function TraitCardPicker({
           const loadingThis =
             isGroupLoading && loadState.traitId === option.id;
           const is3d = hasModular3dAsset(groupId, option.id);
+          const isEarMorph = groupId === 'ears' && REAL_EAR_MORPH_IDS.has(option.id);
+          const isBaseNone = option.id === 'none' || option.id === 'bald';
+          const badgeLabel = is3d ? '3D' : isEarMorph ? 'Morph' : null;
+          const badgeKind = is3d ? '3d' : isEarMorph ? 'morph' : 'base';
           return (
             <button
               key={option.id}
               type="button"
               data-trait-id={option.id}
-              data-trait-asset-kind={is3d ? '3d' : 'tag'}
+              data-trait-asset-kind={badgeKind}
               aria-pressed={selected}
               aria-busy={loadingThis}
               aria-disabled={isGroupLoading || undefined}
               onClick={() => {
                 if (isGroupLoading) return;
-                if (!isAllowedTraitId(groupId, option.id)) return;
+                const explicitlyAllowed = allowOptionIds?.includes(option.id) ?? false;
+                if (!explicitlyAllowed && !isAllowedTraitId(groupId, option.id)) return;
                 onChange(option.id);
               }}
               className={`flex min-h-14 touch-manipulation flex-col items-stretch gap-1 rounded-lg border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-disabled:opacity-60 ${
@@ -165,15 +192,21 @@ export function TraitCardPicker({
                 style={{ background: traitSwatchClass(groupId, option.id) }}
                 aria-hidden
               >
-                <span
-                  className={`absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
-                    is3d
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-background/85 text-foreground/80'
-                  }`}
-                >
-                  {is3d ? '3D' : 'Tag'}
-                </span>
+                {badgeLabel ? (
+                  <span
+                    className={`absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                      is3d || isEarMorph
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-background/85 text-foreground/80'
+                    }`}
+                  >
+                    {badgeLabel}
+                  </span>
+                ) : isBaseNone ? (
+                  <span className="absolute right-1.5 top-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-foreground/80">
+                    Basis
+                  </span>
+                ) : null}
               </span>
               <span className="text-sm font-medium leading-tight">{option.label}</span>
               {option.setting ? (

@@ -150,7 +150,7 @@ function defaultTraitsForFamily(family: BodyConversionTargetFamily): BodyConvers
       head: 'human-balanced',
       ears: 'round',
       hair: 'short',
-      clothing: 'casual',
+      clothing: 'none',
       accessory: 'none',
     };
   }
@@ -159,7 +159,7 @@ function defaultTraitsForFamily(family: BodyConversionTargetFamily): BodyConvers
       head: 'human-balanced',
       ears: 'round',
       hair: 'short',
-      clothing: 'casual',
+      clothing: 'none',
       accessory: 'none',
     };
   }
@@ -167,7 +167,7 @@ function defaultTraitsForFamily(family: BodyConversionTargetFamily): BodyConvers
     head: 'human-balanced',
     ears: 'round',
     hair: 'short',
-    clothing: 'casual',
+    clothing: 'none',
     accessory: 'none',
   };
 }

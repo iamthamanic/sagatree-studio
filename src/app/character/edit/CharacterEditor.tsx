@@ -935,9 +935,9 @@ export function CharacterEditor() {
                 ) : null}
                 {editorSurfaces.surfaces.traits ? (
                   <AvatarTraitPanels
-                    selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }}
-                    morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={handleBaseTraitChange}
-                    onRetryTrait={(groupId, traitId) => { handleBaseTraitChange(groupId, traitId); studioRuntimeRef.current?.retryModularTraitLoad(groupId, traitId); }}
+                    selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} hairColor={hairColor} onHairColorChange={setHairColorDirty} disabled={saving} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={handleBaseTraitChange}
+                    onBeardTraitChange={(nb) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, beardTraitId: nb === 'none' ? undefined : nb } }))}
+                    onRetryTrait={(g, id) => { if (g !== 'hair' || id !== creatorStyle.hair.beardTraitId) handleBaseTraitChange(g, id); studioRuntimeRef.current?.retryModularTraitLoad(g, g === 'hair' && id === creatorStyle.hair.beardTraitId ? undefined : id); }}
                   />
                 ) : null}
               </TabsContent>

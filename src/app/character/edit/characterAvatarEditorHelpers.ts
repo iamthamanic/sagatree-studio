@@ -365,7 +365,7 @@ export function deriveHydratedAvatarState(
     hairStyle: appearance.hair_style || appearance.avatar?.traits.hair || 'short',
     hairColor: restoredHairHex,
     skinTone: appearance.skin_tone || appearance.avatar?.colors.skin || '#c58c6a',
-    clothing: appearance.clothing || appearance.avatar?.traits.clothing || 'casual',
+    clothing: appearance.clothing || appearance.avatar?.traits.clothing || 'none',
     accessory: appearance.avatar?.traits.accessory ?? 'none',
     avatarSource: restoredSource,
     faceAnchorsManifest: isLegacySpeciesModelUrl(appearance.avatar?.model_url)
