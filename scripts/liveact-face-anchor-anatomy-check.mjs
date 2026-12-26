@@ -42,26 +42,33 @@ check(
   'morphSeededVertexOverrides removed from heuristic',
 );
 
-const pairs = [
+const masters = [
   {
-    id: 'm5',
-    glb: 'public/assets/avatars/species/human-male-quality-20260921-m5-face1.glb',
-    anchors: 'assets/species-3d/human/runs/quality-20260921-m5-face2/face-anchors.json',
+    id: 'masculine',
+    vrm: 'public/assets/avatars/species/sagatree-master-masculine-v1.vrm',
+    anchors: 'public/assets/avatars/species/sagatree-master-masculine-v1-face-anchors.json',
   },
   {
-    id: 'f5',
-    glb: 'public/assets/avatars/species/human-female-quality-20260921-f5-face1.glb',
-    anchors: 'assets/species-3d/human/runs/quality-20260921-f5-face2/face-anchors.json',
+    id: 'feminine',
+    vrm: 'public/assets/avatars/species/sagatree-master-feminine-v1.vrm',
+    anchors: 'public/assets/avatars/species/sagatree-master-feminine-v1-face-anchors.json',
+  },
+  {
+    id: 'neutral',
+    vrm: 'public/assets/avatars/species/sagatree-master-neutral-v1.vrm',
+    anchors: 'public/assets/avatars/species/sagatree-master-neutral-v1-face-anchors.json',
   },
 ];
 
 const evidenceDir = join(root, '.qa/runs/face-anchor-anatomy-evidence');
 mkdirSync(evidenceDir, { recursive: true });
 
-for (const p of pairs) {
+for (const p of masters) {
+  check(existsSync(join(root, p.vrm)), `${p.id} master VRM exists`);
+  check(existsSync(join(root, p.anchors)), `${p.id} anchors sidecar exists`);
   const result = await validateFaceAnchorAnatomyFile({
     manifestPath: join(root, p.anchors),
-    glbPath: join(root, p.glb),
+    glbPath: join(root, p.vrm),
   });
   writeFileSync(
     join(evidenceDir, `${p.id}-after.json`),
@@ -73,18 +80,22 @@ for (const p of pairs) {
   console.log(`liveact-face-anchor-anatomy-check: ${p.id} PASS`, result.metrics);
 }
 
-// Old face1 anchors must FAIL anatomy (regression: no greenwash).
-const oldF5 = await validateFaceAnchorAnatomyFile({
-  manifestPath: join(root, 'assets/species-3d/human/runs/quality-20260921-f5-face1/face-anchors.json'),
-  glbPath: join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face1.glb'),
-});
-check(oldF5.pass === false, 'legacy f5-face1 anchors must FAIL anatomy QA');
-check(existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face1-face-anchors.json')), 'public m5 sidecar');
-check(existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face1-face-anchors.json')), 'public f5 sidecar');
-
-// Fresh author → anatomy on fixture path
+// Deterministic negative regression: swapped eye/mouth positions must FAIL anatomy QA (no greenwash).
 const io = new NodeIO();
-const doc = await io.read(join(root, pairs[0].glb));
+const doc = await io.read(join(root, masters[0].vrm));
+const masterAnchors = JSON.parse(readFileSync(join(root, masters[0].anchors), 'utf8'));
+const validPositions = resolveFaceAnchorPositions(doc, masterAnchors.anchors);
+const invertedPositions = {
+  ...validPositions,
+  eyeLeft: validPositions.mouthLower,
+  eyeRight: validPositions.mouthUpper,
+  mouthUpper: validPositions.eyeRight,
+  mouthLower: validPositions.eyeLeft,
+};
+const inverted = evaluateFaceAnchorAnatomy(invertedPositions);
+check(inverted.pass === false, 'inverted eye/mouth anchors must FAIL anatomy QA');
+
+// Fresh author → anatomy on masculine master VRM
 const authored = authorHeuristicFaceAnchorsManifest(doc, {});
 const positions = resolveFaceAnchorPositions(doc, authored.anchors);
 const fresh = evaluateFaceAnchorAnatomy(positions);

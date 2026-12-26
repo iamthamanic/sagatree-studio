@@ -46,7 +46,7 @@ const AVATARS = [
   {
     id: 'sagatree-human',
     labelDe: 'SagaTree Human',
-    url: '/assets/avatars/species/human-male-quality-20260921-m5-face1.vrm',
+    url: '/assets/avatars/species/sagatree-master-masculine-v1.vrm',
   },
   {
     id: 'reference-vrm-arkit52',

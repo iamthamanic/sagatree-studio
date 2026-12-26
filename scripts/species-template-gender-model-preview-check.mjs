@@ -105,48 +105,66 @@ check(
 );
 
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
-  'public human-male quality m5-face3 VRM exists',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1.vrm')),
+  'public masculine master VRM exists',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),
-  'public human-female quality f5-face3 VRM exists',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1.vrm')),
+  'public feminine master VRM exists',
+);
+check(
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1.vrm')),
+  'public neutral master VRM exists',
 );
 check(
   existsSync(
-    join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3-face-anchors.json'),
+    join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1-face-anchors.json'),
   ),
-  'public m5-face3 face-anchors sidecar',
+  'public masculine master face-anchors sidecar',
 );
 check(
   existsSync(
-    join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3-face-anchors.json'),
+    join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1-face-anchors.json'),
   ),
-  'public f5-face3 face-anchors sidecar',
+  'public feminine master face-anchors sidecar',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.glb')),
-  'public human-male quality m5-face3 GLB published',
+  existsSync(
+    join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1-face-anchors.json'),
+  ),
+  'public neutral master face-anchors sidecar',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.glb')),
-  'public human-female quality f5-face3 GLB published',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1.pack.json')),
+  'public masculine master pack manifest',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
-  'baseline human-male quality m5 GLB retained',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1.pack.json')),
+  'public feminine master pack manifest',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
-  'baseline human-female quality f5 GLB retained',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1.pack.json')),
+  'public neutral master pack manifest',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1.vrm')),
-  'public human-preview-lod-v1 VRM exists (committed editor LOD)',
+  !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
+  'legacy m5-face3 VRM removed',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1-face-anchors.json')),
-  'public human-preview-lod-v1 face-anchors sidecar exists',
+  !existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),
+  'legacy f5-face3 VRM removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
+  'legacy m5 GLB removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
+  'legacy f5 GLB removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1.vrm')),
+  'legacy human-preview-lod-v1 VRM removed',
 );
 check(
   !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m4.glb')),

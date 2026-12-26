@@ -30,13 +30,13 @@ Erwachsene, spielbare Humanoid-Avatare für Fantasy + Sci-Fi: **stilisiertes Gam
 
 Source board (exploration): `assets/species-3d/human/style-compare-v2/mix-palow-more-real-*.png`
 
-### Runtime meshes (pilot)
+### Runtime meshes (CC-01 masters)
 
-Public allowlisted GLBs (quality m5/f5 only):
+Public allowlisted CC0-1.0 master VRMs (`public/assets/avatars/species/PROVENANCE.md`):
 
-- `/assets/avatars/species/human-male-quality-20260921-m5-face1.vrm?v=quality5-face2-vrm2`
-
-Provenance: `assets/species-3d/human/provenance.json`
+- `/assets/avatars/species/sagatree-master-masculine-v1.vrm?v=cc01-master1`
+- `/assets/avatars/species/sagatree-master-feminine-v1.vrm?v=cc01-master1`
+- `/assets/avatars/species/sagatree-master-neutral-v1.vrm?v=cc01-master1`
 
 ### Runtime look
 
