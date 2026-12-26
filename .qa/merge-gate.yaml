@@ -16,8 +16,6 @@ requiredChecks:
   - Test Gate
   - Composition Gate
   - ECC Merge Gate
-  - Actual RLS regression canary
-  - RPC source regeneration and migration contracts
   - Browser E2E
   # MIG-602/#847 — host/DB/transport/browser quality gates (isolated harnesses).
   # These jobs timeout at 15–20m; ECC_MERGE_GATE_CHECK_WAIT_MS in

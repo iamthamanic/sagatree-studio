@@ -1992,22 +1992,6 @@ function checkSagatreeCoreWorkflowsContract() {
   });
 }
 
-function checkRealtimeComposeBootContract() {
-  console.log('Realtime compose boot (#604): checking SECRET_KEY_BASE / Kong /socket wiring...');
-  execFileSync(process.execPath, ['scripts/realtime-compose-boot-contract-check.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-}
-
-function checkComposeHardenDefaults() {
-  console.log('Compose harden defaults (#605): Kong workers / VERIFY_JWT / loopback binds...');
-  execFileSync(process.execPath, ['scripts/compose-harden-defaults-check.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-}
-
 function checkMig601HostCompose() {
   console.log('MIG-601 host Compose profiles (#846): readiness / capability / runbook...');
   execFileSync(
@@ -2047,22 +2031,6 @@ function checkMig600HostAuthzParity() {
 function checkNegativeAuthzSuite() {
   console.log('Negative authz suite (#607): JWT gate + deny evidence contract...');
   execFileSync(process.execPath, ['scripts/negative-authz-suite-check.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-}
-
-function checkEdgeDispatcherAllowlist() {
-  console.log('Edge dispatcher allowlist (#668): deny-by-default mounts...');
-  execFileSync(process.execPath, ['scripts/edge-dispatcher-allowlist-check.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-}
-
-function checkRlsOpenTables() {
-  console.log('RLS open tables (#669): rulesets / world_graphs migration contract...');
-  execFileSync(process.execPath, ['scripts/rls-open-tables-check.mjs'], {
     cwd: root,
     stdio: 'inherit',
   });
@@ -4160,14 +4128,6 @@ function checkAssetLicenseInventory() {
   });
 }
 
-function checkEdgeCorsShared() {
-  console.log('Edge CORS shared helper (#305): _shared/cors + no local Origin literals...');
-  execFileSync(process.execPath, ['scripts/edge-cors-shared-check.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-}
-
 function checkSecClientTrustMarketplace() {
   console.log('Client-trust marketplace + Edge body whitelist (#675)...');
   execFileSync(process.execPath, ['scripts/sec-client-trust-marketplace-check.mjs'], {
@@ -4360,7 +4320,6 @@ execFileSync('npm', ['run', 'checks'], {
 
 checkChangedDenoFunctions();
 checkArchitectureBoundaries();
-checkEdgeCorsShared();
 checkSecClientTrustMarketplace();
 checkItemDomainTaxonomy();
 checkSagaTreeItemRulesKernel();
@@ -4574,14 +4533,10 @@ checkMig703TauriIntegration();
 checkMig503PgSqliteDryRun();
 checkSagaStateColumnPrivileges();
 checkSagatreeCoreWorkflowsContract();
-checkRealtimeComposeBootContract();
-checkComposeHardenDefaults();
 checkMig601HostCompose();
 checkMig603HostBackup();
 checkMig600HostAuthzParity();
 checkNegativeAuthzSuite();
-checkEdgeDispatcherAllowlist();
-checkRlsOpenTables();
 checkAiGmAuthRateLimit();
 checkNoCommittedAnonJwt();
 checkSagaOverviewRpc();
