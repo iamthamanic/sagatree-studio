@@ -125,7 +125,7 @@ export class AtlasThreeTerraConaLayer {
   private pickingCtx() {
     const s = this;
     return {
-      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, customGroup: s.customGroup, enabled: s.enabled,
+      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, customGroup: s.customGroup, cityBlueprintGroup: s.cityBlueprint.group, enabled: s.enabled,
       pickableMeshes: s.pickableMeshes, tmpMat: s.tmpMat, tmpPos: s.tmpPos, tmpScale: s.tmpScale,
       tmpQuat: s.tmpQuat, disposed: s.disposed,
       get hoverRing() { return s.hoverRing; }, set hoverRing(v) { s.hoverRing = v; }, get selectedRing() { return s.selectedRing; }, set selectedRing(v) { s.selectedRing = v; }, get hoverRingGeo() { return s.hoverRingGeo; }, set hoverRingGeo(v) { s.hoverRingGeo = v; },
@@ -177,17 +177,18 @@ export class AtlasThreeTerraConaLayer {
     if (bp && tc) return bp.distance <= tc.distance ? bp.hit : tc.hit;
     return bp?.hit ?? tc?.hit ?? null;
   }
-  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return [...this.cityBlueprint.listRenderedBuildings(capital), ...listTerraConaRenderedBuildings(this.pickingCtx(), capital)]; }
+  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] {
+    const seen = new Set<string>();
+    return [...this.cityBlueprint.listRenderedBuildings(capital), ...listTerraConaRenderedBuildings(this.pickingCtx(), capital)].filter((h) => (seen.has(h.buildingId) ? false : (seen.add(h.buildingId), true)));
+  }
   getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     const direct = this.cityBlueprint.getBuildingHitById(buildingId) ?? getTerraConaBuildingHitById(this.pickingCtx(), buildingId);
     if (direct) return direct;
     const match = /^(.+):(\d+)$/.exec(buildingId);
     if (!match) return null;
-    const bpList = this.cityBlueprint.listRenderedBuildings(match[1]!);
-    if (bpList.length === 0) return null;
-    const landmarks = bpList.filter((h) => h.landmark);
-    const ordered = landmarks.length > 0 ? [...landmarks, ...bpList.filter((h) => !h.landmark)] : bpList;
-    return ordered[Number(match[2]!) % ordered.length] ?? null;
+    const idx = Number(match[2]!);
+    const landmarks = this.cityBlueprint.listRenderedBuildings(match[1]!).filter((h) => h.landmark);
+    return Number.isInteger(idx) && idx >= 0 && idx < landmarks.length ? landmarks[idx]! : null;
   }
   getBuildingCanvasTransform(buildingId: string) { return getTerraConaBuildingCanvasTransform(this.pickingCtx(), buildingId); }
   private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void { syncTerraConaPickMetadata(this.pickingCtx(), edits); }

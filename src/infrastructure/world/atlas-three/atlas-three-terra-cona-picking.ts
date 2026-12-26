@@ -56,6 +56,7 @@ export type TerraConaPickingContext = {
   lastSampleGroundY: ((wx: number, wz: number) => number) | null;
   lastMetadataFp: string;
   readonly customGroup: THREE.Group | null;
+  readonly cityBlueprintGroup?: THREE.Group | null;
   readonly siteGroups: Map<string, THREE.Group>;
   readonly enabled: boolean;
 };
@@ -437,6 +438,7 @@ export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): vo
     for (const city of ctx.cityGroups.values()) collect(city);
     for (const site of ctx.siteGroups.values()) collect(site);
     if (ctx.customGroup) collect(ctx.customGroup);
+    if (ctx.cityBlueprintGroup) collect(ctx.cityBlueprintGroup);
   }
 
 export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,

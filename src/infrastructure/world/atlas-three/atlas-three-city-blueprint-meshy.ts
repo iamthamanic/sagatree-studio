@@ -152,8 +152,12 @@ export function planCityBlueprintMeshyAssets(args: {
   );
   const occupied: Array<{ x: number; z: number; r: number }> = [];
   visibleLandmarks.forEach((lm, idx) => {
-    const id = makeCityBlueprintBuildingId(place.slug, lm.id);
-    const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
+    const bpId = makeCityBlueprintBuildingId(place.slug, lm.id);
+    const legacyId = place.tier === 'capital' ? `${place.capitalName}:${idx}` : null;
+    const hasLegacyOv = Boolean(legacyId && overrides && Object.hasOwn(overrides, legacyId));
+    const hasBpOv = Boolean(overrides && Object.hasOwn(overrides, bpId));
+    const id = hasLegacyOv && !hasBpOv ? legacyId! : bpId;
+    const ov = hasBpOv ? overrides![bpId] : hasLegacyOv ? overrides![legacyId!] : undefined;
     if (ov?.deleted === true) return;
     const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
     const wx = ov?.x !== undefined ? ov.x : p.wx;

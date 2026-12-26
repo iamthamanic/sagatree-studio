@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b83c588ad0afd935dd842e2e2c627865a5a99eedbbb7a42cd7ab96521d33de03`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `1401f229248bcf3da5e192318435cd1a9dd3b1e8305488c3bfd0214ff6f701e3`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2051,7 +2051,7 @@ export class AtlasThreeCityBlueprintLayer {
     this.lastSampleGroundY = sampleY;
     this.lastPlayerView = isPlayerView;
 
-    if (!input.enabled || (input.mapStyle === 'political' && input.mapScale === 'world')) {
+    if (!input.enabled || (input.mapStyle === 'political' && input.mapScale === 'world' && input.span >= 140)) {
       const had = this.worldNodesGroup !== null || this.activeDetailGroup !== null;
       this.clear();
       return had;
@@ -2177,13 +2177,15 @@ export class AtlasThreeCityBlueprintLayer {
         isPlayerView,
       });
 
+      let hadMissingAsset = false;
       if (this.glbProvider && prebuiltPlan.preloadPairs.length > 0) {
-        await Promise.all(
+        const loadedResults = await Promise.all(
           prebuiltPlan.preloadPairs.map((pair) => this.glbProvider!.loadAsset(pair.assetId, pair.lod)),
         );
         if (this.disposed || token !== this.activeLoadToken || controller.signal.aborted) {
           return changed;
         }
+        hadMissingAsset = loadedResults.some((res) => res === null);
       }
 
       const built = buildCityBlueprintDetailGroup({
@@ -2211,6 +2213,8 @@ export class AtlasThreeCityBlueprintLayer {
       this.mountedInstances = built.mountedInstances;
       this.mountedRoadCount = built.roadCount;
       this.mountedTreeCount = built.treeCount;
+      // Keep incomplete detail loads retryable when a transient GLB request failed.
+      if (hadMissingAsset && this.activeLoadKey === loadKey) this.activeLoadKey = null;
       this.group.add(built.group);
       this.group.updateMatrixWorld(true);
       return true;
@@ -2933,8 +2937,12 @@ export function planCityBlueprintMeshyAssets(args: {
   );
   const occupied: Array<{ x: number; z: number; r: number }> = [];
   visibleLandmarks.forEach((lm, idx) => {
-    const id = makeCityBlueprintBuildingId(place.slug, lm.id);
-    const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
+    const bpId = makeCityBlueprintBuildingId(place.slug, lm.id);
+    const legacyId = place.tier === 'capital' ? `${place.capitalName}:${idx}` : null;
+    const hasLegacyOv = Boolean(legacyId && overrides && Object.hasOwn(overrides, legacyId));
+    const hasBpOv = Boolean(overrides && Object.hasOwn(overrides, bpId));
+    const id = hasLegacyOv && !hasBpOv ? legacyId! : bpId;
+    const ov = hasBpOv ? overrides![bpId] : hasLegacyOv ? overrides![legacyId!] : undefined;
     if (ov?.deleted === true) return;
     const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
     const wx = ov?.x !== undefined ? ov.x : p.wx;
@@ -3159,7 +3167,7 @@ export function planCityBlueprintMeshyAssets(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:398
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:402
 
 ```ts
 export function mountCityBlueprintMeshyDetail(args: {
@@ -3343,7 +3351,7 @@ export function mountCityBlueprintMeshyDetail(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:582
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:586
 
 ```ts
 export async function buildWorldMeshySettlementsGroup(args: {
@@ -15517,12 +15525,13 @@ export type TerraConaPickingContext = {
   lastSampleGroundY: ((wx: number, wz: number) => number) | null;
   lastMetadataFp: string;
   readonly customGroup: THREE.Group | null;
+  readonly cityBlueprintGroup?: THREE.Group | null;
   readonly siteGroups: Map<string, THREE.Group>;
   readonly enabled: boolean;
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:63
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:64
 
 ```ts
 export function ensureTerraConaHighlightRings(ctx: TerraConaPickingContext): void {
@@ -15568,7 +15577,7 @@ export function ensureTerraConaHighlightRings(ctx: TerraConaPickingContext): voi
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:105
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:106
 
 ```ts
 export function disposeTerraConaHighlightRings(ctx: TerraConaPickingContext): void {
@@ -15605,7 +15614,7 @@ export function disposeTerraConaHighlightRings(ctx: TerraConaPickingContext): vo
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:138
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:139
 
 ```ts
 export function findTerraConaInstanceWorldTransform(ctx: TerraConaPickingContext,
@@ -15638,7 +15647,7 @@ export function findTerraConaInstanceWorldTransform(ctx: TerraConaPickingContext
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:167
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:168
 
 ```ts
 export function getTerraConaCanvasRingPosForId(ctx: TerraConaPickingContext,
@@ -15649,7 +15658,7 @@ export function getTerraConaCanvasRingPosForId(ctx: TerraConaPickingContext,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:174
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:175
 
 ```ts
 export function setTerraConaHoveredBuilding(ctx: TerraConaPickingContext,hit: TerraConaBuildingPickHit | null): void {
@@ -15692,7 +15701,7 @@ export function setTerraConaHoveredBuilding(ctx: TerraConaPickingContext,hit: Te
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:214
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:215
 
 ```ts
 export function terraConaCanvasPointToWorld(ctx: TerraConaPickingContext,canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
@@ -15705,7 +15714,7 @@ export function terraConaCanvasPointToWorld(ctx: TerraConaPickingContext,canvasX
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:223
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:224
 
 ```ts
 export function setTerraConaSelectedBuilding(ctx: TerraConaPickingContext,hit: TerraConaBuildingPickHit | null): void {
@@ -15748,7 +15757,7 @@ export function setTerraConaSelectedBuilding(ctx: TerraConaPickingContext,hit: T
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:262
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:263
 
 ```ts
 export function toTerraConaPickHit(ctx: TerraConaPickingContext,
@@ -15806,7 +15815,7 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:317
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:318
 
 ```ts
 export function pickTerraConaBuildingWithDistance(
@@ -15826,7 +15835,7 @@ export function pickTerraConaBuildingWithDistance(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:334
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:335
 
 ```ts
 export function pickTerraConaBuilding(ctx: TerraConaPickingContext,raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
@@ -15834,7 +15843,7 @@ export function pickTerraConaBuilding(ctx: TerraConaPickingContext,raycaster: TH
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:339
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:340
 
 ```ts
 export function listTerraConaRenderedBuildings(ctx: TerraConaPickingContext,capital?: string): TerraConaBuildingPickHit[] {
@@ -15858,7 +15867,7 @@ export function listTerraConaRenderedBuildings(ctx: TerraConaPickingContext,capi
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:359
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:360
 
 ```ts
 export function getTerraConaBuildingHitById(ctx: TerraConaPickingContext,buildingId: string): TerraConaBuildingPickHit | null {
@@ -15874,7 +15883,7 @@ export function getTerraConaBuildingHitById(ctx: TerraConaPickingContext,buildin
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:372
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:373
 
 ```ts
 export function getTerraConaBuildingCanvasTransform(ctx: TerraConaPickingContext,
@@ -15889,7 +15898,7 @@ export function getTerraConaBuildingCanvasTransform(ctx: TerraConaPickingContext
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:384
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:385
 
 ```ts
 export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: TerraConaBuildingEditsState | null | undefined): void {
@@ -15937,7 +15946,7 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:428
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:429
 
 ```ts
 export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): void {
@@ -15952,10 +15961,11 @@ export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): vo
     for (const city of ctx.cityGroups.values()) collect(city);
     for (const site of ctx.siteGroups.values()) collect(site);
     if (ctx.customGroup) collect(ctx.customGroup);
+    if (ctx.cityBlueprintGroup) collect(ctx.cityBlueprintGroup);
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:442
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:444
 
 ```ts
 export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,
@@ -16014,7 +16024,7 @@ export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:497
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:499
 
 ```ts
 export function refreshTerraConaSelectedRing(ctx: TerraConaPickingContext): void {
@@ -16030,7 +16040,7 @@ export function refreshTerraConaSelectedRing(ctx: TerraConaPickingContext): void
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:509
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:511
 
 ```ts
 export function refreshTerraConaHoveredRing(ctx: TerraConaPickingContext): void {
@@ -16383,7 +16393,7 @@ export class AtlasThreeTerraConaLayer {
   private pickingCtx() {
     const s = this;
     return {
-      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, customGroup: s.customGroup, enabled: s.enabled,
+      group: s.group, cityGroups: s.cityGroups, siteGroups: s.siteGroups, customGroup: s.customGroup, cityBlueprintGroup: s.cityBlueprint.group, enabled: s.enabled,
       pickableMeshes: s.pickableMeshes, tmpMat: s.tmpMat, tmpPos: s.tmpPos, tmpScale: s.tmpScale,
       tmpQuat: s.tmpQuat, disposed: s.disposed,
       get hoverRing() { return s.hoverRing; }, set hoverRing(v) { s.hoverRing = v; }, get selectedRing() { return s.selectedRing; }, set selectedRing(v) { s.selectedRing = v; }, get hoverRingGeo() { return s.hoverRingGeo; }, set hoverRingGeo(v) { s.hoverRingGeo = v; },
@@ -16435,17 +16445,18 @@ export class AtlasThreeTerraConaLayer {
     if (bp && tc) return bp.distance <= tc.distance ? bp.hit : tc.hit;
     return bp?.hit ?? tc?.hit ?? null;
   }
-  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return [...this.cityBlueprint.listRenderedBuildings(capital), ...listTerraConaRenderedBuildings(this.pickingCtx(), capital)]; }
+  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] {
+    const seen = new Set<string>();
+    return [...this.cityBlueprint.listRenderedBuildings(capital), ...listTerraConaRenderedBuildings(this.pickingCtx(), capital)].filter((h) => (seen.has(h.buildingId) ? false : (seen.add(h.buildingId), true)));
+  }
   getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     const direct = this.cityBlueprint.getBuildingHitById(buildingId) ?? getTerraConaBuildingHitById(this.pickingCtx(), buildingId);
     if (direct) return direct;
     const match = /^(.+):(\d+)$/.exec(buildingId);
     if (!match) return null;
-    const bpList = this.cityBlueprint.listRenderedBuildings(match[1]!);
-    if (bpList.length === 0) return null;
-    const landmarks = bpList.filter((h) => h.landmark);
-    const ordered = landmarks.length > 0 ? [...landmarks, ...bpList.filter((h) => !h.landmark)] : bpList;
-    return ordered[Number(match[2]!) % ordered.length] ?? null;
+    const idx = Number(match[2]!);
+    const landmarks = this.cityBlueprint.listRenderedBuildings(match[1]!).filter((h) => h.landmark);
+    return Number.isInteger(idx) && idx >= 0 && idx < landmarks.length ? landmarks[idx]! : null;
   }
   getBuildingCanvasTransform(buildingId: string) { return getTerraConaBuildingCanvasTransform(this.pickingCtx(), buildingId); }
   private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void { syncTerraConaPickMetadata(this.pickingCtx(), edits); }
@@ -20767,10 +20778,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `eaae542ff69e3f3c298badd04bb1a0765f6f5d647386e8863e889211f63954b7` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `05bafecaca1770dfc1e51c38fe99a9a4e867c1fbc3044a4bcd830f5db332957c` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `9afc00a771fb21905d445695ee8cc3e1e15c6ed8278ace8a06f46a85b3690b95` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `2d3447be262db8244e1ec2748e447268426abb0f8ca75f1b1f7f9f8f33b99eac` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `72c9026643934317228a3b199c4db93fd006cb6ae60272edfbe0291d20c92cd6` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `996034bdc210be8bd3baf4fa393a42c3285f96007791e84c4c22949c4aa0cf64` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `50e70e133b933715c1daf7a280187d4dda6faec2f2785517c64bf7c85b457b5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `eed101ee58dda1d088f5a31c704b72dd480753368a30870c8f276636aa071767` |
@@ -20807,9 +20818,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `9a11a79625ce23fa8499938f1c5b408a0e04dc332c33a5c8d72baba4ac44c55e` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `a3bba6f1e3f10e0041b674adb09a56310c97af79fd358cf7f0c3abf783afb295` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `dae3bf1d5cd9521d1a59c5e43affaa30fe1009ae9d1d9c2ff6747508755d0ab2` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `1f61b7d5fe3fff2c51ad1947267628db1754fa89033f8a4e932aa38713a99612` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `48c109385cfa66caeb3dc9a73b8fbb1e63f2165088ff4cd8667dd6e56a71b407` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `01aeeaa34cf4ddbe316c93817797f7b5bb8ca7ba274768626a23957917531b62` |

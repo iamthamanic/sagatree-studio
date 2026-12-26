@@ -202,7 +202,7 @@ export class AtlasThreeCityBlueprintLayer {
     this.lastSampleGroundY = sampleY;
     this.lastPlayerView = isPlayerView;
 
-    if (!input.enabled || (input.mapStyle === 'political' && input.mapScale === 'world')) {
+    if (!input.enabled || (input.mapStyle === 'political' && input.mapScale === 'world' && input.span >= 140)) {
       const had = this.worldNodesGroup !== null || this.activeDetailGroup !== null;
       this.clear();
       return had;
@@ -328,13 +328,15 @@ export class AtlasThreeCityBlueprintLayer {
         isPlayerView,
       });
 
+      let hadMissingAsset = false;
       if (this.glbProvider && prebuiltPlan.preloadPairs.length > 0) {
-        await Promise.all(
+        const loadedResults = await Promise.all(
           prebuiltPlan.preloadPairs.map((pair) => this.glbProvider!.loadAsset(pair.assetId, pair.lod)),
         );
         if (this.disposed || token !== this.activeLoadToken || controller.signal.aborted) {
           return changed;
         }
+        hadMissingAsset = loadedResults.some((res) => res === null);
       }
 
       const built = buildCityBlueprintDetailGroup({
@@ -362,6 +364,8 @@ export class AtlasThreeCityBlueprintLayer {
       this.mountedInstances = built.mountedInstances;
       this.mountedRoadCount = built.roadCount;
       this.mountedTreeCount = built.treeCount;
+      // Keep incomplete detail loads retryable when a transient GLB request failed.
+      if (hadMissingAsset && this.activeLoadKey === loadKey) this.activeLoadKey = null;
       this.group.add(built.group);
       this.group.updateMatrixWorld(true);
       return true;
