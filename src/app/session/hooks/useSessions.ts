@@ -55,7 +55,7 @@ export function useSessions(): UseSessionsReturn {
     } catch (err) {
       setError(err instanceof Error ? err.message : t('sagaSession.hooks.sessions.createFailed'));
       console.error('Error creating session:', err);
-      return null;
+      throw err;
     }
   }, [t]);
 
@@ -72,7 +72,7 @@ export function useSessions(): UseSessionsReturn {
     } catch (err) {
       setError(err instanceof Error ? err.message : t('sagaSession.hooks.sessions.joinFailed'));
       console.error('Error joining session:', err);
-      return null;
+      throw err;
     }
   }, [t]);
 
