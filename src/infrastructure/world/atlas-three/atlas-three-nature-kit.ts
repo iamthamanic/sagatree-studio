@@ -585,6 +585,9 @@ export function buildRegionalRocksGroup(
   const dummy = new THREE.Object3D();
   const sDummy = new THREE.Object3D();
   const col = new THREE.Color();
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const slopeNormal = new THREE.Vector3();
+  const shadowSlopeEps = 1.2;
 
   for (const variant of ['boulder', 'cliff', 'slab'] as const) {
     const items = buckets[variant];
@@ -610,9 +613,13 @@ export function buildRegionalRocksGroup(
       col.setHex(it.volcanic ? 0x827870 : variant === 'cliff' ? 0xbec2c4 : 0xd6cfc2);
       mesh.setColorAt(i, col);
 
-      sDummy.position.set(it.x, it.y + 0.22 * it.sy, it.z);
-      sDummy.rotation.set(-Math.PI / 2, it.ry, 0);
-      sDummy.scale.set(it.sx * 2.1, it.sz * 2.1, 1);
+      const groundY = input.sampleY(it.x, it.z);
+      const gx = (input.sampleY(it.x + shadowSlopeEps, it.z) - input.sampleY(it.x - shadowSlopeEps, it.z)) / (2 * shadowSlopeEps);
+      const gz = (input.sampleY(it.x, it.z + shadowSlopeEps) - input.sampleY(it.x, it.z - shadowSlopeEps)) / (2 * shadowSlopeEps);
+      slopeNormal.set(-gx, 1, -gz).normalize();
+      sDummy.position.set(it.x, Math.max(0.10, groundY + 0.08), it.z);
+      sDummy.quaternion.setFromUnitVectors(upVec, slopeNormal);
+      sDummy.scale.set(it.sx * 2.1, 1, it.sz * 2.1);
       sDummy.updateMatrix();
       shadows.setMatrixAt(i, sDummy.matrix);
     }

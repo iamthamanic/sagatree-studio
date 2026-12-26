@@ -39734,7 +39734,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts",
-            "sha256": "45083ee51619f491237aba0b880d28e9992511d577545871da327aadab14a2cc"
+            "sha256": "4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-metropolis-spatial.ts",
@@ -40038,7 +40038,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-            "sha256": "dbbd59df45399d233dff11dd8fc6aa8c749b03f66dad2c056e05659e33f6b8ce"
+            "sha256": "20ed62b70cc5e419f975c86c2c8ba65e8e94265c390ad4d8f221846111540136"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
@@ -40154,7 +40154,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-            "sha256": "7dc3d5ec93fd80feead8bc5b6cf92535d34a647c52c77560125a81130d968a1a"
+            "sha256": "6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -40234,7 +40234,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "2d685df48f31110e427940564cb7b9b7bb15444ebf23c1e15c02630f981a6774",
+      "sourceContractSha256": "0d9271ffe1561f373afb75286a842ffaa7e18198cb402b528cef80b0af741032",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41564,7 +41564,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
           "line": 494,
-          "endLine": 634,
+          "endLine": 641,
           "name": "buildRegionalRocksGroup"
         },
         {
@@ -43148,7 +43148,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
           "line": 37,
-          "endLine": 501,
+          "endLine": 505,
           "name": "enhanceWorldTerrainMaterial"
         },
         {

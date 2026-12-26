@@ -10,6 +10,7 @@ import type {
   TerraConaRealm,
   TerraConaStylePackId,
 } from './terra-cona-canonical-world';
+import { TERRA_CONA_WORLD_SCALE } from './terra-cona-hydrology';
 
 export type TerraConaLodBand = 'hidden' | 'lod1' | 'game';
 
@@ -133,9 +134,9 @@ export type TerraConaCityBlueprint = {
 
 export const TERRA_CONA_CITY_LOD = {
   /** World-span below which nearby capitals start drawing lod1 fabric + streets. */
-  worldRevealSpan: 280,
+  worldRevealSpan: Math.round(280 * TERRA_CONA_WORLD_SCALE),
   /** World-span below which hybrid inner game-glb / outer lod1-glb activates. */
-  worldGameSpan: 110,
+  worldGameSpan: 135,
   /** Settlement maps always draw the capital; game-glb inner core under this span. */
   settlementGameSpan: 160,
 } as const;

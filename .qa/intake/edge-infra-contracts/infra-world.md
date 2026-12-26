@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2d685df48f31110e427940564cb7b9b7bb15444ebf23c1e15c02630f981a6774`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0d9271ffe1561f373afb75286a842ffaa7e18198cb402b528cef80b0af741032`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7002,6 +7002,9 @@ export function buildRegionalRocksGroup(
   const dummy = new THREE.Object3D();
   const sDummy = new THREE.Object3D();
   const col = new THREE.Color();
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const slopeNormal = new THREE.Vector3();
+  const shadowSlopeEps = 1.2;
 
   for (const variant of ['boulder', 'cliff', 'slab'] as const) {
     const items = buckets[variant];
@@ -7027,9 +7030,13 @@ export function buildRegionalRocksGroup(
       col.setHex(it.volcanic ? 0x827870 : variant === 'cliff' ? 0xbec2c4 : 0xd6cfc2);
       mesh.setColorAt(i, col);
 
-      sDummy.position.set(it.x, it.y + 0.22 * it.sy, it.z);
-      sDummy.rotation.set(-Math.PI / 2, it.ry, 0);
-      sDummy.scale.set(it.sx * 2.1, it.sz * 2.1, 1);
+      const groundY = input.sampleY(it.x, it.z);
+      const gx = (input.sampleY(it.x + shadowSlopeEps, it.z) - input.sampleY(it.x - shadowSlopeEps, it.z)) / (2 * shadowSlopeEps);
+      const gz = (input.sampleY(it.x, it.z + shadowSlopeEps) - input.sampleY(it.x, it.z - shadowSlopeEps)) / (2 * shadowSlopeEps);
+      slopeNormal.set(-gx, 1, -gz).normalize();
+      sDummy.position.set(it.x, Math.max(0.10, groundY + 0.08), it.z);
+      sDummy.quaternion.setFromUnitVectors(upVec, slopeNormal);
+      sDummy.scale.set(it.sx * 2.1, 1, it.sz * 2.1);
       sDummy.updateMatrix();
       shadows.setMatrixAt(i, sDummy.matrix);
     }
@@ -16957,7 +16964,11 @@ ${enableDetailShader && terraCona ? `{
       vec3 rNor = rockMaskN > 0.02 ? sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.115) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
       vec3 mixedNor = mix(gNor, rNor, rockMaskN);
       float bumpStr = mix(0.46, 0.98, rockMaskN) * distFadeN;
-      worldPerturb = vec3(mixedNor.x * bumpStr, mixedNor.y * bumpStr * 0.25, mixedNor.z * bumpStr);
+      vec3 surfN = normalize(vAtlasWorldNormal);
+      vec3 refAxis = abs(surfN.z) < 0.99 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      vec3 surfT = normalize(cross(surfN, refAxis));
+      vec3 surfB = cross(surfN, surfT);
+      worldPerturb = (surfT * mixedNor.x + surfB * mixedNor.y) * bumpStr;
     } else {
       float epsN = 0.45;
       float h0 = atlasVNoise(ATLAS_ROT * nWp * 0.55) * 0.65 + atlasVNoise(nWp * 1.9) * 0.35;
@@ -20091,7 +20102,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts` | `34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be` |
 | `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `6c252543678f07e004aed5911755a435a0d83720d36b86fa10a82ae11f72b95f` |
 | `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `e18fbf2d9bc3fd4a7405c2d522d0900a224cf2cadc84bbbeb49eeaa26159468e` |
-| `src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts` | `45083ee51619f491237aba0b880d28e9992511d577545871da327aadab14a2cc` |
+| `src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts` | `4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc` |
 | `src/domains/world/auenwelt/terra-cona-metropolis-spatial.ts` | `839e8d2f6b80ad27ef78ccf35726fd5e34a467993eaa7dfc2b912303295d5a84` |
 | `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `b2ded518672a499dec68e65a9a4ec2e28055f239f5ff309d1b15807ec56d9abc` |
 | `src/domains/world/auenwelt/terra-cona-political-map.ts` | `9bd4aafec1b5f07f9c3d468a2435e06a4bbbcff79a08287a57fce086bae06bf8` |
@@ -20167,7 +20178,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-sync.ts` | `da41b0ed37ead2e099eee784c0de85bd1c9ac673965127a3e1106fba4d0b210b` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts` | `db31933efb93c7d4837660a5aa2292cd848eaef63a5173962fb30bd172674d4c` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `6c142351bcb334250f17bd390aea5344fb217d2d4ff9bb6f7bb32901fdbe49c9` |
-| `src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts` | `dbbd59df45399d233dff11dd8fc6aa8c749b03f66dad2c056e05659e33f6b8ce` |
+| `src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts` | `20ed62b70cc5e419f975c86c2c8ba65e8e94265c390ad4d8f221846111540136` |
 | `src/infrastructure/world/atlas-three/atlas-three-night-lights.ts` | `d1fd9dcb2e71f36b88fba991e4a72110cbf7a7f0d1b4bbd2405523e93d9025d2` |
 | `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `3ba09b6c60037ffda7d039f55d5d0b1994f543905cf7ba236249854ffb60577c` |
 | `src/infrastructure/world/atlas-three/atlas-three-picking.ts` | `b92a893073bc412e020b62ddfac106c559f10304ef85829c908b58a5111b0618` |
@@ -20196,7 +20207,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `f57f20f8bbcd18df05d7f5071ed3176bd976ae2a0602360c8e8a1401cac30d3d` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `c5908926fa4763a1b6c4853dc27e7436396d68d911981242b395040a75ad5241` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `9025eb063ac35d2a0618a7474d8b927258780895889138b167eac7e1d5e7196a` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `7dc3d5ec93fd80feead8bc5b6cf92535d34a647c52c77560125a81130d968a1a` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `01aeeaa34cf4ddbe316c93817797f7b5bb8ca7ba274768626a23957917531b62` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `6ec5f81b36f9473de25ed5fbd657ed61f6e6f07b523969ae4f3acbacf48a1d34` |

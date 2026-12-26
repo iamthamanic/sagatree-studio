@@ -377,7 +377,11 @@ ${enableDetailShader && terraCona ? `{
       vec3 rNor = rockMaskN > 0.02 ? sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.115) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
       vec3 mixedNor = mix(gNor, rNor, rockMaskN);
       float bumpStr = mix(0.46, 0.98, rockMaskN) * distFadeN;
-      worldPerturb = vec3(mixedNor.x * bumpStr, mixedNor.y * bumpStr * 0.25, mixedNor.z * bumpStr);
+      vec3 surfN = normalize(vAtlasWorldNormal);
+      vec3 refAxis = abs(surfN.z) < 0.99 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      vec3 surfT = normalize(cross(surfN, refAxis));
+      vec3 surfB = cross(surfN, surfT);
+      worldPerturb = (surfT * mixedNor.x + surfB * mixedNor.y) * bumpStr;
     } else {
       float epsN = 0.45;
       float h0 = atlasVNoise(ATLAS_ROT * nWp * 0.55) * 0.65 + atlasVNoise(nWp * 1.9) * 0.35;

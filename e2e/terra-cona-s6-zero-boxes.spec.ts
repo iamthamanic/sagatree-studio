@@ -85,7 +85,7 @@ test('Terra Cona S6: zero untextured lod2 boxes in Durgai, clean terrain-conform
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 363.1, z: 437.1, span: 36, mode: 'diorama-oblique', yawRad: 0.42, pitchRad: 0.68 },
+      { x: 562.8, z: 677.5, span: 42, mode: 'diorama-oblique', yawRad: 0.42, pitchRad: 0.68 },
       false,
     );
   });
