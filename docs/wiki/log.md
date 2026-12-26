@@ -44,5 +44,20 @@ Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 
 ## [2026-12-26] ingest | Deep-Clean Slice 2 — Dornhain bootstrap cutover & `auenwelt` → `terra-cona` folder rename
 - Updated: `docs/wiki/pitfalls/ci-and-testing.md`, `server/src/bootstrap/create-host.ts`, `server/src/application/project-infra/index.ts`, `scripts/stack-migration-db/{product-run.mjs,atlas-product.spec.ts}`, `e2e/helpers/atlas-host.ts`, `e2e/atl4-l01-atmosphere.spec.ts`, `scripts/browser-e2e-shard.mjs`, `scripts/test-gate.mjs`
-- Source: `chore/deep-clean-s2-dornhain-cutover`
+- Source: `chore/deep-clean-s2-dornhain-cutover` (PR `#1447`, `3dd4f9f48`)
 - Note: Renamed `public/auenwelt/` → `public/terra-cona/` (178 files, `40.95 MiB`) and `server/src/application/auenwelt-provision/` → `server/src/application/terra-cona-provision/`; deleted `dornhain-default-world-mirror.ts` (20,027 LOC), Dornhain bootstrap seeders, 24 superseded Dornhain E2E specs (+ snapshots), and 21 superseded ATL2/ATL3/Dornhain scripts; switched `ensure-starter` fallback and `atlas-product.spec.ts` to Terra Cona.
+
+## [2026-12-26] refactor | Deep-Clean Slice 3 — 800-LOC Ratchet Gate & split 32 god-files under 1,000 LOC
+- Updated: `.qa/loc-ratchet.json`, `scripts/loc-ratchet-check.mjs`, `scripts/loc-ratchet.self-test.mjs`, `scripts/architecture-boundary-check.mjs`, `src/**`, `server/src/**`
+- Source: PR `#1448` (`88b0b5547`)
+- Note: Enforced hard `800` LOC cap for new product files under `src/` and `server/src/` (`.qa/loc-ratchet.json`: `65` pinned files, `>1,000`: `52 → 20`, `>1,200`: `35 → 3` generated/retiring only, `0` handwritten `>1,200`). Decomposed all 32 handwritten product files `>1,200` LOC into 118 sibling files (`<=739` LOC), updated 29 literal-probe scripts, and refreshed `mig-002.json` / `stack-migration-issue-contracts`.
+
+## [2026-12-26] chore | Deep-Clean Slice 4 — Align merge-gate with Ruleset `25743850` & close `#1328`
+- Updated: `.qa/merge-gate.yaml`, `.github/workflows/{ecc-merge-gate,stack-migration-baseline,stack-migration-pocs}.yml`, `scripts/test-gate.mjs`, `scripts/mig-602-ci-quality-gates.self-test.mjs`, `docs/wiki/pitfalls/ci-and-testing.md`
+- Source: PR `#1449` (`c839f6085`), Issue `#1328` (`CLOSED`)
+- Note: Removed `Actual RLS regression canary` and `RPC source regeneration and migration contracts` from `.qa/merge-gate.yaml` (`8` required checks remain), removed `rls-canary` job, deleted `stack-migration-contracts.yml` and 5 pure legacy-Supabase scripts (`+12 / -461` LOC), re-wired `gate-04/check.mjs --check` into `stack-migration-pocs.yml`, and documented read-only retention of `archive/supabase-legacy/` (`1.58 MiB`, zero `src/`/`server/` runtime refs, still fixture for `GATE-01`/`GATE-04`/`PostgreSQL baseline`/licensing/102 `test-gate` scripts).
+
+## [2026-12-26] docs | Deep-Clean Slice 5 — Wiki sync & local worktree audit
+- Updated: `docs/wiki/index.md`, `docs/wiki/log.md`, `docs/wiki/architecture/atlas-3d-stack.md`, `docs/wiki/architecture/character-cc-pipeline.md`, `docs/wiki/pitfalls/ci-and-testing.md`
+- Source: `docs/deep-clean-s5-wiki-and-hygiene`
+- Note: Synced exact post-Deep-Clean metrics (`public/` `110.35 MiB`, `public/assets/avatars/` `54.83 MiB`, `public/terra-cona/` `40.95 MiB`, `archive/supabase-legacy/` `1.58 MiB`, 44 `atlas-three/*` modules / `18,729` LOC, `.qa/loc-ratchet.json` `65` pinned / `20 > 1,000` / `3 > 1,200`). Audited all 6 non-main local worktrees — preserved all 6 (`sagatree-auenwelt`: 9 ahead; `sagatree-lorekeeper`: 29 ahead; `sagatree-wt-hub-embed`: 13 dirty; `sagatree-wt-mig001`: 25 ahead + 1 dirty; `sagatree-wt-preview-atlas` & `sagatree-wt-preview-main`: active preview worktrees with dirty data).

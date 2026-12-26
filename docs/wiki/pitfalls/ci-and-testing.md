@@ -1,6 +1,6 @@
 ---
 title: CI & Testing Pitfalls
-updated: 2026-12-25
+updated: 2026-12-26
 status: active
 sources:
   - .github/workflows/verify.yml
@@ -16,8 +16,8 @@ sources:
 # CI & Testing Pitfalls
 
 ## 1. SwiftShader Software WebGL Timeout (`atlas-product.spec.ts:73`)
-- **Symptom:** `Atlas isolated real product journey` failed with `Test timeout of 90000ms exceeded` in `scripts/stack-migration-db/atlas-product.spec.ts:73` (`Second remote player keeps an isolated Dornhain atlas copy`), e.g. CI run `51762605170`.
-- **Root cause:** `ownerContext` stayed open (`document.hidden === false`) while `playerContext` opened a second concurrent Three.js WebGL Dornhain atlas on the same SwiftShader software GPU process (2 vCPUs). `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` (L1810, L1893) continued rendering idle frames every `250ms` in `ownerContext`, causing contention until teardown hit 90s (`ownerContext.close()`).
+- **Symptom:** `Atlas isolated real product journey` failed with `Test timeout of 90000ms exceeded` in `scripts/stack-migration-db/atlas-product.spec.ts:73` (historically testing two concurrent atlas copies), e.g. CI run `51762605170`.
+- **Root cause:** `ownerContext` stayed open (`document.hidden === false`) while `playerContext` opened a second concurrent Three.js WebGL atlas on the same SwiftShader software GPU process (2 vCPUs). `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` (L60, L140; extracted from `atlas-three-runtime.ts` in Slice 3 `#1448`) continued rendering idle frames every `250ms` in `ownerContext`, causing contention until teardown hit 90s (`ownerContext.close()`).
 - **Fix:** `ownerContext` is now closed in its own `try/finally` before opening `playerContext`, `expectProductAtlasSurface` uses a `60s` surface wait, and Test 3 sets `test.setTimeout(150_000)` for two sequential SwiftShader boots with zero overlap. Never open concurrent live WebGL contexts in SwiftShader CI specs.
 
 ## 2. Stack-Migration Contract Hashes (`mig-002.json`)
@@ -42,5 +42,13 @@ sources:
 ## 6. Hardening Sprint Pitfalls (PRs `#1438`–`#1440` & Slice 4)
 - **Vite `__vitePreload` hoist (`vite.config.ts`):** Rollup can hoist Vite's preload helper into a heavy manual chunk (e.g. `gltf-transform`), forcing an eager `<link rel="modulepreload">` on boot. Always route `vite/preload-helper` and `\0vite/` to `'vendor'`.
 - **Reused `<canvas>` + `forceContextLoss()`:** Calling `renderer.forceContextLoss()` inside `dispose()` kills subsequent runtimes mounted onto the same DOM element (e.g. `ItemModelPreview` on `modelUrl` change) unless keyed (`key={modelUrl}`) or recreated.
-- **Asset/doc retention (`#1328`):** `archive/supabase-legacy/` (`2.0 MB`) has zero runtime references from `src/` or `server/`, but is **retained read-only** as fixture data for `GATE-01`, `PostgreSQL baseline`, the licensing audit (`docs/licensing/status.json`), and `102` scripts wired in `scripts/test-gate.mjs` (including `mig-*.self-test.mjs` parity tests). The two legacy Supabase checks were removed from ruleset `25743850` on 2026-12-25 and from `.qa/merge-gate.yaml` in Slice 4 (`chore/deep-clean-s4-close-1328`). `public/terra-cona/` (renamed from `public/auenwelt/`) and `server/src/application/terra-cona-provision/` (renamed from `auenwelt-provision/`) are active runtime assets — keep them; `dornhain-default-world-mirror.ts` and Dornhain bootstrap seeders were removed in Slice 2 (`chore/deep-clean-s2-dornhain-cutover`).
+- **Asset/doc retention (`#1328`):** `archive/supabase-legacy/` (`1.58 MiB` / `1,656,515 B`) has zero runtime references from `src/` or `server/`, but is **retained read-only** as fixture data for `GATE-01`, `GATE-04`, `PostgreSQL baseline`, the licensing audit (`docs/licensing/status.json`), and `102` scripts wired in `scripts/test-gate.mjs` (including `mig-*.self-test.mjs` parity tests). The two legacy Supabase checks were removed from ruleset `25743850` on 2026-12-25 and from `.qa/merge-gate.yaml` in Slice 4 (PR `#1449`, `chore/deep-clean-s4-close-1328`). `public/terra-cona/` (`40.95 MiB`, renamed from `public/auenwelt/`) and `server/src/application/terra-cona-provision/` (renamed from `auenwelt-provision/`) are active runtime assets — keep them; `dornhain-default-world-mirror.ts` and Dornhain bootstrap seeders were removed in Slice 2 (PR `#1447`, `chore/deep-clean-s2-dornhain-cutover`).
 - **Legacy `isInertSupabaseEnv()` E2E skip:** `e2e/saga-workspace-phase-2-3-verify-ui.spec.ts` still skips under the Node/SQLite host due to a legacy Supabase guard (tracked as Tech-Debt under `#568`).
+
+## 7. 800-LOC Ratchet Gate (`#1448`) & Known CI Timing Flakes
+- **Rule:** `scripts/loc-ratchet-check.mjs` (wired into `scripts/architecture-boundary-check.mjs` and `scripts/test-gate.mjs`) enforces a **hard `800` LOC cap** on every new product code file under `src/` and `server/src/` (`.ts/.tsx/.mts/.cts/.js/.jsx/.mjs/.cjs`, excluding only `node_modules`, `src/lib/i18n/locales/**`, `__tests__/**`, `*.test.*`, `*.spec.*`).
+- **Ratchet pins:** Existing files `> 800` LOC live in `.qa/loc-ratchet.json` (`65` files pinned post Slice 3: `20 > 1,000` LOC, `3 > 1,200` LOC generated/retiring only, `0` handwritten `> 1,200` LOC). Pinned files may only shrink; when shrunk below `800` LOC, prune their stale pin.
+- **Self-test:** `scripts/loc-ratchet.self-test.mjs` (8/8 PASS).
+- **Known CI timing flakes (Low/Medium tech-debt):**
+  - `e2e/mp-u02-dice-ui.spec.ts:260` checks that `hintText` does not contain `'47'` (roll modifier `+47`), which collides with wall-clock timestamps like `03:47:54`.
+  - `e2e/terra-cona-city-interiors.spec.ts:297` can fail under heavy SwiftShader load if `useAtlasThreeTerraConaLifecycle.ts:119` (`40 × 100ms = 4s` poll) expires before Dornell finishes re-hydrating or if `mapKey`/`terraConaSettlementCapital` clears the restored selection.

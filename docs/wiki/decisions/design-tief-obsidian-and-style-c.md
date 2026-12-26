@@ -11,7 +11,7 @@ sources:
 
 # Design Tokens & 14 Style-C Icons
 
-> Canonical visual specification: [`src/THEME_GUIDE.md`](../../src/THEME_GUIDE.md). Technical tokens: [`src/styles/globals.css`](../../src/styles/globals.css).
+> Canonical visual specification: [`src/THEME_GUIDE.md`](../../../src/THEME_GUIDE.md). Technical tokens: [`src/styles/globals.css`](../../../src/styles/globals.css).
 
 ## Theme Tokens (PR `#1414`, WCAG AA contrast polish `#1431`)
 
