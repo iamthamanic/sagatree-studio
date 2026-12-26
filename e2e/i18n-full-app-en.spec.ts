@@ -33,7 +33,7 @@ test.describe('I18N-02: full app English coverage & persistence', () => {
     await expect(page.locator('[data-dashboard-character-create]')).toContainText('Create player character');
     await expect(page.locator('[data-dashboard-saga-create]')).toContainText('Create saga');
     await expect(page.locator('aside').first()).toContainText('Library');
-    await expect(page.locator('aside').first()).toContainText('Marketplace');
+    await expect(page.locator('aside').first()).toContainText('Hub');
     await expect(page.locator('aside').first()).toContainText('Sign out');
     if (SCREENSHOT_DIR) {
       await page.screenshot({ path: `${SCREENSHOT_DIR}/i18n-pr3-en-dashboard.png` });
@@ -48,9 +48,9 @@ test.describe('I18N-02: full app English coverage & persistence', () => {
       await page.screenshot({ path: `${SCREENSHOT_DIR}/i18n-pr3-en-library.png` });
     }
 
-    // Marketplace in English (honesty gate stays disabled with no release-timeline promise)
+    // Hub (Marketplace) in English (honesty gate stays disabled with no release-timeline promise)
     await page.goto('/marketplace');
-    await expect(page.locator('[data-marketplace-hub]')).toContainText('Marketplace');
+    await expect(page.locator('[data-marketplace-hub]')).toContainText('Hub');
     await expect(page.locator('[data-marketplace-open-hub]')).toContainText('Open SagaTree.net');
     const paidDeferred = page.locator('[data-paid-deferred]');
     await expect(paidDeferred).toBeDisabled();

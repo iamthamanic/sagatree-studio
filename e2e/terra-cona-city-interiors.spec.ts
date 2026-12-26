@@ -294,7 +294,7 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
         { timeout: 15_000, message: 'return to city restores exact Dornell camera position' },
       )
       .toBe(true);
-    await expect(card).toBeVisible({ timeout: 15_000 });
+    await expect(card).toBeVisible({ timeout: 30_000 });
     await expect(card).toHaveAttribute('data-terra-cona-building-id', projected!.buildingId);
     await expect(card).toContainText('Gespeichert');
     const cityCamAfter = await page.evaluate(

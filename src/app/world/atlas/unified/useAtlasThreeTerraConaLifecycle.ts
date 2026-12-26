@@ -96,11 +96,15 @@ export function useAtlasThreeTerraConaLifecycle(deps: {
       return;
     }
     const startSeq = deps.userSelectionSeqRef.current;
+    const deadlineMs = Date.now() + 30_000;
     let cancelled = false;
     let timerId: number | null = null;
-    let attempts = 0;
     const tryRestore = () => {
-      if (cancelled || deps.userSelectionSeqRef.current !== startSeq) return;
+      if (cancelled) return;
+      if (deps.userSelectionSeqRef.current !== startSeq) {
+        deps.onRestoreTerraConaBuildingConsumedRef.current?.();
+        return;
+      }
       const rt = deps.runtimeRef.current;
       const rawHit = rt?.getTerraConaBuildingHitById(deps.restoreTerraConaBuildingId!) ?? null;
       if (rawHit) {
@@ -115,8 +119,7 @@ export function useAtlasThreeTerraConaLifecycle(deps: {
         deps.onRestoreTerraConaBuildingConsumedRef.current?.();
         return;
       }
-      attempts += 1;
-      if (attempts < 150) {
+      if (Date.now() < deadlineMs) {
         timerId = window.setTimeout(tryRestore, 100);
       } else {
         deps.onRestoreTerraConaBuildingConsumedRef.current?.();
@@ -127,5 +130,10 @@ export function useAtlasThreeTerraConaLifecycle(deps: {
       cancelled = true;
       if (timerId !== null) window.clearTimeout(timerId);
     };
-  }, [deps.restoreTerraConaBuildingId, deps.terraConaEnabled]);
+  }, [
+    deps.restoreTerraConaBuildingId,
+    deps.terraConaEnabled,
+    deps.mapKey,
+    deps.terraConaSettlementCapital,
+  ]);
 }

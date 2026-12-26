@@ -46,7 +46,7 @@ export const libraryEn = {
   'menu.worldDelete': 'Delete world',
   'menu.characterDuplicate': 'Duplicate character',
   'menu.characterDelete': 'Delete character',
-  'marketplace.title': 'Marketplace',
+  'marketplace.title': 'Hub',
   'marketplace.subtitle': 'Find templates, worlds, and downloads on SagaTree.net. Commerce happens there — Studio stays your workspace.',
   'marketplace.openHub': 'Open SagaTree.net in browser',
   'marketplace.paidDeferred': 'In-app checkout unavailable',

@@ -25,7 +25,7 @@ test('app loads SagaTree shell', async ({ page }) => {
   expect(errors, `Console errors: ${errors.join(', ')}`).toEqual([]);
 });
 
-test('desktop nav reaches Bibliothek and Marktplatz', async ({ page }) => {
+test('desktop nav reaches Bibliothek and Hub', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await ensureLoggedIn(page);
 
@@ -33,7 +33,7 @@ test('desktop nav reaches Bibliothek and Marktplatz', async ({ page }) => {
     timeout: 30_000,
   });
 
-  for (const label of ['Bibliothek', 'Marktplatz']) {
+  for (const label of ['Bibliothek', 'Hub']) {
     await page.getByRole('button', { name: label }).first().click();
     await page.screenshot({
       path: path.join(EVIDENCE_DIR, `02-nav-${label.toLowerCase()}.png`),

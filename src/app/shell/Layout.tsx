@@ -92,7 +92,9 @@ function useIsDesktop(): boolean {
 
 export function Layout({ children, currentView, onNavigate }: LayoutProps) {
   const { user, signOut } = useAuth();
-  const { t } = useLocale();
+  const { locale, setLocale, t } = useLocale();
+  const nextLocale = locale === 'de' ? 'en' : 'de';
+  const toggleLocale = () => setLocale(nextLocale);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [userExpandedDesktop, setUserExpandedDesktop] = useState(false);
   const [aibertoOpen, setAibertoOpen] = useState(false);
@@ -306,6 +308,16 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                 ) : null}
                 <button
                   type="button"
+                  onClick={toggleLocale}
+                  data-shell-language-switch="desktop-collapsed"
+                  className="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg border border-sidebar-border font-mono text-xs font-semibold uppercase text-sidebar-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  title={t('shell.nav.languageSwitchTitle')}
+                  aria-label={t('shell.nav.languageSwitchAria')}
+                >
+                  {locale.toUpperCase()}
+                </button>
+                <button
+                  type="button"
                   onClick={() => onNavigate('profile')}
                   className={`flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     currentView === 'profile'
@@ -356,6 +368,16 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                   </button>
                   <button
                     type="button"
+                    onClick={toggleLocale}
+                    data-shell-language-switch="desktop"
+                    className="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg border border-sidebar-border font-mono text-xs font-semibold uppercase text-sidebar-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    title={t('shell.nav.languageSwitchTitle')}
+                    aria-label={t('shell.nav.languageSwitchAria')}
+                  >
+                    {locale.toUpperCase()}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => onNavigate('profile')}
                     className={`flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg transition-colors ${
                       currentView === 'profile'
@@ -389,7 +411,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <h1 className="whitespace-nowrap text-sm min-[360px]:text-base">SagaTree</h1>
+                <h1 className="hidden whitespace-nowrap text-sm min-[400px]:block min-[400px]:text-base">SagaTree</h1>
 
               </div>
               <div className="flex min-w-0 items-center gap-0.5 min-[360px]:gap-1">
@@ -430,6 +452,16 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                     data-aiberto-toggle="mobile-header"
                   />
                 ) : null}
+                <button
+                  type="button"
+                  onClick={toggleLocale}
+                  data-shell-language-switch="mobile"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border font-mono text-xs font-semibold uppercase text-foreground transition-colors hover:border-accent hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  title={t('shell.nav.languageSwitchTitle')}
+                  aria-label={t('shell.nav.languageSwitchAria')}
+                >
+                  {locale.toUpperCase()}
+                </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('profile')}

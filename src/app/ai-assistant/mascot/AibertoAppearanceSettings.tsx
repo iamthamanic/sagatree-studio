@@ -60,7 +60,7 @@ function colorChipStyle(hex: string): { background: string; color: string; borde
   };
 }
 
-function LiveColorRow({
+export function LiveColorRow({
   id,
   label,
   value,
@@ -116,7 +116,7 @@ function LiveColorRow({
         <Button
           type="button"
           variant="ghost"
-          className="h-9 shrink-0 px-2 text-xs sm:h-8"
+          className="min-h-11 shrink-0 px-2.5 text-xs"
           disabled={showAuto ? isAuto : false}
           onClick={onReset}
         >

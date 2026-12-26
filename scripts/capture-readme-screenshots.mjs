@@ -78,7 +78,7 @@ if (await editBtn.count()) {
   }
 }
 
-const markt = page.getByRole('link', { name: /Marktplatz/i }).or(page.getByRole('button', { name: /Marktplatz/i }));
+const markt = page.getByRole('link', { name: /Hub|Marktplatz/i }).or(page.getByRole('button', { name: /Hub|Marktplatz/i }));
 if (await markt.count()) {
   await markt.first().click();
   await page.waitForTimeout(1200);
