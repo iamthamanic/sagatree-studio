@@ -301,7 +301,7 @@ void main() {
            + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16) * rippleAtten;
   vec3 n = normalize(gerstner.xyz + vec3(gx, 0.0, gz));
   float foamNoise = waterFbm(vWorld.xz * 0.055 + vec2(uTime * 0.03, -uTime * 0.02));
-  float crestFoam = smoothstep(0.56, 0.30, gerstner.w)
+  float crestFoam = (1.0 - smoothstep(0.62, 0.88, gerstner.w))
     * smoothstep(0.56, 0.82, foamNoise)
     * (1.0 - smoothstep(90.0, 240.0, uSpan)) * 0.24;
   vec3 v = normalize(cameraPosition - vWorld);

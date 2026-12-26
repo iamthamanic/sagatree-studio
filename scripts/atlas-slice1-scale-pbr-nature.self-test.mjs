@@ -62,6 +62,8 @@ const shaderSrc = readFileSync(
 );
 assert.ok(shaderSrc.includes('uPostFxActive'), 'custom shaders guard tonemapping/colorspace with uPostFxActive');
 assert.ok(shaderSrc.includes('gerstnerNormalJacobian'), 'water shader includes Gerstner waves + Jacobian foam');
+assert.ok(shaderSrc.includes('1.0 - smoothstep(0.62, 0.88, gerstner.w)'), 'water crest foam uses reachable ascending Jacobian mask');
+assert.ok(!shaderSrc.includes('smoothstep(0.56, 0.30, gerstner.w)'), 'water crest foam must not use unreachable descending mask');
 assert.ok(shaderSrc.includes('beerTransmittance'), 'water shader includes Beer-Lambert depth absorption');
 
 // 3) Bundle & verify domain + nature kit + PostFX tier gates
@@ -143,18 +145,24 @@ const legHeights = [...legacyHf.heights];
 const legMask = new Array(128 * 128).fill(0);
 const legWeights = new Array(128 * 128).fill(0);
 const legIdx = mod.heightfieldIndex(128, legC, legR);
+const legEdgeC = Math.round((2066 - (-1200)) / legacyCell);
+const legEdgeIdx = mod.heightfieldIndex(128, legEdgeC, legR);
 legHeights[legIdx] = 12;
+legHeights[legEdgeIdx] = 25;
 legMask[legIdx] = 4;
 legWeights[legIdx] = 1;
 const legacyWithPeak = { ...legacyHf, heights: legHeights, biomeMask: legMask, biomeWeights: legWeights };
 assert.equal(mod.isLegacyTerraConaHeightfield(legacyWithPeak), true);
 const migratedSource = mod.buildTerraConaWorldHeightfieldSource(legacyWithPeak);
 const migrated = migratedSource.rootHeightfield;
-assert.equal(migrated.originX, -1450);
-assert.ok(Math.abs(migrated.cellSize - 4450 / 127) < 1e-6);
+assert.equal(migrated.originX, -1200 * 1.55);
+assert.ok(Math.abs(migrated.cellSize - legacyCell * 1.55) < 1e-6);
+assert.ok(migratedSource.worldBounds.maxX >= 2066 * 1.55, 'worldBounds unions outer legacy island extent');
 const peakNew = mod.sampleHeightfield(migrated, 795, 795);
 const peakOld = mod.sampleHeightfield(migrated, 513, 513);
+const edgeIsland = mod.sampleHeightfield(migrated, 2066 * 1.55, 513 * 1.55);
 assert.ok(peakNew > 9, `migrated peak should move near (795,795), got ${peakNew}`);
+assert.ok(edgeIsland > 20, `outer edge island at legacy X=2066 must survive at 3202.3, got ${edgeIsland}`);
 assert.ok(peakOld < 1, `old location (513,513) should no longer hold peak, got ${peakOld}`);
 const newC = Math.round((795 - migrated.originX) / migrated.cellSize);
 const newR = Math.round((795 - migrated.originZ) / migrated.cellSize);
@@ -163,6 +171,24 @@ const combinedAtNew = mod.sampleTerraConaCombinedElevation(legacyWithPeak, 795, 
 assert.ok(combinedAtNew > mod.sampleTerraConaBaseElevation(795, 795) + 9);
 assert.equal(mod.isLegacyTerraConaHeightfield(migrated), false);
 assert.equal(mod.migrateLegacyTerraConaHeightfield(migrated, mod.emptyTerraConaDeltaHeightfield()), migrated);
+
+// Small radius-12 stroke on legacy seeded [0..1000] biome grid must survive forward-splatting
+const seededCell = 1000 / 127;
+const seededMask = new Array(128 * 128).fill(0);
+const seededWeights = new Array(128 * 128).fill(0);
+const sC = Math.round(490 / seededCell);
+const sR = Math.round(504 / seededCell);
+seededMask[mod.heightfieldIndex(128, sC, sR)] = 5;
+seededWeights[mod.heightfieldIndex(128, sC, sR)] = 90;
+const legacySeeded = {
+  ...mod.emptyAtlasHeightfield({ originX: 0, originZ: 0, cols: 128, rows: 128, cellSize: seededCell, waterLevel: 0 }),
+  biomeMask: seededMask,
+  biomeWeights: seededWeights,
+};
+assert.equal(mod.isLegacyTerraConaHeightfield(legacySeeded), true);
+const migratedSeeded = mod.migrateLegacyTerraConaHeightfield(legacySeeded, mod.emptyTerraConaDeltaHeightfield());
+const nonZeroSeeded = (migratedSeeded?.biomeMask ?? []).filter((v) => v === 5).length;
+assert.ok(nonZeroSeeded >= 1, `small legacy biome stroke must survive forward-splat, got ${nonZeroSeeded}`);
 
 rmSync(cacheDir, { recursive: true, force: true });
 console.log('atlas-slice1-scale-pbr-nature.self-test: PASS');

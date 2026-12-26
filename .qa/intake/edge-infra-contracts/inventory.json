@@ -39774,7 +39774,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-heightfield-migration.ts",
-            "sha256": "a9e53bde40beafbf9e88e084d660a7f3020d1bcd080cdd629ed21b8d1e3c5b1f"
+            "sha256": "1a994e9141fb771563c6788ff358b97bf9394981aed821195f5038353882faf3"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
@@ -39806,7 +39806,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-v8-relief.ts",
-            "sha256": "5615d3127daf1f756dc655f430e48810b8d2d0472c7bad74519edc14f9ffbe84"
+            "sha256": "134f9e0c28e9b5fa8b54e81e4c9c5682b92866e43e69c9ca68464cd7876edb72"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
@@ -40134,7 +40134,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts",
-            "sha256": "2e590ff2ff44bf016f1b7c1629f95f0b71739aa88af85e20a8be0e020c78be0b"
+            "sha256": "45a1319ebb7c81613c0e73d084f7e35d6c298148f2506736cf5d1ddd56277dac"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
@@ -40286,7 +40286,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "a8ea9241d7f4247227a2a52a8462472201671494df6a6f73e54f6abb53276275",
+      "sourceContractSha256": "a381c3ce4fc1bc3f86972c2f27e8169559da06c6c5219dae46a4a1b16365a04a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

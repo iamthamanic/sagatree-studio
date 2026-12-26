@@ -765,10 +765,13 @@ export function buildTerraConaWorldHeightfieldSource(
   const tmpl = emptyTerraConaDeltaHeightfield();
   const eff = userHf && hasUserEdit ? (migrateLegacyTerraConaHeightfield(userHf, tmpl) ?? tmpl) : tmpl;
   const fp = hasUserEdit ? heightfieldContentFingerprint(eff) : 'base';
+  const worldBounds: AtlasWorldTerrainBounds = hasUserEdit
+    ? { minX: Math.min(TERRA_CONA_WORLD_BOUNDS.minX, eff.originX), minZ: Math.min(TERRA_CONA_WORLD_BOUNDS.minZ, eff.originZ), maxX: Math.max(TERRA_CONA_WORLD_BOUNDS.maxX, eff.originX + (eff.cols - 1) * eff.cellSize), maxZ: Math.max(TERRA_CONA_WORLD_BOUNDS.maxZ, eff.originZ + (eff.rows - 1) * eff.cellSize) }
+    : TERRA_CONA_WORLD_BOUNDS;
   const source: AtlasWorldHeightfieldSource = {
     format: ATLAS_WORLD_TERRAIN_CHUNK_FORMAT,
     revisionKey: `${TERRA_CONA_RELIEF_REVISION_KEY}:${fp}`,
-    worldBounds: TERRA_CONA_WORLD_BOUNDS,
+    worldBounds,
     rootHeightfield: eff,
     waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
     detailSeed: 138608,

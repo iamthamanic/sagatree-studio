@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a8ea9241d7f4247227a2a52a8462472201671494df6a6f73e54f6abb53276275`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a381c3ce4fc1bc3f86972c2f27e8169559da06c6c5219dae46a4a1b16365a04a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -9812,7 +9812,7 @@ void main() {
            + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16) * rippleAtten;
   vec3 n = normalize(gerstner.xyz + vec3(gx, 0.0, gz));
   float foamNoise = waterFbm(vWorld.xz * 0.055 + vec2(uTime * 0.03, -uTime * 0.02));
-  float crestFoam = smoothstep(0.56, 0.30, gerstner.w)
+  float crestFoam = (1.0 - smoothstep(0.62, 0.88, gerstner.w))
     * smoothstep(0.56, 0.82, foamNoise)
     * (1.0 - smoothstep(90.0, 240.0, uSpan)) * 0.24;
   vec3 v = normalize(cameraPosition - vWorld);
@@ -20113,7 +20113,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts` | `8af75283525521613d968fae99c85be17529fac7ef0c96f8784ec54b489e2a22` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts` | `34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be` |
-| `src/domains/world/auenwelt/terra-cona-heightfield-migration.ts` | `a9e53bde40beafbf9e88e084d660a7f3020d1bcd080cdd629ed21b8d1e3c5b1f` |
+| `src/domains/world/auenwelt/terra-cona-heightfield-migration.ts` | `1a994e9141fb771563c6788ff358b97bf9394981aed821195f5038353882faf3` |
 | `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `6c252543678f07e004aed5911755a435a0d83720d36b86fa10a82ae11f72b95f` |
 | `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `e18fbf2d9bc3fd4a7405c2d522d0900a224cf2cadc84bbbeb49eeaa26159468e` |
 | `src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts` | `4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc` |
@@ -20121,7 +20121,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `b2ded518672a499dec68e65a9a4ec2e28055f239f5ff309d1b15807ec56d9abc` |
 | `src/domains/world/auenwelt/terra-cona-political-map.ts` | `9bd4aafec1b5f07f9c3d468a2435e06a4bbbcff79a08287a57fce086bae06bf8` |
 | `src/domains/world/auenwelt/terra-cona-tiles.ts` | `e3b0b1e4d4e7aa73c8174bb73eb407f6c909518cb0d084d62d0ba1d44263615d` |
-| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `5615d3127daf1f756dc655f430e48810b8d2d0472c7bad74519edc14f9ffbe84` |
+| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `134f9e0c28e9b5fa8b54e81e4c9c5682b92866e43e69c9ca68464cd7876edb72` |
 | `src/domains/world/auenwelt/terra-cona-world-pois.ts` | `18b389b1e4930846bcd568725b7e4b0078142d9dcfabb64a30bcd548514ef582` |
 | `src/domains/world/auenwelt/types.ts` | `e3b3af981d4ac8e25671eeeb2f083c58231ff6ceedb6732a046c02532818f18f` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
@@ -20203,7 +20203,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `b2553b94eb440e230dffb2ed4fa6757382caf5086aa077c3b2d139e0fb962899` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `e2d673d89f44e333974eaecbaaeefd87891cef76814524cd49b2547bf0af2987` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `93a4ab83fbf1eab0f15d71a106a3054ef15f5276e7012d7c92fcea20cb9088fd` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `2e590ff2ff44bf016f1b7c1629f95f0b71739aa88af85e20a8be0e020c78be0b` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `45a1319ebb7c81613c0e73d084f7e35d6c298148f2506736cf5d1ddd56277dac` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `733b9d352a9784bb808bc9af3ade219e1b2fc422f449f293fb6c7c07d2e2ef6e` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `a0efa6caa3f6f0f7fbeb91341c0ce6ec39df7b47aef5bce2222bcb38123a5d88` |
