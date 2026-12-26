@@ -6,6 +6,7 @@
  */
 import { Button } from '../../shared/ui/button';
 import { AdaptivePage } from '../../shared/ui/adaptive';
+import { useLocale } from '../../lib/i18n';
 import { pathForSagaSection, pathForSessionPhase } from '../shell';
 import { useSessionPrepareRecap } from './hooks/useSessionPrepareRecap';
 import { EpisodeSummaryPanel } from './EpisodeSummaryPanel';
@@ -24,6 +25,7 @@ export function SessionRecapScreen({
   onNavigateHome,
   onNavigate,
 }: SessionRecapScreenProps) {
+  const { t } = useLocale();
   const { model, isLoading, error, isCreatingNext, createNextSession, refresh } =
     useSessionPrepareRecap({
       sagaPublicId,
@@ -58,22 +60,24 @@ export function SessionRecapScreen({
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
-              Session-Recap
+              {t('sagaSession.session.recap.eyebrow')}
             </p>
             <h1 className="text-2xl font-semibold text-foreground">
-              {model?.summary.sessionName ?? 'Recap'}
+              {model?.summary.sessionName ?? t('sagaSession.session.recap.titleFallback')}
             </h1>
             {model?.summary.sagaName ? (
               <p className="text-sm text-muted-foreground">{model.summary.sagaName}</p>
             ) : null}
           </div>
           <Button type="button" variant="ghost" className="min-h-11" onClick={onNavigateHome}>
-            Zurück
+            {t('workspace.saga.back')}
           </Button>
         </header>
 
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Recap wird geladen…</p>
+          <p className="text-sm text-muted-foreground">
+            {t('sagaSession.session.recap.loading')}
+          </p>
         ) : null}
 
         {error ? (
@@ -88,28 +92,52 @@ export function SessionRecapScreen({
               className="rounded-lg border border-border bg-card/40 p-4"
               data-session-recap-meta
             >
-              <h2 className="text-sm font-medium">Abschluss</h2>
+              <h2 className="text-sm font-medium">
+                {t('sagaSession.session.recap.summaryHeading')}
+              </h2>
               <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-muted-foreground">Status</dt>
-                  <dd data-session-recap-status>{model.summary.statusLabelDe}</dd>
+                  <dt className="text-muted-foreground">
+                    {t('sagaSession.session.common.statusLabel')}
+                  </dt>
+                  <dd data-session-recap-status>
+                    {model.status === 'scheduled'
+                      ? t('sagaSession.prepare.status.scheduled')
+                      : model.status === 'waiting'
+                        ? t('sagaSession.prepare.status.waiting')
+                        : model.status === 'active'
+                          ? t('sagaSession.prepare.status.active')
+                          : model.status === 'paused'
+                            ? t('sagaSession.prepare.status.paused')
+                            : model.status === 'completed'
+                              ? t('sagaSession.prepare.status.completed')
+                              : model.status === 'cancelled'
+                                ? t('sagaSession.prepare.status.cancelled')
+                                : model.summary.statusLabelDe}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Teilnehmer</dt>
+                  <dt className="text-muted-foreground">
+                    {t('sagaSession.session.common.participantsLabel')}
+                  </dt>
                   <dd>{model.summary.playerCount}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Freigegebene Flags</dt>
+                  <dt className="text-muted-foreground">
+                    {t('sagaSession.session.recap.flagsLabel')}
+                  </dt>
                   <dd data-session-recap-flag-count>{model.flagCount}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Rolle</dt>
+                  <dt className="text-muted-foreground">
+                    {t('sagaSession.session.common.roleLabel')}
+                  </dt>
                   <dd>
                     {model.selfRole === 'gamemaster'
-                      ? 'Gamemaster'
+                      ? t('sagaSession.session.common.roleGamemaster')
                       : model.selfRole === 'player'
-                        ? 'Spieler'
-                        : 'Viewer'}
+                        ? t('sagaSession.session.common.rolePlayer')
+                        : t('sagaSession.session.common.roleViewer')}
                   </dd>
                 </div>
               </dl>
@@ -125,7 +153,9 @@ export function SessionRecapScreen({
               className="rounded-lg border border-border bg-card/40 p-4"
               data-session-recap-roster
             >
-              <h2 className="text-sm font-medium">Teilnehmer</h2>
+              <h2 className="text-sm font-medium">
+                {t('sagaSession.session.common.participantsLabel')}
+              </h2>
               <ul className="mt-2 space-y-2 text-sm">
                 {model.roster.map((m) => (
                   <li
@@ -137,7 +167,9 @@ export function SessionRecapScreen({
                       {m.characterName ? ` · ${m.characterName}` : ''}
                     </span>
                     <span className="text-muted-foreground">
-                      {m.role === 'gamemaster' ? 'GM' : 'Spieler'}
+                      {m.role === 'gamemaster'
+                        ? t('sagaSession.session.common.roleGmShort')
+                        : t('sagaSession.session.common.rolePlayer')}
                     </span>
                   </li>
                 ))}
@@ -157,7 +189,7 @@ export function SessionRecapScreen({
                 }
                 data-session-recap-saga
               >
-                Zur Saga
+                {t('sagaSession.session.recap.toSaga')}
               </Button>
               <Button
                 type="button"
@@ -166,7 +198,7 @@ export function SessionRecapScreen({
                 onClick={() => void refresh()}
                 data-session-recap-refresh
               >
-                Aktualisieren
+                {t('sagaSession.session.common.refresh')}
               </Button>
             </section>
           </>
@@ -184,8 +216,10 @@ export function SessionRecapScreen({
             data-session-recap-primary
           >
             {isCreatingNext
-              ? 'Wird erstellt…'
-              : (model?.recapCta.labelDe ?? 'Zur Saga')}
+              ? t('sagaSession.session.recap.creatingNext')
+              : model?.recapCta.kind === 'next-session'
+                ? t('sagaSession.prepare.cta.nextSession')
+                : t('sagaSession.session.recap.toSaga')}
           </Button>
         </section>
 
@@ -193,16 +227,18 @@ export function SessionRecapScreen({
           className="rounded-lg border border-border bg-card/40 p-4"
           data-session-recap-highlights
         >
-          <h2 className="text-sm font-medium">Wichtige Ereignisse</h2>
+          <h2 className="text-sm font-medium">
+            {t('sagaSession.session.recap.highlightsHeading')}
+          </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Nur für deine Rolle freigegebene Adventure-Ereignisse (#374).
+            {t('sagaSession.session.recap.highlightsHint')}
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             {(model?.highlights ?? [
               {
                 id: 'pending',
                 kind: 'empty',
-                summary: 'Ereignisse werden geladen…',
+                summary: t('sagaSession.session.recap.eventsLoading'),
               },
             ]).map((h) => (
               <li

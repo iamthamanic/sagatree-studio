@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useMemo, useState } from 'react';
 import { CaretRight, Eye } from '@phosphor-icons/react';
+import { useLocale, type I18nContextValue } from '../../lib/i18n';
 import { defaultRulesetRegistry, type RulesetKey } from '../../domains/rules/kernel';
 import type { NpcCreatureInstance } from '../../domains/npc-creature';
 import {
@@ -69,6 +70,7 @@ export function CombatEncounterGmPanel({
   onCondition,
   onSpendAction,
 }: CombatEncounterGmPanelProps) {
+  const { t } = useLocale();
   const idPrefix = useId();
   const [localInstances, setLocalInstances] = useState<NpcCreatureInstance[]>([]);
   const [selectedPcs, setSelectedPcs] = useState<Record<string, boolean>>({});
@@ -184,57 +186,71 @@ export function CombatEncounterGmPanel({
       }
     }
     if (participants.length === 0) {
-      setMessage('Wähle mindestens einen PC oder eine NPC-Instanz.');
+      setMessage(t('sagaSession.combat.encounter.selectAtLeastOne'));
       return;
     }
     try {
       const ok = await onStart(participants);
-      setMessage(ok ? 'Encounter gestartet.' : 'Encounter konnte nicht gestartet werden.');
+      setMessage(
+        ok
+          ? t('sagaSession.combat.encounter.started')
+          : t('sagaSession.combat.encounter.startFailed'),
+      );
       if (ok) {
         setSelectedPcs({});
         setSelectedNpcs({});
         setHiddenNpcs({});
       }
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Encounter konnte nicht gestartet werden.');
+      setMessage(err instanceof Error ? err.message : t('sagaSession.combat.encounter.startFailed'));
     }
   };
 
   const runDamage = async (mode: 'damage' | 'heal') => {
     setMessage(null);
     if (!targetId) {
-      setMessage('Ziel wählen.');
+      setMessage(t('sagaSession.combat.encounter.selectTarget'));
       return;
     }
     const raw = amount.trim();
     if (!/^\d+$/.test(raw)) {
-      setMessage('Ungültiger Betrag (0–9999).');
+      setMessage(t('sagaSession.combat.encounter.invalidAmount'));
       return;
     }
     const n = Number.parseInt(raw, 10);
     if (!Number.isFinite(n) || n < 0 || n > 9999) {
-      setMessage('Ungültiger Betrag (0–9999).');
+      setMessage(t('sagaSession.combat.encounter.invalidAmount'));
       return;
     }
     try {
       const ok = await onDamage(targetId, n, mode);
-      setMessage(ok ? (mode === 'heal' ? 'Heilung angewendet.' : 'Schaden angewendet.') : 'Aktion fehlgeschlagen.');
+      setMessage(
+        ok
+          ? mode === 'heal'
+            ? t('sagaSession.combat.encounter.healApplied')
+            : t('sagaSession.combat.encounter.damageApplied')
+          : t('sagaSession.combat.encounter.actionFailed'),
+      );
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Aktion fehlgeschlagen.');
+      setMessage(err instanceof Error ? err.message : t('sagaSession.combat.encounter.actionFailed'));
     }
   };
 
   const runCondition = async (op: 'add' | 'remove') => {
     setMessage(null);
     if (!targetId || !condition.trim()) {
-      setMessage('Ziel und Zustand angeben.');
+      setMessage(t('sagaSession.combat.encounter.conditionRequired'));
       return;
     }
     try {
       const ok = await onCondition(targetId, op, condition.trim());
-      setMessage(ok ? 'Zustand aktualisiert.' : 'Zustand fehlgeschlagen.');
+      setMessage(
+        ok
+          ? t('sagaSession.combat.encounter.conditionUpdated')
+          : t('sagaSession.combat.encounter.conditionFailed'),
+      );
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Zustand fehlgeschlagen.');
+      setMessage(err instanceof Error ? err.message : t('sagaSession.combat.encounter.conditionFailed'));
     }
   };
 
@@ -251,20 +267,19 @@ export function CombatEncounterGmPanel({
   return (
     <div className="w-full min-w-0 space-y-4" data-combat-encounter-gm="v1">
       <div>
-        <h4 className="mb-1 text-sm md:text-base">Kampf & Encounter</h4>
+        <h4 className="mb-1 text-sm md:text-base">{t('sagaSession.combat.encounter.title')}</h4>
         <p className="mb-3 text-xs text-muted-foreground">
-          Starte einen Testkampf mit PCs und NPC-Instanzen. Initiative, Züge und TP sind
-          serverseitig autoritativ — nach Reload fortsetzbar.
+          {t('sagaSession.combat.encounter.description')}
         </p>
       </div>
 
       {!active ? (
         <div className="space-y-3 rounded-md border border-border/60 p-3">
-          <p className="text-xs font-medium">Teilnehmer wählen</p>
+          <p className="text-xs font-medium">{t('sagaSession.combat.encounter.pickParticipants')}</p>
           <div className="space-y-2">
-            <Label className="text-xs">Spieler-Charaktere (Roster)</Label>
+            <Label className="text-xs">{t('sagaSession.combat.encounter.pcsLabel')}</Label>
             {roster.filter((r) => r.characterId).length === 0 ? (
-              <p className="text-xs text-muted-foreground">Keine Charaktere im Roster.</p>
+              <p className="text-xs text-muted-foreground">{t('sagaSession.combat.encounter.noPcs')}</p>
             ) : (
               roster
                 .filter((r) => r.characterId)
@@ -291,10 +306,10 @@ export function CombatEncounterGmPanel({
             )}
           </div>
           <div className="space-y-2">
-            <Label className="text-xs">NPC-/Kreatur-Instanzen</Label>
+            <Label className="text-xs">{t('sagaSession.combat.encounter.npcsLabel')}</Label>
             {instances.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                Keine Instanzen — zuerst unter NPCs spawnen.
+                {t('sagaSession.combat.encounter.noNpcs')}
               </p>
             ) : (
               instances.map((instance) => {
@@ -314,7 +329,11 @@ export function CombatEncounterGmPanel({
                         data-combat-select-npc={instance.id}
                       />
                       <span className="truncate">
-                        {instance.displayName} ({instance.runtime.currentHp}/{instance.snapshot.maxHealth} TP)
+                        {t('sagaSession.combat.encounter.npcHpOption', {
+                          name: instance.displayName,
+                          current: instance.runtime.currentHp,
+                          max: instance.snapshot.maxHealth,
+                        })}
                       </span>
                     </Label>
                     <Label
@@ -329,7 +348,7 @@ export function CombatEncounterGmPanel({
                         data-combat-hide-npc={instance.id}
                       />
                       <Eye className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-                      <span>Verdeckt</span>
+                      <span>{t('sagaSession.combat.encounter.hiddenLabel')}</span>
                     </Label>
                   </div>
                 );
@@ -344,7 +363,7 @@ export function CombatEncounterGmPanel({
             disabled={isBusy || !projectId}
             data-combat-start
           >
-            Encounter starten
+            {t('sagaSession.combat.encounter.startButton')}
           </Button>
         </div>
       ) : (
@@ -354,9 +373,9 @@ export function CombatEncounterGmPanel({
             data-combat-active-banner
           >
             <p className="font-medium">
-              Runde {encounter?.round ?? 1}
-              {actor ? ` · Zug: ${actor.name}` : ''}
-              {combatActive ? ' · Kampf aktiv' : ''}
+              {t('sagaSession.combat.encounter.roundLabel', { round: encounter?.round ?? 1 })}
+              {actor ? ` · ${t('sagaSession.combat.encounter.turnLabel', { name: actor.name })}` : ''}
+              {combatActive ? ` · ${t('sagaSession.combat.encounter.activeLabel')}` : ''}
             </p>
           </div>
 
@@ -366,6 +385,7 @@ export function CombatEncounterGmPanel({
                 key={p.id}
                 participant={p}
                 rulesetKey={resolvedRulesetKey}
+                t={t}
                 isCurrent={index === (encounter?.currentTurnIndex ?? -1)}
                 selected={targetId === p.id}
                 onSelect={() => {
@@ -383,10 +403,16 @@ export function CombatEncounterGmPanel({
               variant="outline"
               className="min-h-11"
               disabled={isBusy}
-              onClick={() => void runSimpleAction(onNextTurn, 'Nächster Zug.', 'Zug fehlgeschlagen.')}
+              onClick={() =>
+                void runSimpleAction(
+                  onNextTurn,
+                  t('sagaSession.combat.encounter.nextTurnDone'),
+                  t('sagaSession.combat.encounter.nextTurnFailed'),
+                )
+              }
               data-combat-next-turn
             >
-              Nächster Zug
+              {t('sagaSession.combat.encounter.nextTurnButton')}
             </Button>
             <Button
               type="button"
@@ -394,16 +420,22 @@ export function CombatEncounterGmPanel({
               variant="destructive"
               className="min-h-11"
               disabled={isBusy}
-              onClick={() => void runSimpleAction(onEnd, 'Encounter beendet.', 'Beenden fehlgeschlagen.')}
+              onClick={() =>
+                void runSimpleAction(
+                  onEnd,
+                  t('sagaSession.combat.encounter.ended'),
+                  t('sagaSession.combat.encounter.endFailed'),
+                )
+              }
               data-combat-end
             >
-              Encounter beenden
+              {t('sagaSession.combat.encounter.endButton')}
             </Button>
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="combat-amount" className="text-xs">Schaden / Heilung</Label>
+              <Label htmlFor="combat-amount" className="text-xs">{t('sagaSession.combat.encounter.damageHealLabel')}</Label>
               <Input
                 id="combat-amount"
                 type="number"
@@ -426,7 +458,7 @@ export function CombatEncounterGmPanel({
                 onClick={() => void runDamage('damage')}
                 data-combat-damage
               >
-                Schaden
+                {t('sagaSession.combat.encounter.damageButton')}
               </Button>
               <Button
                 type="button"
@@ -437,20 +469,20 @@ export function CombatEncounterGmPanel({
                 onClick={() => void runDamage('heal')}
                 data-combat-heal
               >
-                Heilen
+                {t('sagaSession.combat.encounter.healButton')}
               </Button>
             </div>
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="combat-condition" className="text-xs">Zustand</Label>
+              <Label htmlFor="combat-condition" className="text-xs">{t('sagaSession.combat.encounter.conditionLabel')}</Label>
               <Input
                 id="combat-condition"
                 className="min-h-11"
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
-                placeholder="z. B. verwundet"
+                placeholder={t('sagaSession.combat.encounter.conditionPlaceholder')}
                 disabled={isBusy}
                 data-combat-condition
               />
@@ -465,7 +497,7 @@ export function CombatEncounterGmPanel({
                 onClick={() => void runCondition('add')}
                 data-combat-condition-add
               >
-                Hinzufügen
+                {t('sagaSession.combat.encounter.addButton')}
               </Button>
               <Button
                 type="button"
@@ -476,12 +508,12 @@ export function CombatEncounterGmPanel({
                 onClick={() => void runCondition('remove')}
                 data-combat-condition-remove
               >
-                Entfernen
+                {t('sagaSession.combat.encounter.removeButton')}
               </Button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Bekannte Zustände">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('sagaSession.combat.encounter.knownConditionsAria')}>
             {conditionPresets.map((preset) => (
               <Button
                 key={preset.id}
@@ -513,8 +545,8 @@ export function CombatEncounterGmPanel({
                     onClick={() =>
                       void runSimpleAction(
                         () => onSpendAction(actor.id, slot),
-                        `${slotSpec.label} verbraucht.`,
-                        'Aktion fehlgeschlagen.',
+                        t('sagaSession.combat.encounter.slotSpent', { label: slotSpec.label }),
+                        t('sagaSession.combat.encounter.actionFailed'),
                       )
                     }
                     data-combat-spend={slot}
@@ -577,12 +609,14 @@ export function CombatEncounterGmPanel({
 function ParticipantRow({
   participant,
   rulesetKey,
+  t,
   isCurrent,
   selected,
   onSelect,
 }: {
   participant: EncounterParticipant;
   rulesetKey: RulesetKey;
+  t: I18nContextValue['t'];
   isCurrent: boolean;
   selected: boolean;
   onSelect: () => void;
@@ -607,20 +641,23 @@ function ParticipantRow({
         <span className="truncate" title={participant.name}>
           {participant.name}
           <span className="ml-1 text-muted-foreground">
-            ({participant.kind === 'pc' ? 'PC' : 'NPC'} · Init {participant.initiative})
+            ({participant.kind === 'pc' ? 'PC' : 'NPC'} · {t('sagaSession.combat.encounter.initLabel', { value: participant.initiative })})
           </span>
         </span>
         {participant.hidden ? (
           <Badge variant="outline" className="shrink-0 gap-1 border-primary/50 text-xs text-foreground">
             <Eye className="h-3.5 w-3.5 shrink-0" weight="regular" aria-hidden="true" />
-            <span>Verdeckt</span>
+            <span>{t('sagaSession.combat.encounter.hiddenLabel')}</span>
           </Badge>
         ) : null}
       </span>
       <span className="shrink-0 tabular-nums">
         {participant.hpRedacted
-          ? (participant.hpStage ?? 'Unbekannt')
-          : `${participant.hpCurrent}/${participant.hpMax} TP`}
+          ? (participant.hpStage ?? t('sagaSession.combat.encounter.unknownHpStage'))
+          : t('sagaSession.combat.encounter.hpValue', {
+              current: participant.hpCurrent,
+              max: participant.hpMax,
+            })}
         {condLabels.length > 0 ? ` · ${condLabels.join(', ')}` : ''}
       </span>
     </button>

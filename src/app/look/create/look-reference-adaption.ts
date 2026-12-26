@@ -2,6 +2,7 @@
  * look-reference-adaption — Client helpers for Basic Look Adaption UX (#353/#639).
  * Location: src/app/look/create/look-reference-adaption.ts
  */
+import type { useLocale } from '../../../lib/i18n';
 import {
   LOOK_REFERENCE_ANALYSIS_MAX_IMAGES,
   LOOK_REFERENCE_ANALYSIS_MIME_TYPES,
@@ -9,6 +10,8 @@ import {
   type LookReferenceAnalysisMime,
   type LookReferenceKind,
 } from '../../../domains/look';
+
+type TranslateFn = ReturnType<typeof useLocale>['t'];
 
 export const LOOK_ADAPTION_MAX_BYTES = 8 * 1024 * 1024;
 /** Aggregate request budget for look-reference optimize + analysis (#639 / domain policy). */
@@ -35,12 +38,17 @@ export function mimeFromFile(file: File): LookReferenceAnalysisMime | null {
   return null;
 }
 
-export function validateAdaptionFile(file: File): string | null {
+export function validateAdaptionFile(file: File, t?: TranslateFn): string | null {
   if (file.size <= 0 || file.size > LOOK_ADAPTION_MAX_BYTES) {
-    return 'Bildgröße muss zwischen 1 Byte und 8 MB liegen.';
+    return t
+      ? t('libraryItems.looks.references.fileSizeError')
+      : 'Bildgröße muss zwischen 1 Byte und 8 MB liegen.';
   }
   if (!mimeFromFile(file)) {
-    return `Nur ${LOOK_REFERENCE_ANALYSIS_MIME_TYPES.join(', ')} sind erlaubt.`;
+    const types = LOOK_REFERENCE_ANALYSIS_MIME_TYPES.join(', ');
+    return t
+      ? t('libraryItems.looks.references.mimeError', { types })
+      : `Nur ${types} sind erlaubt.`;
   }
   return null;
 }
@@ -85,14 +93,19 @@ export async function prepareLookReferenceFileForAnalysis(
     readonly imageCountInRequest: number;
     readonly aggregateRequestBytes: number;
     readonly signal?: AbortSignal;
+    readonly t?: TranslateFn;
   },
 ): Promise<PreparedLookReferenceFile> {
-  const validationError = validateAdaptionFile(file);
+  const { t } = options;
+  const validationError = validateAdaptionFile(file, t);
   if (validationError) throw new Error(validationError);
 
   if (options.aggregateRequestBytes > LOOK_ADAPTION_AGGREGATE_MAX_BYTES) {
+    const mb = (LOOK_ADAPTION_AGGREGATE_MAX_BYTES / (1024 * 1024)).toFixed(0);
     throw new Error(
-      `Gesamtgröße der Referenzbilder überschreitet ${(LOOK_ADAPTION_AGGREGATE_MAX_BYTES / (1024 * 1024)).toFixed(0)} MB.`,
+      t
+        ? t('libraryItems.looks.references.totalSizeExceeded', { mb })
+        : `Gesamtgröße der Referenzbilder überschreitet ${mb} MB.`,
     );
   }
 
@@ -114,7 +127,11 @@ export async function prepareLookReferenceFileForAnalysis(
 
   if (result.status === 'unchanged') {
     const mime = mimeFromFile(file);
-    if (!mime) throw new Error('MIME nicht erlaubt.');
+    if (!mime) {
+      throw new Error(
+        t ? t('libraryItems.looks.references.mimeNotAllowed') : 'MIME nicht erlaubt.',
+      );
+    }
     return {
       file,
       mime,
@@ -125,13 +142,21 @@ export async function prepareLookReferenceFileForAnalysis(
 
   if (result.status === 'optimized') {
     if (!optimizedBytes || optimizedBytes.byteLength === 0) {
-      throw new Error('Look-Referenz-Optimierung lieferte keine Bytes (kein stilles Original).');
+      throw new Error(
+        t
+          ? t('libraryItems.looks.references.optimizeEmpty')
+          : 'Look-Referenz-Optimierung lieferte keine Bytes (kein stilles Original).',
+      );
     }
     const copy = new Uint8Array(optimizedBytes.byteLength);
     copy.set(optimizedBytes);
     const mimeRaw = result.outputMimeType.toLowerCase();
     if (!isLookReferenceAnalysisMime(mimeRaw)) {
-      throw new Error(`Optimiertes MIME ${result.outputMimeType} ist für Look-Analyse nicht erlaubt.`);
+      throw new Error(
+        t
+          ? t('libraryItems.looks.references.optimizedMimeDisallowed', { mime: result.outputMimeType })
+          : `Optimiertes MIME ${result.outputMimeType} ist für Look-Analyse nicht erlaubt.`,
+      );
     }
     const base = file.name.replace(/\.[^.]+$/, '') || 'look-ref';
     const ext = mimeRaw === 'image/webp' ? 'webp' : mimeRaw === 'image/png' ? 'png' : 'jpg';
@@ -145,12 +170,19 @@ export async function prepareLookReferenceFileForAnalysis(
   }
 
   if (result.status === 'aborted') {
-    throw new Error(result.message || 'Look-Referenz-Optimierung abgebrochen.');
+    throw new Error(
+      result.message ||
+        (t
+          ? t('libraryItems.looks.references.optimizeAborted')
+          : 'Look-Referenz-Optimierung abgebrochen.'),
+    );
   }
 
   const message =
     'message' in result && typeof result.message === 'string'
       ? result.message
-      : 'Look-Referenz-Optimierung fehlgeschlagen.';
+      : t
+        ? t('libraryItems.looks.references.optimizeFailed')
+        : 'Look-Referenz-Optimierung fehlgeschlagen.';
   throw new Error(message);
 }

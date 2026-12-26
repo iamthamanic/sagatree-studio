@@ -4,8 +4,9 @@
  *
  * URL alone never grants Gamemaster or Player controls.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../../lib/auth-context';
+import { useLocale } from '../../../lib/i18n';
 import { projectService } from '../../../infrastructure/project/project-service';
 import { sessionService } from '../../../infrastructure/session/session-service';
 import type { SessionRole } from '../../../domains/session/contracts/live-session-access';
@@ -106,6 +107,9 @@ export function usePlaytableMembership(input: {
   readonly requestedView: PlaytableViewId;
 }): PlaytableMembershipState {
   const { user, isLoading: authLoading } = useAuth();
+  const { t } = useLocale();
+  const verifyErrorRef = useRef('');
+  verifyErrorRef.current = t('sagaSession.playtable.membership.verifyError');
   const userId = user?.id ?? null;
   const currentKey = `${userId ?? ''}::${input.sagaPublicId.trim().toUpperCase()}::${input.sessionPublicId.trim().toUpperCase()}`;
   const [reloadKey, setReloadKey] = useState(0);
@@ -168,7 +172,7 @@ export function usePlaytableMembership(input: {
           membershipRole: null,
           hasMembership: false,
           assignedCharacterId: null,
-          error: err instanceof Error ? err.message : 'Mitgliedschaft konnte nicht geprüft werden.',
+          error: err instanceof Error ? err.message : verifyErrorRef.current,
         });
       }
     })();

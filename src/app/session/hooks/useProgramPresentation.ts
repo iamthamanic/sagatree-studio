@@ -3,6 +3,7 @@
  * Location: src/app/session/hooks/useProgramPresentation.ts
  */
 import { useEffect, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   buildProgramPresentationReadModel,
   parseProgramPresentationCommandInput,
@@ -28,6 +29,7 @@ export function useProgramPresentation(input: {
   sagaPublicId: string;
   sessionPublicId: string;
 }): UseProgramPresentationResult {
+  const { t } = useLocale();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
@@ -59,7 +61,7 @@ export function useProgramPresentation(input: {
       } catch (err) {
         if (cancelled) return;
         setBootstrapError(
-          err instanceof Error ? err.message : 'Program Output konnte nicht geladen werden',
+          err instanceof Error ? err.message : t('sagaSession.hooks.program.loadError'),
         );
         setIsBootstrapping(false);
       }
@@ -69,7 +71,7 @@ export function useProgramPresentation(input: {
     return () => {
       cancelled = true;
     };
-  }, [input.sagaPublicId, input.sessionPublicId]);
+  }, [input.sagaPublicId, input.sessionPublicId, t]);
 
   const shared = runtime.state?.gameplay.shared ?? EMPTY_SHARED;
   const readModel =
@@ -99,7 +101,7 @@ export function useProgramPresentation(input: {
       return next !== null;
     } catch (err) {
       setBootstrapError(
-        err instanceof Error ? err.message : 'Program Output wechseln fehlgeschlagen',
+        err instanceof Error ? err.message : t('sagaSession.hooks.program.switchFailed'),
       );
       return false;
     } finally {

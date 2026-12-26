@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 import { projectService } from '../../infrastructure/project/project-service';
 import { resolveLifecycleScreenFromStatus } from '../../domains/session/contracts/session-prepare-recap';
 import { pathForSessionPhase } from '../shell';
@@ -29,6 +30,7 @@ export function SessionAutoPhaseRedirect({
   sessionPublicId,
   onNavigateHome,
 }: SessionAutoPhaseRedirectProps) {
+  const { t } = useLocale();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export function SessionAutoPhaseRedirect({
           setError(
             err instanceof Error
               ? err.message
-              : 'Session-Status konnte nicht aufgelöst werden',
+              : t('sagaSession.session.autoPhase.resolveError'),
           );
         }
       }
@@ -58,24 +60,30 @@ export function SessionAutoPhaseRedirect({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, sessionPublicId]);
+  }, [sagaPublicId, sessionPublicId, t]);
 
   return (
     <div
       className="mx-auto flex max-w-3xl flex-col gap-4 p-6"
       data-session-auto-phase="v1"
     >
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">Session</p>
-      <h1 className="text-2xl font-semibold text-foreground">Statusauflösung</h1>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        {t('sagaSession.session.common.sessionLabel')}
+      </p>
+      <h1 className="text-2xl font-semibold text-foreground">
+        {t('sagaSession.session.autoPhase.title')}
+      </h1>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">Lifecycle-Screen wird bestimmt…</p>
+        <p className="text-sm text-muted-foreground">
+          {t('sagaSession.session.autoPhase.loading')}
+        </p>
       )}
       <Button type="button" variant="ghost" className="self-start min-h-11" onClick={onNavigateHome}>
-        Zurück
+        {t('workspace.saga.back')}
       </Button>
     </div>
   );

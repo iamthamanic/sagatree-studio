@@ -20,6 +20,7 @@ import {
 } from '../../../domains/session/contracts/playtable-shell';
 import { Badge } from '../../../shared/ui/badge';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
 
 type PlaytableStageSlotProps = {
   readonly readModel: ProgramPresentationReadModel | null;
@@ -42,6 +43,7 @@ export function PlaytableStageSlot({
   footerSlot,
   className,
 }: PlaytableStageSlotProps) {
+  const { t } = useLocale();
   const scene = readModel?.scene ?? null;
   const resolved = resolveStageSlotKind({
     scene,
@@ -49,14 +51,39 @@ export function PlaytableStageSlot({
     override: stageOverride,
   });
 
-  const activeFocus = focusLabel?.trim() || resolved.label;
+  const stageLabel =
+    resolved.kind === 'board-2d'
+      ? (scene?.title ?? t('sagaSession.playtable.stage.board2dLabel'))
+      : resolved.kind === 'atlas-placeholder'
+        ? (scene?.locationLabel ?? scene?.title ?? t('sagaSession.playtable.stage.atlasLabel'))
+        : resolved.kind === 'scene-image'
+          ? (scene?.title ?? t('sagaSession.playtable.stage.liveLabel'))
+          : t('sagaSession.playtable.stage.liveLabel');
+  const stageSubtitle =
+    resolved.kind === 'board-2d'
+      ? t('sagaSession.playtable.stage.board2dSubtitle')
+      : resolved.kind === 'atlas-placeholder'
+        ? t('sagaSession.playtable.stage.atlasSubtitle')
+        : resolved.kind === 'scene-image'
+          ? (scene?.locationLabel ?? t('sagaSession.playtable.stage.sceneSubtitle'))
+          : t('sagaSession.playtable.stage.emptySubtitle');
+  const stageBadge =
+    resolved.kind === 'board-2d'
+      ? t('sagaSession.playtable.stage.badgeBoard2d')
+      : resolved.kind === 'atlas-placeholder'
+        ? t('sagaSession.playtable.stage.badgeAtlas')
+        : resolved.kind === 'scene-image'
+          ? t('sagaSession.playtable.stage.badgeScene')
+          : t('sagaSession.playtable.stage.badgeReady');
+
+  const activeFocus = focusLabel?.trim() || stageLabel;
   const isStageLive = readModel?.status === 'live' && resolved.kind === 'scene-image';
 
   const hasActiveBoard = resolved.kind === 'board-2d' && Boolean(boardContent);
 
   return (
     <section
-      aria-label="Live Bild vom Geschehen"
+      aria-label={t('sagaSession.playtable.stage.liveLabel')}
       data-playtable-stage-slot="v1"
       data-stage-slot-kind={resolved.kind}
       data-stage-scene-ref-kind={resolved.sceneRefKind ?? 'none'}
@@ -76,7 +103,13 @@ export function PlaytableStageSlot({
             data-stage-is-live={isStageLive ? 'true' : 'false'}
           >
             <Broadcast className="h-3.5 w-3.5" weight="regular" aria-hidden="true" />
-            <span>{isStageLive ? 'LIVE' : resolved.kind === 'atlas-placeholder' ? 'VORSCHAU' : 'BEREIT'}</span>
+            <span>
+              {isStageLive
+                ? t('sagaSession.playtable.stage.statusLive')
+                : resolved.kind === 'atlas-placeholder'
+                  ? t('sagaSession.playtable.stage.statusPreview')
+                  : t('sagaSession.playtable.stage.badgeReady')}
+            </span>
           </Badge>
           <span
             className="truncate text-sm font-semibold text-foreground"
@@ -89,7 +122,7 @@ export function PlaytableStageSlot({
           variant="outline"
           className="shrink-0 border-primary/40 bg-primary/10 text-[10px] font-semibold uppercase tracking-wider text-primary"
         >
-          {resolved.badge}
+          {stageBadge}
         </Badge>
       </div>
 
@@ -114,8 +147,8 @@ export function PlaytableStageSlot({
                 <GridFour className="h-6 w-6" weight="duotone" aria-hidden="true" />
               </div>
               <div className="max-w-md space-y-1">
-                <p className="text-base font-semibold text-foreground">{resolved.label}</p>
-                <p className="text-xs text-muted-foreground">{resolved.subtitle}</p>
+                <p className="text-base font-semibold text-foreground">{stageLabel}</p>
+                <p className="text-xs text-muted-foreground">{stageSubtitle}</p>
               </div>
               <div
                 aria-hidden="true"
@@ -139,11 +172,11 @@ export function PlaytableStageSlot({
               <MapTrifold className="h-6 w-6" weight="duotone" aria-hidden="true" />
             </div>
             <div className="max-w-md space-y-1">
-              <p className="text-base font-semibold text-foreground">{resolved.label}</p>
-              <p className="text-xs text-muted-foreground">{resolved.subtitle}</p>
+              <p className="text-base font-semibold text-foreground">{stageLabel}</p>
+              <p className="text-xs text-muted-foreground">{stageSubtitle}</p>
               <p className="inline-flex items-center justify-center gap-1.5 pt-1 text-[11px] font-medium text-primary">
                 <Compass className="h-3.5 w-3.5" weight="regular" aria-hidden="true" />
-                <span>Welt-Standort-Vorschau</span>
+                <span>{t('sagaSession.playtable.stage.atlasPreviewHint')}</span>
               </p>
             </div>
           </div>
@@ -159,7 +192,7 @@ export function PlaytableStageSlot({
             {resolved.kind === 'empty-stage' ? (
               <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 rounded-md border border-border bg-card/90 px-2 py-1 text-[11px] text-muted-foreground">
                 <ImageIcon className="h-3.5 w-3.5" weight="regular" aria-hidden="true" />
-                <span>Live Bild vom Geschehen</span>
+                <span>{t('sagaSession.playtable.stage.liveLabel')}</span>
               </div>
             ) : null}
           </div>

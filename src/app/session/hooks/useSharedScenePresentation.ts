@@ -3,6 +3,7 @@
  * Location: src/app/session/hooks/useSharedScenePresentation.ts
  */
 import { useEffect, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   parseSharedScenePresentationCommandInput,
   readSharedScenePresentation,
@@ -26,6 +27,7 @@ export function useSharedScenePresentation(input: {
   sagaPublicId: string;
   sessionPublicId: string;
 }): UseSharedScenePresentationResult {
+  const { t } = useLocale();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
@@ -57,7 +59,7 @@ export function useSharedScenePresentation(input: {
       } catch (err) {
         if (cancelled) return;
         setBootstrapError(
-          err instanceof Error ? err.message : 'Szene konnte nicht geladen werden',
+          err instanceof Error ? err.message : t('sagaSession.hooks.sharedScene.loadError'),
         );
         setIsBootstrapping(false);
       }
@@ -67,7 +69,7 @@ export function useSharedScenePresentation(input: {
     return () => {
       cancelled = true;
     };
-  }, [input.sagaPublicId, input.sessionPublicId]);
+  }, [input.sagaPublicId, input.sessionPublicId, t]);
 
   const shared = runtime.state?.gameplay.shared ?? {};
   const presentation = readSharedScenePresentation(shared);
@@ -102,7 +104,9 @@ export function useSharedScenePresentation(input: {
       });
       return next !== null;
     } catch (err) {
-      setBootstrapError(err instanceof Error ? err.message : 'Szene veröffentlichen fehlgeschlagen');
+      setBootstrapError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.sharedScene.publishFailed'),
+      );
       return false;
     } finally {
       setIsPublishing(false);

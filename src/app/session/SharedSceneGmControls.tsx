@@ -14,6 +14,7 @@ import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
 import { Textarea } from '../../shared/ui/textarea';
+import { useLocale } from '../../lib/i18n';
 import { SharedScenePresentationView } from './SharedScenePresentationView';
 
 type SharedSceneGmControlsProps = {
@@ -44,6 +45,7 @@ export function SharedSceneGmControls({
   error,
   onPublish,
 }: SharedSceneGmControlsProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<SharedScenePresentationCommandInput>(() =>
     presentationToDraft(presentation),
   );
@@ -55,14 +57,48 @@ export function SharedSceneGmControls({
     setDraft(presentationToDraft(presentation));
   }, [presentation]);
 
+  const presetLocationLabel = (id: string, fallback: string): string => {
+    switch (id) {
+      case 'forest': return t('sagaSession.scenePresets.forest');
+      case 'castle': return t('sagaSession.scenePresets.castle');
+      case 'city': return t('sagaSession.scenePresets.city');
+      case 'cave': return t('sagaSession.scenePresets.cave');
+      case 'tavern': return t('sagaSession.scenePresets.tavern');
+      case 'temple': return t('sagaSession.scenePresets.temple');
+      default: return fallback;
+    }
+  };
+  const presetTitle = (id: string, fallback: string): string => {
+    switch (id) {
+      case 'forest': return t('sagaSession.scenePresetsTitle.forest');
+      case 'castle': return t('sagaSession.scenePresetsTitle.castle');
+      case 'city': return t('sagaSession.scenePresetsTitle.city');
+      case 'cave': return t('sagaSession.scenePresetsTitle.cave');
+      case 'tavern': return t('sagaSession.scenePresetsTitle.tavern');
+      case 'temple': return t('sagaSession.scenePresetsTitle.temple');
+      default: return fallback;
+    }
+  };
+  const presetDescription = (id: string, fallback: string): string => {
+    switch (id) {
+      case 'forest': return t('sagaSession.scenePresetsDesc.forest');
+      case 'castle': return t('sagaSession.scenePresetsDesc.castle');
+      case 'city': return t('sagaSession.scenePresetsDesc.city');
+      case 'cave': return t('sagaSession.scenePresetsDesc.cave');
+      case 'tavern': return t('sagaSession.scenePresetsDesc.tavern');
+      case 'temple': return t('sagaSession.scenePresetsDesc.temple');
+      default: return fallback;
+    }
+  };
+
   const applyPreset = (presetId: string) => {
     const preset = SCENE_PRESENTATION_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
     setDraft((prev) => ({
       ...prev,
-      title: preset.title,
-      locationLabel: preset.locationLabel,
-      description: preset.description,
+      title: presetTitle(preset.id, preset.title),
+      locationLabel: presetLocationLabel(preset.id, preset.locationLabel),
+      description: presetDescription(preset.id, preset.description),
       sceneId: preset.id,
       sceneRef: { kind: 'session-local', id: preset.id },
     }));
@@ -96,15 +132,21 @@ export function SharedSceneGmControls({
   const publish = async () => {
     setMessage(null);
     const ok = await onPublish(draft);
-    setMessage(ok ? 'Szene für alle veröffentlicht.' : 'Szene konnte nicht veröffentlicht werden.');
+    setMessage(
+      ok
+        ? t('sagaSession.session.sharedSceneGm.published')
+        : t('sagaSession.session.sharedSceneGm.publishFailed'),
+    );
   };
 
   return (
     <div className="space-y-4" data-shared-scene-gm="v1">
       <div>
-        <h4 className="mb-2 text-sm md:text-base">Gemeinsame Szene veröffentlichen</h4>
+        <h4 className="mb-2 text-sm md:text-base">
+          {t('sagaSession.session.sharedSceneGm.title')}
+        </h4>
         <p className="mb-3 text-xs text-muted-foreground">
-          Titel, Ort, Backdrop und sichtbare Figuren — alle Spieler sehen denselben Kontext live.
+          {t('sagaSession.session.sharedSceneGm.description')}
         </p>
         <div className="mb-3 grid grid-cols-2 gap-2 md:grid-cols-3">
           {SCENE_PRESENTATION_PRESETS.map((preset) => (
@@ -117,7 +159,7 @@ export function SharedSceneGmControls({
               onClick={() => applyPreset(preset.id)}
               disabled={isBusy}
             >
-              {preset.locationLabel}
+              {presetLocationLabel(preset.id, preset.locationLabel)}
             </Button>
           ))}
         </div>
@@ -125,18 +167,20 @@ export function SharedSceneGmControls({
 
       <div className="grid gap-3">
         <div className="space-y-1">
-          <Label htmlFor="scene-title">Titel</Label>
+          <Label htmlFor="scene-title">{t('workspace.saga.titleLabel')}</Label>
           <Input
             id="scene-title"
             value={draft.title}
             onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
             maxLength={120}
-            placeholder="z. B. Dunkler Wald"
+            placeholder={t('sagaSession.session.sharedSceneGm.titlePlaceholder')}
             disabled={isBusy}
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="scene-location">Ort</Label>
+          <Label htmlFor="scene-location">
+            {t('sagaSession.session.sharedSceneGm.locationLabel')}
+          </Label>
           <Input
             id="scene-location"
             value={draft.locationLabel ?? ''}
@@ -147,12 +191,14 @@ export function SharedSceneGmControls({
               }))
             }
             maxLength={120}
-            placeholder="Kurzlabel"
+            placeholder={t('sagaSession.session.sharedSceneGm.locationPlaceholder')}
             disabled={isBusy}
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="scene-description">Beschreibung</Label>
+          <Label htmlFor="scene-description">
+            {t('sagaSession.session.sharedSceneGm.descriptionLabel')}
+          </Label>
           <Textarea
             id="scene-description"
             value={draft.description ?? ''}
@@ -164,12 +210,14 @@ export function SharedSceneGmControls({
             }
             rows={3}
             maxLength={500}
-            placeholder="Kurzer sichtbarer Kontext"
+            placeholder={t('sagaSession.session.sharedSceneGm.descriptionPlaceholder')}
             disabled={isBusy}
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="scene-backdrop">Backdrop-URL (http/https)</Label>
+          <Label htmlFor="scene-backdrop">
+            {t('sagaSession.session.sharedSceneGm.backdropLabel')}
+          </Label>
           <Input
             id="scene-backdrop"
             value={draft.backdropUrl ?? ''}
@@ -187,12 +235,12 @@ export function SharedSceneGmControls({
       </div>
 
       <div className="space-y-2">
-        <Label>Sichtbare Figuren</Label>
+        <Label>{t('sagaSession.session.sharedSceneGm.actorsLabel')}</Label>
         <div className="flex flex-wrap gap-2">
           <Input
             value={actorName}
             onChange={(e) => setActorName(e.target.value)}
-            placeholder="Name"
+            placeholder={t('sagaSession.session.sharedSceneGm.actorNamePlaceholder')}
             className="min-w-[10rem] flex-1"
             maxLength={80}
             disabled={isBusy}
@@ -204,15 +252,15 @@ export function SharedSceneGmControls({
               setActorRole(e.target.value as 'pc' | 'npc' | 'creature' | 'other')
             }
             disabled={isBusy}
-            aria-label="Rollenart"
+            aria-label={t('sagaSession.session.sharedSceneGm.actorRoleAria')}
           >
             <option value="pc">PC</option>
             <option value="npc">NPC</option>
-            <option value="creature">Kreatur</option>
-            <option value="other">Andere</option>
+            <option value="creature">{t('sagaSession.session.sharedSceneGm.roleCreature')}</option>
+            <option value="other">{t('sagaSession.session.sharedSceneGm.roleOther')}</option>
           </select>
           <Button type="button" variant="secondary" size="sm" onClick={addActor} disabled={isBusy}>
-            Hinzufügen
+            {t('sagaSession.session.sharedSceneGm.addActor')}
           </Button>
         </div>
         {draft.visibleActors.length > 0 ? (
@@ -234,26 +282,32 @@ export function SharedSceneGmControls({
                   onClick={() => removeActor(index)}
                   disabled={isBusy}
                 >
-                  Entfernen
+                  {t('common.lore.relations.delete')}
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-muted-foreground">Keine Figuren markiert.</p>
+          <p className="text-xs text-muted-foreground">
+            {t('sagaSession.session.sharedSceneGm.noActors')}
+          </p>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" onClick={() => void publish()} disabled={isBusy || !draft.title.trim()}>
-          {isBusy ? 'Wird veröffentlicht…' : 'Szene veröffentlichen'}
+          {isBusy
+            ? t('sagaSession.session.sharedSceneGm.publishing')
+            : t('sagaSession.session.sharedSceneGm.publishButton')}
         </Button>
         {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
 
       <div className="border-t border-border pt-3">
-        <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">Vorschau (live)</p>
+        <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
+          {t('sagaSession.session.sharedSceneGm.previewLabel')}
+        </p>
         <SharedScenePresentationView presentation={presentation} />
       </div>
     </div>

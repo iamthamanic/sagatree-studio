@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../shared/ui/button';
 import { projectService } from '../../infrastructure/project/project-service';
+import { useLocale } from '../../lib/i18n';
 import { useSagaOverview } from './hooks/useSagaOverview';
 import { WorldAtlasWorkbench } from '../world';
 import { pathForLibraryTab } from '../shell';
@@ -19,6 +20,7 @@ export type SagaWorldMapPanelProps = {
 };
 
 export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPanelProps) {
+  const { t } = useLocale();
   const { model, isLoading, error } = useSagaOverview({ sagaPublicId });
   const [fallbackWorldId, setFallbackWorldId] = useState<string | null>(null);
   const [resolvingFallback, setResolvingFallback] = useState(false);
@@ -51,7 +53,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
         if (cancelled) return;
         setFallbackWorldId(null);
         setFallbackError(
-          err instanceof Error ? err.message : 'Weltprofil konnte nicht geladen werden.',
+          err instanceof Error ? err.message : t('sagaSession.project.worldMap.profileLoadFailed'),
         );
       })
       .finally(() => {
@@ -60,7 +62,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
     return () => {
       cancelled = true;
     };
-  }, [overviewWorldId, isLoading, model, sagaPublicId]);
+  }, [overviewWorldId, isLoading, model, sagaPublicId, t]);
 
   if ((isLoading && !model && !worldProfileId) || resolvingFallback) {
     return (
@@ -70,7 +72,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
         data-saga-world-map-loading
         role="status"
         aria-busy="true"
-        aria-label="Weltkarte wird geladen"
+        aria-label={t('sagaSession.project.worldMap.loadingAria')}
       />
     );
   }
@@ -91,8 +93,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
         data-saga-world-map-empty
       >
         <p className="text-sm text-muted-foreground">
-          Diese Saga ist noch mit keiner Welt verknüpft. Lege in der Bibliothek eine Welt an
-          oder verknüpfe ein Weltprofil, um den Atlas zu nutzen.
+          {t('sagaSession.project.worldMap.empty')}
         </p>
         <Button
           type="button"
@@ -100,7 +101,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
           className="min-h-11"
           onClick={() => onNavigate(pathForLibraryTab('worlds'))}
         >
-          Zur Bibliothek › Welten
+          {t('sagaSession.project.worldMap.toLibraryWorlds')}
         </Button>
       </div>
     );
@@ -116,7 +117,7 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
         canEdit={canEdit}
         playerView={!canEdit}
         sagaPublicId={sagaPublicId}
-        title="Weltkarte"
+        title={t('sagaSession.project.worldMap.title')}
       />
     </div>
   );

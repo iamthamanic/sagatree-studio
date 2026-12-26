@@ -14,6 +14,7 @@ import {
 import { upgradeAdventureRuntimeV1toV2 } from '../../domains/session/contracts/adventure-runtime-state';
 import { Button } from '../../shared/ui/button';
 import { Label } from '../../shared/ui/label';
+import { useLocale } from '../../lib/i18n';
 import { useAdventureRuntime } from './hooks/useAdventureRuntime';
 
 type Props = {
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
+  const { t } = useLocale();
   const adventure = useAdventureRuntime({ sessionId, access });
   const v2 = upgradeAdventureRuntimeV1toV2(adventure.state);
   const [label, setLabel] = useState('');
@@ -29,6 +31,7 @@ export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
   const [mapY, setMapY] = useState(0);
   const [mode, setMode] = useState<'label' | 'map'>('label');
   const [note, setNote] = useState<string | null>(null);
+  const [noteSaved, setNoteSaved] = useState(false);
   const seeded = useRef(false);
   const disabled = adventure.isBusy || access?.role !== 'gamemaster';
 
@@ -51,8 +54,14 @@ export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
 
   const apply = async (locationRef: string) => {
     setNote(null);
+    setNoteSaved(false);
     const ok = await adventure.run({ op: 'set_party_location', locationRef });
-    setNote(ok ? 'Position gespeichert.' : adventure.error ?? 'Speichern fehlgeschlagen');
+    setNoteSaved(ok);
+    setNote(
+      ok
+        ? t('sagaSession.session.partyLocation.saved')
+        : adventure.error ?? t('sagaSession.session.partyLocation.saveFailed'),
+    );
   };
 
   return (
@@ -62,9 +71,13 @@ export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
       data-au-surface="journey"
     >
       <div className="space-y-1">
-        <h3 className="text-sm font-medium text-foreground">Gruppenposition</h3>
+        <h3 className="text-sm font-medium text-foreground">
+          {t('sagaSession.session.partyLocation.title')}
+        </h3>
         <p className="text-xs text-muted-foreground" data-saga-party-location-current>
-          {currentLabel ? `Ihr seid hier: ${currentLabel}` : 'Noch keine Position gesetzt'}
+          {currentLabel
+            ? t('sagaSession.session.partyLocation.current', { location: currentLabel })
+            : t('sagaSession.session.partyLocation.empty')}
         </p>
       </div>
 
@@ -77,7 +90,7 @@ export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
           onClick={() => setMode('label')}
           data-saga-party-mode-label
         >
-          Ortstext
+          {t('sagaSession.session.partyLocation.modeLabel')}
         </Button>
         <Button
           type="button"
@@ -87,20 +100,20 @@ export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
           onClick={() => setMode('map')}
           data-saga-party-mode-map
         >
-          Kartenkoordinaten
+          {t('sagaSession.session.partyLocation.modeMap')}
         </Button>
       </div>
 
       {mode === 'label' ? (
         <div className="space-y-1">
-          <Label htmlFor="saga-party-label">Ort</Label>
+          <Label htmlFor="saga-party-label">{t('sagaSession.session.partyLocation.placeLabel')}</Label>
           <input
             id="saga-party-label"
             className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
             value={label}
             disabled={disabled}
             maxLength={80}
-            placeholder="z. B. Tor von Dornhain"
+            placeholder={t('sagaSession.session.partyLocation.placePlaceholder')}
             onChange={(e) => setLabel(e.target.value)}
             data-saga-party-label
           />
@@ -111,7 +124,7 @@ export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
             onClick={() => void apply(label.trim())}
             data-saga-party-set-label
           >
-            Position setzen
+            {t('sagaSession.session.partyLocation.setLabelButton')}
           </Button>
         </div>
       ) : (
@@ -151,14 +164,14 @@ export function SagaPartyLocationGmPanel({ sessionId, access }: Props) {
             onClick={() => void apply(formatPartyMapLocation(mapX, mapY))}
             data-saga-party-set-map
           >
-            Auf Karte setzen
+            {t('sagaSession.session.partyLocation.setMapButton')}
           </Button>
         </div>
       )}
 
       {note || adventure.error ? (
         <p
-          className={`text-xs ${adventure.error && !note?.includes('gespeichert') ? 'text-destructive' : 'text-muted-foreground'}`}
+          className={`text-xs ${adventure.error && !noteSaved ? 'text-destructive' : 'text-muted-foreground'}`}
           role="status"
         >
           {note ?? adventure.error}

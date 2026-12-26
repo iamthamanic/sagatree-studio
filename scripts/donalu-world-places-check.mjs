@@ -16,13 +16,35 @@ function read(rel) {
   return readFileSync(path, 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'worldTools', 'sagaSession']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function fail(message) {
   console.error(`Donalu world places check failed: ${message}`);
   process.exit(1);
 }
 
-function mustInclude(rel, needles, label) {
-  const text = read(rel);
+function mustInclude(rel, needles, label, resolveDe = false) {
+  const raw = read(rel);
+  const text = resolveDe ? withDe(raw) : raw;
   for (const n of needles) {
     if (!text.includes(n)) fail(`${label}: missing ${n} in ${rel}`);
   }
@@ -99,6 +121,7 @@ mustInclude(
   'src/app/world/places/WorldPlacesPanel.tsx',
   ['data-world-places-panel', 'data-iv-missing-detail', 'Detailkarte anlegen'],
   'places panel',
+  true,
 );
 
 { const _bundle = (read('src/app/world/atlas/WorldAtlasWorkbench.tsx') + '\n' + read('src/app/world/atlas/WorldAtlasMapsRail.tsx') + '\n' + read('src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx') + '\n' + read('src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts') + '\n' + read('src/app/world/atlas/useWorldAtlasWorkbenchScene.ts')); for (const _needle of ['WorldPlacesPanel', 'sagaPublicId', 'onCreateDetailMap', 'dungeonMeta']) { if (!_bundle.includes(_needle)) throw new Error('workbench places + dungeon' + ': missing ' + _needle); } }
@@ -133,6 +156,7 @@ mustInclude(
   'src/app/project/SagaWorldCatalogPanel.tsx',
   ['data-saga-binding-world-place', 'Welt-Ort verknüpft'],
   'catalog place display',
+  true,
 );
 
 // No service_role in place client adapter

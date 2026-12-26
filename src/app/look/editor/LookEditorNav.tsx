@@ -3,6 +3,7 @@
  * Location: src/app/look/editor/LookEditorNav.tsx
  */
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { LOOK_EDITOR_NAV, type LookEditorSectionId } from './look-editor-sections';
 
 type LookEditorNavProps = {
@@ -11,8 +12,9 @@ type LookEditorNavProps = {
 };
 
 export function LookEditorNav({ section, onSectionChange }: LookEditorNavProps) {
+  const { t } = useLocale();
   return (
-    <nav className="flex flex-col gap-1 p-2" aria-label="Look-Bereiche" data-look-editor-nav>
+    <nav className="flex flex-col gap-1 p-2" aria-label={t('libraryItems.looks.editor.navAria')} data-look-editor-nav>
       {LOOK_EDITOR_NAV.map((item) => (
         <Button
           key={item.id}
@@ -23,9 +25,9 @@ export function LookEditorNav({ section, onSectionChange }: LookEditorNavProps) 
           data-look-editor-nav-item={item.id}
           onClick={() => onSectionChange(item.id)}
         >
-          <span>{item.labelDe}</span>
+          <span>{t(`libraryItems.looks.editor.nav.${item.id}`)}</span>
           {item.reserved ? (
-            <span className="ml-auto text-[10px] text-muted-foreground">bald</span>
+            <span className="ml-auto text-[10px] text-muted-foreground">{t('libraryItems.looks.editor.soonBadge')}</span>
           ) : null}
         </Button>
       ))}

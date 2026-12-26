@@ -29,12 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../shared/ui/select';
-import {
-  ITEM_CONTEXT_LABELS,
-  ITEM_KIND_LABELS,
-  ITEM_SETTING_LABELS,
-  LIBRARY_SOURCE_LABELS,
-} from './itemLibraryLabels';
+import { useLocale } from '../../../lib/i18n';
 
 const SOURCE_OPTIONS: readonly LibraryItemSource[] = [
   'core',
@@ -64,6 +59,7 @@ function FilterSelect({
   label,
   placeholder,
   selectKey,
+  addAriaLabel,
   onPick,
   children,
 }: {
@@ -71,6 +67,7 @@ function FilterSelect({
   label: string;
   placeholder: string;
   selectKey: string;
+  addAriaLabel: string;
   onPick: (value: string) => void;
   children: ReactNode;
 }) {
@@ -88,7 +85,7 @@ function FilterSelect({
         <SelectTrigger
           id={id}
           className="h-11 min-h-11"
-          aria-label={`${label} hinzufügen`}
+          aria-label={addAriaLabel}
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -104,18 +101,25 @@ export function ItemLibraryFiltersBar({
   onReset,
   showReset,
 }: ItemLibraryFiltersProps) {
+  const { t } = useLocale();
   const packs = [...listBaseItemPacks(), ...listContextItemPacks()];
+
+  const kindLabel = t('libraryItems.items.filters.kind');
+  const settingLabel = t('libraryItems.items.filters.setting');
+  const contextLabel = t('libraryItems.items.filters.context');
+  const sourceLabel = t('libraryItems.items.filters.source');
+  const packLabel = t('libraryItems.items.filters.pack');
 
   const chips: { key: string; label: string; remove: () => void }[] = [
     ...filters.kinds.map((kind) => ({
       key: `kind:${kind}`,
-      label: `Typ: ${ITEM_KIND_LABELS[kind]}`,
+      label: `${kindLabel}: ${t(`libraryItems.items.kind.${kind}`)}`,
       remove: () =>
         onChange({ ...filters, kinds: filters.kinds.filter((k) => k !== kind) }),
     })),
     ...filters.settings.map((setting) => ({
       key: `setting:${setting}`,
-      label: `Setting: ${ITEM_SETTING_LABELS[setting]}`,
+      label: `${settingLabel}: ${t(`libraryItems.items.setting.${setting}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -124,7 +128,7 @@ export function ItemLibraryFiltersBar({
     })),
     ...filters.contexts.map((context) => ({
       key: `context:${context}`,
-      label: `Kontext: ${ITEM_CONTEXT_LABELS[context]}`,
+      label: `${contextLabel}: ${t(`libraryItems.items.context.${context}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -133,7 +137,7 @@ export function ItemLibraryFiltersBar({
     })),
     ...filters.sources.map((source) => ({
       key: `source:${source}`,
-      label: `Quelle: ${LIBRARY_SOURCE_LABELS[source]}`,
+      label: `${sourceLabel}: ${t(`libraryItems.items.source.${source}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -144,7 +148,7 @@ export function ItemLibraryFiltersBar({
       const pack = packs.find((entry) => entry.id === packId);
       return {
         key: `pack:${packId}`,
-        label: `Pack: ${pack?.name ?? packId}`,
+        label: `${packLabel}: ${pack?.name ?? packId}`,
         remove: () =>
           onChange({
             ...filters,
@@ -159,8 +163,9 @@ export function ItemLibraryFiltersBar({
       <div className="flex flex-wrap gap-2 md:gap-3">
         <FilterSelect
           id="item-library-filter-kind"
-          label="Typ"
-          placeholder="Typ wählen"
+          label={kindLabel}
+          placeholder={t('libraryItems.items.filters.kindPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: kindLabel })}
           selectKey={`kind:${filters.kinds.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -171,7 +176,7 @@ export function ItemLibraryFiltersBar({
         >
           {ITEM_KIND_KEYS.map((kind) => (
             <SelectItem key={kind} value={kind}>
-              {ITEM_KIND_LABELS[kind]}
+              {t(`libraryItems.items.kind.${kind}`)}
               {filters.kinds.includes(kind) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -179,8 +184,9 @@ export function ItemLibraryFiltersBar({
 
         <FilterSelect
           id="item-library-filter-setting"
-          label="Setting"
-          placeholder="Setting wählen"
+          label={settingLabel}
+          placeholder={t('libraryItems.items.filters.settingPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: settingLabel })}
           selectKey={`setting:${filters.settings.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -191,7 +197,7 @@ export function ItemLibraryFiltersBar({
         >
           {ITEM_SETTING_TAGS.map((setting) => (
             <SelectItem key={setting} value={setting}>
-              {ITEM_SETTING_LABELS[setting]}
+              {t(`libraryItems.items.setting.${setting}`)}
               {filters.settings.includes(setting) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -199,8 +205,9 @@ export function ItemLibraryFiltersBar({
 
         <FilterSelect
           id="item-library-filter-context"
-          label="Kontext"
-          placeholder="Kontext wählen"
+          label={contextLabel}
+          placeholder={t('libraryItems.items.filters.contextPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: contextLabel })}
           selectKey={`context:${filters.contexts.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -211,7 +218,7 @@ export function ItemLibraryFiltersBar({
         >
           {ITEM_CONTEXTS.map((context) => (
             <SelectItem key={context} value={context}>
-              {ITEM_CONTEXT_LABELS[context]}
+              {t(`libraryItems.items.context.${context}`)}
               {filters.contexts.includes(context) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -219,8 +226,9 @@ export function ItemLibraryFiltersBar({
 
         <FilterSelect
           id="item-library-filter-source"
-          label="Quelle"
-          placeholder="Quelle wählen"
+          label={sourceLabel}
+          placeholder={t('libraryItems.items.filters.sourcePlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: sourceLabel })}
           selectKey={`source:${filters.sources.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -231,7 +239,7 @@ export function ItemLibraryFiltersBar({
         >
           {SOURCE_OPTIONS.map((source) => (
             <SelectItem key={source} value={source}>
-              {LIBRARY_SOURCE_LABELS[source]}
+              {t(`libraryItems.items.source.${source}`)}
               {filters.sources.includes(source) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -239,8 +247,9 @@ export function ItemLibraryFiltersBar({
 
         <FilterSelect
           id="item-library-filter-pack"
-          label="Pack"
-          placeholder="Pack wählen"
+          label={packLabel}
+          placeholder={t('libraryItems.items.filters.packPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: packLabel })}
           selectKey={`pack:${filters.packIds.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -259,14 +268,14 @@ export function ItemLibraryFiltersBar({
       </div>
 
       {chips.length > 0 || showReset ? (
-        <div className="flex flex-wrap items-center gap-2" aria-label="Aktive Filter">
+        <div className="flex flex-wrap items-center gap-2" aria-label={t('libraryItems.common.activeFilters')}>
           {chips.map((chip) => (
             <Badge key={chip.key} variant="secondary" className="gap-1 pr-1 text-xs">
               <span>{chip.label}</span>
               <button
                 type="button"
                 className="inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-sm hover:bg-muted"
-                aria-label={`${chip.label} entfernen`}
+                aria-label={t('libraryItems.common.removeChipAria', { label: chip.label })}
                 onClick={chip.remove}
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -281,7 +290,7 @@ export function ItemLibraryFiltersBar({
               className="h-11 min-h-11 px-3"
               onClick={onReset}
             >
-              Filter zurücksetzen
+              {t('libraryItems.common.resetFilters')}
             </Button>
           ) : null}
         </div>

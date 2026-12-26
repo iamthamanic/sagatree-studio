@@ -3,6 +3,7 @@
  * Location: src/app/look/editor/useLookEditor.ts
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { LookProfileRecord, LookProfileVersion } from '../../../domains/look/types';
 import {
   appendLookProfileVersion,
@@ -36,13 +37,14 @@ export function useLookEditor({
   initialDraft = null,
   onCreated,
 }: UseLookEditorArgs) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<LookEditorUiDraft>(
-    () => initialDraft ?? defaultLookEditorUiDraft(),
+    () => initialDraft ?? defaultLookEditorUiDraft(t('libraryItems.looks.editor.newLook')),
   );
   const [baseline, setBaseline] = useState<LookEditorUiDraft>(() =>
     initialDraft
       ? defaultLookEditorUiDraft(initialDraft.displayName)
-      : defaultLookEditorUiDraft(),
+      : defaultLookEditorUiDraft(t('libraryItems.looks.editor.newLook')),
   );
   const [record, setRecord] = useState<LookProfileRecord | null>(null);
   const [versions, setVersions] = useState<LookProfileVersion[]>([]);
@@ -51,7 +53,7 @@ export function useLookEditor({
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(
     initialDraft?.source === 'reference-analysis'
-      ? 'Referenzanalyse geladen — prüfe die Vorschau und speichere, wenn du zufrieden bist.'
+      ? t('libraryItems.looks.editor.analysisLoadedCreate')
       : null,
   );
   const [readOnly, setReadOnly] = useState(false);
@@ -73,13 +75,13 @@ export function useLookEditor({
         const loaded = await getLookProfile(lookId);
         if (cancelled) return;
         if (!loaded) {
-          setError('Look nicht gefunden.');
+          setError(t('libraryItems.looks.editor.notFound'));
           setLoading(false);
           return;
         }
         if (loaded.status === 'archived') {
           setReadOnly(true);
-          setStatusMessage('Dieser Look ist archiviert und nur lesbar.');
+          setStatusMessage(t('libraryItems.looks.editor.archivedReadOnly'));
         }
         const ui = uiDraftFromRecord(loaded);
         setRecord(loaded);
@@ -89,7 +91,7 @@ export function useLookEditor({
         if (!cancelled) setVersions(history);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Look konnte nicht geladen werden.');
+          setError(err instanceof Error ? err.message : t('libraryItems.looks.editor.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -98,7 +100,7 @@ export function useLookEditor({
     return () => {
       cancelled = true;
     };
-  }, [mode, lookId]);
+  }, [mode, lookId, t]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -122,21 +124,21 @@ export function useLookEditor({
     setDraft(next);
     setStatusMessage(
       mode === 'edit'
-        ? 'Neue Analyse geladen — Speichern erzeugt eine neue Version; die alte bleibt erhalten.'
-        : 'Referenzanalyse geladen — prüfe die Vorschau und speichere, wenn du zufrieden bist.',
+        ? t('libraryItems.looks.editor.analysisLoadedEdit')
+        : t('libraryItems.looks.editor.analysisLoadedCreate'),
     );
   };
 
   const reset = () => {
     setDraft(baseline);
-    setStatusMessage('Änderungen zurückgesetzt.');
+    setStatusMessage(t('libraryItems.looks.editor.changesReset'));
   };
 
   const restoreVersion = (version: LookProfileVersion) => {
     if (readOnly) return;
     setDraft(uiDraftFromVersion(version));
     setStatusMessage(
-      `Version ${version.version} geladen — Speichern erzeugt eine neue Version.`,
+      t('libraryItems.looks.editor.versionLoaded', { version: version.version }),
     );
   };
 
@@ -152,7 +154,7 @@ export function useLookEditor({
         setRecord(created);
         setDraft(ui);
         setBaseline(ui);
-        setStatusMessage('Look gespeichert.');
+        setStatusMessage(t('libraryItems.looks.editor.saved'));
         onCreatedRef.current?.(created.profile.id);
         return;
       }
@@ -166,9 +168,9 @@ export function useLookEditor({
       setBaseline(ui);
       const history = await listLookProfileVersions(lookId);
       setVersions(history);
-      setStatusMessage(`Version ${updated.profile.currentVersion} gespeichert.`);
+      setStatusMessage(t('libraryItems.looks.editor.versionSaved', { version: updated.profile.currentVersion }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('libraryItems.common.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -181,12 +183,12 @@ export function useLookEditor({
     try {
       const copy = await duplicateLookProfile({
         sourceProfileId: lookId,
-        displayName: `${draft.displayName.trim() || 'Look'} (Kopie)`,
+        displayName: t('libraryItems.looks.copySuffix', { name: draft.displayName.trim() || t('libraryItems.looks.fallbackName') }),
       });
-      setStatusMessage('Look dupliziert.');
+      setStatusMessage(t('libraryItems.looks.editor.duplicated'));
       onCreatedRef.current?.(copy.profile.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Duplizieren fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('libraryItems.common.duplicateFailed'));
     } finally {
       setSaving(false);
     }

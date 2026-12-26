@@ -27,6 +27,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -107,12 +128,14 @@ section('5 · Workbench visuals wired');
   const hook = read('src/app/items/visuals/useItemAssets.ts');
   const editor = read('src/app/items/workbench/ItemWorkbenchEditor.tsx');
   const screen = read('src/app/items/workbench/ItemWorkbenchScreen.tsx');
-  check(/Bild hochladen/.test(panel), 'upload CTA');
-  check(/Bild generieren/.test(toolsBar), 'generate CTA');
-  check(/Bild entfernen/.test(panel), 'remove CTA');
+  const panelDe = withDe(panel);
+  const toolsBarDe = withDe(toolsBar);
+  check(/Bild hochladen/.test(panelDe), 'upload CTA');
+  check(/Bild generieren/.test(toolsBarDe), 'generate CTA');
+  check(/Bild entfernen/.test(panelDe), 'remove CTA');
   check(/data-item-workbench-visual-toggle/.test(modeToggle), '2D/3D toggle');
-  check(/Erneut versuchen/.test(panel), 'retry CTA');
-  check(/Meshy nicht verbunden|nicht konfiguriert/.test(panel), 'fail-closed Meshy copy');
+  check(/Erneut versuchen/.test(panelDe), 'retry CTA');
+  check(/Meshy nicht verbunden|nicht konfiguriert/.test(panelDe), 'fail-closed Meshy copy');
   check(/useItemAssets/.test(panel), 'uses useItemAssets');
   check(/useItemVisualTools/.test(panel), 'uses useItemVisualTools');
   check(/itemThumbnailService/.test(hook), 'hook uses service');

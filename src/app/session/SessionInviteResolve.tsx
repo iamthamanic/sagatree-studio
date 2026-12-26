@@ -11,6 +11,7 @@ import {
 import { toast } from 'sonner';
 import { AdaptivePage } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 import { pathForSessionLive } from '../shell';
 import { buildSessionJoinPath } from '../../domains/session/contracts/session-entry-routing';
 import {
@@ -30,6 +31,7 @@ export function SessionInviteResolve({
   onNavigate,
   onNavigateHome,
 }: SessionInviteResolveProps) {
+  const { t } = useLocale();
   const [errorCode, setErrorCode] = useState<SessionInviteErrorCode | null>(null);
   const [busy, setBusy] = useState(true);
 
@@ -96,12 +98,19 @@ export function SessionInviteResolve({
       >
         {busy ? (
           <>
-            <CircleNotch className="size-8 animate-spin text-muted-foreground" aria-label="Lädt" />
-            <p className="text-sm text-muted-foreground">Einladung wird geprüft…</p>
+            <CircleNotch
+              className="size-8 animate-spin text-muted-foreground"
+              aria-label={t('sagaSession.session.inviteResolve.loadingAria')}
+            />
+            <p className="text-sm text-muted-foreground">
+              {t('sagaSession.session.inviteResolve.checking')}
+            </p>
           </>
         ) : (
           <>
-            <h1 className="text-xl font-semibold">Einladung</h1>
+            <h1 className="text-xl font-semibold">
+              {t('sagaSession.session.inviteResolve.title')}
+            </h1>
             <p className="text-sm text-destructive" role="alert">
               {inviteErrorMessage(errorCode ?? 'unknown')}
             </p>
@@ -111,7 +120,7 @@ export function SessionInviteResolve({
               onClick={onNavigateHome}
               data-session-invite-back
             >
-              Zum Dashboard
+              {t('sagaSession.session.inviteResolve.toDashboard')}
             </Button>
             <Button
               type="button"
@@ -119,7 +128,7 @@ export function SessionInviteResolve({
               className="min-h-11"
               onClick={() => onNavigate('/session-join?intent=join')}
             >
-              Mit Code beitreten
+              {t('sagaSession.session.inviteResolve.joinWithCode')}
             </Button>
           </>
         )}

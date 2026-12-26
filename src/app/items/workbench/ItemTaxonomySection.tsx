@@ -24,13 +24,8 @@ import {
   type ItemSettingTag,
   type ItemTechLevel,
 } from '../../../domains/items';
-import { ITEM_CONTEXT_LABELS, ITEM_SETTING_LABELS } from '../../library';
+import { useLocale } from '../../../lib/i18n';
 import type { WorkbenchFormState } from './workbenchForm';
-import {
-  ITEM_CAPABILITY_LABELS,
-  ITEM_ROLE_LABELS,
-  ITEM_TECH_LEVEL_LABELS,
-} from './workbenchLabels';
 
 export interface ItemTaxonomySectionProps {
   form: WorkbenchFormState;
@@ -43,10 +38,11 @@ function toggleValue<T extends string>(list: T[], value: T): T[] {
 }
 
 export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySectionProps) {
+  const { t } = useLocale();
   return (
     <section className="space-y-4" data-item-workbench-taxonomy aria-labelledby="wb-taxonomy">
       <h2 id="wb-taxonomy" className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        Einordnung
+        {t('libraryItems.itemWorkbench.taxonomy.heading')}
       </h2>
 
       <div
@@ -54,9 +50,9 @@ export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySe
         data-item-workbench-setting-tech
       >
         <TagGroup
-          label="Setting"
+          label={t('libraryItems.items.filters.setting')}
           options={ITEM_SETTING_TAGS}
-          labels={ITEM_SETTING_LABELS}
+          getLabel={(setting) => t(`libraryItems.items.setting.${setting}`)}
           selected={form.settingTags}
           readOnly={readOnly}
           onToggle={(value) =>
@@ -68,7 +64,7 @@ export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySe
         />
 
         <div className="space-y-2">
-          <Label htmlFor="wb-tech">Tech-Level</Label>
+          <Label htmlFor="wb-tech">{t('libraryItems.itemWorkbench.taxonomy.techLevelLabel')}</Label>
           <Select
             value={form.techLevel || '__none__'}
             disabled={readOnly}
@@ -80,13 +76,13 @@ export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySe
             }
           >
             <SelectTrigger id="wb-tech" className="h-11 min-h-11 w-full">
-              <SelectValue placeholder="Optional" />
+              <SelectValue placeholder={t('libraryItems.itemWorkbench.taxonomy.optionalPlaceholder')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Kein Tech-Level</SelectItem>
+              <SelectItem value="__none__">{t('libraryItems.itemWorkbench.taxonomy.noTechLevel')}</SelectItem>
               {ITEM_TECH_LEVELS.map((level) => (
                 <SelectItem key={level} value={level}>
-                  {ITEM_TECH_LEVEL_LABELS[level]}
+                  {t(`libraryItems.itemWorkbench.techLevel.${level}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -95,9 +91,9 @@ export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySe
       </div>
 
       <TagGroup
-        label="Kontexte"
+        label={t('libraryItems.itemWorkbench.taxonomy.contextsLabel')}
         options={ITEM_CONTEXTS}
-        labels={ITEM_CONTEXT_LABELS}
+        getLabel={(context) => t(`libraryItems.items.context.${context}`)}
         selected={form.contexts}
         readOnly={readOnly}
         onToggle={(value) =>
@@ -106,9 +102,9 @@ export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySe
       />
 
       <TagGroup
-        label="Fähigkeiten"
+        label={t('libraryItems.itemWorkbench.taxonomy.capabilitiesLabel')}
         options={ITEM_CAPABILITIES}
-        labels={ITEM_CAPABILITY_LABELS}
+        getLabel={(capability) => t(`libraryItems.itemWorkbench.capability.${capability}`)}
         selected={form.capabilities}
         readOnly={readOnly}
         onToggle={(value) =>
@@ -120,9 +116,9 @@ export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySe
       />
 
       <TagGroup
-        label="Rollen"
+        label={t('libraryItems.itemWorkbench.taxonomy.rolesLabel')}
         options={ITEM_ROLES}
-        labels={ITEM_ROLE_LABELS}
+        getLabel={(role) => t(`libraryItems.itemWorkbench.role.${role}`)}
         selected={form.roles}
         readOnly={readOnly}
         onToggle={(value) =>
@@ -136,14 +132,14 @@ export function ItemTaxonomySection({ form, readOnly, onChange }: ItemTaxonomySe
 function TagGroup<T extends string>({
   label,
   options,
-  labels,
+  getLabel,
   selected,
   readOnly,
   onToggle,
 }: {
   label: string;
   options: readonly T[];
-  labels: Record<T, string>;
+  getLabel: (value: T) => string;
   selected: readonly T[];
   readOnly: boolean;
   onToggle: (value: T) => void;
@@ -165,7 +161,7 @@ function TagGroup<T extends string>({
               aria-pressed={active}
               onClick={() => onToggle(option)}
             >
-              {labels[option]}
+              {getLabel(option)}
             </Button>
           );
         })}

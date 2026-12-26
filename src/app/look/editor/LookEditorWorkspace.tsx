@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../../shared/ui/adaptive';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { LookReferenceAdaptionFlow } from '../create/LookReferenceAdaptionFlow';
 import { LookEditorInspector } from './LookEditorInspector';
 import { LookEditorNav } from './LookEditorNav';
@@ -31,6 +32,7 @@ export function LookEditorWorkspace({
   onBack,
   onCreated,
 }: LookEditorWorkspaceProps) {
+  const { t } = useLocale();
   const band = useAdaptiveBand();
   const phone = band === 'phone';
   const [section, setSection] = useState<LookEditorSectionId>('overview');
@@ -38,15 +40,17 @@ export function LookEditorWorkspace({
   const editor = useLookEditor({ mode, lookId, initialDraft, onCreated });
 
   const versionLabel = editor.record
-    ? `Version ${editor.record.profile.currentVersion}${editor.dirty ? ' · ungespeichert' : ''}`
+    ? editor.dirty
+      ? t('libraryItems.looks.editor.versionUnsaved', { version: editor.record.profile.currentVersion })
+      : t('libraryItems.looks.versionLabel', { version: editor.record.profile.currentVersion })
     : mode === 'create'
-      ? 'Neuer Look'
+      ? t('libraryItems.looks.editor.newLook')
       : '—';
 
   if (showReanalyze) {
     return (
       <LookReferenceAdaptionFlow
-        title="Look neu analysieren"
+        title={t('libraryItems.looks.editor.reanalyzeTitle')}
         displayNameHint={editor.draft.displayName}
         onBack={() => setShowReanalyze(false)}
         onAnalyzed={(draft) => {
@@ -63,16 +67,16 @@ export function LookEditorWorkspace({
       data-look-editor-topbar
     >
       <Button type="button" variant="ghost" className="min-h-11" onClick={onBack}>
-        Zurück
+        {t('libraryItems.common.back')}
       </Button>
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-base font-semibold md:text-lg">
-          {editor.draft.displayName || 'Look Editor'}
+          {editor.draft.displayName || t('libraryItems.looks.editor.titleFallback')}
         </h1>
         <p className="text-xs text-muted-foreground" data-look-editor-version>
           {versionLabel}
-          {editor.readOnly ? ' · nur lesen' : ''}
-          {editor.dirty ? ' · geändert' : ''}
+          {editor.readOnly ? ` · ${t('libraryItems.looks.editor.readOnlySuffix')}` : ''}
+          {editor.dirty ? ` · ${t('libraryItems.looks.editor.modifiedSuffix')}` : ''}
         </p>
       </div>
       <Button
@@ -82,7 +86,7 @@ export function LookEditorWorkspace({
         disabled={editor.readOnly || !editor.dirty || editor.saving}
         onClick={() => editor.reset()}
       >
-        Zurücksetzen
+        {t('libraryItems.common.reset')}
       </Button>
       {mode === 'edit' && lookId ? (
         <>
@@ -94,7 +98,7 @@ export function LookEditorWorkspace({
             onClick={() => setShowReanalyze(true)}
             data-look-reanalyze
           >
-            Neu analysieren
+            {t('libraryItems.looks.editor.reanalyzeButton')}
           </Button>
           <Button
             type="button"
@@ -103,7 +107,7 @@ export function LookEditorWorkspace({
             disabled={editor.saving}
             onClick={() => void editor.duplicate()}
           >
-            Duplizieren
+            {t('libraryItems.common.duplicate')}
           </Button>
         </>
       ) : null}
@@ -114,7 +118,7 @@ export function LookEditorWorkspace({
         onClick={() => void editor.save()}
         data-look-editor-save
       >
-        {editor.saving ? 'Speichert…' : 'Speichern'}
+        {editor.saving ? t('libraryItems.common.savingShort') : t('common.actions.save')}
       </Button>
     </div>
   );
@@ -122,7 +126,7 @@ export function LookEditorWorkspace({
   if (editor.loading) {
     return (
       <div className="flex h-full items-center justify-center p-6" data-look-editor-workspace="loading">
-        <p className="text-sm text-muted-foreground">Look wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{t('libraryItems.looks.editor.loading')}</p>
       </div>
     );
   }

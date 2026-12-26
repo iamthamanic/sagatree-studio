@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SagaOverviewVm } from '../../../domains/project/contracts/saga-overview';
 import { sagaOverviewService } from '../../../infrastructure/project/saga-overview-service';
 import { entityCache, sagaOverviewCacheKey } from '../../../lib/entityCache';
+import { useLocale } from '../../../lib/i18n';
 
 export interface UseSagaOverviewOptions {
   sagaPublicId: string | null;
@@ -24,6 +25,9 @@ type LoadFn = (opts?: { force?: boolean }) => Promise<void>;
 
 export function useSagaOverview(options: UseSagaOverviewOptions): UseSagaOverviewResult {
   const { sagaPublicId } = options;
+  const { t } = useLocale();
+  const loadFailedRef = useRef(t('sagaSession.project.hooks.overviewLoadFailed'));
+  loadFailedRef.current = t('sagaSession.project.hooks.overviewLoadFailed');
   const cacheKey = sagaPublicId ? sagaOverviewCacheKey(sagaPublicId) : null;
   const cached = cacheKey ? entityCache.get<SagaOverviewVm>(cacheKey) : null;
 
@@ -73,7 +77,7 @@ export function useSagaOverview(options: UseSagaOverviewOptions): UseSagaOvervie
         // Soft-fail refresh: do not blank hub/map panels that already have a model.
         if (!existing && !entityCache.get<SagaOverviewVm>(cacheKey)) {
           setError(
-            err instanceof Error ? err.message : 'Saga-Übersicht konnte nicht geladen werden.',
+            err instanceof Error ? err.message : loadFailedRef.current,
           );
         }
       } finally {

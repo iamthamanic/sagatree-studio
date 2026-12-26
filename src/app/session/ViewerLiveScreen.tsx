@@ -16,6 +16,7 @@ import { readBoard2DState } from '../../domains/session/contracts/board-2d';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 import { KnowledgeFeed } from './knowledge/KnowledgeFeed';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
 import { useProgramPresentation } from './hooks/useProgramPresentation';
@@ -33,6 +34,7 @@ export function ViewerLiveScreen({
   sessionPublicId,
   onNavigateHome,
 }: ViewerLiveScreenProps) {
+  const { t } = useLocale();
   const band = useAdaptiveBand();
   const phone = band === 'phone';
   const program = useProgramPresentation({ sagaPublicId, sessionPublicId });
@@ -78,9 +80,11 @@ export function ViewerLiveScreen({
       data-viewer-context="v1"
     >
       <div className="rounded-xl border border-border bg-card p-3">
-        <h2 className="text-sm font-semibold text-foreground">Zuschauer-Ansicht</h2>
+        <h2 className="text-sm font-semibold text-foreground">
+          {t('sagaSession.session.viewer.title')}
+        </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Program-Ansicht — keine Checks, kein Inventar, keine GM-Aktionen.
+          {t('sagaSession.session.viewer.description')}
         </p>
       </div>
       <div data-viewer-roll-feed="v1">
@@ -89,11 +93,13 @@ export function ViewerLiveScreen({
           role="spectator"
           activeGroupCheckId={activeGroupCheck?.id ?? null}
           maxHeightClassName={phone ? 'max-h-none' : 'max-h-72'}
-          emptyLabel="Noch keine öffentlichen Würfe in dieser Session."
+          emptyLabel={t('sagaSession.session.viewer.emptyRolls')}
         />
       </div>
       <div className="rounded-xl border border-border bg-card p-3">
-        <h3 className="mb-1.5 text-sm font-semibold text-foreground">Öffentlicher Kontext</h3>
+        <h3 className="mb-1.5 text-sm font-semibold text-foreground">
+          {t('sagaSession.session.viewer.publicContextTitle')}
+        </h3>
         {knowledge.error ? (
           <p className="text-xs text-destructive" role="alert">
             {knowledge.error}
@@ -101,12 +107,12 @@ export function ViewerLiveScreen({
         ) : (
           <KnowledgeFeed
             projection={knowledge.projection}
-            emptyLabel="Kein öffentlicher Session-Kontext freigegeben."
+            emptyLabel={t('sagaSession.session.viewer.emptyContext')}
           />
         )}
       </div>
       <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
-        Zurück
+        {t('workspace.saga.back')}
       </Button>
     </aside>
   );
@@ -122,11 +128,14 @@ export function ViewerLiveScreen({
         <span className="flex items-center gap-1.5 truncate">
           <Eye className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
           <span className="truncate">
-            Live Viewer · Program · {sagaPublicId} / {sessionPublicId} — URL gewährt keine Rechte
+            {t('sagaSession.session.viewer.headerMeta', {
+              sagaId: sagaPublicId,
+              sessionId: sessionPublicId,
+            })}
           </span>
         </span>
         <Badge variant="outline" className="shrink-0 text-[10px]">
-          Zuschauer
+          {t('sagaSession.session.viewer.badge')}
         </Badge>
       </div>
       <AdaptiveLiveStage

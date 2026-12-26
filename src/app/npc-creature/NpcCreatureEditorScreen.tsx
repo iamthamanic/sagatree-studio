@@ -20,14 +20,8 @@ import type {
   SagaTreeCombatRole,
   SagaTreeNpcLevel,
 } from '../../domains/rules/sagatree/npc-creature-power';
-import {
-  NpcCreatureStatblockPanel,
-  NPC_ATTRIBUTE_SHORT_LABELS,
-  NPC_COMBAT_PROFILE_LABELS,
-  NPC_COMBAT_ROLE_LABELS,
-  NPC_CREATURE_CATEGORY_LABELS,
-  NPC_CREATURE_KIND_LABELS,
-} from '../library';
+import { NpcCreatureStatblockPanel } from '../library';
+import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
@@ -56,6 +50,7 @@ const COMBAT_PROFILES: readonly SagaTreeCombatProfile[] = [
   'control_support',
 ];
 
+const ATTR_KEYS = ['str', 'dex', 'end', 'int', 'per', 'cha'] as const;
 const COMBAT_ROLES: readonly SagaTreeCombatRole[] = ['standard', 'elite', 'boss'];
 const LEVELS = Array.from({ length: 20 }, (_, index) => (index + 1) as SagaTreeNpcLevel);
 const DESKTOP_MQ = '(min-width: 1024px)';
@@ -81,19 +76,8 @@ function useIsDesktopSplit(): boolean {
   return isDesktop;
 }
 
-function OverrideNumberField({
-  id,
-  label,
-  value,
-  recommended,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: number | undefined;
-  recommended: number;
-  onChange: (next: number | undefined) => void;
-}) {
+function OverrideNumberField({ id, label, value, recommended, onChange }: { id: string; label: string; value: number | undefined; recommended: number; onChange: (next: number | undefined) => void }) {
+  const { t } = useLocale();
   const display = value ?? recommended;
   const overridden = value !== undefined;
   return (
@@ -102,11 +86,11 @@ function OverrideNumberField({
         {label}
         {overridden ? (
           <span className="ml-2 text-xs font-normal text-amber-600">
-            Override (empf. {recommended})
+            {t('libraryItems.npcs.editor.overrideRecommended', { value: recommended })}
           </span>
         ) : (
           <span className="ml-2 text-xs font-normal text-muted-foreground">
-            empf. {recommended}
+            {t('libraryItems.npcs.statblock.recommendedShort', { value: recommended })}
           </span>
         )}
       </Label>
@@ -119,23 +103,15 @@ function OverrideNumberField({
           value={display}
           onChange={(event) => {
             const raw = event.target.value;
-            if (raw === '') {
-              onChange(undefined);
-              return;
-            }
+            if (raw === '') { onChange(undefined); return; }
             const parsed = Number(raw);
             if (!Number.isFinite(parsed)) return;
             onChange(Math.trunc(parsed));
           }}
         />
         {overridden ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 min-h-11 shrink-0"
-            onClick={() => onChange(undefined)}
-          >
-            Reset
+          <Button type="button" variant="outline" className="h-11 min-h-11 shrink-0" onClick={() => onChange(undefined)}>
+            {t('libraryItems.common.reset')}
           </Button>
         ) : null}
       </div>
@@ -143,22 +119,9 @@ function OverrideNumberField({
   );
 }
 
-function EditorFormFields({
-  draft,
-  updateDraft,
-  scopeLabel,
-  disabled = false,
-}: {
-  draft: NpcCreatureEditorDraft;
-  updateDraft: (patch: Partial<NpcCreatureEditorDraft>) => void;
-  scopeLabel: string;
-  disabled?: boolean;
-}) {
-  const preview = previewDefinitionFromDraft(
-    'personal:preview',
-    'personal',
-    draft,
-  );
+function EditorFormFields({ draft, updateDraft, scopeLabel, disabled = false }: { draft: NpcCreatureEditorDraft; updateDraft: (patch: Partial<NpcCreatureEditorDraft>) => void; scopeLabel: string; disabled?: boolean }) {
+  const { t } = useLocale();
+  const preview = previewDefinitionFromDraft('personal:preview', 'personal', draft);
   const derived = deriveNpcCreaturePower(preview);
   const recommended = derived.benchmarks;
   const showCombatRole = draft.combatProfile !== 'noncombat';
@@ -169,118 +132,75 @@ function EditorFormFields({
     <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
     <Tabs defaultValue="basics" className="w-full" data-npc-editor-tabs>
       <TabsList className="flex h-auto min-h-11 w-full flex-wrap justify-start gap-1">
-        <TabsTrigger value="basics" className="min-h-11 px-3">
-          Grundlagen
-        </TabsTrigger>
-        <TabsTrigger value="values" className="min-h-11 px-3">
-          Werte
-        </TabsTrigger>
-        <TabsTrigger value="combat" className="min-h-11 px-3">
-          Kampf
-        </TabsTrigger>
-        <TabsTrigger value="details" className="min-h-11 px-3">
-          Details
-        </TabsTrigger>
+        <TabsTrigger value="basics" className="min-h-11 px-3">{t('libraryItems.npcs.editor.tabBasics')}</TabsTrigger>
+        <TabsTrigger value="values" className="min-h-11 px-3">{t('libraryItems.npcs.editor.tabValues')}</TabsTrigger>
+        <TabsTrigger value="combat" className="min-h-11 px-3">{t('libraryItems.npcs.editor.tabCombat')}</TabsTrigger>
+        <TabsTrigger value="details" className="min-h-11 px-3">{t('libraryItems.npcs.editor.tabDetails')}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="basics" className="space-y-4 pt-2">
         <div className="space-y-2">
-          <Label htmlFor="npc-edit-name">Name</Label>
-          <Input
-            id="npc-edit-name"
-            className="h-11 min-h-11"
-            value={draft.name}
-            onChange={(event) => updateDraft({ name: event.target.value })}
-            data-npc-edit-name
-          />
+          <Label htmlFor="npc-edit-name">{t('libraryItems.common.name')}</Label>
+          <Input id="npc-edit-name" className="h-11 min-h-11" value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} data-npc-edit-name />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="npc-edit-kind">Art</Label>
-            <Select
-              value={draft.kind}
-              onValueChange={(value) => updateDraft({ kind: value as NpcCreatureKind })}
-            >
-              <SelectTrigger id="npc-edit-kind" className="h-11 min-h-11" aria-label="Art">
+            <Label htmlFor="npc-edit-kind">{t('libraryItems.npcs.editor.kindLabel')}</Label>
+            <Select value={draft.kind} onValueChange={(value) => updateDraft({ kind: value as NpcCreatureKind })}>
+              <SelectTrigger id="npc-edit-kind" className="h-11 min-h-11" aria-label={t('libraryItems.npcs.editor.kindLabel')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="npc">{NPC_CREATURE_KIND_LABELS.npc}</SelectItem>
-                <SelectItem value="creature">{NPC_CREATURE_KIND_LABELS.creature}</SelectItem>
+                <SelectItem value="npc">{t('libraryItems.npcs.kind.npc')}</SelectItem>
+                <SelectItem value="creature">{t('libraryItems.npcs.kind.creature')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="npc-edit-category">Kategorie</Label>
-            <Select
-              value={draft.category}
-              onValueChange={(value) => updateDraft({ category: value as NpcCreatureCategory })}
-            >
-              <SelectTrigger id="npc-edit-category" className="h-11 min-h-11" aria-label="Kategorie">
+            <Label htmlFor="npc-edit-category">{t('libraryItems.npcs.filters.category')}</Label>
+            <Select value={draft.category} onValueChange={(value) => updateDraft({ category: value as NpcCreatureCategory })}>
+              <SelectTrigger id="npc-edit-category" className="h-11 min-h-11" aria-label={t('libraryItems.npcs.filters.category')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {NPC_CREATURE_CATEGORIES.map((entry) => (
-                  <SelectItem key={entry} value={entry}>
-                    {NPC_CREATURE_CATEGORY_LABELS[entry]}
-                  </SelectItem>
+                  <SelectItem key={entry} value={entry}>{t(`libraryItems.npcs.category.${entry}`)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="npc-edit-description">Kurze Beschreibung</Label>
-          <Textarea
-            id="npc-edit-description"
-            rows={3}
-            value={draft.description}
-            onChange={(event) => updateDraft({ description: event.target.value })}
-          />
+          <Label htmlFor="npc-edit-description">{t('libraryItems.npcs.editor.shortDescription')}</Label>
+          <Textarea id="npc-edit-description" rows={3} value={draft.description} onChange={(event) => updateDraft({ description: event.target.value })} />
         </div>
         <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
-          Welt / Quelle: {scopeLabel}
+          {t('libraryItems.npcs.editor.scopeLine', { scope: scopeLabel })}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="npc-edit-level">Stufe</Label>
-            <Select
-              value={String(draft.level)}
-              onValueChange={(value) =>
-                updateDraft({ level: Number(value) as SagaTreeNpcLevel })
-              }
-            >
-              <SelectTrigger id="npc-edit-level" className="h-11 min-h-11" data-npc-edit-level aria-label="Stufe">
+            <Label htmlFor="npc-edit-level">{t('libraryItems.npcs.levelLabel')}</Label>
+            <Select value={String(draft.level)} onValueChange={(value) => updateDraft({ level: Number(value) as SagaTreeNpcLevel })}>
+              <SelectTrigger id="npc-edit-level" className="h-11 min-h-11" data-npc-edit-level aria-label={t('libraryItems.npcs.levelLabel')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {LEVELS.map((entry) => (
-                  <SelectItem key={entry} value={String(entry)}>
-                    Stufe {entry}
-                  </SelectItem>
+                  <SelectItem key={entry} value={String(entry)}>{t('libraryItems.npcs.levelValue', { level: entry })}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-sm text-muted-foreground">
-              Machtgrad {derived.machtgradLabel}
-            </p>
+            <p className="text-sm text-muted-foreground">{t('libraryItems.npcs.machtgradLine', { machtgrad: t(`libraryItems.npcs.machtgrad.${derived.machtgrad}`) })}</p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="npc-edit-profile">Kampfprofil</Label>
-            <Select
-              value={draft.combatProfile}
-              onValueChange={(value) =>
-                updateDraft({ combatProfile: value as SagaTreeCombatProfile })
-              }
-            >
-              <SelectTrigger id="npc-edit-profile" className="h-11 min-h-11" aria-label="Kampfprofil">
+            <Label htmlFor="npc-edit-profile">{t('libraryItems.npcs.combatProfileLabel')}</Label>
+            <Select value={draft.combatProfile} onValueChange={(value) => updateDraft({ combatProfile: value as SagaTreeCombatProfile })}>
+              <SelectTrigger id="npc-edit-profile" className="h-11 min-h-11" aria-label={t('libraryItems.npcs.combatProfileLabel')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {COMBAT_PROFILES.map((entry) => (
-                  <SelectItem key={entry} value={entry}>
-                    {NPC_COMBAT_PROFILE_LABELS[entry]}
-                  </SelectItem>
+                  <SelectItem key={entry} value={entry}>{t(`libraryItems.npcs.combatProfile.${entry}`)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -288,178 +208,81 @@ function EditorFormFields({
         </div>
         {showCombatRole ? (
           <div className="space-y-2">
-            <Label htmlFor="npc-edit-role">Kampfrolle</Label>
-            <Select
-              value={draft.combatRole}
-              onValueChange={(value) =>
-                updateDraft({ combatRole: value as SagaTreeCombatRole })
-              }
-            >
-              <SelectTrigger id="npc-edit-role" className="h-11 min-h-11" aria-label="Kampfrolle">
+            <Label htmlFor="npc-edit-role">{t('libraryItems.npcs.filters.combatRole')}</Label>
+            <Select value={draft.combatRole} onValueChange={(value) => updateDraft({ combatRole: value as SagaTreeCombatRole })}>
+              <SelectTrigger id="npc-edit-role" className="h-11 min-h-11" aria-label={t('libraryItems.npcs.filters.combatRole')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {COMBAT_ROLES.map((entry) => (
-                  <SelectItem key={entry} value={entry}>
-                    {NPC_COMBAT_ROLE_LABELS[entry]}
-                  </SelectItem>
+                  <SelectItem key={entry} value={entry}>{t(`libraryItems.npcs.combatRole.${entry}`)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Kampfrolle: Standard (Nichtkämpferisch)
-          </p>
+          <p className="text-sm text-muted-foreground">{t('libraryItems.npcs.editor.noncombatRoleLine')}</p>
         )}
       </TabsContent>
 
       <TabsContent value="values" className="space-y-4 pt-2">
         <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm" data-npc-values-summary>
-          Automatisch aus: Stufe {draft.level} · {derived.machtgradLabel} ·{' '}
-          {NPC_COMBAT_ROLE_LABELS[draft.combatRole]} ·{' '}
-          {NPC_COMBAT_PROFILE_LABELS[draft.combatProfile]}
+          {t('libraryItems.npcs.editor.valuesSummary', {
+            level: draft.level,
+            machtgrad: t(`libraryItems.npcs.machtgrad.${derived.machtgrad}`),
+            role: t(`libraryItems.npcs.combatRole.${draft.combatRole}`),
+            profile: t(`libraryItems.npcs.combatProfile.${draft.combatProfile}`),
+          })}
         </p>
         {!draft.advancedOpen ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 min-h-11"
-            onClick={() => updateDraft({ advancedOpen: true })}
-            data-npc-values-advanced
-          >
-            Werte manuell anpassen
+          <Button type="button" variant="outline" className="h-11 min-h-11" onClick={() => updateDraft({ advancedOpen: true })} data-npc-values-advanced>
+            {t('libraryItems.npcs.editor.manualValuesButton')}
           </Button>
         ) : (
           <div className="space-y-4" data-npc-values-advanced-panel>
             <div className="grid gap-4 sm:grid-cols-2">
-              <OverrideNumberField
-                id="npc-ov-health"
-                label="Gesundheit"
-                value={draft.statOverrides.health}
-                recommended={recommended.health}
-                onChange={(health) =>
-                  updateDraft({
-                    statOverrides: { ...draft.statOverrides, health },
-                  })
-                }
-              />
-              <OverrideNumberField
-                id="npc-ov-defense"
-                label="Verteidigung"
-                value={draft.statOverrides.defense}
-                recommended={recommended.defense}
-                onChange={(defense) =>
-                  updateDraft({
-                    statOverrides: { ...draft.statOverrides, defense },
-                  })
-                }
-              />
-              <OverrideNumberField
-                id="npc-ov-move"
-                label="Bewegung (m)"
-                value={draft.statOverrides.movementMeters}
-                recommended={recommended.movementMeters}
-                onChange={(movementMeters) =>
-                  updateDraft({
-                    statOverrides: { ...draft.statOverrides, movementMeters },
-                  })
-                }
-              />
-              <OverrideNumberField
-                id="npc-ov-body"
-                label="Körper"
-                value={draft.statOverrides.resistanceHigh}
-                recommended={recommended.resistances.high}
-                onChange={(resistanceHigh) =>
-                  updateDraft({
-                    statOverrides: { ...draft.statOverrides, resistanceHigh },
-                  })
-                }
-              />
-              <OverrideNumberField
-                id="npc-ov-reflex"
-                label="Reflex"
-                value={draft.statOverrides.resistanceNormal}
-                recommended={recommended.resistances.normal}
-                onChange={(resistanceNormal) =>
-                  updateDraft({
-                    statOverrides: { ...draft.statOverrides, resistanceNormal },
-                  })
-                }
-              />
-              <OverrideNumberField
-                id="npc-ov-mind"
-                label="Geist"
-                value={draft.statOverrides.resistanceLow}
-                recommended={recommended.resistances.low}
-                onChange={(resistanceLow) =>
-                  updateDraft({
-                    statOverrides: { ...draft.statOverrides, resistanceLow },
-                  })
-                }
-              />
+              <OverrideNumberField id="npc-ov-health" label={t('libraryItems.npcs.stats.health')} value={draft.statOverrides.health} recommended={recommended.health} onChange={(health) => updateDraft({ statOverrides: { ...draft.statOverrides, health } })} />
+              <OverrideNumberField id="npc-ov-defense" label={t('libraryItems.npcs.stats.defense')} value={draft.statOverrides.defense} recommended={recommended.defense} onChange={(defense) => updateDraft({ statOverrides: { ...draft.statOverrides, defense } })} />
+              <OverrideNumberField id="npc-ov-move" label={t('libraryItems.npcs.editor.movementMetersLabel')} value={draft.statOverrides.movementMeters} recommended={recommended.movementMeters} onChange={(movementMeters) => updateDraft({ statOverrides: { ...draft.statOverrides, movementMeters } })} />
+              <OverrideNumberField id="npc-ov-body" label={t('libraryItems.npcs.stats.body')} value={draft.statOverrides.resistanceHigh} recommended={recommended.resistances.high} onChange={(resistanceHigh) => updateDraft({ statOverrides: { ...draft.statOverrides, resistanceHigh } })} />
+              <OverrideNumberField id="npc-ov-reflex" label={t('libraryItems.npcs.stats.reflex')} value={draft.statOverrides.resistanceNormal} recommended={recommended.resistances.normal} onChange={(resistanceNormal) => updateDraft({ statOverrides: { ...draft.statOverrides, resistanceNormal } })} />
+              <OverrideNumberField id="npc-ov-mind" label={t('libraryItems.npcs.stats.mind')} value={draft.statOverrides.resistanceLow} recommended={recommended.resistances.low} onChange={(resistanceLow) => updateDraft({ statOverrides: { ...draft.statOverrides, resistanceLow } })} />
             </div>
             <div>
-              <p className="mb-2 text-sm font-medium">Attribute</p>
+              <p className="mb-2 text-sm font-medium">{t('libraryItems.npcs.statblock.attributes')}</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {NPC_ATTRIBUTE_SHORT_LABELS.map((label, index) => {
-                  const currentAttrs =
-                    draft.statOverrides.attributes
-                    ?? recommended.attributeDefaults;
+                {ATTR_KEYS.map((attrKey, index) => {
+                  const currentAttrs = draft.statOverrides.attributes ?? recommended.attributeDefaults;
                   return (
                     <OverrideNumberField
-                      key={label}
+                      key={attrKey}
                       id={`npc-ov-attr-${index}`}
-                      label={label}
-                      value={
-                        draft.statOverrides.attributes
-                          ? draft.statOverrides.attributes[index]
-                          : undefined
-                      }
+                      label={t(`libraryItems.npcs.attr.${attrKey}`)}
+                      value={draft.statOverrides.attributes ? draft.statOverrides.attributes[index] : undefined}
                       recommended={recommended.attributeDefaults[index] ?? 0}
                       onChange={(nextValue) => {
-                        const base = [...currentAttrs] as [
-                          number,
-                          number,
-                          number,
-                          number,
-                          number,
-                          number,
-                        ];
+                        const base = [...currentAttrs] as [number, number, number, number, number, number];
                         if (nextValue === undefined) {
                           base[index] = recommended.attributeDefaults[index] ?? 0;
-                          const allMatch = base.every(
-                            (value, attrIndex) =>
-                              value === (recommended.attributeDefaults[attrIndex] ?? 0),
-                          );
+                          const allMatch = base.every((value, attrIndex) => value === (recommended.attributeDefaults[attrIndex] ?? 0));
                           if (allMatch) {
                             const { attributes: _drop, ...rest } = draft.statOverrides;
                             updateDraft({ statOverrides: rest });
                             return;
                           }
-                          updateDraft({
-                            statOverrides: { ...draft.statOverrides, attributes: base },
-                          });
+                          updateDraft({ statOverrides: { ...draft.statOverrides, attributes: base } });
                           return;
                         }
                         base[index] = nextValue;
-                        updateDraft({
-                          statOverrides: { ...draft.statOverrides, attributes: base },
-                        });
+                        updateDraft({ statOverrides: { ...draft.statOverrides, attributes: base } });
                       }}
                     />
                   );
                 })}
               </div>
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-11 min-h-11"
-              onClick={() => updateDraft({ advancedOpen: false, statOverrides: {} })}
-            >
-              Automatische Werte wiederherstellen
+            <Button type="button" variant="ghost" className="h-11 min-h-11" onClick={() => updateDraft({ advancedOpen: false, statOverrides: {} })}>
+              {t('libraryItems.npcs.editor.restoreAutoValues')}
             </Button>
           </div>
         )}
@@ -467,202 +290,70 @@ function EditorFormFields({
 
       <TabsContent value="combat" className="space-y-4 pt-2">
         <div className="space-y-2">
-          <Label htmlFor="npc-combat-attacks">Angriffe / Aktionen</Label>
-          <Textarea
-            id="npc-combat-attacks"
-            rows={3}
-            value={draft.combatDetails.attacks ?? ''}
-            onChange={(event) =>
-              updateDraft({
-                combatDetails: {
-                  ...draft.combatDetails,
-                  attacks: event.target.value,
-                },
-              })
-            }
-          />
+          <Label htmlFor="npc-combat-attacks">{t('libraryItems.npcs.combat.attacks')}</Label>
+          <Textarea id="npc-combat-attacks" rows={3} value={draft.combatDetails.attacks ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, attacks: event.target.value } })} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="npc-combat-reactions">Reaktionen</Label>
-          <Textarea
-            id="npc-combat-reactions"
-            rows={2}
-            value={draft.combatDetails.reactions ?? ''}
-            onChange={(event) =>
-              updateDraft({
-                combatDetails: {
-                  ...draft.combatDetails,
-                  reactions: event.target.value,
-                },
-              })
-            }
-          />
+          <Label htmlFor="npc-combat-reactions">{t('libraryItems.npcs.combat.reactions')}</Label>
+          <Textarea id="npc-combat-reactions" rows={2} value={draft.combatDetails.reactions ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, reactions: event.target.value } })} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="npc-combat-signatures">Signaturfähigkeiten</Label>
-          <Textarea
-            id="npc-combat-signatures"
-            rows={2}
-            value={draft.combatDetails.signatures ?? ''}
-            onChange={(event) =>
-              updateDraft({
-                combatDetails: {
-                  ...draft.combatDetails,
-                  signatures: event.target.value,
-                },
-              })
-            }
-          />
+          <Label htmlFor="npc-combat-signatures">{t('libraryItems.npcs.combat.signatures')}</Label>
+          <Textarea id="npc-combat-signatures" rows={2} value={draft.combatDetails.signatures ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, signatures: event.target.value } })} />
         </div>
         {showEliteBoss ? (
           <div className="space-y-2">
-            <Label htmlFor="npc-combat-impulses">Elite-/Boss-Impulse</Label>
-            <Textarea
-              id="npc-combat-impulses"
-              rows={2}
-              value={draft.combatDetails.impulseOptions ?? ''}
-              onChange={(event) =>
-                updateDraft({
-                  combatDetails: {
-                    ...draft.combatDetails,
-                    impulseOptions: event.target.value,
-                  },
-                })
-              }
-            />
+            <Label htmlFor="npc-combat-impulses">{t('libraryItems.npcs.editor.eliteBossImpulses')}</Label>
+            <Textarea id="npc-combat-impulses" rows={2} value={draft.combatDetails.impulseOptions ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, impulseOptions: event.target.value } })} />
             <p className="text-xs text-muted-foreground">
-              Mindestens {recommended.minImpulseOptions} Impulsoption
-              {recommended.minImpulseOptions === 1 ? '' : 'en'} empfohlen.
+              {recommended.minImpulseOptions === 1
+                ? t('libraryItems.npcs.editor.minImpulseOne', { count: recommended.minImpulseOptions })
+                : t('libraryItems.npcs.editor.minImpulseMany', { count: recommended.minImpulseOptions })}
             </p>
           </div>
         ) : null}
         {showWendepunkt ? (
           <div className="space-y-2">
-            <Label htmlFor="npc-combat-wendepunkt">Boss-Wendepunkt</Label>
-            <Textarea
-              id="npc-combat-wendepunkt"
-              rows={2}
-              value={draft.combatDetails.wendepunkt ?? ''}
-              onChange={(event) =>
-                updateDraft({
-                  combatDetails: {
-                    ...draft.combatDetails,
-                    wendepunkt: event.target.value,
-                  },
-                })
-              }
-            />
+            <Label htmlFor="npc-combat-wendepunkt">{t('libraryItems.npcs.editor.bossTurningPoint')}</Label>
+            <Textarea id="npc-combat-wendepunkt" rows={2} value={draft.combatDetails.wendepunkt ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, wendepunkt: event.target.value } })} />
           </div>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
-            <Label htmlFor="npc-combat-res">Resistenzen</Label>
-            <Textarea
-              id="npc-combat-res"
-              rows={2}
-              value={draft.combatDetails.resistancesNotes ?? ''}
-              onChange={(event) =>
-                updateDraft({
-                  combatDetails: {
-                    ...draft.combatDetails,
-                    resistancesNotes: event.target.value,
-                  },
-                })
-              }
-            />
+            <Label htmlFor="npc-combat-res">{t('libraryItems.npcs.combat.resistances')}</Label>
+            <Textarea id="npc-combat-res" rows={2} value={draft.combatDetails.resistancesNotes ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, resistancesNotes: event.target.value } })} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="npc-combat-weak">Schwächen</Label>
-            <Textarea
-              id="npc-combat-weak"
-              rows={2}
-              value={draft.combatDetails.weaknessesNotes ?? ''}
-              onChange={(event) =>
-                updateDraft({
-                  combatDetails: {
-                    ...draft.combatDetails,
-                    weaknessesNotes: event.target.value,
-                  },
-                })
-              }
-            />
+            <Label htmlFor="npc-combat-weak">{t('libraryItems.npcs.combat.weaknesses')}</Label>
+            <Textarea id="npc-combat-weak" rows={2} value={draft.combatDetails.weaknessesNotes ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, weaknessesNotes: event.target.value } })} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="npc-combat-imm">Immunitäten</Label>
-            <Textarea
-              id="npc-combat-imm"
-              rows={2}
-              value={draft.combatDetails.immunitiesNotes ?? ''}
-              onChange={(event) =>
-                updateDraft({
-                  combatDetails: {
-                    ...draft.combatDetails,
-                    immunitiesNotes: event.target.value,
-                  },
-                })
-              }
-            />
+            <Label htmlFor="npc-combat-imm">{t('libraryItems.npcs.combat.immunities')}</Label>
+            <Textarea id="npc-combat-imm" rows={2} value={draft.combatDetails.immunitiesNotes ?? ''} onChange={(event) => updateDraft({ combatDetails: { ...draft.combatDetails, immunitiesNotes: event.target.value } })} />
           </div>
         </div>
       </TabsContent>
 
       <TabsContent value="details" className="space-y-4 pt-2">
         <div className="space-y-2">
-          <Label htmlFor="npc-details-senses">Sinne</Label>
-          <Textarea
-            id="npc-details-senses"
-            rows={2}
-            value={draft.detailExtras.senses ?? ''}
-            onChange={(event) =>
-              updateDraft({
-                detailExtras: { ...draft.detailExtras, senses: event.target.value },
-              })
-            }
-          />
+          <Label htmlFor="npc-details-senses">{t('libraryItems.npcs.editor.senses')}</Label>
+          <Textarea id="npc-details-senses" rows={2} value={draft.detailExtras.senses ?? ''} onChange={(event) => updateDraft({ detailExtras: { ...draft.detailExtras, senses: event.target.value } })} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="npc-details-behavior">Verhalten / Taktik</Label>
-          <Textarea
-            id="npc-details-behavior"
-            rows={2}
-            value={draft.detailExtras.behavior ?? ''}
-            onChange={(event) =>
-              updateDraft({
-                detailExtras: { ...draft.detailExtras, behavior: event.target.value },
-              })
-            }
-          />
+          <Label htmlFor="npc-details-behavior">{t('libraryItems.npcs.editor.behavior')}</Label>
+          <Textarea id="npc-details-behavior" rows={2} value={draft.detailExtras.behavior ?? ''} onChange={(event) => updateDraft({ detailExtras: { ...draft.detailExtras, behavior: event.target.value } })} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="npc-details-loot">Loot / Inventar-Hinweise</Label>
-          <Textarea
-            id="npc-details-loot"
-            rows={2}
-            value={draft.detailExtras.loot ?? ''}
-            onChange={(event) =>
-              updateDraft({
-                detailExtras: { ...draft.detailExtras, loot: event.target.value },
-              })
-            }
-          />
+          <Label htmlFor="npc-details-loot">{t('libraryItems.npcs.editor.loot')}</Label>
+          <Textarea id="npc-details-loot" rows={2} value={draft.detailExtras.loot ?? ''} onChange={(event) => updateDraft({ detailExtras: { ...draft.detailExtras, loot: event.target.value } })} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="npc-details-tags">Tags (kommagetrennt)</Label>
-          <Input
-            id="npc-details-tags"
-            className="h-11 min-h-11"
-            value={draft.tagsText}
-            onChange={(event) => updateDraft({ tagsText: event.target.value })}
-          />
+          <Label htmlFor="npc-details-tags">{t('libraryItems.npcs.editor.tagsComma')}</Label>
+          <Input id="npc-details-tags" className="h-11 min-h-11" value={draft.tagsText} onChange={(event) => updateDraft({ tagsText: event.target.value })} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="npc-details-notes">Notizen</Label>
-          <Textarea
-            id="npc-details-notes"
-            rows={3}
-            value={draft.notes}
-            onChange={(event) => updateDraft({ notes: event.target.value })}
-          />
+          <Label htmlFor="npc-details-notes">{t('libraryItems.npcs.editor.notes')}</Label>
+          <Textarea id="npc-details-notes" rows={3} value={draft.notes} onChange={(event) => updateDraft({ notes: event.target.value })} />
         </div>
       </TabsContent>
     </Tabs>
@@ -674,6 +365,7 @@ export function NpcCreatureEditorScreen({
   definitionId,
   onBack,
 }: NpcCreatureEditorScreenProps) {
+  const { t } = useLocale();
   const editor = useNpcCreatureEditor(definitionId);
   const isDesktop = useIsDesktopSplit();
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
@@ -683,7 +375,7 @@ export function NpcCreatureEditorScreen({
       <div
         className="flex items-center justify-center py-20"
         aria-busy="true"
-        aria-label="Statblock wird geladen"
+        aria-label={t('libraryItems.npcs.editor.loadingAria')}
         data-npc-editor-loading
       >
         <CircleNotch className="size-8 animate-spin text-muted-foreground" />
@@ -695,10 +387,10 @@ export function NpcCreatureEditorScreen({
     return (
       <div className="space-y-4 p-4 sm:p-6" role="alert" data-npc-editor-error>
         <p className="text-sm text-destructive">
-          {editor.loadError ?? 'Figur konnte nicht geladen werden.'}
+          {editor.loadError ?? t('libraryItems.npcs.editor.loadFailed')}
         </p>
         <Button type="button" variant="outline" className="h-11 min-h-11" onClick={onBack}>
-          Zurück zur Bibliothek
+          {t('libraryItems.npcs.editor.backToLibrary')}
         </Button>
       </div>
     );
@@ -712,62 +404,36 @@ export function NpcCreatureEditorScreen({
   );
   const scopeLabel =
     editor.record.definition.scope === 'world'
-      ? `Welt (${editor.record.worldProfileId ?? 'unbekannt'})`
-      : 'Eigen';
+      ? t('libraryItems.npcs.editor.scopeWorld', {
+          world: editor.record.worldProfileId ?? t('libraryItems.npcs.editor.scopeUnknown'),
+        })
+      : t('libraryItems.npcs.source.personal');
 
   const topbar = (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
       <div className="flex min-w-0 items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 min-h-11 shrink-0"
-          onClick={onBack}
-          aria-label="Zurück"
-        >
+        <Button type="button" variant="outline" className="h-11 min-h-11 shrink-0" onClick={onBack} aria-label={t('libraryItems.common.back')}>
           <ArrowLeft className="size-4" aria-hidden />
         </Button>
         <h1 className="truncate text-xl font-semibold sm:text-2xl" data-npc-editor-title>
-          {editor.draft.name.trim() || 'Unbenannte Figur'}
+          {editor.draft.name.trim() || t('libraryItems.npcs.editor.untitled')}
         </h1>
       </div>
-      <Button
-        type="button"
-        className="h-11 min-h-11"
-        onClick={() => void editor.save()}
-        disabled={editor.isSaving || !editor.dirty}
-        data-npc-editor-save
-      >
+      <Button type="button" className="h-11 min-h-11" onClick={() => void editor.save()} disabled={editor.isSaving || !editor.dirty} data-npc-editor-save>
         {editor.isSaving ? (
-          <>
-            <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden />
-            Speichern…
-          </>
+          <><CircleNotch className="mr-2 size-4 animate-spin" aria-hidden />{t('libraryItems.common.savingEllipsis')}</>
         ) : (
-          <>
-            <FloppyDisk className="mr-2 size-4" aria-hidden />
-            Speichern
-          </>
+          <><FloppyDisk className="mr-2 size-4" aria-hidden />{t('common.actions.save')}</>
         )}
       </Button>
     </div>
   );
 
-  const form = (
-    <EditorFormFields
-      draft={editor.draft}
-      updateDraft={editor.updateDraft}
-      scopeLabel={scopeLabel}
-      disabled={editor.isSaving}
-    />
-  );
+  const form = <EditorFormFields draft={editor.draft} updateDraft={editor.updateDraft} scopeLabel={scopeLabel} disabled={editor.isSaving} />;
 
   const previewPanel = (
-    <div
-      className="rounded-xl border border-border bg-card/60 p-4 lg:sticky lg:top-4"
-      data-npc-editor-preview
-    >
-      <p className="mb-3 text-sm font-semibold">Live-Statblock</p>
+    <div className="rounded-xl border border-border bg-card/60 p-4 lg:sticky lg:top-4" data-npc-editor-preview>
+      <p className="mb-3 text-sm font-semibold">{t('libraryItems.npcs.editor.liveStatblock')}</p>
       <NpcCreatureStatblockPanel definition={preview} compactHeader />
     </div>
   );
@@ -776,10 +442,7 @@ export function NpcCreatureEditorScreen({
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6" data-npc-editor-screen>
       {topbar}
       {editor.saveError ? (
-        <p
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
+        <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
           {editor.saveError}
         </p>
       ) : null}
@@ -790,17 +453,10 @@ export function NpcCreatureEditorScreen({
           {previewPanel}
         </div>
       ) : (
-        <Tabs
-          value={mobileTab}
-          onValueChange={(value) => setMobileTab(value as 'edit' | 'preview')}
-        >
+        <Tabs value={mobileTab} onValueChange={(value) => setMobileTab(value as 'edit' | 'preview')}>
           <TabsList className="grid h-11 min-h-11 w-full grid-cols-2">
-            <TabsTrigger value="edit" className="min-h-11">
-              Bearbeiten
-            </TabsTrigger>
-            <TabsTrigger value="preview" className="min-h-11" data-npc-editor-mobile-preview>
-              Vorschau
-            </TabsTrigger>
+            <TabsTrigger value="edit" className="min-h-11">{t('library.actions.edit')}</TabsTrigger>
+            <TabsTrigger value="preview" className="min-h-11" data-npc-editor-mobile-preview>{t('libraryItems.npcs.editor.mobilePreview')}</TabsTrigger>
           </TabsList>
           <TabsContent value="edit" className="pt-3">
             {form}

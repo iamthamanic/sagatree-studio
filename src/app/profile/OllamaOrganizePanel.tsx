@@ -5,8 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AIBERTO_LLM_PROVIDERS,
-  authMethodLabelDe,
   getAibertoLlmProvider,
+  type AibertoLlmAuthMethod,
   type AibertoLlmProviderDefinition,
   type AibertoLlmProviderId,
   type AiProviderCredentialView,
@@ -15,6 +15,7 @@ import {
 import { aiProviderCredentialsService } from '../../infrastructure/ai/ai-provider-credentials-service';
 import { ollamaSettingsService } from '../../infrastructure/ai/ollama-settings-service';
 import { resetAibertoHardwareProbeCache } from '../../infrastructure/ai/aiberto-hardware-probe';
+import { useLocale } from '../../lib/i18n';
 import {
   ProviderChip,
   ProviderListCard,
@@ -35,6 +36,35 @@ import {
 } from '../ai-assistant';
 import { toast } from 'sonner';
 
+type T = ReturnType<typeof useLocale>['t'];
+
+function localizedProviderName(def: AibertoLlmProviderDefinition, t: T): string {
+  return def.id === 'openai-compatible' ? t('shellHub.providers.customApiName') : def.displayName;
+}
+
+function localizedAuthMethodLabel(method: AibertoLlmAuthMethod | string, t: T): string {
+  return method === 'openai_compatible'
+    ? t('shellHub.providers.urlAndKeyLabel')
+    : t('shellHub.providers.apiKeyLabel');
+}
+
+function localizedProviderBlurb(id: AibertoLlmProviderId, t: T): string {
+  switch (id) {
+    case 'openai':
+      return t('shellHub.providers.blurb.openai');
+    case 'anthropic':
+      return t('shellHub.providers.blurb.anthropic');
+    case 'gemini':
+      return t('shellHub.providers.blurb.gemini');
+    case 'grok':
+      return t('shellHub.providers.blurb.grok');
+    case 'openai-compatible':
+      return t('shellHub.providers.blurb.openaiCompatible');
+    case 'ollama':
+      return t('shellHub.providers.blurb.ollama');
+  }
+}
+
 interface OrganizeProviderRow {
   id: AibertoLlmProviderId;
   displayName: string;
@@ -49,39 +79,52 @@ interface OrganizeProviderRow {
 function buildRows(
   credentials: AiProviderCredentialView[],
   ollama: OllamaSettingsView | null,
+  t: T,
 ): OrganizeProviderRow[] {
   const byId = new Map(credentials.map((row) => [row.providerId, row]));
   return AIBERTO_LLM_PROVIDERS.map((definition) => {
+    const displayName = localizedProviderName(definition, t);
     if (definition.id === 'ollama') {
       const configured = ollama?.source === 'user';
-      const modeLabel = ollama?.useCloud ? 'Cloud' : 'Lokal';
+      const isCloud = Boolean(ollama?.useCloud);
+      const modeLabel = isCloud
+        ? t('shellHub.ollamaEdit.modeCloud')
+        : t('shellHub.ollamaEdit.modeLocal');
       const model = ollama?.model.trim() || null;
       const keyHint = ollama?.hasApiKey ? ollama.keyHint : null;
       const endpoint = ollama?.baseUrl.trim() || '—';
       return {
         id: definition.id,
-        displayName: definition.displayName,
+        displayName,
         configured: Boolean(configured),
         chips: [modeLabel, 'Aiberto'],
         meta: [
-          { label: 'Endpoint', value: endpoint },
-          { label: 'Modell', value: model, empty: 'Kein Modell gewählt' },
+          { label: t('shellHub.organize.endpointLabel'), value: endpoint },
           {
-            label: 'API-Key',
+            label: t('shellHub.ollamaEdit.modelLabel'),
+            value: model,
+            empty: t('shellHub.organize.noModelSelected'),
+          },
+          {
+            label: t('shellHub.providers.apiKeyLabel'),
             value: keyHint,
-            empty: modeLabel === 'Cloud' ? 'Fehlt' : 'Optional / keiner',
+            empty: isCloud
+              ? t('shellHub.organize.missing')
+              : t('shellHub.organize.optionalNone'),
           },
         ],
         searchable: [
           definition.id,
-          definition.displayName,
+          displayName,
           'aiberto',
           'llm',
           modeLabel,
           endpoint,
           model ?? '',
           keyHint ?? '',
-          configured ? 'verbunden' : 'nicht konfiguriert',
+          configured
+            ? t('shellHub.providers.searchConnected')
+            : t('shellHub.providers.searchNotConfigured'),
         ].join(' '),
         definition,
         credential: null,
@@ -91,24 +134,24 @@ function buildRows(
     const credential = byId.get(definition.id) ?? null;
     return {
       id: definition.id,
-      displayName: definition.displayName,
+      displayName,
       configured: Boolean(credential?.configured),
-      chips: [authMethodLabelDe(definition.primaryAuth), 'Aiberto'],
+      chips: [localizedAuthMethodLabel(definition.primaryAuth, t), 'Aiberto'],
       meta: [
         {
-          label: 'API-Key',
+          label: t('shellHub.providers.apiKeyLabel'),
           value: credential?.keyHint ?? null,
-          empty: 'Nicht hinterlegt',
+          empty: t('shellHub.providers.notSet'),
         },
         {
-          label: 'Modell',
+          label: t('shellHub.ollamaEdit.modelLabel'),
           value: credential?.meta.model ?? null,
           empty: '—',
         },
         ...(definition.needsBaseUrl
           ? [
               {
-                label: 'URL',
+                label: t('shellHub.organize.urlLabel'),
                 value: credential?.meta.baseUrl ?? null,
                 empty: '—',
               } satisfies ProviderListCardMeta,
@@ -117,11 +160,13 @@ function buildRows(
       ],
       searchable: [
         definition.id,
-        definition.displayName,
-        definition.blurbDe,
+        displayName,
+        localizedProviderBlurb(definition.id, t),
         'aiberto',
         'api-key',
-        credential?.configured ? 'verbunden' : 'nicht konfiguriert',
+        credential?.configured
+          ? t('shellHub.providers.searchConnected')
+          : t('shellHub.providers.searchNotConfigured'),
         credential?.keyHint ?? '',
         credential?.meta.model ?? '',
         credential?.meta.baseUrl ?? '',
@@ -133,6 +178,7 @@ function buildRows(
 }
 
 export function OllamaOrganizePanel() {
+  const { t } = useLocale();
   const [credentials, setCredentials] = useState<AiProviderCredentialView[]>([]);
   const [ollama, setOllama] = useState<OllamaSettingsView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -173,9 +219,7 @@ export function OllamaOrganizePanel() {
       } catch (error) {
         if (!cancelled) {
           toast.error(
-            error instanceof Error
-              ? error.message
-              : 'Aiberto-Provider konnten nicht geladen werden.',
+            error instanceof Error ? error.message : t('shellHub.organize.loadError'),
           );
         }
       } finally {
@@ -185,9 +229,12 @@ export function OllamaOrganizePanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
-  const providers = useMemo(() => buildRows(credentials, ollama), [credentials, ollama]);
+  const providers = useMemo(
+    () => buildRows(credentials, ollama, t),
+    [credentials, ollama, t],
+  );
   const { query, setQuery, filtered } = useProviderListSearch(providers);
   const editDefinition = editLlmId ? getAibertoLlmProvider(editLlmId) : null;
   const editCredential =
@@ -196,7 +243,7 @@ export function OllamaOrganizePanel() {
       : null;
 
   if (loading) {
-    return <ProviderListLoading label="Aiberto-KI-Provider werden geladen…" />;
+    return <ProviderListLoading label={t('shellHub.organize.loadingLabel')} />;
   }
 
   return (

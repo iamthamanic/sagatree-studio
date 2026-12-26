@@ -3,6 +3,7 @@
  * Location: src/app/items/workbench/ItemWorkbenchLanding.tsx
  */
 import workbenchArt from '../../../assets/items/workbench-line-art.svg';
+import { useLocale } from '../../../lib/i18n';
 
 export interface ItemWorkbenchLandingProps {
   onStart: () => void;
@@ -11,6 +12,8 @@ export interface ItemWorkbenchLandingProps {
 }
 
 export function ItemWorkbenchLanding({ onStart, interactive = true }: ItemWorkbenchLandingProps) {
+  const { t } = useLocale();
+  const ctaLabel = t('libraryItems.itemWorkbench.landing.cta');
   return (
     <div
       className={`relative flex min-h-[min(70vh,32rem)] w-full flex-col items-center justify-center px-4 py-10 ${
@@ -33,10 +36,10 @@ export function ItemWorkbenchLanding({ onStart, interactive = true }: ItemWorkbe
         tabIndex={interactive ? 0 : -1}
         className="relative z-10 flex aspect-square w-full max-w-[14rem] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/80 bg-background/50 px-4 text-center transition hover:border-primary/50 hover:bg-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-80"
         data-item-workbench-landing
-        aria-label="Klicke hier, um ein Item zu erstellen"
+        aria-label={ctaLabel}
       >
         <span className="text-base font-semibold leading-snug tracking-wide text-foreground md:text-lg">
-          Klicke hier, um ein Item zu erstellen
+          {ctaLabel}
         </span>
       </button>
     </div>

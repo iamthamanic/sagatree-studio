@@ -8,6 +8,7 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '../../shared/ui/button';
 import { pathForSagaNew, pathForSagaSection } from '../shell';
+import { useLocale } from '../../lib/i18n';
 import { AuenweltProvisionPanel } from './AuenweltProvisionPanel';
 import { useProjectSummaries } from './hooks/useProjectSummaries';
 
@@ -17,6 +18,7 @@ export type SagaListPanelProps = {
 };
 
 export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps) {
+  const { t } = useLocale();
   const { projects, isLoading, error, refreshProjects } = useProjectSummaries({
     enabled: true,
   });
@@ -26,9 +28,9 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
     <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-6" data-saga-list>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Sagas</h1>
+          <h1 className="text-2xl font-semibold text-foreground">{t('library.tabs.adventures')}</h1>
           <p className="text-sm text-muted-foreground">
-            Deine Kampagnen und Abenteuer — öffentliche IDs im Format SA-XXXXX.
+            {t('sagaSession.project.list.subtitle')}
           </p>
         </div>
         <Button
@@ -38,7 +40,7 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
           data-saga-list-create
         >
           <Plus className="mr-2 size-4" />
-          Saga erstellen
+          {t('shell.dashboard.createSaga')}
         </Button>
       </div>
 
@@ -54,14 +56,14 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
               void refreshProjects();
             }}
           >
-            Erneut laden
+            {t('sagaSession.project.common.reload')}
           </Button>
         </div>
       ) : null}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12" data-saga-list-loading>
-          <CircleNotch className="size-8 animate-spin text-muted-foreground" aria-label="Lädt" />
+          <CircleNotch className="size-8 animate-spin text-muted-foreground" aria-label={t('sagaSession.project.list.loadingAria')} />
         </div>
       ) : null}
 
@@ -70,9 +72,9 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
           className="rounded-lg border border-dashed border-border p-8 text-center"
           data-saga-list-empty
         >
-          <p className="text-muted-foreground">Noch keine Sagas.</p>
+          <p className="text-muted-foreground">{t('sagaSession.project.list.emptyTitle')}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Erstelle deine erste Saga, um Charaktere, Welt und Sessions zu bündeln.
+            {t('sagaSession.project.list.emptyDescription')}
           </p>
           <Button
             type="button"
@@ -80,7 +82,7 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
             onClick={() => onNavigate(pathForSagaNew())}
           >
             <Plus className="mr-2 size-4" />
-            Erste Saga erstellen
+            {t('sagaSession.project.list.createFirst')}
           </Button>
         </div>
       ) : null}
@@ -97,11 +99,11 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
               >
                 <span className="font-medium">{saga.name}</span>
                 <span className="line-clamp-2 text-xs text-muted-foreground">
-                  {saga.description || 'Keine Beschreibung'}
+                  {saga.description || t('sagaSession.project.common.noDescription')}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {saga.publicId}
-                  {saga.code ? ` · Code ${saga.code}` : ''}
+                  {saga.code ? ` · ${t('sagaSession.project.list.codeBadge', { code: saga.code })}` : ''}
                 </span>
               </button>
             </li>
@@ -116,7 +118,7 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
       />
 
       <Button type="button" variant="ghost" className="min-h-11 self-start" onClick={onNavigateHome}>
-        Zurück zum Dashboard
+        {t('sagaSession.project.list.backToDashboard')}
       </Button>
     </div>
   );

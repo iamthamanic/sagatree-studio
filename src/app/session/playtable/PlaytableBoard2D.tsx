@@ -39,6 +39,7 @@ import { Checkbox } from '../../../shared/ui/checkbox';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
 
 export type BoardAddTokenInput = {
   readonly label: string;
@@ -96,6 +97,7 @@ export function PlaytableBoard2D({
   onInitBoard,
   className,
 }: PlaytableBoard2DProps) {
+  const { t } = useLocale();
   const isGm = role === 'gm';
   const [selectedTokenId, setSelectedTokenId] = React.useState<string | null>(null);
   const [focusedCell, setFocusedCell] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -118,16 +120,16 @@ export function PlaytableBoard2D({
   const visibleTokens = React.useMemo(() => {
     const list = board?.tokens ?? [];
     if (isGm) return list;
-    return list.filter((t) => !t.gmOnly && t.visibility !== 'gm_only');
+    return list.filter((tok) => !tok.gmOnly && tok.visibility !== 'gm_only');
   }, [board?.tokens, isGm]);
 
   const selectedToken = React.useMemo(
-    () => visibleTokens.find((t) => t.id === selectedTokenId) ?? null,
+    () => visibleTokens.find((tok) => tok.id === selectedTokenId) ?? null,
     [visibleTokens, selectedTokenId],
   );
 
   React.useEffect(() => {
-    if (selectedTokenId && !visibleTokens.some((t) => t.id === selectedTokenId)) {
+    if (selectedTokenId && !visibleTokens.some((tok) => tok.id === selectedTokenId)) {
       setSelectedTokenId(null);
     }
   }, [selectedTokenId, visibleTokens]);
@@ -172,9 +174,9 @@ export function PlaytableBoard2D({
     if (!isGm || !onInitBoard) return;
     void runGuarded(async () => {
       const ok = await onInitBoard();
-      if (ok !== false) setStatusMessage('2D-Brett gestartet.');
+      if (ok !== false) setStatusMessage(t('sagaSession.playtable.board.started'));
       return ok;
-    }, '2D-Brett konnte nicht gestartet werden.');
+    }, t('sagaSession.playtable.board.startError'));
   };
 
   const handleMove = (token: Board2DToken, x: number, y: number) => {
@@ -183,10 +185,12 @@ export function PlaytableBoard2D({
     void runGuarded(async () => {
       const ok = await onMoveToken(token.id, x, y);
       if (ok !== false) {
-        setStatusMessage(`${token.label} nach ${boardCellLabel(x, y)} bewegt.`);
+        setStatusMessage(
+          t('sagaSession.playtable.board.moved', { label: token.label, cell: boardCellLabel(x, y) }),
+        );
       }
       return ok;
-    }, 'Token konnte nicht bewegt werden.');
+    }, t('sagaSession.playtable.board.moveError'));
   };
 
   const handleCellClick = (x: number, y: number) => {
@@ -220,7 +224,7 @@ export function PlaytableBoard2D({
       if (selectedToken) {
         handleMove(selectedToken, x, y);
       } else {
-        const movableHere = visibleTokens.find((t) => t.x === x && t.y === y && canSelectToken(t));
+        const movableHere = visibleTokens.find((tok) => tok.x === x && tok.y === y && canSelectToken(tok));
         if (movableHere) setSelectedTokenId(movableHere.id);
       }
     }
@@ -231,7 +235,7 @@ export function PlaytableBoard2D({
     if (!isGm || !onAddToken || !board) return;
     const trimmed = newLabel.trim();
     if (!trimmed) {
-      setFormError('Bitte einen Namen für den Token eingeben.');
+      setFormError(t('sagaSession.playtable.board.tokenNameRequired'));
       return;
     }
     setFormError(null);
@@ -247,10 +251,12 @@ export function PlaytableBoard2D({
       if (ok !== false) {
         setNewLabel('');
         setNewGmOnly(false);
-        setStatusMessage(`Token ${trimmed} auf ${boardCellLabel(spot.x, spot.y)} hinzugefügt.`);
+        setStatusMessage(
+          t('sagaSession.playtable.board.tokenAdded', { label: trimmed, cell: boardCellLabel(spot.x, spot.y) }),
+        );
       }
       return ok;
-    }, 'Token konnte nicht hinzugefügt werden.');
+    }, t('sagaSession.playtable.board.tokenAddError'));
   };
 
   const handleToggleVisibility = (token: Board2DToken) => {
@@ -261,12 +267,12 @@ export function PlaytableBoard2D({
       if (ok !== false) {
         setStatusMessage(
           nextHidden
-            ? `${token.label} vor Spielern verborgen.`
-            : `${token.label} für Spieler sichtbar.`,
+            ? t('sagaSession.playtable.board.tokenHidden', { label: token.label })
+            : t('sagaSession.playtable.board.tokenShown', { label: token.label }),
         );
       }
       return ok;
-    }, 'Sichtbarkeit konnte nicht geändert werden.');
+    }, t('sagaSession.playtable.board.visibilityError'));
   };
 
   const handleRemove = (token: Board2DToken) => {
@@ -275,10 +281,10 @@ export function PlaytableBoard2D({
       const ok = await onRemoveToken(token.id);
       if (ok !== false) {
         setSelectedTokenId((prev) => (prev === token.id ? null : prev));
-        setStatusMessage(`${token.label} entfernt.`);
+        setStatusMessage(t('sagaSession.playtable.board.tokenRemoved', { label: token.label }));
       }
       return ok;
-    }, 'Token konnte nicht entfernt werden.');
+    }, t('sagaSession.playtable.board.tokenRemoveError'));
   };
 
   const displayError = localError ?? errorDetail;
@@ -296,11 +302,13 @@ export function PlaytableBoard2D({
           <GridFour className="h-6 w-6" weight="duotone" aria-hidden="true" />
         </div>
         <div className="max-w-md space-y-1">
-          <p className="text-base font-semibold text-foreground">2D-Brett noch nicht gestartet</p>
+          <p className="text-base font-semibold text-foreground">
+            {t('sagaSession.playtable.board.emptyTitle')}
+          </p>
           <p className="text-xs text-muted-foreground">
             {isGm
-              ? 'Initialisiere das taktische Raster, um Figuren live zu positionieren.'
-              : 'Die Spielleitung hat das 2D-Brett noch nicht freigegeben.'}
+              ? t('sagaSession.playtable.board.emptyGmHint')
+              : t('sagaSession.playtable.board.emptyPlayerHint')}
           </p>
         </div>
         {displayError ? (
@@ -317,7 +325,7 @@ export function PlaytableBoard2D({
             onClick={handleInit}
           >
             <GridFour className="h-4 w-4" weight="regular" aria-hidden="true" />
-            <span>2D-Brett initialisieren</span>
+            <span>{t('sagaSession.playtable.board.initButton')}</span>
           </Button>
         ) : null}
       </div>
@@ -355,14 +363,17 @@ export function PlaytableBoard2D({
               className="border-primary/50 bg-primary/10 text-xs font-semibold text-foreground"
               data-board-selected-token={selectedToken.id}
             >
-              Gewählt: {selectedToken.label} ({boardCellLabel(selectedToken.x, selectedToken.y)})
+              {t('sagaSession.playtable.board.selectedBadge', {
+                label: selectedToken.label,
+                cell: boardCellLabel(selectedToken.x, selectedToken.y),
+              })}
             </Badge>
           ) : role === 'player' ? (
-            <span>Eigenen Token wählen, dann Zielzelle anklicken.</span>
+            <span>{t('sagaSession.playtable.board.hintPlayer')}</span>
           ) : role === 'gm' ? (
-            <span>Token wählen, dann Zielzelle anklicken.</span>
+            <span>{t('sagaSession.playtable.board.hintGm')}</span>
           ) : (
-            <span>Nur Leseansicht</span>
+            <span>{t('sagaSession.playtable.board.hintSpectator')}</span>
           )}
         </div>
       </div>
@@ -389,10 +400,14 @@ export function PlaytableBoard2D({
               style={{ gridTemplateColumns: `repeat(${board.cols}, minmax(44px, 1fr))` }}
             >
               {colIndices.map((x) => {
-                const cellTokens = visibleTokens.filter((t) => t.x === x && t.y === y);
+                const cellTokens = visibleTokens.filter((tok) => tok.x === x && tok.y === y);
                 const cellCoord = boardCellLabel(x, y);
                 const isRovingFocus = focusedCell.x === x && focusedCell.y === y;
                 const canDropHere = Boolean(selectedToken) && role !== 'spectator';
+                const cellAria =
+                  `${t('sagaSession.playtable.board.cellAria', { cell: cellCoord })}` +
+                  `${cellTokens.length ? `, ${cellTokens.map((tok) => tok.label).join(', ')}` : ''}` +
+                  `${canDropHere && selectedToken ? ` — ${t('sagaSession.playtable.board.cellMoveHint', { label: selectedToken.label })}` : ''}`;
                 return (
                   <div
                     key={`${x}-${y}`}
@@ -405,7 +420,7 @@ export function PlaytableBoard2D({
                     data-board-cell={`${x},${y}`}
                     data-board-cell-label={cellCoord}
                     tabIndex={role === 'spectator' ? -1 : isRovingFocus ? 0 : -1}
-                    aria-label={`Feld ${cellCoord}${cellTokens.length ? `, ${cellTokens.map((t) => t.label).join(', ')}` : ''}${canDropHere ? ` — ${selectedToken?.label} hierhin bewegen` : ''}`}
+                    aria-label={cellAria}
                     className={cn(
                       'relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-md border border-border/70 bg-card/90 p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                       canDropHere && 'cursor-pointer hover:border-accent hover:bg-accent/10',
@@ -432,7 +447,17 @@ export function PlaytableBoard2D({
                             data-board-token-movable={movable ? 'true' : 'false'}
                             title={token.label}
                             aria-pressed={selected}
-                            aria-label={`${token.label} auf ${cellCoord}${token.gmOnly ? ' (nur GM)' : ''}`}
+                            aria-label={
+                              token.gmOnly
+                                ? t('sagaSession.playtable.board.tokenAriaGmOnly', {
+                                    label: token.label,
+                                    cell: cellCoord,
+                                  })
+                                : t('sagaSession.playtable.board.tokenAria', {
+                                    label: token.label,
+                                    cell: cellCoord,
+                                  })
+                            }
                             disabled={!movable || busy}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -473,7 +498,7 @@ export function PlaytableBoard2D({
             <>
               <span className="truncate text-xs font-semibold text-foreground">
                 {selectedToken.label} · {boardCellLabel(selectedToken.x, selectedToken.y)}
-                {selectedToken.gmOnly ? ' · Nur GM' : ''}
+                {selectedToken.gmOnly ? ` · ${t('sagaSession.playtable.board.gmOnly')}` : ''}
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Button
@@ -488,12 +513,12 @@ export function PlaytableBoard2D({
                   {selectedToken.gmOnly ? (
                     <>
                       <Eye className="h-4 w-4" weight="regular" aria-hidden="true" />
-                      <span>Für Spieler zeigen</span>
+                      <span>{t('sagaSession.playtable.board.showToPlayers')}</span>
                     </>
                   ) : (
                     <>
                       <EyeSlash className="h-4 w-4" weight="regular" aria-hidden="true" />
-                      <span>Vor Spielern verbergen</span>
+                      <span>{t('sagaSession.playtable.board.hideFromPlayers')}</span>
                     </>
                   )}
                 </Button>
@@ -507,13 +532,13 @@ export function PlaytableBoard2D({
                   onClick={() => handleRemove(selectedToken)}
                 >
                   <Trash className="h-4 w-4" weight="regular" aria-hidden="true" />
-                  <span>Entfernen</span>
+                  <span>{t('sagaSession.playtable.board.removeToken')}</span>
                 </Button>
               </div>
             </>
           ) : (
             <span className="text-xs text-muted-foreground">
-              Wähle einen Token, um ihn zu bewegen, vor Spielern zu verbergen oder zu entfernen.
+              {t('sagaSession.playtable.board.selectTokenHint')}
             </span>
           )}
         </div>
@@ -528,7 +553,7 @@ export function PlaytableBoard2D({
         >
           <div className="min-w-[10rem] flex-1 space-y-1">
             <Label htmlFor={labelInputId} className="text-xs font-medium text-foreground">
-              Neuer Token
+              {t('sagaSession.playtable.board.newTokenLabel')}
             </Label>
             <Input
               id={labelInputId}
@@ -537,7 +562,7 @@ export function PlaytableBoard2D({
                 setNewLabel(e.target.value);
                 if (formError) setFormError(null);
               }}
-              placeholder="z. B. Wächter, Falle …"
+              placeholder={t('sagaSession.playtable.board.newTokenPlaceholder')}
               maxLength={MAX_BOARD_TOKEN_LABEL_LEN}
               aria-invalid={Boolean(formError)}
               aria-describedby={formError ? labelErrorId : undefined}
@@ -550,12 +575,16 @@ export function PlaytableBoard2D({
               </p>
             ) : null}
           </div>
-          <div className="flex items-center gap-1" role="group" aria-label="Token-Typ">
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label={t('sagaSession.playtable.board.tokenKindAria')}
+          >
             {(
               [
-                ['pc', 'SC'],
-                ['npc', 'NSC'],
-                ['prop', 'Objekt'],
+                ['pc', t('sagaSession.playtable.board.kindPc')],
+                ['npc', t('sagaSession.playtable.board.kindNpc')],
+                ['prop', t('sagaSession.playtable.board.kindProp')],
               ] as const
             ).map(([kindId, label]) => (
               <Button
@@ -586,7 +615,7 @@ export function PlaytableBoard2D({
               htmlFor={gmOnlyInputId}
               className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-foreground"
             >
-              Nur GM
+              {t('sagaSession.playtable.board.gmOnly')}
             </Label>
           </div>
           <Button
@@ -597,7 +626,7 @@ export function PlaytableBoard2D({
             data-board-add-submit="true"
           >
             <Plus className="h-4 w-4" weight="regular" aria-hidden="true" />
-            <span>Hinzufügen</span>
+            <span>{t('sagaSession.playtable.board.addToken')}</span>
           </Button>
         </form>
       ) : null}

@@ -18,6 +18,7 @@ import {
   type OllamaSettingsView,
 } from '../../domains/ai-providers';
 import { ollamaSettingsService } from '../../infrastructure/ai/ollama-settings-service';
+import { useLocale } from '../../lib/i18n';
 import { toast } from 'sonner';
 import { CheckCircle, CircleNotch, FloppyDisk } from '@phosphor-icons/react';
 
@@ -59,6 +60,7 @@ export function OllamaOrganizeEditDialog({
   initial,
   onSaved,
 }: OllamaOrganizeEditDialogProps) {
+  const { t } = useLocale();
   const [settings, setSettings] = useState<OllamaSettingsView>(initial);
   const [models, setModels] = useState<string[]>(
     initial.model ? [initial.model] : [],
@@ -108,11 +110,11 @@ export function OllamaOrganizeEditDialog({
 
   async function handleTest() {
     if (!settings.baseUrl.trim()) {
-      toast.error('Bitte eine Basis-URL eingeben.');
+      toast.error(t('shellHub.ollamaEdit.baseUrlMissing'));
       return;
     }
     if (mode === 'cloud' && !apiKeyDraft.trim() && !settings.hasApiKey) {
-      toast.error('Ollama Cloud: API-Key eingeben oder gespeichert haben.');
+      toast.error(t('shellHub.ollamaEdit.cloudKeyMissing'));
       return;
     }
     setBusy('test');
@@ -136,10 +138,12 @@ export function OllamaOrganizeEditDialog({
       if (mounted.current) {
         setConnectionOk(false);
         setTestMessage(
-          error instanceof Error ? error.message : 'Verbindungstest fehlgeschlagen.',
+          error instanceof Error ? error.message : t('shellHub.ollamaEdit.testFailed'),
         );
       }
-      toast.error(error instanceof Error ? error.message : 'Verbindungstest fehlgeschlagen.');
+      toast.error(
+        error instanceof Error ? error.message : t('shellHub.ollamaEdit.testFailed'),
+      );
     } finally {
       setBusy(null);
     }
@@ -147,19 +151,19 @@ export function OllamaOrganizeEditDialog({
 
   async function handleSave() {
     if (!connectionOk) {
-      toast.error('Bitte zuerst „Verbindung testen“.');
+      toast.error(t('shellHub.ollamaEdit.testFirst'));
       return;
     }
     if (!settings.model.trim()) {
-      toast.error('Bitte ein Modell wählen.');
+      toast.error(t('shellHub.ollamaEdit.modelMissing'));
       return;
     }
     if (mode === 'cloud' && !apiKeyDraft.trim() && !settings.hasApiKey) {
-      toast.error('Ollama Cloud benötigt einen API-Key.');
+      toast.error(t('shellHub.ollamaEdit.cloudKeyRequired'));
       return;
     }
     if (!settings.baseUrl.trim()) {
-      toast.error('Bitte eine Basis-URL eingeben.');
+      toast.error(t('shellHub.ollamaEdit.baseUrlMissing'));
       return;
     }
     setBusy('save');
@@ -178,9 +182,11 @@ export function OllamaOrganizeEditDialog({
         onSaved(result.settings);
         onOpenChange(false);
       }
-      toast.success('Ollama-Verbindung gespeichert.');
+      toast.success(t('shellHub.ollamaEdit.saved'));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.');
+      toast.error(
+        error instanceof Error ? error.message : t('shellHub.providerEdit.saveFailed'),
+      );
     } finally {
       setBusy(null);
     }
@@ -193,16 +199,20 @@ export function OllamaOrganizeEditDialog({
         data-ollama-organize-edit-dialog
       >
         <DialogHeader>
-          <DialogTitle>Ollama bearbeiten</DialogTitle>
+          <DialogTitle>{t('shellHub.ollamaEdit.title')}</DialogTitle>
           <DialogDescription>
-            Lokal oder Cloud verbinden, testen und Modell wählen.
+            {t('shellHub.ollamaEdit.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Verbindung</Label>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ollama Modus">
+            <Label className="text-xs">{t('shellHub.ollamaEdit.connectionLabel')}</Label>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={t('shellHub.ollamaEdit.modeGroupAria')}
+            >
               <Button
                 type="button"
                 size="sm"
@@ -212,7 +222,7 @@ export function OllamaOrganizeEditDialog({
                 onClick={() => setMode('local')}
                 data-ollama-mode="local"
               >
-                Lokal
+                {t('shellHub.ollamaEdit.modeLocal')}
               </Button>
               <Button
                 type="button"
@@ -223,19 +233,19 @@ export function OllamaOrganizeEditDialog({
                 onClick={() => setMode('cloud')}
                 data-ollama-mode="cloud"
               >
-                Cloud
+                {t('shellHub.ollamaEdit.modeCloud')}
               </Button>
             </div>
             <p className="text-[0.7rem] leading-snug text-muted-foreground">
               {mode === 'local'
-                ? 'Eigener Ollama-Host (z. B. localhost:11434). Key nur nötig, wenn dein Server einen verlangt.'
-                : 'Ollama Cloud: Basis-URL sichtbar und anpassbar (Default ollama.com/v1). API-Key erforderlich.'}
+                ? t('shellHub.ollamaEdit.hintLocal')
+                : t('shellHub.ollamaEdit.hintCloud')}
             </p>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="ollama-edit-base-url" className="text-xs">
-              Basis-URL
+              {t('shellHub.ollamaEdit.baseUrlLabel')}
             </Label>
             <Input
               id="ollama-edit-base-url"
@@ -258,11 +268,15 @@ export function OllamaOrganizeEditDialog({
             />
             {mode === 'cloud' ? (
               <p className="text-[0.65rem] leading-snug text-muted-foreground">
-                Standard: {settings.cloudDefaultUrl || OLLAMA_CLOUD_OPENAI_BASE}
+                {t('shellHub.ollamaEdit.defaultUrl', {
+                  url: settings.cloudDefaultUrl || OLLAMA_CLOUD_OPENAI_BASE,
+                })}
               </p>
             ) : null}
             <Label htmlFor="ollama-edit-api-key" className="text-xs">
-              {mode === 'cloud' ? 'API-Key (Ollama Cloud)' : 'API-Key (optional)'}
+              {mode === 'cloud'
+                ? t('shellHub.ollamaEdit.apiKeyCloudLabel')
+                : t('shellHub.ollamaEdit.apiKeyOptionalLabel')}
             </Label>
             <Input
               id="ollama-edit-api-key"
@@ -275,10 +289,14 @@ export function OllamaOrganizeEditDialog({
               }}
               placeholder={
                 settings.hasApiKey
-                  ? `Gespeichert ${settings.keyHint ?? ''} — neu setzen oder leer lassen`.trim()
+                  ? t('shellHub.ollamaEdit.keyPlaceholderSaved', {
+                      hint: settings.keyHint ?? '',
+                    })
+                      .replace(/\s+/g, ' ')
+                      .trim()
                   : mode === 'cloud'
-                    ? 'Key von ollama.com'
-                    : 'Leer lassen, wenn kein Auth'
+                    ? t('shellHub.ollamaEdit.keyPlaceholderCloud')
+                    : t('shellHub.ollamaEdit.keyPlaceholderLocal')
               }
               autoComplete="off"
               className="min-h-11"
@@ -286,7 +304,7 @@ export function OllamaOrganizeEditDialog({
             />
             {mode === 'cloud' && settings.hasApiKey ? (
               <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                API-Key hinterlegt
+                {t('shellHub.ollamaEdit.keyStoredBadge')}
               </p>
             ) : null}
           </div>
@@ -304,14 +322,14 @@ export function OllamaOrganizeEditDialog({
               {busy === 'test' ? (
                 <>
                   <CircleNotch className="size-4 animate-spin" aria-hidden="true" />
-                  Test…
+                  {t('shellHub.ollamaEdit.testing')}
                 </>
               ) : (
-                'Verbindung testen'
+                t('shellHub.ollamaEdit.testButton')
               )}
             </Button>
             <p className="max-w-md text-[0.65rem] leading-snug text-muted-foreground">
-              Nach erfolgreichem Test Modell wählen und mit „Verbindung speichern“ übernehmen.
+              {t('shellHub.ollamaEdit.testHint')}
             </p>
           </div>
 
@@ -326,7 +344,7 @@ export function OllamaOrganizeEditDialog({
                   aria-hidden="true"
                 />
                 <p>
-                  Verbindung in Ordnung — {models.length} Modell(e).{' '}
+                  {t('shellHub.ollamaEdit.testOkSummary', { count: models.length })}{' '}
                   <span className="text-muted-foreground">{testMessage}</span>
                 </p>
               </div>
@@ -342,7 +360,7 @@ export function OllamaOrganizeEditDialog({
 
           <div className="space-y-2">
             <Label htmlFor="ollama-edit-model" className="text-xs">
-              Modell
+              {t('shellHub.ollamaEdit.modelLabel')}
             </Label>
             <select
               id="ollama-edit-model"
@@ -356,7 +374,7 @@ export function OllamaOrganizeEditDialog({
             >
               {!modelsUnlocked ? (
                 <option value={settings.model || ''}>
-                  — zuerst Verbindung testen —
+                  {t('shellHub.ollamaEdit.selectPlaceholderUntested')}
                 </option>
               ) : (
                 modelOptions.map((name) => (
@@ -381,7 +399,7 @@ export function OllamaOrganizeEditDialog({
             ) : (
               <FloppyDisk className="size-4" aria-hidden="true" />
             )}
-            Verbindung speichern
+            {t('shellHub.ollamaEdit.saveButton')}
           </Button>
         </div>
       </DialogContent>

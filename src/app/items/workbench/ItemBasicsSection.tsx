@@ -6,6 +6,7 @@
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { Textarea } from '../../../shared/ui/textarea';
+import { useLocale } from '../../../lib/i18n';
 import type { WorkbenchFormState } from './workbenchForm';
 
 export interface ItemBasicsSectionProps {
@@ -15,10 +16,11 @@ export interface ItemBasicsSectionProps {
 }
 
 export function ItemBasicsSection({ form, readOnly, onChange }: ItemBasicsSectionProps) {
+  const { t } = useLocale();
   return (
     <div className="space-y-4" data-item-workbench-basics>
       <div className="space-y-2">
-        <Label htmlFor="wb-name">Name *</Label>
+        <Label htmlFor="wb-name">{t('libraryItems.itemWorkbench.basics.nameRequired')}</Label>
         <Input
           id="wb-name"
           className="h-11 min-h-11"
@@ -30,7 +32,7 @@ export function ItemBasicsSection({ form, readOnly, onChange }: ItemBasicsSectio
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="wb-description">Beschreibung</Label>
+        <Label htmlFor="wb-description">{t('libraryItems.itemWorkbench.basics.descriptionLabel')}</Label>
         <Textarea
           id="wb-description"
           rows={4}

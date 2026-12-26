@@ -3,6 +3,7 @@
  * Location: src/app/session/program/ProgramOutputView.tsx
  */
 import type { ProgramPresentationReadModel } from '../../../domains/session/presentation/program-presentation';
+import { useLocale } from '../../../lib/i18n';
 import { SharedScenePresentationView } from '../SharedScenePresentationView';
 
 type ProgramOutputViewProps = {
@@ -19,6 +20,8 @@ export function ProgramOutputView({
   isLoading = false,
   error = null,
 }: ProgramOutputViewProps) {
+  const { t } = useLocale();
+
   if (isLoading) {
     return (
       <div
@@ -26,7 +29,7 @@ export function ProgramOutputView({
         data-program-output="loading"
         role="status"
       >
-        Program wird geladen…
+        {t('sagaSession.program.output.loading')}
       </div>
     );
   }
@@ -38,7 +41,7 @@ export function ProgramOutputView({
         data-program-output="error"
         role="alert"
       >
-        Verbindung unterbrochen. Anzeige wird neu synchronisiert…
+        {t('sagaSession.program.output.error')}
       </div>
     );
   }
@@ -49,7 +52,7 @@ export function ProgramOutputView({
         className="flex h-full items-center justify-center text-sm text-muted-foreground"
         data-program-output="empty"
       >
-        Kein Program Output
+        {t('sagaSession.program.output.empty')}
       </div>
     );
   }
@@ -79,7 +82,7 @@ export function ProgramOutputView({
           className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground"
           data-program-fallback="look-neutral"
         >
-          Look-Quelle noch nicht verfügbar — neutrale Anzeige
+          {t('sagaSession.program.output.lookUnavailable')}
         </div>
       ) : null}
 
@@ -88,7 +91,7 @@ export function ProgramOutputView({
           className="flex h-full items-center justify-center text-sm text-muted-foreground"
           data-program-source-neutral
         >
-          Program bereit
+          {t('sagaSession.program.output.neutralReady')}
         </div>
       ) : null}
 

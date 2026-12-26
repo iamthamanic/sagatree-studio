@@ -6,7 +6,7 @@
  * Run: node --experimental-strip-types --test scripts/mp-u04-character-sheet.self-test.mjs
  */
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -24,6 +24,27 @@ const require = createRequire(import.meta.url);
 
 function read(rel) {
   return readFileSync(join(ROOT, rel), 'utf8');
+}
+
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession']) {
+  const file = join(ROOT, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
 }
 
 function stripComments(source) {
@@ -390,7 +411,7 @@ describe('mp-u04-character-sheet (#1363)', () => {
     assert.ok(!viewerSrc.includes('FullCharacterSheetOverlay'));
     assert.ok(!viewerSrc.includes('listSessionCharacterSheets'));
 
-    const overlaySrc = read('src/app/session/playtable/FullCharacterSheetOverlay.tsx');
+    const overlaySrc = withDe(read('src/app/session/playtable/FullCharacterSheetOverlay.tsx'));
     for (const needle of [
       'data-full-character-sheet-overlay="v1"',
       'data-sheet-vitals="v1"',

@@ -14,12 +14,17 @@ import { sagatreeNativePregenPortraitUrlByName } from '../../../domains/characte
 import { resolveAccountDisplayName } from '../../../domains/user-profile';
 import { characterService } from '../../../infrastructure/character/character-service';
 import { userProfileService } from '../../../infrastructure/user-profile/user-profile-service';
+import { useLocale } from '../../../lib/i18n';
 
 export type SagaEnsembleMemberWithAccount = SagaEnsembleMemberVm & {
   readonly accountDisplayName: string;
   readonly avatarUrl: string | null;
   readonly characterPortraitUrl: string | null;
   readonly identity: EnsembleCharacterIdentityVm | null;
+};
+
+type InternalMember = Omit<SagaEnsembleMemberWithAccount, 'accountDisplayName'> & {
+  readonly accountDisplayName: string | null;
 };
 
 function rosterKey(members: readonly SagaEnsembleMemberVm[]): string {
@@ -48,10 +53,10 @@ function resolveCharacterPortrait(
   });
 }
 
-function toBase(members: readonly SagaEnsembleMemberVm[]): SagaEnsembleMemberWithAccount[] {
+function toBase(members: readonly SagaEnsembleMemberVm[]): InternalMember[] {
   return members.map((m) => ({
     ...m,
-    accountDisplayName: 'Account',
+    accountDisplayName: null,
     avatarUrl: null,
     characterPortraitUrl: resolveCharacterPortrait(
       m.characterName,
@@ -64,13 +69,12 @@ function toBase(members: readonly SagaEnsembleMemberVm[]): SagaEnsembleMemberWit
 export function useSagaEnsembleProfiles(
   ensemble: readonly SagaEnsembleMemberVm[],
 ): readonly SagaEnsembleMemberWithAccount[] {
+  const { t } = useLocale();
   const key = rosterKey(ensemble);
   const snapshotRef = useRef(ensemble);
   snapshotRef.current = ensemble;
 
-  const [members, setMembers] = useState<SagaEnsembleMemberWithAccount[]>(() =>
-    toBase(ensemble),
-  );
+  const [members, setMembers] = useState<InternalMember[]>(() => toBase(ensemble));
 
   useEffect(() => {
     let cancelled = false;
@@ -80,17 +84,16 @@ export function useSagaEnsembleProfiles(
     if (snapshot.length === 0) return;
 
     void (async () => {
-      const accountMeta = new Map<string, { displayName: string; avatarUrl: string | null }>();
+      const accountMeta = new Map<string, { displayName: string | null; avatarUrl: string | null }>();
       try {
         const profiles = await userProfileService.getProfilesByUserIds(
           [...new Set(snapshot.map((m) => m.userId))],
         );
         for (const row of profiles) {
-          const label =
-            resolveAccountDisplayName({
-              profileDisplayName: row.displayName,
-              email: null,
-            }) ?? 'Account';
+          const label = resolveAccountDisplayName({
+            profileDisplayName: row.displayName,
+            email: null,
+          });
           accountMeta.set(row.id, {
             displayName: label,
             avatarUrl: row.avatarUrl,
@@ -133,7 +136,7 @@ export function useSagaEnsembleProfiles(
               : null;
           return {
             ...m,
-            accountDisplayName: account?.displayName ?? 'Account',
+            accountDisplayName: account?.displayName ?? null,
             avatarUrl: account?.avatarUrl ?? null,
             characterPortraitUrl: resolveCharacterPortrait(
               m.characterName,
@@ -154,5 +157,9 @@ export function useSagaEnsembleProfiles(
     };
   }, [key]);
 
-  return members;
+  const accountFallback = t('sagaSession.project.ensemble.accountFallback');
+  return members.map((m) => ({
+    ...m,
+    accountDisplayName: m.accountDisplayName ?? accountFallback,
+  }));
 }

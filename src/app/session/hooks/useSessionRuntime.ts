@@ -3,6 +3,7 @@
  * Location: src/app/session/hooks/useSessionRuntime.ts
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { SessionRuntimeState } from '../../../domains/session/contracts/session-runtime';
 import {
   publishLocalRuntimeSnapshot,
@@ -34,6 +35,7 @@ export interface UseSessionRuntimeResult {
  * Keeps `latestRevisionRef` synced so rapid commands never read stale closure revisions.
  */
 export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeResult {
+  const { t } = useLocale();
   const [state, setState] = useState<SessionRuntimeState | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +73,9 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
         setIsLoading(false);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Runtime-Subscribe fehlgeschlagen');
+          setError(
+            err instanceof Error ? err.message : t('sagaSession.hooks.runtime.subscribeFailed'),
+          );
           setIsLoading(false);
         }
       }
@@ -82,7 +86,9 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
     const onVisible = () => {
       if (document.visibilityState === 'visible' && subRef.current) {
         void subRef.current.resync().catch((err: unknown) => {
-          setError(err instanceof Error ? err.message : 'Resync fehlgeschlagen');
+          setError(
+            err instanceof Error ? err.message : t('sagaSession.hooks.runtime.resyncFailed'),
+          );
         });
       }
     };
@@ -95,7 +101,7 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
       subRef.current = null;
       if (sub) void sub.unsubscribe();
     };
-  }, [sessionId]);
+  }, [sessionId, t]);
 
   const resync = useCallback(async () => {
     if (!subRef.current) return;
@@ -104,9 +110,11 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
       setCommandError(null);
       await subRef.current.resync();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Resync fehlgeschlagen');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.runtime.resyncFailed'),
+      );
     }
-  }, []);
+  }, [t]);
 
   const applyCommand = useCallback(
     async (input: {
@@ -116,7 +124,7 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
     }): Promise<SessionRuntimeState | null> => {
       const expectedRevision = latestRevisionRef.current;
       if (!sessionId || expectedRevision === null) {
-        setCommandError('Session-Runtime noch nicht verbunden — bitte kurz warten.');
+        setCommandError(t('sagaSession.hooks.runtime.notConnected'));
         return null;
       }
       try {
@@ -145,11 +153,13 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
           }
           return null;
         }
-        setCommandError(err instanceof Error ? err.message : 'Befehl fehlgeschlagen');
+        setCommandError(
+          err instanceof Error ? err.message : t('sagaSession.hooks.runtime.commandFailed'),
+        );
         return null;
       }
     },
-    [sessionId],
+    [sessionId, t],
   );
 
   return { state, isLoading, error, commandError, resync, applyCommand };

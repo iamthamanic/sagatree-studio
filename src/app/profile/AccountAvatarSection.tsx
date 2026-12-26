@@ -18,13 +18,14 @@ import {
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import {
   initialsFromDisplayName,
   resolveAccountDisplayName,
   type UserProfileVm,
 } from '../../domains/user-profile';
 import { userProfileService } from '../../infrastructure/user-profile/user-profile-service';
-import { useMediaOptimizeIntake } from '../media';
+import { useMediaOptimizeIntake, type MediaIntakeStatus } from '../media';
 import { useAccountAvatar } from '../shell';
 import { Button } from '../../shared/ui/button';
 import { Label } from '../../shared/ui/label';
@@ -53,8 +54,34 @@ function uploadFileFromReady(
   });
 }
 
+function localizedIntakeStatus(
+  status: MediaIntakeStatus,
+  t: ReturnType<typeof useLocale>['t'],
+): string {
+  switch (status) {
+    case 'idle':
+      return t('shellHub.avatar.intakeStatus.idle');
+    case 'previewing':
+      return t('shellHub.avatar.intakeStatus.previewing');
+    case 'optimizing':
+      return t('shellHub.avatar.intakeStatus.optimizing');
+    case 'ready':
+      return t('shellHub.avatar.intakeStatus.ready');
+    case 'uploading':
+      return t('shellHub.avatar.intakeStatus.uploading');
+    case 'complete':
+      return t('shellHub.avatar.intakeStatus.complete');
+    case 'aborted':
+      return t('shellHub.avatar.intakeStatus.aborted');
+    case 'failed':
+      return t('shellHub.avatar.intakeStatus.failed');
+  }
+}
+
+/** Status copy via shellHub.avatar.* (DE: "Upload läuft im Hintergrund…", "Erneut", "Abbrechen", "Bestehendes Avatar bleibt erhalten."). */
 export function AccountAvatarSection() {
   const { user } = useAuth();
+  const { t } = useLocale();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
   const mountedRef = useRef(true);
@@ -79,15 +106,15 @@ export function AccountAvatarSection() {
         typeof authMeta.display_name === 'string' ? authMeta.display_name : null,
       authUsername: typeof authMeta.username === 'string' ? authMeta.username : null,
       email: user?.email ?? null,
-    }) ?? 'User';
+    }) ?? t('shellHub.avatar.fallbackUser');
   const initials = initialsFromDisplayName(displayName);
   const previewSrc = intake.previewUrl || remoteUrl || sharedAvatarUrl;
   const optimizing = intake.status === 'optimizing' || intake.status === 'previewing';
   const backgroundBusy = uploading || optimizing || intake.status === 'uploading';
   const pickingLocked = backgroundBusy || loadingProfile;
   const dropHint = previewSrc
-    ? 'Profilbild ändern — klicken oder Bild hierher ziehen'
-    : 'Profilbild hinzufügen — klicken oder Bild hierher ziehen (PNG/JPEG/WebP)';
+    ? t('shellHub.avatar.dropHintChange')
+    : t('shellHub.avatar.dropHintAdd');
 
   useEffect(() => {
     mountedRef.current = true;
@@ -114,7 +141,7 @@ export function AccountAvatarSection() {
         console.error('Account profile load failed:', err);
         if (!cancelled) {
           toast.error(
-            err instanceof Error ? err.message : 'Profil konnte nicht geladen werden',
+            err instanceof Error ? err.message : t('shellHub.avatar.loadFailed'),
           );
         }
       } finally {
@@ -125,7 +152,7 @@ export function AccountAvatarSection() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     if (intake.previewUrl) {
@@ -140,7 +167,7 @@ export function AccountAvatarSection() {
 
   const persistOptimized = async (file: File) => {
     if (!isAcceptedImageFile(file)) {
-      toast.error('Nur PNG, JPEG oder WebP sind erlaubt.');
+      toast.error(t('shellHub.avatar.invalidType'));
       return;
     }
     if (mountedRef.current) setUploading(true);
@@ -151,8 +178,7 @@ export function AccountAvatarSection() {
       });
       if (outcome.status !== 'ready' || !outcome.ready) {
         toast.error(
-          outcome.errorMessage ??
-            'Avatar-Optimierung fehlgeschlagen. Bestehendes Avatar bleibt erhalten.',
+          outcome.errorMessage ?? t('shellHub.avatar.optimizeFailed'),
         );
         return;
       }
@@ -162,7 +188,7 @@ export function AccountAvatarSection() {
       const next = await userProfileService.uploadAvatar(uploadFile, {
         alreadyOptimized: true,
       });
-      toast.success('Profilbild gespeichert');
+      toast.success(t('shellHub.avatar.saved'));
       publishAvatarUrl(next.avatarUrl);
       if (mountedRef.current) {
         setProfile(next);
@@ -170,7 +196,7 @@ export function AccountAvatarSection() {
       }
     } catch (err) {
       console.error('Account avatar upload error:', err);
-      toast.error(err instanceof Error ? err.message : 'Avatar konnte nicht gespeichert werden');
+      toast.error(err instanceof Error ? err.message : t('shellHub.avatar.saveFailed'));
     } finally {
       if (mountedRef.current) setUploading(false);
     }
@@ -228,8 +254,7 @@ export function AccountAvatarSection() {
       const outcome = await intake.retry();
       if (!outcome || outcome.status !== 'ready' || !outcome.ready || !intake.sourceFile) {
         toast.error(
-          outcome?.errorMessage ??
-            'Avatar-Optimierung fehlgeschlagen. Bestehendes Avatar bleibt erhalten.',
+          outcome?.errorMessage ?? t('shellHub.avatar.optimizeFailed'),
         );
         return;
       }
@@ -238,14 +263,14 @@ export function AccountAvatarSection() {
       const next = await userProfileService.uploadAvatar(uploadFile, {
         alreadyOptimized: true,
       });
-      toast.success('Profilbild gespeichert');
+      toast.success(t('shellHub.avatar.saved'));
       publishAvatarUrl(next.avatarUrl);
       if (mountedRef.current) {
         setProfile(next);
         setRemoteUrl(next.avatarUrl);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Avatar konnte nicht gespeichert werden');
+      toast.error(err instanceof Error ? err.message : t('shellHub.avatar.saveFailed'));
     } finally {
       if (mountedRef.current) setUploading(false);
     }
@@ -253,8 +278,8 @@ export function AccountAvatarSection() {
 
   const statusText =
     uploading && !optimizing
-      ? 'Upload läuft im Hintergrund — du kannst den Bereich verlassen'
-      : intake.statusLabelDe;
+      ? t('shellHub.avatar.uploadingBackground')
+      : localizedIntakeStatus(intake.status, t);
 
   return (
     <div className="space-y-4" data-account-avatar-section>
@@ -309,7 +334,7 @@ export function AccountAvatarSection() {
             >
               <Image className="size-5 text-foreground" />
               <span className="text-[0.7rem] font-medium leading-tight text-foreground">
-                Ändern
+                {t('shellHub.avatar.changeOverlay')}
               </span>
             </div>
           ) : null}
@@ -333,7 +358,7 @@ export function AccountAvatarSection() {
                 onClick={() => void retry()}
                 data-account-avatar-retry
               >
-                Erneut
+                {t('editors.character.portraitRetry')}
               </Button>
             ) : null}
             {intake.isBusy ? (
@@ -344,7 +369,7 @@ export function AccountAvatarSection() {
                 onClick={() => intake.abort()}
                 data-account-avatar-abort
               >
-                Abbrechen
+                {t('common.actions.cancel')}
               </Button>
             ) : null}
           </div>
@@ -362,7 +387,7 @@ export function AccountAvatarSection() {
       />
 
       <div aria-live="polite" className="text-sm text-muted-foreground" data-account-avatar-status>
-        <Label className="sr-only">Avatar-Status</Label>
+        <Label className="sr-only">{t('shellHub.avatar.statusSrLabel')}</Label>
         {statusText}
         {intake.errorMessage ? (
           <span className="mt-1 block text-destructive">{intake.errorMessage}</span>

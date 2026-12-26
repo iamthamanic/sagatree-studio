@@ -3,14 +3,16 @@
  * Location: src/app/look/editor/inspectors/WorldLookReservedPanel.tsx
  */
 import { lookCapabilityUnavailableLabel } from '../../../../domains/look/capability-metadata';
+import { useLocale } from '../../../../lib/i18n';
 import { worldCapabilityRows } from '../look-editor-sections';
 
 export function WorldLookReservedPanel() {
+  const { t } = useLocale();
   const rows = worldCapabilityRows();
   return (
     <div className="space-y-3" data-look-inspector="world">
       <p className="text-xs text-muted-foreground">
-        Welt-Domains sind vorbereitet, aber noch nicht verfügbar — keine Fake-Regler.
+        {t('libraryItems.looks.inspectors.world.description')}
       </p>
       <ul className="space-y-2">
         {rows.map((row) => (
@@ -21,7 +23,7 @@ export function WorldLookReservedPanel() {
           >
             <p className="text-sm font-medium text-foreground">{row.labelDe}</p>
             <p className="text-xs text-muted-foreground">
-              {lookCapabilityUnavailableLabel(row.id) ?? 'Noch nicht verfügbar'}
+              {lookCapabilityUnavailableLabel(row.id) ?? t('libraryItems.looks.preview.unavailable')}
             </p>
           </li>
         ))}

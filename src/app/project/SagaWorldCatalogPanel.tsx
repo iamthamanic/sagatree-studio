@@ -13,18 +13,30 @@ import {
 } from '@phosphor-icons/react';
 import {
   hasSagaPermission,
-  revealLabelDe,
+  type SagaRevealStatus,
 } from '../../domains/saga/permissions';
 import {
   sagaPermissionService,
   type SagaAssetBindingVm,
   type SagaMyPermissionsVm,
 } from '../../infrastructure/project/saga-permission-service';
+import { useLocale } from '../../lib/i18n';
 import { SagaBindingRevealControl } from './SagaBindingRevealControl';
 
 export type SagaWorldCatalogPanelProps = {
   sagaPublicId: string;
 };
+
+function revealLabelKey(reveal: SagaRevealStatus) {
+  switch (reveal) {
+    case 'gm_only':
+      return 'sagaSession.project.reveal.gmOnly' as const;
+    case 'party':
+      return 'sagaSession.project.reveal.party' as const;
+    case 'unlisted':
+      return 'sagaSession.project.reveal.unlisted' as const;
+  }
+}
 
 function BindingGroup(props: {
   title: string;
@@ -35,6 +47,7 @@ function BindingGroup(props: {
   empty: string;
   testId: string;
 }) {
+  const { t } = useLocale();
   return (
     <section className="space-y-2" data-saga-world-group={props.testId}>
       <div className="flex items-center gap-2">
@@ -55,8 +68,8 @@ function BindingGroup(props: {
                   {b.label || b.assetId}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {revealLabelDe(b.reveal)}
-                  {b.worldPlaceId ? ' · Welt-Ort verknüpft' : ''}
+                  {t(revealLabelKey(b.reveal))}
+                  {b.worldPlaceId ? ` · ${t('sagaSession.project.worldCatalog.placeLinked')}` : ''}
                 </p>
                 {b.worldPlaceId ? (
                   <p
@@ -64,7 +77,7 @@ function BindingGroup(props: {
                     data-saga-binding-world-place={b.worldPlaceId}
                     title={b.worldPlaceId}
                   >
-                    Place {b.worldPlaceId.slice(0, 8)}…
+                    {t('sagaSession.project.worldCatalog.placeShort', { id: b.worldPlaceId.slice(0, 8) })}
                   </p>
                 ) : null}
               </div>
@@ -84,6 +97,7 @@ function BindingGroup(props: {
 }
 
 export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelProps) {
+  const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -123,12 +137,12 @@ export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelPro
           setError(
             bindErr instanceof Error
               ? bindErr.message
-              : 'Welt-Bindings konnten nicht geladen werden',
+              : t('sagaSession.project.worldCatalog.bindingsLoadFailed'),
           );
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Welt-Katalog konnte nicht geladen werden');
+          setError(err instanceof Error ? err.message : t('sagaSession.project.worldCatalog.loadFailed'));
           setPerms(null);
           setProjectId(null);
         }
@@ -139,7 +153,7 @@ export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelPro
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId]);
+  }, [sagaPublicId, t]);
 
   const canReveal =
     Boolean(perms?.isGm)
@@ -149,7 +163,7 @@ export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelPro
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground" data-saga-world-loading>
         <CircleNotch className="size-4 animate-spin" aria-hidden />
-        Welt-Katalog wird geladen…
+        {t('sagaSession.project.worldCatalog.loading')}
       </div>
     );
   }
@@ -165,7 +179,7 @@ export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelPro
   return (
     <div className="space-y-6" data-saga-world-catalog>
       <p className="text-sm text-muted-foreground">
-        Karten, Orte und Lore dieser Saga (Reveal steuert Party-Sicht).
+        {t('sagaSession.project.worldCatalog.description')}
       </p>
       {error ? (
         <p className="text-sm text-destructive" role="alert" data-saga-world-error>
@@ -173,30 +187,30 @@ export function SagaWorldCatalogPanel({ sagaPublicId }: SagaWorldCatalogPanelPro
         </p>
       ) : null}
       <BindingGroup
-        title="Karten"
+        title={t('sagaSession.project.worldCatalog.mapsTitle')}
         icon={<MapTrifold className="size-4 text-muted-foreground" aria-hidden />}
         rows={maps}
         projectId={projectId}
         canReveal={canReveal}
-        empty="Noch keine Karten gebunden."
+        empty={t('sagaSession.project.worldCatalog.mapsEmpty')}
         testId="maps"
       />
       <BindingGroup
-        title="Orte"
+        title={t('sagaSession.project.worldCatalog.locationsTitle')}
         icon={<MapPin className="size-4 text-muted-foreground" aria-hidden />}
         rows={locations}
         projectId={projectId}
         canReveal={canReveal}
-        empty="Noch keine Orte gebunden."
+        empty={t('sagaSession.project.worldCatalog.locationsEmpty')}
         testId="locations"
       />
       <BindingGroup
-        title="Lore (Welt)"
+        title={t('sagaSession.project.worldCatalog.loreTitle')}
         icon={<BookOpen className="size-4 text-muted-foreground" aria-hidden />}
         rows={lore}
         projectId={projectId}
         canReveal={canReveal}
-        empty="Noch keine Lore-Einträge gebunden."
+        empty={t('sagaSession.project.worldCatalog.loreEmpty')}
         testId="lore"
       />
     </div>

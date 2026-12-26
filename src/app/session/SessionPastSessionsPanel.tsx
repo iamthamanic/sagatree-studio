@@ -22,15 +22,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../shared/ui/select';
+import { useLocale } from '../../lib/i18n';
 
 type StatusFilter = 'all' | PlaySessionStatus;
-
-const STATUS_LABELS: Record<PlaySessionStatus, string> = {
-  waiting: 'Wartet',
-  active: 'Aktiv',
-  paused: 'Pausiert',
-  completed: 'Beendet',
-};
 
 type SessionPastSessionsPanelProps = {
   sessions: SessionVm[];
@@ -42,7 +36,12 @@ type SessionPastSessionsPanelProps = {
   onJoinAsPlayer: (session: SessionVm) => void;
 };
 
-function matchesQuery(session: SessionVm, query: string, sagaName: string): boolean {
+function matchesQuery(
+  session: SessionVm,
+  query: string,
+  sagaName: string,
+  statusLabels: Record<PlaySessionStatus, string>,
+): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const haystack = [
@@ -50,7 +49,7 @@ function matchesQuery(session: SessionVm, query: string, sagaName: string): bool
     session.code,
     session.publicId ?? '',
     session.status,
-    STATUS_LABELS[session.status],
+    statusLabels[session.status],
     sagaName,
   ]
     .join(' ')
@@ -66,8 +65,19 @@ export function SessionPastSessionsPanel({
   onOpenAsGm,
   onJoinAsPlayer,
 }: SessionPastSessionsPanelProps) {
+  const { t } = useLocale();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+
+  const statusLabels = useMemo<Record<PlaySessionStatus, string>>(
+    () => ({
+      waiting: t('sagaSession.session.past.statusWaiting'),
+      active: t('sagaSession.session.past.statusActive'),
+      paused: t('sagaSession.session.past.statusPaused'),
+      completed: t('sagaSession.session.past.statusCompleted'),
+    }),
+    [t],
+  );
 
   const filtered = useMemo(() => {
     const sorted = [...sessions].sort(
@@ -78,39 +88,39 @@ export function SessionPastSessionsPanel({
       const sagaName = session.projectId
         ? sagaNameByProjectId[session.projectId] ?? ''
         : '';
-      return matchesQuery(session, query, sagaName);
+      return matchesQuery(session, query, sagaName, statusLabels);
     });
-  }, [sessions, statusFilter, query, sagaNameByProjectId]);
+  }, [sessions, statusFilter, query, sagaNameByProjectId, statusLabels]);
 
   return (
     <Card data-session-past-panel>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base md:text-lg">
           <ClockCounterClockwise className="size-5" />
-          Vergangene Sessions
+          {t('sagaSession.session.past.title')}
         </CardTitle>
         <CardDescription className="text-xs md:text-sm">
-          Offene Sessions — filtern und durchsuchen
+          {t('sagaSession.session.past.description')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="session-past-search">Suche</Label>
+            <Label htmlFor="session-past-search">{t('sagaSession.session.past.searchLabel')}</Label>
             <div className="relative">
               <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="session-past-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Name, Code, Saga…"
+                placeholder={t('sagaSession.session.past.searchPlaceholder')}
                 className="min-h-11 pl-9"
                 data-session-past-search
               />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="session-past-status">Status</Label>
+            <Label htmlFor="session-past-status">{t('sagaSession.session.past.statusLabel')}</Label>
             <Select
               value={statusFilter}
               onValueChange={(value) => setStatusFilter(value as StatusFilter)}
@@ -123,10 +133,10 @@ export function SessionPastSessionsPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Alle (offen)</SelectItem>
-                <SelectItem value="waiting">{STATUS_LABELS.waiting}</SelectItem>
-                <SelectItem value="active">{STATUS_LABELS.active}</SelectItem>
-                <SelectItem value="paused">{STATUS_LABELS.paused}</SelectItem>
+                <SelectItem value="all">{t('sagaSession.session.past.statusAllOpen')}</SelectItem>
+                <SelectItem value="waiting">{statusLabels.waiting}</SelectItem>
+                <SelectItem value="active">{statusLabels.active}</SelectItem>
+                <SelectItem value="paused">{statusLabels.paused}</SelectItem>
                 {/* completed omitted: getUserSessions() excludes completed rows */}
               </SelectContent>
             </Select>
@@ -136,11 +146,11 @@ export function SessionPastSessionsPanel({
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
             <CircleNotch className="size-4 animate-spin" />
-            Lade Sessions…
+            {t('sagaSession.session.past.loading')}
           </div>
         ) : filtered.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Keine Sessions gefunden
+            {t('sagaSession.session.past.empty')}
           </p>
         ) : (
           <ul className="space-y-2" data-session-past-list>
@@ -160,14 +170,16 @@ export function SessionPastSessionsPanel({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate font-medium text-sm md:text-base">{session.name}</p>
                       <Badge variant="outline" className="rounded-full text-[10px] uppercase">
-                        {STATUS_LABELS[session.status]}
+                        {statusLabels[session.status]}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground md:text-sm">
                       {sagaName ? `${sagaName} · ` : ''}
-                      Code {session.code}
+                      {t('sagaSession.session.past.codePrefix', { code: session.code })}
                       {session.publicId ? ` · ${session.publicId}` : ''}
-                      {` · ${session.players.length} Spieler`}
+                      {` · ${t('sagaSession.session.past.playerCount', {
+                        count: session.players.length,
+                      })}`}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
@@ -180,7 +192,7 @@ export function SessionPastSessionsPanel({
                             className="min-h-11"
                             onClick={() => onOpenAsGm(session)}
                           >
-                            Als GM öffnen
+                            {t('sagaSession.session.past.openAsGm')}
                           </Button>
                         ) : null}
                         <Button
@@ -190,12 +202,14 @@ export function SessionPastSessionsPanel({
                           className="min-h-11"
                           onClick={() => onJoinAsPlayer(session)}
                         >
-                          {isGm ? 'Als Spieler' : 'Öffnen'}
+                          {isGm
+                            ? t('sagaSession.session.past.asPlayer')
+                            : t('sagaSession.session.past.open')}
                         </Button>
                       </>
                     ) : (
                       <Badge variant="secondary" className="rounded-full">
-                        Abgeschlossen
+                        {t('sagaSession.session.past.completedBadge')}
                       </Badge>
                     )}
                   </div>

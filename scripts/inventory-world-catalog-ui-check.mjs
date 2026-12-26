@@ -6,7 +6,7 @@
  * InventoryCatalogDialog shows Core/Welt/Eigen scope badges.
  * Location: scripts/inventory-world-catalog-ui-check.mjs
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 
@@ -16,6 +16,27 @@ let group = '';
 
 function read(relPath) {
   return readFileSync(new URL(`../${relPath}`, import.meta.url), 'utf8');
+}
+
+const deMessages = new Map();
+for (const ns of ['common', 'worldTools']) {
+  const file = new URL(`../src/lib/i18n/locales/de/${ns}.ts`, import.meta.url);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
 }
 
 function section(name) {
@@ -53,7 +74,7 @@ section('1 · WorldProfileEditorDialog verdrahtet Section');
 requireMatch(editor, /WorldItemCatalogSection/, 'Import/Usage WorldItemCatalogSection');
 requireMatch(editor, /worldProfileId=\{world\.id\}/, 'world.id an Section');
 requireMatch(editor, /max-w-3xl/, 'Dialog max-w-3xl');
-requireMatch(editor, /Speichere die Welt zuerst/, 'Hinweis wenn Welt noch nicht gespeichert');
+requireMatch(withDe(editor), /Speichere die Welt zuerst/, 'Hinweis wenn Welt noch nicht gespeichert');
 
 section('2 · WorldItemCatalogSection Service & Domain');
 requireMatch(sectionUi, /PersonalItemFormDialog/, 'PersonalItemFormDialog reuse');
@@ -62,10 +83,11 @@ requireMatch(sectionUi, /restoreDefinition/, 'restoreDefinition');
 requireMatch(sectionUi, /loadWorldProfileItemCatalog/, 'loadWorldProfileItemCatalog');
 requireMatch(sectionUi, /listCoreItemDefinitions/, 'listCoreItemDefinitions');
 requireMatch(sectionUi, /mode=["']world["']/, 'PersonalItemFormDialog mode=world');
-requireMatch(sectionUi, /Ausrüstung & Gegenstände/, 'Section-Titel');
-requireMatch(sectionUi, /Gegenstand erstellen/, 'Create CTA');
-requireMatch(sectionUi, /Core-Gegenstand als Vorlage/, 'Core-Vorlage CTA');
-requireMatch(sectionUi, /Archivierte anzeigen/, 'Archiv-Toggle');
+const sectionUiDe = withDe(sectionUi);
+requireMatch(sectionUiDe, /Ausrüstung & Gegenstände/, 'Section-Titel');
+requireMatch(sectionUiDe, /Gegenstand erstellen/, 'Create CTA');
+requireMatch(sectionUiDe, /Core-Gegenstand als Vorlage/, 'Core-Vorlage CTA');
+requireMatch(sectionUiDe, /Archivierte anzeigen/, 'Archiv-Toggle');
 requireMatch(sectionUi, /data-world-item-catalog/, 'data-world-item-catalog hook');
 requireMatch(sectionUi, /data-testid=["']world-item-catalog["']/, 'data-testid hook');
 // createWorldDefinition is invoked via PersonalItemFormDialog mode=world

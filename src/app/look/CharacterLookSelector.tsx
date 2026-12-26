@@ -18,6 +18,7 @@ import { projectService } from '../../infrastructure/project/project-service';
 import { characterAdventureArcService } from '../../infrastructure/character/character-adventure-arc-service';
 import { characterService } from '../../infrastructure/character/character-service';
 import { pathForLookEdit } from '../shell';
+import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 import { Label } from '../../shared/ui/label';
 import {
@@ -27,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../shared/ui/select';
-import { lookOriginLabelDe } from './look-origin-labels';
 
 const WORLD_SENTINEL = '__world_look__';
 
@@ -46,13 +46,14 @@ function applyVersion(
   studio: CharacterStudioRuntime | null,
   version: LookProfileVersion | null,
   neutral: boolean,
+  t: ReturnType<typeof useLocale>['t'],
 ): string | null {
-  if (!studio) return 'Avatar-Runtime noch nicht bereit.';
+  if (!studio) return t('libraryItems.looks.selector.runtimeNotReady');
   if (neutral) {
     const result = studio.restorePbrNeutralLook();
     return result.noticeDe ?? null;
   }
-  if (!version) return 'Kein Look geladen.';
+  if (!version) return t('libraryItems.looks.selector.noLookLoaded');
   const result = studio.applyLookProfile(version);
   return result.noticeDe ?? null;
 }
@@ -66,6 +67,7 @@ export function CharacterLookSelector({
   onNavigate,
   disabled,
 }: CharacterLookSelectorProps) {
+  const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,14 +119,14 @@ export function CharacterLookSelector({
             if (cancelled) return;
             if (maybe?.status === 'archived') {
               setArchivedNotice(
-                `Persönlicher Look „${maybe.current.displayName}“ ist archiviert — Auswahl zurückgesetzt.`,
+                t('libraryItems.looks.selector.archivedReset', { name: maybe.current.displayName }),
               );
             } else if (!allow) {
               setArchivedNotice(
-                'Persönlicher Look ist gespeichert, aber Spieler-Overrides sind für diese Saga nicht erlaubt.',
+                t('libraryItems.looks.selector.overrideDisallowed'),
               );
             } else {
-              setArchivedNotice('Persönlicher Look ist nicht sichtbar — Fallback auf geerbten Look.');
+              setArchivedNotice(t('libraryItems.looks.selector.notVisibleFallback'));
             }
             if (!allow || !owned) {
               personal = null;
@@ -158,12 +160,12 @@ export function CharacterLookSelector({
         setResolvedVersion(record?.current ?? null);
         if (!record) {
           setNotice(
-            `Look ${resolved.profileId} nicht ladbar — Preview ohne Look-Anwendung.`,
+            t('libraryItems.looks.selector.notLoadableNotice', { id: resolved.profileId }),
           );
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Look konnte nicht aufgelöst werden.');
+          setError(err instanceof Error ? err.message : t('libraryItems.looks.selector.resolveFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -182,9 +184,10 @@ export function CharacterLookSelector({
       studioRuntimeRef.current,
       resolvedVersion,
       neutralCompare,
+      t,
     );
     if (msg) setNotice(msg);
-  }, [runtimeReady, loading, resolvedVersion, neutralCompare, studioRuntimeRef]);
+  }, [runtimeReady, loading, resolvedVersion, neutralCompare, studioRuntimeRef, t]);
 
   const selectValue =
     !allowOverride || personalLookProfileId === null
@@ -200,7 +203,7 @@ export function CharacterLookSelector({
     try {
       await characterService.updateCharacterPersonalLook(characterId, nextId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Look-Auswahl konnte nicht gespeichert werden.');
+      setError(err instanceof Error ? err.message : t('libraryItems.looks.selector.saveFailed'));
     } finally {
       setSaving(false);
       persistLock.current = false;
@@ -215,7 +218,7 @@ export function CharacterLookSelector({
     }
     const owned = looks.some((row) => row.profile.id === value);
     if (!owned) {
-      setError('Look nicht sichtbar oder nicht aktiv.');
+      setError(t('libraryItems.looks.selector.notVisibleOrActive'));
       return;
     }
     void persistPersonal(value);
@@ -237,7 +240,7 @@ export function CharacterLookSelector({
   if (loading) {
     return (
       <div className="space-y-2" data-character-look-selector="loading">
-        <p className="text-sm text-muted-foreground">Look wird aufgelöst…</p>
+        <p className="text-sm text-muted-foreground">{t('libraryItems.looks.selector.loading')}</p>
       </div>
     );
   }
@@ -246,11 +249,11 @@ export function CharacterLookSelector({
     <section className="space-y-3 rounded-lg border border-border p-4" data-character-look-selector="v1">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Visueller Look</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t('libraryItems.looks.selector.heading')}</h3>
           <p className="text-xs text-muted-foreground">
-            Herkunft:{' '}
+            {t('libraryItems.looks.selector.originLabel')}{' '}
             <span data-character-look-origin={resolution?.reason ?? 'unknown'}>
-              {resolution ? lookOriginLabelDe(resolution.reason) : '—'}
+              {resolution ? t(`libraryItems.looks.origin.${resolution.reason}`) : '—'}
             </span>
             {resolvedVersion ? (
               <>
@@ -268,7 +271,7 @@ export function CharacterLookSelector({
           onClick={openEditor}
           data-character-look-library-link
         >
-          In Bibliothek bearbeiten
+          {t('libraryItems.looks.selector.editInLibrary')}
         </Button>
       </div>
 
@@ -289,7 +292,7 @@ export function CharacterLookSelector({
       ) : null}
 
       <div className="space-y-2">
-        <Label htmlFor="character-look-select">Look-Auswahl</Label>
+        <Label htmlFor="character-look-select">{t('libraryItems.looks.selector.selectLabel')}</Label>
         <Select
           value={selectValue}
           onValueChange={onSelect}
@@ -300,10 +303,10 @@ export function CharacterLookSelector({
             className="min-h-11"
             data-character-look-select
           >
-            <SelectValue placeholder="Welt-/Saga-Look verwenden" />
+            <SelectValue placeholder={t('libraryItems.looks.selector.selectPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={WORLD_SENTINEL}>Welt-Look verwenden</SelectItem>
+            <SelectItem value={WORLD_SENTINEL}>{t('libraryItems.looks.selector.useWorldLook')}</SelectItem>
             {looks.map((row) => (
               <SelectItem key={row.profile.id} value={row.profile.id}>
                 {row.current.displayName}
@@ -313,12 +316,12 @@ export function CharacterLookSelector({
         </Select>
         {!allowOverride ? (
           <p className="text-xs text-muted-foreground" data-character-look-readonly>
-            Persönliche Charakter-Looks sind in dieser Saga nicht erlaubt — nur geerbter Look.
+            {t('libraryItems.looks.selector.readOnlyHint')}
           </p>
         ) : null}
         {sagaDefaultId === null && allowOverride ? (
           <p className="text-xs text-muted-foreground">
-            Kein Saga-Default — „Welt-Look“ fällt auf System-Default zurück.
+            {t('libraryItems.looks.selector.noSagaDefaultHint')}
           </p>
         ) : null}
       </div>
@@ -332,7 +335,9 @@ export function CharacterLookSelector({
         data-character-look-neutral-compare
         onClick={() => setNeutralCompare((prev) => !prev)}
       >
-        {neutralCompare ? 'Look wieder anzeigen' : 'Neutral vergleichen'}
+        {neutralCompare
+          ? t('libraryItems.looks.selector.showLookAgain')
+          : t('libraryItems.looks.selector.neutralCompare')}
       </Button>
     </section>
   );

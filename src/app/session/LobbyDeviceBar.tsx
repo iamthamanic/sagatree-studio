@@ -5,6 +5,7 @@
  * Camera/mic only after gesture via useLobbyMediaPreview. Compact preview when active.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useLocale } from '../../lib/i18n';
 import {
   Camera,
   CaretDown,
@@ -22,10 +23,10 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '../../shared/ui/dropdown-menu';
-import {
-  lobbyLiveActStatusLabelDe,
-  lobbyMediaDeviceLabel,
-  lobbyMediaStatusLabelDe,
+import type {
+  LobbyLiveActStatus,
+  LobbyMediaDeviceDescriptor,
+  LobbyMediaDeviceStatus,
 } from '../../domains/session/contracts/session-lobby';
 import type { UseLobbyMediaPreviewResult } from './hooks/useLobbyMediaPreview';
 
@@ -91,6 +92,32 @@ export function LobbyDeviceBar({
   videoMode,
   onVideoModeChange,
 }: LobbyDeviceBarProps) {
+  const { t } = useLocale();
+  const mediaStatusLabel = (status: LobbyMediaDeviceStatus): string => {
+    switch (status) {
+      case 'idle': return t('sagaSession.lobby.mediaStatus.idle');
+      case 'prompting': return t('sagaSession.lobby.mediaStatus.prompting');
+      case 'granted': return t('sagaSession.lobby.mediaStatus.granted');
+      case 'denied': return t('sagaSession.lobby.mediaStatus.denied');
+      case 'unavailable': return t('sagaSession.lobby.mediaStatus.unavailable');
+      case 'error': return t('sagaSession.lobby.mediaStatus.error');
+    }
+  };
+  const liveActStatusLabel = (status: LobbyLiveActStatus): string => {
+    switch (status) {
+      case 'unknown': return t('sagaSession.lobby.liveActStatus.unknown');
+      case 'unsupported': return t('sagaSession.lobby.liveActStatus.unsupported');
+      case 'available': return t('sagaSession.lobby.liveActStatus.available');
+      case 'degraded': return t('sagaSession.lobby.liveActStatus.degraded');
+    }
+  };
+  const mediaDeviceLabel = (device: LobbyMediaDeviceDescriptor, index: number): string => {
+    const trimmed = device.label.trim();
+    if (trimmed.length > 0) return trimmed;
+    return device.kind === 'videoinput'
+      ? t('sagaSession.lobby.cameraFallback', { index: index + 1 })
+      : t('sagaSession.lobby.micFallback', { index: index + 1 });
+  };
   const cameraActive = media.cameraStatus === 'granted' && media.cameraStream != null;
   const micActive = media.microphoneStatus === 'granted';
   const levelPct = Math.round(media.microphoneLevel * 100);
@@ -152,22 +179,22 @@ export function LobbyDeviceBar({
     videoMode !== 'profile' &&
     media.cameraStatus === 'idle' &&
     media.microphoneStatus === 'idle'
-      ? 'Cam oder Microphone tippen — der Browser fragt dann nach Kamera- und Mikrofon-Zugriff. Ohne Klick gibt es keine Geräte-Liste.'
+      ? t('sagaSession.lobby.mediaIdleHint')
       : null;
   const cameraHint =
     videoMode === 'camera' && cameraFailed
-      ? lobbyMediaStatusLabelDe(media.cameraStatus)
+      ? mediaStatusLabel(media.cameraStatus)
       : media.cameraStatus === 'prompting'
-        ? lobbyMediaStatusLabelDe('prompting')
+        ? mediaStatusLabel('prompting')
         : null;
   const liveActHint =
     videoMode === 'liveact' && (media.liveActHintDe || media.liveActStatus === 'unsupported')
-      ? (media.liveActHintDe ?? lobbyLiveActStatusLabelDe(media.liveActStatus))
+      ? (media.liveActHintDe ?? liveActStatusLabel(media.liveActStatus))
       : null;
   const micHint = micFailed
-    ? lobbyMediaStatusLabelDe(media.microphoneStatus)
+    ? mediaStatusLabel(media.microphoneStatus)
     : media.microphoneStatus === 'prompting'
-      ? lobbyMediaStatusLabelDe('prompting')
+      ? mediaStatusLabel('prompting')
       : null;
 
   const openCameraMenu = (open: boolean) => {
@@ -221,17 +248,17 @@ export function LobbyDeviceBar({
           {/* Idle markers stay attached for e2e probes regardless of Cam/Live/Profil mode. */}
           {!cameraActive ? (
             <div className="sr-only" data-session-lobby-camera-idle>
-              Noch kein Kamerabild
+              {t('sagaSession.lobby.cameraIdle')}
             </div>
           ) : null}
           {videoMode === 'liveact' ? (
             <div className="sr-only" data-session-lobby-liveact-idle>
-              Noch keine Vorschau
+              {t('sagaSession.lobby.liveActIdle')}
             </div>
           ) : null}
           {videoMode === 'profile' ? (
             <div className="sr-only" data-session-lobby-profile-idle>
-              Profilbild
+              {t('sagaSession.lobby.profileIdle')}
             </div>
           ) : null}
         </>
@@ -240,13 +267,13 @@ export function LobbyDeviceBar({
       <div
         className="flex min-w-0 flex-wrap items-center gap-2"
         role="group"
-        aria-label="Kamera, LiveAct, Profil und Mikrofon"
+        aria-label={t('sagaSession.lobby.deviceBarAria')}
         data-session-lobby-device-bar
       >
         <div
           className="inline-flex shrink-0 overflow-hidden rounded-md border border-border bg-background/50"
           role="group"
-          aria-label="Kamera, LiveAct oder Profil"
+          aria-label={t('sagaSession.lobby.videoModeAria')}
         >
           <button
             type="button"
@@ -262,7 +289,7 @@ export function LobbyDeviceBar({
             data-session-lobby-probe-camera
           >
             <Camera className="size-3.5 shrink-0" aria-hidden />
-            Cam
+            {t('sagaSession.lobby.modeCam')}
           </button>
           <button
             type="button"
@@ -281,7 +308,7 @@ export function LobbyDeviceBar({
             data-session-lobby-probe-liveact
           >
             <UserCircle className="size-3.5 shrink-0" aria-hidden />
-            Live
+            {t('sagaSession.lobby.modeLive')}
           </button>
           <button
             type="button"
@@ -295,7 +322,7 @@ export function LobbyDeviceBar({
             onClick={() => setMode('profile')}
             data-session-lobby-mode-profile
           >
-            Profil
+            {t('sagaSession.lobby.modeProfile')}
           </button>
         </div>
 
@@ -313,11 +340,11 @@ export function LobbyDeviceBar({
               aria-label={
                 videoMode === 'camera'
                   ? cameraActive
-                    ? 'Kamera stoppen'
-                    : 'Kamera starten'
+                    ? t('sagaSession.lobby.stopCameraAria')
+                    : t('sagaSession.lobby.startCameraAria')
                   : media.liveActActive
-                    ? 'LiveAct stoppen'
-                    : 'LiveAct prüfen'
+                    ? t('sagaSession.lobby.stopLiveActAria')
+                    : t('sagaSession.lobby.checkLiveActAria')
               }
               disabled={videoMode === 'camera' && media.cameraStatus === 'prompting'}
               onClick={toggleCameraOrLive}
@@ -348,7 +375,9 @@ export function LobbyDeviceBar({
                   type="button"
                   className="inline-flex h-11 w-6 items-center justify-center border-l border-border text-muted-foreground hover:text-foreground"
                   aria-label={
-                    videoMode === 'camera' ? 'Kamera wählen' : 'LiveAct-Quelle wählen'
+                    videoMode === 'camera'
+                      ? t('sagaSession.lobby.selectCameraAria')
+                      : t('sagaSession.lobby.selectLiveActAria')
                   }
                   data-session-lobby-camera-select={videoMode === 'camera' ? true : undefined}
                   data-session-lobby-liveact-select={
@@ -361,14 +390,14 @@ export function LobbyDeviceBar({
               <DropdownMenuContent align="start" className="min-w-[12rem]">
                 {videoMode === 'camera' ? (
                   <>
-                    <DropdownMenuLabel>Kamera</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t('sagaSession.lobby.cameraLabel')}</DropdownMenuLabel>
                     {media.cameraDevices.length === 0 ? (
                       <p className="px-2 py-1.5 text-xs text-muted-foreground">
                         {media.cameraStatus === 'prompting'
-                          ? 'Berechtigung wird angefragt…'
+                          ? t('sagaSession.lobby.permissionPrompting')
                           : cameraFailed
-                            ? lobbyMediaStatusLabelDe(media.cameraStatus)
-                            : 'Noch keine Geräte — erlaube den Kamerazugriff im Browser-Dialog.'}
+                            ? mediaStatusLabel(media.cameraStatus)
+                            : t('sagaSession.lobby.noCameraDevices')}
                       </p>
                     ) : (
                       <DropdownMenuRadioGroup
@@ -377,7 +406,7 @@ export function LobbyDeviceBar({
                       >
                         {media.cameraDevices.map((d, i) => (
                           <DropdownMenuRadioItem key={d.deviceId} value={d.deviceId}>
-                            {lobbyMediaDeviceLabel(d, i)}
+                            {mediaDeviceLabel(d, i)}
                           </DropdownMenuRadioItem>
                         ))}
                       </DropdownMenuRadioGroup>
@@ -385,11 +414,11 @@ export function LobbyDeviceBar({
                   </>
                 ) : (
                   <>
-                    <DropdownMenuLabel>LiveAct</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t('sagaSession.lobby.liveActLabel')}</DropdownMenuLabel>
                     {media.liveActOptions.length === 0 ? (
                       <p className="px-2 py-1.5 text-xs text-muted-foreground">
                         {media.liveActHintDe ??
-                          'Zuerst Live tippen, um Quellen zu laden.'}
+                          t('sagaSession.lobby.liveActTapFirst')}
                       </p>
                     ) : (
                       <DropdownMenuRadioGroup
@@ -419,7 +448,11 @@ export function LobbyDeviceBar({
               micFailed && 'text-destructive',
             )}
             aria-pressed={micActive}
-            aria-label={micActive ? 'Mikrofon stoppen' : 'Mikrofon starten'}
+            aria-label={
+              micActive
+                ? t('sagaSession.lobby.stopMicAria')
+                : t('sagaSession.lobby.startMicAria')
+            }
             disabled={media.microphoneStatus === 'prompting'}
             onClick={toggleMic}
             data-session-lobby-probe-mic
@@ -437,21 +470,21 @@ export function LobbyDeviceBar({
               <button
                 type="button"
                 className="inline-flex h-11 w-6 items-center justify-center border-l border-border text-muted-foreground hover:text-foreground"
-                aria-label="Mikrofon wählen"
+                aria-label={t('sagaSession.lobby.selectMicAria')}
                 data-session-lobby-mic-select
               >
                 <CaretDown className="size-3.5" aria-hidden />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-[12rem]">
-              <DropdownMenuLabel>Mikrofon</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('sagaSession.lobby.micLabel')}</DropdownMenuLabel>
               {media.microphoneDevices.length === 0 ? (
                 <p className="px-2 py-1.5 text-xs text-muted-foreground">
                   {media.microphoneStatus === 'prompting'
-                    ? 'Berechtigung wird angefragt…'
+                    ? t('sagaSession.lobby.permissionPrompting')
                     : micFailed
-                      ? lobbyMediaStatusLabelDe(media.microphoneStatus)
-                      : 'Noch keine Geräte — erlaube den Mikrofonzugriff im Browser-Dialog.'}
+                      ? mediaStatusLabel(media.microphoneStatus)
+                      : t('sagaSession.lobby.noMicDevices')}
                 </p>
               ) : (
                 <DropdownMenuRadioGroup
@@ -460,7 +493,7 @@ export function LobbyDeviceBar({
                 >
                   {media.microphoneDevices.map((d, i) => (
                     <DropdownMenuRadioItem key={d.deviceId} value={d.deviceId}>
-                      {lobbyMediaDeviceLabel(d, i)}
+                      {mediaDeviceLabel(d, i)}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
@@ -473,7 +506,7 @@ export function LobbyDeviceBar({
           className="flex h-11 min-w-[4.5rem] max-w-[7.5rem] flex-1 items-end gap-0.5 rounded-md border border-border bg-muted px-1.5 py-1.5"
           data-session-lobby-mic-meter
           role="meter"
-          aria-label={`Mikrofonpegel ${levelPct} Prozent`}
+          aria-label={t('sagaSession.lobby.micLevelAria', { percent: levelPct })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={levelPct}

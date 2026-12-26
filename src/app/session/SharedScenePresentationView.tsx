@@ -3,6 +3,7 @@
  * Location: src/app/session/SharedScenePresentationView.tsx
  */
 import type { SharedScenePresentation } from '../../domains/session/contracts/shared-scene-presentation';
+import { useLocale } from '../../lib/i18n';
 
 type SharedScenePresentationViewProps = {
   presentation: SharedScenePresentation | null;
@@ -15,22 +16,25 @@ export function SharedScenePresentationView({
   sceneIdFallback = null,
   compact = false,
 }: SharedScenePresentationViewProps) {
+  const { t } = useLocale();
+
   if (!presentation) {
     return (
       <section
-        aria-label="Gemeinsame Szene"
+        aria-label={t('sagaSession.session.sharedScene.aria')}
         className="rounded-md border border-dashed border-border px-3 py-3 text-sm text-muted-foreground"
         data-shared-scene="empty"
       >
-        Noch keine gemeinsame Szene gesetzt
-        {sceneIdFallback ? ` (ID: ${sceneIdFallback})` : ''}.
+        {sceneIdFallback
+          ? t('sagaSession.session.sharedScene.emptyWithId', { id: sceneIdFallback })
+          : t('sagaSession.session.sharedScene.empty')}
       </section>
     );
   }
 
   return (
     <section
-      aria-label="Gemeinsame Szene"
+      aria-label={t('sagaSession.session.sharedScene.aria')}
       className={compact ? 'space-y-2' : 'space-y-3'}
       data-shared-scene="v1"
       data-scene-title={presentation.title}
@@ -53,7 +57,9 @@ export function SharedScenePresentationView({
         </h2>
         {presentation.locationLabel ? (
           <p className="text-sm text-muted-foreground" data-scene-location>
-            Ort: {presentation.locationLabel}
+            {t('sagaSession.session.sharedScene.locationPrefix', {
+              location: presentation.locationLabel,
+            })}
           </p>
         ) : null}
         {presentation.description ? (
@@ -65,7 +71,9 @@ export function SharedScenePresentationView({
 
       {presentation.visibleActors.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="text-sm font-medium text-foreground">Sichtbar in der Szene</h3>
+          <h3 className="text-sm font-medium text-foreground">
+            {t('sagaSession.session.sharedScene.visibleActorsTitle')}
+          </h3>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-scene-actors>
             {presentation.visibleActors.map((actor) => (
               <li

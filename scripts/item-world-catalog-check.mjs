@@ -6,7 +6,7 @@
  * Location: scripts/item-world-catalog-check.mjs
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,6 +17,27 @@ let group = '';
 
 function read(path) {
   return readFileSync(join(root, path), 'utf8');
+}
+
+const deMessages = new Map();
+for (const ns of ['common', 'worldTools', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
 }
 
 function section(name) {
@@ -81,9 +102,10 @@ section('1 · structure & purity');
   check(editor.includes('!module.customEditor'), 'generic settings skip customEditor');
 
   const sectionUi = read('src/app/world/item-catalog/WorldItemCatalogModuleSection.tsx');
-  check(sectionUi.includes('Gegenstände & Ausrüstung'), 'German section title');
-  check(sectionUi.includes('Eigene Items der Spieler erlauben'), 'personal toggle copy');
-  check(sectionUi.includes('Einzelnen Gegenstand hinzufügen'), 'search-add copy');
+  const sectionUiDe = withDe(sectionUi);
+  check(sectionUiDe.includes('Gegenstände & Ausrüstung'), 'German section title');
+  check(sectionUiDe.includes('Eigene Items der Spieler erlauben'), 'personal toggle copy');
+  check(sectionUiDe.includes('Einzelnen Gegenstand hinzufügen'), 'search-add copy');
   check(sectionUi.includes('data-world-item-catalog-module'), 'data hook');
   check(sectionUi.includes('useItemWorldAvailability'), 'uses hook');
   check(!/supabase\.from\(/.test(sectionUi), 'section no direct supabase');

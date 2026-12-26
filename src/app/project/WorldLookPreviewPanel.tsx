@@ -6,13 +6,14 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import {
   SYSTEM_DEFAULT_LOOK_PROFILE_ID,
-  lookCapabilityUnavailableLabel,
   lookPreviewUri,
-  lookStatusLabel,
   listReservedLookCapabilityMetadata,
   type LookProfileRecord,
+  type LookProfileStatus,
+  type LookReservedCapability,
 } from '../../domains/look';
 import { projectService } from '../../infrastructure/project/project-service';
 import { listLookProfiles, getLookProfile } from '../../infrastructure/look';
@@ -35,6 +36,33 @@ export type WorldLookPreviewPanelProps = {
   onNavigate?: (path: string) => void;
 };
 
+function lookStatusKey(status: LookProfileStatus) {
+  return status === 'active'
+    ? ('sagaSession.project.look.statusActive' as const)
+    : ('sagaSession.project.look.statusArchived' as const);
+}
+
+function reservedDomainLabelKey(id: LookReservedCapability | string) {
+  switch (id) {
+    case 'environment':
+      return 'sagaSession.project.worldLook.domains.environment' as const;
+    case 'sky':
+      return 'sagaSession.project.worldLook.domains.sky' as const;
+    case 'water':
+      return 'sagaSession.project.worldLook.domains.water' as const;
+    case 'vegetation':
+      return 'sagaSession.project.worldLook.domains.vegetation' as const;
+    case 'terrain':
+      return 'sagaSession.project.worldLook.domains.terrain' as const;
+    case 'props':
+      return 'sagaSession.project.worldLook.domains.props' as const;
+    case 'vfx':
+      return 'sagaSession.project.worldLook.domains.vfx' as const;
+    default:
+      return null;
+  }
+}
+
 function resolveDisplayRecord(
   lookId: string,
   looks: LookProfileRecord[],
@@ -48,6 +76,7 @@ export function WorldLookPreviewPanel({
   onNavigate,
 }: WorldLookPreviewPanelProps) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,19 +141,19 @@ export function WorldLookPreviewPanel({
             setPreviewLookId(SYSTEM_SENTINEL);
             if (maybe?.status === 'archived') {
               setArchivedNotice(
-                `Gespeicherter Saga-Look „${maybe.current.displayName}“ ist archiviert — System-Default aktiv.`,
+                t('sagaSession.project.worldLook.archivedNotice', {
+                  name: maybe.current.displayName,
+                }),
               );
             } else {
-              setArchivedNotice(
-                'Gespeicherter Saga-Look ist nicht sichtbar — Fallback auf System-Default.',
-              );
+              setArchivedNotice(t('sagaSession.project.worldLook.missingNotice'));
             }
           }
         }
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : 'Welt-Look konnte nicht geladen werden.',
+            err instanceof Error ? err.message : t('sagaSession.project.worldLook.loadFailed'),
           );
         }
       } finally {
@@ -134,7 +163,7 @@ export function WorldLookPreviewPanel({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId]);
+  }, [sagaPublicId, t]);
 
   const apply = async () => {
     if (!projectId || !isGm || saving || !dirtyPreview) return;
@@ -146,11 +175,11 @@ export function WorldLookPreviewPanel({
       if (nextId) {
         const owned = looks.some((row) => row.profile.id === nextId && row.status === 'active');
         if (!owned) {
-          throw new Error('Look nicht sichtbar oder nicht aktiv — Anwenden abgelehnt.');
+          throw new Error(t('sagaSession.project.worldLook.lookRejected'));
         }
         const fresh = await getLookProfile(nextId);
         if (!fresh || fresh.status === 'archived') {
-          throw new Error('Preview-Look ist archiviert — bitte neu wählen.');
+          throw new Error(t('sagaSession.project.worldLook.previewArchived'));
         }
       }
       await projectService.updateProjectLookSettings(projectId, {
@@ -159,9 +188,9 @@ export function WorldLookPreviewPanel({
       });
       setSavedLookId(previewLookId);
       setArchivedNotice(null);
-      setStatusMessage('Look als Saga-Default angewendet.');
+      setStatusMessage(t('sagaSession.project.worldLook.applied'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Anwenden fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('sagaSession.project.worldLook.applyFailed'));
     } finally {
       setSaving(false);
     }
@@ -169,7 +198,7 @@ export function WorldLookPreviewPanel({
 
   const resetPreview = () => {
     setPreviewLookId(savedLookId);
-    setStatusMessage('Preview zurückgesetzt — Saga-Default unverändert.');
+    setStatusMessage(t('sagaSession.project.worldLook.resetDone'));
     setError(null);
   };
 
@@ -181,7 +210,7 @@ export function WorldLookPreviewPanel({
           ? savedLookId
           : null;
     if (!lookId) {
-      setError('Kein Look ausgewählt — wähle einen Look oder setze zuerst einen Saga-Default.');
+      setError(t('sagaSession.project.worldLook.noLookSelected'));
       return;
     }
     const returnPath = pathForSagaSection(sagaPublicId, 'world');
@@ -200,23 +229,25 @@ export function WorldLookPreviewPanel({
   if (loading) {
     return (
       <div className="space-y-2" data-world-look-preview="loading">
-        <p className="text-sm text-muted-foreground">Welt-Look wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{t('sagaSession.project.worldLook.loading')}</p>
       </div>
     );
   }
 
+  const systemDefaultLabel = t('sagaSession.project.worldLook.systemDefault', {
+    id: SYSTEM_DEFAULT_LOOK_PROFILE_ID,
+  });
   const savedLabel =
     savedLookId === SYSTEM_SENTINEL
-      ? `System-Default (${SYSTEM_DEFAULT_LOOK_PROFILE_ID})`
+      ? systemDefaultLabel
       : savedRecord?.current.displayName ?? savedLookId;
 
   return (
     <section className="space-y-4" data-world-look-preview="v1">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Look</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t('sagaSession.project.worldLook.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Beurteile Looks in der Weltansicht. Preview ändert nichts dauerhaft — erst
-          „Anwenden“ setzt den Saga-Default. Authoring bleibt in Bibliothek › Looks.
+          {t('sagaSession.project.worldLook.description')}
         </p>
       </div>
 
@@ -240,21 +271,21 @@ export function WorldLookPreviewPanel({
         className="rounded-lg border border-border bg-muted/20 p-3 text-sm"
         data-world-look-current
       >
-        <p className="text-xs text-muted-foreground">Aktueller Saga-Default</p>
+        <p className="text-xs text-muted-foreground">{t('sagaSession.project.worldLook.currentDefault')}</p>
         <p className="font-medium" data-world-look-saved-name>
           {savedLabel}
         </p>
         {dirtyPreview ? (
           <p className="mt-1 text-xs text-amber-700 dark:text-amber-400" data-world-look-preview-dirty>
-            Temporäre Preview aktiv — noch nicht angewendet.
+            {t('sagaSession.project.worldLook.dirtyPreview')}
           </p>
         ) : (
-          <p className="mt-1 text-xs text-muted-foreground">Keine ungespeicherte Preview.</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('sagaSession.project.worldLook.cleanPreview')}</p>
         )}
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="world-look-preview-select">Temporäre Preview</Label>
+        <Label htmlFor="world-look-preview-select">{t('sagaSession.project.worldLook.tempPreviewLabel')}</Label>
         <Select
           value={previewLookId}
           onValueChange={(value) => {
@@ -269,16 +300,16 @@ export function WorldLookPreviewPanel({
             className="min-h-11"
             data-world-look-preview-select
           >
-            <SelectValue placeholder="Look wählen" />
+            <SelectValue placeholder={t('sagaSession.project.worldLook.selectPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={SYSTEM_SENTINEL}>
-              System-Default ({SYSTEM_DEFAULT_LOOK_PROFILE_ID})
+              {systemDefaultLabel}
             </SelectItem>
             {looks.map((row) => (
               <SelectItem key={row.profile.id} value={row.profile.id}>
                 {row.current.displayName}
-                {row.status !== 'active' ? ` · ${lookStatusLabel(row.status)}` : ''}
+                {row.status !== 'active' ? ` · ${t(lookStatusKey(row.status))}` : ''}
               </SelectItem>
             ))}
           </SelectContent>
@@ -289,34 +320,37 @@ export function WorldLookPreviewPanel({
         className="space-y-3 rounded-lg border border-dashed border-border bg-[#0B1220] p-4 text-slate-100"
         data-world-look-world-view
       >
-        <p className="text-xs uppercase tracking-wide text-slate-400">Weltansicht · Look-Kontext</p>
+        <p className="text-xs uppercase tracking-wide text-slate-400">{t('sagaSession.project.worldLook.contextHeading')}</p>
         <p className="text-sm font-medium" data-world-look-preview-name>
           {previewLookId === SYSTEM_SENTINEL
-            ? `System-Default (${SYSTEM_DEFAULT_LOOK_PROFILE_ID})`
-            : previewRecord?.current.displayName ?? 'Look nicht ladbar'}
+            ? systemDefaultLabel
+            : previewRecord?.current.displayName ?? t('sagaSession.project.worldLook.lookNotLoadable')}
         </p>
         {previewUri ? (
           <p className="truncate text-xs text-slate-400" data-world-look-preview-uri>
-            Stil-Referenz: {previewUri}
+            {t('sagaSession.project.worldLook.styleReference', { uri: previewUri })}
           </p>
         ) : (
-          <p className="text-xs text-slate-400">Keine Stil-Referenz — nur Profil-Metadaten.</p>
+          <p className="text-xs text-slate-400">{t('sagaSession.project.worldLook.noStyleReference')}</p>
         )}
         <ul className="grid gap-2 text-xs sm:grid-cols-2" data-world-look-domain-grid>
-          <li className="rounded border border-slate-700/80 px-2 py-2">Charaktere · unterstützt</li>
-          <li className="rounded border border-slate-700/80 px-2 py-2">Beleuchtung · unterstützt</li>
-          <li className="rounded border border-slate-700/80 px-2 py-2">Post-FX · unterstützt</li>
-          {reservedWorldDomains.map((row) => (
-            <li
-              key={row.id}
-              className="rounded border border-slate-700/80 px-2 py-2 text-slate-400"
-              data-world-look-domain-reserved={row.id}
-            >
-              {row.labelDe}
-              {' · '}
-              {lookCapabilityUnavailableLabel(row.id) ?? 'Noch nicht verfügbar'}
-            </li>
-          ))}
+          <li className="rounded border border-slate-700/80 px-2 py-2">{t('sagaSession.project.worldLook.supported.characters')}</li>
+          <li className="rounded border border-slate-700/80 px-2 py-2">{t('sagaSession.project.worldLook.supported.lighting')}</li>
+          <li className="rounded border border-slate-700/80 px-2 py-2">{t('sagaSession.project.worldLook.supported.postFx')}</li>
+          {reservedWorldDomains.map((row) => {
+            const labelKey = reservedDomainLabelKey(row.id);
+            return (
+              <li
+                key={row.id}
+                className="rounded border border-slate-700/80 px-2 py-2 text-slate-400"
+                data-world-look-domain-reserved={row.id}
+              >
+                {labelKey ? t(labelKey) : row.labelDe}
+                {' · '}
+                {t('sagaSession.project.worldLook.notYetAvailable')}
+              </li>
+            );
+          })}
         </ul>
       </div>
 
@@ -328,7 +362,7 @@ export function WorldLookPreviewPanel({
           onClick={() => void apply()}
           data-world-look-apply
         >
-          Anwenden
+          {t('sagaSession.project.worldLook.apply')}
         </Button>
         <Button
           type="button"
@@ -338,7 +372,7 @@ export function WorldLookPreviewPanel({
           onClick={resetPreview}
           data-world-look-reset
         >
-          Zurücksetzen
+          {t('sagaSession.project.worldLook.reset')}
         </Button>
         <Button
           type="button"
@@ -347,12 +381,12 @@ export function WorldLookPreviewPanel({
           onClick={openLookEditor}
           data-world-look-edit-link
         >
-          Look bearbeiten
+          {t('sagaSession.project.worldLook.editLook')}
         </Button>
       </div>
       {!isGm ? (
         <p className="text-xs text-muted-foreground" data-world-look-readonly>
-          Nur der Spielleiter kann den Saga-Default anwenden.
+          {t('sagaSession.project.worldLook.gmOnlyApply')}
         </p>
       ) : null}
     </section>

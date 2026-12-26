@@ -9,6 +9,7 @@ import {
 import type { ItemDefinition } from '../../../domains/items';
 import { Button } from '../../../shared/ui/button';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
 import { ItemLibraryCard } from './ItemLibraryCard';
 import type { ItemLibraryViewMode } from './itemLibraryLabels';
 
@@ -53,6 +54,8 @@ export function ItemLibraryResults({
   onDuplicateItem,
   onArchiveItem,
 }: ItemLibraryResultsProps) {
+  const { t } = useLocale();
+
   if (error) {
     return (
       <div
@@ -63,7 +66,7 @@ export function ItemLibraryResults({
         <p className="mb-4 text-sm text-destructive">{error}</p>
         <Button type="button" variant="outline" className="h-11 min-h-11" onClick={onRetry}>
           <ArrowsClockwise className="mr-2 size-4" aria-hidden="true" />
-          Erneut versuchen
+          {t('common.actions.retry')}
         </Button>
       </div>
     );
@@ -78,7 +81,7 @@ export function ItemLibraryResults({
             : 'space-y-2',
         )}
         aria-busy="true"
-        aria-label="Gegenstände werden geladen"
+        aria-label={t('libraryItems.items.browser.loadingAria')}
         data-item-library-loading
       >
         {Array.from({ length: viewMode === 'grid' ? 8 : 5 }).map((_, index) => (
@@ -94,20 +97,20 @@ export function ItemLibraryResults({
         <Package className="mx-auto mb-4 size-12 text-muted-foreground" aria-hidden="true" />
         {hasActiveFilters ? (
           <>
-            <p className="mb-4 text-muted-foreground">Keine Treffer für Suche und Filter</p>
+            <p className="mb-4 text-muted-foreground">{t('libraryItems.common.noFilterResults')}</p>
             <Button
               type="button"
               variant="outline"
               className="h-11 min-h-11"
               onClick={onResetFilters}
             >
-              Filter zurücksetzen
+              {t('libraryItems.common.resetFilters')}
             </Button>
           </>
         ) : catalogEmpty ? (
-          <p className="text-muted-foreground">Noch keine Gegenstände verfügbar</p>
+          <p className="text-muted-foreground">{t('libraryItems.items.browser.emptyNone')}</p>
         ) : (
-          <p className="text-muted-foreground">Keine Gegenstände gefunden</p>
+          <p className="text-muted-foreground">{t('libraryItems.items.browser.emptySearch')}</p>
         )}
       </div>
     );

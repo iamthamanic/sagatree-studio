@@ -9,28 +9,30 @@ import {
 } from '@phosphor-icons/react';
 import type { SagaLoreTimelineVm } from '../../domains/saga/permissions/lore-timeline';
 import { sagaPermissionService } from '../../infrastructure/project/saga-permission-service';
+import { useLocale } from '../../lib/i18n';
 
 export type SagaLoreTimelinePanelProps = {
   sagaPublicId: string;
 };
 
-function kindLabel(kind: string): string {
-  switch (kind) {
-    case 'recap':
-      return 'Recap';
-    case 'knowledge':
-      return 'Wissen';
-    case 'lore_binding':
-      return 'Lore';
-    default:
-      return kind;
-  }
-}
-
 export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelProps) {
+  const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<SagaLoreTimelineVm | null>(null);
+
+  const kindLabel = (kind: string): string => {
+    switch (kind) {
+      case 'recap':
+        return t('sagaSession.project.lore.kindRecap');
+      case 'knowledge':
+        return t('sagaSession.project.lore.kindKnowledge');
+      case 'lore_binding':
+        return t('sagaSession.project.lore.kindLore');
+      default:
+        return kind;
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +45,7 @@ export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelPro
       } catch (err) {
         if (!cancelled) {
           setTimeline(null);
-          setError(err instanceof Error ? err.message : 'Lore konnte nicht geladen werden');
+          setError(err instanceof Error ? err.message : t('sagaSession.project.lore.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -52,13 +54,13 @@ export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelPro
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId]);
+  }, [sagaPublicId, t]);
 
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground" data-saga-lore-loading>
         <CircleNotch className="size-4 animate-spin" aria-hidden />
-        Lore / Verlauf wird geladen…
+        {t('sagaSession.project.lore.loading')}
       </div>
     );
   }
@@ -81,9 +83,9 @@ export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelPro
         data-saga-lore-empty
       >
         <BookOpen className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />
-        <p className="text-sm font-medium text-foreground">Lore / Verlauf</p>
+        <p className="text-sm font-medium text-foreground">{t('sagaSession.project.lore.title')}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Noch keine Einträge. Recaps und freigegebenes Wissen erscheinen hier nach Sessions.
+          {t('sagaSession.project.lore.empty')}
         </p>
       </div>
     );
@@ -92,8 +94,9 @@ export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelPro
   return (
     <div className="space-y-3" data-saga-catalog="lore" data-saga-lore-timeline>
       <p className="text-sm text-muted-foreground">
-        Timeline aus Recaps, Wissen und freigegebener Lore
-        {timeline?.canReadHidden ? ' (inkl. versteckter Fakten)' : ''}.
+        {timeline?.canReadHidden
+          ? t('sagaSession.project.lore.descriptionWithHidden')
+          : t('sagaSession.project.lore.description')}
       </p>
       <ul className="space-y-2">
         {entries.map((entry) => (
@@ -104,7 +107,7 @@ export function SagaLoreTimelinePanel({ sagaPublicId }: SagaLoreTimelinePanelPro
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm font-medium text-foreground">
-                {entry.title || 'Eintrag'}
+                {entry.title || t('sagaSession.project.lore.entryFallback')}
               </p>
               <span className="text-xs text-muted-foreground">
                 {kindLabel(entry.kind)} · {entry.visibility}

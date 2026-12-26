@@ -3,6 +3,7 @@
  * Location: src/app/session/hooks/useSessions.ts
  */
 import { useState, useEffect, useCallback } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import { sessionService } from '../../../infrastructure/session/session-service';
 import type { SessionVm, CreateSessionDto, JoinSessionDto } from '../../../domains/session/contracts/session.types';
 
@@ -20,6 +21,7 @@ interface UseSessionsReturn {
  * Custom hook for managing sessions
  */
 export function useSessions(): UseSessionsReturn {
+  const { t } = useLocale();
   const [sessions, setSessions] = useState<SessionVm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,12 +33,12 @@ export function useSessions(): UseSessionsReturn {
       const data = await sessionService.getUserSessions();
       setSessions(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch sessions');
+      setError(err instanceof Error ? err.message : t('sagaSession.hooks.sessions.fetchFailed'));
       console.error('Error fetching sessions:', err);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchSessions();
@@ -49,11 +51,11 @@ export function useSessions(): UseSessionsReturn {
       setSessions(prev => [newSession, ...prev]);
       return newSession;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create session');
+      setError(err instanceof Error ? err.message : t('sagaSession.hooks.sessions.createFailed'));
       console.error('Error creating session:', err);
       return null;
     }
-  }, []);
+  }, [t]);
 
   const joinSession = useCallback(async (data: JoinSessionDto): Promise<SessionVm | null> => {
     try {
@@ -66,11 +68,11 @@ export function useSessions(): UseSessionsReturn {
       });
       return session;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to join session');
+      setError(err instanceof Error ? err.message : t('sagaSession.hooks.sessions.joinFailed'));
       console.error('Error joining session:', err);
       return null;
     }
-  }, []);
+  }, [t]);
 
   const leaveSession = useCallback(async (sessionId: string): Promise<boolean> => {
     try {
@@ -79,11 +81,11 @@ export function useSessions(): UseSessionsReturn {
       setSessions(prev => prev.filter(s => s.id !== sessionId));
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to leave session');
+      setError(err instanceof Error ? err.message : t('sagaSession.hooks.sessions.leaveFailed'));
       console.error('Error leaving session:', err);
       return false;
     }
-  }, []);
+  }, [t]);
 
   return {
     sessions,
@@ -100,6 +102,7 @@ export function useSessions(): UseSessionsReturn {
  * Hook for single session
  */
 export function useSession(id: string | null) {
+  const { t } = useLocale();
   const [session, setSession] = useState<SessionVm | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +120,9 @@ export function useSession(id: string | null) {
         const data = await sessionService.getSessionById(id);
         setSession(data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch session');
+        setError(
+          err instanceof Error ? err.message : t('sagaSession.hooks.sessions.fetchOneFailed'),
+        );
         console.error('Error fetching session:', err);
       } finally {
         setIsLoading(false);
@@ -125,7 +130,7 @@ export function useSession(id: string | null) {
     };
 
     fetchSession();
-  }, [id]);
+  }, [id, t]);
 
   return { session, isLoading, error };
 }

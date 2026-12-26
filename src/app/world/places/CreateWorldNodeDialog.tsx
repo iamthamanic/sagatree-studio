@@ -3,6 +3,7 @@
  * Location: src/app/world/places/CreateWorldNodeDialog.tsx
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   CircleNotch
 } from '@phosphor-icons/react';
@@ -22,23 +23,43 @@ import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { worldPlaceService } from '../../../infrastructure/world/world-place-service';
 
-const SUBTYPE_LABELS_DE: Record<string, string> = {
-  kingdom: 'Königreich',
-  republic: 'Republik',
-  empire: 'Imperium',
-  city: 'Stadt',
-  village: 'Dorf',
-  wilderness: 'Wildnis',
-  forest: 'Wald',
-  mountain: 'Gebirge',
-  house: 'Haus',
-  fortress: 'Festung',
-  cave: 'Höhle',
-  dungeon: 'Dungeon',
-  ruin: 'Ruine',
-  chamber: 'Kammer',
-  hall: 'Halle',
-  corridor: 'Korridor',
+const SUBTYPE_LABEL_KEYS: Readonly<
+  Record<
+    string,
+    | 'worldTools.places.subtypes.kingdom'
+    | 'worldTools.places.subtypes.republic'
+    | 'worldTools.places.subtypes.empire'
+    | 'worldTools.places.subtypes.city'
+    | 'worldTools.places.subtypes.village'
+    | 'worldTools.places.subtypes.wilderness'
+    | 'worldTools.places.subtypes.forest'
+    | 'worldTools.places.subtypes.mountain'
+    | 'worldTools.places.subtypes.house'
+    | 'worldTools.places.subtypes.fortress'
+    | 'worldTools.places.subtypes.cave'
+    | 'worldTools.places.subtypes.dungeon'
+    | 'worldTools.places.subtypes.ruin'
+    | 'worldTools.places.subtypes.chamber'
+    | 'worldTools.places.subtypes.hall'
+    | 'worldTools.places.subtypes.corridor'
+  >
+> = {
+  kingdom: 'worldTools.places.subtypes.kingdom',
+  republic: 'worldTools.places.subtypes.republic',
+  empire: 'worldTools.places.subtypes.empire',
+  city: 'worldTools.places.subtypes.city',
+  village: 'worldTools.places.subtypes.village',
+  wilderness: 'worldTools.places.subtypes.wilderness',
+  forest: 'worldTools.places.subtypes.forest',
+  mountain: 'worldTools.places.subtypes.mountain',
+  house: 'worldTools.places.subtypes.house',
+  fortress: 'worldTools.places.subtypes.fortress',
+  cave: 'worldTools.places.subtypes.cave',
+  dungeon: 'worldTools.places.subtypes.dungeon',
+  ruin: 'worldTools.places.subtypes.ruin',
+  chamber: 'worldTools.places.subtypes.chamber',
+  hall: 'worldTools.places.subtypes.hall',
+  corridor: 'worldTools.places.subtypes.corridor',
 };
 
 function subtypesFor(kind: WorldNodeKind): readonly string[] {
@@ -76,6 +97,7 @@ export function CreateWorldNodeDialog({
   onCreated,
   onClose,
 }: CreateWorldNodeDialogProps) {
+  const { t } = useLocale();
   const [kind, setKind] = useState<WorldNodeKind>(fixedChildKind ?? defaultChildKind);
   const [subtype, setSubtype] = useState<string>('');
   const [name, setName] = useState('');
@@ -103,11 +125,11 @@ export function CreateWorldNodeDialog({
     if (!canEdit) return;
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Bitte einen Namen eingeben.');
+      setError(t('worldTools.places.create.nameRequired'));
       return;
     }
     if (plan.ok === false) {
-      setError(`Ungültige Hierarchie: ${plan.reason}`);
+      setError(t('worldTools.places.create.invalidHierarchy', { reason: plan.reason }));
       return;
     }
     setBusy(true);
@@ -128,12 +150,12 @@ export function CreateWorldNodeDialog({
       const targetPlaceId = String(result.targetPlaceId ?? '');
       const targetMapId =
         result.targetMapId == null ? null : String(result.targetMapId);
-      if (!targetPlaceId) throw new Error('Antwort ohne Zielknoten');
+      if (!targetPlaceId) throw new Error(t('worldTools.places.create.missingTargetNode'));
       onCreated?.({ targetPlaceId, targetMapId });
       setName('');
       onClose?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Anlegen fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('worldTools.places.create.failed'));
     } finally {
       setBusy(false);
     }
@@ -148,17 +170,17 @@ export function CreateWorldNodeDialog({
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Element anlegen
+          {t('worldTools.places.create.title')}
         </p>
         {onClose ? (
           <Button type="button" variant="ghost" className="min-h-11" onClick={onClose}>
-            Schließen
+            {t('common.actions.close')}
           </Button>
         ) : null}
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="wb-create-kind">Typ</Label>
+        <Label htmlFor="wb-create-kind">{t('worldTools.places.create.kindLabel')}</Label>
         <select
           id="wb-create-kind"
           className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-sm"
@@ -180,7 +202,7 @@ export function CreateWorldNodeDialog({
 
       {subtypeOptions.length > 0 ? (
         <div className="space-y-1">
-          <Label htmlFor="wb-create-subtype">Untertyp</Label>
+          <Label htmlFor="wb-create-subtype">{t('worldTools.places.create.subtypeLabel')}</Label>
           <select
             id="wb-create-subtype"
             className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-sm"
@@ -188,18 +210,21 @@ export function CreateWorldNodeDialog({
             disabled={busy}
             onChange={(e) => setSubtype(e.target.value)}
           >
-            <option value="">— optional —</option>
-            {subtypeOptions.map((s) => (
-              <option key={s} value={s}>
-                {SUBTYPE_LABELS_DE[s] ?? s}
-              </option>
-            ))}
+            <option value="">{t('worldTools.places.create.subtypeOptional')}</option>
+            {subtypeOptions.map((s) => {
+              const labelKey = SUBTYPE_LABEL_KEYS[s];
+              return (
+                <option key={s} value={s}>
+                  {labelKey ? t(labelKey) : s}
+                </option>
+              );
+            })}
           </select>
         </div>
       ) : null}
 
       <div className="space-y-1">
-        <Label htmlFor="wb-create-name">Name *</Label>
+        <Label htmlFor="wb-create-name">{t('worldTools.common.nameRequiredLabel')}</Label>
         <Input
           id="wb-create-name"
           className="min-h-11"
@@ -221,7 +246,7 @@ export function CreateWorldNodeDialog({
 
       {plan.ok === false && name.trim() ? (
         <p className="text-xs text-destructive" role="alert">
-          Hierarchie ungültig ({plan.reason}).
+          {t('worldTools.places.create.invalidHierarchyInline', { reason: plan.reason })}
         </p>
       ) : null}
 
@@ -240,10 +265,10 @@ export function CreateWorldNodeDialog({
         {busy ? (
           <>
             <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden />
-            Wird angelegt…
+            {t('workspace.saga.creating')}
           </>
         ) : (
-          'Anlegen'
+          t('worldTools.places.create.submit')
         )}
       </Button>
     </div>

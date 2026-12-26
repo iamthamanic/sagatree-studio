@@ -16,6 +16,27 @@ function read(rel) {
   return readFileSync(join(root, rel), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function fail(message) {
   console.error(`Saga between-sessions/bote check failed: ${message}`);
   process.exit(1);
@@ -60,7 +81,7 @@ requireMatch(between, /min-h-11|data-au-surface/i, 'AU');
 
 const bote = read('src/app/session/SagaBotePanel.tsx');
 requireMatch(bote, /data-saga-bote-panel/i, 'bote marker');
-requireMatch(bote, /Der Bote/i, 'German title');
+requireMatch(withDe(bote), /Der Bote/i, 'German title');
 
 const overview = read('src/domains/project/contracts/saga-overview.ts');
 requireMatch(overview, /openDeadlines/i, 'overview openDeadlines');
@@ -68,7 +89,7 @@ requireMatch(overview, /SagaOverviewDeadlineVm/i, 'deadline VM type');
 
 const world = read('src/app/project/overview/SagaWorldStatePanel.tsx');
 requireMatch(world, /data-saga-overview-open-deadlines/i, 'hub deadlines marker');
-requireMatch(world, /Offene Fristen/i, 'German deadlines');
+requireMatch(withDe(world), /Offene Fristen/i, 'German deadlines');
 
 const apply = read('scripts/apply-migrations.sh');
 if (!apply.includes('066_saga_between_sessions_bote.sql')) {

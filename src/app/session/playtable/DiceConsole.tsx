@@ -19,21 +19,28 @@ import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 
 const QUICK_DICE = [
-  { key: 'd4', formula: '1d4', label: 'W4', supportsAdvDis: false },
-  { key: 'd6', formula: '1d6', label: 'W6', supportsAdvDis: false },
-  { key: 'd8', formula: '1d8', label: 'W8', supportsAdvDis: false },
-  { key: 'd10', formula: '1d10', label: 'W10', supportsAdvDis: false },
-  { key: 'd12', formula: '1d12', label: 'W12', supportsAdvDis: false },
-  { key: 'd20', formula: '1d20', label: 'W20', supportsAdvDis: true },
-  { key: 'd100', formula: '1d100', label: 'W100', supportsAdvDis: false },
+  { key: 'd4', formula: '1d4', labelKey: 'sagaSession.playtable.dice.d4', supportsAdvDis: false },
+  { key: 'd6', formula: '1d6', labelKey: 'sagaSession.playtable.dice.d6', supportsAdvDis: false },
+  { key: 'd8', formula: '1d8', labelKey: 'sagaSession.playtable.dice.d8', supportsAdvDis: false },
+  { key: 'd10', formula: '1d10', labelKey: 'sagaSession.playtable.dice.d10', supportsAdvDis: false },
+  { key: 'd12', formula: '1d12', labelKey: 'sagaSession.playtable.dice.d12', supportsAdvDis: false },
+  { key: 'd20', formula: '1d20', labelKey: 'sagaSession.playtable.dice.d20', supportsAdvDis: true },
+  { key: 'd100', formula: '1d100', labelKey: 'sagaSession.playtable.dice.d100', supportsAdvDis: false },
 ] as const;
 
-const MODE_OPTIONS: ReadonlyArray<{ readonly value: RollMode; readonly label: string }> = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'advantage', label: 'Vorteil' },
-  { value: 'disadvantage', label: 'Nachteil' },
+const MODE_OPTIONS: ReadonlyArray<{
+  readonly value: RollMode;
+  readonly labelKey:
+    | 'sagaSession.playtable.dice.modeNormal'
+    | 'common.liveTools.player.toggles.advantage'
+    | 'common.liveTools.player.toggles.disadvantage';
+}> = [
+  { value: 'normal', labelKey: 'sagaSession.playtable.dice.modeNormal' },
+  { value: 'advantage', labelKey: 'common.liveTools.player.toggles.advantage' },
+  { value: 'disadvantage', labelKey: 'common.liveTools.player.toggles.disadvantage' },
 ] as const;
 
 export interface DiceConsoleRollInput {
@@ -61,17 +68,18 @@ export interface DiceConsoleProps {
 function validateFormulaClient(
   raw: string,
   mode: RollMode,
+  t: ReturnType<typeof useLocale>['t'],
 ):
   | { readonly ok: true; readonly formula: string; readonly supportsAdvDis: boolean }
   | { readonly ok: false; readonly message: string } {
   const trimmed = raw.trim();
   if (!trimmed) {
-    return { ok: false, message: 'Bitte eine Würfelformel eingeben (z. B. 2d6+3).' };
+    return { ok: false, message: t('sagaSession.playtable.dice.errorEmpty') };
   }
   if (trimmed.length > MAX_DICE_FORMULA_LENGTH) {
     return {
       ok: false,
-      message: `Formel zu lang (maximal ${MAX_DICE_FORMULA_LENGTH} Zeichen).`,
+      message: t('sagaSession.playtable.dice.errorTooLong', { max: MAX_DICE_FORMULA_LENGTH }),
     };
   }
   try {
@@ -84,14 +92,14 @@ function validateFormulaClient(
     if (mode !== 'normal' && !supportsAdvDis) {
       return {
         ok: false,
-        message: 'Vorteil/Nachteil gilt nur für 1d20 (z. B. 1d20+3).',
+        message: t('sagaSession.playtable.dice.errorAdvDisOnly'),
       };
     }
     return { ok: true, formula: trimmed, supportsAdvDis };
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'Ungültige Würfelformel (z. B. 2d6+3).',
+      message: err instanceof Error ? err.message : t('sagaSession.playtable.dice.errorInvalid'),
     };
   }
 }
@@ -106,9 +114,11 @@ export function DiceConsole({
   lastCheckLabel = null,
   errorDetail = null,
   onRollFormula,
-  title = 'Würfel-Konsole',
+  title,
   compact = false,
 }: DiceConsoleProps) {
+  const { t } = useLocale();
+  const effectiveTitle = title ?? t('sagaSession.playtable.dice.title');
   const [mode, setMode] = React.useState<RollMode>('normal');
   const [formula, setFormula] = React.useState<string>('1d20');
   const [damageFormula, setDamageFormula] = React.useState<string>('1d6');
@@ -143,7 +153,7 @@ export function DiceConsole({
     isDamage = false,
   ) => {
     if (inFlightRef.current || disabled) return;
-    const check = validateFormulaClient(input.formula, input.mode);
+    const check = validateFormulaClient(input.formula, input.mode, t);
     if (check.ok === false) {
       setFeedbackIsError(true);
       setFeedback(check.message);
@@ -171,12 +181,12 @@ export function DiceConsole({
         setFeedback(successText);
       } else {
         setFeedbackIsError(true);
-        setFeedback(errorDetail || 'Wurf fehlgeschlagen — Formel oder Berechtigung prüfen.');
+        setFeedback(errorDetail || t('sagaSession.playtable.dice.rollFailed'));
       }
     } catch (err) {
       setFeedbackIsError(true);
       setFeedback(
-        err instanceof Error ? err.message : 'Wurf fehlgeschlagen — Verbindung prüfen.',
+        err instanceof Error ? err.message : t('sagaSession.playtable.dice.rollFailedConnection'),
       );
     } finally {
       inFlightRef.current = false;
@@ -189,7 +199,7 @@ export function DiceConsole({
 
   return (
     <section
-      aria-label={title}
+      aria-label={effectiveTitle}
       data-dice-console="v1"
       className={
         compact
@@ -200,7 +210,7 @@ export function DiceConsole({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <DiceSix className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
-          <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
+          <h3 className="truncate text-sm font-semibold text-foreground">{effectiveTitle}</h3>
         </div>
         {allowSecretToggle ? (
           <Button
@@ -214,7 +224,11 @@ export function DiceConsole({
             onClick={() => setGmOnly(!effectiveGmOnly)}
           >
             <Eye className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-            <span>{effectiveGmOnly ? 'Verdeckt aktiv' : 'Verdeckt'}</span>
+            <span>
+              {effectiveGmOnly
+                ? t('sagaSession.playtable.dice.secretActive')
+                : t('sagaSession.playtable.dice.secret')}
+            </span>
           </Button>
         ) : (
           <Badge variant="outline" className="text-xs">
@@ -227,7 +241,7 @@ export function DiceConsole({
       <div
         className="flex flex-wrap gap-1"
         role="group"
-        aria-label="Würfelmodus"
+        aria-label={t('sagaSession.playtable.dice.modeAria')}
         data-dice-console-modes="v1"
       >
         {MODE_OPTIONS.map((opt) => (
@@ -245,14 +259,14 @@ export function DiceConsole({
               setFormulaInvalid(false);
             }}
           >
-            {opt.label}
+            {t(opt.labelKey)}
           </Button>
         ))}
       </div>
 
       {mode !== 'normal' ? (
         <p className="text-xs text-muted-foreground" data-dice-mode-hint="true">
-          Vorteil/Nachteil gilt für W20 — andere Schnellwürfel nutzen Normal.
+          {t('sagaSession.playtable.dice.modeHint')}
         </p>
       ) : null}
 
@@ -260,10 +274,11 @@ export function DiceConsole({
       <div
         className="grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1.5"
         role="group"
-        aria-label="Schnellwürfel"
+        aria-label={t('sagaSession.playtable.dice.quickbarAria')}
         data-dice-quickbar="v1"
       >
         {QUICK_DICE.map((die) => {
+          const dieLabel = t(die.labelKey);
           const appliedMode: RollMode = die.supportsAdvDis ? mode : 'normal';
           const isThisBusy = busyAction === die.key;
           return (
@@ -276,7 +291,7 @@ export function DiceConsole({
               disabled={controlsDisabled}
               aria-busy={isThisBusy || undefined}
               data-quick-die={die.key}
-              aria-label={`${die.label} würfeln`}
+              aria-label={t('sagaSession.playtable.dice.rollDieAria', { die: dieLabel })}
               onClick={() => {
                 void executeRoll(
                   die.key,
@@ -284,18 +299,18 @@ export function DiceConsole({
                     formula: die.formula,
                     mode: appliedMode,
                     gmOnly: effectiveGmOnly,
-                    label: effectiveGmOnly ? undefined : die.label,
+                    label: effectiveGmOnly ? undefined : dieLabel,
                   },
                   effectiveGmOnly
-                    ? `Verdeckter ${die.label}-Wurf an Host gesendet.`
-                    : `${die.label} auf dem Host gewürfelt.`,
+                    ? t('sagaSession.playtable.dice.secretDieSent', { die: dieLabel })
+                    : t('sagaSession.playtable.dice.dieRolled', { die: dieLabel }),
                 );
               }}
             >
               {isThisBusy ? (
                 <CircleNotch className="h-4 w-4 animate-spin" weight="regular" aria-hidden="true" />
               ) : (
-                die.label
+                dieLabel
               )}
             </Button>
           );
@@ -315,14 +330,14 @@ export function DiceConsole({
               gmOnly: effectiveGmOnly,
             },
             effectiveGmOnly
-              ? 'Verdeckter Formel-Wurf an Host gesendet.'
-              : `Formel ${formula.trim()} auf dem Host gewürfelt.`,
+              ? t('sagaSession.playtable.dice.secretFormulaSent')
+              : t('sagaSession.playtable.dice.formulaRolled', { formula: formula.trim() }),
           );
         }}
       >
         <div className="min-w-[7rem] flex-1 space-y-1">
           <Label htmlFor={formulaInputId} className="text-xs text-muted-foreground">
-            Eigene Formel
+            {t('sagaSession.playtable.dice.customFormulaLabel')}
           </Label>
           <Input
             id={formulaInputId}
@@ -331,7 +346,7 @@ export function DiceConsole({
             value={formula}
             disabled={controlsDisabled}
             aria-invalid={formulaInvalid || undefined}
-            placeholder="z. B. 2d6+3"
+            placeholder={t('sagaSession.playtable.dice.formulaPlaceholder')}
             data-dice-formula-input="true"
             onChange={(event) => {
               setFormula(event.target.value);
@@ -353,10 +368,10 @@ export function DiceConsole({
           )}
           <span>
             {busyAction === 'formula'
-              ? 'Würfelt…'
+              ? t('sagaSession.playtable.dice.rolling')
               : effectiveGmOnly
-                ? 'Verdeckt würfeln'
-                : 'Würfeln'}
+                ? t('sagaSession.playtable.dice.rollSecret')
+                : t('sagaSession.playtable.dice.roll')}
           </span>
         </Button>
       </form>
@@ -369,16 +384,18 @@ export function DiceConsole({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-xs font-medium text-foreground">
-              Folgewurf zu: {lastCheckLabel || 'Letzte Probe'}
+              {t('sagaSession.playtable.dice.followUpTo', {
+                label: lastCheckLabel || t('sagaSession.playtable.dice.lastCheck'),
+              })}
             </span>
             <Badge variant="outline" className="shrink-0 text-xs">
-              Schaden
+              {t('sagaSession.playtable.dice.damage')}
             </Badge>
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-[6rem] flex-1 space-y-1">
               <Label htmlFor={damageInputId} className="text-xs text-muted-foreground">
-                Schadensformel
+                {t('sagaSession.playtable.dice.damageFormulaLabel')}
               </Label>
               <Input
                 id={damageInputId}
@@ -409,10 +426,10 @@ export function DiceConsole({
                     formula: damageFormula,
                     mode: 'normal',
                     gmOnly: effectiveGmOnly,
-                    label: 'Schaden',
+                    label: t('sagaSession.playtable.dice.damage'),
                     followUpToRollId: lastCheckRollId,
                   },
-                  'Schaden nachgewürfelt.',
+                  t('sagaSession.playtable.dice.damageFollowUpRolled'),
                   true,
                 );
               }}
@@ -422,7 +439,7 @@ export function DiceConsole({
               ) : (
                 <Sword className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
               )}
-              <span>Schaden nachwürfeln</span>
+              <span>{t('sagaSession.playtable.dice.rollDamageFollowUp')}</span>
             </Button>
           </div>
         </div>

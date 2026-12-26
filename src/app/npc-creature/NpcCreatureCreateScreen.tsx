@@ -22,7 +22,7 @@ import {
   type NpcCreatureKind,
 } from '../../domains/npc-creature';
 import {
-  machtgradLabelForLevel,
+  machtgradForLevel,
   normalizeCombatRoleForProfile,
   type SagaTreeCombatProfile,
   type SagaTreeCombatRole,
@@ -31,11 +31,7 @@ import {
 import { createNpcCreatureDefinition } from '../../infrastructure/npc-creature/npc-creature-service';
 import { clearCharacterEditorBootstrap } from '../character';
 import { useWorldProfiles } from '../world';
-import {
-  NPC_COMBAT_PROFILE_LABELS,
-  NPC_COMBAT_ROLE_LABELS,
-  NPC_CREATURE_CATEGORY_LABELS,
-} from '../library';
+import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
@@ -79,6 +75,7 @@ export function NpcCreatureCreateScreen({
   onCreated,
   onNavigateToCharacterEditor,
 }: NpcCreatureCreateScreenProps) {
+  const { t } = useLocale();
   const [step, setStep] = useState<CreateStep>('kind');
   const [kind, setKind] = useState<NpcCreatureKind | null>(null);
   const [name, setName] = useState('');
@@ -99,7 +96,7 @@ export function NpcCreatureCreateScreen({
     }
   }, [combatProfile]);
 
-  const machtgradLabel = machtgradLabelForLevel(level);
+  const machtgrad = machtgradForLevel(level);
   const showCombatRole = combatProfile !== 'noncombat';
 
   const handleSelectKind = (next: NpcCreatureKind) => {
@@ -109,7 +106,7 @@ export function NpcCreatureCreateScreen({
 
   const handleFullCharacter = () => {
     clearCharacterEditorBootstrap();
-    toast.message('Charakterbogen-Editor geöffnet — vollständiger Charakter.');
+    toast.message(t('libraryItems.npcs.create.fullEditorToast'));
     onNavigateToCharacterEditor();
   };
 
@@ -117,7 +114,7 @@ export function NpcCreatureCreateScreen({
     if (!kind) return;
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setFormError('Name ist erforderlich.');
+      setFormError(t('libraryItems.npcs.create.nameRequired'));
       return;
     }
 
@@ -157,12 +154,12 @@ export function NpcCreatureCreateScreen({
     setFormError(null);
     try {
       const created = await createNpcCreatureDefinition({ target, draft });
-      toast.success('Statblock erstellt');
+      toast.success(t('libraryItems.npcs.create.created'));
       onCreated(created.definition.id);
     } catch (err) {
       console.error('[npc-creature/create] failed', err);
       const message =
-        err instanceof Error ? err.message : 'Erstellen fehlgeschlagen.';
+        err instanceof Error ? err.message : t('libraryItems.npcs.create.failed');
       setFormError(message);
       toast.error(message);
     } finally {
@@ -182,23 +179,23 @@ export function NpcCreatureCreateScreen({
             else if (step === 'mode') setStep('kind');
             else setStep('mode');
           }}
-          aria-label="Zurück"
+          aria-label={t('libraryItems.common.back')}
         >
           <ArrowLeft className="size-4" aria-hidden />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold sm:text-2xl">Figur erstellen</h1>
+          <h1 className="text-xl font-semibold sm:text-2xl">{t('libraryItems.npcs.create.title')}</h1>
           <p className="text-sm text-muted-foreground">
-            {step === 'kind' && 'Was möchtest du erstellen?'}
-            {step === 'mode' && 'Wie möchtest du starten?'}
-            {step === 'quick' && 'Schnell erstellen — kompakter Statblock'}
+            {step === 'kind' && t('libraryItems.npcs.create.subtitleKind')}
+            {step === 'mode' && t('libraryItems.npcs.create.subtitleMode')}
+            {step === 'quick' && t('libraryItems.npcs.create.subtitleQuick')}
           </p>
         </div>
       </div>
 
       {step === 'kind' ? (
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Art wählen">
+          <div className="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label={t('libraryItems.npcs.create.kindGroupAria')}>
             <button
               type="button"
               role="radio"
@@ -211,9 +208,9 @@ export function NpcCreatureCreateScreen({
             >
               <UserCircle className="h-8 w-8 text-primary" aria-hidden />
               <div className="space-y-1">
-                <p className="text-lg font-semibold">NPC</p>
+                <p className="text-lg font-semibold">{t('libraryItems.npcs.kind.npc')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Personen und individuelle Figuren
+                  {t('libraryItems.npcs.create.npcDesc')}
                 </p>
               </div>
             </button>
@@ -229,16 +226,16 @@ export function NpcCreatureCreateScreen({
             >
               <PawPrint className="h-8 w-8 text-primary" aria-hidden />
               <div className="space-y-1">
-                <p className="text-lg font-semibold">Kreatur</p>
+                <p className="text-lg font-semibold">{t('libraryItems.npcs.kind.creature')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Tiere, Monster, Konstrukte und andere Wesen
+                  {t('libraryItems.npcs.create.creatureDesc')}
                 </p>
               </div>
             </button>
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" className="h-11 min-h-11" onClick={onBack}>
-              Abbrechen
+              {t('common.actions.cancel')}
             </Button>
             <Button
               type="button"
@@ -247,7 +244,7 @@ export function NpcCreatureCreateScreen({
               onClick={() => setStep('mode')}
               data-npc-create-next
             >
-              Weiter
+              {t('libraryItems.common.next')}
             </Button>
           </div>
         </div>
@@ -255,7 +252,7 @@ export function NpcCreatureCreateScreen({
 
       {step === 'mode' ? (
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Startmodus">
+          <div className="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label={t('libraryItems.npcs.create.modeGroupAria')}>
             <button
               type="button"
               role="radio"
@@ -266,9 +263,9 @@ export function NpcCreatureCreateScreen({
             >
               <Lightning className="h-8 w-8 text-primary" aria-hidden />
               <div className="space-y-1">
-                <p className="text-lg font-semibold">Schnell erstellen</p>
+                <p className="text-lg font-semibold">{t('libraryItems.npcs.create.quickTitle')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Kompakter spielbereiter Statblock (Standard)
+                  {t('libraryItems.npcs.create.quickDesc')}
                 </p>
               </div>
             </button>
@@ -282,9 +279,9 @@ export function NpcCreatureCreateScreen({
             >
               <Scroll className="h-8 w-8 text-primary" aria-hidden />
               <div className="space-y-1">
-                <p className="text-lg font-semibold">Vollständiger Charakter</p>
+                <p className="text-lg font-semibold">{t('libraryItems.npcs.create.fullTitle')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Kompletter SagaTree-Charakterbogen
+                  {t('libraryItems.npcs.create.fullDesc')}
                 </p>
               </div>
             </button>
@@ -296,7 +293,7 @@ export function NpcCreatureCreateScreen({
               className="h-11 min-h-11"
               onClick={() => setStep('kind')}
             >
-              Zurück
+              {t('libraryItems.common.back')}
             </Button>
             <Button
               type="button"
@@ -304,7 +301,7 @@ export function NpcCreatureCreateScreen({
               onClick={() => setStep('quick')}
               data-npc-create-quick-continue
             >
-              Schnell erstellen
+              {t('libraryItems.npcs.create.quickTitle')}
             </Button>
           </div>
         </div>
@@ -313,13 +310,13 @@ export function NpcCreatureCreateScreen({
       {step === 'quick' ? (
         <div className="space-y-5" data-npc-quick-create>
           <div className="space-y-2">
-            <Label htmlFor="npc-create-name">Name</Label>
+            <Label htmlFor="npc-create-name">{t('libraryItems.common.name')}</Label>
             <Input
               id="npc-create-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               className="h-11 min-h-11"
-              placeholder="Name der Figur"
+              placeholder={t('libraryItems.npcs.create.namePlaceholder')}
               autoComplete="off"
               data-npc-create-name
             />
@@ -327,7 +324,7 @@ export function NpcCreatureCreateScreen({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="npc-create-category">Kategorie</Label>
+              <Label htmlFor="npc-create-category">{t('libraryItems.npcs.filters.category')}</Label>
               <Select
                 value={category}
                 onValueChange={(value) => setCategory(value as NpcCreatureCategory)}
@@ -338,7 +335,7 @@ export function NpcCreatureCreateScreen({
                 <SelectContent>
                   {NPC_CREATURE_CATEGORIES.map((entry) => (
                     <SelectItem key={entry} value={entry}>
-                      {NPC_CREATURE_CATEGORY_LABELS[entry]}
+                      {t(`libraryItems.npcs.category.${entry}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -346,7 +343,7 @@ export function NpcCreatureCreateScreen({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="npc-create-level">Stufe</Label>
+              <Label htmlFor="npc-create-level">{t('libraryItems.npcs.levelLabel')}</Label>
               <Select
                 value={String(level)}
                 onValueChange={(value) => setLevel(Number(value) as SagaTreeNpcLevel)}
@@ -357,20 +354,20 @@ export function NpcCreatureCreateScreen({
                 <SelectContent>
                   {LEVELS.map((entry) => (
                     <SelectItem key={entry} value={String(entry)}>
-                      Stufe {entry}
+                      {t('libraryItems.npcs.levelValue', { level: entry })}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <p className="text-sm text-muted-foreground" data-npc-create-machtgrad>
-                Machtgrad {machtgradLabel}
+                {t('libraryItems.npcs.machtgradLine', { machtgrad: t(`libraryItems.npcs.machtgrad.${machtgrad}`) })}
               </p>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="npc-create-profile">Kampfprofil</Label>
+              <Label htmlFor="npc-create-profile">{t('libraryItems.npcs.combatProfileLabel')}</Label>
               <Select
                 value={combatProfile}
                 onValueChange={(value) => setCombatProfile(value as SagaTreeCombatProfile)}
@@ -381,7 +378,7 @@ export function NpcCreatureCreateScreen({
                 <SelectContent>
                   {COMBAT_PROFILES.map((entry) => (
                     <SelectItem key={entry} value={entry}>
-                      {NPC_COMBAT_PROFILE_LABELS[entry]}
+                      {t(`libraryItems.npcs.combatProfile.${entry}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -390,7 +387,7 @@ export function NpcCreatureCreateScreen({
 
             {showCombatRole ? (
               <div className="space-y-2">
-                <Label htmlFor="npc-create-role">Kampfrolle</Label>
+                <Label htmlFor="npc-create-role">{t('libraryItems.npcs.filters.combatRole')}</Label>
                 <Select
                   value={combatRole}
                   onValueChange={(value) => setCombatRole(value as SagaTreeCombatRole)}
@@ -401,7 +398,7 @@ export function NpcCreatureCreateScreen({
                   <SelectContent>
                     {COMBAT_ROLES.map((entry) => (
                       <SelectItem key={entry} value={entry}>
-                        {NPC_COMBAT_ROLE_LABELS[entry]}
+                        {t(`libraryItems.npcs.combatRole.${entry}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -409,22 +406,22 @@ export function NpcCreatureCreateScreen({
               </div>
             ) : (
               <div className="space-y-2">
-                <Label>Kampfrolle</Label>
+                <Label>{t('libraryItems.npcs.filters.combatRole')}</Label>
                 <p className="flex h-11 min-h-11 items-center rounded-md border border-border bg-muted/40 px-3 text-sm text-muted-foreground">
-                  Standard (Nichtkämpferisch)
+                  {t('libraryItems.npcs.noncombatRoleDefault')}
                 </p>
               </div>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="npc-create-world">Welt / Quelle (optional)</Label>
+            <Label htmlFor="npc-create-world">{t('libraryItems.npcs.create.worldOptional')}</Label>
             <Select value={worldId} onValueChange={setWorldId} disabled={worldsLoading}>
               <SelectTrigger id="npc-create-world" className="h-11 min-h-11" data-npc-create-world>
-                <SelectValue placeholder="Persönlich (Eigen)" />
+                <SelectValue placeholder={t('libraryItems.npcs.create.personalOption')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="personal">Persönlich (Eigen)</SelectItem>
+                <SelectItem value="personal">{t('libraryItems.npcs.create.personalOption')}</SelectItem>
                 {worlds.map((world) => (
                   <SelectItem key={world.id} value={world.id}>
                     {world.name}
@@ -435,7 +432,7 @@ export function NpcCreatureCreateScreen({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="npc-create-description">Kurzbeschreibung (optional)</Label>
+            <Label htmlFor="npc-create-description">{t('libraryItems.npcs.create.shortDescOptional')}</Label>
             <Textarea
               id="npc-create-description"
               value={description}
@@ -459,7 +456,7 @@ export function NpcCreatureCreateScreen({
               onClick={() => setStep('mode')}
               disabled={isSubmitting}
             >
-              Zurück
+              {t('libraryItems.common.back')}
             </Button>
             <div className="flex gap-2">
               <Button
@@ -469,7 +466,7 @@ export function NpcCreatureCreateScreen({
                 onClick={onBack}
                 disabled={isSubmitting}
               >
-                Abbrechen
+                {t('common.actions.cancel')}
               </Button>
               <Button
                 type="button"
@@ -481,10 +478,10 @@ export function NpcCreatureCreateScreen({
                 {isSubmitting ? (
                   <>
                     <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden />
-                    Erstellen…
+                    {t('libraryItems.npcs.create.submitting')}
                   </>
                 ) : (
-                  'Erstellen'
+                  t('libraryItems.npcs.create.submit')
                 )}
               </Button>
             </div>

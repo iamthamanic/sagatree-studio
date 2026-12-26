@@ -4,6 +4,7 @@
  *
  * Player path: read-only approved text only (no generate).
  */
+import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 import { useEpisodeSummary } from './hooks/useEpisodeSummary';
 
@@ -18,6 +19,7 @@ export function EpisodeSummaryPanel({
   isGm,
   playerSummaryText,
 }: EpisodeSummaryPanelProps) {
+  const { t } = useLocale();
   const episode = useEpisodeSummary({
     sessionId,
     enabled: isGm && Boolean(sessionId),
@@ -31,7 +33,7 @@ export function EpisodeSummaryPanel({
         data-session-recap-summary
         data-episode-summary="approved"
       >
-        <h2 className="text-sm font-medium">Zusammenfassung</h2>
+        <h2 className="text-sm font-medium">{t('sagaSession.adventure.summary.title')}</h2>
         <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{playerSummaryText}</p>
       </section>
     );
@@ -40,14 +42,14 @@ export function EpisodeSummaryPanel({
   const busy = episode.status === 'generating';
   const statusLabel =
     episode.status === 'generating'
-      ? 'Wird geschrieben…'
+      ? t('sagaSession.adventure.summary.generating')
       : episode.status === 'approved'
-        ? 'Episode gespeichert'
+        ? t('sagaSession.adventure.summary.approved')
         : episode.status === 'failed'
-          ? 'KI fehlgeschlagen — bitte manuell schreiben'
+          ? t('sagaSession.adventure.summary.failed')
           : episode.status === 'draft'
-            ? 'Entwurf (noch nicht freigegeben)'
-            : 'Noch keine Zusammenfassung';
+            ? t('sagaSession.adventure.summary.draft')
+            : t('sagaSession.adventure.summary.empty');
 
   return (
     <section
@@ -56,7 +58,7 @@ export function EpisodeSummaryPanel({
       data-episode-summary={episode.status}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">Zusammenfassung</h2>
+        <h2 className="text-sm font-medium">{t('sagaSession.adventure.summary.title')}</h2>
         <span className="text-xs text-muted-foreground" data-episode-summary-status>
           {statusLabel}
         </span>
@@ -73,7 +75,7 @@ export function EpisodeSummaryPanel({
         value={episode.summaryText}
         disabled={busy}
         onChange={(e) => episode.setSummaryText(e.target.value)}
-        placeholder="Episoden-Zusammenfassung für Spieler…"
+        placeholder={t('sagaSession.adventure.summary.placeholder')}
         data-episode-summary-textarea
       />
 
@@ -86,7 +88,11 @@ export function EpisodeSummaryPanel({
           onClick={() => void episode.generate()}
           data-episode-summary-generate
         >
-          {busy ? 'Wird geschrieben…' : episode.summaryText ? 'Neu generieren' : 'Mit KI schreiben'}
+          {busy
+            ? t('sagaSession.adventure.summary.generating')
+            : episode.summaryText
+              ? t('sagaSession.adventure.summary.regenerate')
+              : t('sagaSession.adventure.summary.generateAi')}
         </Button>
         <Button
           type="button"
@@ -95,7 +101,7 @@ export function EpisodeSummaryPanel({
           onClick={() => void episode.approve()}
           data-episode-summary-approve
         >
-          Freigeben
+          {t('sagaSession.adventure.summary.approve')}
         </Button>
         {busy ? (
           <Button
@@ -105,7 +111,7 @@ export function EpisodeSummaryPanel({
             onClick={() => episode.cancel()}
             data-episode-summary-cancel
           >
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
         ) : null}
       </div>

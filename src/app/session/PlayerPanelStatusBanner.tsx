@@ -3,6 +3,7 @@
  * Location: src/app/session/PlayerPanelStatusBanner.tsx
  */
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 import type { PlayerPanelConnectionKind } from '../../domains/session/contracts/player-panel';
 
 type PlayerPanelStatusBannerProps = {
@@ -33,6 +34,7 @@ export function PlayerPanelStatusBanner({
   detail,
   onResync,
 }: PlayerPanelStatusBannerProps) {
+  const { t } = useLocale();
   if (kind === 'ready') return null;
 
   return (
@@ -47,7 +49,7 @@ export function PlayerPanelStatusBanner({
       </div>
       {(kind === 'disconnected' || kind === 'error') && onResync ? (
         <Button type="button" size="sm" variant="outline" onClick={onResync}>
-          Erneut verbinden
+          {t('sagaSession.session.playerBanner.reconnect')}
         </Button>
       ) : null}
     </div>

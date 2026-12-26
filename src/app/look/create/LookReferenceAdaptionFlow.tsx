@@ -13,9 +13,11 @@ import {
 } from '../../../domains/look';
 import { analyzeLookReferencesForDraft } from '../../../infrastructure/look';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { uiDraftFromAnalysisDraft, type LookEditorUiDraft } from '../editor/look-editor-draft';
 import {
   LOOK_ADAPTION_AGGREGATE_MAX_BYTES,
+  LOOK_ADAPTION_MAX_BYTES,
   canAddMoreReferences,
   createAdaptionReferenceId,
   prepareLookReferenceFileForAnalysis,
@@ -34,11 +36,13 @@ export type LookReferenceAdaptionFlowProps = {
 type AnalysisPhase = 'idle' | 'running' | 'error';
 
 export function LookReferenceAdaptionFlow({
-  title = 'Von Referenzbildern',
+  title,
   displayNameHint,
   onBack,
   onAnalyzed,
 }: LookReferenceAdaptionFlowProps) {
+  const { t } = useLocale();
+  const heading = title ?? t('libraryItems.looks.create.referencesTitle');
   const [references, setReferences] = useState<LookAdaptionReference[]>([]);
   const [phase, setPhase] = useState<AnalysisPhase>('idle');
   const [progressLabel, setProgressLabel] = useState<string | null>(null);
@@ -58,18 +62,22 @@ export function LookReferenceAdaptionFlow({
   const addFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     setError(null);
-    setProgressLabel('Vorschau und Optimierung…');
+    setProgressLabel(t('libraryItems.looks.references.preparing'));
     const next: LookAdaptionReference[] = [...references];
     let aggregateBytes = next.reduce((sum, r) => sum + Math.ceil((r.contentBase64.length * 3) / 4), 0);
 
     for (const file of Array.from(fileList)) {
       if (!canAddMoreReferences(next.length)) {
-        setError(`Maximal ${LOOK_REFERENCE_ANALYSIS_MAX_IMAGES} Bilder.`);
+        setError(t('libraryItems.looks.references.maxImages', { max: LOOK_REFERENCE_ANALYSIS_MAX_IMAGES }));
         break;
       }
-      const validationError = validateAdaptionFile(file);
+      if (file.size <= 0 || file.size > LOOK_ADAPTION_MAX_BYTES) {
+        setError(t('libraryItems.looks.references.fileSizeError'));
+        continue;
+      }
+      const validationError = validateAdaptionFile(file, t);
       if (validationError) {
-        setError(validationError);
+        setError(t('libraryItems.looks.references.mimeError', { types: 'image/png, image/jpeg, image/webp' }));
         continue;
       }
 
@@ -94,7 +102,9 @@ export function LookReferenceAdaptionFlow({
       if (projectedAggregate > LOOK_ADAPTION_AGGREGATE_MAX_BYTES) {
         URL.revokeObjectURL(previewUrl);
         setError(
-          `Gesamtgröße der Referenzbilder überschreitet ${(LOOK_ADAPTION_AGGREGATE_MAX_BYTES / (1024 * 1024)).toFixed(0)} MB.`,
+          t('libraryItems.looks.references.totalSizeExceeded', {
+            mb: (LOOK_ADAPTION_AGGREGATE_MAX_BYTES / (1024 * 1024)).toFixed(0),
+          }),
         );
         setReferences(next);
         break;
@@ -104,6 +114,7 @@ export function LookReferenceAdaptionFlow({
         const prepared = await prepareLookReferenceFileForAnalysis(file, {
           imageCountInRequest: next.length + 1,
           aggregateRequestBytes: projectedAggregate,
+          t,
         });
         aggregateBytes += prepared.optimizedByteSize;
         next.push({
@@ -123,7 +134,7 @@ export function LookReferenceAdaptionFlow({
         setError(
           err instanceof Error
             ? err.message
-            : 'Look-Referenz konnte nicht optimiert werden. Bisherige Referenzen bleiben erhalten.',
+            : t('libraryItems.looks.references.optimizeFailed'),
         );
         break;
       }
@@ -157,11 +168,16 @@ export function LookReferenceAdaptionFlow({
       readyRefs.length < LOOK_REFERENCE_ANALYSIS_MIN_IMAGES ||
       readyRefs.length > LOOK_REFERENCE_ANALYSIS_MAX_IMAGES
     ) {
-      setError(`Bitte ${LOOK_REFERENCE_ANALYSIS_MIN_IMAGES}–${LOOK_REFERENCE_ANALYSIS_MAX_IMAGES} Bilder wählen.`);
+      setError(
+        t('libraryItems.looks.references.rangeError', {
+          min: LOOK_REFERENCE_ANALYSIS_MIN_IMAGES,
+          max: LOOK_REFERENCE_ANALYSIS_MAX_IMAGES,
+        }),
+      );
       return;
     }
     setPhase('running');
-    setProgressLabel('Stil wird analysiert…');
+    setProgressLabel(t('libraryItems.looks.references.analyzing'));
     setError(null);
     try {
       const outcome = await analyzeLookReferencesForDraft({
@@ -188,7 +204,7 @@ export function LookReferenceAdaptionFlow({
     } catch (err) {
       setPhase('error');
       setProgressLabel(null);
-      setError(err instanceof Error ? err.message : 'Analyse fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('libraryItems.looks.references.analysisFailed'));
     }
   };
 
@@ -198,13 +214,12 @@ export function LookReferenceAdaptionFlow({
     <div className="mx-auto flex h-full max-w-2xl flex-col gap-4 p-4" data-look-reference-adaption>
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" className="min-h-11" onClick={onBack} disabled={analyzing}>
-          Zurück
+          {t('libraryItems.common.back')}
         </Button>
-        <h1 className="text-lg font-semibold">{title}</h1>
+        <h1 className="text-lg font-semibold">{heading}</h1>
       </div>
       <p className="text-sm text-muted-foreground">
-        Lade 1–10 PNG/JPEG/WebP hoch. Markiere jedes Bild als STYLE oder CONTENT, bevor du
-        analysierst.
+        {t('libraryItems.looks.references.instructions')}
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -225,7 +240,7 @@ export function LookReferenceAdaptionFlow({
           onClick={() => fileInputRef.current?.click()}
           data-look-ref-add
         >
-          Bilder hinzufügen
+          {t('libraryItems.looks.references.addImages')}
         </Button>
         <Button
           type="button"
@@ -234,7 +249,9 @@ export function LookReferenceAdaptionFlow({
           onClick={() => void runAnalysis()}
           data-look-ref-analyze
         >
-          {analyzing ? 'Analysiert…' : 'Stil analysieren'}
+          {analyzing
+            ? t('libraryItems.looks.references.analyzingButton')
+            : t('libraryItems.looks.references.analyzeButton')}
         </Button>
         {phase === 'error' ? (
           <Button
@@ -245,7 +262,7 @@ export function LookReferenceAdaptionFlow({
             onClick={() => void runAnalysis()}
             data-look-ref-retry
           >
-            Erneut versuchen
+            {t('common.actions.retry')}
           </Button>
         ) : null}
       </div>
@@ -262,7 +279,10 @@ export function LookReferenceAdaptionFlow({
       ) : null}
 
       <p className="text-xs text-muted-foreground" data-look-ref-count>
-        {references.length} / {LOOK_REFERENCE_ANALYSIS_MAX_IMAGES} Bilder
+        {t('libraryItems.looks.references.count', {
+          count: references.length,
+          max: LOOK_REFERENCE_ANALYSIS_MAX_IMAGES,
+        })}
       </p>
 
       <ul className="space-y-3 overflow-y-auto pb-6">

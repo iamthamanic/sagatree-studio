@@ -29,6 +29,15 @@ import {
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
+
+function hpStageKey(stage: EncounterParticipant['hpStage']) {
+  if (stage === 'Unverletzt') return 'sagaSession.playtable.hpStage.uninjured' as const;
+  if (stage === 'Angeschlagen') return 'sagaSession.playtable.hpStage.wounded' as const;
+  if (stage === 'Schwer verletzt') return 'sagaSession.playtable.hpStage.critical' as const;
+  if (stage === 'Kampfunfähig') return 'sagaSession.playtable.hpStage.incapacitated' as const;
+  return 'sagaSession.playtable.hpStage.unknown' as const;
+}
 
 export type InitiativeBarRole = 'gm' | 'player' | 'spectator';
 
@@ -55,6 +64,7 @@ export function InitiativeBar({
   isBusy = false,
   errorDetail = null,
 }: InitiativeBarProps) {
+  const { t } = useLocale();
   const [nextTurnBusy, setNextTurnBusy] = React.useState(false);
   const [nextTurnError, setNextTurnError] = React.useState<string | null>(null);
   const inFlightRef = React.useRef(false);
@@ -85,11 +95,11 @@ export function InitiativeBar({
     try {
       const ok = await onNextTurn();
       if (!ok) {
-        setNextTurnError(errorDetailRef.current || 'Nächster Zug konnte nicht ausgelöst werden.');
+        setNextTurnError(errorDetailRef.current || t('sagaSession.playtable.initiative.nextTurnError'));
       }
     } catch (err) {
       setNextTurnError(
-        err instanceof Error ? err.message : 'Nächster Zug konnte nicht ausgelöst werden.',
+        err instanceof Error ? err.message : t('sagaSession.playtable.initiative.nextTurnError'),
       );
     } finally {
       inFlightRef.current = false;
@@ -98,14 +108,14 @@ export function InitiativeBar({
   };
 
   const announcerText = isHiddenTurn
-    ? `Runde ${encounter.round} — Verdeckter Zug`
+    ? t('sagaSession.playtable.initiative.announceHidden', { round: encounter.round })
     : currentActor
-      ? `Runde ${encounter.round} — Zug: ${currentActor.name}`
-      : `Runde ${encounter.round}`;
+      ? t('sagaSession.playtable.initiative.announceTurn', { round: encounter.round, name: currentActor.name })
+      : t('sagaSession.playtable.initiative.round', { round: encounter.round });
 
   return (
     <section
-      aria-label="Initiative-Leiste"
+      aria-label={t('sagaSession.playtable.initiative.barAria')}
       data-initiative-bar="v1"
       data-initiative-role={role}
       data-initiative-round={String(encounter.round)}
@@ -119,10 +129,10 @@ export function InitiativeBar({
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-foreground">
             <Sword className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
-            <span>Initiative</span>
+            <span>{t('sagaSession.playtable.initiative.title')}</span>
           </span>
           <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
-            Runde {encounter.round}
+            {t('sagaSession.playtable.initiative.round', { round: encounter.round })}
           </Badge>
           {isHiddenTurn ? (
             <Badge
@@ -131,7 +141,7 @@ export function InitiativeBar({
               data-initiative-hidden-turn="true"
             >
               <Eye className="h-3.5 w-3.5 shrink-0" weight="regular" aria-hidden="true" />
-              <span>Verdeckter Zug</span>
+              <span>{t('sagaSession.playtable.initiative.hiddenTurn')}</span>
             </Badge>
           ) : currentActor ? (
             <Badge
@@ -140,7 +150,9 @@ export function InitiativeBar({
               title={currentActor.name}
               data-initiative-active-label="true"
             >
-              <span className="truncate">Zug: {currentActor.name}</span>
+              <span className="truncate">
+                {t('sagaSession.playtable.initiative.activeTurn', { name: currentActor.name })}
+              </span>
             </Badge>
           ) : null}
         </div>
@@ -162,7 +174,7 @@ export function InitiativeBar({
             ) : (
               <ArrowRight className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
             )}
-            <span>Nächster Zug</span>
+            <span>{t('sagaSession.playtable.initiative.nextTurn')}</span>
           </Button>
         ) : null}
       </div>
@@ -175,7 +187,7 @@ export function InitiativeBar({
 
       <ul
         className="flex list-none gap-2 overflow-x-auto p-0 pb-1"
-        aria-label="Zugreihenfolge"
+        aria-label={t('sagaSession.playtable.initiative.orderAria')}
       >
         {visibleParticipants.map((participant) => {
           const isCurrent = currentActor !== null && currentActor.id === participant.id;
@@ -188,8 +200,11 @@ export function InitiativeBar({
           const showRedactedStage =
             participant.hpRedacted === true || (role !== 'gm' && participant.kind === 'npc');
           const hpLabel = showRedactedStage
-            ? (participant.hpStage ?? 'Unbekannt')
-            : `${participant.hpCurrent}/${participant.hpMax} TP`;
+            ? t(hpStageKey(participant.hpStage))
+            : t('sagaSession.playtable.initiative.hpFraction', {
+                current: participant.hpCurrent,
+                max: participant.hpMax,
+              });
           const isInteractive = Boolean(onSelectParticipant) && role === 'gm';
 
           const pillClasses = cn(
@@ -217,12 +232,14 @@ export function InitiativeBar({
                     title={participant.name}
                   >
                     {participant.name}
-                    {isSelf ? ' (Du)' : ''}
-                    {isCurrent ? <span className="sr-only"> (am Zug)</span> : null}
+                    {isSelf ? ` ${t('sagaSession.playtable.initiative.selfSuffix')}` : ''}
+                    {isCurrent ? (
+                      <span className="sr-only"> {t('sagaSession.playtable.initiative.currentTurnSr')}</span>
+                    ) : null}
                   </span>
                 </span>
                 <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-foreground">
-                  <span className="sr-only">Initiative </span>
+                  <span className="sr-only">{t('sagaSession.playtable.initiative.title')} </span>
                   {participant.initiative}
                 </span>
               </div>
@@ -238,7 +255,7 @@ export function InitiativeBar({
                 {isHiddenForGm ? (
                   <Badge variant="outline" className="gap-1 border-primary/50 text-xs text-foreground">
                     <Eye className="h-3.5 w-3.5 shrink-0" weight="regular" aria-hidden="true" />
-                    <span>Verdeckt</span>
+                    <span>{t('sagaSession.playtable.initiative.hiddenBadge')}</span>
                   </Badge>
                 ) : null}
                 {participant.conditions.map((cond) => (

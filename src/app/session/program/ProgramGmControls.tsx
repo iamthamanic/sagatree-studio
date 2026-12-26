@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import type {
   ProgramLayoutKind,
   ProgramPresentationCommandInput,
@@ -16,6 +17,7 @@ type ProgramGmControlsProps = {
 };
 
 export function ProgramGmControls({ isSwitching, onSwitch }: ProgramGmControlsProps) {
+  const { t } = useLocale();
   const [sourceKind, setSourceKind] = useState<ProgramSourceKind>('shared-scene');
   const [layoutKind, setLayoutKind] = useState<ProgramLayoutKind>('fullscreen-16x9');
   const [overlayText, setOverlayText] = useState('');
@@ -38,44 +40,44 @@ export function ProgramGmControls({ isSwitching, onSwitch }: ProgramGmControlsPr
     <section
       className="space-y-3 rounded-md border border-border p-3"
       data-program-gm="v1"
-      aria-label="Program Output steuern"
+      aria-label={t('sagaSession.program.gm.aria')}
     >
-      <h3 className="text-sm font-medium">Program Output</h3>
+      <h3 className="text-sm font-medium">{t('sagaSession.program.gm.title')}</h3>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="space-y-1 text-xs text-muted-foreground">
-          Quelle
+          {t('sagaSession.program.gm.sourceLabel')}
           <select
             className="select select-bordered select-sm w-full"
             value={sourceKind}
             onChange={(e) => setSourceKind(e.target.value as ProgramSourceKind)}
             data-program-source-select
           >
-            <option value="shared-scene">Shared Scene</option>
-            <option value="neutral">Neutral</option>
-            <option value="look">Look (Fallback)</option>
+            <option value="shared-scene">{t('sagaSession.program.gm.sourceSharedScene')}</option>
+            <option value="neutral">{t('sagaSession.program.gm.sourceNeutral')}</option>
+            <option value="look">{t('sagaSession.program.gm.sourceLookFallback')}</option>
           </select>
         </label>
         <label className="space-y-1 text-xs text-muted-foreground">
-          Layout
+          {t('sagaSession.program.gm.layoutLabel')}
           <select
             className="select select-bordered select-sm w-full"
             value={layoutKind}
             onChange={(e) => setLayoutKind(e.target.value as ProgramLayoutKind)}
             data-program-layout-select
           >
-            <option value="fullscreen-16x9">16:9 Fullscreen</option>
-            <option value="letterbox">Letterbox</option>
+            <option value="fullscreen-16x9">{t('sagaSession.program.gm.layoutFullscreen')}</option>
+            <option value="letterbox">{t('sagaSession.program.gm.layoutLetterbox')}</option>
           </select>
         </label>
       </div>
       <label className="block space-y-1 text-xs text-muted-foreground">
-        Overlay-Titel (öffentlich)
+        {t('sagaSession.program.gm.overlayLabel')}
         <input
           className="input input-bordered input-sm w-full"
           value={overlayText}
           onChange={(e) => setOverlayText(e.target.value)}
           maxLength={120}
-          placeholder="optional"
+          placeholder={t('sagaSession.program.gm.overlayPlaceholder')}
           data-program-overlay-input
         />
       </label>
@@ -86,7 +88,9 @@ export function ProgramGmControls({ isSwitching, onSwitch }: ProgramGmControlsPr
         onClick={() => void publish()}
         data-program-publish
       >
-        {isSwitching ? 'Wird gesetzt…' : 'Program setzen'}
+        {isSwitching
+          ? t('sagaSession.program.gm.switching')
+          : t('sagaSession.program.gm.publishButton')}
       </Button>
     </section>
   );

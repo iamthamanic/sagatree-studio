@@ -29,6 +29,35 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'library', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  for (const m of src.matchAll(/\bt\(\s*`([a-zA-Z0-9_.-]+)\$\{[^}]+\}([a-zA-Z0-9_.-]*)`/g)) {
+    for (const [key, val] of deMessages) {
+      if (key.startsWith(m[1]) && key.endsWith(m[2])) {
+        const mid = key.slice(m[1].length, key.length - m[2].length);
+        if (mid && !mid.includes('.')) values.push(val);
+      }
+    }
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -101,22 +130,25 @@ section('5 · UI contract strings / a11y hooks');
   const statblock = read('src/app/library/npc-creatures/NpcCreatureStatblockView.tsx');
   const panel = read('src/app/library/npc-creatures/NpcCreatureStatblockPanel.tsx');
 
-  check(/Noch keine NPCs oder Kreaturen angelegt/.test(browser), 'empty state copy');
-  check(/Erste Figur erstellen/.test(browser), 'empty CTA copy');
-  check(/NPCs & Kreaturen suchen/.test(browser), 'search placeholder');
+  const browserDe = withDe(browser);
+  const filtersDe = withDe(filters);
+  const panelDe = withDe(panel);
+  check(/Noch keine NPCs oder Kreaturen angelegt/.test(browserDe), 'empty state copy');
+  check(/Erste Figur erstellen/.test(browserDe), 'empty CTA copy');
+  check(/NPCs & Kreaturen suchen/.test(browserDe), 'search placeholder');
   check(/data-npc-library-browser/.test(browser), 'browser data hook');
   check(/data-npc-library-search/.test(browser), 'search data hook');
   check(/data-npc-library-create/.test(browser), 'create CTA data hook');
-  check(/Alle/.test(filters) && /NPCs/.test(filters) && /Kreaturen/.test(filters), 'primary filters');
-  check(/Kategorie/.test(filters) && /Machtgrad/.test(filters) && /Kampfrolle/.test(filters), 'secondary filters');
-  check(/Darstellung/.test(filters) && /Quelle/.test(filters), 'sheet/source filters');
+  check(/Alle/.test(filtersDe) && /NPCs/.test(filtersDe) && /Kreaturen/.test(filtersDe), 'primary filters');
+  check(/Kategorie/.test(filtersDe) && /Machtgrad/.test(filtersDe) && /Kampfrolle/.test(filtersDe), 'secondary filters');
+  check(/Darstellung/.test(filtersDe) && /Quelle/.test(filtersDe), 'sheet/source filters');
   check(/min-h-11/.test(filters) && /min-h-11/.test(browser), 'touch targets ≥44px');
   check(
     /deriveNpcCreaturePower|computeCompactStatblockBenchmarks|resolveNpcCreatureEffectiveStats/.test(panel)
       || /deriveNpcCreaturePower/.test(statblock),
     'statblock uses power derivation',
   );
-  check(/Gesundheit/.test(panel) && /Verteidigung/.test(panel), 'statblock core labels');
+  check(/Gesundheit/.test(panelDe) && /Verteidigung/.test(panelDe), 'statblock core labels');
   check(/grid-cols-1/.test(panel), 'statblock single-column mobile layout');
   check(/data-npc-statblock-view/.test(statblock), 'statblock data hook');
   check(/NpcCreatureStatblockPanel/.test(statblock), 'dialog reuses panel body');

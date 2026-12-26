@@ -27,6 +27,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -119,14 +140,15 @@ section('5 · Workbench 3D UI wired');
   const screen = read('src/app/items/workbench/ItemWorkbenchScreen.tsx');
   const preview = read('src/app/items/workbench/ItemModelPreview.tsx');
   const runtime = read('src/app/items/workbench/ItemModelPreviewRuntime.ts');
-  check(/GLB hochladen/.test(panel), 'upload CTA');
-  check(/Aus Bild generieren/.test(panel), 'generate CTA');
-  check(/3D-Modell entfernen/.test(panel), 'remove CTA');
+  const panelDe = withDe(panel);
+  check(/GLB hochladen/.test(panelDe), 'upload CTA');
+  check(/Aus Bild generieren/.test(panelDe), 'generate CTA');
+  check(/3D-Modell entfernen/.test(panelDe), 'remove CTA');
   check(/data-item-workbench-visual-toggle/.test(modeToggle), '2D/3D toggle');
   check(/data-item-workbench-visual-3d/.test(modeToggle), '3D toggle control');
   check(/data-item-workbench-visual-to-3d/.test(toolsBar), '→3D tool control');
-  check(/Erneut versuchen/.test(panel), 'retry CTA');
-  check(/Meshy nicht verbunden|nicht konfiguriert/.test(panel), 'fail-closed Meshy copy');
+  check(/Erneut versuchen/.test(panelDe), 'retry CTA');
+  check(/Meshy nicht verbunden|nicht konfiguriert/.test(panelDe), 'fail-closed Meshy copy');
   check(/useItemModel3dAssets/.test(panel), 'uses useItemModel3dAssets');
   check(/useItemVisualTools/.test(panel), 'uses useItemVisualTools');
   check(/itemModel3dService/.test(hook), 'hook uses model3d service');

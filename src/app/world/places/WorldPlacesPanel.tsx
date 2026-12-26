@@ -2,7 +2,8 @@
  * WorldPlacesPanel — hierarchical list of semantic world places (Donalu UX).
  * Location: src/app/world/places/WorldPlacesPanel.tsx
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   CircleNotch,
   MapPin,
@@ -60,6 +61,9 @@ export function WorldPlacesPanel({
   onCreateDetailMap,
   onCreatedNode,
 }: WorldPlacesPanelProps) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState('');
@@ -84,7 +88,7 @@ export function WorldPlacesPanel({
       setPlaces(nextPlaces);
       setLinks(nextLinks);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Orte konnten nicht geladen werden.');
+      setError(err instanceof Error ? err.message : tRef.current('worldTools.places.panel.loadError'));
       setPlaces([]);
       setLinks([]);
     } finally {
@@ -112,7 +116,7 @@ export function WorldPlacesPanel({
     <div className="flex min-h-0 flex-col gap-2" data-world-places-panel>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Weltstruktur
+          {t('worldTools.places.panel.title')}
         </p>
         <div className="flex items-center gap-1">
           {canEdit ? (
@@ -121,7 +125,7 @@ export function WorldPlacesPanel({
               variant="default"
               size="sm"
               className="min-h-11 min-w-11"
-              aria-label="Element anlegen"
+              aria-label={t('worldTools.places.create.title')}
               data-weltstruktur-add
               onClick={() => setShowCreate((v) => !v)}
             >
@@ -136,7 +140,7 @@ export function WorldPlacesPanel({
               className="min-h-11 text-xs"
               onClick={() => void reload()}
             >
-              Aktualisieren
+              {t('worldTools.places.panel.refresh')}
             </Button>
           ) : null}
         </div>
@@ -164,7 +168,7 @@ export function WorldPlacesPanel({
       {loading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <CircleNotch className="size-4 animate-spin" aria-hidden />
-          Orte werden geladen…
+          {t('worldTools.places.panel.loading')}
         </p>
       ) : null}
 
@@ -175,7 +179,7 @@ export function WorldPlacesPanel({
       ) : null}
 
       {!loading && !error && places.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Noch keine Orte angelegt.</p>
+        <p className="text-sm text-muted-foreground">{t('worldTools.places.panel.empty')}</p>
       ) : null}
 
       <ul className="max-h-64 space-y-1 overflow-y-auto" data-world-places-list>
@@ -201,7 +205,9 @@ export function WorldPlacesPanel({
                 <span className="min-w-0 flex-1 truncate">{place.name}</span>
                 {place.status === 'placeholder' || place.status === 'draft' ? (
                   <span className="shrink-0 text-[10px] uppercase opacity-70">
-                    {place.status === 'placeholder' ? 'Platzhalter' : 'Entwurf'}
+                    {place.status === 'placeholder'
+                      ? t('worldTools.places.panel.statusPlaceholder')
+                      : t('worldTools.places.panel.statusDraft')}
                   </span>
                 ) : null}
                 <span className="shrink-0 text-[10px] uppercase opacity-70">{place.kind}</span>
@@ -225,7 +231,7 @@ export function WorldPlacesPanel({
           {canEdit ? (
             <div className="flex flex-col gap-2" data-world-place-rename>
               <label className="text-xs text-muted-foreground" htmlFor="world-place-rename">
-                Name
+                {t('worldTools.places.panel.renameLabel')}
               </label>
               <input
                 id="world-place-rename"
@@ -251,19 +257,23 @@ export function WorldPlacesPanel({
                     })
                     .then(() => reload())
                     .catch((err) => {
-                      setError(err instanceof Error ? err.message : 'Umbenennen fehlgeschlagen.');
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : t('worldTools.places.panel.renameFailed'),
+                      );
                     })
                     .finally(() => setRenaming(false));
                 }}
               >
-                {renaming ? 'Speichern…' : 'Umbenennen'}
+                {renaming ? t('worldTools.places.panel.renaming') : t('worldTools.places.panel.rename')}
               </Button>
             </div>
           ) : null}
           {!selectedHasDetail ? (
             <div className="space-y-2" data-iv-missing-detail>
               <p className="text-xs text-muted-foreground">
-                Für diesen Ort gibt es noch keine Detailkarte.
+                {t('worldTools.places.panel.missingDetail')}
               </p>
               {canEdit && onCreateDetailMap ? (
                 <Button
@@ -281,17 +291,19 @@ export function WorldPlacesPanel({
                   {creating ? (
                     <>
                       <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden />
-                      Wird angelegt…
+                      {t('workspace.saga.creating')}
                     </>
                   ) : (
-                    'Detailkarte anlegen'
+                    t('worldTools.places.panel.createDetailMap')
                   )}
                 </Button>
               ) : null}
             </div>
           ) : null}
           {activeMapId ? (
-            <p className="text-[10px] text-muted-foreground">Aktive Karte: {activeMapId.slice(0, 8)}…</p>
+            <p className="text-[10px] text-muted-foreground">
+              {t('worldTools.places.panel.activeMap', { id: activeMapId.slice(0, 8) })}
+            </p>
           ) : null}
         </div>
       ) : null}

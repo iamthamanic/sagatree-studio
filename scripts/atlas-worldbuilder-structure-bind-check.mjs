@@ -15,10 +15,32 @@ function fail(msg) {
   process.exit(1);
 }
 
-function mustInclude(rel, needles) {
+const deMessages = new Map();
+for (const ns of ['common', 'worldTools']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
+function mustInclude(rel, needles, resolveDe = false) {
   const path = join(root, rel);
   if (!existsSync(path)) fail(`missing ${rel}`);
-  const text = readFileSync(path, 'utf8');
+  const raw = readFileSync(path, 'utf8');
+  const text = resolveDe ? withDe(raw) : raw;
   for (const n of needles) {
     if (!text.includes(n)) fail(`missing ${n} in ${rel}`);
   }
@@ -35,7 +57,7 @@ mustInclude('src/app/world/places/WorldPlacesPanel.tsx', [
   'Weltstruktur',
   'renameNode',
   'Platzhalter',
-]);
+], true);
 { const _bundle = (readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbench.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasMapsRail.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/WorldAtlasWorkbenchSidebars.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchWebglNav.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/useWorldAtlasWorkbenchScene.ts'), 'utf8')); for (const _needle of [
   'data-atlas-weltstruktur',
   'placeNav',

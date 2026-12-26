@@ -17,17 +17,21 @@ import {
   type SagaIconProps,
 } from '../../shared/ui';
 import { Tabs, TabsList, TabsTrigger } from '../../shared/ui/tabs';
+import { useLocale } from '../../lib/i18n';
 import type { SagaSectionId } from '../shell';
 import { pathForSagaSection } from '../shell';
 
 const TOP_TABS: readonly {
   id: SagaWorkspaceTopId;
-  label: string;
+  labelKey:
+    | 'sagaSession.project.nav.overview'
+    | 'sagaSession.project.nav.world'
+    | 'shell.nav.settings';
   icon: ComponentType<SagaIconProps>;
 }[] = [
-  { id: 'overview', label: 'Übersicht', icon: SagaDashboardIcon },
-  { id: 'world', label: 'Welt', icon: SagaChronicleIcon },
-  { id: 'settings', label: 'Einstellungen', icon: SagaSettingsIcon },
+  { id: 'overview', labelKey: 'sagaSession.project.nav.overview', icon: SagaDashboardIcon },
+  { id: 'world', labelKey: 'sagaSession.project.nav.world', icon: SagaChronicleIcon },
+  { id: 'settings', labelKey: 'shell.nav.settings', icon: SagaSettingsIcon },
 ];
 
 export type SagaWorkspaceNavProps = {
@@ -41,6 +45,7 @@ export function SagaWorkspaceNav({
   active,
   onNavigate,
 }: SagaWorkspaceNavProps) {
+  const { t } = useLocale();
   const top = resolveSagaWorkspaceTop(active);
 
   return (
@@ -55,7 +60,7 @@ export function SagaWorkspaceNav({
     >
       <TabsList
         className="grid h-auto w-full max-w-full min-w-0 grid-cols-3 gap-1"
-        aria-label="Saga-Bereiche"
+        aria-label={t('sagaSession.project.nav.ariaLabel')}
       >
         {TOP_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -71,7 +76,7 @@ export function SagaWorkspaceNav({
               }}
             >
               <Icon className="size-4 shrink-0" aria-hidden />
-              <span className="truncate">{tab.label}</span>
+              <span className="truncate">{t(tab.labelKey)}</span>
             </TabsTrigger>
           );
         })}

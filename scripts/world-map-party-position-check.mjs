@@ -16,6 +16,27 @@ function read(rel) {
   return readFileSync(join(root, rel), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession', 'worldTools']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function fail(message) {
   console.error(`World map party position check failed: ${message}`);
   process.exit(1);
@@ -42,7 +63,7 @@ requireMatch(overview, /partyLocationRef/i, 'overview partyLocationRef');
 requireMatch(overview, /worldProfileId/i, 'overview worldProfileId');
 
 const panel = read('src/app/project/overview/SagaWorldStatePanel.tsx');
-requireMatch(panel, /Ihr seid hier/i, 'hub Ihr seid hier');
+requireMatch(withDe(panel), /Ihr seid hier/i, 'hub Ihr seid hier');
 requireMatch(panel, /data-saga-overview-party-location/i, 'hub party marker');
 requireMatch(panel, /WorldMapPlayerView/i, 'hub map view');
 

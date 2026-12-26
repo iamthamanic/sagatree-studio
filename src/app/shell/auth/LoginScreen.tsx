@@ -185,15 +185,16 @@ export function LoginScreen() {
                     />
                     {import.meta.env.DEV ? (
                       <p className="text-xs text-muted-foreground" data-dev-demo-login-hint>
-                        DEV Demo-Login:{' '}
-                        <span className="font-mono">admin</span> oder{' '}
+                        {t('shellHub.login.devDemoHintPrefix')}{' '}
+                        <span className="font-mono">admin</span> {t('shellHub.login.devDemoOr')}{' '}
                         <span className="font-mono">player1</span> /{' '}
                         <span className="font-mono">1234</span>
                         {hostFirst ? (
                           <>
                             {' '}
-                            (Host mappt auf{' '}
-                            <span className="font-mono">admin@sagatree.local</span>)
+                            {t('shellHub.login.devDemoHostMapping', {
+                              email: 'admin@sagatree.local',
+                            })}
                           </>
                         ) : null}
                       </p>

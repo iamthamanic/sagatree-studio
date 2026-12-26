@@ -15,6 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '../../../shared/ui/tooltip';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemVisualMode } from './useItemVisualTools';
 import type { ItemVisualToolsApi } from './useItemVisualTools';
 
@@ -61,8 +62,12 @@ export function ItemVisualToolsBar({
   className = 'flex w-full flex-wrap items-center justify-center gap-1.5',
   toolBtnClassName = DEFAULT_TOOL_BTN,
 }: ItemVisualToolsBarProps) {
+  const { t } = useLocale();
   const uploadLabel =
-    mode === '2d' ? 'PNG/JPEG-Bild hochladen' : 'GLB-Modell hochladen';
+    mode === '2d'
+      ? t('libraryItems.itemVisuals.tools.upload2d')
+      : t('libraryItems.itemVisuals.tools.upload3d');
+  const enlargeLabel = t('libraryItems.itemVisuals.tools.enlarge');
 
   return (
     <div
@@ -93,13 +98,13 @@ export function ItemVisualToolsBar({
       {showEnlarge &&
         onEnlargeClick &&
         withTooltip(
-          'Vorschau vergrößern',
+          enlargeLabel,
           <Button
             type="button"
             size="sm"
             variant="secondary"
             className={toolBtnClassName}
-            aria-label="Vorschau vergrößern"
+            aria-label={enlargeLabel}
             data-item-workbench-visual-enlarge
             data-item-visual-enlarge
             disabled={!tools.canPreviewEnlarge}
@@ -120,7 +125,7 @@ export function ItemVisualToolsBar({
             size="sm"
             variant="secondary"
             className={`${toolBtnClassName} min-w-11 gap-0.5 px-1`}
-            aria-label="Nach 2D — Seitenprofil-Snapshot"
+            aria-label={t('libraryItems.itemVisuals.tools.to2dAria')}
             data-item-workbench-visual-convert
             data-item-workbench-visual-to-2d
             data-item-visual-to-2d
@@ -140,7 +145,7 @@ export function ItemVisualToolsBar({
             size="sm"
             variant="secondary"
             className={`${toolBtnClassName} min-w-11 gap-0.5 px-1`}
-            aria-label="Nach 3D"
+            aria-label={t('libraryItems.itemVisuals.tools.to3dAria')}
             data-item-workbench-visual-to-3d
             data-item-visual-to-3d
             disabled={!tools.canEditModel3d}
@@ -161,7 +166,7 @@ export function ItemVisualToolsBar({
             size="sm"
             variant="secondary"
             className={toolBtnClassName}
-            aria-label="2D-Bild generieren"
+            aria-label={t('libraryItems.itemVisuals.tools.generate2dAria')}
             data-item-workbench-visual-generate-2d
             data-item-visual-generate-2d
             data-item-thumbnail-generate={

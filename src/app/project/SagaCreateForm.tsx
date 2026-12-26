@@ -12,6 +12,7 @@ import { Label } from '../../shared/ui/label';
 import { useWorldProfiles } from '../world';
 import { projectService } from '../../infrastructure/project/project-service';
 import { ENTITY_CACHE_KEYS, entityCache } from '../../lib/entityCache';
+import { useLocale } from '../../lib/i18n';
 
 export type SagaCreateFormProps = {
   onCancel: () => void;
@@ -19,6 +20,7 @@ export type SagaCreateFormProps = {
 };
 
 export function SagaCreateForm({ onCancel, onCreated }: SagaCreateFormProps) {
+  const { t } = useLocale();
   const { worlds, isLoading: worldsLoading } = useWorldProfiles({ enabled: true });
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -28,7 +30,7 @@ export function SagaCreateForm({ onCancel, onCreated }: SagaCreateFormProps) {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) {
-      toast.error('Bitte gib einen Saganamen ein');
+      toast.error(t('sagaSession.project.create.nameRequired'));
       return;
     }
     setSaving(true);
@@ -41,15 +43,15 @@ export function SagaCreateForm({ onCancel, onCreated }: SagaCreateFormProps) {
       entityCache.invalidate(ENTITY_CACHE_KEYS.projectSummaries);
       const publicId = created.publicId?.trim();
       if (!publicId) {
-        throw new Error('Saga wurde erstellt, aber ohne Public ID.');
+        throw new Error(t('sagaSession.project.create.missingPublicId'));
       }
-      toast.success(`Saga erstellt! Code: ${created.code}`, {
+      toast.success(t('sagaSession.project.create.success', { code: created.code }), {
         duration: 6000,
-        description: 'Teile den Code mit Spielern zum Beitreten.',
+        description: t('sagaSession.project.create.successDescription'),
       });
       onCreated(publicId);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Saga konnte nicht erstellt werden.');
+      toast.error(err instanceof Error ? err.message : t('sagaSession.project.create.failed'));
     } finally {
       setSaving(false);
     }
@@ -58,31 +60,31 @@ export function SagaCreateForm({ onCancel, onCreated }: SagaCreateFormProps) {
   return (
     <form className="space-y-4" onSubmit={(e) => void handleSubmit(e)} data-saga-create-form>
       <div className="space-y-2">
-        <Label htmlFor="saga-name">Name *</Label>
+        <Label htmlFor="saga-name">{t('sagaSession.project.create.nameLabel')}</Label>
         <Input
           id="saga-name"
           className="min-h-11"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="z. B. Die Silberne Krone"
+          placeholder={t('sagaSession.project.create.namePlaceholder')}
           disabled={saving}
           autoFocus
           data-saga-create-name
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="saga-description">Beschreibung (optional)</Label>
+        <Label htmlFor="saga-description">{t('sagaSession.project.create.descriptionLabel')}</Label>
         <Input
           id="saga-description"
           className="min-h-11"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Kurzer Pitch"
+          placeholder={t('sagaSession.project.create.descriptionPlaceholder')}
           disabled={saving}
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="saga-world">Weltprofil (optional)</Label>
+        <Label htmlFor="saga-world">{t('sagaSession.project.create.worldLabel')}</Label>
         <select
           id="saga-world"
           className="flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -91,7 +93,7 @@ export function SagaCreateForm({ onCancel, onCreated }: SagaCreateFormProps) {
           disabled={saving || worldsLoading}
           data-saga-create-world
         >
-          <option value="">Keine Welt verknüpfen</option>
+          <option value="">{t('sagaSession.project.create.noWorldOption')}</option>
           {worlds.map((world) => (
             <option key={world.id} value={world.id}>
               {world.name}
@@ -101,7 +103,7 @@ export function SagaCreateForm({ onCancel, onCreated }: SagaCreateFormProps) {
       </div>
       <div className="flex flex-wrap gap-2 pt-2">
         <Button type="submit" className="min-h-11" disabled={saving} data-saga-create-submit>
-          {saving ? 'Erstellt…' : 'Saga erstellen'}
+          {saving ? t('sagaSession.project.create.creating') : t('shell.dashboard.createSaga')}
         </Button>
         <Button
           type="button"
@@ -110,7 +112,7 @@ export function SagaCreateForm({ onCancel, onCreated }: SagaCreateFormProps) {
           disabled={saving}
           onClick={onCancel}
         >
-          Abbrechen
+          {t('common.actions.cancel')}
         </Button>
       </div>
     </form>

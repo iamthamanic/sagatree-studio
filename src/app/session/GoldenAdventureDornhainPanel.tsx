@@ -5,6 +5,7 @@
  * Package metadata/secrets load from server (native saga definition); instantiate via runtime ops.
  */
 import { useEffect, useState } from 'react';
+import { useLocale } from '../../lib/i18n';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import {
   dornhainInstantiateCommands,
@@ -24,6 +25,7 @@ export function GoldenAdventureDornhainPanel({
   sessionId,
   access,
 }: GoldenAdventureDornhainPanelProps) {
+  const { t } = useLocale();
   const adventure = useAdventureRuntime({ sessionId, access });
   const [stress, setStress] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -43,16 +45,16 @@ export function GoldenAdventureDornhainPanel({
         setLoadError(
           err instanceof Error
             ? err.message
-            : 'Dornhain-Definition konnte nicht vom Server geladen werden',
+            : t('sagaSession.adventure.dornhain.loadError'),
         );
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
-  const title = definition?.title ?? 'Das Flüstern unter Dornhain';
+  const title = definition?.title ?? t('sagaSession.adventure.dornhain.defaultTitle');
   const synopsis = definition?.synopsis ?? definition?.payload.synopsis ?? '';
   const packageId =
     definition?.payload.packageId ?? GOLDEN_ADVENTURE_DORNHAIN_PACKAGE_ID;
@@ -65,13 +67,13 @@ export function GoldenAdventureDornhainPanel({
       for (const cmd of cmds) {
         const ok = await adventure.run(cmd);
         if (!ok) {
-          setMessage(adventure.error ?? 'Instantiate fehlgeschlagen');
+          setMessage(adventure.error ?? t('sagaSession.adventure.dornhain.instantiateError'));
           return;
         }
       }
-      setMessage(`Dornhain geladen · ${packageId}`);
+      setMessage(t('sagaSession.adventure.dornhain.loadedMessage', { packageId }));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Package ungültig');
+      setMessage(err instanceof Error ? err.message : t('sagaSession.adventure.dornhain.invalidPackage'));
     }
   };
 
@@ -85,7 +87,7 @@ export function GoldenAdventureDornhainPanel({
       <p className="text-xs text-muted-foreground">{synopsis}</p>
       <p className="text-xs text-muted-foreground" data-dornhain-package-id>
         {packageId}
-        {definition ? ` · Fassung ${definition.versionLabel}` : ''}
+        {definition ? ` · ${t('sagaSession.adventure.dornhain.versionLabel', { version: definition.versionLabel })}` : ''}
       </p>
       {loadError ? (
         <p className="text-xs text-destructive" role="alert" data-dornhain-load-error>
@@ -93,9 +95,9 @@ export function GoldenAdventureDornhainPanel({
         </p>
       ) : null}
       <ul className="text-xs text-muted-foreground">
-        <li>{locationCount} Orte (freie Reihenfolge)</li>
-        <li>{factCount} Knowledge-Facts (rollengefiltert)</li>
-        <li>Items: Siegelstein-Narrativ, Consumable, Equippable</li>
+        <li>{t('sagaSession.adventure.dornhain.locationsCount', { count: locationCount })}</li>
+        <li>{t('sagaSession.adventure.dornhain.factsCount', { count: factCount })}</li>
+        <li>{t('sagaSession.adventure.dornhain.itemsSummary')}</li>
       </ul>
       <label className="flex min-h-11 items-center gap-2 text-xs">
         <input
@@ -104,7 +106,7 @@ export function GoldenAdventureDornhainPanel({
           data-dornhain-stress
           onChange={(e) => setStress(e.target.checked)}
         />
-        Developer Stress: Death-Start
+        {t('sagaSession.adventure.dornhain.stressToggle')}
       </label>
       <Button
         type="button"
@@ -114,7 +116,7 @@ export function GoldenAdventureDornhainPanel({
         data-dornhain-instantiate
         onClick={() => void instantiate()}
       >
-        Dornhain in Session laden
+        {t('sagaSession.adventure.dornhain.loadButton')}
       </Button>
       {message ? (
         <p className="text-xs text-muted-foreground" data-dornhain-message>

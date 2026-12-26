@@ -29,6 +29,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -72,8 +93,9 @@ section('4 · UI settings + no authoring knobs');
   const ui = read('src/app/project/SagaVisualStyleSettings.tsx');
   check(/section === 'settings'/.test(screen), 'settings branch');
   check(/SagaVisualStyleSettings/.test(screen), 'mounts visual style');
-  check(/Visueller Stil/.test(ui), 'section title DE');
-  check(/Spieler dürfen einen eigenen Charakter-Look verwenden/.test(ui), 'override copy');
+  const uiDe = withDe(ui);
+  check(/Visueller Stil/.test(uiDe), 'section title DE');
+  check(/Spieler dürfen einen eigenen Charakter-Look verwenden/.test(uiDe), 'override copy');
   check(/pathForLookEdit/.test(ui), 'links Look Editor');
   check(/updateProjectLookSettings/.test(ui), 'saves via service');
   check(/listLookProfiles/.test(ui), 'loads visible looks');

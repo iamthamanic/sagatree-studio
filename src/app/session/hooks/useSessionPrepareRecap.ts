@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/auth-context';
+import { useLocale } from '../../../lib/i18n';
 import { projectService } from '../../../infrastructure/project/project-service';
 import { sessionService } from '../../../infrastructure/session/session-service';
 import { sessionRecapService } from '../../../infrastructure/session/session-recap-service';
@@ -86,6 +87,7 @@ export function useSessionPrepareRecap(
   input: UseSessionPrepareRecapInput,
 ): UseSessionPrepareRecapResult {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [model, setModel] = useState<PrepareRecapViewModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +110,7 @@ export function useSessionPrepareRecap(
 
   const loadBase = useCallback(async () => {
     if (!user) {
-      setError('Anmeldung erforderlich');
+      setError(t('sagaSession.hooks.authRequired'));
       setIsLoading(false);
       return;
     }
@@ -132,7 +134,7 @@ export function useSessionPrepareRecap(
             : 'viewer';
 
       if (selfRole === 'viewer' && !selfPlayer && !isGm) {
-        setError('Keine Session-Mitgliedschaft für Prepare/Recap.');
+        setError(t('sagaSession.hooks.prepareRecap.noMembership'));
         setBaseMeta(null);
         setIsLoading(false);
         return;
@@ -142,7 +144,10 @@ export function useSessionPrepareRecap(
       if (detail.gmUserId) {
         roster.push({
           userId: detail.gmUserId,
-          displayName: detail.gmUserId === user.id ? 'Du (Gamemaster)' : 'Gamemaster',
+          displayName:
+            detail.gmUserId === user.id
+              ? t('sagaSession.hooks.prepareRecap.youGamemaster')
+              : t('sagaSession.session.common.roleGamemaster'),
           role: 'gamemaster',
           characterName: null,
           isSelf: detail.gmUserId === user.id,
@@ -160,7 +165,10 @@ export function useSessionPrepareRecap(
         }
         roster.push({
           userId: p.userId,
-          displayName: p.userId === user.id ? 'Du' : `Spieler`,
+          displayName:
+            p.userId === user.id
+              ? t('sagaSession.session.common.you')
+              : t('sagaSession.session.common.rolePlayer'),
           role: 'player',
           characterName,
           isSelf: p.userId === user.id,
@@ -209,14 +217,14 @@ export function useSessionPrepareRecap(
 
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Prepare/Recap konnte nicht geladen werden');
+      setError(err instanceof Error ? err.message : t('sagaSession.hooks.prepareRecap.loadError'));
       setBaseMeta(null);
       setPersistedHighlights(null);
       setPersistedSummaryText(null);
     } finally {
       setIsLoading(false);
     }
-  }, [user, input.sagaPublicId, input.sessionPublicId]);
+  }, [user, input.sagaPublicId, input.sessionPublicId, t]);
 
   useEffect(() => {
     void loadBase();
@@ -294,7 +302,7 @@ export function useSessionPrepareRecap(
 
   const createNextSession = useCallback(async () => {
     if (!projectId || !baseMeta || baseMeta.selfRole !== 'gamemaster') {
-      setError('Nur der Gamemaster kann die nächste Session erstellen.');
+      setError(t('sagaSession.hooks.prepareRecap.gmOnlyNext'));
       return null;
     }
     setIsCreatingNext(true);
@@ -304,19 +312,21 @@ export function useSessionPrepareRecap(
         name: nextSessionDefaultName(baseMeta.summary.sessionName, baseMeta.sessionNumber),
       });
       if (!created.publicId) {
-        throw new Error('Neue Session ohne Public ID');
+        throw new Error(t('sagaSession.hooks.prepareRecap.nextNoPublicId'));
       }
       return {
         sagaPublicId: input.sagaPublicId.trim().toUpperCase(),
         sessionPublicId: created.publicId.trim().toUpperCase(),
       };
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nächste Session fehlgeschlagen');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.prepareRecap.nextFailed'),
+      );
       return null;
     } finally {
       setIsCreatingNext(false);
     }
-  }, [projectId, baseMeta, input.sagaPublicId]);
+  }, [projectId, baseMeta, input.sagaPublicId, t]);
 
   return {
     model,

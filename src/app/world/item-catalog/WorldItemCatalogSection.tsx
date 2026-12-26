@@ -5,7 +5,8 @@
  * the same form with a template (new World ID on save; Core never mutated).
  * Location: src/app/world/item-catalog/WorldItemCatalogSection.tsx
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   Archive,
   Plus,
@@ -60,18 +61,26 @@ export interface WorldItemCatalogSectionProps {
   worldProfileId: string;
 }
 
-function keyValueBadges(definition: ItemDefinition) {
+function keyValueBadges(definition: ItemDefinition, t: ReturnType<typeof useLocale>['t']) {
   const badges: string[] = [];
   if (definition.damage) badges.push(definition.damage);
   if (definition.damageType) badges.push(definition.damageType);
-  if (definition.protection != null) badges.push(`Schutz ${definition.protection}`);
+  if (definition.protection != null) {
+    badges.push(t('worldTools.itemCatalog.section.badgeProtection', { value: definition.protection }));
+  }
   if (definition.requirements?.minimumStrength != null) {
-    badges.push(`Min. Stärke ${definition.requirements.minimumStrength}`);
+    badges.push(
+      t('worldTools.itemCatalog.section.badgeMinStrength', {
+        value: definition.requirements.minimumStrength,
+      }),
+    );
   }
   if (definition.containerCapacity != null) {
-    badges.push(`Kapazität ${definition.containerCapacity}`);
+    badges.push(
+      t('worldTools.itemCatalog.section.badgeCapacity', { value: definition.containerCapacity }),
+    );
   }
-  if (definition.twoHanded) badges.push('Zweihändig');
+  if (definition.twoHanded) badges.push(t('worldTools.itemCatalog.section.badgeTwoHanded'));
   for (const trait of definition.traits ?? []) {
     badges.push(trait);
   }
@@ -79,6 +88,9 @@ function keyValueBadges(definition: ItemDefinition) {
 }
 
 export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSectionProps) {
+  const { locale, t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [records, setRecords] = useState<CatalogDefinitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -109,7 +121,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
           setError(
             err instanceof Error
               ? err.message
-              : 'Welt-Gegenstände konnten nicht geladen werden.',
+              : tRef.current('worldTools.itemCatalog.loadError'),
           );
         }
       })
@@ -136,7 +148,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
     })
     .sort((a, b) => {
       if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
-      return a.definition.name.localeCompare(b.definition.name, 'de');
+      return a.definition.name.localeCompare(b.definition.name, locale);
     });
 
   const coreDefinitions = listCoreItemDefinitions().filter((definition) => {
@@ -180,7 +192,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
       refresh();
     } catch (err) {
       console.error('[worlds] world item archive failed', err);
-      setError(err instanceof Error ? err.message : 'Archivieren fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('worldTools.common.archiveFailed'));
     } finally {
       setBusyId(null);
     }
@@ -194,7 +206,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
       refresh();
     } catch (err) {
       console.error('[worlds] world item restore failed', err);
-      setError(err instanceof Error ? err.message : 'Wiederherstellen fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('worldTools.common.restoreFailed'));
     } finally {
       setBusyId(null);
     }
@@ -208,34 +220,34 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="font-semibold">Ausrüstung & Gegenstände</h3>
+          <h3 className="font-semibold">{t('worldTools.itemCatalog.section.title')}</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Definiert Gegenstände, die zusätzlich zum SagaTree Core in dieser Welt verfügbar sind.
+            {t('worldTools.itemCatalog.section.description')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" className="min-h-11" onClick={() => setCorePickerOpen(true)}>
-            Core-Gegenstand als Vorlage
+            {t('worldTools.itemCatalog.section.coreTemplateButton')}
           </Button>
           <Button type="button" className="min-h-11" onClick={openCreate}>
             <Plus className="mr-2 h-4 w-4" />
-            Gegenstand erstellen
+            {t('worldTools.itemCatalog.section.createButton')}
           </Button>
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="world-item-search">Suche</Label>
+          <Label htmlFor="world-item-search">{t('worldTools.common.searchLabel')}</Label>
           <Input
             id="world-item-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Name oder Beschreibung"
+            placeholder={t('worldTools.common.searchPlaceholder')}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="world-item-type">Typ</Label>
+          <Label htmlFor="world-item-type">{t('worldTools.itemCatalog.section.typeLabel')}</Label>
           <Select
             value={typeFilter}
             onValueChange={(value) =>
@@ -261,7 +273,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
           checked={showArchived}
           onCheckedChange={(checked) => setShowArchived(checked === true)}
         />
-        Archivierte anzeigen
+        {t('worldTools.common.showArchived')}
       </label>
 
       {error && (
@@ -271,17 +283,16 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
       )}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Lade Welt-Gegenstände…</p>
+        <p className="text-sm text-muted-foreground">{t('worldTools.itemCatalog.section.loading')}</p>
       ) : filtered.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border bg-muted/10 px-4 py-6 text-sm text-muted-foreground">
-          Noch keine Welt-Gegenstände. Charaktere haben weiterhin den vollen Core-Katalog; hier
-          ergänzt du welt-spezifische Optionen.
+          {t('worldTools.itemCatalog.section.empty')}
         </p>
       ) : (
         <ul className="space-y-2">
           {filtered.map((record) => {
             const { definition, status } = record;
-            const keys = keyValueBadges(definition);
+            const keys = keyValueBadges(definition, t);
             const busy = busyId === definition.id;
             return (
               <li
@@ -291,12 +302,16 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{definition.name}</p>
-                    {status === 'archived' && <Badge variant="secondary">Archiviert</Badge>}
+                    {status === 'archived' && <Badge variant="secondary">{t('worldTools.common.archivedBadge')}</Badge>}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
                     <Badge variant="outline">{INVENTORY_TYPE_LABELS[definition.type]}</Badge>
-                    <Badge variant="secondary">Last {definition.load}</Badge>
-                    <Badge variant="outline">Kosten {definition.cost}</Badge>
+                    <Badge variant="secondary">
+                      {t('worldTools.itemCatalog.section.badgeLoad', { value: definition.load })}
+                    </Badge>
+                    <Badge variant="outline">
+                      {t('worldTools.itemCatalog.section.badgeCost', { value: definition.cost })}
+                    </Badge>
                     {keys.map((value) => (
                       <Badge key={`${definition.id}-${value}`} variant="outline">
                         {value}
@@ -313,7 +328,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
                     disabled={busy}
                     onClick={() => openEdit(record)}
                   >
-                    Bearbeiten
+                    {t('library.actions.edit')}
                   </Button>
                   {status === 'active' ? (
                     <Button
@@ -325,7 +340,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
                       onClick={() => setArchiveTarget(record)}
                     >
                       <Archive className="mr-1 h-3.5 w-3.5" />
-                      Archivieren
+                      {t('worldTools.common.archive')}
                     </Button>
                   ) : (
                     <Button
@@ -337,7 +352,7 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
                       onClick={() => void handleRestore(record)}
                     >
                       <ArrowCounterClockwise className="mr-1 h-3.5 w-3.5" />
-                      Wieder aktivieren
+                      {t('worldTools.common.restore')}
                     </Button>
                   )}
                 </div>
@@ -368,18 +383,17 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
       <Dialog open={corePickerOpen} onOpenChange={setCorePickerOpen}>
         <DialogContent className="max-h-[85vh] max-w-lg overflow-hidden sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Core-Gegenstand als Vorlage</DialogTitle>
+            <DialogTitle>{t('worldTools.itemCatalog.section.corePickerTitle')}</DialogTitle>
             <DialogDescription>
-              Wähle einen Core-Gegenstand. Es entsteht eine neue Welt-Definition mit eigener ID —
-              Core bleibt unverändert.
+              {t('worldTools.itemCatalog.section.corePickerDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <Input
               value={coreSearch}
               onChange={(event) => setCoreSearch(event.target.value)}
-              placeholder="Core durchsuchen…"
-              aria-label="Core-Gegenstände suchen"
+              placeholder={t('worldTools.common.coreSearchPlaceholder')}
+              aria-label={t('worldTools.itemCatalog.section.coreSearchAria')}
             />
             <ul className="max-h-[50vh] space-y-2 overflow-y-auto pr-1">
               {coreDefinitions.map((definition) => (
@@ -391,8 +405,11 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
                   >
                     <span className="font-medium">{definition.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {INVENTORY_TYPE_LABELS[definition.type]} · Last {definition.load} · Kosten{' '}
-                      {definition.cost}
+                      {INVENTORY_TYPE_LABELS[definition.type]} ·{' '}
+                      {t('worldTools.itemCatalog.section.coreMeta', {
+                        load: definition.load,
+                        cost: definition.cost,
+                      })}
                     </span>
                   </button>
                 </li>
@@ -408,16 +425,15 @@ export function WorldItemCatalogSection({ worldProfileId }: WorldItemCatalogSect
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Gegenstand archivieren?</AlertDialogTitle>
+            <AlertDialogTitle>{t('worldTools.itemCatalog.section.archiveTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Dieser Gegenstand wird für neue Inventarzugänge ausgeblendet. Bereits vorhandene
-              Exemplare in Charakterinventaren bleiben erhalten.
+              {t('worldTools.itemCatalog.section.archiveDescription')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={() => void handleArchiveConfirm()}>
-              Archivieren
+              {t('worldTools.common.archive')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

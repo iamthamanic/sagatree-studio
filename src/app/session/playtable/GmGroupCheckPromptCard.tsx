@@ -17,11 +17,18 @@ import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../shared/ui/select';
+import { useLocale } from '../../../lib/i18n';
 
-const MODE_OPTIONS: ReadonlyArray<{ readonly value: RollMode; readonly label: string }> = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'advantage', label: 'Vorteil' },
-  { value: 'disadvantage', label: 'Nachteil' },
+const MODE_OPTIONS: ReadonlyArray<{
+  readonly value: RollMode;
+  readonly labelKey:
+    | 'sagaSession.playtable.dice.modeNormal'
+    | 'common.liveTools.player.toggles.advantage'
+    | 'common.liveTools.player.toggles.disadvantage';
+}> = [
+  { value: 'normal', labelKey: 'sagaSession.playtable.dice.modeNormal' },
+  { value: 'advantage', labelKey: 'common.liveTools.player.toggles.advantage' },
+  { value: 'disadvantage', labelKey: 'common.liveTools.player.toggles.disadvantage' },
 ] as const;
 
 export interface GmGroupCheckPromptInput {
@@ -48,6 +55,30 @@ export function GmGroupCheckPromptCard({
   onPromptGroupCheck,
   onClearGroupCheck,
 }: GmGroupCheckPromptCardProps) {
+  const { t } = useLocale();
+  const skillLabel = (key: string, fallback: string): string => {
+    switch (key) {
+      case 'athletics': return t('sagaSession.playtable.skills.athletics');
+      case 'acrobatics': return t('sagaSession.playtable.skills.acrobatics');
+      case 'sleight': return t('sagaSession.playtable.skills.sleight');
+      case 'stealth': return t('sagaSession.playtable.skills.stealth');
+      case 'melee': return t('sagaSession.playtable.skills.melee');
+      case 'ranged': return t('sagaSession.playtable.skills.ranged');
+      case 'awareness': return t('sagaSession.playtable.skills.awareness');
+      case 'insight': return t('sagaSession.playtable.skills.insight');
+      case 'survival': return t('sagaSession.playtable.skills.survival');
+      case 'investigation': return t('sagaSession.playtable.skills.investigation');
+      case 'knowledge': return t('sagaSession.playtable.skills.knowledge');
+      case 'technology': return t('sagaSession.playtable.skills.technology');
+      case 'medicine': return t('sagaSession.playtable.skills.medicine');
+      case 'driving': return t('sagaSession.playtable.skills.driving');
+      case 'persuasion': return t('sagaSession.playtable.skills.persuasion');
+      case 'deception': return t('sagaSession.playtable.skills.deception');
+      case 'intimidation': return t('sagaSession.playtable.skills.intimidation');
+      case 'performance': return t('sagaSession.playtable.skills.performance');
+      default: return fallback;
+    }
+  };
   const skillOptions = React.useMemo(() => {
     const pkg = defaultRulesetRegistry.find(rulesetKey) ?? defaultRulesetRegistry.get('sagatree-core');
     return pkg.character.skills;
@@ -87,7 +118,7 @@ export function GmGroupCheckPromptCard({
     ) {
       setTargetInvalid(true);
       setFeedbackIsError(true);
-      setFeedback('SG muss eine Zahl zwischen -100 und 100 sein.');
+      setFeedback(t('sagaSession.playtable.gmGroupCheck.targetRangeError'));
       return;
     }
     inFlightRef.current = true;
@@ -104,16 +135,16 @@ export function GmGroupCheckPromptCard({
         note: note.trim() || null,
       });
       if (ok) {
-        setFeedback('Gruppenprobe an alle Spieler gesendet.');
+        setFeedback(t('sagaSession.playtable.gmGroupCheck.sentSuccess'));
         setNote('');
       } else {
         setFeedbackIsError(true);
-        setFeedback(errorDetail || 'Gruppenprobe konnte nicht gesendet werden.');
+        setFeedback(errorDetail || t('sagaSession.playtable.gmGroupCheck.sendError'));
       }
     } catch (err) {
       setFeedbackIsError(true);
       setFeedback(
-        err instanceof Error ? err.message : 'Gruppenprobe konnte nicht gesendet werden.',
+        err instanceof Error ? err.message : t('sagaSession.playtable.gmGroupCheck.sendError'),
       );
     } finally {
       inFlightRef.current = false;
@@ -132,15 +163,15 @@ export function GmGroupCheckPromptCard({
     try {
       const ok = await onClearGroupCheck();
       if (ok) {
-        setFeedback('Aktive Gruppenprobe aufgehoben.');
+        setFeedback(t('sagaSession.playtable.gmGroupCheck.clearedSuccess'));
       } else {
         setFeedbackIsError(true);
-        setFeedback(errorDetail || 'Gruppenprobe konnte nicht aufgehoben werden.');
+        setFeedback(errorDetail || t('sagaSession.playtable.gmGroupCheck.clearError'));
       }
     } catch (err) {
       setFeedbackIsError(true);
       setFeedback(
-        err instanceof Error ? err.message : 'Gruppenprobe konnte nicht aufgehoben werden.',
+        err instanceof Error ? err.message : t('sagaSession.playtable.gmGroupCheck.clearError'),
       );
     } finally {
       inFlightRef.current = false;
@@ -154,17 +185,19 @@ export function GmGroupCheckPromptCard({
 
   return (
     <section
-      aria-label="Probe an Gruppe anfordern"
+      aria-label={t('sagaSession.playtable.gmGroupCheck.submitCta')}
       data-gm-group-check-card="v1"
       className="w-full min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 text-card-foreground"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Flag className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
-          <h3 className="truncate text-sm font-semibold text-foreground">Probe an Gruppe</h3>
+          <h3 className="truncate text-sm font-semibold text-foreground">
+            {t('sagaSession.playtable.gmGroupCheck.title')}
+          </h3>
         </div>
         <Badge variant="outline" className="text-xs">
-          SG nur GM
+          {t('sagaSession.playtable.gmGroupCheck.dcGmOnlyBadge')}
         </Badge>
       </div>
 
@@ -175,11 +208,13 @@ export function GmGroupCheckPromptCard({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-foreground">
-              Aktiv: {activePrompt.skillLabel}
+              {t('sagaSession.playtable.groupCheck.activeMode', {
+                mode: skillLabel(activePrompt.skill, activePrompt.skillLabel),
+              })}
             </span>
             {activePrompt.target !== null ? (
               <Badge variant="secondary" className="text-xs tabular-nums" data-gm-group-check-sg="true">
-                SG {activePrompt.target}
+                {t('sagaSession.playtable.gmGroupCheck.dcValue', { target: activePrompt.target })}
               </Badge>
             ) : null}
           </div>
@@ -191,7 +226,7 @@ export function GmGroupCheckPromptCard({
                   className="flex items-center justify-between gap-2 rounded bg-background px-2 py-1"
                 >
                   <span className="truncate font-medium text-foreground">
-                    {res.characterName || 'Spieler'}
+                    {res.characterName || t('sagaSession.playtable.gmGroupCheck.playerFallback')}
                   </span>
                   <span className="font-mono font-semibold tabular-nums text-foreground">
                     {res.total}
@@ -200,7 +235,9 @@ export function GmGroupCheckPromptCard({
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground">Wartet auf Spielerwürfe…</p>
+            <p className="text-muted-foreground">
+              {t('sagaSession.playtable.gmGroupCheck.waitingForRolls')}
+            </p>
           )}
           <Button
             type="button"
@@ -219,7 +256,7 @@ export function GmGroupCheckPromptCard({
             ) : (
               <Trash className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
             )}
-            <span>Aufheben</span>
+            <span>{t('sagaSession.playtable.gmGroupCheck.clearCta')}</span>
           </Button>
         </div>
       ) : null}
@@ -229,7 +266,7 @@ export function GmGroupCheckPromptCard({
         <div className="grid grid-cols-1 gap-2">
           <div className="space-y-1">
             <Label htmlFor={skillTriggerId} className="text-xs text-muted-foreground">
-              Fertigkeit
+              {t('sagaSession.playtable.gmGroupCheck.skillLabel')}
             </Label>
             <Select value={skill} onValueChange={setSkill} disabled={controlsDisabled}>
               <SelectTrigger
@@ -237,12 +274,12 @@ export function GmGroupCheckPromptCard({
                 className="min-h-11 w-full min-w-0 text-xs"
                 data-gm-group-check-skill="true"
               >
-                <SelectValue placeholder="Fertigkeit wählen" />
+                <SelectValue placeholder={t('sagaSession.playtable.gmGroupCheck.skillPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
                 {skillOptions.map((s) => (
                   <SelectItem key={s.key} value={s.key} className="min-h-11">
-                    {s.label}
+                    {skillLabel(s.key, s.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -250,7 +287,7 @@ export function GmGroupCheckPromptCard({
           </div>
           <div className="space-y-1">
             <Label htmlFor={targetInputId} className="text-xs text-muted-foreground">
-              SG (nur GM)
+              {t('sagaSession.playtable.gmGroupCheck.dcLabel')}
             </Label>
             <Input
               id={targetInputId}
@@ -270,7 +307,11 @@ export function GmGroupCheckPromptCard({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Modus für Gruppenprobe">
+        <div
+          className="flex flex-wrap gap-1"
+          role="group"
+          aria-label={t('sagaSession.playtable.gmGroupCheck.modeAria')}
+        >
           {MODE_OPTIONS.map((opt) => (
             <Button
               key={opt.value}
@@ -282,14 +323,14 @@ export function GmGroupCheckPromptCard({
               disabled={controlsDisabled}
               onClick={() => setMode(opt.value)}
             >
-              {opt.label}
+              {t(opt.labelKey)}
             </Button>
           ))}
         </div>
 
         <div className="space-y-1">
           <Label htmlFor={noteInputId} className="text-xs text-muted-foreground">
-            Hinweis (optional, für Spieler sichtbar)
+            {t('sagaSession.playtable.gmGroupCheck.noteLabel')}
           </Label>
           <Input
             id={noteInputId}
@@ -297,7 +338,7 @@ export function GmGroupCheckPromptCard({
             className="min-h-11 w-full min-w-0 text-xs"
             value={note}
             disabled={controlsDisabled}
-            placeholder="z. B. Über das morsche Brückengeländer balancieren"
+            placeholder={t('sagaSession.playtable.gmGroupCheck.notePlaceholder')}
             data-gm-group-check-note="true"
             onChange={(event) => setNote(event.target.value)}
           />
@@ -315,7 +356,11 @@ export function GmGroupCheckPromptCard({
           ) : (
             <Flag className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
           )}
-          <span>{busyAction === 'submit' ? 'Sendet…' : 'Probe an Gruppe anfordern'}</span>
+          <span>
+            {busyAction === 'submit'
+              ? t('sagaSession.playtable.gmGroupCheck.sending')
+              : t('sagaSession.playtable.gmGroupCheck.submitCta')}
+          </span>
         </Button>
       </form>
 

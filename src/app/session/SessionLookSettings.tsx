@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import {
   buildLookResolutionContextFromSaga,
   resolveLookProfileId,
@@ -40,6 +41,7 @@ export function SessionLookSettings({
   onNavigate,
 }: SessionLookSettingsProps) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,12 +85,12 @@ export function SessionLookSettings({
             if (cancelled) return;
             if (maybe?.status === 'archived') {
               setArchivedNotice(
-                `Session-Look „${maybe.current.displayName}“ ist archiviert — Override wird zurückgesetzt.`,
+                t('sagaSession.session.look.archivedNotice', {
+                  name: maybe.current.displayName,
+                }),
               );
             } else {
-              setArchivedNotice(
-                'Session-Look ist nicht sichtbar — Fallback auf Saga-Vererbung.',
-              );
+              setArchivedNotice(t('sagaSession.session.look.hiddenFallbackNotice'));
             }
             overrideId = null;
             // Persist clear only after we know GM; handled below when userId matches project.gmUserId.
@@ -124,7 +126,7 @@ export function SessionLookSettings({
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : 'Session-Look konnte nicht geladen werden.',
+            err instanceof Error ? err.message : t('sagaSession.session.look.loadError'),
           );
         }
       } finally {
@@ -134,7 +136,7 @@ export function SessionLookSettings({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, sessionPublicId, user?.id]);
+  }, [sagaPublicId, sessionPublicId, user?.id, t]);
 
   const refreshResolution = async (
     overrideId: string | null,
@@ -161,7 +163,7 @@ export function SessionLookSettings({
       if (nextId) {
         const owned = looks.some((row) => row.profile.id === nextId && row.status === 'active');
         if (!owned) {
-          throw new Error('Look nicht sichtbar oder nicht aktiv — Auswahl abgelehnt.');
+          throw new Error(t('sagaSession.session.look.notVisibleError'));
         }
       }
       await projectService.updateSessionLookSettings(sessionId, {
@@ -172,11 +174,11 @@ export function SessionLookSettings({
       await refreshResolution(nextId, sagaDefaultId);
       setStatusMessage(
         nextId
-          ? 'Session-Look-Override gespeichert.'
-          : 'Saga-Look-Vererbung aktiv — Override entfernt.',
+          ? t('sagaSession.session.look.overrideSaved')
+          : t('sagaSession.session.look.inheritActive'),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('sagaSession.session.look.saveError'));
     } finally {
       setSaving(false);
     }
@@ -198,7 +200,7 @@ export function SessionLookSettings({
   if (loading) {
     return (
       <div className="space-y-2" data-session-look-settings="loading">
-        <p className="text-sm text-muted-foreground">Session-Look wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{t('sagaSession.session.look.loading')}</p>
       </div>
     );
   }
@@ -206,9 +208,11 @@ export function SessionLookSettings({
   return (
     <section className="space-y-3 rounded-lg border border-border p-3" data-session-look-settings="v1">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">Session-Look</h3>
+        <h3 className="text-sm font-semibold text-foreground">
+          {t('sagaSession.session.look.title')}
+        </h3>
         <p className="text-xs text-muted-foreground">
-          Standard: Saga-Look übernehmen. Override gilt nur für diese Session.
+          {t('sagaSession.session.look.subtitle')}
         </p>
       </div>
 
@@ -229,7 +233,9 @@ export function SessionLookSettings({
       ) : null}
 
       <div className="rounded-md bg-muted/30 px-3 py-2 text-sm" data-session-look-resolved>
-        <p className="text-xs text-muted-foreground">Aktuell aufgelöst</p>
+        <p className="text-xs text-muted-foreground">
+          {t('sagaSession.session.look.currentlyResolved')}
+        </p>
         <p className="font-medium">
           <span data-session-look-origin={resolution?.reason ?? 'unknown'}>
             {resolution ? lookOriginLabelDe(resolution.reason) : '—'}
@@ -239,7 +245,7 @@ export function SessionLookSettings({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="session-look-select">Look für diese Session</Label>
+        <Label htmlFor="session-look-select">{t('sagaSession.session.look.selectLabel')}</Label>
         <Select
           value={selectedLookId}
           onValueChange={(value) => {
@@ -252,10 +258,12 @@ export function SessionLookSettings({
             className="min-h-11"
             data-session-look-select
           >
-            <SelectValue placeholder="Saga-Look übernehmen" />
+            <SelectValue placeholder={t('sagaSession.session.look.inheritOption')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={INHERIT_SENTINEL}>Saga-Look übernehmen</SelectItem>
+            <SelectItem value={INHERIT_SENTINEL}>
+              {t('sagaSession.session.look.inheritOption')}
+            </SelectItem>
             {looks.map((row) => (
               <SelectItem key={row.profile.id} value={row.profile.id}>
                 {row.current.displayName}
@@ -265,7 +273,7 @@ export function SessionLookSettings({
         </Select>
         {!isGm ? (
           <p className="text-xs text-muted-foreground" data-session-look-readonly>
-            Nur der Spielleiter kann den Session-Look ändern.
+            {t('sagaSession.session.look.gmOnlyHint')}
           </p>
         ) : null}
       </div>
@@ -278,7 +286,7 @@ export function SessionLookSettings({
         onClick={openLookEditor}
         data-session-look-library-link
       >
-        In Bibliothek bearbeiten
+        {t('sagaSession.session.look.editInLibrary')}
       </Button>
     </section>
   );

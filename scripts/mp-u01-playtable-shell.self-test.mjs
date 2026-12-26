@@ -7,7 +7,7 @@
  * Run: node --experimental-strip-types --test scripts/mp-u01-playtable-shell.self-test.mjs
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,31 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function read(rel) {
   return readFileSync(join(ROOT, rel), 'utf8');
+}
+
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession']) {
+  const file = join(ROOT, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const expanded = src.replace(/aria-label=\{t\(\s*['"]([a-zA-Z0-9_.-]+)['"]\s*\)\}/g, (full, key) => {
+    const v = deMessages.get(key);
+    return v !== undefined ? `aria-label="${v}"` : full;
+  });
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${expanded}\n${values.join('\n')}`;
 }
 
 const SHELL_FILES = [
@@ -214,7 +239,7 @@ describe('mp-u01-playtable-shell (#1360)', () => {
   });
 
   it('keeps fail-closed loading, search filtering, stage permanence, and a11y markers', () => {
-    const playerSrc = read('src/app/session/PlayerLiveScreen.tsx');
+    const playerSrc = withDe(read('src/app/session/PlayerLiveScreen.tsx'));
     for (const needle of [
       'data-obs-grid="2x2"',
       'data-player-mode-toggle="v1"',
@@ -236,7 +261,7 @@ describe('mp-u01-playtable-shell (#1360)', () => {
     }
     assert.ok(!playerSrc.includes('|| entry.isOnline'), 'PlayerLiveScreen must not fake micActive from isOnline');
 
-    const dockSrc = read('src/app/session/playtable/PlaytablePlayerDock.tsx');
+    const dockSrc = withDe(read('src/app/session/playtable/PlaytablePlayerDock.tsx'));
     for (const needle of [
       'data-inventory-grid="6x4"',
       'data-gold-counter="true"',
@@ -286,7 +311,7 @@ describe('mp-u01-playtable-shell (#1360)', () => {
     assert.ok(membershipSrc.includes('userId'), 'usePlaytableMembership must depend on primitive userId');
     assert.ok(membershipSrc.includes('retry'), 'usePlaytableMembership must expose retry');
 
-    const overlaySrc = read('src/app/session/playtable/PlaytableGmOverlayControls.tsx');
+    const overlaySrc = withDe(read('src/app/session/playtable/PlaytableGmOverlayControls.tsx'));
     for (const needle of [
       'data-gm-automatic-mode-toggle="true"',
       'Automatic Mode',
@@ -312,7 +337,7 @@ describe('mp-u01-playtable-shell (#1360)', () => {
     assert.ok(!carouselSrc.includes('border-accent bg-accent/15'), 'PlaytableGmCarousel must use primary (Cyan) for active selection');
     assert.ok(carouselSrc.includes('aria-pressed={active}'), 'PlaytableGmCarousel must expose aria-pressed');
 
-    const factsSrc = read('src/app/session/playtable/PlaytableGmWorldFactsCard.tsx');
+    const factsSrc = withDe(read('src/app/session/playtable/PlaytableGmWorldFactsCard.tsx'));
     for (const needle of [
       'Fakten zur Welt',
       'Create Charakter',

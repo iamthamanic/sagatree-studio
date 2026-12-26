@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../shared/ui/select';
+import { useLocale } from '../../../lib/i18n';
 
 const UNASSIGNED_VALUE = '__unassigned__';
 
@@ -49,6 +50,7 @@ export function NpcCreatureAssignControllerDialog({
   definition,
   gmProjects,
 }: NpcCreatureAssignControllerDialogProps) {
+  const { t } = useLocale();
   const [projectId, setProjectId] = useState('');
   const [members, setMembers] = useState<ProjectMemberDto[]>([]);
   const [controllerUserId, setControllerUserId] = useState<string>(UNASSIGNED_VALUE);
@@ -91,7 +93,7 @@ export function NpcCreatureAssignControllerDialog({
           toast.error(
             error instanceof Error
               ? error.message
-              : 'Mitglieder konnten nicht geladen werden.',
+              : t('libraryItems.npcs.dialogs.membersLoadFailed'),
           );
           setMembers([]);
         }
@@ -107,7 +109,7 @@ export function NpcCreatureAssignControllerDialog({
 
   const handleSave = async () => {
     if (!definition || !projectId) {
-      toast.error('Bitte eine Kampagne wählen.');
+      toast.error(t('libraryItems.npcs.assign.selectCampaignError'));
       return;
     }
 
@@ -123,14 +125,14 @@ export function NpcCreatureAssignControllerDialog({
       });
       toast.success(
         controllerUserId === UNASSIGNED_VALUE
-          ? 'Kontrolle beim Gamemaster'
-          : 'Spieler zugewiesen',
+          ? t('libraryItems.npcs.assign.savedGm')
+          : t('libraryItems.npcs.assign.savedPlayer'),
       );
       onOpenChange(false);
     } catch (error) {
       console.error('Controller assign failed:', error);
       toast.error(
-        error instanceof Error ? error.message : 'Zuweisung fehlgeschlagen.',
+        error instanceof Error ? error.message : t('libraryItems.npcs.assign.failed'),
       );
     } finally {
       setSaving(false);
@@ -141,25 +143,25 @@ export function NpcCreatureAssignControllerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md" data-npc-assign-controller-dialog>
         <DialogHeader>
-          <DialogTitle>Spieler zuweisen</DialogTitle>
+          <DialogTitle>{t('libraryItems.npcs.assign.title')}</DialogTitle>
           <DialogDescription>
             {definition
-              ? `Kontrolle für „${definition.name}“ — Sheet Mode und Identität bleiben unverändert.`
-              : 'Kontrolle für eine Figur zuweisen.'}
+              ? t('libraryItems.npcs.assign.descriptionNamed', { name: definition.name })
+              : t('libraryItems.npcs.assign.descriptionDefault')}
           </DialogDescription>
         </DialogHeader>
 
         {gmProjects.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Keine aktive Kampagne, in der du Gamemaster bist.
+            {t('libraryItems.npcs.assign.noGmCampaigns')}
           </p>
         ) : (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="npc-assign-project">Kampagne</Label>
+              <Label htmlFor="npc-assign-project">{t('libraryItems.npcs.assign.campaignLabel')}</Label>
               <Select value={projectId || undefined} onValueChange={setProjectId}>
                 <SelectTrigger id="npc-assign-project" className="h-11 min-h-11">
-                  <SelectValue placeholder="Kampagne wählen" />
+                  <SelectValue placeholder={t('libraryItems.npcs.assign.campaignPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {gmProjects.map((project) => (
@@ -172,11 +174,11 @@ export function NpcCreatureAssignControllerDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="npc-assign-controller">Kontrolle</Label>
+              <Label htmlFor="npc-assign-controller">{t('libraryItems.npcs.assign.controllerLabel')}</Label>
               {loadingMembers ? (
                 <div className="flex h-11 items-center gap-2 text-sm text-muted-foreground">
                   <CircleNotch className="size-4 animate-spin" aria-hidden="true" />
-                  Mitglieder werden geladen…
+                  {t('libraryItems.npcs.dialogs.loadingMembers')}
                 </div>
               ) : (
                 <Select
@@ -185,15 +187,15 @@ export function NpcCreatureAssignControllerDialog({
                   disabled={!projectId}
                 >
                   <SelectTrigger id="npc-assign-controller" className="h-11 min-h-11">
-                    <SelectValue placeholder="Kontrolle wählen" />
+                    <SelectValue placeholder={t('libraryItems.npcs.assign.controllerPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={UNASSIGNED_VALUE}>Gamemaster (nicht zugewiesen)</SelectItem>
+                    <SelectItem value={UNASSIGNED_VALUE}>{t('libraryItems.npcs.assign.unassignedGm')}</SelectItem>
                     {members.map((member) => (
                       <SelectItem key={member.user_id} value={member.user_id}>
                         {member.role === 'gm'
-                          ? `SL · ${member.user_id.slice(0, 8)}…`
-                          : `Spieler · ${member.user_id.slice(0, 8)}…`}
+                          ? t('libraryItems.npcs.assign.memberGm', { id: member.user_id.slice(0, 8) })
+                          : t('libraryItems.npcs.assign.memberPlayer', { id: member.user_id.slice(0, 8) })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -210,7 +212,7 @@ export function NpcCreatureAssignControllerDialog({
             className="h-11 min-h-11"
             onClick={() => onOpenChange(false)}
           >
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
           <Button
             type="button"
@@ -219,7 +221,7 @@ export function NpcCreatureAssignControllerDialog({
             onClick={() => void handleSave()}
             data-npc-assign-controller-save
           >
-            {saving ? 'Speichert…' : 'Zuweisen'}
+            {saving ? t('libraryItems.common.savingShort') : t('libraryItems.npcs.assign.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

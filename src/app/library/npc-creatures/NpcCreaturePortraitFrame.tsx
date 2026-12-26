@@ -19,6 +19,7 @@ import {
   useImageLightbox,
 } from '../../../shared/ui';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
 
 export interface NpcCreaturePortraitFrameProps {
   definition: NpcCreatureDefinition;
@@ -29,6 +30,7 @@ export function NpcCreaturePortraitFrame({
   definition,
   className,
 }: NpcCreaturePortraitFrameProps) {
+  const { t } = useLocale();
   const [mode, setMode] = useState<ItemVisualMode>('2d');
   const [imageFailed, setImageFailed] = useState(false);
   const lightbox = useImageLightbox();
@@ -36,7 +38,7 @@ export function NpcCreaturePortraitFrame({
     ? buildNpcCreatureIconPublicSrc(definition.iconKey)
     : null;
   const showImage = Boolean(iconSrc) && !imageFailed && mode === '2d';
-  const imageAlt = `Portrait von ${definition.name}`;
+  const imageAlt = t('libraryItems.npcs.portrait.alt', { name: definition.name });
 
   return (
     <div
@@ -62,13 +64,13 @@ export function NpcCreaturePortraitFrame({
             data-npc-creature-portrait-3d-empty
           >
             <Cube className="size-8 opacity-70" aria-hidden="true" />
-            <p>Noch kein 3D-Modell für diese Figur.</p>
+            <p>{t('libraryItems.npcs.portrait.noModel3d')}</p>
           </div>
         ) : showImage ? (
           <button
             type="button"
             className="flex h-full w-full cursor-zoom-in items-center justify-center p-3"
-            aria-label={`${imageAlt} vergrößern`}
+            aria-label={t('libraryItems.common.enlargeImage', { alt: imageAlt })}
             data-npc-creature-portrait-2d
             onClick={() =>
               lightbox.openImage({

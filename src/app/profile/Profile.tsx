@@ -72,7 +72,7 @@ export function Profile() {
   const handleCopyUserId = async () => {
     const id = user?.id?.trim();
     if (!id) {
-      toast.error('User ID nicht verfügbar');
+      toast.error(t('shellHub.profile.userIdUnavailable'));
       return;
     }
     try {
@@ -89,10 +89,10 @@ export function Profile() {
         document.body.removeChild(textarea);
       }
       setUserIdCopied(true);
-      toast.success('User ID kopiert');
+      toast.success(t('shellHub.profile.userIdCopied'));
       window.setTimeout(() => setUserIdCopied(false), 2000);
     } catch {
-      toast.error('User ID konnte nicht kopiert werden');
+      toast.error(t('shellHub.profile.userIdCopyFailed'));
     }
   };
 
@@ -102,9 +102,11 @@ export function Profile() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 
+  const deferredHint = locale === 'de' ? DEFERRED_SETTING_HINT_DE : t('shellHub.profile.deferredHint');
+
   const handleSignOut = async () => {
     await signOut();
-    toast.success('Erfolgreich abgemeldet');
+    toast.success(t('shell.nav.logoutSuccess'));
   };
 
   return (
@@ -171,10 +173,10 @@ export function Profile() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base md:text-lg">
                   <User className="size-5" />
-                  Profil
+                  {t('common.settings.tabs.profile')}
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Deine persönlichen Informationen
+                  {t('shellHub.profile.profileDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -184,12 +186,14 @@ export function Profile() {
 
                 <div className="space-y-3">
                   <div className="space-y-2">
-                    <Label htmlFor="email">E-Mail</Label>
+                    <Label htmlFor="email">{t('shellHub.profile.emailLabel')}</Label>
                     <Input id="email" type="email" defaultValue={user?.email} disabled />
-                    <p className="text-xs text-muted-foreground">E-Mail kann nicht geändert werden</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('shellHub.profile.emailImmutable')}
+                    </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="user-id">User ID</Label>
+                    <Label htmlFor="user-id">{t('shellHub.profile.userIdLabel')}</Label>
                     <div className="flex min-w-0 items-center gap-2">
                       <Input
                         id="user-id"
@@ -204,7 +208,7 @@ export function Profile() {
                         className="size-11 shrink-0 px-0"
                         onClick={() => void handleCopyUserId()}
                         disabled={!user?.id}
-                        aria-label="User ID kopieren"
+                        aria-label={t('shellHub.profile.userIdCopyAria')}
                         data-account-user-id-copy
                       >
                         {userIdCopied ? (
@@ -224,7 +228,7 @@ export function Profile() {
                   data-profile-sign-out
                 >
                   <SignOut className="mr-2 size-4" />
-                  Abmelden
+                  {t('shell.nav.logout')}
                 </Button>
               </CardContent>
             </Card>
@@ -235,38 +239,42 @@ export function Profile() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base md:text-lg">
                   <Palette className="size-5" />
-                  Darstellung
+                  {t('common.settings.tabs.appearance')}
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Passe das Aussehen der App an
+                  {t('shellHub.profile.appearanceDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium md:text-base">Dark Mode</p>
+                    <p className="text-sm font-medium md:text-base">
+                      {t('shellHub.profile.darkModeLabel')}
+                    </p>
                     <p className="text-xs text-muted-foreground md:text-sm">
-                      Dunkles Farbschema verwenden
+                      {t('shellHub.profile.darkModeDescription')}
                     </p>
                   </div>
                   <Switch
                     checked={isDarkMode}
                     onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
-                    aria-label="Dark Mode umschalten"
+                    aria-label={t('shell.login.darkModeToggle')}
                   />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between gap-3 opacity-70">
                   <div>
-                    <p className="text-sm font-medium md:text-base">Kompakte Ansicht</p>
+                    <p className="text-sm font-medium md:text-base">
+                      {t('shellHub.profile.compactViewLabel')}
+                    </p>
                     <p className="text-xs text-muted-foreground md:text-sm">
-                      {DEFERRED_SETTING_HINT_DE}
+                      {deferredHint}
                     </p>
                   </div>
                   <Switch
                     disabled
-                    aria-label="Kompakte Ansicht umschalten"
-                    title={DEFERRED_SETTING_HINT_DE}
+                    aria-label={t('shellHub.profile.compactViewAria')}
+                    title={deferredHint}
                     data-settings-deferred="compact"
                   />
                 </div>
@@ -280,7 +288,7 @@ export function Profile() {
                     Aiberto
                   </CardTitle>
                   <CardDescription className="text-xs md:text-sm">
-                    Farbe und Bewegungsverhalten des Companions
+                    {t('shellHub.profile.aibertoDescription')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -295,39 +303,43 @@ export function Profile() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base md:text-lg">
                   <Bell className="size-5" />
-                  Benachrichtigungen
+                  {t('common.settings.tabs.notifications')}
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Verwalte deine Benachrichtigungen
+                  {t('shellHub.profile.notificationsDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between gap-3 opacity-70">
                   <div>
-                    <p className="text-sm font-medium md:text-base">Session-Einladungen</p>
+                    <p className="text-sm font-medium md:text-base">
+                      {t('shellHub.profile.sessionInvitesLabel')}
+                    </p>
                     <p className="text-xs text-muted-foreground md:text-sm">
-                      {DEFERRED_SETTING_HINT_DE}
+                      {deferredHint}
                     </p>
                   </div>
                   <Switch
                     disabled
-                    aria-label="Session-Einladungen"
-                    title={DEFERRED_SETTING_HINT_DE}
+                    aria-label={t('shellHub.profile.sessionInvitesLabel')}
+                    title={deferredHint}
                     data-settings-deferred="session-invites"
                   />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between gap-3 opacity-70">
                   <div>
-                    <p className="text-sm font-medium md:text-base">Community-Updates</p>
+                    <p className="text-sm font-medium md:text-base">
+                      {t('shellHub.profile.communityUpdatesLabel')}
+                    </p>
                     <p className="text-xs text-muted-foreground md:text-sm">
-                      {DEFERRED_SETTING_HINT_DE}
+                      {deferredHint}
                     </p>
                   </div>
                   <Switch
                     disabled
-                    aria-label="Community-Updates"
-                    title={DEFERRED_SETTING_HINT_DE}
+                    aria-label={t('shellHub.profile.communityUpdatesLabel')}
+                    title={deferredHint}
                     data-settings-deferred="community-updates"
                   />
                 </div>
@@ -340,39 +352,43 @@ export function Profile() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base md:text-lg">
                   <SpeakerHigh className="size-5" />
-                  Audio & Video
+                  {t('common.settings.tabs.audioVideo')}
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Einstellungen für Sessions
+                  {t('shellHub.profile.audioVideoDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between gap-3 opacity-70">
                   <div>
-                    <p className="text-sm font-medium md:text-base">Mikrofon aktivieren</p>
+                    <p className="text-sm font-medium md:text-base">
+                      {t('shellHub.profile.micEnableLabel')}
+                    </p>
                     <p className="text-xs text-muted-foreground md:text-sm">
-                      {DEFERRED_SETTING_HINT_DE}
+                      {deferredHint}
                     </p>
                   </div>
                   <Switch
                     disabled
-                    aria-label="Mikrofon aktivieren"
-                    title={DEFERRED_SETTING_HINT_DE}
+                    aria-label={t('shellHub.profile.micEnableLabel')}
+                    title={deferredHint}
                     data-settings-deferred="mic-auto"
                   />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between gap-3 opacity-70">
                   <div>
-                    <p className="text-sm font-medium md:text-base">Kamera aktivieren</p>
+                    <p className="text-sm font-medium md:text-base">
+                      {t('shellHub.profile.cameraEnableLabel')}
+                    </p>
                     <p className="text-xs text-muted-foreground md:text-sm">
-                      {DEFERRED_SETTING_HINT_DE}
+                      {deferredHint}
                     </p>
                   </div>
                   <Switch
                     disabled
-                    aria-label="Kamera aktivieren"
-                    title={DEFERRED_SETTING_HINT_DE}
+                    aria-label={t('shellHub.profile.cameraEnableLabel')}
+                    title={deferredHint}
                     data-settings-deferred="camera-auto"
                   />
                 </div>
@@ -472,10 +488,10 @@ export function Profile() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base md:text-lg">
                   <Sparkle className="size-5" />
-                  AI
+                  {t('common.settings.tabs.ai')}
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Aiberto in der App (API-Key / Ollama) oder Extern per MCP. Medien unter Bild, 3D, Video, Audio.
+                  {t('shellHub.profile.aiDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -488,23 +504,23 @@ export function Profile() {
                   <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
                     <TabsTrigger value="organize" className="gap-1.5" data-settings-ai-tab="organize">
                       <Folders className="size-3.5" aria-hidden="true" />
-                      Organize
+                      {t('shellHub.profile.aiTabOrganize')}
                     </TabsTrigger>
                     <TabsTrigger value="bild" className="gap-1.5" data-settings-ai-tab="bild">
                       <Image className="size-3.5" aria-hidden="true" />
-                      Bild
+                      {t('shellHub.profile.aiTabImage')}
                     </TabsTrigger>
                     <TabsTrigger value="3d" className="gap-1.5" data-settings-ai-tab="3d">
                       <Cube className="size-3.5" aria-hidden="true" />
-                      3D
+                      {t('shellHub.profile.aiTab3d')}
                     </TabsTrigger>
                     <TabsTrigger value="video" className="gap-1.5" data-settings-ai-tab="video">
                       <VideoCamera className="size-3.5" aria-hidden="true" />
-                      Video
+                      {t('shellHub.profile.aiTabVideo')}
                     </TabsTrigger>
                     <TabsTrigger value="audio" className="gap-1.5" data-settings-ai-tab="audio">
                       <Waveform className="size-3.5" aria-hidden="true" />
-                      Audio
+                      {t('shellHub.profile.aiTabAudio')}
                     </TabsTrigger>
                   </TabsList>
 
@@ -514,28 +530,28 @@ export function Profile() {
 
                   <TabsContent value="bild" className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      Provider für 2D-Bildgenerierung (z. B. Item-Thumbnails).
+                      {t('shellHub.profile.aiDescImage')}
                     </p>
                     <AiProviderCredentialsPanel tab="bild" />
                   </TabsContent>
 
                   <TabsContent value="3d" className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      Provider für Image-to-3D (GLB-Upload braucht keinen Key).
+                      {t('shellHub.profile.aiDesc3d')}
                     </p>
                     <AiProviderCredentialsPanel tab="3d" />
                   </TabsContent>
 
                   <TabsContent value="video" className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      Provider für KI-Video.
+                      {t('shellHub.profile.aiDescVideo')}
                     </p>
                     <AiProviderCredentialsPanel tab="video" />
                   </TabsContent>
 
                   <TabsContent value="audio" className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      Provider für KI-Audio und Stimmen.
+                      {t('shellHub.profile.aiDescAudio')}
                     </p>
                     <AiProviderCredentialsPanel tab="audio" />
                   </TabsContent>
@@ -548,15 +564,15 @@ export function Profile() {
             <Card className="border-destructive">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base text-destructive md:text-lg">
-                  Gefahrenbereich
+                  {t('common.settings.tabs.danger')}
                 </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Irreversible Aktionen
+                  {t('shellHub.profile.dangerDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <Button variant="destructive" className="w-full">
-                  Konto löschen
+                  {t('shellHub.profile.deleteAccount')}
                 </Button>
               </CardContent>
             </Card>

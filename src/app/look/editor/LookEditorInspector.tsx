@@ -6,6 +6,7 @@ import type { LookProfileVersion } from '../../../domains/look/types';
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
 import { Input } from '../../../shared/ui/input';
+import { useLocale } from '../../../lib/i18n';
 import type { LookEditorUiDraft } from './look-editor-draft';
 import type { LookEditorSectionId } from './look-editor-sections';
 import { CharacterLookInspector } from './inspectors/CharacterLookInspector';
@@ -33,12 +34,13 @@ export function LookEditorInspector({
   onChange,
   onRestoreVersion,
 }: Props) {
+  const { t } = useLocale();
   return (
     <div className="space-y-4 p-3" data-look-editor-inspector={section}>
       {section === 'overview' ? (
         <div className="space-y-3">
           <div className="space-y-2">
-            <Label htmlFor="look-name">Name</Label>
+            <Label htmlFor="look-name">{t('libraryItems.common.name')}</Label>
             <Input
               id="look-name"
               className="min-h-11"
@@ -48,21 +50,21 @@ export function LookEditorInspector({
             />
           </div>
           <details className="rounded-md border border-border p-2">
-            <summary className="cursor-pointer text-sm font-medium">Erweitert</summary>
+            <summary className="cursor-pointer text-sm font-medium">{t('libraryItems.looks.editor.advancedSummary')}</summary>
             <div className="mt-2 space-y-2">
-              <Label htmlFor="look-advanced-note">Notiz (keine Provider-Rohdaten)</Label>
+              <Label htmlFor="look-advanced-note">{t('libraryItems.looks.editor.advancedNoteLabel')}</Label>
               <Input
                 id="look-advanced-note"
                 disabled={disabled}
                 value={draft.advancedNote}
                 onChange={(e) => onChange({ advancedNote: e.target.value })}
-                placeholder="Optional"
+                placeholder={t('libraryItems.looks.editor.optionalPlaceholder')}
               />
             </div>
           </details>
           {versions.length > 0 ? (
             <div className="space-y-2" data-look-editor-versions>
-              <p className="text-sm font-medium">Gespeicherte Versionen</p>
+              <p className="text-sm font-medium">{t('libraryItems.looks.editor.savedVersions')}</p>
               <ul className="max-h-48 space-y-1 overflow-y-auto">
                 {[...versions]
                   .slice()
@@ -74,8 +76,9 @@ export function LookEditorInspector({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm">
-                          Version {version.version}
-                          {currentVersion === version.version ? ' · aktuell' : ''}
+                          {currentVersion === version.version
+                            ? t('libraryItems.looks.editor.versionCurrent', { version: version.version })
+                            : t('libraryItems.looks.versionLabel', { version: version.version })}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {version.displayName}
@@ -88,7 +91,7 @@ export function LookEditorInspector({
                         disabled={disabled || currentVersion === version.version}
                         onClick={() => onRestoreVersion?.(version)}
                       >
-                        Laden
+                        {t('libraryItems.looks.editor.loadVersion')}
                       </Button>
                     </li>
                   ))}

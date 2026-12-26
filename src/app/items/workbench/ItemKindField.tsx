@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '../../../shared/ui/select';
 import type { ItemKindKey } from '../../../domains/items';
+import { useLocale } from '../../../lib/i18n';
 import type { WorkbenchFormState } from './workbenchForm';
 import { WORKBENCH_TYPE_ENTRIES } from './workbenchLabels';
 
@@ -21,9 +22,10 @@ export interface ItemKindFieldProps {
 }
 
 export function ItemKindField({ form, readOnly, onKindChange }: ItemKindFieldProps) {
+  const { t } = useLocale();
   return (
     <div className="space-y-2" data-item-workbench-kind-field>
-      <Label htmlFor="wb-kind">Item-Art</Label>
+      <Label htmlFor="wb-kind">{t('libraryItems.itemWorkbench.kindField.label')}</Label>
       <Select
         value={form.kindKey}
         disabled={readOnly}
@@ -39,7 +41,7 @@ export function ItemKindField({ form, readOnly, onKindChange }: ItemKindFieldPro
         <SelectContent>
           {WORKBENCH_TYPE_ENTRIES.map((entry) => (
             <SelectItem key={entry.id} value={entry.kindKey}>
-              {entry.label}
+              {t(`libraryItems.itemWorkbench.typeEntry.${entry.id}.label`)}
             </SelectItem>
           ))}
         </SelectContent>

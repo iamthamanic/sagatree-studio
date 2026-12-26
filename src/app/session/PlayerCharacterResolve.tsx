@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../shared/ui/button';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import { projectService } from '../../infrastructure/project/project-service';
 import { sessionService } from '../../infrastructure/session/session-service';
 import { characterService } from '../../infrastructure/character/character-service';
@@ -24,15 +25,16 @@ export function PlayerCharacterResolve({
   onNavigateHome,
 }: PlayerCharacterResolveProps) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState('Charakter wird aufgelöst…');
+  const [statusKind, setStatusKind] = useState<'resolving' | 'redirecting'>('resolving');
 
   useEffect(() => {
     let cancelled = false;
     const run = async () => {
       try {
         if (!user) {
-          setError('Anmeldung erforderlich');
+          setError(t('sagaSession.hooks.authRequired'));
           return;
         }
         const { session } = await projectService.getSessionByPublicIds(
@@ -44,19 +46,17 @@ export function PlayerCharacterResolve({
         if (cancelled) return;
         const membership = detail.players.find((p) => p.userId === user.id);
         if (!membership?.characterId) {
-          setError(
-            'Kein Charakter an diese Session gebunden. Bitte über Session-Join mit Charakter beitreten.',
-          );
+          setError(t('sagaSession.hooks.playerPanel.noCharacterBound'));
           return;
         }
         const character = await characterService.getCharacterById(membership.characterId);
         if (cancelled) return;
         const publicId = character.publicId?.trim().toUpperCase();
         if (!publicId) {
-          setError('Gebundener Charakter hat keine Public ID');
+          setError(t('sagaSession.session.playerResolve.noPublicId'));
           return;
         }
-        setStatus('Weiterleitung zur Character-Live-Route…');
+        setStatusKind('redirecting');
         const path = pathForSessionLive(sagaPublicId, sessionPublicId, 'player', publicId);
         if (typeof window !== 'undefined') {
           window.history.replaceState(null, '', path);
@@ -64,29 +64,35 @@ export function PlayerCharacterResolve({
         }
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Auflösung fehlgeschlagen');
+        setError(
+          err instanceof Error ? err.message : t('sagaSession.session.playerResolve.failed'),
+        );
       }
     };
     void run();
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId, sessionPublicId, user]);
+  }, [sagaPublicId, sessionPublicId, user, t]);
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-3 p-6" data-player-character-resolve="v1">
-      <h1 className="text-xl font-semibold">Player · Charakter auflösen</h1>
+      <h1 className="text-xl font-semibold">{t('sagaSession.session.playerResolve.title')}</h1>
       {error ? (
         <>
           <p className="text-sm text-destructive" role="alert">
             {error}
           </p>
           <Button type="button" variant="ghost" className="self-start" onClick={onNavigateHome}>
-            Zurück
+            {t('workspace.saga.back')}
           </Button>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">{status}</p>
+        <p className="text-sm text-muted-foreground">
+          {statusKind === 'redirecting'
+            ? t('sagaSession.session.playerResolve.redirecting')
+            : t('sagaSession.session.playerResolve.resolving')}
+        </p>
       )}
     </div>
   );

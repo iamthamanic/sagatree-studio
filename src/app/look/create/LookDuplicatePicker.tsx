@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { LookProfileRecord } from '../../../domains/look';
 import { duplicateLookProfile, listLookProfiles } from '../../../infrastructure/look';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 
 export type LookDuplicatePickerProps = {
   onBack: () => void;
@@ -13,6 +14,7 @@ export type LookDuplicatePickerProps = {
 };
 
 export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePickerProps) {
+  const { t } = useLocale();
   const [looks, setLooks] = useState<LookProfileRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
         if (!cancelled) setLooks(rows);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Looks konnten nicht geladen werden.');
+          setError(err instanceof Error ? err.message : t('libraryItems.looks.browser.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -37,7 +39,7 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const handleDuplicate = async (profileId: string, displayName: string) => {
     if (busyId) return;
@@ -46,11 +48,11 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
     try {
       const copy = await duplicateLookProfile({
         sourceProfileId: profileId,
-        displayName: `${displayName.trim() || 'Look'} (Kopie)`,
+        displayName: t('libraryItems.looks.copySuffix', { name: displayName.trim() || t('libraryItems.looks.fallbackName') }),
       });
       onDuplicated(copy.profile.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Duplizieren fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('libraryItems.common.duplicateFailed'));
     } finally {
       setBusyId(null);
     }
@@ -60,9 +62,9 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
     <div className="mx-auto flex h-full max-w-lg flex-col gap-4 p-4" data-look-duplicate-picker>
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" className="min-h-11" onClick={onBack}>
-          Zurück
+          {t('libraryItems.common.back')}
         </Button>
-        <h1 className="text-lg font-semibold">Look duplizieren</h1>
+        <h1 className="text-lg font-semibold">{t('libraryItems.looks.card.duplicate')}</h1>
       </div>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
@@ -70,9 +72,9 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
         </p>
       ) : null}
       {loading ? (
-        <p className="text-sm text-muted-foreground">Lädt Looks…</p>
+        <p className="text-sm text-muted-foreground">{t('libraryItems.looks.duplicatePicker.loading')}</p>
       ) : looks.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Keine Looks zum Duplizieren.</p>
+        <p className="text-sm text-muted-foreground">{t('libraryItems.looks.duplicatePicker.empty')}</p>
       ) : (
         <ul className="space-y-2 overflow-y-auto">
           {looks.map((row) => (
@@ -83,7 +85,7 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{row.current.displayName}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Version {row.profile.currentVersion}
+                  {t('libraryItems.looks.versionLabel', { version: row.profile.currentVersion })}
                 </p>
               </div>
               <Button
@@ -94,7 +96,7 @@ export function LookDuplicatePicker({ onBack, onDuplicated }: LookDuplicatePicke
                 onClick={() => void handleDuplicate(row.profile.id, row.current.displayName)}
                 data-look-duplicate-pick={row.profile.id}
               >
-                {busyId === row.profile.id ? '…' : 'Duplizieren'}
+                {busyId === row.profile.id ? '…' : t('libraryItems.common.duplicate')}
               </Button>
             </li>
           ))}

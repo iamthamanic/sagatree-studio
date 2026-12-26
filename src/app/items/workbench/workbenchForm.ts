@@ -199,15 +199,20 @@ export function typeChangeLosesFields(form: WorkbenchFormState, nextType: Invent
   return false;
 }
 
-export function buildWorkbenchDraft(form: WorkbenchFormState): ItemDefinitionDraft | string {
+export function buildWorkbenchDraft(
+  form: WorkbenchFormState,
+  t?: (key: string) => string,
+): ItemDefinitionDraft | string {
   const name = form.name.trim();
-  if (name.length < 1 || name.length > 80) return 'Name muss 1–80 Zeichen haben.';
+  if (name.length < 1 || name.length > 80) {
+    return t ? t('libraryItems.itemWorkbench.validation.nameLength') : 'Name muss 1–80 Zeichen haben.';
+  }
   const description = form.description.trim().slice(0, 1000);
   if (!Number.isInteger(form.stackLimit) || form.stackLimit < 1 || form.stackLimit > 99) {
-    return 'Stacklimit muss 1–99 sein.';
+    return t ? t('libraryItems.itemWorkbench.validation.stackLimit') : 'Stacklimit muss 1–99 sein.';
   }
   if (form.availability === 'world' && !form.worldProfileId.trim()) {
-    return 'Bitte eine Welt für das Welt-Item wählen.';
+    return t ? t('libraryItems.itemWorkbench.validation.worldRequired') : 'Bitte eine Welt für das Welt-Item wählen.';
   }
 
   const draft: ItemDefinitionDraft = {
@@ -262,7 +267,7 @@ export function buildWorkbenchDraft(form: WorkbenchFormState): ItemDefinitionDra
       form.containerCapacity < 1 ||
       form.containerCapacity > 20
     ) {
-      return 'Kapazität muss 1–20 sein.';
+      return t ? t('libraryItems.itemWorkbench.validation.capacity') : 'Kapazität muss 1–20 sein.';
     }
     draft.containerCapacity = form.containerCapacity;
     draft.stackLimit = 1;

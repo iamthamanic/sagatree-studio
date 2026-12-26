@@ -5,6 +5,7 @@
  * Location: src/app/project/overview/SagaHubMetaBar.tsx
  */
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 
 export type SagaHubMetaBarProps = {
   sagaTitle: string;
@@ -21,7 +22,8 @@ export function SagaHubMetaBar({
   roleLabel,
   onLeave,
 }: SagaHubMetaBarProps) {
-  const title = sagaTitle.trim() || 'Saga';
+  const { t } = useLocale();
+  const title = sagaTitle.trim() || t('sagaSession.project.common.sagaFallback');
 
   return (
     <div
@@ -31,7 +33,7 @@ export function SagaHubMetaBar({
       <div className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card/80 px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="flex min-w-0 items-baseline gap-2 truncate text-[0.7rem] uppercase tracking-wide text-muted-foreground">
-            <span>Saga</span>
+            <span>{t('sagaSession.project.common.sagaFallback')}</span>
             <span
               className="font-mono tracking-[0.14em] text-muted-foreground"
               data-saga-hub-public-id
@@ -54,7 +56,7 @@ export function SagaHubMetaBar({
           {coverUrl ? (
             <img
               src={coverUrl}
-              alt={`Saga-Cover: ${title}`}
+              alt={t('sagaSession.project.metaBar.coverAlt', { title })}
               className="absolute inset-0 size-full object-cover object-center"
               data-saga-hub-saga-cover
             />
@@ -73,7 +75,7 @@ export function SagaHubMetaBar({
       <section
         className="flex h-full min-w-0 items-center gap-2 self-stretch rounded-lg border border-border bg-card/80 px-2.5 py-2"
         data-saga-hub-meta-actions
-        aria-label="Saga-Rolle und Aktionen"
+        aria-label={t('sagaSession.project.metaBar.actionsAria')}
       >
         <span
           className="inline-flex min-h-8 shrink-0 items-center rounded-full bg-cyan-500/15 px-2.5 text-[13px] font-semibold text-cyan-600 dark:text-cyan-400"
@@ -88,7 +90,7 @@ export function SagaHubMetaBar({
           onClick={onLeave}
           data-saga-hub-leave
         >
-          Zurück
+          {t('workspace.saga.back')}
         </Button>
       </section>
     </div>

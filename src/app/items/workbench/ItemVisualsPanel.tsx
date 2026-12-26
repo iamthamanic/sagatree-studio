@@ -15,6 +15,7 @@ import {
 } from '../../../shared/ui/dialog';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemDefinition } from '../../../domains/character/inventory-v2';
 import {
   ItemVisualModeToggle,
@@ -44,13 +45,13 @@ export interface ItemVisualsPanelProps {
   onPreviewUrlChange?: (url: string | null) => void;
 }
 
-function phaseLabel(phase: string, progress: number): string {
-  if (phase === 'uploading') return 'Wird hochgeladen…';
-  if (phase === 'starting') return 'Job wird gestartet…';
-  if (phase === 'waiting') return `Wartet… (${progress}%)`;
-  if (phase === 'generating') return `Wird generiert… (${progress}%)`;
-  if (phase === 'failed') return 'Fehlgeschlagen';
-  if (phase === 'confirm-generate') return 'Generierung bestätigen';
+function phaseLabel(phase: string, progress: number, t: ReturnType<typeof useLocale>['t']): string {
+  if (phase === 'uploading') return t('libraryItems.itemVisuals.phase.uploading');
+  if (phase === 'starting') return t('libraryItems.itemVisuals.phase.starting');
+  if (phase === 'waiting') return t('libraryItems.itemVisuals.phase.waiting', { progress });
+  if (phase === 'generating') return t('libraryItems.itemVisuals.phase.generating', { progress });
+  if (phase === 'failed') return t('libraryItems.itemVisuals.phase.failed');
+  if (phase === 'confirm-generate') return t('libraryItems.itemVisuals.phase.confirmGenerate');
   return '';
 }
 
@@ -77,6 +78,7 @@ export function ItemVisualsPanel({
   ensureDraftId,
   onPreviewUrlChange,
 }: ItemVisualsPanelProps) {
+  const { t } = useLocale();
   const [mode, setMode] = useState<ItemVisualMode>('2d');
   const [dragOver, setDragOver] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -114,7 +116,7 @@ export function ItemVisualsPanel({
   const previewDefinition: ItemDefinition = definition ?? {
     id: 'preview',
     scope: 'personal',
-    name: form.name.trim() || 'Neues Item',
+    name: form.name.trim() || t('libraryItems.itemWorkbench.newItem'),
     description: form.description,
     type: form.type,
     load: form.load,
@@ -126,8 +128,8 @@ export function ItemVisualsPanel({
   const dropEnabled = mode === '2d' ? assets.canEdit : model3d.canEdit;
   const statusText =
     mode === '2d'
-      ? phaseLabel(assets.phase, assets.progress)
-      : phaseLabel(model3d.phase, model3d.progress);
+      ? phaseLabel(assets.phase, assets.progress, t)
+      : phaseLabel(model3d.phase, model3d.progress, t);
   const errorMessage = mode === '2d' ? assets.errorMessage : model3d.errorMessage;
 
   const openFilePicker = () => {
@@ -168,8 +170,8 @@ export function ItemVisualsPanel({
 
   const dropHint =
     mode === '2d'
-      ? 'Bild hochladen — klicken oder Datei hierher ziehen (PNG/JPEG)'
-      : 'GLB hochladen — klicken oder Datei hierher ziehen';
+      ? t('libraryItems.itemVisuals.panel.dropHint2d')
+      : t('libraryItems.itemVisuals.panel.dropHint3d');
 
   const renderTools = (options?: { showEnlarge?: boolean; className?: string }) => (
     <ItemVisualToolsBar
@@ -191,10 +193,10 @@ export function ItemVisualsPanel({
       className={`flex flex-col ${compact ? 'gap-2' : 'gap-4'}`}
       data-item-workbench-visuals
       data-item-workbench-visual-mode={mode}
-      aria-label="Visuals"
+      aria-label={t('libraryItems.itemVisuals.panel.heading')}
     >
       <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        Visuals
+        {t('libraryItems.itemVisuals.panel.heading')}
       </h2>
 
       <input
@@ -233,7 +235,7 @@ export function ItemVisualsPanel({
         data-item-workbench-visual-dropzone
         data-item-thumbnail-upload={mode === '2d' ? true : undefined}
         data-item-model3d-upload={mode === '3d' ? true : undefined}
-        aria-label={dropEnabled ? dropHint : 'Visuals-Vorschau'}
+        aria-label={dropEnabled ? dropHint : t('libraryItems.itemVisuals.panel.previewAria')}
         onClick={openFilePicker}
         onKeyDown={(event) => {
           if (!dropEnabled) return;
@@ -316,8 +318,8 @@ export function ItemVisualsPanel({
       {readOnly && (
         <p className="text-center text-sm text-muted-foreground">
           {mode === '2d'
-            ? 'Vorschaubild (Fallback). Schreibgeschützte Definitionen speichern kein eigenes Thumbnail.'
-            : 'Schreibgeschützte Definitionen speichern kein 3D-Modell.'}
+            ? t('libraryItems.itemVisuals.panel.readOnly2d')
+            : t('libraryItems.itemVisuals.panel.readOnly3d')}
         </p>
       )}
 
@@ -327,7 +329,7 @@ export function ItemVisualsPanel({
             <>
               <div className="space-y-1.5">
                 <Label htmlFor="item-thumb-extra" className="text-xs text-muted-foreground">
-                  Optionaler Zusatzprompt
+                  {t('libraryItems.itemVisuals.panel.extraPromptLabel')}
                 </Label>
                 <Input
                   id="item-thumb-extra"
@@ -335,7 +337,7 @@ export function ItemVisualsPanel({
                   onChange={(event) => assets.setUserExtra(event.target.value.slice(0, 120))}
                   maxLength={120}
                   disabled={assets.busy}
-                  placeholder="z. B. dunkles Holz, runenverziert"
+                  placeholder={t('libraryItems.itemVisuals.panel.extraPromptPlaceholder')}
                   data-item-thumbnail-extra
                 />
               </div>
@@ -343,7 +345,7 @@ export function ItemVisualsPanel({
               {assets.phase === 'confirm-generate' && (
                 <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-background/40 p-3">
                   <p className="text-sm">
-                    Externes Meshy-Bild generieren? Es entsteht genau ein Job.
+                    {t('libraryItems.itemVisuals.panel.confirmMeshy2d')}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -353,7 +355,7 @@ export function ItemVisualsPanel({
                       data-item-thumbnail-generate-confirm
                       onClick={() => void assets.confirmGenerate()}
                     >
-                      Generieren
+                      {t('libraryItems.itemVisuals.panel.generate')}
                     </Button>
                     <Button
                       type="button"
@@ -362,7 +364,7 @@ export function ItemVisualsPanel({
                       disabled={assets.busy}
                       onClick={assets.cancelGenerateConfirm}
                     >
-                      Abbrechen
+                      {t('common.actions.cancel')}
                     </Button>
                   </div>
                 </div>
@@ -373,7 +375,7 @@ export function ItemVisualsPanel({
               className="text-center text-xs text-muted-foreground"
               data-item-thumbnail-meshy-off
             >
-              Meshy nicht verbunden (Einstellungen → AI → Bild). Upload bleibt verfügbar.
+              {t('libraryItems.itemVisuals.panel.meshyOff2d')}
             </p>
           )}
 
@@ -386,7 +388,7 @@ export function ItemVisualsPanel({
               data-item-thumbnail-remove
               onClick={() => void assets.removeThumbnail()}
             >
-              Bild entfernen
+              {t('libraryItems.itemVisuals.panel.removeImage')}
             </Button>
           )}
         </div>
@@ -398,16 +400,14 @@ export function ItemVisualsPanel({
             <>
               {!model3d.hasThumbnail && (
                 <p className="text-xs text-muted-foreground" data-item-model3d-need-thumb>
-                  Aus Bild generieren ist erst verfügbar, wenn unter 2D ein Thumbnail gespeichert
-                  ist.
+                  {t('libraryItems.itemVisuals.panel.needThumbFor3d')}
                 </p>
               )}
 
               {model3d.phase === 'confirm-generate' ? (
                 <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-background/40 p-3 text-left">
                   <p className="text-sm">
-                    Meshy Image-to-3D aus dem gespeicherten Thumbnail starten? Es entsteht genau
-                    ein Job.
+                    {t('libraryItems.itemVisuals.panel.confirmMeshy3d')}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -417,7 +417,7 @@ export function ItemVisualsPanel({
                       data-item-model3d-generate-confirm
                       onClick={() => void model3d.confirmGenerate()}
                     >
-                      Generieren
+                      {t('libraryItems.itemVisuals.panel.generate')}
                     </Button>
                     <Button
                       type="button"
@@ -426,7 +426,7 @@ export function ItemVisualsPanel({
                       disabled={model3d.busy}
                       onClick={model3d.cancelGenerateConfirm}
                     >
-                      Abbrechen
+                      {t('common.actions.cancel')}
                     </Button>
                   </div>
                 </div>
@@ -439,7 +439,7 @@ export function ItemVisualsPanel({
                   data-item-model3d-retry
                   onClick={() => void model3d.retryGenerate()}
                 >
-                  Erneut versuchen
+                  {t('common.actions.retry')}
                 </Button>
               ) : (
                 <Button
@@ -450,13 +450,13 @@ export function ItemVisualsPanel({
                   data-item-model3d-generate
                   onClick={model3d.requestGenerate}
                 >
-                  Aus Bild generieren
+                  {t('libraryItems.itemVisuals.panel.generateFromImage')}
                 </Button>
               )}
             </>
           ) : (
             <p className="text-xs text-muted-foreground" data-item-model3d-meshy-off>
-              Meshy nicht verbunden (Einstellungen → AI → 3D). GLB-Upload bleibt verfügbar.
+              {t('libraryItems.itemVisuals.panel.meshyOff3d')}
             </p>
           )}
 
@@ -469,7 +469,7 @@ export function ItemVisualsPanel({
               data-item-model3d-remove
               onClick={() => void model3d.removeModel()}
             >
-              3D-Modell entfernen
+              {t('libraryItems.itemVisuals.panel.removeModel3d')}
             </Button>
           )}
         </div>
@@ -483,7 +483,9 @@ export function ItemVisualsPanel({
           <DialogHeader className="gap-3">
             <DialogTitle>{previewDefinition.name}</DialogTitle>
             <DialogDescription className="sr-only">
-              {mode === '2d' ? '2D-Vorschau' : '3D-Vorschau'}
+              {mode === '2d'
+                ? t('libraryItems.itemVisuals.panel.dialogDesc2d')
+                : t('libraryItems.itemVisuals.panel.dialogDesc3d')}
             </DialogDescription>
             {renderTools({
               showEnlarge: false,
@@ -516,7 +518,7 @@ export function ItemVisualsPanel({
                 />
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Kein 3D-Modell geladen.</p>
+              <p className="text-sm text-muted-foreground">{t('libraryItems.itemVisuals.panel.noModelLoaded')}</p>
             )}
           </div>
         </DialogContent>
