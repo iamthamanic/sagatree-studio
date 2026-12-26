@@ -1,8 +1,8 @@
 # Composition Gate — aiberto-webllm-streaming
 
 - Feature slug: `aiberto-webllm-streaming`
-- HEAD_SHA: 6b1fae963a0656d00b87959e857d91ef828e73dd
-- BASE_SHA: 96c7d3ff42c01bd38fb32aef296cfb48c3e77fde
+- HEAD_SHA: 6cace726182ada30f8f88df9076f87c280f8b928
+- BASE_SHA: 68ef7b09a10eb9698be5d07fbb9a5044b083599d
 - Date: 2026-12-26
 - Verdict: CLEAR
 - Acceptance tier: `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run build` (PASS — WebLLM strictly isolated to lazy worker chunk `aiberto-scholar-webgpu.worker-*.js`), `npm run test-gate` (PASS), `npm run check:stack-migration-prep` (PASS — `42/42` + `6/6`, 0 stale), `e2e/aiberto-live-streaming.spec.ts` + `e2e/aiberto-tiers-scholar.spec.ts` (PASS — 6/6 in 29.0s), `e2e/aiberto-tiers-novice.spec.ts` (PASS — 3/3), screenshots `aib-webllm-scholar-ready.png` & `aib-webllm-streaming-de.png` visually inspected.
