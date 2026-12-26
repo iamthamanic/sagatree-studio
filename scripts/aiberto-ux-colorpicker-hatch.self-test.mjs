@@ -43,7 +43,7 @@ check(!tierHeaderSrc.includes('grid-cols-3'), 'AibertoTierHeader does not use wi
 check(tierHeaderSrc.includes('Tooltip'), 'AibertoTierHeader provides tooltips for tier hints');
 
 const pickerSrc = readFileSync(
-  join(root, 'src/app/ai-assistant/mascot/InDomColorPicker.tsx'),
+  join(root, 'src/shared/ui/in-dom-color-picker.tsx'),
   'utf8',
 );
 check(!pickerSrc.includes('eslint-disable'), 'InDomColorPicker has no eslint-disable comments');
@@ -103,7 +103,7 @@ const colorOut = join(outdir, 'in-dom-color-picker.mjs');
 execFileSync(
   esbuild,
   [
-    join(root, 'src/app/ai-assistant/mascot/InDomColorPicker.tsx'),
+    join(root, 'src/shared/ui/in-dom-color-picker.tsx'),
     '--bundle',
     '--platform=node',
     '--format=esm',
@@ -133,12 +133,12 @@ check(paletteMod.normalizeAibertoHex('not-a-color') === null, 'normalizeAibertoH
 const colorHelperTs = join(outdir, 'color-helpers-entry.ts');
 const colorHelperOut = join(outdir, 'color-helpers.mjs');
 const pickerSlice = pickerSrc.slice(
-  pickerSrc.indexOf('export type HsvColor'),
+  pickerSrc.indexOf('const HEX_COLOR_RE'),
   pickerSrc.indexOf('export type InDomColorPickerProps'),
 );
 writeFileSync(
   colorHelperTs,
-  `import { normalizeAibertoHex } from ${JSON.stringify(join(root, 'src/app/ai-assistant/mascot/aiberto-palette.ts'))};\n${pickerSlice}\n`,
+  `${pickerSlice}\n`,
   'utf8',
 );
 execFileSync(

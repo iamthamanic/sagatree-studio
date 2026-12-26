@@ -214,7 +214,7 @@ export const BASE_BODY_SPECIES_PRESETS: readonly BaseBodySpeciesPresetV1[] = [
       head: 'human-balanced',
       ears: 'round',
       hair: 'short',
-      clothing: 'casual',
+      clothing: 'none',
       accessory: 'none',
     },
     morphOverlay: {

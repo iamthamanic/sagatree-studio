@@ -193,6 +193,8 @@ export interface AvatarHairShaderV1 {
   highlightColor: string;
   highlightStrength: number;
   graying: number;
+  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */
+  beardTraitId?: string;
 }
 
 export const AVATAR_LIGHTING_MODES = ['daylight', 'tavern', 'cyberpunk_neon'] as const;
@@ -666,13 +668,26 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
     }
   }
 
-  // hair
+  // hair — keep zero runtime imports in this contract (Node --experimental-strip-types compatibility);
+  // keep in sync with FACIAL_HAIR in content-pack-v1.ts.
   const rawHair = isPlainRecord(raw.hair) ? raw.hair : {};
+  const allowedBeardIds = new Set([
+    'beard-short',
+    'beard-full',
+    'beard-braided',
+    'goatee',
+    'stubble-cyber',
+    'mustache-thin',
+  ]);
+  const rawBeardId =
+    typeof rawHair.beardTraitId === 'string' ? rawHair.beardTraitId.trim().toLowerCase() : '';
+  const beardTraitId = rawBeardId && rawBeardId !== 'none' && allowedBeardIds.has(rawBeardId) ? rawBeardId : undefined;
   const hair: AvatarHairShaderV1 = {
     baseColor: sanitizeHex(rawHair.baseColor, defaults.hair.baseColor),
     highlightColor: sanitizeHex(rawHair.highlightColor, defaults.hair.highlightColor),
     highlightStrength: clamp(rawHair.highlightStrength, 0, 1, defaults.hair.highlightStrength),
     graying: clamp(rawHair.graying, 0, 1, defaults.hair.graying),
+    ...(beardTraitId ? { beardTraitId } : {}),
   };
 
   return {

@@ -158,7 +158,7 @@ test('CC-03: modular Fantasy Hero, Cyberpunk Character, feminine fit & BG3 toggl
   await page.getByRole('option', { name: 'Zwerg' }).click();
   await page.getByTestId('avatar-morph-species-apply').click();
   await page.getByRole('alertdialog').getByRole('button', { name: /Übernehmen|Preset anwenden/i }).click();
-  await selectTraitCard(page, 'hair', 'beard-braided');
+  await selectTraitCard(page, 'beard', 'beard-braided');
   await selectTraitCard(page, 'ears', 'round');
   await selectTraitCard(page, 'clothing', 'armor');
   await page.locator('[data-lighting-mode="tavern"]').click();
@@ -172,9 +172,9 @@ test('CC-03: modular Fantasy Hero, Cyberpunk Character, feminine fit & BG3 toggl
   await page.getByRole('option', { name: 'Cyborg' }).click();
   await page.getByTestId('avatar-morph-species-apply').click();
   await page.getByRole('alertdialog').getByRole('button', { name: /Übernehmen|Preset anwenden/i }).click();
-  await page.locator('#hair-base-color').fill('#1E293B');
+  await page.getByTestId('hair-base-hex-input').fill('#1E293B');
   await selectTraitCard(page, 'hair', 'data-cables');
-  await selectTraitCard(page, 'ears', 'synthetic');
+  await selectTraitCard(page, 'ears', 'antennae');
   await selectTraitCard(page, 'accessory', 'optic-implant');
   // Also enable CC-02 facial cyberware seams on the Cyberpunk character
   const addCyberLayer = page.getByTestId('add-skin-layer-cyberware_seams');

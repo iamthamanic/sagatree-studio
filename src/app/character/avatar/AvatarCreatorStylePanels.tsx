@@ -26,6 +26,7 @@ import {
   type SkinLayerKind,
 } from '../../../domains/character/avatar';
 import { Button } from '../../../shared/ui/button';
+import { InDomColorPicker } from '../../../shared/ui';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import {
@@ -69,20 +70,14 @@ function HexColorField({
   }, [value]);
 
   return (
-    <div className="flex min-w-0 gap-2">
-      <Input
+    <div className="flex min-w-0 items-center gap-2">
+      <InDomColorPicker
         id={id}
-        type="color"
-        aria-label={colorInputLabel}
-        disabled={disabled}
+        label={colorInputLabel}
         value={safeValue}
-        onChange={(e) => {
-          const next = e.target.value.toUpperCase();
-          setDraft(next);
-          setInvalid(false);
-          onCommit(next);
-        }}
-        className="h-11 w-14 shrink-0 cursor-pointer p-1"
+        disabled={disabled}
+        onChange={(next) => { const upper = next.toUpperCase(); setDraft(upper); setInvalid(false); onCommit(upper); }}
+        svLabel="Sättigung und Helligkeit" hueLabel="Farbton" presetsLabel="Voreinstellungen" hexLabel="HEX"
       />
       <Input
         aria-label={hexInputLabel}
@@ -109,11 +104,11 @@ function HexColorField({
             setDraft(normalized);
             if (normalized !== value.toUpperCase()) onCommit(normalized);
           } else {
-            setInvalid(true);
+            setInvalid(false);
             setDraft(safeValue);
           }
         }}
-        className="min-h-11 min-w-0 flex-1 font-mono"
+        className="min-h-11 min-w-[6.5rem] flex-1 font-mono"
       />
     </div>
   );

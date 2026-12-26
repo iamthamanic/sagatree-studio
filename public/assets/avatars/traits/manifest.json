@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 141,
-  "totalBytes": 41415876,
+  "totalBytes": 41556852,
   "assets": [
     {
       "id": "robe",
@@ -105,7 +105,7 @@
       "variant": "masculine",
       "label": "Waldläufer",
       "path": "/assets/avatars/wearables/outfits/ranger-cloak/masculine.glb",
-      "bytes": 332312,
+      "bytes": 413408,
       "verts": 1801,
       "shapeKeys": 18,
       "hideRegions": [
@@ -114,6 +114,7 @@
         "legs"
       ],
       "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
         "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
       ],
       "authors": [
@@ -490,7 +491,7 @@
       "variant": "masculine",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/masculine.glb",
-      "bytes": 303120,
+      "bytes": 281420,
       "verts": 1203,
       "shapeKeys": 10,
       "sources": [
@@ -558,7 +559,7 @@
       "variant": "masculine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
-      "bytes": 223636,
+      "bytes": 201932,
       "verts": 1805,
       "shapeKeys": 10,
       "sources": [
@@ -609,7 +610,7 @@
       "variant": "masculine",
       "label": "Flechtbart",
       "path": "/assets/avatars/traits/beard/beard-braided/masculine.glb",
-      "bytes": 482968,
+      "bytes": 462184,
       "verts": 2756,
       "shapeKeys": 10,
       "sources": [
@@ -779,7 +780,7 @@
       "variant": "masculine",
       "label": "Ohrring",
       "path": "/assets/avatars/traits/head-props/earring/masculine.glb",
-      "bytes": 41420,
+      "bytes": 66664,
       "verts": 256,
       "shapeKeys": 10,
       "sources": [
@@ -991,7 +992,7 @@
       "variant": "feminine",
       "label": "Waldläufer",
       "path": "/assets/avatars/wearables/outfits/ranger-cloak/feminine.glb",
-      "bytes": 326616,
+      "bytes": 417476,
       "verts": 1801,
       "shapeKeys": 18,
       "hideRegions": [
@@ -1000,6 +1001,7 @@
         "legs"
       ],
       "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
         "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
       ],
       "authors": [
@@ -1375,7 +1377,7 @@
       "variant": "feminine",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/feminine.glb",
-      "bytes": 303104,
+      "bytes": 281232,
       "verts": 1203,
       "shapeKeys": 10,
       "sources": [
@@ -1443,7 +1445,7 @@
       "variant": "feminine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
-      "bytes": 223948,
+      "bytes": 202072,
       "verts": 1805,
       "shapeKeys": 10,
       "sources": [
@@ -1494,7 +1496,7 @@
       "variant": "feminine",
       "label": "Flechtbart",
       "path": "/assets/avatars/traits/beard/beard-braided/feminine.glb",
-      "bytes": 492844,
+      "bytes": 471688,
       "verts": 2862,
       "shapeKeys": 10,
       "sources": [
@@ -1664,7 +1666,7 @@
       "variant": "feminine",
       "label": "Ohrring",
       "path": "/assets/avatars/traits/head-props/earring/feminine.glb",
-      "bytes": 41644,
+      "bytes": 66620,
       "verts": 256,
       "shapeKeys": 10,
       "sources": [
@@ -1876,7 +1878,7 @@
       "variant": "neutral",
       "label": "Waldläufer",
       "path": "/assets/avatars/wearables/outfits/ranger-cloak/neutral.glb",
-      "bytes": 327984,
+      "bytes": 414884,
       "verts": 1801,
       "shapeKeys": 18,
       "hideRegions": [
@@ -1885,6 +1887,7 @@
         "legs"
       ],
       "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
         "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
       ],
       "authors": [
@@ -2260,7 +2263,7 @@
       "variant": "neutral",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/neutral.glb",
-      "bytes": 302340,
+      "bytes": 280880,
       "verts": 1203,
       "shapeKeys": 10,
       "sources": [
@@ -2328,7 +2331,7 @@
       "variant": "neutral",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
-      "bytes": 223092,
+      "bytes": 201632,
       "verts": 1805,
       "shapeKeys": 10,
       "sources": [
@@ -2379,7 +2382,7 @@
       "variant": "neutral",
       "label": "Flechtbart",
       "path": "/assets/avatars/traits/beard/beard-braided/neutral.glb",
-      "bytes": 489164,
+      "bytes": 468124,
       "verts": 2809,
       "shapeKeys": 10,
       "sources": [
@@ -2549,7 +2552,7 @@
       "variant": "neutral",
       "label": "Ohrring",
       "path": "/assets/avatars/traits/head-props/earring/neutral.glb",
-      "bytes": 41300,
+      "bytes": 66252,
       "verts": 256,
       "shapeKeys": 10,
       "sources": [

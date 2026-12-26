@@ -156,8 +156,9 @@ const EYES: readonly ContentPackAssetV1[] = [
   asset({ id: 'eyes-alien-multi', groupId: 'accessory', category: 'eyes', label: 'Alien-Iris', tags: ['alien'], setting: 'sci-fi' }),
 ];
 
-/** Outfits: ≥6 fantasy + ≥6 sci-fi. */
+/** Outfits: neutral bare base + ≥6 fantasy + ≥6 sci-fi. */
 const OUTFITS: readonly ContentPackAssetV1[] = [
+  asset({ id: 'none', groupId: 'clothing', category: 'outfit', label: 'Basis (neutral)', tags: ['neutral', 'base'], setting: 'neutral' }),
   asset({ id: 'robe', groupId: 'clothing', category: 'outfit', label: 'Magierrobe', tags: ['fantasy'], setting: 'fantasy' }),
   asset({ id: 'armor', groupId: 'clothing', category: 'outfit', label: 'Plattenrüstung', tags: ['fantasy'], setting: 'fantasy' }),
   asset({ id: 'leather', groupId: 'clothing', category: 'outfit', label: 'Lederwams', tags: ['fantasy'], setting: 'fantasy' }),

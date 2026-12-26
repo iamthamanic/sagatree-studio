@@ -255,6 +255,15 @@ export async function fetchAndPrepareAvatarModel(args: {
   return { root, vrm };
 }
 
+export function hideOrcTusksIfNonOrc(root: THREE.Object3D, speciesId: string | null): void {
+  const isOrc = speciesId === 'orc';
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && (obj.name === 'Orc_Tusks' || obj.name.startsWith('Orc_Tusks'))) {
+      obj.visible = isOrc;
+    }
+  });
+}
+
 export function applyMorphStateToRoot(args: {
   root: THREE.Object3D;
   morph: {
@@ -263,6 +272,7 @@ export function applyMorphStateToRoot(args: {
     age?: number;
   };
   speciesId: string | null;
+  earsTraitId?: string | null;
   faceTriangle: AvatarFaceTriangleStateV1 | undefined;
 }): void {
   const bipolar = new Map<string, number>();
@@ -275,6 +285,13 @@ export function applyMorphStateToRoot(args: {
     if (typeof value === 'number' && Number.isFinite(value)) {
       bipolar.set(`sd_face_${key}`, Math.max(-1, Math.min(1, value)));
     }
+  }
+  // Ensure species-ear traits visibly morph ear size even on a human base body.
+  const earsId = args.earsTraitId?.trim().toLowerCase() ?? '';
+  if (earsId === 'elf-long') {
+    bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.72));
+  } else if (earsId === 'orc-pointed') {
+    bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.58));
   }
   const ageWeight =
     typeof args.morph.age === 'number' && Number.isFinite(args.morph.age)

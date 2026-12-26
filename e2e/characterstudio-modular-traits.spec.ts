@@ -31,9 +31,9 @@ test('Look tab exposes modular trait card pickers with selected state', async ({
   });
 
   await page.getByRole('tab', { name: /^Look$/i }).click();
-  await expect(page.getByRole('heading', { name: 'Haare & Merkmale' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Haare, Bärte & Ohren' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Kleidung' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Accessoires' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Accessoires & Cyberware' })).toBeVisible();
 
   const hairGroup = page.locator('[data-trait-group="hair"]');
   await expect(hairGroup).toBeVisible();

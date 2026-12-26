@@ -79,16 +79,17 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   await confirmDialog.getByRole('button', { name: 'Eigene Werte behalten' }).click();
   await expect(confirmDialog).toHaveCount(0);
 
-  // CC-02 replaces the legacy 3-input Farben strip with AvatarCreatorStylePanels color controls.
+  // CC-02 + Paket 2 uses InDomColorPicker triggers + HEX inputs in AvatarCreatorStylePanels.
   const stylePanels = page.getByTestId('avatar-creator-style-panels');
   const skinColor = stylePanels.locator('#creator-skin-hex');
   const eyeColor = stylePanels.locator('#eye-left-color');
-  const hairColor = stylePanels.locator('#hair-base-color');
+  const hairColorTrigger = stylePanels.locator('#hair-base-color');
+  const hairColorHex = stylePanels.getByTestId('hair-base-hex-input');
   await expect(skinColor).toBeEnabled();
   await expect(eyeColor).toBeEnabled();
-  await expect(hairColor).toBeEnabled();
-  await hairColor.fill('#335577');
-  await expect(hairColor).toHaveValue('#335577');
+  await expect(hairColorTrigger).toBeEnabled();
+  await hairColorHex.fill('#335577');
+  await expect(hairColorHex).toHaveValue('#335577');
 
   await page.screenshot({
     path: path.join(EVIDENCE, '01-look-honest-traits-and-morphs.png'),

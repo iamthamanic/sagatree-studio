@@ -19,7 +19,6 @@
     "server/src/modules/world/internal/world-atlas-store.ts": 1007,
     "src/app/ai-assistant/AibertoChatPanel.tsx": 856,
     "src/app/ai-assistant/mascot/AibertoHatchModal.tsx": 863,
-    "src/app/character/avatar/AvatarCreatorStylePanels.tsx": 804,
     "src/app/character/avatar/AvatarMeshyPanel.tsx": 879,
     "src/app/character/avatar/AvatarPreviewSettings.tsx": 823,
     "src/app/character/creation/CharacterBackgroundPanel.tsx": 833,

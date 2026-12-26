@@ -69,6 +69,7 @@ import { AvatarRigidEquipmentRuntime, type ResolveRigidEquipmentUrl } from './av
 import { AvatarSkinnedWearableRuntime, type ResolveSkinnedWearableUrl } from './avatar-skinned-wearable-runtime';
 import {
   applyMorphStateToRoot,
+  hideOrcTusksIfNonOrc,
   applyStudioLookProfileHelper,
   applyViewportOutfitVisibilityToRoot,
   assertAvatarModelResponseIsNotHtml,
@@ -392,6 +393,7 @@ export class CharacterStudioRuntime {
     this.isModelLoading = false;
     this.currentRoot = root;
     this.currentVrm = vrm;
+    hideOrcTusksIfNonOrc(root, this.currentSpeciesId);
     this.modelContainer.add(root);
     this.mtoonStyleEnabled = Boolean(vrm);
     this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
@@ -494,6 +496,7 @@ export class CharacterStudioRuntime {
     );
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -590,6 +593,7 @@ export class CharacterStudioRuntime {
     const effective = resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays);
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -840,11 +844,10 @@ export class CharacterStudioRuntime {
     }
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
     else this.creatorShaderRuntime.unbind();
-    void this.modularTraitsRuntime.syncDesiredTraits({
-      traits: effective.traits,
-      equippedArmorOutfitId: this.equippedArmorOutfitId,
-      enabled: isFirstPartyMaster,
-    });
+    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
+    if (isFirstPartyMaster) {
+      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });
+    }
     this.applyViewportOutfitVisibility();
   }
 
@@ -862,12 +865,8 @@ export class CharacterStudioRuntime {
     if (speciesId !== undefined) this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
     if (this.isModelLoading || !this.currentRoot) return;
     const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;
-    applyMorphStateToRoot({
-      root: this.currentRoot,
-      morph,
-      speciesId: this.currentSpeciesId,
-      faceTriangle: this.currentAvatar?.creator_style?.faceTriangle,
-    });
+    const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
+    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
     this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {

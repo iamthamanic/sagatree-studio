@@ -3,7 +3,7 @@
 - **License:** `CC0-1.0` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** `0`
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `141` GLBs (`39.50 MiB` / `41415876 B` total after `EXT_meshopt_compression`)
+- **Total assets:** `141` GLBs (`39.56 MiB` / `41480976 B` total after `EXT_meshopt_compression`)
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
 - `makehuman_system_assets_cc0.zip` (MakeHuman Community)
@@ -17,7 +17,7 @@
 
 | Category | ID | Label | Source | Author(s) | License | Avg GLB |
 |---|---|---|---|---|---|---:|
-| `beard` | `beard-braided` | Flechtbart | clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo | Rehman Polanski | CC0-1.0 | ~477 KiB |
+| `beard` | `beard-braided` | Flechtbart | clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo | Rehman Polanski | CC0-1.0 | ~456 KiB |
 | `beard` | `beard-full` | Vollbart | clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo | Rehman Polanski | CC0-1.0 | ~456 KiB |
 | `beard` | `beard-short` | Kurzer Bart | clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo | culturalibre | CC0-1.0 | ~222 KiB |
 | `beard` | `goatee` | Kinnbart | clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo | culturalibre | CC0-1.0 | ~222 KiB |
@@ -35,8 +35,8 @@
 | `hair` | `dwarf-braids` | Zwergenzöpfe | hair/bob02/bob02.mhclo | MakeHuman Community | CC0-1.0 | ~350 KiB |
 | `hair` | `long` | Lang | hair/long01/long01.mhclo | MakeHuman Community | CC0-1.0 | ~440 KiB |
 | `hair` | `mage-hood-hair` | Magierfrisur | hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo | MRT | CC0-1.0 | ~437 KiB |
-| `hair` | `neon-spikes` | Neon-Spikes | hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~296 KiB |
-| `hair` | `ponytail-tech` | Tech-Pferdeschwanz | hair/culturalibre_hair_05/culturalibre_hair_05.mhclo | culturalibre | CC0-1.0 | ~218 KiB |
+| `hair` | `neon-spikes` | Neon-Spikes | hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~275 KiB |
+| `hair` | `ponytail-tech` | Tech-Pferdeschwanz | hair/culturalibre_hair_05/culturalibre_hair_05.mhclo | culturalibre | CC0-1.0 | ~197 KiB |
 | `hair` | `short` | Kurz | hair/short01/short01.mhclo | MakeHuman Community | CC0-1.0 | ~562 KiB |
 | `hair` | `silver-cascade` | Silberkaskade | hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~152 KiB |
 | `hair` | `topknot` | Topknot | hair/ponytail01/ponytail01.mhclo | MakeHuman Community | CC0-1.0 | ~529 KiB |
@@ -60,7 +60,7 @@
 | `outfit` | `marine-armor` | Marine-Panzer | clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo, clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo | MatCreator, culturalibre | CC0-1.0 | ~427 KiB |
 | `outfit` | `monk-wraps` | Mönchsbinden | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~450 KiB |
 | `outfit` | `noble` | Adelsgewand | clothes/female_elegantsuit01/female_elegantsuit01.mhclo, clothes/male_elegantsuit01/male_elegantsuit01.mhclo, clothes/shoes01/shoes01.mhclo, clothes/shoes03/shoes03.mhclo | MakeHuman Community | CC0-1.0 | ~382 KiB |
-| `outfit` | `ranger-cloak` | Waldläufer | clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo | Donitz | CC0-1.0 | ~321 KiB |
+| `outfit` | `ranger-cloak` | Waldläufer | clothes/donitz_monk_robe/donitz_monk_robe.mhclo, clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo | Donitz | CC0-1.0 | ~406 KiB |
 | `outfit` | `robe` | Magierrobe | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~470 KiB |
 | `outfit` | `street-synth` | Street Synth | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~377 KiB |
 | `outfit` | `void-cloak` | Void-Mantel | clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo, clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo | MatCreator, culturalibre | CC0-1.0 | ~507 KiB |
