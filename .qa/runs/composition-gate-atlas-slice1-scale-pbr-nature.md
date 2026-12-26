@@ -1,6 +1,6 @@
 # Composition Gate — atlas-slice1-scale-pbr-nature
 
-- HEAD_SHA: 5de2adfabca57152f1f4703fd29941a08f902cc4
+- HEAD_SHA: 3e8d344e291cb760ac97c7321ac65c1bddd9ce3c
 - BASE_SHA: 34c6d2b1b7a6f14f3855a39a54230238f5d455c0
 - Date: 2026-12-26
 - Verdict: CLEAR
