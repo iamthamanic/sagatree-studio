@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0d9271ffe1561f373afb75286a842ffaa7e18198cb402b528cef80b0af741032`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `56d30eb99b01540bd026ed3058e74939005fdba375a8461a17a5cf854e9860be`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7794,6 +7794,7 @@ export class AtlasThreePostFx {
   private outputPass: OutputPass | null = null;
   private width = 0;
   private height = 0;
+  private pixelRatio = 0;
   private enabled = false;
   private disposed = false;
 
@@ -7810,18 +7811,22 @@ export class AtlasThreePostFx {
     if (this.disposed) return;
     const safeW = Math.max(8, Math.floor(w));
     const safeH = Math.max(8, Math.floor(h));
+    const dpr = Math.min(Math.max(0.5, this.renderer.getPixelRatio()), 2);
+    const bloomW = Math.max(8, Math.floor(safeW * dpr * 0.5));
+    const bloomH = Math.max(8, Math.floor(safeH * dpr * 0.5));
     if (!this.composer) {
       try {
-        const dpr = Math.min(this.renderer.getPixelRatio(), 2);
         const rt = new THREE.WebGLRenderTarget(
           Math.max(8, Math.floor(safeW * dpr)),
           Math.max(8, Math.floor(safeH * dpr)),
           { type: THREE.HalfFloatType, samples: 0 },
         );
         this.composer = new EffectComposer(this.renderer, rt);
+        this.composer.setPixelRatio(dpr);
+        this.composer.setSize(safeW, safeH);
         this.renderPass = new RenderPass(this.scene, camera);
         this.bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(Math.max(8, Math.floor(safeW * 0.5)), Math.max(8, Math.floor(safeH * 0.5))),
+          new THREE.Vector2(bloomW, bloomH),
           0.24,
           0.42,
           0.94,
@@ -7832,20 +7837,20 @@ export class AtlasThreePostFx {
         this.composer.addPass(this.outputPass);
         this.width = safeW;
         this.height = safeH;
+        this.pixelRatio = dpr;
       } catch {
         this.disposeComposer();
       }
       return;
     }
     if (this.renderPass) this.renderPass.camera = camera;
-    if (this.width !== safeW || this.height !== safeH) {
+    if (this.width !== safeW || this.height !== safeH || this.pixelRatio !== dpr) {
       this.width = safeW;
       this.height = safeH;
+      this.pixelRatio = dpr;
+      this.composer.setPixelRatio(dpr);
       this.composer.setSize(safeW, safeH);
-      this.bloomPass?.resolution.set(
-        Math.max(8, Math.floor(safeW * 0.5)),
-        Math.max(8, Math.floor(safeH * 0.5)),
-      );
+      this.bloomPass?.resolution.set(bloomW, bloomH);
     }
   }
 
@@ -7884,7 +7889,14 @@ export class AtlasThreePostFx {
 
   render(): boolean {
     if (!this.enabled || this.disposed || !this.composer) return false;
-    this.composer.render();
+    const prevAutoReset = this.renderer.info.autoReset;
+    this.renderer.info.autoReset = false;
+    this.renderer.info.reset();
+    try {
+      this.composer.render();
+    } finally {
+      this.renderer.info.autoReset = prevAutoReset;
+    }
     return true;
   }
 
@@ -7909,6 +7921,7 @@ export class AtlasThreePostFx {
     }
     this.width = 0;
     this.height = 0;
+    this.pixelRatio = 0;
   }
 
   handleContextLost(): void {
@@ -20080,13 +20093,13 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `80aa64cb839f980bf0b5819d4ba01748d58f3c8018facfe93ea0444f798d896d` |
+| `src/domains/world/atlas/index.ts` | `433071fb77411409025e1d2a0c38594f67ab04e862a69eee543112a993980134` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `7cfdf9305034e7d3bb35de28fe67394de18fc026e9c666680cc78e37a0acb66f` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `9252849efc42a2ac0c1ff9fa34dc9deda19fa76b411935b197ba6034929ed304` |
+| `src/domains/world/atlas/party-map-projection.ts` | `10242aa0f83f19b6e86223b84ccc3cb6610b6e46b5e4f15ff2b661ebe011987b` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
-| `src/domains/world/atlas/terra-cona-building-edits.ts` | `8ff487340b260bad120668ae7fc7da67a2bad41fd7ab6f583e6fc00eb0d73c87` |
+| `src/domains/world/atlas/terra-cona-building-edits.ts` | `d1ce1180ee2584f18fade89aa8a9b2fa6a2506009273709336e6106c5bce3cb9` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `f0b2d142ce159cfb4661cdb46c02f828cd1e407b89a767eccc2afbe7b985a063` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
@@ -20183,7 +20196,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `3ba09b6c60037ffda7d039f55d5d0b1994f543905cf7ba236249854ffb60577c` |
 | `src/infrastructure/world/atlas-three/atlas-three-picking.ts` | `b92a893073bc412e020b62ddfac106c559f10304ef85829c908b58a5111b0618` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
-| `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `c9fdaf1a749e6894830b95db458042d59a1f89170f3a8d6195f1764b401886a0` |
+| `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `9adf8ac9439e894ef0f2d87c69c3701b929908266d9a5d47b4f4c0fe2eeb863d` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `b2553b94eb440e230dffb2ed4fa6757382caf5086aa077c3b2d139e0fb962899` |

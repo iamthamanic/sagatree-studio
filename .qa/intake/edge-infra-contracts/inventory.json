@@ -39646,7 +39646,7 @@
           },
           {
             "path": "src/domains/world/atlas/index.ts",
-            "sha256": "80aa64cb839f980bf0b5819d4ba01748d58f3c8018facfe93ea0444f798d896d"
+            "sha256": "433071fb77411409025e1d2a0c38594f67ab04e862a69eee543112a993980134"
           },
           {
             "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -39658,7 +39658,7 @@
           },
           {
             "path": "src/domains/world/atlas/party-map-projection.ts",
-            "sha256": "9252849efc42a2ac0c1ff9fa34dc9deda19fa76b411935b197ba6034929ed304"
+            "sha256": "10242aa0f83f19b6e86223b84ccc3cb6610b6e46b5e4f15ff2b661ebe011987b"
           },
           {
             "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
@@ -39670,7 +39670,7 @@
           },
           {
             "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-            "sha256": "8ff487340b260bad120668ae7fc7da67a2bad41fd7ab6f583e6fc00eb0d73c87"
+            "sha256": "d1ce1180ee2584f18fade89aa8a9b2fa6a2506009273709336e6106c5bce3cb9"
           },
           {
             "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -40058,7 +40058,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-            "sha256": "c9fdaf1a749e6894830b95db458042d59a1f89170f3a8d6195f1764b401886a0"
+            "sha256": "9adf8ac9439e894ef0f2d87c69c3701b929908266d9a5d47b4f4c0fe2eeb863d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
@@ -40234,7 +40234,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "0d9271ffe1561f373afb75286a842ffaa7e18198cb402b528cef80b0af741032",
+      "sourceContractSha256": "56d30eb99b01540bd026ed3058e74939005fdba375a8461a17a5cf854e9860be",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41683,32 +41683,32 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 36,
-          "endLine": 38,
+          "line": 37,
+          "endLine": 39,
           "name": "isEnabled"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 83,
-          "endLine": 114,
+          "line": 88,
+          "endLine": 119,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 116,
-          "endLine": 120,
+          "line": 121,
+          "endLine": 132,
           "name": "render"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 145,
-          "endLine": 147,
+          "line": 158,
+          "endLine": 160,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 149,
-          "endLine": 153,
+          "line": 162,
+          "endLine": 166,
           "name": "dispose"
         },
         {

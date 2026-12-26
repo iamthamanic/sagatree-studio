@@ -59,6 +59,7 @@ test('Terra Cona building editor (54 assets, rename/swap/rotate/scale/move/delet
   const testDoc = {
     ...((originalRoot.generatorMeta.unifiedCanvas as Record<string, unknown>) ?? {}),
     terraConaEdits: {
+      coordScaleVersion: 2,
       overrides: {
         'Dornell:0': {
           id: 'Dornell:0',

@@ -105,7 +105,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-      "sha256": "c9fdaf1a749e6894830b95db458042d59a1f89170f3a8d6195f1764b401886a0"
+      "sha256": "9adf8ac9439e894ef0f2d87c69c3701b929908266d9a5d47b4f4c0fe2eeb863d"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
@@ -683,7 +683,7 @@
     },
     {
       "path": "src/domains/world/atlas/index.ts",
-      "sha256": "80aa64cb839f980bf0b5819d4ba01748d58f3c8018facfe93ea0444f798d896d"
+      "sha256": "433071fb77411409025e1d2a0c38594f67ab04e862a69eee543112a993980134"
     },
     {
       "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -695,7 +695,7 @@
     },
     {
       "path": "src/domains/world/atlas/party-map-projection.ts",
-      "sha256": "9252849efc42a2ac0c1ff9fa34dc9deda19fa76b411935b197ba6034929ed304"
+      "sha256": "10242aa0f83f19b6e86223b84ccc3cb6610b6e46b5e4f15ff2b661ebe011987b"
     },
     {
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
@@ -707,7 +707,7 @@
     },
     {
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "sha256": "8ff487340b260bad120668ae7fc7da67a2bad41fd7ab6f583e6fc00eb0d73c87"
+      "sha256": "d1ce1180ee2584f18fade89aa8a9b2fa6a2506009273709336e6106c5bce3cb9"
     },
     {
       "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -4355,41 +4355,41 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaInteriorDungeonTheme",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 38,
-      "endLine": 38,
+      "line": 42,
+      "endLine": 42,
       "text": "export type TerraConaInteriorDungeonTheme = (typeof TERRA_CONA_INTERIOR_DUNGEON_THEMES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaInteriorOptionsFields",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 46,
-      "endLine": 53,
+      "line": 50,
+      "endLine": 57,
       "text": "export type TerraConaInteriorOptionsFields = {\n  readonly interiorUpperFloors?: number;\n  readonly interiorHasCellar?: boolean;\n  readonly interiorHasSecretDungeon?: boolean;\n  readonly interiorDungeonTheme?: TerraConaInteriorDungeonTheme;\n  readonly interiorSeedOffset?: number;\n  readonly interiorSecretForPlayers?: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingOverride",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 55,
-      "endLine": 65,
+      "line": 59,
+      "endLine": 69,
       "text": "export type TerraConaBuildingOverride = {\n  readonly id: string;\n  readonly deleted?: boolean;\n  readonly x?: number;\n  readonly z?: number;\n  readonly rotationRad?: number;\n  readonly scale?: number;\n  readonly assetId?: string;\n  readonly customName?: string;\n  readonly gmNote?: string;\n} & TerraConaInteriorOptionsFields;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCustomBuilding",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 67,
-      "endLine": 79,
+      "line": 71,
+      "endLine": 83,
       "text": "export type TerraConaCustomBuilding = {\n  readonly id: string;\n  readonly assetId: string;\n  readonly x: number;\n  readonly z: number;\n  readonly rotationRad: number;\n  readonly scale: number;\n  readonly capital: string;\n  readonly realm: string;\n  readonly landmark: boolean;\n  readonly customName?: string;\n  readonly gmNote?: string;\n} & TerraConaInteriorOptionsFields;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingEditsState",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 81,
-      "endLine": 84,
-      "text": "export type TerraConaBuildingEditsState = {\n  readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;\n  readonly customBuildings: readonly TerraConaCustomBuilding[];\n};"
+      "line": 85,
+      "endLine": 89,
+      "text": "export type TerraConaBuildingEditsState = {\n  readonly coordScaleVersion?: 2;\n  readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;\n  readonly customBuildings: readonly TerraConaCustomBuilding[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -9708,8 +9708,8 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
       "line": 21,
-      "endLine": 154,
-      "text": "export class AtlasThreePostFx {\n  private composer: EffectComposer | null = null;\n  private renderPass: RenderPass | null = null;\n  private bloomPass: UnrealBloomPass | null = null;\n  private outputPass: OutputPass | null = null;\n  private width = 0;\n  private height = 0;\n  private enabled = false;\n  private disposed = false;\n\n  constructor(\n    private readonly renderer: THREE.WebGLRenderer,\n    private readonly scene: THREE.Scene,\n  ) {}\n\n  isEnabled(): boolean {\n    return this.enabled && !this.disposed && this.composer !== null;\n  }\n\n  private ensureComposer(camera: THREE.Camera, w: number, h: number): void {\n    if (this.disposed) return;\n    const safeW = Math.max(8, Math.floor(w));\n    const safeH = Math.max(8, Math.floor(h));\n    if (!this.composer) {\n      try {\n        const dpr = Math.min(this.renderer.getPixelRatio(), 2);\n        const rt = new THREE.WebGLRenderTarget(\n          Math.max(8, Math.floor(safeW * dpr)),\n          Math.max(8, Math.floor(safeH * dpr)),\n          { type: THREE.HalfFloatType, samples: 0 },\n        );\n        this.composer = new EffectComposer(this.renderer, rt);\n        this.renderPass = new RenderPass(this.scene, camera);\n        this.bloomPass = new UnrealBloomPass(\n          new THREE.Vector2(Math.max(8, Math.floor(safeW * 0.5)), Math.max(8, Math.floor(safeH * 0.5))),\n          0.24,\n          0.42,\n          0.94,\n        );\n        this.outputPass = new OutputPass();\n        this.composer.addPass(this.renderPass);\n        this.composer.addPass(this.bloomPass);\n        this.composer.addPass(this.outputPass);\n        this.width = safeW;\n        this.height = safeH;\n      } catch {\n        this.disposeComposer();\n      }\n      return;\n    }\n    if (this.renderPass) this.renderPass.camera = camera;\n    if (this.width !== safeW || this.height !== safeH) {\n      this.width = safeW;\n      this.height = safeH;\n      this.composer.setSize(safeW, safeH);\n      this.bloomPass?.resolution.set(\n        Math.max(8, Math.floor(safeW * 0.5)),\n        Math.max(8, Math.floor(safeH * 0.5)),\n      );\n    }\n  }\n\n  sync(params: {\n    readonly presetId: AtlasGraphicsPresetId;\n    readonly lightingMode: AtlasThreeLightingMode;\n    readonly indoor: boolean;\n    readonly political: boolean;\n    readonly camera: THREE.Camera;\n    readonly width: number;\n    readonly height: number;\n  }): void {\n    const shouldEnable =\n      isPostFxEnabledForPreset(params.presetId) && !params.political && !this.disposed;\n    this.enabled = shouldEnable;\n    if (!shouldEnable) return;\n    this.ensureComposer(params.camera, params.width, params.height);\n    if (!this.bloomPass) {\n      this.enabled = false;\n      return;\n    }\n    if (params.indoor) {\n      this.bloomPass.strength = 0.28;\n      this.bloomPass.threshold = 0.90;\n    } else if (params.lightingMode === 'night') {\n      this.bloomPass.strength = 0.56;\n      this.bloomPass.threshold = 0.86;\n    } else if (params.lightingMode === 'evening') {\n      this.bloomPass.strength = 0.38;\n      this.bloomPass.threshold = 0.90;\n    } else {\n      this.bloomPass.strength = params.presetId === 'high' ? 0.20 : 0.14;\n      this.bloomPass.threshold = 0.96;\n    }\n  }\n\n  render(): boolean {\n    if (!this.enabled || this.disposed || !this.composer) return false;\n    this.composer.render();\n    return true;\n  }\n\n  private disposeComposer(): void {\n    if (this.bloomPass) {\n      this.bloomPass.dispose();\n      this.bloomPass = null;\n    }\n    if (this.outputPass) {\n      this.outputPass.dispose();\n      this.outputPass = null;\n    }\n    if (this.renderPass) {\n      this.renderPass.dispose?.();\n      this.renderPass = null;\n    }\n    if (this.composer) {\n      this.composer.renderTarget1.dispose();\n      this.composer.renderTarget2.dispose();\n      this.composer.dispose();\n      this.composer = null;\n    }\n    this.width = 0;\n    this.height = 0;\n  }\n\n  handleContextLost(): void {\n    this.disposeComposer();\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    this.enabled = false;\n    this.disposeComposer();\n  }\n}"
+      "endLine": 167,
+      "text": "export class AtlasThreePostFx {\n  private composer: EffectComposer | null = null;\n  private renderPass: RenderPass | null = null;\n  private bloomPass: UnrealBloomPass | null = null;\n  private outputPass: OutputPass | null = null;\n  private width = 0;\n  private height = 0;\n  private pixelRatio = 0;\n  private enabled = false;\n  private disposed = false;\n\n  constructor(\n    private readonly renderer: THREE.WebGLRenderer,\n    private readonly scene: THREE.Scene,\n  ) {}\n\n  isEnabled(): boolean {\n    return this.enabled && !this.disposed && this.composer !== null;\n  }\n\n  private ensureComposer(camera: THREE.Camera, w: number, h: number): void {\n    if (this.disposed) return;\n    const safeW = Math.max(8, Math.floor(w));\n    const safeH = Math.max(8, Math.floor(h));\n    const dpr = Math.min(Math.max(0.5, this.renderer.getPixelRatio()), 2);\n    const bloomW = Math.max(8, Math.floor(safeW * dpr * 0.5));\n    const bloomH = Math.max(8, Math.floor(safeH * dpr * 0.5));\n    if (!this.composer) {\n      try {\n        const rt = new THREE.WebGLRenderTarget(\n          Math.max(8, Math.floor(safeW * dpr)),\n          Math.max(8, Math.floor(safeH * dpr)),\n          { type: THREE.HalfFloatType, samples: 0 },\n        );\n        this.composer = new EffectComposer(this.renderer, rt);\n        this.composer.setPixelRatio(dpr);\n        this.composer.setSize(safeW, safeH);\n        this.renderPass = new RenderPass(this.scene, camera);\n        this.bloomPass = new UnrealBloomPass(\n          new THREE.Vector2(bloomW, bloomH),\n          0.24,\n          0.42,\n          0.94,\n        );\n        this.outputPass = new OutputPass();\n        this.composer.addPass(this.renderPass);\n        this.composer.addPass(this.bloomPass);\n        this.composer.addPass(this.outputPass);\n        this.width = safeW;\n        this.height = safeH;\n        this.pixelRatio = dpr;\n      } catch {\n        this.disposeComposer();\n      }\n      return;\n    }\n    if (this.renderPass) this.renderPass.camera = camera;\n    if (this.width !== safeW || this.height !== safeH || this.pixelRatio !== dpr) {\n      this.width = safeW;\n      this.height = safeH;\n      this.pixelRatio = dpr;\n      this.composer.setPixelRatio(dpr);\n      this.composer.setSize(safeW, safeH);\n      this.bloomPass?.resolution.set(bloomW, bloomH);\n    }\n  }\n\n  sync(params: {\n    readonly presetId: AtlasGraphicsPresetId;\n    readonly lightingMode: AtlasThreeLightingMode;\n    readonly indoor: boolean;\n    readonly political: boolean;\n    readonly camera: THREE.Camera;\n    readonly width: number;\n    readonly height: number;\n  }): void {\n    const shouldEnable =\n      isPostFxEnabledForPreset(params.presetId) && !params.political && !this.disposed;\n    this.enabled = shouldEnable;\n    if (!shouldEnable) return;\n    this.ensureComposer(params.camera, params.width, params.height);\n    if (!this.bloomPass) {\n      this.enabled = false;\n      return;\n    }\n    if (params.indoor) {\n      this.bloomPass.strength = 0.28;\n      this.bloomPass.threshold = 0.90;\n    } else if (params.lightingMode === 'night') {\n      this.bloomPass.strength = 0.56;\n      this.bloomPass.threshold = 0.86;\n    } else if (params.lightingMode === 'evening') {\n      this.bloomPass.strength = 0.38;\n      this.bloomPass.threshold = 0.90;\n    } else {\n      this.bloomPass.strength = params.presetId === 'high' ? 0.20 : 0.14;\n      this.bloomPass.threshold = 0.96;\n    }\n  }\n\n  render(): boolean {\n    if (!this.enabled || this.disposed || !this.composer) return false;\n    const prevAutoReset = this.renderer.info.autoReset;\n    this.renderer.info.autoReset = false;\n    this.renderer.info.reset();\n    try {\n      this.composer.render();\n    } finally {\n      this.renderer.info.autoReset = prevAutoReset;\n    }\n    return true;\n  }\n\n  private disposeComposer(): void {\n    if (this.bloomPass) {\n      this.bloomPass.dispose();\n      this.bloomPass = null;\n    }\n    if (this.outputPass) {\n      this.outputPass.dispose();\n      this.outputPass = null;\n    }\n    if (this.renderPass) {\n      this.renderPass.dispose?.();\n      this.renderPass = null;\n    }\n    if (this.composer) {\n      this.composer.renderTarget1.dispose();\n      this.composer.renderTarget2.dispose();\n      this.composer.dispose();\n      this.composer = null;\n    }\n    this.width = 0;\n    this.height = 0;\n    this.pixelRatio = 0;\n  }\n\n  handleContextLost(): void {\n    this.disposeComposer();\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    this.enabled = false;\n    this.disposeComposer();\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
@@ -13415,36 +13415,36 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-      "line": 36,
-      "endLine": 38,
+      "line": 37,
+      "endLine": 39,
       "name": "isEnabled",
       "text": "isEnabled(): boolean {\n    return this.enabled && !this.disposed && this.composer !== null;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-      "line": 83,
-      "endLine": 114,
+      "line": 88,
+      "endLine": 119,
       "name": "sync",
       "text": "sync(params: {\n    readonly presetId: AtlasGraphicsPresetId;\n    readonly lightingMode: AtlasThreeLightingMode;\n    readonly indoor: boolean;\n    readonly political: boolean;\n    readonly camera: THREE.Camera;\n    readonly width: number;\n    readonly height: number;\n  }): void {\n    const shouldEnable =\n      isPostFxEnabledForPreset(params.presetId) && !params.political && !this.disposed;\n    this.enabled = shouldEnable;\n    if (!shouldEnable) return;\n    this.ensureComposer(params.camera, params.width, params.height);\n    if (!this.bloomPass) {\n      this.enabled = false;\n      return;\n    }\n    if (params.indoor) {\n      this.bloomPass.strength = 0.28;\n      this.bloomPass.threshold = 0.90;\n    } else if (params.lightingMode === 'night') {\n      this.bloomPass.strength = 0.56;\n      this.bloomPass.threshold = 0.86;\n    } else if (params.lightingMode === 'evening') {\n      this.bloomPass.strength = 0.38;\n      this.bloomPass.threshold = 0.90;\n    } else {\n      this.bloomPass.strength = params.presetId === 'high' ? 0.20 : 0.14;\n      this.bloomPass.threshold = 0.96;\n    }\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-      "line": 116,
-      "endLine": 120,
+      "line": 121,
+      "endLine": 132,
       "name": "render",
-      "text": "render(): boolean {\n    if (!this.enabled || this.disposed || !this.composer) return false;\n    this.composer.render();\n    return true;\n  }"
+      "text": "render(): boolean {\n    if (!this.enabled || this.disposed || !this.composer) return false;\n    const prevAutoReset = this.renderer.info.autoReset;\n    this.renderer.info.autoReset = false;\n    this.renderer.info.reset();\n    try {\n      this.composer.render();\n    } finally {\n      this.renderer.info.autoReset = prevAutoReset;\n    }\n    return true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-      "line": 145,
-      "endLine": 147,
+      "line": 158,
+      "endLine": 160,
       "name": "handleContextLost",
       "text": "handleContextLost(): void {\n    this.disposeComposer();\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-      "line": 149,
-      "endLine": 153,
+      "line": 162,
+      "endLine": 166,
       "name": "dispose",
       "text": "dispose(): void {\n    this.disposed = true;\n    this.enabled = false;\n    this.disposeComposer();\n  }"
     },

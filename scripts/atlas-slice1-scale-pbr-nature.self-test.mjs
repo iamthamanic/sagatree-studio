@@ -117,5 +117,13 @@ assert.equal(mod.isPostFxEnabledForPreset('lite'), false);
 assert.equal(mod.isPostFxEnabledForPreset('balanced'), true);
 assert.equal(mod.isPostFxEnabledForPreset('high'), true);
 
+const postFxSrc = readFileSync(
+  path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-postfx.ts'),
+  'utf8',
+);
+assert.ok(postFxSrc.includes('setPixelRatio('), 'PostFX synchronizes composer pixel ratio with renderer DPR');
+assert.ok(postFxSrc.includes('this.pixelRatio !== dpr'), 'PostFX reacts to DPR changes without CSS resize');
+assert.ok(postFxSrc.includes('autoReset = false') && postFxSrc.includes('info.reset()') && postFxSrc.includes('finally'), 'PostFX preserves whole-frame renderer.info stats');
+
 rmSync(cacheDir, { recursive: true, force: true });
 console.log('atlas-slice1-scale-pbr-nature.self-test: PASS');

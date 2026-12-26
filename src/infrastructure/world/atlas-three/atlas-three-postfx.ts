@@ -25,6 +25,7 @@ export class AtlasThreePostFx {
   private outputPass: OutputPass | null = null;
   private width = 0;
   private height = 0;
+  private pixelRatio = 0;
   private enabled = false;
   private disposed = false;
 
@@ -41,18 +42,22 @@ export class AtlasThreePostFx {
     if (this.disposed) return;
     const safeW = Math.max(8, Math.floor(w));
     const safeH = Math.max(8, Math.floor(h));
+    const dpr = Math.min(Math.max(0.5, this.renderer.getPixelRatio()), 2);
+    const bloomW = Math.max(8, Math.floor(safeW * dpr * 0.5));
+    const bloomH = Math.max(8, Math.floor(safeH * dpr * 0.5));
     if (!this.composer) {
       try {
-        const dpr = Math.min(this.renderer.getPixelRatio(), 2);
         const rt = new THREE.WebGLRenderTarget(
           Math.max(8, Math.floor(safeW * dpr)),
           Math.max(8, Math.floor(safeH * dpr)),
           { type: THREE.HalfFloatType, samples: 0 },
         );
         this.composer = new EffectComposer(this.renderer, rt);
+        this.composer.setPixelRatio(dpr);
+        this.composer.setSize(safeW, safeH);
         this.renderPass = new RenderPass(this.scene, camera);
         this.bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(Math.max(8, Math.floor(safeW * 0.5)), Math.max(8, Math.floor(safeH * 0.5))),
+          new THREE.Vector2(bloomW, bloomH),
           0.24,
           0.42,
           0.94,
@@ -63,20 +68,20 @@ export class AtlasThreePostFx {
         this.composer.addPass(this.outputPass);
         this.width = safeW;
         this.height = safeH;
+        this.pixelRatio = dpr;
       } catch {
         this.disposeComposer();
       }
       return;
     }
     if (this.renderPass) this.renderPass.camera = camera;
-    if (this.width !== safeW || this.height !== safeH) {
+    if (this.width !== safeW || this.height !== safeH || this.pixelRatio !== dpr) {
       this.width = safeW;
       this.height = safeH;
+      this.pixelRatio = dpr;
+      this.composer.setPixelRatio(dpr);
       this.composer.setSize(safeW, safeH);
-      this.bloomPass?.resolution.set(
-        Math.max(8, Math.floor(safeW * 0.5)),
-        Math.max(8, Math.floor(safeH * 0.5)),
-      );
+      this.bloomPass?.resolution.set(bloomW, bloomH);
     }
   }
 
@@ -115,7 +120,14 @@ export class AtlasThreePostFx {
 
   render(): boolean {
     if (!this.enabled || this.disposed || !this.composer) return false;
-    this.composer.render();
+    const prevAutoReset = this.renderer.info.autoReset;
+    this.renderer.info.autoReset = false;
+    this.renderer.info.reset();
+    try {
+      this.composer.render();
+    } finally {
+      this.renderer.info.autoReset = prevAutoReset;
+    }
     return true;
   }
 
@@ -140,6 +152,7 @@ export class AtlasThreePostFx {
     }
     this.width = 0;
     this.height = 0;
+    this.pixelRatio = 0;
   }
 
   handleContextLost(): void {
