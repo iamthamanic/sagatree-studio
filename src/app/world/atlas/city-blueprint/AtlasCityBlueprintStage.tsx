@@ -4,8 +4,9 @@
  * UnifiedAtlasEditor.tsx.
  * Location: src/app/world/atlas/city-blueprint/AtlasCityBlueprintStage.tsx
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AtlasMapScale } from '../../../../domains/world/atlas';
+import type { CityBlueprintV1 } from '../../../../domains/world/city-blueprint';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { CityBlueprintPanel } from './CityBlueprintPanel';
 
@@ -24,6 +25,10 @@ export function AtlasCityBlueprintStage(props: {
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
   readonly children: ReactNode;
 }) {
+  // Hoist blueprint edits & custom-generated cities above conditional mode mounts
+  // so switching between Stadtplan 2D, Split, and 3D never discards user work.
+  const [editedBySlug, setEditedBySlug] = useState<Record<string, CityBlueprintV1>>({});
+
   if (props.blueprintMode) {
     return (
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -32,6 +37,8 @@ export function AtlasCityBlueprintStage(props: {
           originWorld={props.originWorld}
           canEdit={props.canEdit}
           forcedPlayerView={props.playerView}
+          editedBySlug={editedBySlug}
+          onEditedBySlugChange={setEditedBySlug}
           toolbarLead={props.toolbarLead}
           onActiveSlugChange={props.onActiveSlugChange}
           onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
@@ -51,6 +58,8 @@ export function AtlasCityBlueprintStage(props: {
               originWorld={props.originWorld}
               canEdit={props.canEdit}
               forcedPlayerView={props.playerView}
+              editedBySlug={editedBySlug}
+              onEditedBySlugChange={setEditedBySlug}
               onActiveSlugChange={props.onActiveSlugChange}
               onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
             />

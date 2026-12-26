@@ -158,7 +158,13 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await expect(canvas).toHaveAttribute('data-city-blueprint-lots', String(lotsBefore + 1));
     await expect(page.locator('[data-city-blueprint-snap-info]').first()).toBeVisible({ timeout: 5_000 });
 
-    // 8) Mobile 390x844 check: zero horizontal overflow & touch target height >= 44px
+    // Regression P1: edits must survive Stadtplan 2D -> 3D -> Stadtplan 2D mode switch
+    await page.locator('[data-atlas-mode-3d]').first().click();
+    await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({ timeout: 20_000 });
+    await page.locator('[data-atlas-city-blueprint-toggle]').first().click();
+    await expect(canvas).toHaveAttribute('data-city-blueprint-lots', String(lotsBefore + 1), { timeout: 15_000 });
+
+    // 8) Mobile 390x844 check: zero horizontal overflow & touch target height >= 44px (incl. layer checkboxes!)
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(200);
     const hasOverflow = await page.evaluate(
@@ -166,6 +172,14 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     );
     expect(hasOverflow, 'Mobile 390x844 must have zero horizontal overflow').toBe(false);
     expect((await page.locator('[data-city-blueprint-export-svg]').first().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await page.getByRole('button', { name: 'Orte im Reich' }).first().click();
+    const layerLabels = page.locator('[data-city-blueprint-panel] aside label');
+    const labelCount = await layerLabels.count();
+    expect(labelCount).toBe(7);
+    for (let i = 0; i < labelCount; i += 1) {
+      expect((await layerLabels.nth(i).boundingBox())?.height ?? 0, `Layer label ${i} >= 44px`).toBeGreaterThanOrEqual(44);
+    }
+    await page.getByRole('button', { name: 'Stadtplan 2D' }).last().click();
     await page.screenshot({ path: testInfo.outputPath('city-blueprint-mobile.png') });
 
     expect(consoleErrors, `console errors: ${consoleErrors.join(' | ')}`).toEqual([]);

@@ -25,7 +25,10 @@ import {
   type CityBlueprintCapitalIndexEntry,
   type CityBlueprintV1,
 } from '../../../../domains/world/city-blueprint';
-import { makeCityBlueprintBuildingId } from '../../../../domains/world/auenwelt';
+import {
+  makeCityBlueprintBuildingId,
+  terraConaBlueprintPlaceBySlug,
+} from '../../../../domains/world/auenwelt';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { cityBlueprintLoader } from '../../../../infrastructure/world/city-blueprint';
 import { useLocale } from '../../../../lib/i18n';
@@ -47,6 +50,8 @@ export function CityBlueprintPanel(props: {
   readonly canEdit: boolean;
   readonly forcedPlayerView: boolean;
   readonly compact?: boolean;
+  readonly editedBySlug?: Record<string, CityBlueprintV1>;
+  readonly onEditedBySlugChange?: (updater: (prev: Record<string, CityBlueprintV1>) => Record<string, CityBlueprintV1>) => void;
   readonly toolbarLead?: ReactNode;
   readonly onActiveSlugChange?: (slug: string) => void;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
@@ -57,6 +62,8 @@ export function CityBlueprintPanel(props: {
     canEdit,
     forcedPlayerView,
     compact = false,
+    editedBySlug: controlledEdits,
+    onEditedBySlugChange,
     toolbarLead,
     onActiveSlugChange,
     onEnterTerraConaBuilding,
@@ -67,7 +74,17 @@ export function CityBlueprintPanel(props: {
   const [realmSlug, setRealmSlug] = useState('16-dornell');
   const [activeSlug, setActiveSlug] = useState(initialSlug);
   const [baseBp, setBaseBp] = useState<CityBlueprintV1 | null>(null);
-  const [editedBySlug, setEditedBySlug] = useState<Record<string, CityBlueprintV1>>({});
+  const [localEdits, setLocalEdits] = useState<Record<string, CityBlueprintV1>>({});
+  const editedBySlug = controlledEdits ?? localEdits;
+  const updateEditedBySlug = useCallback(
+    (updater: (prev: Record<string, CityBlueprintV1>) => Record<string, CityBlueprintV1>) => {
+      if (onEditedBySlugChange) onEditedBySlugChange(updater);
+      else setLocalEdits(updater);
+    },
+    [onEditedBySlugChange],
+  );
+  const editedBySlugRef = useRef(editedBySlug);
+  editedBySlugRef.current = editedBySlug;
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [gmPlayerPreview, setGmPlayerPreview] = useState(false);
@@ -130,6 +147,16 @@ export function CityBlueprintPanel(props: {
       .then((cat) => {
         if (ac.signal.aborted) return;
         setCapitals(cat.cities);
+        const existingCustom = editedBySlugRef.current[targetSlug];
+        if (existingCustom) {
+          setBaseBp(existingCustom);
+          setActiveSlug(targetSlug);
+          if (existingCustom.realmSlug) setRealmSlug(existingCustom.realmSlug);
+          const half = Math.round((existingCustom.bounds.width || 1000) * 0.5);
+          setHoverCoord({ x: half, y: half });
+          setLoading(false);
+          return;
+        }
         const cap =
           cat.cities.find((c) => c.slug === targetSlug) ??
           cat.cities.find((c) => c.settlements?.some((s) => s.slug === targetSlug)) ??
@@ -190,7 +217,7 @@ export function CityBlueprintPanel(props: {
     if (activeMode === 'house') {
       const snap = snapBuildingToNearestStreet(rawActiveBp, wx, wy);
       const { blueprint: nextBp, lot } = addManualLot(rawActiveBp, { x: wx, y: wy });
-      setEditedBySlug((prev) => ({ ...prev, [activeSlug]: nextBp }));
+      updateEditedBySlug((prev) => ({ ...prev, [activeSlug]: nextBp }));
       setSelection({ kind: 'lot', item: lot });
       setLastSnapText(`${snap.streetName} · ${snap.angleDeg}°`);
       return;
@@ -203,14 +230,14 @@ export function CityBlueprintPanel(props: {
         name: `Neues Gebäude #${nextPin}`,
         gmOnly: false,
       });
-      setEditedBySlug((prev) => ({ ...prev, [activeSlug]: nextBp }));
+      updateEditedBySlug((prev) => ({ ...prev, [activeSlug]: nextBp }));
       setSelection({ kind: 'landmark', item: landmark });
       setLastSnapText(null);
     }
   };
 
   const handleClearEdits = () => {
-    setEditedBySlug((prev) => {
+    updateEditedBySlug((prev) => {
       if (!(activeSlug in prev)) return prev;
       const next = { ...prev };
       delete next[activeSlug];
@@ -224,22 +251,16 @@ export function CityBlueprintPanel(props: {
     if (!visibleBp || !selection || !onEnterTerraConaBuilding) return;
     const item = selection.item;
     if (effectivePlayerView && item.gmOnly) return;
+    const parentPlace = terraConaBlueprintPlaceBySlug(visibleBp.slug);
+    const parentCapital = parentPlace?.capitalName ?? activeRealmCap?.name ?? visibleBp.name;
     const hit: TerraConaBuildingPickHit = {
-      capital: visibleBp.name,
-      realm: visibleBp.realm ?? originWorld,
-      buildingId: makeCityBlueprintBuildingId(visibleBp.slug, item.id),
-      assetId: item.glb ?? 'euro-brick-townhouse',
-      landmark: selection.kind === 'landmark',
-      kind: visibleBp.isCapital ? 'capital_building' : 'secondary_town',
+      capital: parentCapital, realm: parentPlace?.realmName ?? visibleBp.realm ?? originWorld,
+      buildingId: makeCityBlueprintBuildingId(visibleBp.slug, item.id), assetId: item.glb ?? 'euro-brick-townhouse',
+      landmark: selection.kind === 'landmark', kind: parentPlace?.tier === 'capital' || visibleBp.isCapital ? 'capital_building' : 'secondary_town',
+      ...(parentPlace && parentPlace.tier !== 'capital' ? { siteName: parentPlace.name } : {}),
       customName: selection.kind === 'landmark' ? item.name : item.name ?? `Parzelle ${item.id}`,
-      rotationRad: (item.rot * Math.PI) / 180,
-      scale: 1,
-      isCustom: Boolean(item.manual),
-      hasOverride: false,
-      worldX: item.x,
-      worldY: 0,
-      worldZ: item.y,
-      radiusWu: Math.max(2, Math.max(item.w, item.d) * 0.5),
+      rotationRad: (item.rot * Math.PI) / 180, scale: 1, isCustom: Boolean(item.manual), hasOverride: false,
+      worldX: item.x, worldY: 0, worldZ: item.y, radiusWu: Math.max(2, Math.max(item.w, item.d) * 0.5),
       ...(item.gmOnly ? { interiorSecretForPlayers: true } : {}),
     };
     onEnterTerraConaBuilding(hit);
@@ -457,7 +478,7 @@ export function CityBlueprintPanel(props: {
           activeLoadAcRef.current?.abort();
           setBaseBp(bp);
           setActiveSlug(bp.slug);
-          setEditedBySlug((prev) => ({ ...prev, [bp.slug]: bp }));
+          updateEditedBySlug((prev) => ({ ...prev, [bp.slug]: bp }));
           setSelection(null);
           setLastSnapText(null);
           setLoading(false);

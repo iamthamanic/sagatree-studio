@@ -171,7 +171,7 @@ export function CityBlueprintLeftSidebar(props: {
           {LAYER_KEYS.map(({ key, labelKey }) => (
             <label
               key={key}
-              className="flex min-h-9 cursor-pointer items-center justify-between rounded border border-border bg-background px-2 text-xs text-foreground hover:border-accent"
+              className="flex min-h-11 cursor-pointer items-center justify-between rounded border border-border bg-background px-2 text-xs text-foreground hover:border-accent"
             >
               <span>{t(labelKey)}</span>
               <input

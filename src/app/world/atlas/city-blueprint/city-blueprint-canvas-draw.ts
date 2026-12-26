@@ -403,9 +403,16 @@ export function drawCityBlueprintFrame(params: {
   const fy = Math.max(2, oy);
   ctx.strokeRect(fx, fy, Math.max(0, Math.min(w - 2, ox + S * pxPerUnit) - fx), Math.max(0, Math.min(h - 2, oy + S * pxPerUnit) - fy));
 
-  const barM = S >= 1800 ? 500 : S >= 1100 ? 250 : 100;
   const mPerUnit = S >= 1800 ? 2.0 : S >= 1100 ? 1.4 : 1.1;
-  const barPx = Math.max(44, Math.min(130, (barM / mPerUnit) * pxPerUnit));
+  const pxPerMeter = pxPerUnit / mPerUnit;
+  const candidates = [5, 10, 25, 50, 100, 200, 250, 500, 1000, 2000];
+  let barM = candidates[0]!;
+  for (const c of candidates) {
+    if (c * pxPerMeter <= 130) barM = c;
+  }
+  const rawBarPx = barM * pxPerMeter;
+  const barPx = Math.max(44, Math.min(130, rawBarPx));
+  const labelM = rawBarPx >= 44 && rawBarPx <= 130 ? barM : Math.max(1, Math.round(barPx / Math.max(1e-6, pxPerMeter)));
   ctx.fillStyle = p.labelBg;
   ctx.fillRect(9, h - 34, barPx + 14, 22);
   ctx.fillStyle = p.compass;
@@ -415,6 +422,6 @@ export function drawCityBlueprintFrame(params: {
   ctx.strokeRect(14, h - 22, barPx, 4);
   ctx.font = '600 9.5px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(`0 — ${barM} m`, 14, h - 27);
+  ctx.fillText(`0 — ${labelM} m`, 14, h - 27);
   ctx.restore();
 }
