@@ -21,6 +21,8 @@ import {
 } from '../../../../domains/world/atlas';
 import {
   emptyTerraConaDeltaHeightfield,
+  isLegacyTerraConaHeightfield,
+  migrateLegacyTerraConaHeightfield,
   sampleTerraConaBaseElevation,
   sampleTerraConaCombinedElevation,
 } from '../../../../domains/world/auenwelt';
@@ -269,7 +271,11 @@ export function runAtlasThreePointerDown(
                 ? sampleHeightfield(docRef.current.heightfield, ground.x, ground.z)
                 : 0
             : undefined;
-        const next = applyAtlasTerrainSculptDab(docRef.current, {
+        const sculptBaseDoc =
+          isTerraConaWorld && isLegacyTerraConaHeightfield(docRef.current.heightfield)
+            ? { ...docRef.current, heightfield: migrateLegacyTerraConaHeightfield(docRef.current.heightfield, emptyTerraConaDeltaHeightfield()) ?? undefined }
+            : docRef.current;
+        const next = applyAtlasTerrainSculptDab(sculptBaseDoc, {
           x: ground.x,
           y: ground.z,
           radius: effectiveRadius,
@@ -298,7 +304,11 @@ export function runAtlasThreePointerDown(
           const effectiveBiomeRadius = isTerraConaWorld
             ? biomeMaskRadius
             : Math.min(180, biomeMaskRadius);
-          const next = applyMapEdit(docRef.current, {
+          const biomeBaseDoc =
+            isTerraConaWorld && isLegacyTerraConaHeightfield(docRef.current.heightfield)
+              ? { ...docRef.current, heightfield: migrateLegacyTerraConaHeightfield(docRef.current.heightfield, emptyTerraConaDeltaHeightfield()) ?? undefined }
+              : docRef.current;
+          const next = applyMapEdit(biomeBaseDoc, {
             op: 'paint_biome_mask',
             brush: {
               x: ground.x,

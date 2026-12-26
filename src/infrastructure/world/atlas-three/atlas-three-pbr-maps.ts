@@ -17,6 +17,7 @@ export const ATLAS_CC0_PBR_KINDS = [
   'snow',
   'cobble',
   'wood',
+  'bark',
 ] as const;
 
 export type AtlasCc0PbrKind = (typeof ATLAS_CC0_PBR_KINDS)[number];

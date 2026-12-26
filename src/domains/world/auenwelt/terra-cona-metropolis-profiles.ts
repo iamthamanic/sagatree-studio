@@ -10,10 +10,18 @@ import type {
   TerraConaRealm,
   TerraConaStylePackId,
 } from './terra-cona-canonical-world';
+import { TERRA_CONA_WORLD_SCALE } from './terra-cona-hydrology';
 
 export type TerraConaLodBand = 'hidden' | 'lod1' | 'game';
 
-export type TerraConaTreeKind = 'broadleaf' | 'autumn' | 'pine' | 'palm' | 'cherry' | 'cypress';
+export type TerraConaTreeKind =
+  | 'broadleaf'
+  | 'autumn'
+  | 'pine'
+  | 'palm'
+  | 'cherry'
+  | 'cypress'
+  | 'volcanic';
 
 export type TerraConaCitySizeTier = 'small' | 'medium' | 'large';
 
@@ -126,9 +134,9 @@ export type TerraConaCityBlueprint = {
 
 export const TERRA_CONA_CITY_LOD = {
   /** World-span below which nearby capitals start drawing lod1 fabric + streets. */
-  worldRevealSpan: 280,
+  worldRevealSpan: Math.round(280 * TERRA_CONA_WORLD_SCALE),
   /** World-span below which hybrid inner game-glb / outer lod1-glb activates. */
-  worldGameSpan: 110,
+  worldGameSpan: 135,
   /** Settlement maps always draw the capital; game-glb inner core under this span. */
   settlementGameSpan: 160,
 } as const;
@@ -185,7 +193,7 @@ const CAPITAL_MORPHOLOGY_TABLE: Readonly<Record<string, TerraConaCityMorphologyP
     capital: 'Shulkrag',
     layoutMode: 'organic-asymmetric',
     sizeTier: 'large',
-    avenueCount: 7,
+    avenueCount: 6,
     ringCount: 2,
     wallStyle: 'kremlin',
     hasRingWall: true,
@@ -193,7 +201,7 @@ const CAPITAL_MORPHOLOGY_TABLE: Readonly<Record<string, TerraConaCityMorphologyP
     harborQuay: false,
     suburbSprawl: 0.92,
     blockDensity: 0.86,
-    elongation: 1.06,
+    elongation: 1.16,
     apronStyle: 'earth',
     treeKinds: ['pine', 'broadleaf'],
   },
@@ -451,7 +459,7 @@ const CAPITAL_MORPHOLOGY_TABLE: Readonly<Record<string, TerraConaCityMorphologyP
     blockDensity: 0.87,
     elongation: 1.14,
     apronStyle: 'slate',
-    treeKinds: ['pine'],
+    treeKinds: ['volcanic', 'pine'],
   },
   Fis: {
     capital: 'Fis',
@@ -572,7 +580,7 @@ function treePaletteForStyle(
     case 'steppe-slavic':
       return ['pine', 'broadleaf'];
     case 'orkland':
-      return ['pine'];
+      return ['volcanic', 'pine'];
     default:
       return ['broadleaf', 'pine'];
   }

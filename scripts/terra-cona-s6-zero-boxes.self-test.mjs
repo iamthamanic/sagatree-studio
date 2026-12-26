@@ -161,8 +161,15 @@ assert.ok(tcSrc.includes('polygonOffsetFactor: -4'), 'selection ring uses polygo
 assert.ok(!tcSrc.includes('new THREE.RingGeometry('), 'flat RingGeometry must be replaced');
 
 // 5) Multi-lobe organic trees with vertical shading & sloped contact shadows
+const natureKitSrc = readFileSync(
+  join(root, 'src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts'),
+  'utf8',
+);
 assert.ok(tcSrc.includes('applyCrownVerticalShading'), 'tree crowns use vertical vertex-color shading');
-assert.ok(tcSrc.includes('vertexColors: true'), 'tree crown materials enable vertex colors');
+assert.ok(
+  natureKitSrc.includes('vertexColors: true') || tcSrc.includes('vertexColors: true'),
+  'tree crown materials enable vertex colors',
+);
 assert.ok(
   /(?:this|ctx)\.treeShadowGeo\.dispose\(\)/.test(tcSrc) && /(?:this|ctx)\.treeShadowMat\.dispose\(\)/.test(tcSrc),
   'tree contact-shadow disc resources disposed cleanly',

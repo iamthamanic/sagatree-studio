@@ -11,6 +11,10 @@
 
 export const TERRA_CONA_EDITS_MAX_OVERRIDES = 2000 as const;
 export const TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS = 500 as const;
+export const TERRA_CONA_EDITS_COORD_SCALE_VERSION = 2 as const;
+export const TERRA_CONA_EDITS_LEGACY_COORD_SCALE = 1.55 as const;
+export const TERRA_CONA_EDITS_MAX_COORD = 1550 as const;
+export const TERRA_CONA_EDITS_DEFAULT_CENTER = 775 as const;
 export const TERRA_CONA_BUILDING_ID_RE = /^(?=.{1,96}$)[a-zA-Z0-9:_-]+(?: [a-zA-Z0-9:_-]+)*$/;
 export const TERRA_CONA_ASSET_ID_RE = /^[a-z0-9-]+$/;
 
@@ -79,6 +83,7 @@ export type TerraConaCustomBuilding = {
 } & TerraConaInteriorOptionsFields;
 
 export type TerraConaBuildingEditsState = {
+  readonly coordScaleVersion?: 2;
   readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;
   readonly customBuildings: readonly TerraConaCustomBuilding[];
 };
@@ -132,7 +137,7 @@ export function isValidTerraConaAssetId(raw: unknown): raw is string {
 }
 
 export function emptyTerraConaBuildingEdits(): TerraConaBuildingEditsState {
-  return { overrides: {}, customBuildings: [] };
+  return { coordScaleVersion: TERRA_CONA_EDITS_COORD_SCALE_VERSION, overrides: {}, customBuildings: [] };
 }
 
 export function isTerraConaBuildingEditsEmpty(
@@ -195,6 +200,7 @@ function parseInteriorOptions(r: Record<string, unknown>): {
 export function parseTerraConaBuildingOverride(
   rawId: string,
   raw: unknown,
+  legacyCoordScale = 1,
 ): TerraConaBuildingOverride | null {
   if (!isValidTerraConaBuildingId(rawId)) return null;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -221,8 +227,8 @@ export function parseTerraConaBuildingOverride(
   } = { id, ...parseInteriorOptions(r) };
 
   if (r.deleted === true) out.deleted = true;
-  if (isFiniteNum(r.x)) out.x = round3(clamp(r.x, 0, 1000));
-  if (isFiniteNum(r.z)) out.z = round3(clamp(r.z, 0, 1000));
+  if (isFiniteNum(r.x)) out.x = round3(clamp(r.x * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD));
+  if (isFiniteNum(r.z)) out.z = round3(clamp(r.z * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD));
   if (isFiniteNum(r.rotationRad)) out.rotationRad = normalizeAngleRad(r.rotationRad);
   if (isFiniteNum(r.scale)) out.scale = round3(clamp(r.scale, 0.35, 3.5));
   if (isValidTerraConaAssetId(r.assetId)) out.assetId = r.assetId;
@@ -253,7 +259,10 @@ export function parseTerraConaBuildingOverride(
   return out;
 }
 
-export function parseTerraConaCustomBuilding(raw: unknown): TerraConaCustomBuilding | null {
+export function parseTerraConaCustomBuilding(
+  raw: unknown,
+  legacyCoordScale = 1,
+): TerraConaCustomBuilding | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   if (!isValidTerraConaBuildingId(r.id)) return null;
@@ -269,8 +278,8 @@ export function parseTerraConaCustomBuilding(raw: unknown): TerraConaCustomBuild
   return {
     id: r.id,
     assetId: r.assetId,
-    x: round3(clamp(r.x, 0, 1000)),
-    z: round3(clamp(r.z, 0, 1000)),
+    x: round3(clamp(r.x * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD)),
+    z: round3(clamp(r.z * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD)),
     rotationRad: isFiniteNum(r.rotationRad) ? normalizeAngleRad(r.rotationRad) : 0,
     scale: isFiniteNum(r.scale) ? round3(clamp(r.scale, 0.35, 3.5)) : 1,
     capital,
@@ -285,6 +294,8 @@ export function parseTerraConaCustomBuilding(raw: unknown): TerraConaCustomBuild
 export function parseTerraConaBuildingEdits(raw: unknown): TerraConaBuildingEditsState | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
+  const isV2 = r.coordScaleVersion === TERRA_CONA_EDITS_COORD_SCALE_VERSION;
+  const coordScale = isV2 ? 1 : TERRA_CONA_EDITS_LEGACY_COORD_SCALE;
   const overrides: Record<string, TerraConaBuildingOverride> = {};
   if (r.overrides && typeof r.overrides === 'object' && !Array.isArray(r.overrides)) {
     const entries = Object.entries(r.overrides as Record<string, unknown>);
@@ -292,7 +303,7 @@ export function parseTerraConaBuildingEdits(raw: unknown): TerraConaBuildingEdit
     for (const [key, val] of entries) {
       if (count >= TERRA_CONA_EDITS_MAX_OVERRIDES) break;
       if (RESERVED_KEYS.has(key)) continue;
-      const parsed = parseTerraConaBuildingOverride(key, val);
+      const parsed = parseTerraConaBuildingOverride(key, val, coordScale);
       if (parsed && !Object.hasOwn(overrides, parsed.id)) {
         overrides[parsed.id] = parsed;
         count += 1;
@@ -304,7 +315,7 @@ export function parseTerraConaBuildingEdits(raw: unknown): TerraConaBuildingEdit
   if (Array.isArray(r.customBuildings)) {
     for (const entry of r.customBuildings) {
       if (customBuildings.length >= TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS) break;
-      const parsed = parseTerraConaCustomBuilding(entry);
+      const parsed = parseTerraConaCustomBuilding(entry, coordScale);
       if (parsed && !seenIds.has(parsed.id)) {
         seenIds.add(parsed.id);
         customBuildings.push(parsed);
@@ -314,7 +325,7 @@ export function parseTerraConaBuildingEdits(raw: unknown): TerraConaBuildingEdit
   if (Object.keys(overrides).length === 0 && customBuildings.length === 0) {
     return null;
   }
-  return { overrides, customBuildings };
+  return { coordScaleVersion: TERRA_CONA_EDITS_COORD_SCALE_VERSION, overrides, customBuildings };
 }
 
 export function serializeTerraConaBuildingEdits(
@@ -349,7 +360,7 @@ export function upsertTerraConaBuildingOverride(
   ) {
     nextOverrides[id] = nextOverride;
   }
-  return { overrides: nextOverrides, customBuildings: base.customBuildings };
+  return { coordScaleVersion: TERRA_CONA_EDITS_COORD_SCALE_VERSION, overrides: nextOverrides, customBuildings: base.customBuildings };
 }
 
 export function markTerraConaBuildingDeleted(
@@ -361,6 +372,7 @@ export function markTerraConaBuildingDeleted(
   // If it's a custom-placed building, remove it directly (never write a ghost tombstone).
   if (base.customBuildings.some((b) => b.id === id)) {
     return {
+      coordScaleVersion: TERRA_CONA_EDITS_COORD_SCALE_VERSION,
       overrides: base.overrides,
       customBuildings: base.customBuildings.filter((b) => b.id !== id),
     };
@@ -377,7 +389,7 @@ export function restoreTerraConaBuilding(
   if (!isValidTerraConaBuildingId(id) || !Object.hasOwn(base.overrides, id)) return base;
   const nextOverrides = { ...base.overrides };
   delete nextOverrides[id];
-  return { overrides: nextOverrides, customBuildings: base.customBuildings };
+  return { coordScaleVersion: TERRA_CONA_EDITS_COORD_SCALE_VERSION, overrides: nextOverrides, customBuildings: base.customBuildings };
 }
 
 function nextMonotonicCustomId(
@@ -418,8 +430,8 @@ export function addTerraConaCustomBuilding(
   if (base.customBuildings.length >= TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS) {
     return { state: base, building: null };
   }
-  const cx = isFiniteNum(input.x) ? round3(clamp(input.x, 0, 1000)) : 500;
-  const cz = isFiniteNum(input.z) ? round3(clamp(input.z, 0, 1000)) : 500;
+  const cx = isFiniteNum(input.x) ? round3(clamp(input.x, 0, TERRA_CONA_EDITS_MAX_COORD)) : TERRA_CONA_EDITS_DEFAULT_CENTER;
+  const cz = isFiniteNum(input.z) ? round3(clamp(input.z, 0, TERRA_CONA_EDITS_MAX_COORD)) : TERRA_CONA_EDITS_DEFAULT_CENTER;
   const id =
     input.id && isValidTerraConaBuildingId(input.id)
       ? input.id
@@ -434,6 +446,7 @@ export function addTerraConaCustomBuilding(
   }
   return {
     state: {
+      coordScaleVersion: TERRA_CONA_EDITS_COORD_SCALE_VERSION,
       overrides: base.overrides,
       customBuildings: [...base.customBuildings, parsed],
     },
@@ -458,7 +471,7 @@ export function updateTerraConaCustomBuilding(
   if (!parsed) return base;
   const next = [...base.customBuildings];
   next[idx] = parsed;
-  return { overrides: base.overrides, customBuildings: next };
+  return { coordScaleVersion: TERRA_CONA_EDITS_COORD_SCALE_VERSION, overrides: base.overrides, customBuildings: next };
 }
 
 /** Geometry/transform-only fingerprint for Three.js mesh rebuild gating (excludes customName/gmNote/interior*). */

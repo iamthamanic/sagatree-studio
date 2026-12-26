@@ -91,7 +91,7 @@ test('Terra Cona S2: Karte↔Satellit toggle, 23 stable country labels, region c
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 500, z: 500, span: 680, mode: 'ortho-topdown', yawRad: 0, pitchRad: Math.PI / 2 },
+      { x: 775, z: 775, span: 1060, mode: 'ortho-topdown', yawRad: 0, pitchRad: Math.PI / 2 },
       false,
     );
   });
@@ -125,7 +125,7 @@ test('Terra Cona S2: Karte↔Satellit toggle, 23 stable country labels, region c
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 500, z: 500, span: 680, mode: 'diorama-oblique', yawRad: 0.25, pitchRad: 0.95 },
+      { x: 775, z: 775, span: 1060, mode: 'diorama-oblique', yawRad: 0.25, pitchRad: 0.95 },
       false,
     );
   });
@@ -136,7 +136,7 @@ test('Terra Cona S2: Karte↔Satellit toggle, 23 stable country labels, region c
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 420, z: 260, span: 360, mode: 'diorama-oblique', yawRad: 0.15, pitchRad: 0.9 },
+      { x: 651, z: 403, span: 558, mode: 'diorama-oblique', yawRad: 0.15, pitchRad: 0.9 },
       false,
     );
   });

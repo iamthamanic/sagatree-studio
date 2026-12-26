@@ -668,7 +668,7 @@ const PARTY_TC_CUSTOM_KEYS: ReadonlySet<string> = new Set([
   'landmark',
   'customName',
 ]);
-const PARTY_TC_ROOT_KEYS: ReadonlySet<string> = new Set(['overrides', 'customBuildings']);
+const PARTY_TC_ROOT_KEYS: ReadonlySet<string> = new Set(['coordScaleVersion', 'overrides', 'customBuildings']);
 
 function isValidPartyTcFieldValue(field: string, value: unknown): boolean {
   if (field === 'deleted' || field === 'landmark') return typeof value === 'boolean';
@@ -723,7 +723,7 @@ function sanitizeTerraConaEditsForParty(raw: unknown): Record<string, unknown> |
     }
   }
   if (Object.keys(overrides).length === 0 && customBuildings.length === 0) return undefined;
-  return { overrides, customBuildings };
+  return r.coordScaleVersion === 2 ? { coordScaleVersion: 2, overrides, customBuildings } : { overrides, customBuildings };
 }
 
 const PARTY_ATMOSPHERE_KEYS: ReadonlySet<string> = new Set([
@@ -875,9 +875,8 @@ export function partyPayloadLeaksSecrets(payload: {
     if (rawTcEdits !== undefined) {
       if (!rawTcEdits || typeof rawTcEdits !== 'object' || Array.isArray(rawTcEdits)) return true;
       const tc = rawTcEdits as Record<string, unknown>;
-      for (const key of Object.keys(tc)) {
-        if (!PARTY_TC_ROOT_KEYS.has(key)) return true;
-      }
+      for (const key of Object.keys(tc)) { if (!PARTY_TC_ROOT_KEYS.has(key)) return true; }
+      if (tc.coordScaleVersion !== undefined && tc.coordScaleVersion !== 2) return true;
       if (tc.overrides !== undefined) {
         if (!tc.overrides || typeof tc.overrides !== 'object' || Array.isArray(tc.overrides)) {
           return true;
