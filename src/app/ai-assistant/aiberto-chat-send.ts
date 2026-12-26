@@ -198,10 +198,20 @@ export async function executeAibertoSend({
         setBanner(result.bannerMessage);
       }
 
-      const firstBlock = result.blocks[0];
-      const hasLeadingMarkdownBlock = firstBlock?.type === 'markdown';
-      const streamableText = hasLeadingMarkdownBlock ? firstBlock.text : result.text;
-      const deferredBlocks = hasLeadingMarkdownBlock ? result.blocks.slice(1) : result.blocks;
+      let leadingMarkdownCount = 0;
+      const leadingMarkdownParts: string[] = [];
+      for (const block of result.blocks) {
+        if (block.type !== 'markdown') break;
+        leadingMarkdownCount += 1;
+        if (block.text.trim()) leadingMarkdownParts.push(block.text.trim());
+      }
+      const hasLeadingMarkdownBlocks = leadingMarkdownCount > 0;
+      const streamableText = hasLeadingMarkdownBlocks
+        ? leadingMarkdownParts.join('\n\n')
+        : result.text;
+      const deferredBlocks = hasLeadingMarkdownBlocks
+        ? result.blocks.slice(leadingMarkdownCount)
+        : result.blocks;
 
       setMessages((prev) =>
         prev.map((m) =>

@@ -86,11 +86,16 @@ export function AibertoChatMessageList({
   }, [bottomRef, isStreaming, lastTextLen, messages]);
 
   const reduceMotion = prefersReducedMotion(readAibertoPrefs().reduceMotion);
+  const srAnnouncement = isStreaming
+    ? t('aiberto.composer.answering')
+    : lastMessage && lastMessage.role !== 'user' && lastMessage.text.trim()
+      ? lastMessage.text.trim().slice(0, 800)
+      : '';
 
   return (
     <div ref={scrollWrapRef} className="flex min-h-0 flex-1 flex-col">
-    <p className="sr-only" role="status" aria-live="polite">
-      {isStreaming ? t('aiberto.composer.answering') : ''}
+    <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {srAnnouncement}
     </p>
     <ScrollArea className="min-h-0 flex-1 overflow-hidden rounded-xl bg-muted/20">
       <ul
