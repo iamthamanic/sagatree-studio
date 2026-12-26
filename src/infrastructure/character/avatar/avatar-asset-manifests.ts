@@ -2,9 +2,14 @@
  * avatar-asset-manifests — Self-hosted avatar model catalog + provenance.
  * Location: src/infrastructure/character/avatar/avatar-asset-manifests.ts
  */
-import type { CharacterAvatarDto, CharacterAvatarFormat } from '../../../domains/character/domain/character.entity';
+import type {
+  CharacterAvatarDto,
+  CharacterAvatarFormat,
+  CharacterGenderReading,
+} from '../../../domains/character/domain/character.entity';
 import { normalizeAvatarModelUrl, normalizeSafeUrl } from '../../../domains/character/use-cases/avatar-presets';
 import { isCanonicalBodyFamilyId } from '../../../domains/character/avatar/canonical-body-families-v1';
+import { remapLegacySpeciesModelUrl } from '../../../domains/character/avatar/species-template-models-v1';
 import { resolveBaseBodyModelUrl } from './base-body-catalog';
 
 export type AvatarAssetRepresentation =
@@ -196,9 +201,18 @@ export function getAvatarAssetManifest(preset: string): AvatarAssetManifest {
   return avatarAssetManifests[preset] ?? avatarAssetManifests['humanoid-neutral'];
 }
 
+function inferLegacyAvatarGenderHint(avatar: CharacterAvatarDto): CharacterGenderReading | undefined {
+  const hint = `${avatar.body_family ?? ''} ${avatar.preset ?? ''}`.toLowerCase();
+  if (hint.includes('feminine') || hint.includes('female')) return 'feminine-read';
+  if (hint.includes('masculine') || hint.includes('male')) return 'masculine-read';
+  return undefined;
+}
+
 export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | undefined {
   const explicitModelUrl = normalizeAvatarModelUrl(avatar.model_url ?? '');
-  if (explicitModelUrl) return explicitModelUrl;
+  if (explicitModelUrl) {
+    return remapLegacySpeciesModelUrl(explicitModelUrl, inferLegacyAvatarGenderHint(avatar)) ?? explicitModelUrl;
+  }
 
   // Avatar V2 template path: prefer canonical body family when no external model.
   if (isCanonicalBodyFamilyId(avatar.body_family)) {

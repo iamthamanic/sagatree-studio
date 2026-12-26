@@ -2,20 +2,21 @@
  * AvatarCanvas — React canvas host for the CharacterStudio Three.js runtime.
  * Location: src/app/character/avatar/AvatarCanvas.tsx
  */
-import { useEffect, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import { ArrowClockwise } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
-import type {
-  AvatarAnimationActionId,
-  AvatarAnimationSupportResult,
-  AvatarIdlePoseId,
-  AvatarLightingModeId,
-  AvatarRigAnalysisResult,
-  AvatarViewportOutfitMode,
-  FacialAvailability,
-  FacialCanonicalKey,
-  MtoonStyleCompatibility,
+import {
+  isLegacySpeciesModelUrl,
+  type AvatarAnimationActionId,
+  type AvatarAnimationSupportResult,
+  type AvatarIdlePoseId,
+  type AvatarLightingModeId,
+  type AvatarRigAnalysisResult,
+  type AvatarViewportOutfitMode,
+  type FacialAvailability,
+  type FacialCanonicalKey,
+  type MtoonStyleCompatibility,
 } from '../../../domains/character/avatar';
 import { AvatarStageControls } from './AvatarStageControls';
 import { CharacterStudioRuntime, type AvatarRuntimeState, type AvatarCameraFrameId } from '../../../infrastructure/character/avatar/character-studio-runtime';
@@ -145,11 +146,18 @@ export function AvatarCanvas({
   const manifest = getAvatarAssetManifest(avatar.preset);
   const manifestRef = useRef(manifest);
   manifestRef.current = manifest;
-  const avatarRef = useRef(avatar);
-  avatarRef.current = avatar;
+  const effectiveAvatar = useMemo(
+    () =>
+      isLegacySpeciesModelUrl(avatar.model_url) && avatar.face_anchors
+        ? { ...avatar, face_anchors: undefined }
+        : avatar,
+    [avatar],
+  );
+  const avatarRef = useRef(effectiveAvatar);
+  avatarRef.current = effectiveAvatar;
   const speciesIdRef = useRef(speciesId);
   speciesIdRef.current = speciesId;
-  const modelUrl = resolveAvatarModelUrl(avatar);
+  const modelUrl = resolveAvatarModelUrl(effectiveAvatar);
   const showEditorControls = controlMode === 'editor';
   const showMtoonToggle = showEditorControls && !hideMtoonToggle;
 
@@ -281,15 +289,15 @@ export function AvatarCanvas({
   }, [equippedArmorOutfitId]);
 
   useEffect(() => {
-    runtimeRef.current?.applyAppearance(avatar, manifest);
+    runtimeRef.current?.applyAppearance(effectiveAvatar, manifest);
     runtimeRef.current?.applyMorphState(
-      avatar.morph ?? { body: {}, face: {}, age: 0 },
+      effectiveAvatar.morph ?? { body: {}, face: {}, age: 0 },
       speciesId,
     );
     const compatibility: MtoonStyleCompatibility | undefined =
       runtimeRef.current?.getStyleCompatibility();
     setStyleNotice(compatibility?.noticeDe ?? null);
-  }, [avatar, manifest, speciesId]);
+  }, [effectiveAvatar, manifest, speciesId]);
 
   useEffect(() => {
     const apply = (enabled: boolean) => {

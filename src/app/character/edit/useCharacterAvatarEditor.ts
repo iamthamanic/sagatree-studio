@@ -47,6 +47,7 @@ import {
   evaluateAvatarSourceSwitch,
   isBaseBodySpeciesId,
   isCanonicalBodyFamilyId,
+  isLegacySpeciesModelUrl,
   listLiveActHumanMeshVariantOptions,
   LIVEACT_GOLDEN_REFERENCE_AVATAR_ID,
   migrateCharacterAvatarDtoToMorph,
@@ -205,13 +206,12 @@ function isFirstPartyTemplateModelUrl(url: string | undefined): boolean {
   const clean = url.replace(/[?#].*$/, '');
   return (
     clean.startsWith('/assets/avatars/species/sagatree-master-') ||
-    clean === '/assets/avatars/species/human-preview-lod-v1.vrm'
+    isLegacySpeciesModelUrl(url)
   );
 }
 
 function isLegacyPreviewLodUrl(url: string | undefined): boolean {
-  if (!url) return false;
-  return url.replace(/[?#].*$/, '') === '/assets/avatars/species/human-preview-lod-v1.vrm';
+  return isLegacySpeciesModelUrl(url);
 }
 
 export function useCharacterAvatarEditor({
@@ -912,7 +912,11 @@ export function useCharacterAvatarEditor({
     });
     setAvatarSource(restoredSource);
     setSagaTreeDirty(false);
-    setFaceAnchorsManifest(readFaceAnchorsFromAvatar(appearance.avatar ?? null));
+    setFaceAnchorsManifest(
+      isLegacySpeciesModelUrl(appearance.avatar?.model_url)
+        ? null
+        : readFaceAnchorsFromAvatar(appearance.avatar ?? null),
+    );
     setAvatarMorph(
       appearance.avatar?.morph
         ? validateAvatarMorphInput(appearance.avatar.morph).state
