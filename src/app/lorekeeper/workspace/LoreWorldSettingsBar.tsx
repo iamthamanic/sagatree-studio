@@ -8,6 +8,13 @@ import { toast } from 'sonner';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
 import { useLocale } from '../../../lib/i18n';
 import {
   WORLD_NAMING_STYLE_TAGS,
@@ -156,21 +163,25 @@ export function LoreWorldSettingsBar({
           </div>
 
           <div className="grid gap-3 @[32rem]:grid-cols-2">
-            <label className="lore-field">
+            <div className="lore-field">
               <span>{t('common.lore.worldSettings.genre')}</span>
-              <select
-                value={genre}
-                data-testid="lore-world-genre-select"
-                className="min-h-11 rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onChange={(e) => setGenre(e.target.value as WorldSettingGenre)}
-              >
-                {WORLD_SETTING_GENRES.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <Select value={genre} onValueChange={(v) => setGenre(v as WorldSettingGenre)}>
+                <SelectTrigger
+                  className="min-h-11"
+                  aria-label={t('common.lore.worldSettings.genre')}
+                  data-testid="lore-world-genre-select"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {WORLD_SETTING_GENRES.map((g) => (
+                    <SelectItem key={g} value={g}>
+                      {g}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <label className="lore-field">
               <span>{t('common.lore.worldSettings.currency')}</span>
               <Input

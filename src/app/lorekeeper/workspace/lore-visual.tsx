@@ -122,7 +122,7 @@ export function articleStatusMeta(status: string): {
     case 'published':
       return {
         label: 'Veröffentlicht',
-        className: 'border-primary/40 bg-primary/10 text-primary',
+        className: 'border-primary/40 bg-primary/10 text-cyan-800 dark:text-cyan-300',
         Icon: Sparkle,
       };
     case 'archived':
@@ -134,7 +134,7 @@ export function articleStatusMeta(status: string): {
     default:
       return {
         label: 'Entwurf',
-        className: 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400',
+        className: 'border-amber-600/35 bg-amber-500/10 text-amber-800 dark:text-amber-300',
         Icon: FileText,
       };
   }
@@ -219,7 +219,7 @@ export function VisibilityChip({
     return (
       <Badge
         variant="outline"
-        className="gap-1 border-primary/40 bg-primary/10 font-medium text-cyan-800 dark:text-primary"
+        className="gap-1 border-primary/40 bg-primary/10 font-medium text-cyan-800 dark:text-cyan-300"
         data-lore-visibility="selected_players"
       >
         <UsersThree size={12} weight="regular" aria-hidden />

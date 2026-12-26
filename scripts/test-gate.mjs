@@ -4845,6 +4845,18 @@ function checkLore01LorekeeperUpgrade() {
   );
 }
 
+function checkLorekeeperUxOverhaul() {
+  console.log('Lorekeeper UX Overhaul: PATCH/DELETE events & canvas, archived guard, zero native selects & LOC caps...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/lorekeeper-ux-overhaul.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkTool01LiveTools() {
   console.log('TOOL-01: world-agnostic zero-AI live-tools domain, host tools & MCP scopes...');
   execFileSync(
@@ -4954,6 +4966,7 @@ checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
+checkLorekeeperUxOverhaul();
 checkTool01LiveTools();
 checkTool02LiveUi();
 checkSwsSharedWorldSpace();
