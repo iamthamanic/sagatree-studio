@@ -225,8 +225,8 @@ export function GamemasterLiveScreen({
   });
 
   const webcamParticipants = useMemo(
-    () => buildGmWebcamParticipants(combat.roster, mediaPlane.presence?.participants ?? []),
-    [combat.roster, mediaPlane.presence],
+    () => buildGmWebcamParticipants(combat.roster, mediaPlane.presence?.participants ?? [], t),
+    [combat.roster, mediaPlane.presence, t],
   );
 
   const filteredWorldFactsProjection = useMemo(() => {
@@ -304,7 +304,7 @@ export function GamemasterLiveScreen({
 
   const leftNav = (
     <div className="flex h-full min-h-0 flex-col p-2" data-gm-live-navigator="v1">
-      <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Abenteuer</p>
+      <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">{t('sagaSession.live.adventureHeading')}</p>
       <Tabs
         value={navTab}
         onValueChange={(value) => {
@@ -315,11 +315,11 @@ export function GamemasterLiveScreen({
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 lg:grid-cols-1">
           {(
             [
-              ['scenes', 'Szenen'],
-              ['npcs', 'NPCs'],
-              ['knowledge', 'Wissen'],
-              ['items', 'Items'],
-              ['world', 'World'],
+              ['scenes', t('sagaSession.live.tabs.scenes')],
+              ['npcs', t('sagaSession.live.tabs.npcs')],
+              ['knowledge', t('sagaSession.live.tabs.knowledge')],
+              ['items', t('sagaSession.live.tabs.items')],
+              ['world', t('sagaSession.live.tabs.world')],
               ['impro', t('common.liveTools.gm.tabLabel')],
             ] as const
           ).map(([id, label]) => (
@@ -353,9 +353,9 @@ export function GamemasterLiveScreen({
           <KnowledgeFeed projection={knowledge.projection} />
         </TabsContent>
         <TabsContent value="items" className="mt-2 min-h-0 flex-1 overflow-y-auto p-2 text-sm text-muted-foreground">
-          Item-Steuerung über GM-Aktionen und Inventar-Verwaltung.
+          {t('sagaSession.live.itemsHint')}
           <div data-gm-generic-action-slot="items" className="mt-2 min-h-11 rounded-md border border-dashed border-border p-2 text-xs">
-            Keine Schnellaktion ausgewählt.
+            {t('sagaSession.live.itemsEmptySlot')}
           </div>
         </TabsContent>
         <TabsContent value="world" className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
@@ -367,7 +367,7 @@ export function GamemasterLiveScreen({
           <SagaPartyLocationGmPanel sessionId={runtimeSessionId} access={gmAccess} />
           {worldProfileId ? (
             <div data-gm-party-map className="space-y-2">
-              <p className="text-xs text-muted-foreground">Gruppe auf der Karte verschieben</p>
+              <p className="text-xs text-muted-foreground">{t('sagaSession.live.movePartyOnMap')}</p>
               <WorldMapPlayerView
                 worldProfileId={worldProfileId}
                 partyLocationRef={partyLocationRef}
@@ -441,7 +441,7 @@ export function GamemasterLiveScreen({
         ) : null}
         {gmDiceDrawer !== 'secret-roll' ? (
           <DiceConsole
-            title="GM-Würfel-Konsole"
+            title={t('sagaSession.live.gmDiceConsoleTitle')}
             compact
             disabled={!canUseGmControls || runtime.isLoading}
             errorDetail={gmDiceError}
@@ -463,7 +463,7 @@ export function GamemasterLiveScreen({
               formula: dmgFormula,
               mode: 'normal',
               gmOnly: gmSecretRollMode,
-              label: 'Schaden',
+              label: t('sagaSession.live.damageLabel'),
               followUpToRollId: rollId,
             })
           }
@@ -477,15 +477,15 @@ export function GamemasterLiveScreen({
           <div className="space-y-2">
             {worldFactsSearch.trim() ? (
               <p className="text-[11px] text-muted-foreground">
-                Filter aktiv: „{worldFactsSearch.trim()}“
+                {t('sagaSession.live.worldFactsFilterActive', { query: worldFactsSearch.trim() })}
               </p>
             ) : null}
             <KnowledgeFeed
               projection={filteredWorldFactsProjection}
               emptyLabel={
                 worldFactsSearch.trim()
-                  ? 'Keine Weltfakten passen zur Suche.'
-                  : 'Noch keine Weltfakten freigegeben.'
+                  ? t('sagaSession.live.worldFactsNoMatch')
+                  : t('sagaSession.live.worldFactsEmpty')
               }
             />
           </div>
@@ -509,7 +509,7 @@ export function GamemasterLiveScreen({
       {runtimeSessionId ? <SessionInviteShareButton sessionId={runtimeSessionId} /> : null}
 
       <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
-        Zurück
+        {t('workspace.saga.back')}
       </Button>
     </div>
   );
@@ -577,13 +577,13 @@ export function GamemasterLiveScreen({
   const gmCenterStage = (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-3">
       <section
-        aria-label="Spieler-Webcams"
+        aria-label={t('sagaSession.live.playerWebcamsAria')}
         data-gm-webcam-strip="v1"
         className="space-y-2 rounded-xl border border-border bg-card p-2.5"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Spieler-Webcams (mit Charakter-Avatar-Inset)
+            {t('sagaSession.live.playerWebcamsHeading')}
           </span>
           <SessionAvatarStrip
             characters={combat.roster
@@ -592,8 +592,8 @@ export function GamemasterLiveScreen({
               .map((r) => ({
                 characterId: r.characterId ?? r.userId,
                 displayName: r.characterId
-                  ? `PC ${r.characterId.slice(0, 8)}`
-                  : `User ${r.userId.slice(0, 8)}`,
+                  ? t('sagaSession.live.pcLabel', { id: r.characterId.slice(0, 8) })
+                  : t('sagaSession.live.userLabel', { id: r.userId.slice(0, 8) }),
               }))}
           />
         </div>
@@ -609,7 +609,7 @@ export function GamemasterLiveScreen({
                 data-gm-open-sheet={entry.id}
                 onClick={() => setGmOpenSheetCharacterId(entry.id)}
               >
-                <span>Bogen: {entry.name}</span>
+                <span>{t('sagaSession.live.sheetButton', { name: entry.name })}</span>
               </Button>
             ))}
           </div>
@@ -740,7 +740,7 @@ export function GamemasterLiveScreen({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground sm:px-4">
         <span className="truncate">
-          Live Gamemaster · Regie-Pult · {sagaPublicId} / {sessionPublicId} — URL gewährt keine Rechte
+          {t('sagaSession.live.topbarLabel', { sagaId: sagaPublicId, sessionId: sessionPublicId })}
         </span>
         {canUseGmControls ? (
           <div className="flex flex-wrap items-center gap-1.5" data-gm-topbar-dice-actions="v1">
@@ -758,7 +758,7 @@ export function GamemasterLiveScreen({
               }}
             >
               <Flag className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-              <span>Probe an Gruppe</span>
+              <span>{t('sagaSession.live.groupCheckButton')}</span>
             </Button>
             <Button
               ref={secretRollTriggerRef}
@@ -775,7 +775,7 @@ export function GamemasterLiveScreen({
               }}
             >
               <Eye className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-              <span>Verdeckter Wurf</span>
+              <span>{t('sagaSession.live.secretRollButton')}</span>
             </Button>
           </div>
         ) : null}
@@ -802,7 +802,7 @@ export function GamemasterLiveScreen({
               />
             ) : (
               <DiceConsole
-                title={gmSecretRollMode ? 'Verdeckter GM-Wurf' : 'GM-Würfel-Konsole'}
+                title={gmSecretRollMode ? t('sagaSession.live.secretGmRollTitle') : t('sagaSession.live.gmDiceConsoleTitle')}
                 compact
                 disabled={runtime.isLoading}
                 errorDetail={gmDiceError}
@@ -818,10 +818,10 @@ export function GamemasterLiveScreen({
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <DiceSix className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
                 {gmDiceDrawer === 'group-check'
-                  ? 'Der SG bleibt ausschließlich für die Spielleitung sichtbar.'
+                  ? t('sagaSession.live.groupCheckHint')
                   : gmSecretRollMode
-                    ? 'Spieler sehen nur den Hinweis „Verdeckter Wurf der Spielleitung“.'
-                    : 'Öffentlicher Wurf — für alle sichtbar.'}
+                    ? t('sagaSession.live.secretRollHint')
+                    : t('sagaSession.live.publicRollHint')}
               </span>
               <Button
                 type="button"
@@ -830,7 +830,7 @@ export function GamemasterLiveScreen({
                 className="min-h-11 px-3 text-xs"
                 onClick={closeDiceDrawerAndRestoreFocus}
               >
-                Schließen
+                {t('common.actions.close')}
               </Button>
             </div>
           </div>
@@ -843,7 +843,7 @@ export function GamemasterLiveScreen({
           data-playtable-membership-loading="true"
           role="status"
         >
-          Session-Mitgliedschaft wird geprüft…
+          {t('sagaSession.live.checkingMembership')}
         </div>
       ) : !canUseGmControls ? (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -862,14 +862,14 @@ export function GamemasterLiveScreen({
                 data-playtable-membership-retry="true"
                 onClick={membership.retry}
               >
-                Erneut versuchen
+                {t('common.actions.retry')}
               </Button>
             </div>
           ) : (
             <PlaytableRoleBanner
               message={
                 membership.decision.roleMismatchBanner ??
-                'Kein GM-Zugriff: Deine Session-Mitgliedschaft erlaubt keine GM-Regie-Steuerung.'
+                t('sagaSession.live.noGmAccessBanner')
               }
             />
           )}
@@ -887,7 +887,7 @@ export function GamemasterLiveScreen({
             />
             <div className="flex justify-end">
               <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
-                Zurück
+                {t('workspace.saga.back')}
               </Button>
             </div>
           </div>

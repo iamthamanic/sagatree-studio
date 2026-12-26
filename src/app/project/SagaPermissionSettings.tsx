@@ -4,13 +4,13 @@
  *
  * GM with saga.members.set_bundle assigns Gamemaster / Spieler bundles.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CircleNotch
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import {
-  bundleLabelDe,
   hasSagaPermission,
   type SagaBundleId,
 } from '../../domains/saga/permissions';
@@ -33,8 +33,17 @@ export type SagaPermissionSettingsProps = {
   sagaPublicId: string;
 };
 
+function bundleLabelKey(bundleId: SagaBundleId) {
+  return bundleId === 'bundle.saga.gm'
+    ? ('sagaSession.project.permissions.bundleGm' as const)
+    : ('sagaSession.project.permissions.bundlePlayer' as const);
+}
+
 export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsProps) {
   const { user } = useAuth();
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +79,7 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Rechte konnten nicht geladen werden');
+          setError(err instanceof Error ? err.message : tRef.current('sagaSession.project.permissions.loadFailed'));
           setMembers([]);
         }
       } finally {
@@ -93,10 +102,12 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
         memberId: member.memberId,
         bundleId,
       });
-      setStatusMessage(`Bundle „${bundleLabelDe(bundleId)}“ gespeichert.`);
+      setStatusMessage(
+        t('sagaSession.project.permissions.bundleSaved', { bundle: t(bundleLabelKey(bundleId)) }),
+      );
       setReloadToken((n) => n + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Bundle konnte nicht gesetzt werden');
+      setError(err instanceof Error ? err.message : t('sagaSession.project.permissions.bundleSaveFailed'));
     } finally {
       setSavingId(null);
     }
@@ -106,7 +117,7 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground" data-saga-rechte-loading>
         <CircleNotch className="size-4 animate-spin" aria-hidden />
-        Rechte werden geladen…
+        {t('sagaSession.project.permissions.loading')}
       </div>
     );
   }
@@ -114,20 +125,19 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
   return (
     <section className="space-y-4" data-saga-rechte>
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Rechte</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t('sagaSession.project.permissions.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Bundles steuern, was Mitglieder in dieser Saga sehen und ändern dürfen. Geheimnisse und
-          Bundle-Vergabe bleiben dem Gamemaster vorbehalten.
+          {t('sagaSession.project.permissions.description')}
         </p>
       </div>
 
       {mine ? (
         <p className="text-sm text-muted-foreground" data-saga-rechte-self>
-          Dein Bundle:{' '}
+          {t('sagaSession.project.permissions.yourBundle')}{' '}
           <span className="font-medium text-foreground">
-            {mine.bundleId ? bundleLabelDe(mine.bundleId) : '—'}
+            {mine.bundleId ? t(bundleLabelKey(mine.bundleId)) : '—'}
           </span>
-          {user?.id ? ` · ${mine.keys.length} Rechte` : null}
+          {user?.id ? ` · ${t('sagaSession.project.permissions.rightsCount', { count: mine.keys.length })}` : null}
         </p>
       ) : null}
 
@@ -144,7 +154,7 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
 
       {members.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Keine Mitglieder sichtbar oder fehlende Berechtigung zum Lesen der Mitgliederliste.
+          {t('sagaSession.project.permissions.emptyMembers')}
         </p>
       ) : (
         <ul className="space-y-3" data-saga-rechte-members>
@@ -156,13 +166,13 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">{m.userId}</p>
                 <p className="text-xs text-muted-foreground">
-                  Rolle: {m.role}
-                  {m.bundleId ? ` · ${bundleLabelDe(m.bundleId)}` : ''}
+                  {t('sagaSession.project.permissions.roleLabel', { role: m.role })}
+                  {m.bundleId ? ` · ${t(bundleLabelKey(m.bundleId))}` : ''}
                 </p>
               </div>
               <div className="flex min-w-[12rem] flex-col gap-1">
                 <Label htmlFor={`bundle-${m.memberId}`} className="text-xs">
-                  Bundle
+                  {t('sagaSession.project.permissions.bundleLabel')}
                 </Label>
                 <Select
                   value={m.bundleId ?? undefined}
@@ -178,11 +188,11 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
                     className="min-h-11"
                     data-saga-rechte-bundle={m.memberId}
                   >
-                    <SelectValue placeholder="Bundle wählen" />
+                    <SelectValue placeholder={t('sagaSession.project.permissions.bundlePlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="bundle.saga.gm">Gamemaster</SelectItem>
-                    <SelectItem value="bundle.saga.player">Spieler</SelectItem>
+                    <SelectItem value="bundle.saga.gm">{t('sagaSession.project.permissions.bundleGm')}</SelectItem>
+                    <SelectItem value="bundle.saga.player">{t('sagaSession.project.permissions.bundlePlayer')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -193,7 +203,7 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
 
       {!canSetBundle ? (
         <p className="text-xs text-muted-foreground">
-          Bundle-Vergabe ist dem Gamemaster vorbehalten.
+          {t('sagaSession.project.permissions.gmOnlyNote')}
         </p>
       ) : (
         <Button
@@ -202,7 +212,7 @@ export function SagaPermissionSettings({ sagaPublicId }: SagaPermissionSettingsP
           className="min-h-11"
           onClick={() => setReloadToken((n) => n + 1)}
         >
-          Aktualisieren
+          {t('sagaSession.project.permissions.refresh')}
         </Button>
       )}
     </section>

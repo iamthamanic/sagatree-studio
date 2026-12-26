@@ -12,6 +12,7 @@ import {
   Users
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { useLocale, type I18nContextValue } from '../../lib/i18n';
 import type {
   NpcCreatureInstance,
   NpcCreatureInstanceKind,
@@ -57,14 +58,17 @@ export interface AdventureNpcCreatureInstancesPanelProps {
   initialProjectId?: string | null;
 }
 
-function kindLabel(kind: NpcCreatureInstanceKind): string {
-  return kind === 'persistent' ? 'Persistent' : 'Generisch';
+function kindLabel(kind: NpcCreatureInstanceKind, t: I18nContextValue['t']): string {
+  return kind === 'persistent'
+    ? t('sagaSession.adventure.instances.kindPersistent')
+    : t('sagaSession.adventure.instances.kindGeneric');
 }
 
 export function AdventureNpcCreatureInstancesPanel({
   gmProjects,
   initialProjectId = null,
 }: AdventureNpcCreatureInstancesPanelProps) {
+  const { t } = useLocale();
   const [projectId, setProjectId] = useState(initialProjectId ?? '');
   const [instances, setInstances] = useState<NpcCreatureInstance[]>([]);
   const [members, setMembers] = useState<ProjectMemberDto[]>([]);
@@ -116,13 +120,13 @@ export function AdventureNpcCreatureInstancesPanel({
     } catch (err) {
       console.error('Adventure instances load failed:', err);
       setError(
-        err instanceof Error ? err.message : 'Instanzen konnten nicht geladen werden.',
+        err instanceof Error ? err.message : t('sagaSession.adventure.instances.loadError'),
       );
       setInstances([]);
     } finally {
       setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, t]);
 
   useEffect(() => {
     void refresh();
@@ -140,7 +144,7 @@ export function AdventureNpcCreatureInstancesPanel({
     if (!editInstance) return;
     const hp = Number(editHp);
     if (!Number.isFinite(hp) || hp < 0) {
-      toast.error('TP müssen eine Zahl ≥ 0 sein.');
+      toast.error(t('sagaSession.adventure.instances.hpValidationError'));
       return;
     }
     setSavingEdit(true);
@@ -163,12 +167,12 @@ export function AdventureNpcCreatureInstancesPanel({
       setInstances((prev) =>
         prev.map((row) => (row.id === updated.id ? updated : row)),
       );
-      toast.success('Laufzeitstatus gespeichert.');
+      toast.success(t('sagaSession.adventure.instances.runtimeSaved'));
       setEditInstance(null);
     } catch (err) {
       console.error('Instance runtime save failed:', err);
       toast.error(
-        err instanceof Error ? err.message : 'Status konnte nicht gespeichert werden.',
+        err instanceof Error ? err.message : t('sagaSession.adventure.instances.runtimeSaveError'),
       );
     } finally {
       setSavingEdit(false);
@@ -177,18 +181,18 @@ export function AdventureNpcCreatureInstancesPanel({
 
   const handleRemove = async (instance: NpcCreatureInstance) => {
     const confirmed = window.confirm(
-      `„${instance.displayName}“ aus dem Abenteuer entfernen? Die Library-Definition bleibt erhalten.`,
+      t('sagaSession.adventure.instances.removeConfirm', { name: instance.displayName }),
     );
     if (!confirmed) return;
     setRemovingId(instance.id);
     try {
       await removeNpcCreatureInstance(instance.id);
       setInstances((prev) => prev.filter((row) => row.id !== instance.id));
-      toast.success('Instanz entfernt.');
+      toast.success(t('sagaSession.adventure.instances.removed'));
     } catch (err) {
       console.error('Remove instance failed:', err);
       toast.error(
-        err instanceof Error ? err.message : 'Instanz konnte nicht entfernt werden.',
+        err instanceof Error ? err.message : t('sagaSession.adventure.instances.removeError'),
       );
     } finally {
       setRemovingId(null);
@@ -197,7 +201,7 @@ export function AdventureNpcCreatureInstancesPanel({
 
   const handleSpawn = async () => {
     if (!projectId || !spawnDefinitionId) {
-      toast.error('Bitte Vorlage und Abenteuer wählen.');
+      toast.error(t('sagaSession.adventure.instances.spawnMissingSelection'));
       return;
     }
     setSpawning(true);
@@ -209,14 +213,14 @@ export function AdventureNpcCreatureInstancesPanel({
         activeMemberUserIds: members.map((member) => member.user_id),
       });
       setInstances((prev) => [created, ...prev]);
-      toast.success(`${created.displayName} hinzugefügt.`);
+      toast.success(t('sagaSession.adventure.instances.spawned', { name: created.displayName }));
       setSpawnOpen(false);
       setSpawnDefinitionId('');
       setSpawnKind('generic');
     } catch (err) {
       console.error('Panel spawn failed:', err);
       toast.error(
-        err instanceof Error ? err.message : 'Instanz konnte nicht erzeugt werden.',
+        err instanceof Error ? err.message : t('sagaSession.adventure.instances.spawnError'),
       );
     } finally {
       setSpawning(false);
@@ -232,7 +236,7 @@ export function AdventureNpcCreatureInstancesPanel({
       >
         <Users className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm text-muted-foreground">
-          Instanzen verwalten erfordert ein Abenteuer, das du als Gamemaster führst.
+          {t('sagaSession.adventure.instances.gmRequired')}
         </p>
       </div>
     );
@@ -242,14 +246,14 @@ export function AdventureNpcCreatureInstancesPanel({
     <div className="space-y-4" data-npc-adventure-instances>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2 flex-1">
-          <Label htmlFor="npc-adventure-project">Abenteuer</Label>
+          <Label htmlFor="npc-adventure-project">{t('sagaSession.adventure.instances.adventureLabel')}</Label>
           <Select value={projectId} onValueChange={setProjectId}>
             <SelectTrigger
               id="npc-adventure-project"
               className="h-11 min-h-11"
               data-npc-adventure-project
             >
-              <SelectValue placeholder="Abenteuer wählen" />
+              <SelectValue placeholder={t('sagaSession.adventure.instances.adventurePlaceholder')} />
             </SelectTrigger>
             <SelectContent>
               {gmProjects.map((project) => (
@@ -267,7 +271,7 @@ export function AdventureNpcCreatureInstancesPanel({
             className="h-11 min-h-11"
             onClick={() => void refresh()}
             disabled={!projectId || loading}
-            aria-label="Instanzen neu laden"
+            aria-label={t('sagaSession.adventure.instances.reloadAria')}
           >
             <ArrowsClockwise className="size-4" aria-hidden="true" />
           </Button>
@@ -279,7 +283,7 @@ export function AdventureNpcCreatureInstancesPanel({
             data-npc-adventure-spawn-open
           >
             <Plus className="mr-2 size-4" aria-hidden="true" />
-            Figur hinzufügen
+            {t('sagaSession.adventure.instances.addFigure')}
           </Button>
         </div>
       </div>
@@ -297,21 +301,21 @@ export function AdventureNpcCreatureInstancesPanel({
             className="h-11 min-h-11"
             onClick={() => void refresh()}
           >
-            Erneut versuchen
+            {t('common.actions.retry')}
           </Button>
         </div>
       ) : loading ? (
         <div
           className="flex items-center justify-center py-12"
           aria-busy="true"
-          aria-label="Instanzen werden geladen"
+          aria-label={t('sagaSession.adventure.instances.loadingAria')}
           data-npc-adventure-instances-loading
         >
           <CircleNotch className="size-8 animate-spin text-muted-foreground" />
         </div>
       ) : !projectId ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          Wähle ein Abenteuer, um Instanzen zu sehen.
+          {t('sagaSession.adventure.instances.selectAdventureHint')}
         </p>
       ) : instances.length === 0 ? (
         <div
@@ -319,9 +323,9 @@ export function AdventureNpcCreatureInstancesPanel({
           data-npc-adventure-instances-empty
         >
           <Users className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
-          <p className="mb-1 text-muted-foreground">Noch keine Figuren in diesem Abenteuer.</p>
+          <p className="mb-1 text-muted-foreground">{t('sagaSession.adventure.instances.emptyTitle')}</p>
           <p className="mb-4 text-sm text-muted-foreground">
-            Füge Library-Vorlagen als Instanzen hinzu — HP und Zustände bleiben getrennt.
+            {t('sagaSession.adventure.instances.emptyHint')}
           </p>
           <Button
             type="button"
@@ -330,7 +334,7 @@ export function AdventureNpcCreatureInstancesPanel({
             data-npc-adventure-spawn-empty
           >
             <Plus className="mr-2 size-4" aria-hidden="true" />
-            Erste Figur hinzufügen
+            {t('sagaSession.adventure.instances.addFirstFigure')}
           </Button>
         </div>
       ) : (
@@ -345,9 +349,12 @@ export function AdventureNpcCreatureInstancesPanel({
               <div className="min-w-0 space-y-1">
                 <p className="truncate font-medium">{instance.displayName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {kindLabel(instance.instanceKind)}
+                  {kindLabel(instance.instanceKind, t)}
                   {' · '}
-                  TP {instance.runtime.currentHp}/{instance.snapshot.maxHealth}
+                  {t('sagaSession.adventure.instances.hpSummary', {
+                    current: instance.runtime.currentHp,
+                    max: instance.snapshot.maxHealth,
+                  })}
                   {instance.runtime.conditions.length > 0
                     ? ` · ${instance.runtime.conditions.join(', ')}`
                     : ''}
@@ -362,14 +369,14 @@ export function AdventureNpcCreatureInstancesPanel({
                   onClick={() => openEdit(instance)}
                   data-npc-adventure-instance-open
                 >
-                  Öffnen
+                  {t('sagaSession.adventure.instances.openButton')}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   className="h-11 min-h-11"
-                  aria-label={`${instance.displayName} entfernen`}
+                  aria-label={t('sagaSession.adventure.instances.removeAria', { name: instance.displayName })}
                   onClick={() => void handleRemove(instance)}
                   disabled={removingId === instance.id}
                   data-npc-adventure-instance-remove
@@ -389,21 +396,21 @@ export function AdventureNpcCreatureInstancesPanel({
       <Dialog open={spawnOpen} onOpenChange={setSpawnOpen}>
         <DialogContent className="sm:max-w-md" data-npc-adventure-spawn-dialog>
           <DialogHeader>
-            <DialogTitle>Figur hinzufügen</DialogTitle>
+            <DialogTitle>{t('sagaSession.adventure.instances.addFigure')}</DialogTitle>
             <DialogDescription>
-              Wähle eine Core-/Pack-Vorlage. Mehrfaches Hinzufügen erzeugt getrennte Instanzen.
+              {t('sagaSession.adventure.instances.spawnDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="npc-adventure-spawn-def">Vorlage</Label>
+              <Label htmlFor="npc-adventure-spawn-def">{t('sagaSession.adventure.instances.templateLabel')}</Label>
               <Select value={spawnDefinitionId} onValueChange={setSpawnDefinitionId}>
                 <SelectTrigger
                   id="npc-adventure-spawn-def"
                   className="h-11 min-h-11"
                   data-npc-adventure-spawn-definition
                 >
-                  <SelectValue placeholder="Vorlage wählen" />
+                  <SelectValue placeholder={t('sagaSession.adventure.instances.templatePlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {catalogOptions.map((definition) => (
@@ -415,7 +422,7 @@ export function AdventureNpcCreatureInstancesPanel({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="npc-adventure-spawn-kind">Instanztyp</Label>
+              <Label htmlFor="npc-adventure-spawn-kind">{t('sagaSession.adventure.instances.instanceTypeLabel')}</Label>
               <Select
                 value={spawnKind}
                 onValueChange={(value) =>
@@ -429,8 +436,8 @@ export function AdventureNpcCreatureInstancesPanel({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="generic">Generisch</SelectItem>
-                  <SelectItem value="persistent">Einzigartig persistent</SelectItem>
+                  <SelectItem value="generic">{t('sagaSession.adventure.instances.kindGeneric')}</SelectItem>
+                  <SelectItem value="persistent">{t('sagaSession.adventure.instances.kindUniquePersistent')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -443,7 +450,7 @@ export function AdventureNpcCreatureInstancesPanel({
               onClick={() => setSpawnOpen(false)}
               disabled={spawning}
             >
-              Abbrechen
+              {t('common.actions.cancel')}
             </Button>
             <Button
               type="button"
@@ -455,10 +462,10 @@ export function AdventureNpcCreatureInstancesPanel({
               {spawning ? (
                 <>
                   <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden="true" />
-                  Wird hinzugefügt…
+                  {t('sagaSession.adventure.instances.adding')}
                 </>
               ) : (
-                'Hinzufügen'
+                t('sagaSession.adventure.instances.addButton')
               )}
             </Button>
           </DialogFooter>
@@ -473,20 +480,22 @@ export function AdventureNpcCreatureInstancesPanel({
       >
         <DialogContent className="sm:max-w-md" data-npc-adventure-instance-editor>
           <DialogHeader>
-            <DialogTitle>{editInstance?.displayName ?? 'Instanz'}</DialogTitle>
+            <DialogTitle>{editInstance?.displayName ?? t('sagaSession.adventure.instances.defaultTitle')}</DialogTitle>
             <DialogDescription>
-              Laufzeitstatus der Instanz. Änderungen an der Library-Definition
-              überschreiben diese Werte nicht.
+              {t('sagaSession.adventure.instances.editDescription')}
             </DialogDescription>
           </DialogHeader>
           {editInstance ? (
             <div className="space-y-4 py-2">
               <p className="text-xs text-muted-foreground">
-                Snapshot: {editInstance.snapshot.name} · Max-TP{' '}
-                {editInstance.snapshot.maxHealth} · Stufe {editInstance.snapshot.level}
+                {t('sagaSession.adventure.instances.snapshotMeta', {
+                  name: editInstance.snapshot.name,
+                  maxHp: editInstance.snapshot.maxHealth,
+                  level: editInstance.snapshot.level,
+                })}
               </p>
               <div className="space-y-2">
-                <Label htmlFor="npc-instance-hp">Aktuelle TP</Label>
+                <Label htmlFor="npc-instance-hp">{t('sagaSession.adventure.instances.currentHpLabel')}</Label>
                 <Input
                   id="npc-instance-hp"
                   type="number"
@@ -499,18 +508,18 @@ export function AdventureNpcCreatureInstancesPanel({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="npc-instance-conditions">Zustände (kommagetrennt)</Label>
+                <Label htmlFor="npc-instance-conditions">{t('sagaSession.adventure.instances.conditionsLabel')}</Label>
                 <Input
                   id="npc-instance-conditions"
                   className="h-11 min-h-11"
                   value={editConditions}
                   onChange={(event) => setEditConditions(event.target.value)}
-                  placeholder="z. B. Verwundet, Verängstigt"
+                  placeholder={t('sagaSession.adventure.instances.conditionsPlaceholder')}
                   data-npc-instance-conditions
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="npc-instance-temp-controller">Temporärer Controller</Label>
+                <Label htmlFor="npc-instance-temp-controller">{t('sagaSession.adventure.instances.tempControllerLabel')}</Label>
                 <Select value={editController} onValueChange={setEditController}>
                   <SelectTrigger
                     id="npc-instance-temp-controller"
@@ -520,7 +529,7 @@ export function AdventureNpcCreatureInstancesPanel({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={UNASSIGNED_VALUE}>Gamemaster</SelectItem>
+                    <SelectItem value={UNASSIGNED_VALUE}>{t('sagaSession.adventure.instances.gamemasterOption')}</SelectItem>
                     {members.map((member) => (
                       <SelectItem key={member.user_id} value={member.user_id}>
                         {member.user_id.slice(0, 8)}…
@@ -530,7 +539,7 @@ export function AdventureNpcCreatureInstancesPanel({
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="npc-instance-notes">Encounter-Notizen</Label>
+                <Label htmlFor="npc-instance-notes">{t('sagaSession.adventure.instances.encounterNotesLabel')}</Label>
                 <Textarea
                   id="npc-instance-notes"
                   rows={3}
@@ -549,7 +558,7 @@ export function AdventureNpcCreatureInstancesPanel({
               onClick={() => setEditInstance(null)}
               disabled={savingEdit}
             >
-              Abbrechen
+              {t('common.actions.cancel')}
             </Button>
             <Button
               type="button"
@@ -561,10 +570,10 @@ export function AdventureNpcCreatureInstancesPanel({
               {savingEdit ? (
                 <>
                   <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden="true" />
-                  Speichern…
+                  {t('sagaSession.adventure.instances.saving')}
                 </>
               ) : (
-                'Speichern'
+                t('common.actions.save')
               )}
             </Button>
           </DialogFooter>

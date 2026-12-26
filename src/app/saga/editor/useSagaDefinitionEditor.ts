@@ -13,6 +13,7 @@ import {
   type SagaDefinitionFieldErrors,
 } from '../../../domains/saga/contracts/saga-definition';
 import { sagaDefinitionService } from '../../../infrastructure/saga/saga-definition-service';
+import { useLocale } from '../../../lib/i18n';
 
 const AUTOSAVE_MS = 800;
 
@@ -63,6 +64,7 @@ function cloneDraft(draft: SagaDefinitionDraft): SagaDefinitionDraft {
 export function useSagaDefinitionEditor({
   sagaId,
 }: UseSagaDefinitionEditorArgs): UseSagaDefinitionEditorResult {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<SagaDefinitionDraft | null>(null);
   const [isLoading, setIsLoading] = useState(Boolean(sagaId));
   const [isSaving, setIsSaving] = useState(false);
@@ -115,7 +117,7 @@ export function useSagaDefinitionEditor({
         revisionRef.current = vm.revision;
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Laden fehlgeschlagen');
+          setError(err instanceof Error ? err.message : t('sagaSession.saga.editor.errors.loadFailed'));
           setDraft(null);
         }
       } finally {
@@ -141,7 +143,7 @@ export function useSagaDefinitionEditor({
     const current = latestDraft.current;
     if (!current || !current.canEdit || !sagaId) return;
     if (!isSagaDefinitionDraftValid(current)) {
-      setError('Bitte Pflichtfelder prüfen.');
+      setError(t('sagaSession.saga.editor.errors.checkRequired'));
       return;
     }
     if (saveInFlight.current) return;
@@ -158,10 +160,10 @@ export function useSagaDefinitionEditor({
       revisionRef.current = result.revision;
       setIsDirty(false);
       dirtyFlag.current = false;
-      setSaveAck('Gespeichert');
+      setSaveAck(t('sagaSession.saga.editor.savedAck'));
       window.setTimeout(() => setSaveAck(null), 1200);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Speichern fehlgeschlagen';
+      const message = err instanceof Error ? err.message : t('sagaSession.saga.editor.errors.saveFailed');
       setError(message);
       if (message.toLowerCase().includes('revision')) {
         try {
@@ -173,7 +175,7 @@ export function useSagaDefinitionEditor({
           revisionRef.current = vm.revision;
           setIsDirty(false);
           dirtyFlag.current = false;
-          setError('Revisionskonflikt — Entwurf neu geladen.');
+          setError(t('sagaSession.saga.editor.errors.revisionConflict'));
         } catch {
           /* keep original error */
         }
@@ -223,11 +225,11 @@ export function useSagaDefinitionEditor({
 
   const publishVersion = async () => {
     if (!draft || !sagaId || !draft.canEdit) {
-      throw new Error('Veröffentlichen nicht möglich');
+      throw new Error(t('sagaSession.saga.editor.errors.publishNotAllowed'));
     }
     if (!isSagaDefinitionDraftValid(draft)) {
-      setError('Bitte Pflichtfelder prüfen.');
-      throw new Error('Validierung fehlgeschlagen');
+      setError(t('sagaSession.saga.editor.errors.checkRequired'));
+      throw new Error(t('sagaSession.saga.editor.errors.validationFailed'));
     }
     setIsPublishing(true);
     setError(null);
@@ -242,7 +244,7 @@ export function useSagaDefinitionEditor({
       setLastPublishedLabel(result.versionLabel);
       return { versionId: result.versionId };
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Veröffentlichen fehlgeschlagen';
+      const message = err instanceof Error ? err.message : t('sagaSession.saga.editor.errors.publishFailed');
       setError(message);
       throw err instanceof Error ? err : new Error(message);
     } finally {
@@ -252,13 +254,13 @@ export function useSagaDefinitionEditor({
 
   const createCopyFromNative = async () => {
     if (!draft || draft.origin !== 'native') {
-      throw new Error('Nur native Sagas können kopiert werden');
+      throw new Error(t('sagaSession.saga.editor.errors.copyNativeOnly'));
     }
     setError(null);
     try {
       return await sagaDefinitionService.createCopyFromNative(draft.sagaId);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Kopie fehlgeschlagen';
+      const message = err instanceof Error ? err.message : t('sagaSession.saga.editor.errors.copyFailed');
       setError(message);
       throw err instanceof Error ? err : new Error(message);
     }

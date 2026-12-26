@@ -6,6 +6,7 @@
 import { useMemo } from 'react';
 import type { AvatarSurfaceRef } from '../../domains/character/avatar';
 import { AVATAR_SURFACE_MAX_LIVE_3D } from '../../domains/character/avatar';
+import { useLocale } from '../../lib/i18n';
 import { AvatarSurfaceViewer } from '../character';
 
 interface SessionAvatarStripProps {
@@ -13,12 +14,13 @@ interface SessionAvatarStripProps {
 }
 
 export function SessionAvatarStrip({ characters }: SessionAvatarStripProps) {
+  const { t } = useLocale();
   const limited = useMemo(() => characters.slice(0, AVATAR_SURFACE_MAX_LIVE_3D + 8), [characters]);
 
   if (limited.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-session-avatar-empty="true">
-        Noch keine Session-Charaktere.
+        {t('sagaSession.session.avatarStrip.empty')}
       </p>
     );
   }
@@ -26,7 +28,7 @@ export function SessionAvatarStrip({ characters }: SessionAvatarStripProps) {
   return (
     <ul
       className="flex flex-wrap gap-2"
-      aria-label="Session-Avatare"
+      aria-label={t('sagaSession.session.avatarStrip.aria')}
       data-session-avatar-strip="true"
     >
       {limited.map((ref, index) => (

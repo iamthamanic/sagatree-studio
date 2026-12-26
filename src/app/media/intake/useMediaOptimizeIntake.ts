@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { AssetProfileId, MediaKind, MediaOptimizeResult } from '../../../domains/media';
 import {
   mediaIntakeCanRetry,
@@ -112,6 +113,9 @@ function buildUploadPayload(
 export function useMediaOptimizeIntake(
   config: UseMediaOptimizeIntakeConfig,
 ): UseMediaOptimizeIntakeResult {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [status, setStatus] = useState<MediaIntakeStatus>('idle');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -195,7 +199,7 @@ export function useMediaOptimizeIntake(
       const staleOutcome = (): MediaIntakeSelectOutcome => ({
         status: 'aborted',
         ready: null,
-        errorMessage: 'Vorgang abgebrochen.',
+        errorMessage: tRef.current('libraryItems.media.intake.aborted'),
         previewUrl: url,
         result: null,
       });
@@ -245,7 +249,7 @@ export function useMediaOptimizeIntake(
           return staleOutcome();
         }
         const message =
-          err instanceof Error ? err.message : 'Medienoptimierung fehlgeschlagen.';
+          err instanceof Error ? err.message : tRef.current('libraryItems.media.intake.optimizeFailed');
         const failStatus = controller.signal.aborted ? 'aborted' : 'failed';
         if (canApplyUi(generation)) {
           setStatus(failStatus);
@@ -271,8 +275,7 @@ export function useMediaOptimizeIntake(
       if (nextStatus === 'ready') {
         const payload = buildUploadPayload(file, optimizeResult, optimizedBytes);
         if (!payload) {
-          const message =
-            'Optimierung lieferte kein gültiges Upload-Payload (kein stilles Original).';
+          const message = tRef.current('libraryItems.media.intake.invalidPayload');
           if (canApplyUi(generation)) {
             setResult(optimizeResult);
             setStatus('failed');
@@ -306,9 +309,9 @@ export function useMediaOptimizeIntake(
       if ('message' in optimizeResult && typeof optimizeResult.message === 'string') {
         message = optimizeResult.message;
       } else if (nextStatus === 'aborted') {
-        message = 'Medienoptimierung abgebrochen.';
+        message = tRef.current('libraryItems.media.intake.optimizeAborted');
       } else {
-        message = 'Medienoptimierung fehlgeschlagen.';
+        message = tRef.current('libraryItems.media.intake.optimizeFailed');
       }
       if (canApplyUi(generation)) {
         setResult(optimizeResult);
@@ -345,7 +348,7 @@ export function useMediaOptimizeIntake(
   const abort = useCallback(() => {
     setStatus((prev) => statusAfterAbort(prev));
     bumpGeneration();
-    setErrorMessage('Vorgang abgebrochen.');
+    setErrorMessage(tRef.current('libraryItems.media.intake.aborted'));
     setReady(null);
   }, [bumpGeneration]);
 
@@ -360,7 +363,7 @@ export function useMediaOptimizeIntake(
     async (uploader: (payload: MediaIntakeReadyPayload) => Promise<void>) => {
       if (status !== 'ready' || !ready) {
         if (canApplyUi(generationRef.current)) {
-          setErrorMessage('Upload nur möglich, wenn die Optimierung bereit ist.');
+          setErrorMessage(tRef.current('libraryItems.media.intake.uploadNotReady'));
         }
         return;
       }
@@ -387,7 +390,7 @@ export function useMediaOptimizeIntake(
           setErrorMessage(
             err instanceof Error
               ? err.message
-              : 'Upload fehlgeschlagen. Bestehendes Asset unverändert.',
+              : tRef.current('libraryItems.media.intake.uploadFailed'),
           );
         }
         throw err;

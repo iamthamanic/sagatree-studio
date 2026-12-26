@@ -29,6 +29,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'library', 'libraryItems', 'sagaSession']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -48,8 +69,9 @@ section('1 · files exist');
 section('2 · static wiring / German UI / migration security');
 {
   const browser = read('src/app/library/npc-creatures/NpcCreatureLibraryBrowser.tsx');
-  check(/Zum Abenteuer hinzufügen/.test(browser), 'library spawn CTA string');
-  check(/id: 'spawn'/.test(browser) && /Zum Abenteuer hinzufügen/.test(browser), 'library spawn menu action');
+  const browserDe = withDe(browser);
+  check(/Zum Abenteuer hinzufügen/.test(browserDe), 'library spawn CTA string');
+  check(/id: 'spawn'/.test(browser) && /Zum Abenteuer hinzufügen/.test(browserDe), 'library spawn menu action');
   check(/NpcCreatureSpawnInstanceDialog/.test(browser), 'wires spawn dialog');
 
   const spawnDialog = read(
@@ -57,7 +79,7 @@ section('2 · static wiring / German UI / migration security');
   );
   check(/data-npc-spawn-instance-dialog/.test(spawnDialog), 'spawn dialog hook');
   check(/data-npc-spawn-submit/.test(spawnDialog), 'spawn submit hook');
-  check(/Einzigartig persistent/.test(spawnDialog), 'persistent kind label');
+  check(/Einzigartig persistent/.test(withDe(spawnDialog)), 'persistent kind label');
 
   const panel = read('src/app/session/AdventureNpcCreatureInstancesPanel.tsx');
   check(/data-npc-adventure-instances/.test(panel), 'adventure panel hook');
@@ -66,7 +88,7 @@ section('2 · static wiring / German UI / migration security');
   check(/data-npc-adventure-instances-error/.test(panel), 'error hook');
   check(/data-npc-instance-hp/.test(panel), 'hp input hook');
   check(/data-npc-instance-temp-controller/.test(panel), 'temp controller hook');
-  check(/Noch keine Figuren in diesem Abenteuer/.test(panel), 'empty copy DE');
+  check(/Noch keine Figuren in diesem Abenteuer/.test(withDe(panel)), 'empty copy DE');
 
   const gm = read('src/app/session/GamemasterPanel.tsx');
   check(/AdventureNpcCreatureInstancesPanel/.test(gm), 'GM panel wires instances');

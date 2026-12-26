@@ -5,6 +5,7 @@
  * idle → generating → draft → approved | failed. Abort via useRef controller.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import { sessionRecapService } from '../../../infrastructure/session/session-recap-service';
 import {
   sessionRecapAiService,
@@ -41,6 +42,9 @@ function mapPersistedStatus(status: EpisodeSummaryStatus | string | null | undef
 }
 
 export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSummaryResult {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [status, setStatus] = useState<EpisodeSummaryUiStatus>('idle');
   const [summaryText, setSummaryText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +73,9 @@ export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSumm
         setError(null);
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Zusammenfassung konnte nicht geladen werden');
+        setError(
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.episodeSummary.loadError'),
+        );
       }
     })();
     return () => {
@@ -83,7 +89,7 @@ export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSumm
     genTokenRef.current += 1;
     if (status === 'generating') {
       setStatus(summaryText.trim() ? 'draft' : 'idle');
-      setError('Generierung abgebrochen.');
+      setError(t('sagaSession.hooks.episodeSummary.cancelled'));
     }
   };
 
@@ -107,7 +113,7 @@ export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSumm
       setError(
         err instanceof Error
           ? err.message
-          : 'Zusammenfassung fehlgeschlagen. Du kannst den Text manuell schreiben.',
+          : t('sagaSession.hooks.episodeSummary.generateFailed'),
       );
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -123,7 +129,9 @@ export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSumm
       setStatus('draft');
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Entwurf konnte nicht gespeichert werden');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.episodeSummary.saveDraftError'),
+      );
     }
   };
 
@@ -139,7 +147,9 @@ export function useEpisodeSummary(input: UseEpisodeSummaryInput): UseEpisodeSumm
       setStatus('approved');
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Freigabe fehlgeschlagen');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.episodeSummary.approveError'),
+      );
     }
   };
 

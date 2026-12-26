@@ -26,9 +26,7 @@ import {
   updateNpcCreatureDefinition,
 } from '../../infrastructure/npc-creature/npc-creature-service';
 import { setNavigationBlocker } from '../shell';
-
-const DIRTY_LEAVE_MESSAGE =
-  'Du hast ungespeicherte Änderungen. Seite wirklich verlassen?';
+import { useLocale } from '../../lib/i18n';
 
 export type NpcCreatureEditorDraft = {
   name: string;
@@ -148,6 +146,9 @@ export function previewDefinitionFromDraft(
 }
 
 export function useNpcCreatureEditor(definitionId: string | null) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [record, setRecord] = useState<NpcCreatureCatalogRecord | null>(null);
   const [draft, setDraft] = useState<NpcCreatureEditorDraft | null>(null);
   const [baseline, setBaseline] = useState<string>('');
@@ -161,23 +162,23 @@ export function useNpcCreatureEditor(definitionId: string | null) {
 
   useEffect(() => {
     if (!dirty) return;
-    return setNavigationBlocker(() => DIRTY_LEAVE_MESSAGE);
-  }, [dirty]);
+    return setNavigationBlocker(() => t('libraryItems.npcs.editor.dirtyLeave'));
+  }, [dirty, t]);
 
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
-      event.returnValue = DIRTY_LEAVE_MESSAGE;
+      event.returnValue = t('libraryItems.npcs.editor.dirtyLeave');
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [dirty]);
+  }, [dirty, t]);
 
   useEffect(() => {
     if (!definitionId) {
       setIsLoading(false);
-      setLoadError('Keine Figur ausgewählt.');
+      setLoadError(tRef.current('libraryItems.npcs.editor.noneSelected'));
       return;
     }
 
@@ -190,7 +191,7 @@ export function useNpcCreatureEditor(definitionId: string | null) {
         const loaded = await getNpcCreatureDefinition(definitionId);
         if (gen !== loadGen.current) return;
         if (!loaded) {
-          setLoadError('Figur wurde nicht gefunden.');
+          setLoadError(tRef.current('libraryItems.npcs.editor.notFound'));
           setRecord(null);
           setDraft(null);
           return;
@@ -203,7 +204,7 @@ export function useNpcCreatureEditor(definitionId: string | null) {
         console.error('[npc-creature/editor] load failed', err);
         if (gen !== loadGen.current) return;
         setLoadError(
-          err instanceof Error ? err.message : 'Figur konnte nicht geladen werden.',
+          err instanceof Error ? err.message : tRef.current('libraryItems.npcs.editor.loadFailed'),
         );
       } finally {
         if (gen === loadGen.current) setIsLoading(false);
@@ -253,12 +254,12 @@ export function useNpcCreatureEditor(definitionId: string | null) {
       setDraft(nextDraft);
       setBaseline(serializeDraft(nextDraft));
       setNavigationBlocker(null);
-      toast.success('Statblock gespeichert');
+      toast.success(t('libraryItems.npcs.editor.saved'));
       return true;
     } catch (err) {
       console.error('[npc-creature/editor] save failed', err);
       const message =
-        err instanceof Error ? err.message : 'Speichern fehlgeschlagen.';
+        err instanceof Error ? err.message : t('libraryItems.common.saveFailed');
       setSaveError(message);
       toast.error(message);
       return false;

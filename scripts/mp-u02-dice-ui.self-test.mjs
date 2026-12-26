@@ -6,7 +6,7 @@
  * Run: node --experimental-strip-types --test scripts/mp-u02-dice-ui.self-test.mjs
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,31 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function read(rel) {
   return readFileSync(join(ROOT, rel), 'utf8');
+}
+
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession']) {
+  const file = join(ROOT, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  for (const m of src.matchAll(/\blabelKey\s*:\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
 }
 
 function stripComments(source) {
@@ -60,7 +85,7 @@ describe('mp-u02-dice-ui (#1361)', () => {
   });
 
   it('exposes required MP-U02 components, touch targets, and design-system markers', () => {
-    const consoleSrc = read('src/app/session/playtable/DiceConsole.tsx');
+    const consoleSrc = withDe(read('src/app/session/playtable/DiceConsole.tsx'));
     for (const needle of [
       'data-dice-console="v1"',
       'data-dice-quickbar="v1"',
@@ -83,7 +108,7 @@ describe('mp-u02-dice-ui (#1361)', () => {
       assert.ok(consoleSrc.includes(needle), `DiceConsole missing ${needle}`);
     }
 
-    const feedSrc = read('src/app/session/playtable/RollFeed.tsx');
+    const feedSrc = withDe(read('src/app/session/playtable/RollFeed.tsx'));
     for (const needle of [
       'data-roll-feed="v1"',
       'data-roll-feed-role={role}',
@@ -97,7 +122,8 @@ describe('mp-u02-dice-ui (#1361)', () => {
       assert.ok(feedSrc.includes(needle), `RollFeed missing ${needle}`);
     }
 
-    const bannerSrc = read('src/app/session/playtable/GroupCheckBanner.tsx');
+    const bannerRaw = read('src/app/session/playtable/GroupCheckBanner.tsx');
+    const bannerSrc = withDe(bannerRaw);
     for (const needle of [
       'data-group-check-banner="v1"',
       'data-group-check-roll="true"',
@@ -111,19 +137,19 @@ describe('mp-u02-dice-ui (#1361)', () => {
       assert.ok(bannerSrc.includes(needle), `GroupCheckBanner missing ${needle}`);
     }
     assert.ok(
-      !stripComments(bannerSrc).includes('prompt.target'),
+      !stripComments(bannerRaw).includes('prompt.target'),
       'GroupCheckBanner must never render prompt.target (SG)',
     );
     assert.ok(
-      !stripComments(bannerSrc).includes('type="checkbox"'),
+      !stripComments(bannerRaw).includes('type="checkbox"'),
       'GroupCheckBanner must use shared Checkbox primitive, not raw <input type="checkbox">',
     );
     assert.ok(
-      !stripComments(bannerSrc).includes('aria-current'),
+      !stripComments(bannerRaw).includes('aria-current'),
       'GroupCheckBanner must not misuse aria-current on non-interactive mode badges',
     );
 
-    const gmCardSrc = read('src/app/session/playtable/GmGroupCheckPromptCard.tsx');
+    const gmCardSrc = withDe(read('src/app/session/playtable/GmGroupCheckPromptCard.tsx'));
     for (const needle of [
       'data-gm-group-check-card="v1"',
       'data-gm-group-check-target="true"',

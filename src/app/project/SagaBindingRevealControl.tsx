@@ -3,11 +3,9 @@
  * Location: src/app/project/SagaBindingRevealControl.tsx
  */
 import { useState } from 'react';
-import {
-  revealLabelDe,
-  type SagaRevealStatus,
-} from '../../domains/saga/permissions';
+import type { SagaRevealStatus } from '../../domains/saga/permissions';
 import { sagaPermissionService } from '../../infrastructure/project/saga-permission-service';
+import { useLocale } from '../../lib/i18n';
 import {
   Select,
   SelectContent,
@@ -24,6 +22,17 @@ export type SagaBindingRevealControlProps = {
   onChanged?: (next: SagaRevealStatus) => void;
 };
 
+function revealLabelKey(reveal: SagaRevealStatus) {
+  switch (reveal) {
+    case 'gm_only':
+      return 'sagaSession.project.reveal.gmOnly' as const;
+    case 'party':
+      return 'sagaSession.project.reveal.party' as const;
+    case 'unlisted':
+      return 'sagaSession.project.reveal.unlisted' as const;
+  }
+}
+
 export function SagaBindingRevealControl({
   projectId,
   bindingId,
@@ -31,6 +40,7 @@ export function SagaBindingRevealControl({
   disabled,
   onChanged,
 }: SagaBindingRevealControlProps) {
+  const { t } = useLocale();
   const [value, setValue] = useState<SagaRevealStatus>(reveal);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +59,7 @@ export function SagaBindingRevealControl({
       setValue(updated.reveal);
       onChanged?.(updated.reveal);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sichtbarkeit speichern fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('sagaSession.project.reveal.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -62,13 +72,13 @@ export function SagaBindingRevealControl({
         disabled={disabled || saving}
         onValueChange={(v) => void onSelect(v)}
       >
-        <SelectTrigger className="min-h-11 w-[11rem]" aria-label="Sichtbarkeit">
-          <SelectValue>{revealLabelDe(value)}</SelectValue>
+        <SelectTrigger className="min-h-11 w-[11rem]" aria-label={t('sagaSession.project.reveal.ariaLabel')}>
+          <SelectValue>{t(revealLabelKey(value))}</SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="gm_only">{revealLabelDe('gm_only')}</SelectItem>
-          <SelectItem value="party">{revealLabelDe('party')}</SelectItem>
-          <SelectItem value="unlisted">{revealLabelDe('unlisted')}</SelectItem>
+          <SelectItem value="gm_only">{t('sagaSession.project.reveal.gmOnly')}</SelectItem>
+          <SelectItem value="party">{t('sagaSession.project.reveal.party')}</SelectItem>
+          <SelectItem value="unlisted">{t('sagaSession.project.reveal.unlisted')}</SelectItem>
         </SelectContent>
       </Select>
       {error ? (

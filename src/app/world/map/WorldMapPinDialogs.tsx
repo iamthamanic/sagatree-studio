@@ -3,6 +3,7 @@
  * Location: src/app/world/map/WorldMapPinDialogs.tsx
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
@@ -28,7 +29,10 @@ type Props = {
 const MAP_PIN_MAX_BYTES = 5 * 1024 * 1024;
 
 export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }: Props) {
-  const [title, setTitle] = useState('Ort');
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const [title, setTitle] = useState(() => t('worldTools.map.pin.defaultTitle'));
   const [imagePath, setImagePath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +46,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
     const isOpen = open != null;
     if (wasOpenRef.current && !isOpen) {
       resetIntake();
-      setTitle('Ort');
+      setTitle(tRef.current('worldTools.map.pin.defaultTitle'));
       setImagePath(null);
       setError(null);
       setBusy(false);
@@ -59,7 +63,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
     previousPathRef.current = priorPath;
     try {
       if (file.size > MAP_PIN_MAX_BYTES) {
-        throw new Error('Bild ist zu groß. Maximum 5 MB');
+        throw new Error(t('worldTools.map.pin.fileTooLarge'));
       }
       const outcome = await intake.selectFile(file, {
         profileId: 'map-pin',
@@ -67,7 +71,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
       });
       if (outcome.status !== 'ready' || !outcome.ready) {
         throw new Error(
-          outcome.errorMessage ?? 'Pin-Bild-Optimierung fehlgeschlagen. Bisheriges Bild bleibt erhalten.',
+          outcome.errorMessage ?? t('worldTools.map.pin.optimizeFailed'),
         );
       }
       const base = file.name.replace(/\.[^.]+$/, '') || 'pin';
@@ -89,7 +93,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
     } catch (err) {
       // Keep prior Storage path on failure (map JSON still references old path if any).
       if (priorPath) setImagePath(priorPath);
-      setError(err instanceof Error ? err.message : 'Upload fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('worldTools.map.pin.uploadFailed'));
     } finally {
       setBusy(false);
     }
@@ -107,15 +111,15 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
     >
       <DialogContent data-world-map-pin-dialog>
         <DialogHeader>
-          <DialogTitle>Pin setzen</DialogTitle>
+          <DialogTitle>{t('worldTools.map.pin.dialogTitle')}</DialogTitle>
         </DialogHeader>
         {open ? (
           <p className="text-sm text-muted-foreground">
-            Feld ({open.x}, {open.y})
+            {t('worldTools.map.pin.coordinates', { x: open.x, y: open.y })}
           </p>
         ) : null}
         <div className="space-y-2">
-          <Label htmlFor="world-map-pin-title">Titel</Label>
+          <Label htmlFor="world-map-pin-title">{t('worldTools.map.pin.titleLabel')}</Label>
           <Input
             id="world-map-pin-title"
             className="min-h-11"
@@ -128,7 +132,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
           aria-live="polite"
           aria-busy={busy || intake.isBusy}
         >
-          <Label htmlFor="world-map-pin-file">Bild (optional, Storage)</Label>
+          <Label htmlFor="world-map-pin-file">{t('worldTools.map.pin.imageLabel')}</Label>
           <input
             id="world-map-pin-file"
             ref={fileRef}
@@ -145,7 +149,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
           {intake.previewUrl ? (
             <img
               src={intake.previewUrl}
-              alt="Pin-Bild Vorschau"
+              alt={t('worldTools.map.pin.previewAlt')}
               className="h-20 w-20 rounded-md object-cover border border-border"
             />
           ) : null}
@@ -153,7 +157,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
             {intake.status === 'idle' || intake.status === 'complete'
               ? imagePath
                 ? imagePath
-                : 'Kein Bild'
+                : t('worldTools.map.pin.noImage')
               : intake.statusLabelDe}
           </p>
           {intake.canRetry && intake.sourceFile ? (
@@ -167,9 +171,9 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
                 const file = intake.sourceFile;
                 if (file) void runUpload(file);
               }}
-              aria-label="Pin-Bild Optimierung erneut versuchen"
+              aria-label={t('worldTools.map.pin.retryAria')}
             >
-              Erneut
+              {t('editors.character.portraitRetry')}
             </Button>
           ) : null}
           {intake.isBusy ? (
@@ -179,9 +183,9 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
               variant="ghost"
               className="min-h-11"
               onClick={() => intake.abort()}
-              aria-label="Pin-Bild Optimierung abbrechen"
+              aria-label={t('worldTools.map.pin.cancelAria')}
             >
-              Abbrechen
+              {t('common.actions.cancel')}
             </Button>
           ) : null}
         </div>
@@ -192,7 +196,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
         ) : null}
         <DialogFooter>
           <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
           <Button
             type="button"
@@ -200,7 +204,7 @@ export function WorldMapPinDialogs({ open, worldProfileId, onClose, onConfirm }:
             disabled={busy || intake.isBusy || !title.trim()}
             onClick={() => onConfirm(title.trim(), imagePath)}
           >
-            Pin speichern
+            {t('worldTools.map.pin.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

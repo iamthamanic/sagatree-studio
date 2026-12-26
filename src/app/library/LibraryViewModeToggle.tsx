@@ -8,6 +8,7 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '../../shared/ui/button';
 import { cn } from '../../shared/ui/utils';
+import { useLocale } from '../../lib/i18n';
 import type { LibraryViewMode } from './useLibraryViewMode';
 
 function CarouselViewModeIcon() {
@@ -40,6 +41,7 @@ export function LibraryViewModeToggle({
   onViewModeChange,
   size = 'compact',
 }: LibraryViewModeToggleProps) {
+  const { t } = useLocale();
   const btn =
     size === 'comfortable'
       ? 'h-11 min-h-11 w-11 min-w-11 p-0'
@@ -49,14 +51,14 @@ export function LibraryViewModeToggle({
     <div
       className="flex items-center gap-1 rounded-lg border p-1"
       role="group"
-      aria-label="Ansicht wählen"
+      aria-label={t('libraryItems.library.viewMode.groupAria')}
       data-library-view-mode-toggle
     >
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        aria-label="Listenansicht"
+        aria-label={t('libraryItems.library.viewMode.list')}
         aria-pressed={viewMode === 'list'}
         onClick={() => onViewModeChange('list')}
         className={cn(btn, viewMode === 'list' && 'bg-background shadow-sm')}
@@ -67,7 +69,7 @@ export function LibraryViewModeToggle({
         type="button"
         variant="ghost"
         size="sm"
-        aria-label="Grid-Ansicht"
+        aria-label={t('libraryItems.library.viewMode.grid')}
         aria-pressed={viewMode === 'grid'}
         onClick={() => onViewModeChange('grid')}
         className={cn(btn, viewMode === 'grid' && 'bg-background shadow-sm')}
@@ -78,7 +80,7 @@ export function LibraryViewModeToggle({
         type="button"
         variant="ghost"
         size="sm"
-        aria-label="Karussell-Ansicht"
+        aria-label={t('libraryItems.library.viewMode.carousel')}
         aria-pressed={viewMode === 'carousel'}
         onClick={() => onViewModeChange('carousel')}
         className={cn(btn, viewMode === 'carousel' && 'bg-background shadow-sm')}

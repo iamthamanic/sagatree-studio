@@ -16,6 +16,7 @@ import {
 } from '../../../domains/npc-creature';
 import { deriveStablePublicResourceId } from '../../../domains/resource-id';
 import { listNpcCreatureDefinitions } from '../../../infrastructure/npc-creature/npc-creature-service';
+import { useLocale } from '../../../lib/i18n';
 
 export interface UseNpcCreatureLibraryOptions {
   enabled?: boolean;
@@ -66,6 +67,7 @@ export function useNpcCreatureLibrary(
   options: UseNpcCreatureLibraryOptions = {},
 ): UseNpcCreatureLibraryResult {
   const { enabled = true } = options;
+  const { t } = useLocale();
   const [records, setRecords] = useState<NpcCreatureCatalogRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function useNpcCreatureLibrary(
         setError(
           err instanceof Error
             ? err.message
-            : 'NPCs und Kreaturen konnten nicht geladen werden.',
+            : t('libraryItems.npcs.browser.loadFailed'),
         );
         setRecords(mergeLibraryCatalog([]));
       })

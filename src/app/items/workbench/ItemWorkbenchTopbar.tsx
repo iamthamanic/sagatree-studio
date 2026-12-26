@@ -6,6 +6,7 @@ import {
   ArrowLeft
 } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 
 export interface ItemWorkbenchTopbarProps {
   title: string;
@@ -27,6 +28,7 @@ export function ItemWorkbenchTopbar({
   onPrimary,
   saving,
 }: ItemWorkbenchTopbarProps) {
+  const { t } = useLocale();
   return (
     <header
       className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 pb-2"
@@ -40,7 +42,7 @@ export function ItemWorkbenchTopbar({
         data-item-workbench-back
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Zurück zu Items
+        {t('libraryItems.itemWorkbench.topbar.backToItems')}
       </Button>
 
       <h1 className="min-w-0 flex-1 truncate text-center text-lg font-semibold tracking-wide md:text-xl">
@@ -57,7 +59,7 @@ export function ItemWorkbenchTopbar({
           disabled={primaryDisabled || saving}
           data-item-workbench-primary
         >
-          {saving ? 'Speichern…' : primaryLabel}
+          {saving ? t('libraryItems.common.savingEllipsis') : primaryLabel}
         </Button>
       )}
     </header>

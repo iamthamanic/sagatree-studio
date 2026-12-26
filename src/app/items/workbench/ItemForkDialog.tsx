@@ -22,6 +22,7 @@ import {
 } from '../../../shared/ui/select';
 import type { ForkDefinitionTarget } from '../../../infrastructure/inventory/item-catalog-service';
 import type { WorldProfileVm } from '../../../domains/world/contracts/world.types';
+import { useLocale } from '../../../lib/i18n';
 
 export interface ItemForkDialogProps {
   open: boolean;
@@ -38,6 +39,7 @@ export function ItemForkDialog({
   saving,
   onConfirm,
 }: ItemForkDialogProps) {
+  const { t } = useLocale();
   const [scope, setScope] = useState<'personal' | 'world'>('personal');
   const [worldProfileId, setWorldProfileId] = useState('');
   const [error, setError] = useState('');
@@ -48,7 +50,7 @@ export function ItemForkDialog({
       return;
     }
     if (!worldProfileId) {
-      setError('Bitte eine Welt wählen.');
+      setError(t('libraryItems.itemWorkbench.fork.worldRequiredError'));
       return;
     }
     setError('');
@@ -59,15 +61,15 @@ export function ItemForkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-item-workbench-fork>
         <DialogHeader>
-          <DialogTitle>Als eigenes Item verwenden</DialogTitle>
+          <DialogTitle>{t('libraryItems.itemWorkbench.fork.title')}</DialogTitle>
           <DialogDescription>
-            Es entsteht eine neue editierbare Kopie. Die Originaldefinition bleibt unverändert.
+            {t('libraryItems.itemWorkbench.fork.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label>Ziel</Label>
+            <Label>{t('libraryItems.itemWorkbench.fork.targetLabel')}</Label>
             <Select
               value={scope}
               onValueChange={(value) => setScope(value === 'world' ? 'world' : 'personal')}
@@ -76,18 +78,18 @@ export function ItemForkDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="personal">Mein Item</SelectItem>
-                <SelectItem value="world">Welt-Item</SelectItem>
+                <SelectItem value="personal">{t('libraryItems.itemWorkbench.scope.personal')}</SelectItem>
+                <SelectItem value="world">{t('libraryItems.itemWorkbench.scope.world')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {scope === 'world' && (
             <div className="space-y-2">
-              <Label>Welt *</Label>
+              <Label>{t('libraryItems.itemWorkbench.availability.worldRequired')}</Label>
               <Select value={worldProfileId || undefined} onValueChange={setWorldProfileId}>
                 <SelectTrigger className="h-11 min-h-11">
-                  <SelectValue placeholder="Welt wählen" />
+                  <SelectValue placeholder={t('libraryItems.itemWorkbench.availability.worldPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {worlds.map((world) => (
@@ -115,7 +117,7 @@ export function ItemForkDialog({
             onClick={() => onOpenChange(false)}
             disabled={saving}
           >
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
           <Button
             type="button"
@@ -124,7 +126,7 @@ export function ItemForkDialog({
             disabled={saving}
             data-item-workbench-fork-confirm
           >
-            {saving ? 'Kopieren…' : 'Kopie erstellen'}
+            {saving ? t('libraryItems.itemWorkbench.fork.submitting') : t('libraryItems.itemWorkbench.fork.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

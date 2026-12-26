@@ -5,6 +5,7 @@
  * Desktop + mobile (min-h-11). Irreversible death requires confirmDead checkbox.
  */
 import { useState } from 'react';
+import { useLocale } from '../../lib/i18n';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import {
   lifeStatusLabel,
@@ -24,13 +25,6 @@ type DeathLifecycleControlsProps = {
   characterName?: string | null;
 };
 
-const GRADES: { value: DeathSaveGrade; label: string }[] = [
-  { value: 'crit_success', label: 'Krit. Erfolg' },
-  { value: 'success', label: 'Erfolg' },
-  { value: 'failure', label: 'Fehlschlag' },
-  { value: 'crit_failure', label: 'Krit. Fehlschlag' },
-];
-
 const DIFFS: LifeDifficulty[] = ['Heroisch', 'Standard', 'Hart'];
 
 export function DeathLifecycleControls({
@@ -40,6 +34,19 @@ export function DeathLifecycleControls({
   participantId,
   characterName,
 }: DeathLifecycleControlsProps) {
+  const { t } = useLocale();
+  const grades: { value: DeathSaveGrade; label: string }[] = [
+    { value: 'crit_success', label: t('sagaSession.combat.death.gradeCritSuccess') },
+    { value: 'success', label: t('sagaSession.combat.death.gradeSuccess') },
+    { value: 'failure', label: t('sagaSession.combat.death.gradeFailure') },
+    { value: 'crit_failure', label: t('sagaSession.combat.death.gradeCritFailure') },
+  ];
+  const diffLabel = (d: LifeDifficulty) =>
+    d === 'Heroisch'
+      ? t('sagaSession.combat.death.difficultyHeroic')
+      : d === 'Hart'
+        ? t('sagaSession.combat.death.difficultyHard')
+        : t('sagaSession.combat.death.difficultyStandard');
   const { run, isBusy, error, sessionDifficulty, lifeFor } = useDeathLifecycle({
     sessionId,
     access,
@@ -57,24 +64,26 @@ export function DeathLifecycleControls({
       data-death-lifecycle-controls="v1"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground">Leben / Tod</h3>
+        <h3 className="text-sm font-medium text-foreground">{t('sagaSession.combat.death.title')}</h3>
         <p className="text-xs text-muted-foreground" data-death-lifecycle-difficulty>
-          Härte: {sessionDifficulty}
+          {t('sagaSession.combat.death.difficultyLabel', { difficulty: diffLabel(sessionDifficulty) })}
         </p>
       </div>
       <p className="text-xs text-muted-foreground" data-death-lifecycle-target>
-        Ziel: {characterName ?? characterId ?? '—'}
+        {t('sagaSession.combat.death.targetLabel', { target: characterName ?? characterId ?? '—' })}
       </p>
       <p
         className="text-sm font-medium tabular-nums"
         data-death-lifecycle-status
         data-life-status={life?.status ?? 'alive'}
       >
-        {life ? lifeStatusLabel(life) : 'Lebend (kein Life-State)'}
+        {life ? lifeStatusLabel(life) : t('sagaSession.combat.death.aliveNoState')}
         {life && life.status !== 'alive' && life.status !== 'dead'
-          ? ` · Sterbend ${life.dyingLevel}`
+          ? ` · ${t('sagaSession.combat.death.dyingLabel', { level: life.dyingLevel })}`
           : ''}
-        {life && life.wounds > 0 ? ` · Wunden ${life.wounds}` : ''}
+        {life && life.wounds > 0
+          ? ` · ${t('sagaSession.combat.death.woundsLabel', { count: life.wounds })}`
+          : ''}
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -92,17 +101,19 @@ export function DeathLifecycleControls({
                 op: 'set_difficulty',
                 characterId: characterId ?? '',
                 difficulty: d,
-              }).then((ok) => setMessage(ok ? `Härte ${d}` : null))
+              }).then((ok) =>
+                setMessage(ok ? t('sagaSession.combat.death.difficultyLabel', { difficulty: diffLabel(d) }) : null),
+              )
             }
           >
-            {d}
+            {diffLabel(d)}
           </Button>
         ))}
       </div>
 
       <div className="space-y-1">
         <Label htmlFor="death-save-grade" className="text-xs">
-          Todeswurf-Ergebnis
+          {t('sagaSession.combat.death.gradeLabel')}
         </Label>
         <select
           id="death-save-grade"
@@ -112,7 +123,7 @@ export function DeathLifecycleControls({
           data-death-lifecycle-grade
           onChange={(e) => setGrade(e.target.value as DeathSaveGrade)}
         >
-          {GRADES.map((g) => (
+          {grades.map((g) => (
             <option key={g.value} value={g.value}>
               {g.label}
             </option>
@@ -133,10 +144,10 @@ export function DeathLifecycleControls({
               characterId: characterId!,
               participantId,
               grade,
-            }).then((ok) => setMessage(ok ? 'Todeswurf angewandt.' : null))
+            }).then((ok) => setMessage(ok ? t('sagaSession.combat.death.deathSaveApplied') : null))
           }
         >
-          Todeswurf
+          {t('sagaSession.combat.death.deathSaveButton')}
         </Button>
         <Button
           type="button"
@@ -153,10 +164,10 @@ export function DeathLifecycleControls({
               op: 'stabilize',
               characterId: characterId!,
               participantId,
-            }).then((ok) => setMessage(ok ? 'Stabilisiert.' : null))
+            }).then((ok) => setMessage(ok ? t('sagaSession.combat.death.stabilized') : null))
           }
         >
-          Stabilisieren
+          {t('sagaSession.combat.death.stabilizeButton')}
         </Button>
         <Button
           type="button"
@@ -171,10 +182,10 @@ export function DeathLifecycleControls({
               characterId: characterId!,
               participantId,
               note: 'GM correction',
-            }).then((ok) => setMessage(ok ? 'Wieder lebendig (Korrektur).' : null))
+            }).then((ok) => setMessage(ok ? t('sagaSession.combat.death.clearedAlive') : null))
           }
         >
-          Korrektur: lebend
+          {t('sagaSession.combat.death.clearAliveButton')}
         </Button>
       </div>
 
@@ -186,7 +197,7 @@ export function DeathLifecycleControls({
           data-death-lifecycle-confirm-dead
           onChange={(e) => setConfirmDead(e.target.checked)}
         />
-        Tod bestätigen (irreversibel ohne Korrektur)
+        {t('sagaSession.combat.death.confirmDeadLabel')}
       </label>
       <Button
         type="button"
@@ -202,12 +213,12 @@ export function DeathLifecycleControls({
             participantId,
             confirmDead: true,
           }).then((ok) => {
-            setMessage(ok ? 'Charakter tot.' : null);
+            setMessage(ok ? t('sagaSession.combat.death.markedDead') : null);
             if (ok) setConfirmDead(false);
           })
         }
       >
-        Als tot markieren
+        {t('sagaSession.combat.death.markDeadButton')}
       </Button>
 
       {error ? (

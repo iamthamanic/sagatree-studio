@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../lib/auth-context';
+import { useLocale } from '../../../lib/i18n';
 import { projectService } from '../../../infrastructure/project/project-service';
 import { sessionService } from '../../../infrastructure/session/session-service';
 import { characterService } from '../../../infrastructure/character/character-service';
@@ -81,6 +82,7 @@ async function probeDevice(
 
 export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyResult {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [model, setModel] = useState<LobbyPreflightViewModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +98,7 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
   const rebuild = useCallback(
     async (opts?: { silent?: boolean }) => {
       if (!user) {
-        setError('Anmeldung erforderlich');
+        setError(t('sagaSession.hooks.authRequired'));
         setIsLoading(false);
         return;
       }
@@ -120,7 +122,7 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
               : 'viewer';
 
         if (selfRole === 'viewer' && !selfPlayer && !isGm) {
-          setError('Keine Session-Mitgliedschaft für diese Lobby.');
+          setError(t('sagaSession.hooks.lobby.noMembership'));
           setModel(null);
           setIsLoading(false);
           return;
@@ -151,7 +153,11 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
         }
         for (const id of characterIds) {
           if (!characterMeta.has(id)) {
-            characterMeta.set(id, { name: 'Charakter', publicId: null, portraitUrl: null });
+            characterMeta.set(id, {
+              name: t('editors.character.fallbackName'),
+              publicId: null,
+              portraitUrl: null,
+            });
           }
         }
 
@@ -275,7 +281,7 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
         setModel(next);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Lobby konnte nicht geladen werden');
+        setError(err instanceof Error ? err.message : t('sagaSession.hooks.lobby.loadError'));
         setModel(null);
       } finally {
         setIsLoading(false);
@@ -288,6 +294,7 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
       cameraStatus,
       microphoneStatus,
       liveActStatus,
+      t,
     ],
   );
 

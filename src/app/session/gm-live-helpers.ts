@@ -5,6 +5,7 @@
 import type { PlaytableParticipantTileModel } from '../../domains/session/contracts/playtable-shell';
 import type { EncounterState, EncounterParticipant } from '../../domains/session/contracts/combat-encounter';
 import type { SessionCharacterSheetEntry } from '../../infrastructure/session/session-character-sheets';
+import type { I18nContextValue } from '../../lib/i18n';
 
 export type NavTab = 'scenes' | 'npcs' | 'knowledge' | 'items' | 'world' | 'impro';
 export const NAV_TABS: readonly NavTab[] = ['scenes', 'npcs', 'knowledge', 'items', 'world', 'impro'] as const;
@@ -27,13 +28,14 @@ export function makeGmRollKey(prefix: string): string {
 export function buildGmInitialBoardTokens(
   gmSheets: readonly SessionCharacterSheetEntry[],
   roster: readonly { readonly characterId?: string | null }[],
+  t: I18nContextValue['t'],
 ) {
   const seenIds = new Set<string>();
   const rawList =
     gmSheets.length > 0
       ? gmSheets.map((s, idx) => ({
           id: `pc-${s.id}`,
-          label: s.name || `SC ${idx + 1}`,
+          label: s.name || t('sagaSession.live.tokenPcFallback', { index: idx + 1 }),
           kind: 'pc' as const,
           characterId: s.id,
         }))
@@ -41,7 +43,7 @@ export function buildGmInitialBoardTokens(
           .filter((r) => typeof r.characterId === 'string' && r.characterId.trim())
           .map((r, idx) => ({
             id: `pc-${r.characterId}`,
-            label: `SC ${idx + 1}`,
+            label: t('sagaSession.live.tokenPcFallback', { index: idx + 1 }),
             kind: 'pc' as const,
             characterId: r.characterId,
           }));
@@ -70,14 +72,16 @@ export function buildGmWebcamParticipants(
     readonly identity: string;
     readonly published: readonly string[];
   }[],
+  t: I18nContextValue['t'],
 ): readonly PlaytableParticipantTileModel[] {
+  const playerRole = t('sagaSession.live.playerRoleLabel');
   if (roster.length === 0) {
     return [
       {
         id: 'gm-seat-1',
-        displayName: 'Spieler 1',
-        characterName: 'Wartet auf Beitritt',
-        roleLabel: 'Spieler',
+        displayName: t('sagaSession.live.playerSeatLabel', { index: 1 }),
+        characterName: t('sagaSession.live.waitingToJoin'),
+        roleLabel: playerRole,
         avatarUrl: null,
         characterPortraitUrl: null,
         isOnline: false,
@@ -89,9 +93,9 @@ export function buildGmWebcamParticipants(
       },
       {
         id: 'gm-seat-2',
-        displayName: 'Spieler 2',
-        characterName: 'Freier Sitz',
-        roleLabel: 'Spieler',
+        displayName: t('sagaSession.live.playerSeatLabel', { index: 2 }),
+        characterName: t('sagaSession.live.emptySeat'),
+        roleLabel: playerRole,
         avatarUrl: null,
         characterPortraitUrl: null,
         isOnline: false,
@@ -108,11 +112,11 @@ export function buildGmWebcamParticipants(
     const published = mediaMatch?.published ?? [];
     return {
       id: entry.userId,
-      displayName: `Spieler ${idx + 1}`,
+      displayName: t('sagaSession.live.playerSeatLabel', { index: idx + 1 }),
       characterName: entry.characterId
-        ? `PC ${entry.characterId.slice(0, 6)}`
-        : `Sitz ${idx + 1}`,
-      roleLabel: 'Spieler',
+        ? t('sagaSession.live.pcLabel', { id: entry.characterId.slice(0, 6) })
+        : t('sagaSession.live.seatLabel', { index: idx + 1 }),
+      roleLabel: playerRole,
       avatarUrl: null,
       characterPortraitUrl: null,
       isOnline: entry.isOnline,

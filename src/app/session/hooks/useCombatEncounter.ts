@@ -3,6 +3,7 @@
  * Location: src/app/session/hooks/useCombatEncounter.ts
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { RulesetKey } from '../../../domains/rules/kernel';
 import {
   parseCombatCommandInput,
@@ -37,6 +38,9 @@ export function useCombatEncounter(input: {
   sessionPublicId: string;
   enabled?: boolean;
 }): UseCombatEncounterResult {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const enabled = input.enabled !== false;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
@@ -74,7 +78,7 @@ export function useCombatEncounter(input: {
       } catch (err) {
         if (cancelled || gen !== sessionGenRef.current) return;
         setBootstrapError(
-          err instanceof Error ? err.message : 'Kampf konnte nicht geladen werden',
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.combat.loadError'),
         );
         setIsBootstrapping(false);
       }
@@ -123,7 +127,9 @@ export function useCombatEncounter(input: {
       return next !== null;
     } catch (err) {
       if (gen === sessionGenRef.current) {
-        setCommandError(err instanceof Error ? err.message : 'Kampfbefehl fehlgeschlagen');
+        setCommandError(
+          err instanceof Error ? err.message : t('sagaSession.hooks.combat.commandFailed'),
+        );
       }
       return false;
     } finally {
@@ -152,7 +158,9 @@ export function useCombatEncounter(input: {
       return next !== null;
     } catch (err) {
       if (gen === sessionGenRef.current) {
-        setCommandError(err instanceof Error ? err.message : 'Schaden fehlgeschlagen');
+        setCommandError(
+          err instanceof Error ? err.message : t('sagaSession.hooks.combat.damageFailed'),
+        );
       }
       return false;
     } finally {
@@ -181,7 +189,9 @@ export function useCombatEncounter(input: {
       return next !== null;
     } catch (err) {
       if (gen === sessionGenRef.current) {
-        setCommandError(err instanceof Error ? err.message : 'Zustand fehlgeschlagen');
+        setCommandError(
+          err instanceof Error ? err.message : t('sagaSession.hooks.combat.conditionFailed'),
+        );
       }
       return false;
     } finally {

@@ -14,6 +14,7 @@ import {
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import type { SagaTreeSkillKey } from '../../domains/rules/sagatree/character-creation';
 import { findPcParticipantByCharacterId } from '../../domains/session/contracts/combat-encounter';
@@ -61,6 +62,7 @@ export function PlayerLiveScreen({
   characterPublicId,
   onNavigateHome,
 }: PlayerLiveScreenProps) {
+  const { t } = useLocale();
   const band = useAdaptiveBand();
   const phone = band === 'phone';
   const [tab, setTab] = useState<PlaytablePlayerDockTab>('play');
@@ -130,13 +132,19 @@ export function PlayerLiveScreen({
       const published = mediaMatch?.published ?? [];
       return {
         id: entry.userId,
-        displayName: entry.isSelf ? 'Du' : `Spieler ${idx + 1}`,
+        displayName: entry.isSelf
+          ? t('sagaSession.session.common.you')
+          : t('sagaSession.session.playerLive.playerNumber', { num: idx + 1 }),
         characterName: entry.isSelf
-          ? panel.model.characterName || 'Dein Charakter'
+          ? panel.model.characterName || t('sagaSession.session.playerLive.yourCharacter')
           : entry.characterId
-            ? `Charakter ${entry.characterId.slice(0, 6)}`
-            : `Mitspieler ${idx + 1}`,
-        roleLabel: entry.isSelf ? 'Aktiver Spieler' : 'Mitspieler',
+            ? t('sagaSession.session.playerLive.characterShort', {
+                id: entry.characterId.slice(0, 6),
+              })
+            : t('sagaSession.session.playerLive.teammateNumber', { num: idx + 1 }),
+        roleLabel: entry.isSelf
+          ? t('sagaSession.session.playerLive.activePlayer')
+          : t('sagaSession.session.playerLive.teammate'),
         avatarUrl: null,
         characterPortraitUrl: null,
         isOnline: entry.isOnline,
@@ -148,7 +156,7 @@ export function PlayerLiveScreen({
       };
     });
     return buildObsGridParticipants(mapped);
-  }, [panel.model.roster, panel.model.characterName, mediaPlane.presence]);
+  }, [panel.model.roster, panel.model.characterName, mediaPlane.presence, t]);
 
   const isReadOnly = membership.isLoading || !membership.decision.canUsePlayerControls;
   const showPlayerDock = !membership.isLoading && membership.decision.canUsePlayerControls;
@@ -188,12 +196,16 @@ export function PlayerLiveScreen({
       if (ok) {
         setTab('play');
       } else {
-        setQuickSkillError(commandErrorRef.current || 'Fertigkeitswurf konnte nicht gesendet werden.');
+        setQuickSkillError(
+          commandErrorRef.current || t('sagaSession.session.playerLive.skillRollFailed'),
+        );
       }
       return ok;
     } catch (err) {
       setQuickSkillError(
-        err instanceof Error ? err.message : 'Fertigkeitswurf konnte nicht gesendet werden.',
+        err instanceof Error
+          ? err.message
+          : t('sagaSession.session.playerLive.skillRollFailed'),
       );
       return false;
     } finally {
@@ -224,7 +236,9 @@ export function PlayerLiveScreen({
       }
       knowledgeSlot={
         <div>
-          <h2 className="mb-2 text-sm font-semibold text-foreground">Freigegebenes Wissen</h2>
+          <h2 className="mb-2 text-sm font-semibold text-foreground">
+            {t('sagaSession.session.playerLive.knowledgeTitle')}
+          </h2>
           {knowledge.error ? (
             <p className="text-sm text-destructive" role="alert">
               {knowledge.error}
@@ -232,23 +246,33 @@ export function PlayerLiveScreen({
           ) : (
             <KnowledgeFeed
               projection={knowledge.projection}
-              emptyLabel="Noch keine freigegebenen Informationen für dich."
+              emptyLabel={t('sagaSession.session.playerLive.knowledgeEmpty')}
             />
           )}
         </div>
       }
       rosterSlot={
         <div>
-          <h2 className="mb-2 text-sm font-semibold text-foreground">Am Spieltisch</h2>
+          <h2 className="mb-2 text-sm font-semibold text-foreground">
+            {t('sagaSession.session.common.atTable')}
+          </h2>
           <p className="mb-2 text-xs text-muted-foreground">
-            {sagaPublicId} / {sessionPublicId}
-            {characterPublicId ? ` · ${characterPublicId}` : ''}
-            {' — '}
-            URL gewährt keine Rechte
+            {characterPublicId
+              ? t('sagaSession.session.playerLive.rosterMetaWithCharacter', {
+                  sagaId: sagaPublicId,
+                  sessionId: sessionPublicId,
+                  characterId: characterPublicId,
+                })
+              : t('sagaSession.session.playerLive.rosterMeta', {
+                  sagaId: sagaPublicId,
+                  sessionId: sessionPublicId,
+                })}
           </p>
           <ul className="space-y-1.5 text-sm" data-player-live-roster="v1">
             {panel.model.roster.length === 0 ? (
-              <li className="text-muted-foreground">Noch keine Mitspieler.</li>
+              <li className="text-muted-foreground">
+                {t('sagaSession.session.common.noTeammates')}
+              </li>
             ) : (
               panel.model.roster.map((entry) => (
                 <li
@@ -256,18 +280,20 @@ export function PlayerLiveScreen({
                   className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 py-1.5"
                 >
                   <span className="truncate text-xs font-medium text-foreground">
-                    {entry.isSelf ? 'Du' : entry.userId.slice(0, 8)}
+                    {entry.isSelf ? t('sagaSession.session.common.you') : entry.userId.slice(0, 8)}
                     {entry.characterId ? ` · ${entry.characterId.slice(0, 8)}` : ''}
                   </span>
                   <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {entry.isOnline ? 'online' : 'offline'}
+                    {entry.isOnline
+                      ? t('sagaSession.session.common.onlineLower')
+                      : t('sagaSession.session.common.offlineLower')}
                   </span>
                 </li>
               ))
             )}
           </ul>
           <Button type="button" variant="outline" className="mt-4 min-h-11 w-full" onClick={onNavigateHome}>
-            Zurück
+            {t('workspace.saga.back')}
           </Button>
         </div>
       }
@@ -332,9 +358,13 @@ export function PlayerLiveScreen({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2">
         <div className="flex items-center gap-2">
           <UsersThree className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
-          <span className="text-xs font-semibold text-foreground">Spieltisch · 2×2 OBS-Ansicht</span>
+          <span className="text-xs font-semibold text-foreground">
+            {t('sagaSession.session.playerLive.obsBarTitle')}
+          </span>
           <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
-            Media: {mediaPlane.status.health}
+            {t('sagaSession.session.playerLive.mediaHealth', {
+              health: mediaPlane.status.health,
+            })}
           </Badge>
         </div>
 
@@ -343,7 +373,7 @@ export function PlayerLiveScreen({
           className="flex items-center gap-1"
           data-player-mode-toggle="v1"
           role="group"
-          aria-label="Ansichtsmodus der Teilnehmerkacheln"
+          aria-label={t('sagaSession.session.playerLive.viewModeAria')}
         >
           <Button
             type="button"
@@ -355,7 +385,7 @@ export function PlayerLiveScreen({
             onClick={() => setCameraMode('player')}
           >
             <Camera className="h-4 w-4" weight="regular" aria-hidden="true" />
-            <span>Spielermodus</span>
+            <span>{t('sagaSession.session.playerLive.playerMode')}</span>
           </Button>
           <Button
             type="button"
@@ -367,7 +397,7 @@ export function PlayerLiveScreen({
             onClick={() => setCameraMode('character')}
           >
             <MaskHappy className="h-4 w-4" weight="regular" aria-hidden="true" />
-            <span>Charaktermodus</span>
+            <span>{t('sagaSession.session.playerLive.characterMode')}</span>
           </Button>
         </div>
       </div>
@@ -468,11 +498,16 @@ export function PlayerLiveScreen({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground sm:px-4">
         <span className="truncate">
-          Live Spieler · Spieltisch-Shell
+          {t('sagaSession.session.playerLive.headerTitle')}
           {characterPublicId ? ` · ${characterPublicId}` : ''}
         </span>
         {phone ? (
-          <div className="flex items-center gap-1" data-player-mobile-switcher="v1" role="group" aria-label="Mobile Spieltisch-Aufteilung">
+          <div
+            className="flex items-center gap-1"
+            data-player-mobile-switcher="v1"
+            role="group"
+            aria-label={t('sagaSession.session.playerLive.mobileSwitcherAria')}
+          >
             <Button
               type="button"
               size="sm"
@@ -481,7 +516,7 @@ export function PlayerLiveScreen({
               aria-pressed={mobileSection === 'table'}
               onClick={() => setMobileSection('table')}
             >
-              Spieltisch
+              {t('sagaSession.session.playerLive.mobileTable')}
             </Button>
             <Button
               type="button"
@@ -491,7 +526,7 @@ export function PlayerLiveScreen({
               aria-pressed={mobileSection === 'dock'}
               onClick={() => setMobileSection('dock')}
             >
-              Charakter & Docks
+              {t('sagaSession.session.playerLive.mobileDock')}
             </Button>
           </div>
         ) : null}
@@ -512,7 +547,7 @@ export function PlayerLiveScreen({
             data-playtable-membership-retry="true"
             onClick={membership.retry}
           >
-            Erneut versuchen
+            {t('common.actions.retry')}
           </Button>
         </div>
       ) : !membership.isLoading && membership.decision.roleMismatchBanner ? (
@@ -529,7 +564,7 @@ export function PlayerLiveScreen({
               data-playtable-membership-loading="true"
               role="status"
             >
-              Session-Mitgliedschaft wird geprüft…
+              {t('sagaSession.session.playerLive.checkingMembership')}
             </div>
           ) : (
             stageElement

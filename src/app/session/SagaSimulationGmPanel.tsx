@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import { Button } from '../../shared/ui/button';
 import { Label } from '../../shared/ui/label';
+import { useLocale } from '../../lib/i18n';
 import { useSagaSimulation } from './hooks/useSagaSimulation';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 const PREVIEW_CHUNK = 8;
 
 export function SagaSimulationGmPanel({ sessionId, access }: Props) {
+  const { t } = useLocale();
   const sim = useSagaSimulation({ sessionId, access });
   const [days, setDays] = useState(1);
   const [showAll, setShowAll] = useState(false);
@@ -34,9 +36,11 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
       data-au-surface="journey"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground">Zeit vorstellen</h3>
+        <h3 className="text-sm font-medium text-foreground">
+          {t('sagaSession.session.sim.title')}
+        </h3>
         <p className="text-xs text-muted-foreground" data-saga-simulation-day>
-          Tag {sim.stateV2.time.day}
+          {t('sagaSession.session.sim.day', { day: sim.stateV2.time.day })}
           {sim.stateV2.partyLocationRef
             ? ` · ${sim.stateV2.partyLocationRef}`
             : ''}
@@ -46,7 +50,7 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label className="text-xs" htmlFor="saga-sim-days">
-            Tage
+            {t('sagaSession.session.sim.daysLabel')}
           </Label>
           <div className="flex items-center gap-2">
             <Button
@@ -101,13 +105,13 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
           }}
           data-saga-simulation-preview
         >
-          Vorschau
+          {t('sagaSession.session.sim.previewButton')}
         </Button>
       </div>
 
       {days > 14 ? (
         <p className="text-xs text-amber-700" data-saga-simulation-days-warn>
-          Viele Tage auf einmal — prüfe die Vorschau sorgfältig.
+          {t('sagaSession.session.sim.manyDaysWarning')}
         </p>
       ) : null}
 
@@ -120,8 +124,10 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
       {sim.pendingPreview ? (
         <div className="space-y-2" data-saga-simulation-preview-list>
           <p className="text-xs text-muted-foreground">
-            Vorschau → Tag {sim.pendingPreview.nextState.time.day} (
-            {sim.pendingPreview.proposedEvents.length} Ereignisse)
+            {t('sagaSession.session.sim.previewSummary', {
+              day: sim.pendingPreview.nextState.time.day,
+              count: sim.pendingPreview.proposedEvents.length,
+            })}
           </p>
           <ul className="max-h-48 space-y-1 overflow-y-auto text-sm">
             {visible.map((evt) => (
@@ -135,7 +141,7 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
                 {evt.summaryPlayer || evt.summaryGm}
                 {access?.role === 'gamemaster' && evt.summaryGm !== evt.summaryPlayer ? (
                   <span className="mt-0.5 block text-xs text-muted-foreground">
-                    SL: {evt.summaryGm}
+                    {t('sagaSession.session.sim.gmNotePrefix', { summary: evt.summaryGm })}
                   </span>
                 ) : null}
               </li>
@@ -148,7 +154,7 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
               className="min-h-11"
               onClick={() => setShowAll(true)}
             >
-              Weitere {events.length - PREVIEW_CHUNK} anzeigen
+              {t('sagaSession.session.sim.showMore', { count: events.length - PREVIEW_CHUNK })}
             </Button>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -160,13 +166,15 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
                 if (!sim.pendingPreview) return;
                 void sim.commitPreview(sim.pendingPreview).then((ok) => {
                   if (ok) {
-                    setCommitNote('Die Welt hat sich bewegt.');
+                    setCommitNote(t('sagaSession.session.sim.committed'));
                   }
                 });
               }}
               data-saga-simulation-commit
             >
-              {sim.isBusy ? 'Wird freigegeben…' : 'Freigeben'}
+              {sim.isBusy
+                ? t('sagaSession.session.sim.committing')
+                : t('sagaSession.session.sim.commitButton')}
             </Button>
             <Button
               type="button"
@@ -176,7 +184,7 @@ export function SagaSimulationGmPanel({ sessionId, access }: Props) {
               onClick={() => sim.rejectPreview()}
               data-saga-simulation-reject
             >
-              Verwerfen
+              {t('sagaSession.session.sim.rejectButton')}
             </Button>
           </div>
         </div>

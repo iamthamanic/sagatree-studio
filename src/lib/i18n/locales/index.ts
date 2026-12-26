@@ -9,12 +9,20 @@ import { shellDe } from './de/shell';
 import { libraryDe } from './de/library';
 import { workspaceDe } from './de/workspace';
 import { editorsDe } from './de/editors';
+import { shellHubDe } from './de/shellHub';
+import { libraryItemsDe } from './de/libraryItems';
+import { sagaSessionDe } from './de/sagaSession';
+import { worldToolsDe } from './de/worldTools';
 import { commonEn } from './en/common';
 import { aibertoEn } from './en/aiberto';
 import { shellEn } from './en/shell';
 import { libraryEn } from './en/library';
 import { workspaceEn } from './en/workspace';
 import { editorsEn } from './en/editors';
+import { shellHubEn } from './en/shellHub';
+import { libraryItemsEn } from './en/libraryItems';
+import { sagaSessionEn } from './en/sagaSession';
+import { worldToolsEn } from './en/worldTools';
 
 type PrefixKeys<Prefix extends string, Dict extends Record<string, string>> = {
   readonly [K in keyof Dict & string as `${Prefix}.${K}`]: string;
@@ -38,6 +46,10 @@ const DE_MESSAGES = Object.freeze({
   ...prefixNamespace('library', libraryDe),
   ...prefixNamespace('workspace', workspaceDe),
   ...prefixNamespace('editors', editorsDe),
+  ...prefixNamespace('shellHub', shellHubDe),
+  ...prefixNamespace('libraryItems', libraryItemsDe),
+  ...prefixNamespace('sagaSession', sagaSessionDe),
+  ...prefixNamespace('worldTools', worldToolsDe),
 } as const);
 
 export type TranslationKey = keyof typeof DE_MESSAGES;
@@ -49,6 +61,10 @@ const EN_MESSAGES = Object.freeze({
   ...prefixNamespace('library', libraryEn),
   ...prefixNamespace('workspace', workspaceEn),
   ...prefixNamespace('editors', editorsEn),
+  ...prefixNamespace('shellHub', shellHubEn),
+  ...prefixNamespace('libraryItems', libraryItemsEn),
+  ...prefixNamespace('sagaSession', sagaSessionEn),
+  ...prefixNamespace('worldTools', worldToolsEn),
 } as const satisfies Record<TranslationKey, string>);
 
 export const MESSAGES: Readonly<Record<Locale, Readonly<Record<TranslationKey, string>>>> =
@@ -65,6 +81,10 @@ export const NAMESPACE_KEYS = Object.freeze({
     library: Object.keys(libraryDe),
     workspace: Object.keys(workspaceDe),
     editors: Object.keys(editorsDe),
+    shellHub: Object.keys(shellHubDe),
+    libraryItems: Object.keys(libraryItemsDe),
+    sagaSession: Object.keys(sagaSessionDe),
+    worldTools: Object.keys(worldToolsDe),
   },
   en: {
     common: Object.keys(commonEn),
@@ -73,6 +93,10 @@ export const NAMESPACE_KEYS = Object.freeze({
     library: Object.keys(libraryEn),
     workspace: Object.keys(workspaceEn),
     editors: Object.keys(editorsEn),
+    shellHub: Object.keys(shellHubEn),
+    libraryItems: Object.keys(libraryItemsEn),
+    sagaSession: Object.keys(sagaSessionEn),
+    worldTools: Object.keys(worldToolsEn),
   },
 } as const satisfies Record<
   Locale,
@@ -83,5 +107,9 @@ export const NAMESPACE_KEYS = Object.freeze({
     readonly library: readonly string[];
     readonly workspace: readonly string[];
     readonly editors: readonly string[];
+    readonly shellHub: readonly string[];
+    readonly libraryItems: readonly string[];
+    readonly sagaSession: readonly string[];
+    readonly worldTools: readonly string[];
   }
 >);

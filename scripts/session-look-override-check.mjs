@@ -29,6 +29,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -66,7 +87,7 @@ section('4 · GM UI');
 {
   const ui = read('src/app/session/SessionLookSettings.tsx');
   const gm = read('src/app/session/GamemasterLiveScreen.tsx');
-  check(/Saga-Look übernehmen/.test(ui), 'inherit copy');
+  check(/Saga-Look übernehmen/.test(withDe(ui)), 'inherit copy');
   check(/data-session-look-settings/.test(ui), 'data hook');
   check(/data-session-look-resolved/.test(ui), 'resolved display');
   check(/updateSessionLookSettings/.test(ui), 'persists via service');

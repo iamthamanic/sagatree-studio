@@ -3,6 +3,7 @@
  * Location: src/app/world/map/WorldMapEditorScreen.tsx
  */
 import { useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import { useWorldMapEditor } from './useWorldMapEditor';
 import { WorldMapToolbar } from './WorldMapToolbar';
 import { WorldMapCanvas } from './WorldMapCanvas';
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function WorldMapEditorScreen({ worldProfileId, embedded = false }: Props) {
+  const { t } = useLocale();
   const editor = useWorldMapEditor({ worldProfileId });
   const [pinDraft, setPinDraft] = useState<{ x: number; y: number } | null>(null);
 
@@ -28,16 +30,15 @@ export function WorldMapEditorScreen({ worldProfileId, embedded = false }: Props
     >
       {embedded ? null : (
         <header className="space-y-1">
-          <h2 className="text-lg font-semibold text-foreground">Weltkarte</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t('worldTools.map.editor.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Kacheln und Pins — speichert serverseitig, keine Base64-Bilder. Mit
-            „Karte erweitern“ wächst der Rand um leere Grasflächen.
+            {t('worldTools.map.editor.description')}
           </p>
         </header>
       )}
 
       {editor.isLoading ? (
-        <p className="text-sm text-muted-foreground">Karte wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{t('worldTools.map.loading')}</p>
       ) : null}
       {editor.error ? (
         <p className="text-sm text-destructive" role="alert" data-world-map-error>

@@ -9,6 +9,27 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+
+const deMessages = new Map();
+for (const ns of ['common', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
 let failures = 0;
 let group = '';
 
@@ -46,7 +67,7 @@ check(/LOOK_REFERENCE_AGGREGATE_MAX_BYTES\s*=\s*12\s*\*\s*1024/.test(svc), 'serv
 check(/contentBase64/.test(svc), 'still sends base64 to edge');
 
 section('3 · failure keeps prior refs');
-check(/Bisherige Referenzen bleiben erhalten/.test(flow), 'prior refs message');
+check(/Bisherige Referenzen bleiben erhalten/.test(withDe(flow)), 'prior refs message');
 check(/setReferences\(next\)/.test(flow), 'rolls back provisional on fail');
 
 section('4 · typed-strict');

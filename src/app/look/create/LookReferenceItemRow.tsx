@@ -5,6 +5,7 @@
 import type { LookReferenceKind } from '../../../domains/look';
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type { LookAdaptionReference } from './look-reference-adaption';
 
 export type LookReferenceItemRowProps = {
@@ -22,6 +23,7 @@ export function LookReferenceItemRow({
   onWeightChange,
   onRemove,
 }: LookReferenceItemRowProps) {
+  const { t } = useLocale();
   return (
     <li
       className="flex flex-col gap-2 rounded-md border border-border p-3 sm:flex-row sm:items-center"
@@ -34,7 +36,7 @@ export function LookReferenceItemRow({
       />
       <div className="min-w-0 flex-1 space-y-2">
         <p className="truncate text-sm font-medium">{reference.fileName}</p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Referenztyp">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('libraryItems.looks.references.kindAria')}>
           <Button
             type="button"
             size="sm"
@@ -62,7 +64,7 @@ export function LookReferenceItemRow({
         </div>
         <div className="space-y-1">
           <Label htmlFor={`look-ref-weight-${reference.id}`}>
-            Gewichtung {Math.round(reference.weight * 100)}%
+            {t('libraryItems.looks.references.weightLabel', { percent: Math.round(reference.weight * 100) })}
           </Label>
           <input
             id={`look-ref-weight-${reference.id}`}
@@ -86,7 +88,7 @@ export function LookReferenceItemRow({
         onClick={() => onRemove(reference.id)}
         data-look-ref-remove
       >
-        Entfernen
+        {t('libraryItems.common.remove')}
       </Button>
     </li>
   );

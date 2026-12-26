@@ -33,6 +33,7 @@ import { LorekeeperWorkspace, QuestWorkspace } from '../lorekeeper';
 import type { LorekeeperPaneId } from '../../domains/lorekeeper';
 import { toast } from 'sonner';
 import { sessionService } from '../../infrastructure/session/session-service';
+import { useLocale } from '../../lib/i18n';
 import { useSagaOverview } from './hooks/useSagaOverview';
 import { useSagaEnsembleProfiles } from './hooks/useSagaEnsembleProfiles';
 import { gmDefaultCharacterPortraitUrl } from '../../domains/character/use-cases/sagatree-native-gm-presence';
@@ -48,18 +49,18 @@ type SagaResourceScreenProps = {
   onNavigate?: (view: string) => void;
 };
 
-const SECTION_LABELS: Record<SagaSectionId, string> = {
-  overview: 'Übersicht',
-  characters: 'Spieler-Charaktere',
-  world: 'Welt',
-  'npc-creatures': 'NPCs / Kreaturen',
-  map: 'Karte',
-  items: 'Gegenstände',
-  quests: 'Quests',
-  lore: 'Lorekeeper',
-  sessions: 'Sessions',
-  settings: 'Einstellungen',
-};
+const SECTION_LABEL_KEYS = {
+  overview: 'sagaSession.project.nav.overview',
+  characters: 'sagaSession.project.resource.sections.characters',
+  world: 'sagaSession.project.nav.world',
+  'npc-creatures': 'sagaSession.project.worldNav.npcCreatures',
+  map: 'sagaSession.project.worldNav.map',
+  items: 'sagaSession.project.worldNav.items',
+  quests: 'sagaSession.project.worldNav.quests',
+  lore: 'sagaSession.project.worldNav.lore',
+  sessions: 'sagaSession.project.resource.sections.sessions',
+  settings: 'shell.nav.settings',
+} as const satisfies Record<SagaSectionId, string>;
 
 const WORLD_CONTENT = new Set<SagaSectionId>([
   'world',
@@ -80,6 +81,7 @@ export function SagaResourceScreen({
   onNavigateHome,
   onNavigate,
 }: SagaResourceScreenProps) {
+  const { t } = useLocale();
   const navigate = (view: string) => {
     if (onNavigate) {
       onNavigate(view);
@@ -103,10 +105,9 @@ export function SagaResourceScreen({
     return (
       <AdaptivePage data-au-surface="saga-new" className="h-full w-full">
         <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-6" data-saga-new>
-          <h1 className="text-2xl font-semibold text-foreground">Neue Saga</h1>
+          <h1 className="text-2xl font-semibold text-foreground">{t('workspace.saga.newTitle')}</h1>
           <p className="text-sm text-muted-foreground">
-            Nach dem Erstellen öffnet sich die Saga-Übersicht. Die Public ID (SA-XXXXX) wird
-            serverseitig vergeben.
+            {t('sagaSession.project.resource.newDescription')}
           </p>
           <SagaCreateForm
             onCancel={() => navigate(pathForSagaList())}
@@ -124,10 +125,10 @@ export function SagaResourceScreen({
       <AdaptivePage data-au-surface="saga-section" className="h-full w-full">
         <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
           <p className="text-sm text-destructive" role="alert">
-            Diese Saga-URL ist ungültig oder die Saga existiert nicht.
+            {t('sagaSession.project.resource.invalidUrl')}
           </p>
           <Button type="button" variant="ghost" className="min-h-11 self-start" onClick={onNavigateHome}>
-            Zurück
+            {t('workspace.saga.back')}
           </Button>
         </div>
       </AdaptivePage>
@@ -181,7 +182,9 @@ export function SagaResourceScreen({
       onNavigateHome={onNavigateHome}
     >
       <p className="text-sm text-muted-foreground" data-saga-section-unavailable>
-        {`Bereich „${SECTION_LABELS[section]}“ ist noch nicht verfügbar.`}
+        {t('sagaSession.project.resource.sectionUnavailable', {
+          section: t(SECTION_LABEL_KEYS[section]),
+        })}
       </p>
     </SagaWorkspaceChrome>
   );
@@ -283,6 +286,7 @@ function SagaOverviewSection({
   onNavigate: (view: string) => void;
   onNavigateHome: () => void;
 }) {
+  const { t } = useLocale();
   const { model, isLoading, error, refresh } = useSagaOverview({ sagaPublicId });
   const ensembleMembers = useSagaEnsembleProfiles(model?.ensemble ?? []);
   const showCharacterCatalog = section === 'characters';
@@ -294,23 +298,23 @@ function SagaOverviewSection({
 
   const deleteEpisode = async (episode: SagaEpisodeVm) => {
     if (!model?.isGm && model?.selfRole !== 'gamemaster') {
-      toast.error('Nur der Gamemaster kann Sessions löschen.');
+      toast.error(t('sagaSession.project.resource.deleteGmOnly'));
       return;
     }
-    const title = episode.name?.trim() || `Session ${episode.sessionNumber}`;
+    const title = episode.name?.trim() || t('sagaSession.project.common.sessionTitle', { number: episode.sessionNumber });
     if (
       !window.confirm(
-        `Möchtest du die Session „${title}“ (${episode.sessionPublicId}) wirklich löschen?`,
+        t('sagaSession.project.resource.deleteConfirm', { title, id: episode.sessionPublicId }),
       )
     ) {
       return;
     }
     try {
       await sessionService.deleteSession(episode.sessionId);
-      toast.success('Session gelöscht');
+      toast.success(t('sagaSession.project.resource.deleteSuccess'));
       await refresh({ force: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Löschen fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('sagaSession.project.resource.deleteFailed'));
     }
   };
 
@@ -357,10 +361,10 @@ function SagaOverviewSection({
                 void refresh({ force: true });
               }}
             >
-              Erneut laden
+              {t('sagaSession.project.common.reload')}
             </Button>
             <Button type="button" variant="ghost" className="min-h-11" onClick={onNavigateHome}>
-              Zurück zur Liste
+              {t('sagaSession.project.resource.backToList')}
             </Button>
           </div>
         </div>
@@ -371,7 +375,7 @@ function SagaOverviewSection({
           <Skeleton className="h-[min(70vh,28rem)] w-full" />
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <CircleNotch className="size-4 animate-spin" aria-hidden />
-            Übersicht wird geladen…
+            {t('sagaSession.project.resource.overviewLoading')}
           </div>
         </div>
       ) : null}

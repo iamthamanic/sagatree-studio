@@ -10,6 +10,7 @@ import { AdaptivePage } from '../../shared/ui/adaptive';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { sagatreeNativeSagaCoverUrlFromDisplayName } from '../../domains/saga/use-cases/sagatree-native-saga-covers';
 import type { SagaSectionId } from '../shell';
+import { useLocale } from '../../lib/i18n';
 import { useSagaOverview } from './hooks/useSagaOverview';
 import { SagaHubMetaBar } from './overview/SagaHubMetaBar';
 import { SagaWorkspaceNav } from './SagaWorkspaceNav';
@@ -40,15 +41,16 @@ export function SagaWorkspaceChrome({
   fillBody = false,
   'data-saga-hub': dataSagaHub,
 }: SagaWorkspaceChromeProps) {
+  const { t } = useLocale();
   const { model, isLoading } = useSagaOverview({ sagaPublicId });
-  const sagaTitle = model?.title?.trim() || 'Saga';
+  const sagaTitle = model?.title?.trim() || t('sagaSession.project.common.sagaFallback');
   const roleLabel =
     model?.isGm || model?.selfRole === 'gamemaster'
-      ? 'Gamemaster'
+      ? t('sagaSession.project.roles.gamemaster')
       : model?.selfRole === 'viewer'
-        ? 'Beobachter'
+        ? t('sagaSession.project.roles.viewer')
         : model
-          ? 'Spieler'
+          ? t('sagaSession.project.roles.player')
           : '—';
 
   const chrome = (

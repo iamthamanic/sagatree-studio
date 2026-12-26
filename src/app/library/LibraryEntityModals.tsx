@@ -131,9 +131,9 @@ export function LibraryEntityModals({
             const items: EntityBrowserCornerMenuItem[] = [
               {
                 id: 'copy-id',
-                label: copyPublicIdMenuLabel('Saga-ID', project.publicId),
+                label: copyPublicIdMenuLabel(t('libraryItems.library.idLabel.saga'), project.publicId),
                 icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
-                onSelect: () => onCopyField('Saga-ID', project.publicId),
+                onSelect: () => onCopyField(t('libraryItems.library.idLabel.saga'), project.publicId),
               },
             ];
             if (canDuplicate) {
@@ -169,10 +169,10 @@ export function LibraryEntityModals({
           items={[
             {
               id: 'copy-id',
-              label: copyPublicIdMenuLabel('Welt-ID', entityMenu.entity.publicId),
+              label: copyPublicIdMenuLabel(t('libraryItems.library.idLabel.world'), entityMenu.entity.publicId),
               icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
               disabled: !entityMenu.entity.publicId,
-              onSelect: () => onCopyField('Welt-ID', entityMenu.entity.publicId),
+              onSelect: () => onCopyField(t('libraryItems.library.idLabel.world'), entityMenu.entity.publicId),
             },
             {
               id: 'duplicate',
@@ -202,10 +202,10 @@ export function LibraryEntityModals({
           items={[
             {
               id: 'copy-id',
-              label: copyPublicIdMenuLabel('Charakter-ID', entityMenu.entity.publicId),
+              label: copyPublicIdMenuLabel(t('libraryItems.library.idLabel.character'), entityMenu.entity.publicId),
               icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
               disabled: !entityMenu.entity.publicId,
-              onSelect: () => onCopyField('Charakter-ID', entityMenu.entity.publicId ?? ''),
+              onSelect: () => onCopyField(t('libraryItems.library.idLabel.character'), entityMenu.entity.publicId ?? ''),
             },
             {
               id: 'duplicate',

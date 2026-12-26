@@ -12,8 +12,10 @@ import {
   type AdvancedLookCapabilityStatusView,
 } from '../../../../domains/look/advanced-look-capability-status';
 import { listAdvancedLookProviders } from '../../../../domains/look/advanced-look-provider-registry';
+import { useLocale } from '../../../../lib/i18n';
 
 export function AdvancedLookAdaptionPanel() {
+  const { t } = useLocale();
   const [view, setView] = useState<AdvancedLookCapabilityStatusView>(() =>
     buildAdvancedLookCapabilityStatusView(listAdvancedLookProviders()),
   );
@@ -33,7 +35,7 @@ export function AdvancedLookAdaptionPanel() {
   return (
     <div className="space-y-4" data-look-advanced-adaption="v1">
       <div>
-        <h3 className="text-sm font-medium">Adaptionsstufen</h3>
+        <h3 className="text-sm font-medium">{t('libraryItems.looks.inspectors.advanced.heading')}</h3>
         <p className="mt-1 text-xs text-muted-foreground" data-look-advanced-basic-summary>
           {view.basicSummaryDe}
         </p>
@@ -41,7 +43,7 @@ export function AdvancedLookAdaptionPanel() {
           {view.advancedSummaryDe}
         </p>
         <p className="mt-2 text-xs text-muted-foreground" data-look-advanced-provider-count>
-          Registrierte Advanced-Provider: {view.providerCount}
+          {t('libraryItems.looks.inspectors.advanced.providerCount', { count: view.providerCount })}
         </p>
       </div>
 
@@ -80,7 +82,7 @@ export function AdvancedLookAdaptionPanel() {
       </ul>
 
       <p className="text-xs text-muted-foreground">
-        Standard-UI zeigt keine Provider-Secrets und keine Roh-Node-/Prompt-Parameter.
+        {t('libraryItems.looks.inspectors.advanced.noSecretsNote')}
       </p>
     </div>
   );

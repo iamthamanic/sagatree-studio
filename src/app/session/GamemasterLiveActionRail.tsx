@@ -2,6 +2,7 @@
  * GamemasterLiveActionRail — Bottom actions and encounter controls rail for GM Live.
  */
 import type { ReactNode } from 'react';
+import { useLocale } from '../../lib/i18n';
 
 export function GamemasterLiveActionRail({
   paletteSlot,
@@ -10,10 +11,11 @@ export function GamemasterLiveActionRail({
   readonly paletteSlot: ReactNode;
   readonly encounterSlot: ReactNode;
 }) {
+  const { t } = useLocale();
   return (
     <>
       <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">
-        Actions & Encounter-Steuerung
+        {t('sagaSession.live.actionRailHeading')}
       </p>
       {paletteSlot}
       {encounterSlot}

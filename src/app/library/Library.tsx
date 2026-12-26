@@ -45,7 +45,6 @@ import { toast } from 'sonner';
 import {
   ADVENTURE_VIEW_MODE_STORAGE_KEY,
   CHARACTER_VIEW_MODE_STORAGE_KEY,
-  PROJECT_STATUS_LABELS,
   WORLD_VIEW_MODE_STORAGE_KEY,
   copyTextToClipboard,
   filterLibraryCharacters,
@@ -244,12 +243,12 @@ export function Library({
 
   const handleDeleteCharacter = async (char: CharacterSummaryVm) => {
     const label = char.publicId ? `„${char.name}“ (${char.publicId})` : `„${char.name}“`;
-    if (!confirm(`Möchtest du ${label} wirklich löschen?`)) return;
+    if (!confirm(t('libraryItems.library.character.deleteConfirm', { label }))) return;
     setCharacterMenuBusyId(char.id);
     try {
       const success = await deleteCharacter(char.id);
-      if (success) toast.success('Charakter gelöscht');
-      else toast.error('Fehler beim Löschen');
+      if (success) toast.success(t('libraryItems.library.character.deleted'));
+      else toast.error(t('libraryItems.library.character.deleteFailed'));
     } finally {
       setCharacterMenuBusyId(null);
     }
@@ -260,9 +259,9 @@ export function Library({
     try {
       const created = await duplicateCharacter(char.id);
       if (created) {
-        toast.success(`Charakter dupliziert${created.publicId ? ` (${created.publicId})` : ''}`);
+        toast.success(created.publicId ? t('libraryItems.library.character.duplicatedWithId', { publicId: created.publicId }) : t('libraryItems.library.character.duplicated'));
       } else {
-        toast.error('Charakter konnte nicht dupliziert werden');
+        toast.error(t('libraryItems.library.character.duplicateFailed'));
       }
     } finally {
       setCharacterMenuBusyId(null);
@@ -284,23 +283,23 @@ export function Library({
       ? await updateWorld(editingWorld.id, payload)
       : await createWorld(payload);
     if (!saved) {
-      toast.error('Welt konnte nicht gespeichert werden');
+      toast.error(t('libraryItems.library.world.saveFailed'));
       return false;
     }
-    toast.success(editingWorld ? 'Welt gespeichert' : 'Welt erstellt');
+    toast.success(editingWorld ? t('libraryItems.library.world.saved') : t('libraryItems.library.world.created'));
     setEditingWorld(null);
     return true;
   };
 
   const handleDeleteWorld = async (world: WorldProfileVm) => {
-    if (!confirm(`Möchtest du die Welt „${world.name}“ (${world.publicId || world.id}) wirklich löschen?`)) {
+    if (!confirm(t('libraryItems.library.world.deleteConfirm', { name: world.name, id: world.publicId || world.id }))) {
       return;
     }
     setWorldMenuBusyId(world.id);
     try {
       const success = await deleteWorld(world.id);
-      if (success) toast.success('Welt gelöscht');
-      else toast.error('Welt konnte nicht gelöscht werden');
+      if (success) toast.success(t('libraryItems.library.world.deleted'));
+      else toast.error(t('libraryItems.library.world.deleteFailed'));
     } finally {
       setWorldMenuBusyId(null);
     }
@@ -311,9 +310,9 @@ export function Library({
     try {
       const created = await duplicateWorld(world.id);
       if (created) {
-        toast.success(`Welt dupliziert${created.publicId ? ` (${created.publicId})` : ''}`);
+        toast.success(created.publicId ? t('libraryItems.library.world.duplicatedWithId', { publicId: created.publicId }) : t('libraryItems.library.world.duplicated'));
       } else {
-        toast.error('Welt konnte nicht dupliziert werden');
+        toast.error(t('libraryItems.library.world.duplicateFailed'));
       }
     } finally {
       setWorldMenuBusyId(null);
@@ -339,11 +338,11 @@ export function Library({
     mode: 'fresh' | 'with_progress',
   ) => {
     if (!project.sagaId || !project.sagaVersionId) {
-      toast.error('Diese Saga hat keine Fassung');
+      toast.error(t('libraryItems.library.saga.noVersion'));
       return;
     }
     if (project.gmUserId !== user?.id) {
-      toast.error('Nur der Gamemaster kann eine Saga duplizieren');
+      toast.error(t('libraryItems.library.saga.duplicateGmOnly'));
       return;
     }
     setSagaMenuBusyId(project.id);
@@ -354,16 +353,12 @@ export function Library({
       });
       setDuplicateTarget(null);
       await refreshProjects({ force: true });
-      toast.success(
-        mode === 'with_progress'
-          ? 'Saga mit aktuellem Stand dupliziert'
-          : 'Saga vom Anfang dupliziert',
-      );
+      toast.success(mode === 'with_progress' ? t('libraryItems.library.saga.duplicatedProgress') : t('libraryItems.library.saga.duplicatedFresh'));
       if (created.publicId) {
         onNavigate(pathForSagaSection(created.publicId, 'overview'));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Duplizieren fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('libraryItems.common.duplicateFailed'));
     } finally {
       setSagaMenuBusyId(null);
     }
@@ -371,20 +366,20 @@ export function Library({
 
   const deleteSagaRun = async (project: ProjectSummaryVm) => {
     if (project.gmUserId !== user?.id) {
-      toast.error('Nur der Gamemaster kann eine Saga löschen');
+      toast.error(t('libraryItems.library.saga.deleteGmOnly'));
       return;
     }
     const title = project.sagaTitle?.trim() || project.name;
-    if (!confirm(`Möchtest du die Saga „${title}“ (${project.publicId}) wirklich löschen?`)) {
+    if (!confirm(t('libraryItems.library.saga.deleteConfirm', { title, id: project.publicId }))) {
       return;
     }
     setSagaMenuBusyId(project.id);
     try {
       await projectService.deleteProject(project.id);
       await refreshProjects({ force: true });
-      toast.success('Saga gelöscht');
+      toast.success(t('libraryItems.library.saga.deleted'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Löschen fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('libraryItems.library.saga.deleteFailed'));
     } finally {
       setSagaMenuBusyId(null);
     }
@@ -392,8 +387,8 @@ export function Library({
 
   const copyField = async (label: string, value: string) => {
     const ok = await copyTextToClipboard(value);
-    if (ok) toast.success(`${label} kopiert`);
-    else toast.error(`${label} konnte nicht kopiert werden`);
+    if (ok) toast.success(t('libraryItems.common.copied', { label }));
+    else toast.error(t('libraryItems.common.copyFailed', { label }));
   };
 
   const closeEntityMenu = useCallback(() => setEntityMenu(null), []);
@@ -454,14 +449,16 @@ export function Library({
     const chips: EntityBrowserChip[] = [];
     if (project.sagaOrigin === 'native') chips.push(SAGATREE_NATIVE_CHIP);
     chips.push({
-      label: PROJECT_STATUS_LABELS[project.status],
+      label: t(`libraryItems.library.projectStatus.${project.status}`),
       tone: project.status === 'active' ? 'success' : 'default',
     });
     chips.push({
-      label: `${project.memberCount} Mitglied${project.memberCount !== 1 ? 'er' : ''}`,
+      label: project.memberCount === 1
+        ? t('libraryItems.library.saga.memberOne', { count: project.memberCount })
+        : t('libraryItems.library.saga.memberMany', { count: project.memberCount }),
       tone: 'muted',
     });
-    if (runCount > 1) chips.push({ label: `Gruppe: ${project.name}`, tone: 'muted' });
+    if (runCount > 1) chips.push({ label: t('libraryItems.library.saga.groupChip', { name: project.name }), tone: 'muted' });
     const coverUrl =
       (project.sagaSlug ? sagatreeNativeSagaCoverUrl(project.sagaSlug) : null)
       ?? sagatreeNativeSagaCoverUrlByTitle(storyTitle);
@@ -470,10 +467,10 @@ export function Library({
     return (
       <EntityBrowserCard
         title={storyTitle}
-        meta={project.description || 'Keine Beschreibung'}
+        meta={project.description || t('libraryItems.common.noDescription')}
         imageUrl={coverUrl ?? undefined}
         imageFallback={storyTitle}
-        imageAlt={`Saga ${storyTitle}`}
+        imageAlt={t('libraryItems.library.saga.imageAlt', { title: storyTitle })}
         imageAspect="landscape"
         imageObjectFit="cover"
         imageObjectPosition="center bottom"
@@ -486,12 +483,12 @@ export function Library({
             className="h-7 min-h-7 w-full min-w-0 gap-0.5 px-1.5 font-mono text-[10px]"
             onClick={(event) => {
               stopMenuBubble(event);
-              void copyField('Beitrittscode', project.code);
+              void copyField(t('libraryItems.library.saga.joinCodeLabel'), project.code);
             }}
-            aria-label={`Beitrittscode ${project.code} kopieren`}
+            aria-label={t('libraryItems.library.saga.copyJoinCodeAria', { code: project.code })}
             data-library-saga-copy-code={project.code}
           >
-            <span className="truncate">Code: {project.code}</span>
+            <span className="truncate">{t('libraryItems.library.saga.codeBadge', { code: project.code })}</span>
             <Copy className="size-2.5 shrink-0 opacity-70" aria-hidden="true" />
           </Button>
         }
@@ -506,7 +503,7 @@ export function Library({
           <EntityBrowserCornerMenuTrigger
             compact={context.variant === 'list'}
             busy={sagaMenuBusyId === project.id}
-            label={`Aktionen für ${storyTitle}`}
+            label={t('libraryItems.common.actionsFor', { name: storyTitle })}
             menuKey={project.publicId}
             open={entityMenu?.kind === 'saga' && entityMenu.entity.publicId === project.publicId}
             onToggle={(rect, triggerEl) => toggleSagaMenu(project, rect, triggerEl)}
@@ -525,7 +522,7 @@ export function Library({
             data-library-saga-open={project.publicId}
           >
             <SagaChronicleIcon className="mr-1 h-3 w-3 shrink-0" />
-            <span className="truncate text-xs">Saga öffnen</span>
+            <span className="truncate text-xs">{t('libraryItems.library.saga.openButton')}</span>
           </Button>
         }
       />

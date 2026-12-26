@@ -4,7 +4,7 @@
  * Location: src/app/project/SagaWorkspaceCatalogSection.tsx
  */
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CircleNotch,
   Package,
@@ -19,9 +19,9 @@ import {
 } from '../../domains/saga/bindings';
 import {
   hasSagaPermission,
-  revealLabelDe,
   type SagaAssetKind,
   type SagaPermissionKey,
+  type SagaRevealStatus,
 } from '../../domains/saga/permissions';
 import {
   sagaPermissionService,
@@ -30,6 +30,7 @@ import {
 } from '../../infrastructure/project/saga-permission-service';
 import { sagatreeNativePregenIdByName } from '../../domains/character/use-cases/sagatree-native-pregen-portraits';
 import { resolveAccountDisplayName } from '../../domains/user-profile';
+import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 import { setCharacterEditorBootstrap } from '../character';
 import {
@@ -92,6 +93,9 @@ export function SagaWorkspaceCatalogSection({
   section,
   onNavigate,
 }: SagaWorkspaceCatalogSectionProps) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [perms, setPerms] = useState<SagaMyPermissionsVm | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [bindings, setBindings] = useState<SagaAssetBindingVm[]>([]);
@@ -139,15 +143,16 @@ export function SagaWorkspaceCatalogSection({
         const labels = new Map<string, string>();
         if (userIds.length > 0) {
           const profiles = await userProfileService.getProfilesByUserIds(userIds);
+          const fallbackPlayer = tRef.current('sagaSession.project.roles.player');
           const byUser = new Map(
             profiles.map((row) => [
               row.id,
               resolveAccountDisplayName({ profileDisplayName: row.displayName, email: null })
-                ?? 'Spieler',
+                ?? fallbackPlayer,
             ]),
           );
           for (const member of withCharacter) {
-            const player = byUser.get(member.userId) ?? 'Spieler';
+            const player = byUser.get(member.userId) ?? fallbackPlayer;
             if (member.characterId) labels.set(member.characterId, player);
             const name = member.characterName?.trim();
             if (name) {
@@ -185,7 +190,7 @@ export function SagaWorkspaceCatalogSection({
         if (!cancelled) {
           setBindings([]);
           setBindingsError(
-            err instanceof Error ? err.message : 'Bindings konnten nicht geladen werden',
+            err instanceof Error ? err.message : tRef.current('sagaSession.project.catalog.bindingsLoadFailed'),
           );
         }
       } finally {
@@ -228,7 +233,7 @@ export function SagaWorkspaceCatalogSection({
         data-saga-characters-create
       >
         <Plus className="mr-2 size-4" aria-hidden />
-        Neuer Charakter
+        {t('library.actions.newCharacter')}
       </Button>
     ) : null;
 
@@ -242,7 +247,7 @@ export function SagaWorkspaceCatalogSection({
           className="min-h-11"
           onClick={() => onNavigate(pathForLibraryTab('characters'))}
         >
-          In Bibliothek anzeigen
+          {t('sagaSession.project.catalog.showInLibrary')}
         </Button>
       </div>
     );
@@ -250,7 +255,7 @@ export function SagaWorkspaceCatalogSection({
     return (
       <div className="@container w-full min-w-0 space-y-4" data-saga-catalog="characters">
         <p className="text-sm text-muted-foreground">
-          An diese Saga gebundene Spieler-Charaktere. Sichtbarkeit steuert Reveal (Party / nur Gamemaster).
+          {t('sagaSession.project.catalog.charactersDescription')}
         </p>
         {bindingsError ? (
           <p className="text-sm text-destructive" role="alert">
@@ -260,13 +265,13 @@ export function SagaWorkspaceCatalogSection({
         {bindingsLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <CircleNotch className="size-4 animate-spin" aria-hidden />
-            Charaktere werden geladen…
+            {t('sagaSession.project.catalog.charactersLoading')}
           </div>
         ) : null}
         {!bindingsLoading && bindings.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-6 text-center">
             <User className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />
-            <p className="text-sm text-muted-foreground">Noch keine Spieler-Charaktere gebunden.</p>
+            <p className="text-sm text-muted-foreground">{t('sagaSession.project.catalog.charactersEmpty')}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">{toolbar}</div>
           </div>
         ) : (
@@ -277,7 +282,7 @@ export function SagaWorkspaceCatalogSection({
             storageKey="sagatree_saga_hub_characters_bindings_view_mode"
             toolbarRight={toolbar}
             onOpen={openCharacter}
-            openLabel="Öffnen"
+            openLabel={t('sagaSession.project.common.open')}
             playerLabelByAssetId={playerByCharacterId}
           />
         )}
@@ -290,16 +295,16 @@ export function SagaWorkspaceCatalogSection({
       <CatalogWithBindings
         testId="npc-creatures"
         icon={<Users className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
-        title="NPCs & Kreaturen"
-        body="An diese Saga gebundene NPCs. Sichtbarkeit steuert Reveal (Party / nur Gamemaster)."
+        title={t('library.tabs.npcs')}
+        body={t('sagaSession.project.catalog.npcsDescription')}
         bindings={bindings}
         bindingsLoading={bindingsLoading}
         bindingsError={bindingsError}
         projectId={projectId}
         canReveal={canReveal}
-        primaryLabel={canCreate ? 'NPC erstellen' : undefined}
+        primaryLabel={canCreate ? t('sagaSession.project.catalog.createNpc') : undefined}
         onPrimary={canCreate ? () => onNavigate(pathForNpcCreatureCreate()) : undefined}
-        secondaryLabel="Bibliothek · NPCs"
+        secondaryLabel={t('sagaSession.project.catalog.libraryNpcs')}
         onSecondary={() => onNavigate(pathForLibraryTab('npcs'))}
       />
     );
@@ -310,14 +315,14 @@ export function SagaWorkspaceCatalogSection({
       <CatalogWithBindings
         testId="items"
         icon={<Package className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
-        title="Gegenstände"
-        body="Saga-gebundene Items. Ohne Binding bleibt die Bibliothek der Anlege-Ort."
+        title={t('sagaSession.project.worldNav.items')}
+        body={t('sagaSession.project.catalog.itemsDescription')}
         bindings={bindings}
         bindingsLoading={bindingsLoading}
         bindingsError={bindingsError}
         projectId={projectId}
         canReveal={canReveal}
-        primaryLabel="Bibliothek · Items"
+        primaryLabel={t('sagaSession.project.catalog.libraryItems')}
         onPrimary={() => onNavigate(pathForLibraryTab('items'))}
       />
     );
@@ -327,8 +332,8 @@ export function SagaWorkspaceCatalogSection({
     <CatalogWithBindings
       testId="quests"
       icon={<Scroll className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />}
-      title="Quests"
-      body="Quests dieser Saga. Dornhain-Starter-Quests kommen mit dem Lern-Seed (Phase 3)."
+      title={t('sagaSession.project.worldNav.quests')}
+      body={t('sagaSession.project.catalog.questsDescription')}
       bindings={bindings}
       bindingsLoading={bindingsLoading}
       bindingsError={bindingsError}
@@ -338,25 +343,15 @@ export function SagaWorkspaceCatalogSection({
   );
 }
 
-function assetKindLabelDe(kind: SagaAssetKind | string): string {
-  switch (kind) {
-    case 'character':
-      return 'Charakter';
-    case 'npc':
-      return 'NPC';
-    case 'item':
-      return 'Gegenstand';
-    case 'quest':
-      return 'Quest';
-    default:
-      return String(kind);
+function revealLabelKey(reveal: SagaRevealStatus) {
+  switch (reveal) {
+    case 'gm_only':
+      return 'sagaSession.project.reveal.gmOnly' as const;
+    case 'party':
+      return 'sagaSession.project.reveal.party' as const;
+    case 'unlisted':
+      return 'sagaSession.project.reveal.unlisted' as const;
   }
-}
-
-function revealChip(reveal: SagaAssetBindingVm['reveal']): EntityBrowserChip {
-  if (reveal === 'party') return { label: revealLabelDe(reveal), tone: 'success' };
-  if (reveal === 'gm_only') return { label: revealLabelDe(reveal), tone: 'native' };
-  return { label: revealLabelDe(reveal), tone: 'muted' };
 }
 
 type BindingBrowserItem = SagaAssetBindingVm & { id: string };
@@ -372,10 +367,32 @@ function BindingList(props: {
   /** Keys: binding assetId (pregen.*), lowercase character name, or characters.id → player label */
   playerLabelByAssetId?: ReadonlyMap<string, string>;
 }) {
+  const { t } = useLocale();
   const items = useMemo<BindingBrowserItem[]>(
     () => props.bindings.map((b) => ({ ...b, id: b.id })),
     [props.bindings],
   );
+
+  const assetKindLabel = (kind: SagaAssetKind | string): string => {
+    switch (kind) {
+      case 'character':
+        return t('sagaSession.project.catalog.kindCharacter');
+      case 'npc':
+        return t('sagaSession.project.catalog.kindNpc');
+      case 'item':
+        return t('sagaSession.project.catalog.kindItem');
+      case 'quest':
+        return t('sagaSession.project.catalog.kindQuest');
+      default:
+        return String(kind);
+    }
+  };
+
+  const revealChip = (reveal: SagaAssetBindingVm['reveal']): EntityBrowserChip => {
+    if (reveal === 'party') return { label: t(revealLabelKey(reveal)), tone: 'success' };
+    if (reveal === 'gm_only') return { label: t(revealLabelKey(reveal)), tone: 'native' };
+    return { label: t(revealLabelKey(reveal)), tone: 'muted' };
+  };
 
   if (items.length === 0) {
     return null;
@@ -392,14 +409,14 @@ function BindingList(props: {
     const chips: EntityBrowserChip[] = isCharacter
       ? [revealChip(binding.reveal)]
       : [
-          { label: assetKindLabelDe(binding.assetKind), tone: 'muted' },
+          { label: assetKindLabel(binding.assetKind), tone: 'muted' },
           revealChip(binding.reveal),
         ];
     const meta = isCharacter
       ? playerLabel
-        ? `Gespielt von ${playerLabel}`
-        : 'Nicht zugewiesen'
-      : assetKindLabelDe(binding.assetKind);
+        ? t('sagaSession.project.catalog.playedBy', { player: playerLabel })
+        : t('sagaSession.project.catalog.unassigned')
+      : assetKindLabel(binding.assetKind);
     const imageUrl = resolveSagaBindingImageSrc(binding.assetKind, binding.assetId) ?? undefined;
     const hasReveal = props.canReveal && Boolean(props.projectId);
     const hasOpen = Boolean(props.onOpen);
@@ -410,7 +427,7 @@ function BindingList(props: {
         metaChips={chips}
         imageUrl={imageUrl}
         imageFallback={title}
-        imageAlt={`${assetKindLabelDe(binding.assetKind)} ${title}`}
+        imageAlt={`${assetKindLabel(binding.assetKind)} ${title}`}
         imageAspect="square"
         imageObjectFit={resolveSagaBindingImageObjectFit(binding.assetKind)}
         variant={context.variant}
@@ -438,7 +455,7 @@ function BindingList(props: {
                   onClick={() => props.onOpen?.(binding)}
                   data-saga-binding-open={binding.id}
                 >
-                  {props.openLabel ?? 'Öffnen'}
+                  {props.openLabel ?? t('sagaSession.project.common.open')}
                 </Button>
               ) : null}
               {hasReveal && props.projectId ? (
@@ -464,7 +481,9 @@ function BindingList(props: {
         renderItem={renderItem}
         toolbarLeft={
           <span>
-            {items.length === 1 ? '1 Eintrag' : `${items.length} Einträge`}
+            {items.length === 1
+              ? t('sagaSession.project.catalog.entryOne')
+              : t('sagaSession.project.catalog.entryMany', { count: items.length })}
           </span>
         }
         toolbarRight={props.toolbarRight}
@@ -488,6 +507,7 @@ function CatalogWithBindings(props: {
   secondaryLabel?: string;
   onSecondary?: () => void;
 }) {
+  const { t } = useLocale();
   const actionButtons = (
     <>
       {props.primaryLabel && props.onPrimary ? (
@@ -520,7 +540,7 @@ function CatalogWithBindings(props: {
       {props.bindingsLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <CircleNotch className="size-4 animate-spin" aria-hidden />
-          Katalog wird geladen…
+          {t('sagaSession.project.catalog.loading')}
         </div>
       ) : null}
       {!props.bindingsLoading && props.bindings.length === 0 ? (

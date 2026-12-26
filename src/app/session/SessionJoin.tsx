@@ -39,6 +39,7 @@ import {
 } from '../../domains/session/contracts/player-character-assignment';
 import { toast } from 'sonner';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 
 type SessionJoinTab = 'create' | 'join' | 'past';
 
@@ -93,6 +94,7 @@ export function SessionJoin({
   const [sessionNameDirty, setSessionNameDirty] = useState(false);
 
   const { user } = useAuth();
+  const { t } = useLocale();
   const { sessions, isLoading: sessionsLoading, createSession, joinSession } = useSessions();
   const { projects } = useProjectSummaries({ enabled: true });
   const { characters, isLoading: charactersLoading } = useCharacterSummaries({ enabled: true });
@@ -101,7 +103,7 @@ export function SessionJoin({
     .map((c) => ({
       id: c.id,
       publicId: c.publicId ?? null,
-      name: c.name || 'Charakter',
+      name: c.name || t('editors.character.fallbackName'),
     }));
   const pick = resolveCharacterAssignmentPick({ owned: assignable });
   const gmProjects = projects.filter(
@@ -180,7 +182,7 @@ export function SessionJoin({
 
   const handleCreateSession = async () => {
     if (!selectedProjectId || !selectedProject) {
-      toast.error('Bitte wähle eine Saga aus');
+      toast.error(t('sagaSession.session.join.selectSagaError'));
       return;
     }
     const nameToCreate =
@@ -188,7 +190,7 @@ export function SessionJoin({
       suggestedSessionName ||
       nextEpisodeSessionName(selectedProject.name, []);
     if (!nameToCreate.trim()) {
-      toast.error('Bitte gib einen Session-Namen ein');
+      toast.error(t('sagaSession.session.join.enterNameError'));
       return;
     }
 
@@ -200,12 +202,13 @@ export function SessionJoin({
       });
 
       if (session) {
-        toast.success('Session erstellt — Lobby öffnet…');
+        toast.success(t('sagaSession.session.join.createdToast'));
         // Direct lobby entry: join code lives on the lobby surface (no interstitial).
         onJoinAsGM(session.id, resolveSurfaceMeta(session));
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Fehler beim Erstellen der Session';
+      const message =
+        err instanceof Error ? err.message : t('sagaSession.session.join.createError');
       toast.error(message);
     } finally {
       setIsCreating(false);
@@ -219,7 +222,7 @@ export function SessionJoin({
     const characterId =
       pick.kind === 'single' ? pick.character.id : selectedCharacterId;
     if (!characterId) {
-      throw new Error('Bitte wähle einen Charakter');
+      throw new Error(t('sagaSession.session.join.selectCharacterError'));
     }
     assertOwnedCharacterId(
       assignable.map((c) => c.id),
@@ -227,14 +230,14 @@ export function SessionJoin({
     );
     const option = assignable.find((c) => c.id === characterId);
     if (!option?.publicId) {
-      throw new Error('Charakter hat keine Public ID');
+      throw new Error(t('sagaSession.session.join.characterNoPublicId'));
     }
     return option;
   };
 
   const handleJoinSession = async () => {
     if (sessionCode.length < 6) {
-      toast.error('Bitte gib einen gültigen 6-stelligen Code ein');
+      toast.error(t('sagaSession.session.join.invalidCodeError'));
       return;
     }
 
@@ -247,14 +250,17 @@ export function SessionJoin({
       });
 
       if (session) {
-        toast.success(`Mit ${character.name} beigetreten!`);
+        toast.success(
+          t('sagaSession.session.join.joinedToast', { name: character.name }),
+        );
         onJoinAsPlayer(session.id, session.code, {
           ...resolveSurfaceMeta(session),
           characterPublicId: character.publicId,
         });
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Session nicht gefunden oder Fehler beim Beitreten';
+      const message =
+        err instanceof Error ? err.message : t('sagaSession.session.join.joinError');
       toast.error(message);
     } finally {
       setIsJoining(false);
@@ -271,14 +277,14 @@ export function SessionJoin({
           className="mb-2 min-h-11"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Zurück
+          {t('workspace.saga.back')}
         </Button>
 
         {/* Header */}
         <div>
-          <h1 className="text-xl md:text-2xl">Session</h1>
+          <h1 className="text-xl md:text-2xl">{t('sagaSession.session.common.sessionLabel')}</h1>
           <p className="text-muted-foreground text-sm md:text-base">
-            Session hosten, beitreten oder vergangene Episoden öffnen
+            {t('sagaSession.session.join.subtitle')}
           </p>
         </div>
 
@@ -290,18 +296,18 @@ export function SessionJoin({
           <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1">
             <TabsTrigger value="create" className="min-h-11 px-2" data-session-join-tab="create">
               <GameController className="w-4 h-4 mr-1 sm:mr-2" />
-              <span className="hidden sm:inline">Session erstellen</span>
-              <span className="sm:hidden">Erstellen</span>
+              <span className="hidden sm:inline">{t('sagaSession.session.join.tabCreate')}</span>
+              <span className="sm:hidden">{t('sagaSession.session.join.tabCreateShort')}</span>
             </TabsTrigger>
             <TabsTrigger value="join" className="min-h-11 px-2" data-session-join-tab="join">
               <Users className="w-4 h-4 mr-1 sm:mr-2" />
-              <span className="hidden sm:inline">Session beitreten</span>
-              <span className="sm:hidden">Beitreten</span>
+              <span className="hidden sm:inline">{t('shell.dashboard.joinSession')}</span>
+              <span className="sm:hidden">{t('sagaSession.session.join.tabJoinShort')}</span>
             </TabsTrigger>
             <TabsTrigger value="past" className="min-h-11 px-2" data-session-join-tab="past">
               <ClockCounterClockwise className="w-4 h-4 mr-1 sm:mr-2" />
-              <span className="hidden sm:inline">Vergangene Sessions</span>
-              <span className="sm:hidden">Vergangen</span>
+              <span className="hidden sm:inline">{t('sagaSession.session.past.title')}</span>
+              <span className="sm:hidden">{t('sagaSession.session.join.tabPastShort')}</span>
             </TabsTrigger>
           </TabsList>
 
@@ -309,14 +315,16 @@ export function SessionJoin({
           <TabsContent value="create" className="space-y-4">
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base md:text-lg">Neue Session erstellen</CardTitle>
+                  <CardTitle className="text-base md:text-lg">
+                    {t('sagaSession.session.join.createTitle')}
+                  </CardTitle>
                   <CardDescription className="text-xs md:text-sm">
-                    Nach dem Erstellen öffnet sich die Lobby. Dort teilst du den Session-Code.
+                    {t('sagaSession.session.join.createDescription')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="project">Saga *</Label>
+                    <Label htmlFor="project">{t('sagaSession.session.join.sagaRequiredLabel')}</Label>
                     <Select
                       value={selectedProjectId || undefined}
                       onValueChange={(value) => {
@@ -330,9 +338,9 @@ export function SessionJoin({
                         data-session-join-project
                         data-selected-project={selectedProjectId || ''}
                         className="min-h-11 w-full justify-between gap-3 pr-3 text-sm md:text-base *:data-[slot=select-value]:line-clamp-none"
-                        aria-label="Saga wählen"
+                        aria-label={t('sagaSession.session.join.sagaSelectAria')}
                       >
-                        <SelectValue placeholder="Saga wählen" />
+                        <SelectValue placeholder={t('sagaSession.session.join.sagaSelectPlaceholder')} />
                       </SelectTrigger>
                       <SelectContent>
                         {gmProjects.map((project) => (
@@ -353,13 +361,15 @@ export function SessionJoin({
                     </Select>
                     {gmProjects.length === 0 ? (
                       <p className="text-xs text-muted-foreground">
-                        Erstelle zuerst eine Saga, um eine Session zu starten.
+                        {t('sagaSession.session.join.noSagasHint')}
                       </p>
                     ) : null}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="session-name">Session Name</Label>
+                    <Label htmlFor="session-name">
+                      {t('sagaSession.session.join.sessionNameLabel')}
+                    </Label>
                     <Input
                       id="session-name"
                       value={sessionName}
@@ -367,14 +377,16 @@ export function SessionJoin({
                         setSessionNameDirty(true);
                         setSessionName(e.target.value);
                       }}
-                      placeholder={suggestedSessionName || 'z.B. Dornhain Saga E001'}
+                      placeholder={
+                        suggestedSessionName || t('sagaSession.session.join.sessionNamePlaceholder')
+                      }
                       className="text-sm md:text-base font-medium"
                       disabled={isCreating || !selectedProjectId}
                       data-session-auto-name
                       aria-describedby="session-name-hint"
                     />
                     <p id="session-name-hint" className="text-xs text-muted-foreground">
-                      Vorschlag: Saga-Name + Episode (E001, E002, …) — frei änderbar
+                      {t('sagaSession.session.join.sessionNameHint')}
                     </p>
                   </div>
 
@@ -386,10 +398,10 @@ export function SessionJoin({
                     {isCreating ? (
                       <>
                         <CircleNotch className="w-4 h-4 mr-2 animate-spin" />
-                        Erstelle...
+                        {t('sagaSession.session.join.creating')}
                       </>
                     ) : (
-                      'Session erstellen'
+                      t('sagaSession.session.join.tabCreate')
                     )}
                   </Button>
                 </CardContent>
@@ -400,31 +412,35 @@ export function SessionJoin({
           <TabsContent value="join" className="space-y-4">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base md:text-lg">Session beitreten</CardTitle>
+                <CardTitle className="text-base md:text-lg">
+                  {t('shell.dashboard.joinSession')}
+                </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  Gib den Session-Code ein, den du vom GM erhalten hast
+                  {t('sagaSession.session.join.joinDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="code">Session Code</Label>
+                  <Label htmlFor="code">{t('sagaSession.session.join.codeLabel')}</Label>
                   <Input
                     id="code"
-                    placeholder="z.B. ABC123"
+                    placeholder={t('sagaSession.session.join.codePlaceholder')}
                     value={sessionCode}
                     onChange={(e) => setSessionCode(e.target.value.toUpperCase())}
                     maxLength={6}
                     className="text-lg md:text-xl text-center font-mono tracking-wider"
                   />
                   <p className="text-xs text-muted-foreground">
-                    6-stelliger Code vom Gamemaster
+                    {t('sagaSession.session.join.codeHint')}
                   </p>
                 </div>
 
                 <div className="space-y-2" data-character-assignment="v1">
-                  <Label htmlFor="join-character">Charakter</Label>
+                  <Label htmlFor="join-character">{t('editors.character.fallbackName')}</Label>
                   {charactersLoading ? (
-                    <p className="text-xs text-muted-foreground">Charaktere werden geladen…</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('sagaSession.session.join.loadingCharacters')}
+                    </p>
                   ) : pick.kind === 'none' ? (
                     <div className="space-y-2">
                       <p className="text-sm text-destructive">{pick.reason}</p>
@@ -435,7 +451,7 @@ export function SessionJoin({
                           className="min-h-11"
                           onClick={onNavigateToCharacterEditor}
                         >
-                          Charakter erstellen
+                          {t('sagaSession.session.join.createCharacter')}
                         </Button>
                       ) : null}
                     </div>
@@ -476,12 +492,16 @@ export function SessionJoin({
                   {isJoining ? (
                     <>
                       <CircleNotch className="w-4 h-4 mr-2 animate-spin" />
-                      Beitrete...
+                      {t('sagaSession.session.join.joining')}
                     </>
                   ) : selectedCharacterId ? (
-                    `Mit ${assignable.find((c) => c.id === selectedCharacterId)?.name ?? 'Charakter'} beitreten`
+                    t('sagaSession.session.join.joinWithCharacter', {
+                      name:
+                        assignable.find((c) => c.id === selectedCharacterId)?.name ??
+                        t('editors.character.fallbackName'),
+                    })
                   ) : (
-                    'Als Spieler beitreten'
+                    t('sagaSession.session.join.joinAsPlayer')
                   )}
                 </Button>
               </CardContent>
@@ -513,7 +533,7 @@ export function SessionJoin({
                     });
                   } catch (err) {
                     toast.error(
-                      err instanceof Error ? err.message : 'Beitritt fehlgeschlagen',
+                      err instanceof Error ? err.message : t('sagaSession.session.join.pastJoinError'),
                     );
                   }
                 })();

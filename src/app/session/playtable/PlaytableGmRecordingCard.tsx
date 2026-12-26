@@ -17,6 +17,7 @@ import type { MediaPlaneHealth } from '../../../domains/session/media/media-plan
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
 
 type PlaytableGmRecordingCardProps = {
   readonly participants: readonly { readonly id: string; readonly name: string; readonly micActive: boolean }[];
@@ -27,6 +28,7 @@ export function PlaytableGmRecordingCard({
   participants,
   mediaHealth,
 }: PlaytableGmRecordingCardProps) {
+  const { t } = useLocale();
   const [isRecording, setIsRecording] = React.useState(false);
   const [mutedById, setMutedById] = React.useState<Record<string, boolean>>({});
 
@@ -41,7 +43,7 @@ export function PlaytableGmRecordingCard({
 
   return (
     <section
-      aria-label="Recordingübersicht"
+      aria-label={t('sagaSession.playtable.recording.title')}
       data-gm-recording-overview="v1"
       className="space-y-2.5 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm"
     >
@@ -49,7 +51,7 @@ export function PlaytableGmRecordingCard({
         <div className="flex items-center gap-2">
           <Waveform className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
           <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
-            Recordingübersicht
+            {t('sagaSession.playtable.recording.title')}
           </h3>
         </div>
         <Button
@@ -68,9 +70,11 @@ export function PlaytableGmRecordingCard({
       </div>
 
       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>Media-Plane: {mediaHealth}</span>
+        <span>{t('sagaSession.playtable.recording.mediaPlane', { health: mediaHealth })}</span>
         <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
-          {isRecording ? 'Aufnahme UI aktiv' : 'Bereit'}
+          {isRecording
+            ? t('sagaSession.playtable.recording.statusActive')
+            : t('sagaSession.playtable.recording.statusReady')}
         </Badge>
       </div>
 
@@ -78,6 +82,9 @@ export function PlaytableGmRecordingCard({
       <div className="space-y-2" data-gm-vu-meters="4">
         {channels.map((ch) => {
           const channelKey = ch.participantId ?? `slot-${ch.index}`;
+          const channelLabel = ch.participantId
+            ? ch.label
+            : t('sagaSession.playtable.recording.channelFallback', { index: ch.index + 1 });
           return (
           <div
             key={channelKey}
@@ -91,7 +98,11 @@ export function PlaytableGmRecordingCard({
               className="min-h-11 min-w-11 shrink-0"
               aria-pressed={ch.muted}
               onClick={() => toggleMute(channelKey)}
-              aria-label={`${ch.channelCode} ${ch.muted ? 'entstummen' : 'stummschalten'}`}
+              aria-label={
+                ch.muted
+                  ? t('sagaSession.playtable.recording.unmuteAria', { code: ch.channelCode })
+                  : t('sagaSession.playtable.recording.muteAria', { code: ch.channelCode })
+              }
             >
               {ch.muted ? (
                 <MicrophoneSlash className="h-4 w-4 text-muted-foreground" weight="regular" aria-hidden="true" />
@@ -102,7 +113,7 @@ export function PlaytableGmRecordingCard({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="truncate font-medium text-foreground">
-                  {ch.channelCode} · {ch.label}
+                  {ch.channelCode} · {channelLabel}
                 </span>
                 <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
                   {ch.muted ? 'MUTE' : `${ch.levelPercent}%`}
@@ -111,7 +122,7 @@ export function PlaytableGmRecordingCard({
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-muted"
                 role="meter"
-                aria-label={`${ch.channelCode} Pegel`}
+                aria-label={t('sagaSession.playtable.recording.levelAria', { code: ch.channelCode })}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={ch.levelPercent}

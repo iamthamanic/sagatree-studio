@@ -16,6 +16,27 @@ function read(rel) {
   return readFileSync(join(root, rel), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function fail(message) {
   console.error(`Saga promote-to-world check failed: ${message}`);
   process.exit(1);
@@ -47,8 +68,9 @@ requireMatch(service, /promoteToWorld/i, 'promoteToWorld');
 
 const ui = read('src/app/session/SessionRecapPromoteActions.tsx');
 requireMatch(ui, /data-session-recap-promote/i, 'promote marker');
-requireMatch(ui, /In die Saga/i, 'saga button DE');
-requireMatch(ui, /In die Welt/i, 'world button DE');
+const uiDe = withDe(ui);
+requireMatch(uiDe, /In die Saga/i, 'saga button DE');
+requireMatch(uiDe, /In die Welt/i, 'world button DE');
 requireMatch(ui, /min-h-11/i, 'AU');
 requireMatch(ui, /\buseState\b|\buseRef\b/, 'allowed hooks');
 if (/\bas any\b|eslint-disable|@ts-ignore|@ts-expect-error/.test(ui)) {

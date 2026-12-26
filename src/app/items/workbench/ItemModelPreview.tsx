@@ -5,6 +5,7 @@
  */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemModelPreviewState } from './ItemModelPreviewRuntime';
 
 export interface ItemModelPreviewProps {
@@ -27,11 +28,12 @@ type RuntimeApi = {
 
 export const ItemModelPreview = forwardRef<ItemModelPreviewHandle, ItemModelPreviewProps>(
   function ItemModelPreview({ modelUrl, fill = false }, ref) {
+    const { t } = useLocale();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const runtimeRef = useRef<RuntimeApi | null>(null);
     const [state, setState] = useState<ItemModelPreviewState>({
       status: 'loading',
-      message: '3D-Vorschau wird vorbereitet…',
+      message: t('libraryItems.itemVisuals.preview.preparing'),
     });
 
     useImperativeHandle(ref, () => ({
@@ -56,9 +58,18 @@ export const ItemModelPreview = forwardRef<ItemModelPreviewHandle, ItemModelPrev
       void import('./ItemModelPreviewRuntime')
         .then(({ ItemModelPreviewRuntime }) => {
           if (cancelled || !canvasRef.current) return;
-          const instance = new ItemModelPreviewRuntime(canvasRef.current, (next) => {
-            if (!cancelled) setState(next);
-          });
+          const instance = new ItemModelPreviewRuntime(
+            canvasRef.current,
+            (next) => {
+              if (!cancelled) setState(next);
+            },
+            {
+              loadingModel: t('libraryItems.itemVisuals.preview.loadingModel'),
+              ready: t('libraryItems.itemVisuals.preview.ready'),
+              unknownLoadError: t('libraryItems.itemVisuals.preview.unknownLoadError'),
+              failed: (detail) => t('libraryItems.itemVisuals.preview.loadFailed', { detail }),
+            },
+          );
           if (cancelled) {
             instance.dispose();
             return;
@@ -69,10 +80,10 @@ export const ItemModelPreview = forwardRef<ItemModelPreviewHandle, ItemModelPrev
         })
         .catch((error: unknown) => {
           if (cancelled) return;
-          const detail = error instanceof Error ? error.message : 'WebGL nicht verfügbar';
+          const detail = error instanceof Error ? error.message : t('libraryItems.itemVisuals.preview.webglUnavailable');
           setState({
             status: 'error',
-            message: `3D-Vorschau nicht verfügbar (${detail}). Das Modell bleibt gespeichert.`,
+            message: t('libraryItems.itemVisuals.preview.unavailableError', { detail }),
           });
         });
 
@@ -101,7 +112,7 @@ export const ItemModelPreview = forwardRef<ItemModelPreviewHandle, ItemModelPrev
               ? 'h-full min-h-0 w-full rounded-lg bg-muted/20'
               : 'h-48 w-full rounded-lg bg-muted/20'
           }
-          aria-label="3D-Modellvorschau"
+          aria-label={t('libraryItems.itemVisuals.preview.canvasAria')}
         />
         {state.status === 'ready' && (
           <Button
@@ -118,7 +129,7 @@ export const ItemModelPreview = forwardRef<ItemModelPreviewHandle, ItemModelPrev
               runtimeRef.current?.resetView();
             }}
           >
-            Ansicht zurücksetzen
+            {t('libraryItems.itemVisuals.preview.resetView')}
           </Button>
         )}
         {state.status === 'loading' && (

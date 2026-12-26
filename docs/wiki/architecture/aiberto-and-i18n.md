@@ -50,7 +50,8 @@ Key modules:
   - Atlas tool-pack (`#1406`), world-agnostic zero-AI live-tools (`#1421`).
 - Host AI module: `server/src/modules/ai/` (credential store, rate limiting, Ollama URL policy, `ai-gm-quarantine.ts`, `rulebook-host.ts`).
 
-## Internationalization — `I18N-01` & `I18N-02` (PRs `#1407`, `#1425`)
-- Core: `src/lib/i18n/{core,I18nProvider,types,index}.ts`.
-- Namespaces under `src/lib/i18n/locales/{de,en}/`: `common.ts`, `shell.ts`, `library.ts`, `workspace.ts`, `editors.ts`, `aiberto.ts` (index at `src/lib/i18n/locales/index.ts`).
-- E2E: `e2e/i18n-locale-switch.spec.ts`, `e2e/i18n-full-app-en.spec.ts`.
+## Internationalization — `I18N-01`, `I18N-02` & Full-App Swarm Audit (PRs `#1407`, `#1425`)
+- Core: `src/lib/i18n/{core,I18nProvider,types,index}.ts` (`useLocale()`, single-brace `{param}` interpolation, fail-closed `satisfies Record<TranslationKey, string>`).
+- Namespaces under `src/lib/i18n/locales/{de,en}/` (**10 namespaces, 3,202 DE/EN keys**): `common.ts` (166), `aiberto.ts` (196), `shell.ts` (51), `library.ts` (45), `workspace.ts` (59), `editors.ts` (105), plus the 4 full-app audit namespaces `shellHub.ts` (162), `libraryItems.ts` (745), `sagaSession.ts` (1,483), `worldTools.ts` (190) registered in `src/lib/i18n/locales/index.ts`.
+- Gates & E2E: `scripts/i18n-01-core-foundation.self-test.mjs`, `scripts/i18n-02-parity-drift-check.self-test.mjs`, `scripts/i18n-parity-and-audit-check.mjs` (key/placeholder parity, zero `{{double}}`, zero unused swarm keys, zero hardcoded German UI strings across audited TSX scopes; wired into `scripts/test-gate.mjs`), `e2e/i18n-locale-switch.spec.ts`, `e2e/i18n-full-app-en.spec.ts`, `e2e/i18n-swarm-en-audit.spec.ts`.
+- Note: Parallel-agent-owned areas (`src/app/character/**`, `src/app/world/atlas/**`, `src/app/ai-assistant/**`, `src/app/lorekeeper/**`) are intentionally excluded from the swarm audit PR and remain follow-up work.

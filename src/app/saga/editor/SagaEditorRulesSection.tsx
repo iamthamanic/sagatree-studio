@@ -5,6 +5,7 @@
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type {
   SagaDefinitionDraft,
   SagaDefinitionSimulationSlice,
@@ -27,6 +28,7 @@ function newId(): string {
 }
 
 export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }: Props) {
+  const { t } = useLocale();
   const rules = draft.simulation.rules;
   const setRules = (next: Rule[]) => {
     onChange({ ...draft.simulation, rules: next });
@@ -38,7 +40,7 @@ export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }
   return (
     <section className="flex flex-col gap-4" data-saga-editor-section="rules">
       <p className="text-sm text-muted-foreground">
-        Wenn-dann-Regeln — minimale DSL (keine freie Programmiersprache).
+        {t('sagaSession.saga.editor.rules.description')}
       </p>
       {fieldError ? (
         <p className="text-sm text-destructive" role="alert" data-saga-editor-rules-error>
@@ -54,7 +56,7 @@ export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }
           >
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor={`rule-label-${r.id}`}>Label</Label>
+                <Label htmlFor={`rule-label-${r.id}`}>{t('sagaSession.saga.editor.rules.label')}</Label>
                 <Input
                   id={`rule-label-${r.id}`}
                   className="min-h-11"
@@ -64,7 +66,7 @@ export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`rule-when-${r.id}`}>Wenn</Label>
+                <Label htmlFor={`rule-when-${r.id}`}>{t('sagaSession.saga.editor.rules.whenLabel')}</Label>
                 <select
                   id={`rule-when-${r.id}`}
                   className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -80,19 +82,19 @@ export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }
                 </select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`rule-threat-${r.id}`}>Bedrohungs-ID</Label>
+                <Label htmlFor={`rule-threat-${r.id}`}>{t('sagaSession.saga.editor.rules.threatIdLabel')}</Label>
                 <Input
                   id={`rule-threat-${r.id}`}
                   className="min-h-11"
                   value={r.whenThreatId}
                   disabled={readOnly || r.whenKind !== 'threat-at-least'}
-                  placeholder="z. B. danger"
+                  placeholder={t('sagaSession.saga.editor.rules.threatIdPlaceholder')}
                   onChange={(e) => updateAt(index, { whenThreatId: e.target.value })}
                   list={`threat-ids-${draft.sagaId}`}
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label>Dann (Effekte)</Label>
+                <Label>{t('sagaSession.saga.editor.rules.thenLabel')}</Label>
                 <div className="flex flex-wrap gap-2">
                   {THEN_KINDS.map((kind) => {
                     const on = r.thenKinds.includes(kind);
@@ -124,15 +126,15 @@ export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }
                 className="min-h-11"
                 onClick={() => setRules(rules.filter((_, i) => i !== index))}
               >
-                Entfernen
+                {t('common.lore.relations.delete')}
               </Button>
             ) : null}
           </li>
         ))}
       </ul>
       <datalist id={`threat-ids-${draft.sagaId}`}>
-        {draft.simulation.threats.map((t) => (
-          <option key={t.id} value={t.id} />
+        {draft.simulation.threats.map((th) => (
+          <option key={th.id} value={th.id} />
         ))}
       </datalist>
       {!readOnly ? (
@@ -146,7 +148,7 @@ export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }
               ...rules,
               {
                 id: newId(),
-                label: 'Neue Regel',
+                label: t('sagaSession.saga.editor.rules.defaultLabel'),
                 whenKind: 'day-at-least',
                 whenThreatId: '',
                 thenKinds: ['emit-event'],
@@ -154,7 +156,7 @@ export function SagaEditorRulesSection({ draft, readOnly, onChange, fieldError }
             ])
           }
         >
-          Regel hinzufügen
+          {t('sagaSession.saga.editor.rules.add')}
         </Button>
       ) : null}
     </section>

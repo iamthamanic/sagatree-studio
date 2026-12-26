@@ -3,6 +3,7 @@
  * Location: src/app/session/SessionResourceScreen.tsx
  */
 import { Button } from '../../shared/ui/button';
+import { useLocale, type TranslationKey, type TranslationParams } from '../../lib/i18n';
 import { DirectorControlRoomScreen } from './DirectorControlRoomScreen';
 import { GamemasterLiveScreen } from './GamemasterLiveScreen';
 import { PlayerLiveScreen } from './PlayerLiveScreen';
@@ -42,6 +43,7 @@ export function SessionResourceScreen({
   onNavigateHome,
   onNavigate,
 }: SessionResourceScreenProps) {
+  const { t } = useLocale();
   const navigate = onNavigate ?? defaultNavigate;
 
   if (phase === 'auto' && !liveView) {
@@ -147,36 +149,40 @@ export function SessionResourceScreen({
   }
 
   const title = liveView
-    ? liveViewLabel(liveView, characterPublicId)
-    : phaseLabel(phase);
+    ? liveViewLabel(t, liveView, characterPublicId)
+    : phaseLabel(t, phase);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">Session</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        {t('sagaSession.session.common.sessionLabel')}
+      </p>
       <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
       <dl className="grid gap-2 text-sm">
         <div>
-          <dt className="text-muted-foreground">Saga</dt>
+          <dt className="text-muted-foreground">{t('sagaSession.session.resource.sagaLabel')}</dt>
           <dd className="font-mono">{sagaPublicId}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Session</dt>
+          <dt className="text-muted-foreground">
+            {t('sagaSession.session.common.sessionLabel')}
+          </dt>
           <dd className="font-mono">{sessionPublicId}</dd>
         </div>
         {characterPublicId ? (
           <div>
-            <dt className="text-muted-foreground">Character</dt>
+            <dt className="text-muted-foreground">
+              {t('sagaSession.session.resource.characterLabel')}
+            </dt>
             <dd className="font-mono">{characterPublicId}</dd>
           </div>
         ) : null}
       </dl>
       <p className="text-sm text-muted-foreground">
-        Sessionnummer ist die Reihenfolge innerhalb der Saga; die Public ID ist die
-        Resource-Identität. Display zeigt nur freigegebene Daten; Player-URLs sind
-        Routing-Kontext und keine Berechtigung.
+        {t('sagaSession.session.resource.disclaimer')}
       </p>
       <Button variant="ghost" className="self-start" onClick={onNavigateHome}>
-        Zurück
+        {t('workspace.saga.back')}
       </Button>
     </div>
   );
@@ -208,34 +214,42 @@ function SessionDisplayView({
   );
 }
 
-function phaseLabel(phase: SessionPhaseRouteId): string {
+type TranslateFn = (key: TranslationKey, params?: TranslationParams) => string;
+
+function phaseLabel(t: TranslateFn, phase: SessionPhaseRouteId): string {
   switch (phase) {
     case 'prepare':
-      return 'Session vorbereiten';
+      return t('sagaSession.session.resource.phasePrepare');
     case 'lobby':
-      return 'Session-Lobby';
+      return t('sagaSession.session.resource.phaseLobby');
     case 'live':
-      return 'Live-Session';
+      return t('sagaSession.session.resource.phaseLive');
     case 'recap':
-      return 'Session-Recap';
+      return t('sagaSession.session.resource.phaseRecap');
     case 'auto':
-      return 'Session (Statusauflösung)';
+      return t('sagaSession.session.resource.phaseAuto');
   }
 }
 
-function liveViewLabel(liveView: LiveViewId, characterPublicId?: string | null): string {
+function liveViewLabel(
+  t: TranslateFn,
+  liveView: LiveViewId,
+  characterPublicId?: string | null,
+): string {
   switch (liveView) {
     case 'gamemaster':
-      return 'Live · Gamemaster';
+      return t('sagaSession.session.resource.liveGamemaster');
     case 'player':
-      return `Live · Spieler${characterPublicId ? ` (${characterPublicId})` : ''}`;
+      return characterPublicId
+        ? t('sagaSession.session.resource.livePlayerWithId', { id: characterPublicId })
+        : t('sagaSession.session.resource.livePlayer');
     case 'player-resolve':
-      return 'Live · Spieler (Charakter auflösen)';
+      return t('sagaSession.session.resource.livePlayerResolve');
     case 'display':
-      return 'Live · Display';
+      return t('sagaSession.session.resource.liveDisplay');
     case 'viewer':
-      return 'Live · Viewer';
+      return t('sagaSession.session.resource.liveViewer');
     case 'director':
-      return 'Live · Director';
+      return t('sagaSession.session.resource.liveDirector');
   }
 }

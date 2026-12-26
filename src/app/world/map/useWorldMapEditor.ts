@@ -5,6 +5,7 @@
  * Hooks: useState / useEffect / useRef only.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   DEFAULT_MAP_SIZE,
   MAX_MAP_SIZE,
@@ -21,6 +22,9 @@ const SAVE_DEBOUNCE_MS = 1000;
 const HISTORY_CAP = 40;
 
 export function useWorldMapEditor(input: { worldProfileId: string | null }) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [data, setData] = useState<WorldMapData>(() => emptyWorldMapData(DEFAULT_MAP_SIZE));
   const [revision, setRevision] = useState(0);
   const [isLoading, setIsLoading] = useState(Boolean(input.worldProfileId));
@@ -63,7 +67,7 @@ export function useWorldMapEditor(input: { worldProfileId: string | null }) {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Karte laden fehlgeschlagen');
+        setError(err instanceof Error ? err.message : tRef.current('worldTools.map.loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -97,7 +101,7 @@ export function useWorldMapEditor(input: { worldProfileId: string | null }) {
       };
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen');
+      setError(err instanceof Error ? err.message : tRef.current('worldTools.common.saveFailed'));
       return false;
     } finally {
       setIsSaving(false);

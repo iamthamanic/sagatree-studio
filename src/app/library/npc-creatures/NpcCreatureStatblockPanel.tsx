@@ -10,15 +10,9 @@ import {
   type NpcCreatureDefinition,
 } from '../../../domains/npc-creature';
 import { Badge } from '../../../shared/ui/badge';
-import {
-  formatNpcCombatMetaLine,
-  formatNpcLevelMachtgradLine,
-  LIBRARY_NPC_SOURCE_LABELS,
-  NPC_ATTRIBUTE_SHORT_LABELS,
-  NPC_CREATURE_CATEGORY_LABELS,
-  NPC_CREATURE_KIND_LABELS,
-  NPC_CREATURE_SHEET_MODE_LABELS,
-} from './npcCreatureLibraryLabels';
+import { useLocale } from '../../../lib/i18n';
+
+const ATTR_KEYS = ['str', 'dex', 'end', 'int', 'per', 'cha'] as const;
 
 export interface NpcCreatureStatblockPanelProps {
   definition: NpcCreatureDefinition;
@@ -32,11 +26,15 @@ function StatRow({
   value,
   recommended,
   overridden,
+  overrideLabel,
+  recommendedLabel,
 }: {
   label: string;
   value: string | number;
   recommended?: string | number;
   overridden?: boolean;
+  overrideLabel: string;
+  recommendedLabel?: string;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 last:border-0">
@@ -44,14 +42,14 @@ function StatRow({
         {label}
         {overridden ? (
           <span className="ml-1 text-[10px] font-medium uppercase tracking-wide text-amber-600">
-            Override
+            {overrideLabel}
           </span>
         ) : null}
       </dt>
       <dd className="text-right font-mono text-sm tabular-nums">
         <span>{value}</span>
         {overridden && recommended !== undefined ? (
-          <span className="ml-2 text-xs text-muted-foreground">(empf. {recommended})</span>
+          <span className="ml-2 text-xs text-muted-foreground">({recommendedLabel})</span>
         ) : null}
       </dd>
     </div>
@@ -63,38 +61,44 @@ export function NpcCreatureStatblockPanel({
   compactHeader = false,
   className,
 }: NpcCreatureStatblockPanelProps) {
+  const { t } = useLocale();
   const derived = deriveNpcCreaturePower(definition);
   const effective = resolveNpcCreatureEffectiveStats(definition);
   const { recommended } = effective;
-  const combatLine = formatNpcCombatMetaLine(
-    definition.combatProfile,
-    definition.combatRole,
-  );
+  const combatLine =
+    definition.combatProfile === 'noncombat'
+      ? t('libraryItems.npcs.combatProfile.noncombat')
+      : `${t(`libraryItems.npcs.combatRole.${definition.combatRole}`)} · ${t(`libraryItems.npcs.combatProfile.${definition.combatProfile}`)}`;
   const isCompact = definition.sheetMode === 'compact';
+  const overrideLabel = t('libraryItems.npcs.statblock.override');
+  const rec = (value: string | number) => t('libraryItems.npcs.statblock.recommendedShort', { value });
 
   return (
     <div
       className={className}
       data-npc-statblock-panel
-      aria-label={`Statblock ${definition.name}`}
+      aria-label={t('libraryItems.npcs.statblock.aria', { name: definition.name })}
     >
       {!compactHeader ? (
         <div className="mb-3 space-y-1">
           <h3 className="text-lg font-semibold leading-tight">{definition.name}</h3>
           <p className="text-sm text-muted-foreground">
-            {NPC_CREATURE_KIND_LABELS[definition.kind]} ·{' '}
-            {NPC_CREATURE_CATEGORY_LABELS[definition.category]} ·{' '}
-            {formatNpcLevelMachtgradLine(definition.level, derived.machtgradLabel)}
+            {t(`libraryItems.npcs.kind.${definition.kind}`)} ·{' '}
+            {t(`libraryItems.npcs.category.${definition.category}`)} ·{' '}
+            {t('libraryItems.npcs.levelMachtgrad', {
+              level: definition.level,
+              machtgrad: t(`libraryItems.npcs.machtgrad.${derived.machtgrad}`),
+            })}
           </p>
         </div>
       ) : null}
 
-      <div className="mb-3 flex flex-wrap gap-2" aria-label="Kennzeichen">
+      <div className="mb-3 flex flex-wrap gap-2" aria-label={t('libraryItems.npcs.statblock.badgesAria')}>
         <Badge variant="outline">
-          {NPC_CREATURE_SHEET_MODE_LABELS[definition.sheetMode]}
+          {t(`libraryItems.npcs.sheetMode.${definition.sheetMode}`)}
         </Badge>
         <Badge variant="secondary">{combatLine}</Badge>
-        <Badge variant="outline">{LIBRARY_NPC_SOURCE_LABELS[librarySourceOf(definition)]}</Badge>
+        <Badge variant="outline">{t(`libraryItems.npcs.source.${librarySourceOf(definition)}`)}</Badge>
       </div>
 
       {definition.description.trim() ? (
@@ -108,30 +112,36 @@ export function NpcCreatureStatblockPanel({
               id="npc-statblock-core"
               className="mb-2 text-sm font-semibold text-foreground"
             >
-              Kernwerte
+              {t('libraryItems.npcs.statblock.coreStats')}
             </h4>
             <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
               <StatRow
-                label="Gesundheit"
+                label={t('libraryItems.npcs.stats.health')}
                 value={effective.health}
                 recommended={recommended.health}
                 overridden={effective.healthOverridden}
+                overrideLabel={overrideLabel}
+                recommendedLabel={rec(recommended.health)}
               />
               <StatRow
-                label="Verteidigung"
+                label={t('libraryItems.npcs.stats.defense')}
                 value={effective.defense}
                 recommended={recommended.defense}
                 overridden={effective.defenseOverridden}
+                overrideLabel={overrideLabel}
+                recommendedLabel={rec(recommended.defense)}
               />
               <StatRow
-                label="Bewegung"
+                label={t('libraryItems.npcs.stats.movement')}
                 value={`${effective.movementMeters} m`}
                 recommended={`${recommended.movementMeters} m`}
                 overridden={effective.movementOverridden}
+                overrideLabel={overrideLabel}
+                recommendedLabel={rec(`${recommended.movementMeters} m`)}
               />
-              <StatRow label="Primärangriff" value={`+${recommended.primaryModifier}`} />
-              <StatRow label="Primärschaden" value={recommended.primaryDamage.label} />
-              <StatRow label="Primärskill" value={`Rang ${recommended.primarySkillRank}`} />
+              <StatRow label={t('libraryItems.npcs.statblock.primaryAttack')} value={`+${recommended.primaryModifier}`} overrideLabel={overrideLabel} />
+              <StatRow label={t('libraryItems.npcs.statblock.primaryDamage')} value={recommended.primaryDamage.label} overrideLabel={overrideLabel} />
+              <StatRow label={t('libraryItems.npcs.statblock.primarySkill')} value={t('libraryItems.npcs.statblock.rankValue', { rank: recommended.primarySkillRank })} overrideLabel={overrideLabel} />
             </dl>
           </section>
 
@@ -140,26 +150,32 @@ export function NpcCreatureStatblockPanel({
               id="npc-statblock-resist"
               className="mb-2 text-sm font-semibold text-foreground"
             >
-              Widerstände
+              {t('libraryItems.npcs.statblock.resistances')}
             </h4>
             <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
               <StatRow
-                label="Körper"
+                label={t('libraryItems.npcs.stats.body')}
                 value={effective.resistanceHigh}
                 recommended={recommended.resistances.high}
                 overridden={effective.resistancesOverridden}
+                overrideLabel={overrideLabel}
+                recommendedLabel={rec(recommended.resistances.high)}
               />
               <StatRow
-                label="Reflex"
+                label={t('libraryItems.npcs.stats.reflex')}
                 value={effective.resistanceNormal}
                 recommended={recommended.resistances.normal}
                 overridden={effective.resistancesOverridden}
+                overrideLabel={overrideLabel}
+                recommendedLabel={rec(recommended.resistances.normal)}
               />
               <StatRow
-                label="Geist"
+                label={t('libraryItems.npcs.stats.mind')}
                 value={effective.resistanceLow}
                 recommended={recommended.resistances.low}
                 overridden={effective.resistancesOverridden}
+                overrideLabel={overrideLabel}
+                recommendedLabel={rec(recommended.resistances.low)}
               />
             </dl>
           </section>
@@ -169,16 +185,18 @@ export function NpcCreatureStatblockPanel({
               id="npc-statblock-attrs"
               className="mb-2 text-sm font-semibold text-foreground"
             >
-              Attribute
+              {t('libraryItems.npcs.statblock.attributes')}
             </h4>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-              {NPC_ATTRIBUTE_SHORT_LABELS.map((label, index) => (
+              {ATTR_KEYS.map((attrKey, index) => (
                 <StatRow
-                  key={label}
-                  label={label}
+                  key={attrKey}
+                  label={t(`libraryItems.npcs.attr.${attrKey}`)}
                   value={effective.attributes[index] ?? 0}
                   recommended={recommended.attributeDefaults[index] ?? 0}
                   overridden={effective.attributesOverridden}
+                  overrideLabel={overrideLabel}
+                  recommendedLabel={rec(recommended.attributeDefaults[index] ?? 0)}
                 />
               ))}
             </dl>
@@ -192,18 +210,19 @@ export function NpcCreatureStatblockPanel({
                 id="npc-statblock-role"
                 className="mb-2 text-sm font-semibold text-foreground"
               >
-                Kampfrolle
+                {t('libraryItems.npcs.filters.combatRole')}
               </h4>
               <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {recommended.impulsesAllowed ? (
-                  <StatRow label="Impulse / Runde" value={recommended.impulsesPerRound} />
+                  <StatRow label={t('libraryItems.npcs.statblock.impulsesPerRound')} value={recommended.impulsesPerRound} overrideLabel={overrideLabel} />
                 ) : null}
                 {recommended.wendepunktPerCombat > 0 ? (
-                  <StatRow label="Wendepunkt" value={recommended.wendepunktPerCombat} />
+                  <StatRow label={t('libraryItems.npcs.statblock.turningPoint')} value={recommended.wendepunktPerCombat} overrideLabel={overrideLabel} />
                 ) : null}
                 <StatRow
-                  label="Signatur-Budget"
+                  label={t('libraryItems.npcs.statblock.signatureBudget')}
                   value={recommended.signatureAbilityBudget}
+                  overrideLabel={overrideLabel}
                 />
               </dl>
             </section>
@@ -215,7 +234,7 @@ export function NpcCreatureStatblockPanel({
                 id="npc-statblock-attacks"
                 className="mb-2 text-sm font-semibold text-foreground"
               >
-                Angriffe / Aktionen
+                {t('libraryItems.npcs.combat.attacks')}
               </h4>
               <p className="whitespace-pre-wrap text-sm">{definition.combatDetails.attacks}</p>
             </section>
@@ -227,7 +246,7 @@ export function NpcCreatureStatblockPanel({
                 id="npc-statblock-reactions"
                 className="mb-2 text-sm font-semibold text-foreground"
               >
-                Reaktionen
+                {t('libraryItems.npcs.combat.reactions')}
               </h4>
               <p className="whitespace-pre-wrap text-sm">{definition.combatDetails.reactions}</p>
             </section>
@@ -239,7 +258,7 @@ export function NpcCreatureStatblockPanel({
                 id="npc-statblock-signatures"
                 className="mb-2 text-sm font-semibold text-foreground"
               >
-                Signaturfähigkeiten
+                {t('libraryItems.npcs.combat.signatures')}
               </h4>
               <p className="whitespace-pre-wrap text-sm">{definition.combatDetails.signatures}</p>
             </section>
@@ -251,7 +270,7 @@ export function NpcCreatureStatblockPanel({
                 id="npc-statblock-impulses"
                 className="mb-2 text-sm font-semibold text-foreground"
               >
-                Impulse
+                {t('libraryItems.npcs.statblock.impulses')}
               </h4>
               <p className="whitespace-pre-wrap text-sm">
                 {definition.combatDetails.impulseOptions}
@@ -265,7 +284,7 @@ export function NpcCreatureStatblockPanel({
                 id="npc-statblock-wendepunkt"
                 className="mb-2 text-sm font-semibold text-foreground"
               >
-                Wendepunkt
+                {t('libraryItems.npcs.statblock.turningPoint')}
               </h4>
               <p className="whitespace-pre-wrap text-sm">{definition.combatDetails.wendepunkt}</p>
             </section>
@@ -279,23 +298,23 @@ export function NpcCreatureStatblockPanel({
                 id="npc-statblock-tags-notes"
                 className="mb-2 text-sm font-semibold text-foreground"
               >
-                Resistenzen / Schwächen / Immunitäten
+                {t('libraryItems.npcs.statblock.defensesHeading')}
               </h4>
               {definition.combatDetails.resistancesNotes?.trim() ? (
                 <p className="whitespace-pre-wrap text-sm">
-                  <span className="text-muted-foreground">Resistenzen: </span>
+                  <span className="text-muted-foreground">{t('libraryItems.npcs.combat.resistancesLabel')} </span>
                   {definition.combatDetails.resistancesNotes}
                 </p>
               ) : null}
               {definition.combatDetails.weaknessesNotes?.trim() ? (
                 <p className="whitespace-pre-wrap text-sm">
-                  <span className="text-muted-foreground">Schwächen: </span>
+                  <span className="text-muted-foreground">{t('libraryItems.npcs.combat.weaknessesLabel')} </span>
                   {definition.combatDetails.weaknessesNotes}
                 </p>
               ) : null}
               {definition.combatDetails.immunitiesNotes?.trim() ? (
                 <p className="whitespace-pre-wrap text-sm">
-                  <span className="text-muted-foreground">Immunitäten: </span>
+                  <span className="text-muted-foreground">{t('libraryItems.npcs.combat.immunitiesLabel')} </span>
                   {definition.combatDetails.immunitiesNotes}
                 </p>
               ) : null}
@@ -304,13 +323,12 @@ export function NpcCreatureStatblockPanel({
         </div>
       ) : (
         <p className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-          Diese Figur nutzt den Charakterbogen. Der kompakte Statblock ist für die
-          Statblock-Darstellung vorgesehen.
+          {t('libraryItems.npcs.statblock.fullSheetNotice')}
         </p>
       )}
 
       {definition.tags.length > 0 ? (
-        <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Tags">
+        <div className="mt-4 flex flex-wrap gap-1.5" aria-label={t('libraryItems.npcs.statblock.tagsAria')}>
           {definition.tags.map((tag) => (
             <Badge key={tag} variant="outline" className="text-xs">
               {tag}

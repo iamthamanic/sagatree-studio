@@ -26,6 +26,36 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const DE_NAMESPACES = ['common', 'libraryItems'];
+const deMessages = new Map();
+for (const ns of DE_NAMESPACES) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  for (const m of src.matchAll(/\bt\(\s*`([a-zA-Z0-9_.-]+)\$\{[^}]+\}([a-zA-Z0-9_.-]*)`/g)) {
+    for (const [key, val] of deMessages) {
+      if (key.startsWith(m[1]) && key.endsWith(m[2])) {
+        const mid = key.slice(m[1].length, key.length - m[2].length);
+        if (mid && !mid.includes('.')) values.push(val);
+      }
+    }
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -88,7 +118,7 @@ section('4 · persistence via catalog service');
   check(/forkDefinition/.test(hook), 'forks via service');
   check(/archiveDefinition/.test(hook), 'archives via service');
   check(/setNavigationBlocker/.test(hook), 'registers dirty navigation blocker');
-  check(/Ungespeicherte Änderungen verwerfen\?/.test(hook) || /DIRTY_LEAVE_MESSAGE/.test(hook), 'dirty message');
+  check(/Ungespeicherte Änderungen verwerfen\?/.test(withDe(hook)) || /DIRTY_LEAVE_MESSAGE/.test(hook), 'dirty message');
 }
 
 section('5 · catalog service exposes getItemDefinitionById + builtin fork');
@@ -107,12 +137,13 @@ section('6 · UX contract strings / a11y hooks');
   const screen = read('src/app/items/workbench/ItemWorkbenchScreen.tsx');
   const editor = read('src/app/items/workbench/ItemWorkbenchEditor.tsx');
 
-  check(/Klicke hier, um ein Item zu erstellen/.test(landing), 'landing CTA copy');
+  const hookDe = withDe(read('src/app/items/workbench/useItemEditor.ts'));
+  check(/Klicke hier, um ein Item zu erstellen/.test(withDe(landing)), 'landing CTA copy');
   check(/data-item-workbench-landing/.test(landing), 'landing data hook');
   check(/data-item-workbench-art/.test(landing), 'line-art data hook');
-  check(/Zurück zu Items/.test(topbar), 'back copy');
-  check(/Speichern/.test(screen) || /Speichern/.test(topbar) || /Speichern/.test(editor), 'save CTA');
-  check(/Als eigenes Item verwenden/.test(screen), 'fork CTA copy');
+  check(/Zurück zu Items/.test(withDe(topbar)), 'back copy');
+  check(/Speichern/.test(withDe(screen)) || /Speichern/.test(withDe(topbar)) || /Speichern/.test(withDe(editor)), 'save CTA');
+  check(/Als eigenes Item verwenden/.test(withDe(screen)), 'fork CTA copy');
   check(/Waffe/.test(labels) && /Gerät/.test(labels) && /Verbrauchsgut/.test(labels), 'type picker labels');
   check(/md:grid-cols-\[minmax\(0,18rem\)_minmax\(0,1fr\)\]/.test(editor), 'desktop two-column forge grid');
   check(/data-item-workbench-panel-scroll="details"/.test(editor), 'details panel scroll container');
@@ -168,7 +199,7 @@ section('6 · UX contract strings / a11y hooks');
   check(/queuePendingItemAsset/.test(read('src/app/items/visuals/useItemAssets.ts')), 'pending asset across remount');
   check(/useItemVisualTools/.test(read('src/app/items/index.ts')), 'items barrel exports visual tools');
   check(/data-item-workbench-world-draft-hint/.test(read('src/app/items/workbench/ItemAvailabilitySection.tsx')), 'world→personal auto-draft hint');
-  check(/Als persönliches Item angelegt/.test(read('src/app/items/workbench/useItemEditor.ts')), 'toast when world draft falls back');
+  check(/Als persönliches Item angelegt/.test(withDe(read('src/app/items/workbench/useItemEditor.ts'))), 'toast when world draft falls back');
   {
     const layout = read('src/app/shell/Layout.tsx');
     const childrenMounts = (layout.match(/\{children\}/g) || []).length;
@@ -177,8 +208,8 @@ section('6 · UX contract strings / a11y hooks');
     check(/hidden md:flex/.test(layout) && /md:hidden/.test(layout), 'CSS chrome toggle (stable route state)');
     check(/matchMedia/.test(layout), 'shell marker via matchMedia');
   }
-  check(/Item erstellt/.test(read('src/app/items/workbench/useItemEditor.ts')), 'create toast');
-  check(/Item gespeichert/.test(read('src/app/items/workbench/useItemEditor.ts')), 'save toast');
+  check(/Item erstellt/.test(hookDe), 'create toast');
+  check(/Item gespeichert/.test(hookDe), 'save toast');
 }
 
 section('7 · original asset (no watermarked reference path)');

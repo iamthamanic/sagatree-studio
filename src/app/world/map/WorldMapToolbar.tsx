@@ -4,22 +4,39 @@
  */
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type { WorldMapTileType, WorldMapTool } from '../../../domains/world/map';
 
-const TOOLS: { id: WorldMapTool; label: string }[] = [
-  { id: 'brush', label: 'Pinsel' },
-  { id: 'eraser', label: 'Radierer' },
-  { id: 'pin', label: 'Pin' },
-  { id: 'pan', label: 'Verschieben' },
+const TOOLS: readonly {
+  id: WorldMapTool;
+  labelKey:
+    | 'worldTools.map.toolbar.tools.brush'
+    | 'worldTools.map.toolbar.tools.eraser'
+    | 'worldTools.map.toolbar.tools.pin'
+    | 'worldTools.map.toolbar.tools.pan';
+}[] = [
+  { id: 'brush', labelKey: 'worldTools.map.toolbar.tools.brush' },
+  { id: 'eraser', labelKey: 'worldTools.map.toolbar.tools.eraser' },
+  { id: 'pin', labelKey: 'worldTools.map.toolbar.tools.pin' },
+  { id: 'pan', labelKey: 'worldTools.map.toolbar.tools.pan' },
 ];
 
-const BRUSHES: { id: WorldMapTileType; label: string }[] = [
-  { id: 'grass', label: 'Gras' },
-  { id: 'forest', label: 'Wald' },
-  { id: 'water', label: 'Wasser' },
-  { id: 'mountain', label: 'Berg' },
-  { id: 'road', label: 'Weg' },
-  { id: 'city', label: 'Ort' },
+const BRUSHES: readonly {
+  id: WorldMapTileType;
+  labelKey:
+    | 'worldTools.map.toolbar.brushes.grass'
+    | 'worldTools.map.toolbar.brushes.forest'
+    | 'worldTools.map.toolbar.brushes.water'
+    | 'worldTools.map.toolbar.brushes.mountain'
+    | 'worldTools.map.toolbar.brushes.road'
+    | 'worldTools.map.toolbar.brushes.city';
+}[] = [
+  { id: 'grass', labelKey: 'worldTools.map.toolbar.brushes.grass' },
+  { id: 'forest', labelKey: 'worldTools.map.toolbar.brushes.forest' },
+  { id: 'water', labelKey: 'worldTools.map.toolbar.brushes.water' },
+  { id: 'mountain', labelKey: 'worldTools.map.toolbar.brushes.mountain' },
+  { id: 'road', labelKey: 'worldTools.map.toolbar.brushes.road' },
+  { id: 'city', labelKey: 'worldTools.map.toolbar.brushes.city' },
 ];
 
 type Props = {
@@ -55,22 +72,23 @@ export function WorldMapToolbar({
   onRedo,
   onSave,
 }: Props) {
+  const { t } = useLocale();
   return (
     <div
       className="flex flex-col gap-3 border-b border-border/60 pb-3"
       data-world-map-toolbar
     >
       <div className="flex flex-wrap gap-2">
-        {TOOLS.map((t) => (
+        {TOOLS.map((toolItem) => (
           <Button
-            key={t.id}
+            key={toolItem.id}
             type="button"
-            variant={tool === t.id ? 'default' : 'outline'}
+            variant={tool === toolItem.id ? 'default' : 'outline'}
             className="min-h-11"
-            data-world-map-tool={t.id}
-            onClick={() => onTool(t.id)}
+            data-world-map-tool={toolItem.id}
+            onClick={() => onTool(toolItem.id)}
           >
-            {t.label}
+            {t(toolItem.labelKey)}
           </Button>
         ))}
       </div>
@@ -85,7 +103,7 @@ export function WorldMapToolbar({
               data-world-map-brush={b.id}
               onClick={() => onBrush(b.id)}
             >
-              {b.label}
+              {t(b.labelKey)}
             </Button>
           ))}
         </div>
@@ -99,10 +117,10 @@ export function WorldMapToolbar({
           data-world-map-expand
           onClick={() => onSize(Math.min(maxSize, size + 4))}
         >
-          Karte erweitern (+4)
+          {t('worldTools.map.toolbar.expand')}
         </Button>
         <div className="space-y-1">
-          <Label htmlFor="world-map-size">Größe (max {maxSize})</Label>
+          <Label htmlFor="world-map-size">{t('worldTools.map.toolbar.sizeLabel', { max: maxSize })}</Label>
           <input
             id="world-map-size"
             type="number"
@@ -115,7 +133,7 @@ export function WorldMapToolbar({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="world-map-zoom">Zoom</Label>
+          <Label htmlFor="world-map-zoom">{t('worldTools.map.toolbar.zoomLabel')}</Label>
           <input
             id="world-map-zoom"
             type="range"
@@ -129,10 +147,10 @@ export function WorldMapToolbar({
           />
         </div>
         <Button type="button" variant="outline" className="min-h-11" onClick={onUndo}>
-          Rückgängig
+          {t('editors.atlas.undo')}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" onClick={onRedo}>
-          Wiederholen
+          {t('editors.atlas.redo')}
         </Button>
         <Button
           type="button"
@@ -141,7 +159,11 @@ export function WorldMapToolbar({
           onClick={onSave}
           data-world-map-save
         >
-          {isSaving ? 'Speichert…' : isDirty ? 'Speichern' : 'Gespeichert'}
+          {isSaving
+            ? t('workspace.saga.saving')
+            : isDirty
+              ? t('common.actions.save')
+              : t('worldTools.map.toolbar.saved')}
         </Button>
       </div>
     </div>

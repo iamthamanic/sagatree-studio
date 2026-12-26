@@ -5,6 +5,7 @@
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type { SagaDefinitionDraft, SagaLocationRef } from '../../../domains/saga/contracts/saga-definition';
 
 type Props = {
@@ -18,6 +19,7 @@ function newLocationId(): string {
 }
 
 export function SagaEditorLocationsSection({ draft, readOnly, onChange }: Props) {
+  const { t } = useLocale();
   const updateAt = (index: number, patch: Partial<SagaLocationRef>) => {
     onChange(
       draft.locations.map((loc, i) => (i === index ? { ...loc, ...patch } : loc)),
@@ -27,13 +29,13 @@ export function SagaEditorLocationsSection({ draft, readOnly, onChange }: Props)
   return (
     <section className="flex flex-col gap-4" data-saga-editor-section="locations">
       <p className="text-sm text-muted-foreground">
-        Orte der Geschichte — Labels sind spielersicher.
+        {t('sagaSession.saga.editor.locations.description')}
       </p>
       <ul className="flex flex-col gap-3">
         {draft.locations.map((loc, index) => (
           <li key={loc.id} className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="flex-1 space-y-1">
-              <Label htmlFor={`saga-loc-${loc.id}`}>Ort</Label>
+              <Label htmlFor={`saga-loc-${loc.id}`}>{t('sagaSession.saga.editor.locations.label')}</Label>
               <Input
                 id={`saga-loc-${loc.id}`}
                 value={loc.label}
@@ -49,7 +51,7 @@ export function SagaEditorLocationsSection({ draft, readOnly, onChange }: Props)
                 className="min-h-11"
                 onClick={() => onChange(draft.locations.filter((_, i) => i !== index))}
               >
-                Entfernen
+                {t('common.lore.relations.delete')}
               </Button>
             ) : null}
           </li>
@@ -61,11 +63,11 @@ export function SagaEditorLocationsSection({ draft, readOnly, onChange }: Props)
           variant="secondary"
           className="min-h-11 w-full sm:w-auto"
           onClick={() =>
-            onChange([...draft.locations, { id: newLocationId(), label: 'Neuer Ort' }])
+            onChange([...draft.locations, { id: newLocationId(), label: t('sagaSession.saga.editor.locations.defaultLabel') }])
           }
           data-saga-editor-add-location
         >
-          Ort hinzufügen
+          {t('sagaSession.saga.editor.locations.add')}
         </Button>
       ) : null}
     </section>

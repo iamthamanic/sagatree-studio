@@ -3,6 +3,7 @@
  * Location: src/app/look/editor/inspectors/PostFxLookInspector.tsx
  */
 import { Label } from '../../../../shared/ui/label';
+import { useLocale } from '../../../../lib/i18n';
 import type { LookEditorUiDraft } from '../look-editor-draft';
 
 type Props = {
@@ -12,11 +13,12 @@ type Props = {
 };
 
 export function PostFxLookInspector({ draft, disabled, onChange }: Props) {
+  const { t } = useLocale();
   return (
     <div className="space-y-4" data-look-inspector="postFx">
-      <p className="text-xs text-muted-foreground">Nachbearbeitung ohne World-Renderer.</p>
+      <p className="text-xs text-muted-foreground">{t('libraryItems.looks.inspectors.postFx.description')}</p>
       <div className="space-y-2">
-        <Label htmlFor="look-fx-contrast">Kontrast</Label>
+        <Label htmlFor="look-fx-contrast">{t('libraryItems.looks.inspectors.postFx.contrast')}</Label>
         <input
           id="look-fx-contrast"
           type="range"
@@ -29,7 +31,7 @@ export function PostFxLookInspector({ draft, disabled, onChange }: Props) {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="look-fx-sat">Sättigung</Label>
+        <Label htmlFor="look-fx-sat">{t('libraryItems.looks.inspectors.postFx.saturation')}</Label>
         <input
           id="look-fx-sat"
           type="range"

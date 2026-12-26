@@ -19,6 +19,7 @@ import type {
 import { Avatar, AvatarFallback, AvatarImage } from '../../../shared/ui/avatar';
 import { Badge } from '../../../shared/ui/badge';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
 
 type PlaytableParticipantTileProps = {
   readonly participant: PlaytableParticipantTileModel;
@@ -44,6 +45,7 @@ export function PlaytableParticipantTile({
   onSelect,
   className,
 }: PlaytableParticipantTileProps) {
+  const { t } = useLocale();
   const interactive = typeof onSelect === 'function';
   const showCharacterMode = mode === 'character';
 
@@ -68,7 +70,9 @@ export function PlaytableParticipantTile({
                 </AvatarFallback>
               </Avatar>
               <span className="text-xs font-medium text-muted-foreground">
-                {participant.isPlaceholder ? 'Freier Charakter-Slot' : 'Charaktermodus'}
+                {participant.isPlaceholder
+                  ? t('sagaSession.playtable.tile.emptyCharSlot')
+                  : t('sagaSession.playtable.tile.characterMode')}
               </span>
             </div>
           )
@@ -90,7 +94,11 @@ export function PlaytableParticipantTile({
               ) : (
                 <VideoCameraSlash className="h-3.5 w-3.5" weight="regular" aria-hidden="true" />
               )}
-              <span>{participant.cameraActive ? 'Webcam aktiv' : 'Kamera aus'}</span>
+              <span>
+                {participant.cameraActive
+                  ? t('sagaSession.playtable.tile.cameraOn')
+                  : t('sagaSession.playtable.tile.cameraOff')}
+              </span>
             </span>
           </div>
         )}
@@ -106,7 +114,7 @@ export function PlaytableParticipantTile({
           />
           {participant.isSelf ? (
             <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-              Du
+              {t('sagaSession.playtable.tile.selfBadge')}
             </Badge>
           ) : null}
         </div>
@@ -114,9 +122,19 @@ export function PlaytableParticipantTile({
         {/* Top-right mic badge */}
         <div className="absolute right-2 top-2 rounded-md border border-border bg-card/85 p-1 text-foreground">
           {participant.micActive ? (
-            <Microphone className="h-3.5 w-3.5 text-primary" weight="fill" role="img" aria-label="Mikrofon aktiv" />
+            <Microphone
+              className="h-3.5 w-3.5 text-primary"
+              weight="fill"
+              role="img"
+              aria-label={t('sagaSession.playtable.tile.micOn')}
+            />
           ) : (
-            <MicrophoneSlash className="h-3.5 w-3.5 text-muted-foreground" weight="regular" role="img" aria-label="Mikrofon stumm" />
+            <MicrophoneSlash
+              className="h-3.5 w-3.5 text-muted-foreground"
+              weight="regular"
+              role="img"
+              aria-label={t('sagaSession.playtable.tile.micMuted')}
+            />
           )}
         </div>
 
@@ -154,7 +172,9 @@ export function PlaytableParticipantTile({
           </p>
         </div>
         <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
-          {participant.isOnline ? 'online' : 'offline'}
+          {participant.isOnline
+            ? t('sagaSession.playtable.tile.online')
+            : t('sagaSession.playtable.tile.offline')}
         </span>
       </div>
     </>

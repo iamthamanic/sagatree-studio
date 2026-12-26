@@ -12,6 +12,7 @@ import type {
   SagaEpisodeVm,
   SagaPrimaryAction,
 } from '../../../domains/project/contracts/saga-overview';
+import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import {
@@ -40,49 +41,19 @@ export type SagaEpisodeListProps = {
   onPrimary?: () => void;
 };
 
-function episodeTitle(episode: SagaEpisodeVm): string {
-  return episode.name?.trim() || `Session ${episode.sessionNumber}`;
-}
-
-function formatSessionDate(iso: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('de-DE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-function formatSessionDuration(startedAt: string | null, endedAt: string | null): string {
-  if (!startedAt) return '—';
-  const start = new Date(startedAt);
-  if (Number.isNaN(start.getTime())) return '—';
-  const end = endedAt ? new Date(endedAt) : null;
-  const endMs = end && !Number.isNaN(end.getTime()) ? end.getTime() : Date.now();
-  const minutes = Math.max(0, Math.round((endMs - start.getTime()) / 60_000));
-  if (minutes < 60) return `${minutes} Min`;
-  const hours = Math.floor(minutes / 60);
-  const rem = minutes % 60;
-  return rem === 0 ? `${hours} Std` : `${hours} Std ${rem} Min`;
-}
-
-function episodeSearchHaystack(episode: SagaEpisodeVm): string {
-  const title = episodeTitle(episode);
-  const dateIso = episode.startedAt ?? episode.endedAt;
-  return [
-    title,
-    episode.sessionPublicId,
-    `E${String(episode.sessionNumber).padStart(3, '0')}`,
-    String(episode.sessionNumber),
-    episode.status,
-    formatSessionDate(dateIso),
-    formatSessionDuration(episode.startedAt, episode.endedAt),
-    episode.recapSnippet ?? '',
-  ]
-    .join(' ')
-    .toLowerCase();
+function primaryActionLabelKey(action: SagaPrimaryAction) {
+  switch (action.kind) {
+    case 'continue-session':
+      return 'sagaSession.project.episodes.primaryContinue' as const;
+    case 'host-session':
+      return 'sagaSession.project.episodes.primaryHost' as const;
+    case 'join-session':
+      return action.labelDe === 'Session beobachten'
+        ? ('sagaSession.project.episodes.primaryWatch' as const)
+        : ('sagaSession.project.episodes.primaryJoin' as const);
+    case 'wait':
+      return 'sagaSession.project.episodes.primaryWait' as const;
+  }
 }
 
 export function SagaEpisodeList({
@@ -93,15 +64,62 @@ export function SagaEpisodeList({
   primaryAction,
   onPrimary,
 }: SagaEpisodeListProps) {
+  const { t, locale } = useLocale();
   const [searchQuery, setSearchQuery] = useState('');
   const completed = episodes.filter((e) => e.status === 'completed').length;
   const primaryWait = primaryAction?.kind === 'wait';
+
+  const episodeTitle = (episode: SagaEpisodeVm): string =>
+    episode.name?.trim() || t('sagaSession.project.common.sessionTitle', { number: episode.sessionNumber });
+
+  const formatSessionDate = (iso: string | null): string => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString(locale === 'en' ? 'en-US' : 'de-DE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  };
+
+  const formatSessionDuration = (startedAt: string | null, endedAt: string | null): string => {
+    if (!startedAt) return '—';
+    const start = new Date(startedAt);
+    if (Number.isNaN(start.getTime())) return '—';
+    const end = endedAt ? new Date(endedAt) : null;
+    const endMs = end && !Number.isNaN(end.getTime()) ? end.getTime() : Date.now();
+    const minutes = Math.max(0, Math.round((endMs - start.getTime()) / 60_000));
+    if (minutes < 60) return t('sagaSession.project.episodes.durationMin', { minutes });
+    const hours = Math.floor(minutes / 60);
+    const rem = minutes % 60;
+    return rem === 0
+      ? t('sagaSession.project.episodes.durationHours', { hours })
+      : t('sagaSession.project.episodes.durationHoursMin', { hours, minutes: rem });
+  };
+
+  const episodeSearchHaystack = (episode: SagaEpisodeVm): string => {
+    const title = episodeTitle(episode);
+    const dateIso = episode.startedAt ?? episode.endedAt;
+    return [
+      title,
+      episode.sessionPublicId,
+      `E${String(episode.sessionNumber).padStart(3, '0')}`,
+      String(episode.sessionNumber),
+      episode.status,
+      formatSessionDate(dateIso),
+      formatSessionDuration(episode.startedAt, episode.endedAt),
+      episode.recapSnippet ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
+  };
 
   const filtered = useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();
     if (!needle) return episodes;
     return episodes.filter((episode) => episodeSearchHaystack(episode).includes(needle));
-  }, [episodes, searchQuery]);
+  }, [episodes, searchQuery, locale, t]);
 
   const scrollSessions = filtered.length >= SESSION_ROWS_BEFORE_SCROLL;
 
@@ -119,14 +137,21 @@ export function SagaEpisodeList({
               id="saga-overview-episodes-title"
               className="text-[1.05rem] font-bold text-foreground"
             >
-              Sessions
+              {t('sagaSession.project.resource.sections.sessions')}
             </h3>
             <p className="text-[13px] text-muted-foreground">
               {episodes.length === 0
-                ? 'Noch keine Sessions in dieser Saga.'
+                ? t('sagaSession.project.episodes.emptySubtitle')
                 : searchQuery.trim()
-                  ? `${filtered.length} von ${episodes.length} · ${completed} abgeschlossen`
-                  : `${completed} von ${episodes.length} abgeschlossen`}
+                  ? t('sagaSession.project.episodes.filteredSummary', {
+                      filtered: filtered.length,
+                      total: episodes.length,
+                      completed,
+                    })
+                  : t('sagaSession.project.episodes.summary', {
+                      completed,
+                      total: episodes.length,
+                    })}
             </p>
           </div>
           {primaryAction && onPrimary ? (
@@ -137,7 +162,7 @@ export function SagaEpisodeList({
               onClick={onPrimary}
               data-saga-overview-primary={primaryAction.kind}
             >
-              {primaryAction.labelDe}
+              {t(primaryActionLabelKey(primaryAction))}
             </Button>
           ) : null}
         </div>
@@ -150,9 +175,9 @@ export function SagaEpisodeList({
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Sessions durchsuchen…"
+            placeholder={t('sagaSession.project.episodes.searchPlaceholder')}
             className="pl-10"
-            aria-label="Sessions durchsuchen"
+            aria-label={t('sagaSession.project.episodes.searchAria')}
             data-saga-hub-sessions-search
           />
         </div>
@@ -167,10 +192,10 @@ export function SagaEpisodeList({
         <Table data-saga-overview-episodes-table>
           <TableHeader className={scrollSessions ? 'sticky top-0 z-10 bg-card' : undefined}>
             <TableRow>
-              <TableHead>Sessionname</TableHead>
-              <TableHead>Datum</TableHead>
-              <TableHead>Dauer</TableHead>
-              <TableHead className="text-right">Aktion</TableHead>
+              <TableHead>{t('sagaSession.project.episodes.colName')}</TableHead>
+              <TableHead>{t('sagaSession.project.episodes.colDate')}</TableHead>
+              <TableHead>{t('sagaSession.project.episodes.colDuration')}</TableHead>
+              <TableHead className="text-right">{t('sagaSession.project.episodes.colAction')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -181,7 +206,7 @@ export function SagaEpisodeList({
                   className="py-6 text-muted-foreground whitespace-normal"
                   data-saga-overview-episodes-empty
                 >
-                  Noch keine Sessions in dieser Saga. Starte die erste über „Session hosten“.
+                  {t('sagaSession.project.episodes.emptyBody')}
                 </TableCell>
               </TableRow>
             ) : filtered.length === 0 ? (
@@ -191,7 +216,7 @@ export function SagaEpisodeList({
                   className="py-6 text-muted-foreground whitespace-normal"
                   data-saga-overview-episodes-search-empty
                 >
-                  Keine Treffer für „{searchQuery.trim()}“.
+                  {t('sagaSession.project.common.noMatches', { query: searchQuery.trim() })}
                 </TableCell>
               </TableRow>
             ) : (
@@ -221,7 +246,7 @@ export function SagaEpisodeList({
                           onClick={() => onOpenEpisode(episode)}
                           data-saga-overview-episode={episode.sessionPublicId}
                         >
-                          Öffnen
+                          {t('sagaSession.project.common.open')}
                         </Button>
                         {canDeleteEpisodes && onDeleteEpisode ? (
                           <Button
@@ -229,7 +254,7 @@ export function SagaEpisodeList({
                             variant="ghost"
                             size="icon"
                             className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
-                            aria-label={`${title} löschen`}
+                            aria-label={t('sagaSession.project.episodes.deleteAria', { title })}
                             onClick={() => {
                               void onDeleteEpisode(episode);
                             }}

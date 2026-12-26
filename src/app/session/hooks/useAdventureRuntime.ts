@@ -3,6 +3,7 @@
  * Location: src/app/session/hooks/useAdventureRuntime.ts
  */
 import { useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { LiveSessionAccess } from '../../../domains/session/contracts/live-session-access';
 import {
   assertAdventureRuntimeAccess,
@@ -18,6 +19,7 @@ export function useAdventureRuntime(input: {
   sessionId: string | null;
   access: LiveSessionAccess | null;
 }) {
+  const { t } = useLocale();
   const runtime = useSessionRuntime(input.sessionId);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,11 +34,11 @@ export function useAdventureRuntime(input: {
 
   const run = async (rawCommand: AdventureRuntimeCommand): Promise<boolean> => {
     if (!input.access) {
-      setError('Kein Session-Access');
+      setError(t('sagaSession.hooks.noSessionAccess'));
       return false;
     }
     if (!input.sessionId) {
-      setError('Keine Session');
+      setError(t('sagaSession.hooks.noSession'));
       return false;
     }
     setIsBusy(true);
@@ -78,7 +80,9 @@ export function useAdventureRuntime(input: {
       });
       return next !== null;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Adventure-Aktion fehlgeschlagen');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.adventure.actionFailed'),
+      );
       return false;
     } finally {
       setIsBusy(false);

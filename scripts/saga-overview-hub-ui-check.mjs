@@ -14,14 +14,36 @@ function read(rel) {
   return readFileSync(join(root, rel), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'library', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function fail(message) {
   console.error(`Saga overview hub UI check failed: ${message}`);
   process.exit(1);
 }
 
-function mustInclude(file, needles, label) {
+function mustInclude(file, needles, label, resolveDe = false) {
   if (!existsSync(join(root, file))) fail(`missing ${file}`);
-  const text = read(file);
+  const raw = read(file);
+  const text = resolveDe ? withDe(raw) : raw;
   for (const needle of needles) {
     if (!text.includes(needle)) {
       fail(`${label}: missing ${JSON.stringify(needle)} in ${file}`);
@@ -84,6 +106,7 @@ mustInclude(
   'src/app/library/Library.tsx',
   ['Saga öffnen', 'pathForSagaSection', 'data-library-saga-open'],
   'library primary CTA',
+  true,
 );
 
 mustNotInclude(

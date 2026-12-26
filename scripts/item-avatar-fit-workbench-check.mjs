@@ -3,11 +3,32 @@
  * item-avatar-fit-workbench-check — deterministic tests for #160.
  * Location: scripts/item-avatar-fit-workbench-check.mjs
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import process from 'node:process';
 
 function read(rel) {
   return readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+}
+
+const deMessages = new Map();
+for (const ns of ['common', 'libraryItems']) {
+  const file = new URL(`../src/lib/i18n/locales/de/${ns}.ts`, import.meta.url);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
 }
 
 function check(cond, msg) {
@@ -28,9 +49,9 @@ check(/rightHand/.test(defaults) && /leftHand/.test(defaults) && /head/.test(def
 check(!/from ['"]react['"]/.test(defaults), 'domain no react');
 check(/resolveWorkbenchDefaultAnchor/.test(index), 'barrel');
 
-check(/Am Avatar ausrichten|Avatar \/ Ausrichtung/.test(section), 'section title');
+check(/Am Avatar ausrichten|Avatar \/ Ausrichtung/.test(withDe(section)), 'section title');
 check(/data-item-avatar-fit-section/.test(section), 'section attr');
-check(/Zurücksetzen/.test(section), 'reset');
+check(/Zurücksetzen/.test(withDe(section)), 'reset');
 check(/createDefaultItemAvatarFitDraft/.test(section), 'default draft');
 check(/no-3d/.test(section), 'no-3d state');
 check(/ItemAvatarFitSection/.test(editor), 'editor wires section');

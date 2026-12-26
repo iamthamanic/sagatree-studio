@@ -29,6 +29,7 @@ import {
 } from '../../infrastructure/desktop-release/github-desktop-releases';
 import { AdaptiveJourneyColumn } from '../../shared/ui/adaptive/AdaptiveJourneyColumn';
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 import { SagaTreeLogo } from '../shell';
 
 type LoadState =
@@ -57,6 +58,7 @@ function goLogin() {
 }
 
 export function DownloadScreen() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const clientOs = useMemo(
     () =>
@@ -90,15 +92,15 @@ export function DownloadScreen() {
 
   const statusCopy = (() => {
     if (state.status === 'loading') {
-      return 'Installer werden geladen…';
+      return t('shellHub.download.statusLoading');
     }
     if (state.status === 'ready') {
-      return `Aktuelle Version ${state.release.tagName}`;
+      return t('shellHub.download.statusReady', { tag: state.release.tagName });
     }
     if (state.reason === 'not-found' || state.reason === 'empty') {
-      return 'Desktop-Installer erscheinen hier, sobald das erste Release gebaut ist.';
+      return t('shellHub.download.statusEmpty');
     }
-    return 'Releases konnten gerade nicht geladen werden. GitHub Releases bleibt erreichbar.';
+    return t('shellHub.download.statusError');
   })();
 
   return (
@@ -118,10 +120,10 @@ export function DownloadScreen() {
               SagaTree
             </p>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Desktop herunterladen
+              {t('shell.login.desktopDownload')}
             </h1>
             <p className="text-muted-foreground text-base sm:text-lg">
-              Installer für macOS, Windows und Linux — ohne Terminal, ohne Setup-Rätsel.
+              {t('shellHub.download.subtitle')}
             </p>
           </div>
         </header>
@@ -166,10 +168,10 @@ export function DownloadScreen() {
                         <p className="text-sm text-muted-foreground">
                           {enabled && asset
                             ? `${asset.name}${sizeLabel ? ` · ${sizeLabel}` : ''}`
-                            : 'Noch kein Installer in einem öffentlichen Release'}
+                            : t('shellHub.download.noInstaller')}
                         </p>
                         {suggested ? (
-                          <p className="text-xs text-primary">Empfohlen für dieses Gerät</p>
+                          <p className="text-xs text-primary">{t('shellHub.download.recommended')}</p>
                         ) : null}
                       </div>
                     </div>
@@ -177,11 +179,11 @@ export function DownloadScreen() {
                       <Button
                         asChild
                         className="min-h-11 w-full sm:w-auto"
-                        aria-label={`${label} Installer herunterladen`}
+                        aria-label={t('shellHub.download.downloadAria', { platform: label })}
                       >
                         <a href={asset.browserDownloadUrl} rel="noopener noreferrer">
                           <DownloadSimple className="h-4 w-4" aria-hidden />
-                          Download
+                          {t('shellHub.download.downloadButton')}
                         </a>
                       </Button>
                     ) : (
@@ -190,9 +192,9 @@ export function DownloadScreen() {
                         variant="outline"
                         className="min-h-11 w-full sm:w-auto"
                         disabled
-                        aria-label={`${label} Installer noch nicht verfügbar`}
+                        aria-label={t('shellHub.download.unavailableAria', { platform: label })}
                       >
-                        Bald verfügbar
+                        {t('shellHub.download.comingSoon')}
                       </Button>
                     )}
                   </div>
@@ -204,14 +206,10 @@ export function DownloadScreen() {
 
         <section className="space-y-3 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
           <p>
-            <strong className="text-foreground">Mobile:</strong> Mitspielen geht im Browser
-            gegen einen Host (PC oder Server). Store-Apps (App Store / Play / F-Droid) kommen
-            später — hier geht es um die Desktop-Installer.
+            <strong className="text-foreground">{t('shellHub.download.mobileLabel')}</strong>{' '}
+            {t('shellHub.download.mobileBody')}
           </p>
-          <p>
-            Bestehende Desktop-Installationen erhalten Updates später automatisch über den
-            App-Updater, sobald signierte Releases live sind.
-          </p>
+          <p>{t('shellHub.download.updaterNote')}</p>
         </section>
 
         <footer className="flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -221,11 +219,11 @@ export function DownloadScreen() {
             className="min-h-11"
             onClick={goLogin}
           >
-            Zur Anmeldung
+            {t('shellHub.download.backToLogin')}
           </Button>
           <Button asChild variant="ghost" className="min-h-11">
             <a href={releasesPage} target="_blank" rel="noopener noreferrer">
-              Alle Releases auf GitHub
+              {t('shellHub.download.allReleases')}
               <ArrowSquareOut className="h-4 w-4" aria-hidden />
             </a>
           </Button>

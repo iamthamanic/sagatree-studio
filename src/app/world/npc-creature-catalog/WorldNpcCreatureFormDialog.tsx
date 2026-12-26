@@ -4,6 +4,7 @@
  * Location: src/app/world/npc-creature-catalog/WorldNpcCreatureFormDialog.tsx
  */
 import { useEffect, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   assembleNpcCreatureDefinition,
   NPC_CREATURE_CATEGORIES,
@@ -24,11 +25,6 @@ import {
   createNpcCreatureDefinition,
   updateNpcCreatureDefinition,
 } from '../../../infrastructure/npc-creature/npc-creature-service';
-import {
-  NPC_COMBAT_PROFILE_LABELS,
-  NPC_COMBAT_ROLE_LABELS,
-  NPC_CREATURE_CATEGORY_LABELS,
-} from '../../library';
 import { Button } from '../../../shared/ui/button';
 import {
   Dialog,
@@ -99,6 +95,7 @@ export function WorldNpcCreatureFormDialog({
   template,
   onSaved,
 }: WorldNpcCreatureFormDialogProps) {
+  const { t } = useLocale();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [kind, setKind] = useState<NpcCreatureKind>('npc');
@@ -161,7 +158,7 @@ export function WorldNpcCreatureFormDialog({
     );
     const validation = validateNpcCreatureDefinition(candidate);
     if (validation.ok === false) {
-      setFormError(validation.errors[0] ?? 'Ungültige Eingabe.');
+      setFormError(validation.errors[0] ?? t('worldTools.npcCatalog.form.invalidInput'));
       return;
     }
 
@@ -182,7 +179,7 @@ export function WorldNpcCreatureFormDialog({
       onOpenChange(false);
     } catch (err: unknown) {
       console.error('[worlds] npc-creature world save failed', err);
-      setFormError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.');
+      setFormError(err instanceof Error ? err.message : t('worldTools.common.saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -193,29 +190,30 @@ export function WorldNpcCreatureFormDialog({
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {editing ? 'Welt-Figur bearbeiten' : 'Welt-Figur erstellen'}
+            {editing
+              ? t('worldTools.npcCatalog.form.editTitle')
+              : t('worldTools.npcCatalog.form.createTitle')}
           </DialogTitle>
           <DialogDescription>
-            Die Definition gehört zu dieser Welt und wird im Katalog referenziert — nicht in
-            Module-Daten eingebettet.
+            {t('worldTools.npcCatalog.form.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="world-npc-name">Name *</Label>
+            <Label htmlFor="world-npc-name">{t('worldTools.common.nameRequiredLabel')}</Label>
             <Input
               id="world-npc-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="z. B. Stadtgardist"
+              placeholder={t('worldTools.npcCatalog.form.namePlaceholder')}
               className="min-h-11"
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="world-npc-kind">Art</Label>
+              <Label htmlFor="world-npc-kind">{t('worldTools.npcCatalog.form.kindLabel')}</Label>
               <Select
                 value={kind}
                 onValueChange={(value) => {
@@ -228,13 +226,13 @@ export function WorldNpcCreatureFormDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="npc">NPC</SelectItem>
-                  <SelectItem value="creature">Kreatur</SelectItem>
+                  <SelectItem value="npc">{t('worldTools.npcCatalog.form.kindNpc')}</SelectItem>
+                  <SelectItem value="creature">{t('worldTools.npcCatalog.form.kindCreature')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="world-npc-category">Kategorie</Label>
+              <Label htmlFor="world-npc-category">{t('worldTools.npcCatalog.form.categoryLabel')}</Label>
               <Select
                 value={category}
                 onValueChange={(value) => setCategory(value as NpcCreatureCategory)}
@@ -245,7 +243,7 @@ export function WorldNpcCreatureFormDialog({
                 <SelectContent>
                   {NPC_CREATURE_CATEGORIES.map((entry) => (
                     <SelectItem key={entry} value={entry}>
-                      {NPC_CREATURE_CATEGORY_LABELS[entry]}
+                      {t(`libraryItems.npcs.category.${entry}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -255,7 +253,7 @@ export function WorldNpcCreatureFormDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="world-npc-level">Stufe</Label>
+              <Label htmlFor="world-npc-level">{t('worldTools.npcCatalog.form.levelLabel')}</Label>
               <Select
                 value={String(level)}
                 onValueChange={(value) => setLevel(Number(value) as SagaTreeNpcLevel)}
@@ -273,7 +271,7 @@ export function WorldNpcCreatureFormDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="world-npc-profile">Kampfprofil</Label>
+              <Label htmlFor="world-npc-profile">{t('worldTools.npcCatalog.form.combatProfileLabel')}</Label>
               <Select
                 value={combatProfile}
                 onValueChange={(value) => setCombatProfile(value as SagaTreeCombatProfile)}
@@ -284,7 +282,7 @@ export function WorldNpcCreatureFormDialog({
                 <SelectContent>
                   {COMBAT_PROFILES.map((entry) => (
                     <SelectItem key={entry} value={entry}>
-                      {NPC_COMBAT_PROFILE_LABELS[entry]}
+                      {t(`libraryItems.npcs.combatProfile.${entry}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -294,7 +292,7 @@ export function WorldNpcCreatureFormDialog({
 
           {combatProfile !== 'noncombat' && (
             <div className="space-y-2">
-              <Label htmlFor="world-npc-role">Kampfrolle</Label>
+              <Label htmlFor="world-npc-role">{t('worldTools.npcCatalog.form.combatRoleLabel')}</Label>
               <Select
                 value={combatRole}
                 onValueChange={(value) => setCombatRole(value as SagaTreeCombatRole)}
@@ -305,7 +303,7 @@ export function WorldNpcCreatureFormDialog({
                 <SelectContent>
                   {COMBAT_ROLES.map((entry) => (
                     <SelectItem key={entry} value={entry}>
-                      {NPC_COMBAT_ROLE_LABELS[entry]}
+                      {t(`libraryItems.npcs.combatRole.${entry}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -314,13 +312,13 @@ export function WorldNpcCreatureFormDialog({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="world-npc-description">Beschreibung</Label>
+            <Label htmlFor="world-npc-description">{t('worldTools.common.descriptionLabel')}</Label>
             <Textarea
               id="world-npc-description"
               value={description}
               rows={3}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Kurzbeschreibung für die Welt"
+              placeholder={t('worldTools.npcCatalog.form.descriptionPlaceholder')}
             />
           </div>
 
@@ -338,10 +336,10 @@ export function WorldNpcCreatureFormDialog({
             disabled={isSaving}
             onClick={() => onOpenChange(false)}
           >
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
           <Button type="button" disabled={isSaving || !name.trim()} onClick={() => void handleSave()}>
-            {isSaving ? 'Speichert…' : 'Speichern'}
+            {isSaving ? t('workspace.saga.saving') : t('common.actions.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

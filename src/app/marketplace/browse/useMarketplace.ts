@@ -5,8 +5,10 @@
 import { useState, useEffect } from 'react';
 import type { MarketplaceItem, MarketplaceFilters } from '../../../domains/marketplace/contracts/marketplace.types';
 import * as marketplaceService from '../../../infrastructure/marketplace/marketplace-service';
+import { useLocale } from '../../../lib/i18n';
 
 export function useMarketplace(filters?: MarketplaceFilters) {
+  const { t } = useLocale();
   const [items, setItems] = useState<MarketplaceItem[]>([]);
   const [featuredItems, setFeaturedItems] = useState<MarketplaceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -25,7 +27,7 @@ export function useMarketplace(filters?: MarketplaceFilters) {
       setItems(data);
     } catch (err) {
       console.error('Error loading marketplace items:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load marketplace items');
+      setError(err instanceof Error ? err.message : t('shellHub.marketplace.loadError'));
     } finally {
       setIsLoading(false);
     }

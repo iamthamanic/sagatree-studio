@@ -9,6 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '../../../shared/ui/tooltip';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemVisualMode } from './useItemVisualTools';
 
 export interface ItemVisualModeToggleProps {
@@ -36,25 +37,28 @@ export function ItemVisualModeToggle({
   onModeChange,
   dataPrefix = 'item-workbench-visual',
 }: ItemVisualModeToggleProps) {
+  const { t } = useLocale();
+  const label2d = t('libraryItems.itemVisuals.mode.show2d');
+  const label3d = t('libraryItems.itemVisuals.mode.show3d');
   return (
     <div
       className="absolute right-1.5 top-1.5 z-10 inline-flex rounded-md border border-border/70 bg-background/90 p-px"
       role="group"
-      aria-label="2D oder 3D"
+      aria-label={t('libraryItems.itemVisuals.mode.groupAria')}
       data-item-workbench-visual-toggle={dataPrefix === 'item-workbench-visual' ? true : undefined}
       data-item-visual-mode-toggle
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
       {withTooltip(
-        '2D-Bildvorschau anzeigen',
+        label2d,
         <Button
           type="button"
           size="sm"
           variant={mode === '2d' ? 'default' : 'ghost'}
           className="h-7 min-h-7 px-2 text-xs"
           aria-pressed={mode === '2d'}
-          aria-label="2D-Bildvorschau anzeigen"
+          aria-label={label2d}
           data-item-workbench-visual-2d
           data-item-visual-mode="2d"
           onClick={() => onModeChange('2d')}
@@ -63,14 +67,14 @@ export function ItemVisualModeToggle({
         </Button>,
       )}
       {withTooltip(
-        '3D-Modellvorschau anzeigen',
+        label3d,
         <Button
           type="button"
           size="sm"
           variant={mode === '3d' ? 'default' : 'ghost'}
           className="h-7 min-h-7 px-2 text-xs"
           aria-pressed={mode === '3d'}
-          aria-label="3D-Modellvorschau anzeigen"
+          aria-label={label3d}
           data-item-workbench-visual-3d
           data-item-visual-mode="3d"
           onClick={() => onModeChange('3d')}

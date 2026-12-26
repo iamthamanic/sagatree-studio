@@ -5,6 +5,7 @@
  */
 import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '../../../lib/auth-context';
+import { useLocale } from '../../../lib/i18n';
 import { LoginScreen } from './LoginScreen';
 import { SagaTreeLogo } from '../SagaTreeLogo';
 
@@ -16,6 +17,7 @@ interface AuthGateProps {
 
 export function AuthGate({ children }: AuthGateProps) {
   const { user, isLoading } = useAuth();
+  const { t } = useLocale();
 
   useEffect(() => {
     if (user) {
@@ -34,7 +36,7 @@ export function AuthGate({ children }: AuthGateProps) {
           <div>
             <h2 className="text-xl font-semibold tracking-tight">SagaTree</h2>
 
-            <p className="mt-2 text-sm text-muted-foreground">Lädt...</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t('shell.login.loading')}</p>
           </div>
         </div>
       </div>

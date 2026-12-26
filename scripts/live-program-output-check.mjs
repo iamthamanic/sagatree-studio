@@ -3,7 +3,7 @@
  * live-program-output-check — Program Output / Display Runtime (#365).
  * Location: scripts/live-program-output-check.mjs
  */
-import { readFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
@@ -16,8 +16,30 @@ function read(rel) {
   return readFileSync(join(root, rel), 'utf8');
 }
 
-function mustInclude(file, needles, label) {
-  const text = read(file);
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
+function mustInclude(file, needles, label, resolveDe = false) {
+  const raw = read(file);
+  const text = resolveDe ? withDe(raw) : raw;
   for (const needle of needles) {
     if (!text.includes(needle)) {
       throw new Error(`${label}: missing ${JSON.stringify(needle)} in ${file}`);
@@ -78,10 +100,21 @@ mustInclude(
     'data-program-display="v1"',
     'aspect-video',
     'ProgramOutputView',
-    'aria-label="Program Output"',
   ],
   'program display shell',
 );
+{
+  const shellRaw = read('src/app/session/program/ProgramDisplayShell.tsx');
+  if (
+    !shellRaw.includes('aria-label="Program Output"') &&
+    !(
+      /aria-label=\{t\(['"]sagaSession\.[\w.]+['"]\)\}/.test(shellRaw) &&
+      withDe(shellRaw).includes('Program Output')
+    )
+  ) {
+    throw new Error('program display shell: missing aria-label="Program Output" in src/app/session/program/ProgramDisplayShell.tsx');
+  }
+}
 
 mustNotInclude(
   'src/app/session/program/ProgramDisplayShell.tsx',
@@ -117,6 +150,7 @@ mustInclude(
   'src/app/session/program/ProgramGmControls.tsx',
   ['data-program-gm="v1"', 'Program setzen'],
   'program GM UI',
+  true,
 );
 
 const migration = read('archive/supabase-legacy/supabase/migrations/047_session_program_presentation.sql');

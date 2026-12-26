@@ -5,6 +5,7 @@
  * No navigation chrome, no private controls, no debug UI.
  */
 import type { ProgramPresentationReadModel } from '../../../domains/session/presentation/program-presentation';
+import { useLocale } from '../../../lib/i18n';
 import { ProgramOutputView } from './ProgramOutputView';
 
 type ProgramDisplayShellProps = {
@@ -18,6 +19,7 @@ export function ProgramDisplayShell({
   isLoading = false,
   error = null,
 }: ProgramDisplayShellProps) {
+  const { t } = useLocale();
   const layout = readModel?.program.layout.kind ?? 'fullscreen-16x9';
 
   return (
@@ -25,7 +27,7 @@ export function ProgramDisplayShell({
       className="flex h-full min-h-0 w-full items-center justify-center bg-background"
       data-program-display="v1"
       data-session-display="v1"
-      aria-label="Program Output"
+      aria-label={t('sagaSession.program.displayAria')}
     >
       <div
         className={
