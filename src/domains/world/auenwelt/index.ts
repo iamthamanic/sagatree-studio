@@ -212,9 +212,11 @@ export {
   buildTerraConaHierarchyTree,
   computeTerraConaZoomTier,
   filterVisibleTerraConaMapLabels,
+  listTerraConaBlueprintMapLabels,
   listTerraConaCanonicalMapLabels,
   resolveTerraConaLabelVisibility,
   type TerraConaCanonicalMapLabel,
+  type TerraConaHierarchyBlueprintSettlementNode,
   type TerraConaHierarchyBuildingNode,
   type TerraConaHierarchyGeoNode,
   type TerraConaHierarchyRealmNode,
@@ -223,3 +225,13 @@ export {
   type TerraConaLabelVisibility,
   type TerraConaZoomTier,
 } from './terra-cona-hierarchy-tree';
+
+export {
+  listTerraConaBlueprintPlaces,
+  listTerraConaBlueprintPlacesByRealm,
+  makeCityBlueprintBuildingId,
+  terraConaBlueprintPlaceBySlug,
+  terraConaCapitalBlueprintByCapitalName,
+  type TerraConaBlueprintPlace,
+  type TerraConaBlueprintPlaceTier,
+} from './terra-cona-city-blueprint-places';

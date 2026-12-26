@@ -223,8 +223,7 @@ export function runAtlasThreePointerMove(
         }
         const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
         const tcStats = rt.getTerraConaStats();
-        const hasPickable =
-          tcStats.visibleCities > 0 || tcStats.visibleSites > 0 || tcStats.customBuildingCount > 0;
+        const hasPickable = tcStats.visibleCities > 0 || tcStats.visibleSites > 0 || tcStats.customBuildingCount > 0 || (tcStats.cityBlueprint?.loadedLots ?? 0) > 0 || (tcStats.cityBlueprint?.worldSettlementNodes ?? 0) > 0;
         if (pickToolOk && terraConaEnabledRef.current && hasPickable) {
           const hit = rt.pickTerraConaBuildingAtScreen(px, py);
           const nextId = hit?.buildingId ?? null;

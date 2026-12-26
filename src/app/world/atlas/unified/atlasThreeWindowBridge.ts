@@ -12,6 +12,7 @@ import type { TerraConaMapStyle } from '../../../../domains/world/auenwelt';
 import type {
   AtlasThreeCameraMode,
   AtlasThreeCameraView,
+  AtlasThreeCityBlueprintStats,
   AtlasThreeMultiMapStats,
   AtlasThreeRuntime,
   AtlasThreeWorldTerrainStats,
@@ -97,6 +98,8 @@ export interface AtlasThreeWindowBridge {
     readonly hitKind: 'surface' | 'terrain' | 'plane';
   } | null;
   listTerraConaBuildings: (capital?: string) => readonly TerraConaBuildingPickHit[];
+  focusTerraConaBlueprintPlace: (slug: string, span?: number) => boolean;
+  getCityBlueprintStats: () => AtlasThreeCityBlueprintStats | null;
   setTerraConaMapStyle: (style: TerraConaMapStyle) => void;
   projectTerraConaBuildingToScreen: (
     buildingId: string,

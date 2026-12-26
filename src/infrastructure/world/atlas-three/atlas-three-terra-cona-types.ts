@@ -93,6 +93,16 @@ export type AtlasThreeTerraConaStats = {
   readonly loadedAssets: number;
   readonly mapReady: boolean;
   readonly highlightDisposedCount: number;
+  readonly cityBlueprint?: {
+    readonly activeSlug: string | null;
+    readonly activePlaceName: string | null;
+    readonly activeTier: 'capital' | 'medium' | 'small' | null;
+    readonly loadedLots: number;
+    readonly loadedLandmarks: number;
+    readonly worldSettlementNodes: number;
+    readonly disposedCount: number;
+    readonly isPlayerView: boolean;
+  };
 };
 
 export type AtlasThreeTerraConaDirtyBounds = {
@@ -118,6 +128,8 @@ export type AtlasThreeTerraConaSyncInput = {
   readonly mapReady?: boolean;
   readonly mapStyle?: TerraConaMapStyle;
   readonly sampleGroundY?: (x: number, z: number) => number;
+  readonly isPlayerView?: boolean;
+  readonly activeBlueprintSlug?: string | null;
 };
 
 function addTex(val: unknown, out: Set<THREE.Texture>): void {

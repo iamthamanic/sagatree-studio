@@ -36,6 +36,7 @@ export type RuntimeTickContext = {
   readonly terraConaMapStyle: TerraConaMapStyle;
   readonly terraConaBuildingEdits: TerraConaBuildingEditsState | null;
   readonly terraConaSettlementCapital: string | null;
+  readonly isPlayerView?: boolean;
   readonly onCameraChange?: (view: AtlasThreeCameraView) => void;
   readonly ensureScene: (dtSec?: number) => void;
   readonly ensureTerraConaLayer: () => void;
@@ -156,6 +157,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         terraConaSettlementCapital: ctx.terraConaSettlementCapital,
         terraConaBuildingEdits: ctx.terraConaBuildingEdits,
         terraConaMapStyle: ctx.terraConaMapStyle,
+        isPlayerView: ctx.isPlayerView ?? true,
         hasWorldMaps: ctx.worldMaps.length > 0,
         multiMap: ctx.multiMap,
         sampleReliefElevation: (x, z) => sampleTerraConaReliefElevation(x, z),

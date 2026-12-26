@@ -23,6 +23,11 @@ import {
   listTerraConaWorldSites,
   type TerraConaWorldSiteKind,
 } from './terra-cona-world-pois';
+import {
+  listTerraConaBlueprintPlaces,
+  listTerraConaBlueprintPlacesByRealm,
+  terraConaCapitalBlueprintByCapitalName,
+} from './terra-cona-city-blueprint-places';
 
 export type TerraConaZoomTier = 'world' | 'region' | 'city';
 
@@ -215,6 +220,39 @@ export type TerraConaHierarchySiteNode = {
   readonly primaryAssetId: string;
 };
 
+/**
+ * Returns selectable overlay labels for all 184 CityBlueprintV1 medium & small settlements
+ * (kept separate from `listTerraConaCanonicalMapLabels()` so S2 canonical label counts stay stable).
+ */
+export function listTerraConaBlueprintMapLabels(): readonly TerraConaCanonicalMapLabel[] {
+  return listTerraConaBlueprintPlaces()
+    .filter((p) => p.tier !== 'capital')
+    .map((p) => ({
+      id: `tc-bp-${p.slug}`,
+      kind: 'site' as const,
+      text: p.name,
+      x: p.x,
+      z: p.z,
+      realmName: p.realmName,
+      capital: p.capitalName,
+      siteKind: 'secondary_town' as const,
+    }));
+}
+
+export type TerraConaHierarchyBlueprintSettlementNode = {
+  readonly id: string;
+  readonly slug: string;
+  readonly label: string;
+  readonly tier: 'medium' | 'small';
+  readonly roleNote: string;
+  readonly blueprintFile: string;
+  readonly realmName: string;
+  readonly capital: string;
+  readonly x: number;
+  readonly z: number;
+  readonly lotCount: number;
+};
+
 export type TerraConaHierarchyRealmNode = {
   readonly id: string;
   readonly realmId: number;
@@ -229,10 +267,13 @@ export type TerraConaHierarchyRealmNode = {
     readonly x: number;
     readonly z: number;
     readonly radiusWu: number;
+    readonly blueprintSlug: string;
+    readonly blueprintFile: string;
     readonly buildings: readonly TerraConaHierarchyBuildingNode[];
   };
   readonly secondaryTowns: readonly TerraConaHierarchySiteNode[];
   readonly dungeonPois: readonly TerraConaHierarchySiteNode[];
+  readonly blueprintSettlements: readonly TerraConaHierarchyBlueprintSettlementNode[];
 };
 
 export type TerraConaHierarchyGeoNode = {
@@ -411,6 +452,22 @@ export function buildTerraConaHierarchyTree(input?: {
 
   const realms: TerraConaHierarchyRealmNode[] = TERRA_CONA_REALMS.map((realm) => {
     const bucket = sitesByRealm.get(realm.name) ?? { towns: [], pois: [] };
+    const capBp = terraConaCapitalBlueprintByCapitalName(realm.capital);
+    const bpSettlements: TerraConaHierarchyBlueprintSettlementNode[] = listTerraConaBlueprintPlacesByRealm(realm.id)
+      .filter((p) => p.tier !== 'capital')
+      .map((p) => ({
+        id: `tc-bp-node-${p.slug}`,
+        slug: p.slug,
+        label: p.name,
+        tier: p.tier === 'medium' ? 'medium' : 'small',
+        roleNote: p.roleNote,
+        blueprintFile: p.blueprintFile,
+        realmName: p.realmName,
+        capital: p.capitalName,
+        x: p.x,
+        z: p.z,
+        lotCount: p.lotCount,
+      }));
     return {
       id: `tc-realm-${realm.id}`,
       realmId: realm.id,
@@ -425,10 +482,13 @@ export function buildTerraConaHierarchyTree(input?: {
         x: realm.capitalX,
         z: realm.capitalY,
         radiusWu: realm.cityRadiusWu,
+        blueprintSlug: capBp?.slug ?? '',
+        blueprintFile: capBp?.blueprintFile ?? '',
         buildings: buildBuildingsForCapital(realm, edits, isPlayerView),
       },
       secondaryTowns: bucket.towns,
       dungeonPois: bucket.pois,
+      blueprintSettlements: bpSettlements,
     };
   });
 
