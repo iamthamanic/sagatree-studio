@@ -4896,6 +4896,18 @@ function checkHardeningS4UxAnd404() {
   );
 }
 
+function checkCityBlueprintV1() {
+  console.log('CityBlueprintV1: 207 compact presets (<8MB), lossless codec, gmOnly redaction, street-snap...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/city-blueprint-v1.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -4905,6 +4917,7 @@ checkCc02CreatorStyle();
 checkCc03ModularAssets();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
+checkCityBlueprintV1();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
 checkTool02LiveUi();
