@@ -9,6 +9,7 @@ Read this index before broad codebase greps; open only the relevant 1–3 topic 
 
 | Page | Summary |
 | --- | --- |
+| [`architecture/solavis-engine.md`](architecture/solavis-engine.md) | Shared zero-React Three.js core (`engine`, `quality`, `ibl`, `postfx`, `pbr`) owned by `src/infrastructure/solavis-engine/` and enforced by `architecture-boundary-check.mjs` (`#1461`). |
 | [`architecture/atlas-3d-stack.md`](architecture/atlas-3d-stack.md) | `WorldAtlasWorkbench`, `UnifiedAtlasEditor`, `AtlasThreeWorkstation`, 44 `atlas-three/*` modules (`18,729` LOC), 800-LOC ratchet, and Terra Cona slices S1–S10. |
 | [`architecture/character-cc-pipeline.md`](architecture/character-cc-pipeline.md) | CC-01 MPFB2 CC0-1.0 master VRMs, CC-02 creator shaders/triangle, CC-03 141 modular GLBs (0 Meshy credits), `public/assets/avatars` `54.83 MiB`, and LiveAct bone-gaze pipeline. |
 | [`architecture/aiberto-and-i18n.md`](architecture/aiberto-and-i18n.md) | Aiberto 3-tier system (`Novize`/`Gelehrter`/`Weiser`), 450 offline phrases, real WebLLM Scholar worker & live streaming (`#1458`), MCP tools, and DE/EN `I18N-01/02`. |

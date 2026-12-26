@@ -1,0 +1,58 @@
+# Solavis Engine — Shared Web 3D Core Architecture Contract
+
+> **Origin:** *Solanum* (botanical genus of the potato) + *Vis* (power/energy) — maximum Web 3D fidelity scaled cleanly down to low-end hardware (`Sparsam`).
+> **Tracking:** [`#1461`](https://github.com/iamthamanic/sagatree-studio/issues/1461) (`SOLAVIS-01`), [`#1462`](https://github.com/iamthamanic/sagatree-studio/issues/1462) (`SOLAVIS-02` Audio), [`#1464`](https://github.com/iamthamanic/sagatree-studio/issues/1464) (`SOLAVIS-03` Stage/Director/Moods), [`#1465`](https://github.com/iamthamanic/sagatree-studio/issues/1465) (`SOLAVIS-04` Actors/LOD/VFX), [`#1429`](https://github.com/iamthamanic/sagatree-studio/issues/1429) (Visual Effects checklist).
+
+## 1. Three-Layer Product Architecture
+
+| Layer | Name | Responsibility |
+| --- | --- | --- |
+| **Platform / App** | **SagaTree Studio** | UI, Sessions, Lore, Quests, Multiplayer (React + Tailwind + Radix) |
+| **Rules & Domain Kernel** | **SagaTree Core** | Deterministic rules (SagaTree Core, SRD 5.2, dice, combat) |
+| **3D & Audio-Visual Core** | **Solavis Engine** | Shared Three.js renderer, quality tiers, IBL, PostFX, PBR cache, and subsequent 3D audio/stage/actor modules |
+
+Voice/video transport (`LiveKit`) remains strictly outside Solavis Engine (`src/infrastructure/session/media/livekit-media-plane-adapter.ts`) so WebGL loss or canvas unmounts never drop an active call.
+
+## 2. Public Boundary & Modules (`src/infrastructure/solavis-engine/`)
+
+- **Zero React / Zero `src/app/**` / Zero `server/**` imports.**
+- **Public barrel only:** External callers must import from `src/infrastructure/solavis-engine` (`index.ts`).
+- **Machine enforcement:** `scripts/architecture-boundary-check.mjs` blocks raw `new THREE.WebGLRenderer`, `new THREE.PMREMGenerator`, or `new EffectComposer` outside `src/infrastructure/solavis-engine/`, private sub-imports into `solavis-engine/*`, and forbidden React/app/server imports inside it.
+
+| Module | Public API | Responsibility |
+| --- | --- | --- |
+| `index.ts` | Barrel re-export | Single public entrypoint for future standalone package extraction |
+| `engine.ts` | `SolavisEngine`, `createSolavisRenderer`, `SolavisEngineConfig` | Single `THREE.WebGLRenderer` factory (`SRGBColorSpace`, `ACESFilmicToneMapping`, shadows, DPR cap, context-loss lifecycle, idempotent `dispose()`) |
+| `quality.ts` | `SolavisQualityTier`, `SOLAVIS_QUALITY_PROFILES`, `detectSoftwareWebGlRenderer`, `detectPrefersReducedMotion`, `resolveSolavisQualityTier`, `getSolavisQualityProfile` | Unified `high` / `balanced` / `lite` (`Hoch` / `Ausgewogen` / `Sparsam`) profiles & software WebGL / reduced-motion guards |
+| `ibl.ts` | `createSolavisEquirectangularEnvMap`, `createSolavisHdriIblController`, `SolavisSceneIblCache`, `createSolavisNeutralStudioIbl` | Single `THREE.PMREMGenerator` owner, offline CC0 HDRI upgrade with fallback disposal, cached studio softbox PMREM targets |
+| `postfx.ts` | `SolavisPostFxPipeline`, `SolavisBloomParams`, `SolavisPostFxOptions` | Single `EffectComposer` + `RenderPass` + `UnrealBloomPass` + `OutputPass` pipeline (single-DPR, no double-gamma, `preserveRendererInfo` option, clean bypass/dispose) |
+| `pbr.ts` | `SolavisTextureCache`, `disposeSolavisObject3DGpuResources`, `normalizeSolavisImportedMaterials`, `captureSolavisMaterialSnapshots`, `restoreSolavisMaterialSnapshots` | Keyed GPU texture cache, traversal disposal, imported GLB/VRM material normalization, PBR ↔ MToon snapshot/restore helpers |
+
+## 3. Quality Tier Matrix (`Hoch` / `Ausgewogen` / `Sparsam`)
+
+| Tier | Label | Max DPR | Antialias | Shadow Map | PostFX | Near GTAO | Secondary Motion |
+| --- | --- | ---: | :---: | ---: | :---: | :---: | :---: |
+| `high` | `Hoch` | `2` | `true` | `2048` | `true` | `true` | `true` |
+| `balanced` | `Ausgewogen` | `1.5` | `true` | `1024` | `true` | `false` | `true` |
+| `lite` | `Sparsam` | `1` | `false` | `1024` | `false` | `false` | `false` |
+
+Software WebGL renderers (SwiftShader / llvmpipe / Softpipe) resolve to `lite` automatically in `resolveSolavisQualityTier`.
+
+## 4. Consumers Migrated in `SOLAVIS-01`
+
+- `src/infrastructure/world/atlas-three/{atlas-three-runtime,atlas-three-ibl,atlas-three-postfx,atlas-three-runtime-shaders}.ts`
+- `src/infrastructure/character/avatar/{character-studio-runtime,character-studio-lighting,character-studio-postfx}.ts`
+- `src/app/items/workbench/ItemModelPreviewRuntime.ts`
+- `src/app/world/atlas/unified/AtlasSpatialViewport.tsx` (quarantined inventory)
+- `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` (isolated PoC)
+- `src/infrastructure/look/adapters/host-mtoon-look-adapter.ts` consumes `CharacterStudioPostFx` backed by `SolavisPostFxPipeline`.
+
+## 5. Future `WebGPURenderer` Switch Path
+
+`src/infrastructure/solavis-engine/engine.ts` is the sole constructor site for `THREE.WebGLRenderer`. Future migration to `THREE.WebGPURenderer` + TSL happens behind `SolavisEngine` without rewriting Atlas, Character Studio, or Item Preview lifecycle code.
+
+## 6. Explicit Non-Goals
+
+- No custom physics engine, no raytracing, no Three.js rewrite.
+- No external runtime CDN assets (100% offline / self-host capable).
+- No coupling to `SagaTree Core` game rules, React UI state, or LiveKit WebRTC transport.

@@ -1,0 +1,152 @@
+/**
+ * engine — Single WebGLRenderer owner for Solavis Engine (`#1461`).
+ * Location: src/infrastructure/solavis-engine/engine.ts
+ *
+ * Centralizes color space, ACES Filmic tone mapping, shadow setup, DPR capping,
+ * WebGL context-loss recovery, and idempotent GPU disposal across Atlas,
+ * Character Studio, and 3D Item Previews. This is the single future switch point
+ * when migrating from `THREE.WebGLRenderer` to `THREE.WebGPURenderer`.
+ */
+import * as THREE from 'three';
+import {
+  detectPrefersReducedMotion,
+  detectSoftwareWebGlRenderer,
+  getSolavisQualityProfile,
+  resolveSolavisQualityTier,
+  type SolavisQualityProfile,
+  type SolavisQualityTier,
+} from './quality';
+
+export interface SolavisEngineConfig {
+  readonly canvas?: HTMLCanvasElement;
+  readonly qualityTier?: SolavisQualityTier;
+  readonly antialias?: boolean;
+  readonly alpha?: boolean;
+  readonly preserveDrawingBuffer?: boolean;
+  readonly powerPreference?: WebGLPowerPreference;
+  readonly shadowMapEnabled?: boolean;
+  readonly shadowMapType?: THREE.ShadowMapType;
+  readonly toneMappingExposure?: number;
+  readonly maxPixelRatio?: number;
+  readonly onContextLost?: (event: Event) => void;
+  readonly onContextRestored?: (event: Event) => void;
+}
+
+export class SolavisEngine {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly canvas: HTMLCanvasElement;
+  private qualityTier: SolavisQualityTier;
+  private readonly softwareWebGl: boolean;
+  private contextLost = false;
+  private disposed = false;
+  private readonly onContextLostListener: (event: Event) => void;
+  private readonly onContextRestoredListener: (event: Event) => void;
+
+  constructor(config: SolavisEngineConfig = {}) {
+    const requestedTier = config.qualityTier ?? 'high';
+    const initialProfile = getSolavisQualityProfile(requestedTier);
+    const antialias =
+      typeof config.antialias === 'boolean' ? config.antialias : initialProfile.antialias;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: config.canvas,
+      antialias,
+      alpha: config.alpha ?? false,
+      preserveDrawingBuffer: config.preserveDrawingBuffer ?? true,
+      powerPreference: config.powerPreference ?? 'high-performance',
+    });
+    this.canvas = this.renderer.domElement;
+
+    this.softwareWebGl = detectSoftwareWebGlRenderer(this.renderer);
+    this.qualityTier = config.qualityTier
+      ? config.qualityTier
+      : resolveSolavisQualityTier({
+          requested: requestedTier,
+          isSoftwareWebGl: this.softwareWebGl,
+          prefersReducedMotion: detectPrefersReducedMotion(),
+        });
+
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = config.toneMappingExposure ?? 1.0;
+    this.renderer.shadowMap.enabled = config.shadowMapEnabled ?? true;
+    this.renderer.shadowMap.type = config.shadowMapType ?? THREE.PCFSoftShadowMap;
+
+    const dprCap =
+      typeof config.maxPixelRatio === 'number'
+        ? config.maxPixelRatio
+        : getSolavisQualityProfile(this.qualityTier).maxPixelRatio;
+    this.applyPixelRatioCap(dprCap);
+
+    this.onContextLostListener = (event: Event) => {
+      event.preventDefault();
+      this.contextLost = true;
+      config.onContextLost?.(event);
+    };
+    this.onContextRestoredListener = (event: Event) => {
+      if (this.disposed) return;
+      this.contextLost = false;
+      config.onContextRestored?.(event);
+    };
+    this.canvas.addEventListener('webglcontextlost', this.onContextLostListener);
+    this.canvas.addEventListener('webglcontextrestored', this.onContextRestoredListener);
+  }
+
+  private applyPixelRatioCap(maxPixelRatio: number): void {
+    const raw = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    this.renderer.setPixelRatio(Math.min(Math.max(1, raw), Math.max(0.5, maxPixelRatio)));
+  }
+
+  isSoftwareWebGl(): boolean {
+    return this.softwareWebGl;
+  }
+
+  isContextLost(): boolean {
+    return this.contextLost;
+  }
+
+  isDisposed(): boolean {
+    return this.disposed;
+  }
+
+  getQualityTier(): SolavisQualityTier {
+    return this.qualityTier;
+  }
+
+  getQualityProfile(): SolavisQualityProfile {
+    return getSolavisQualityProfile(this.qualityTier);
+  }
+
+  setQualityTier(tier: SolavisQualityTier, maxPixelRatioOverride?: number): void {
+    if (this.disposed) return;
+    this.qualityTier = tier;
+    const profile = getSolavisQualityProfile(tier);
+    this.applyPixelRatioCap(
+      typeof maxPixelRatioOverride === 'number' ? maxPixelRatioOverride : profile.maxPixelRatio,
+    );
+  }
+
+  forceContextLoss(): void {
+    this.renderer.forceContextLoss();
+  }
+
+  forceContextRestore(): void {
+    this.renderer.forceContextRestore();
+  }
+
+  dispose(options: { readonly forceContextLoss?: boolean } = {}): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.renderer.setAnimationLoop(null);
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
+    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
+    this.renderer.dispose();
+    if (options.forceContextLoss !== false) {
+      this.renderer.forceContextLoss();
+    }
+  }
+}
+
+export function createSolavisRenderer(config: SolavisEngineConfig = {}): SolavisEngine {
+  return new SolavisEngine(config);
+}

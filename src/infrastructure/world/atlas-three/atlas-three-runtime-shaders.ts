@@ -3,6 +3,7 @@
  * and procedural textures/environment helpers extracted from atlas-three-runtime.ts.
  */
 import * as THREE from 'three';
+import { createSolavisEquirectangularEnvMap } from '../../solavis-engine';
 import type {
   AtlasGraphicsPresetId,
   AtlasWorldScenePlan,
@@ -551,14 +552,9 @@ export function createProceduralWarmEnvMap(renderer: THREE.WebGLRenderer): THREE
     ctx.fillRect(0, 0, 128, 64);
   }
   const src = new THREE.CanvasTexture(c);
-  src.mapping = THREE.EquirectangularReflectionMapping;
   src.colorSpace = THREE.SRGBColorSpace;
   src.flipY = false;
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromEquirectangular(src).texture;
-  src.dispose();
-  pmrem.dispose();
-  return env;
+  return createSolavisEquirectangularEnvMap(renderer, src);
 }
 
 export type { AtlasWorldScenePlan };

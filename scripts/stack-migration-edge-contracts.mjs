@@ -178,7 +178,7 @@ const infrastructure = infraSnapshots.map(({ data: s, path, sha256: snapshotSha 
     const issueNumber = infraIssue.get(name);
     if (!issueNumber) {
       // Successor-only areas excluded from legacy MIG inventory (see edge-source-contracts).
-      if (name === 'host') continue;
+      if (name === 'host' || name === 'solavis-engine') continue;
       throw new Error(`Unmapped imported infrastructure area: ${name}`);
     }
     dependencies.push(commonDependency('infra', name, issueNumber));

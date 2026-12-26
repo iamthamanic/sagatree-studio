@@ -1,0 +1,45 @@
+/**
+ * solavis-engine — Public barrel for the shared SagaTree Web 3D engine core (`#1461`).
+ * Location: src/infrastructure/solavis-engine/index.ts
+ *
+ * Zero React, zero `src/app/**`, zero `server/**` imports.
+ * External callers must consume Solavis Engine exclusively through this barrel.
+ */
+export {
+  SOLAVIS_QUALITY_PROFILES,
+  detectPrefersReducedMotion,
+  detectSoftwareWebGlRenderer,
+  getSolavisQualityProfile,
+  resolveSolavisQualityTier,
+  type SolavisQualityProfile,
+  type SolavisQualityTier,
+} from './quality';
+
+export {
+  SolavisEngine,
+  createSolavisRenderer,
+  type SolavisEngineConfig,
+} from './engine';
+
+export {
+  SolavisSceneIblCache,
+  createSolavisEquirectangularEnvMap,
+  createSolavisHdriIblController,
+  createSolavisNeutralStudioIbl,
+  type SolavisHdriIblController,
+} from './ibl';
+
+export {
+  SolavisPostFxPipeline,
+  type SolavisBloomParams,
+  type SolavisPostFxOptions,
+} from './postfx';
+
+export {
+  SolavisTextureCache,
+  captureSolavisMaterialSnapshots,
+  disposeSolavisObject3DGpuResources,
+  normalizeSolavisImportedMaterials,
+  restoreSolavisMaterialSnapshots,
+  type SolavisMaterialSnapshot,
+} from './pbr';

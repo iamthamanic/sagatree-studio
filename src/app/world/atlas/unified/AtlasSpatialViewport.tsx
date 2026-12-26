@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { createSolavisRenderer } from '../../../../infrastructure/solavis-engine';
 import type { UnifiedCanvasDoc } from '../../../../domains/world/atlas';
 import { applyMapEdit, pickObjectAt } from '../../../../domains/world/atlas';
 import type { AtlasCamera } from '../../../../domains/world/map';
@@ -80,8 +81,12 @@ export function AtlasSpatialViewport({
     const host = hostRef.current;
     if (!host) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const solavisEngine = createSolavisRenderer({
+      antialias: true,
+      alpha: false,
+      maxPixelRatio: 2,
+    });
+    const renderer = solavisEngine.renderer;
     renderer.setClearColor(0x0b1220, 1);
     host.appendChild(renderer.domElement);
     Object.assign(renderer.domElement.style, {
@@ -299,8 +304,7 @@ export function AtlasSpatialViewport({
       renderer.domElement.removeEventListener('pointerup', onUp);
       renderer.domElement.removeEventListener('pointercancel', onUp);
       clearRoot();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      solavisEngine.dispose({ forceContextLoss: true });
       if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement);
       engineRef.current = null;
     };

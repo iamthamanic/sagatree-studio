@@ -3,6 +3,7 @@
  * Location: src/infrastructure/character/avatar/character-studio-runtime.ts
  */
 import * as THREE from 'three';
+import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
@@ -125,6 +126,7 @@ type OuterBindings = {
 };
 
 export class CharacterStudioRuntime {
+  private readonly solavisEngine: SolavisEngine;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
@@ -246,13 +248,15 @@ export class CharacterStudioRuntime {
       this.animationRuntime.setPrefersReducedMotion(reduced);
       this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
-    this.renderer = new THREE.WebGLRenderer({
+    this.solavisEngine = createSolavisRenderer({
       canvas,
+      qualityTier: 'high',
       antialias: true,
       alpha: false,
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
+    this.renderer = this.solavisEngine.renderer;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
     this.iblManager = new StudioEnvironmentIblManager(this.renderer);
     this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);
@@ -981,7 +985,6 @@ export class CharacterStudioRuntime {
     this.postFx.dispose();
     this.iblManager.dispose(this.scene);
     disposeStudioSceneResources(this.scene, this.styleLights);
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.solavisEngine.dispose({ forceContextLoss: true });
   }
 }

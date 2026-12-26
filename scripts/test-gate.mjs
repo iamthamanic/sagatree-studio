@@ -2992,6 +2992,14 @@ function checkAvatarRuntimeRegressions() {
   });
 }
 
+function checkSolavisEngineV1() {
+  console.log('Solavis Engine v1 (#1461): checking shared WebGL/IBL/PostFX/PBR ownership and quality tiers...');
+  execFileSync(process.execPath, ['scripts/solavis-01-engine.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAvatarTraitLifecycle() {
   console.log('Avatar trait lifecycle (#13): pure core contracts + dispose/stale-load guards...');
   execFileSync(process.execPath, ['scripts/avatar-trait-lifecycle-check.mjs'], {
@@ -4583,6 +4591,7 @@ checkLiveSessionGoldenE2eGate();
 checkInventoryE2eIntegration();
 checkBackgroundFrameworkRegressions();
 checkAvatarRuntimeRegressions();
+checkSolavisEngineV1();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();
 checkAvatarCustomImport();
