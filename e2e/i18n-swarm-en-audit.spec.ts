@@ -268,7 +268,12 @@ async function scanAndCapture(
 ) {
   await waitForSettle(page, 900);
   const filePath = path.join(SCREENSHOT_DIR, filename);
-  await page.screenshot({ path: filePath, fullPage: false });
+  await page.screenshot({
+    path: filePath,
+    fullPage: false,
+    animations: 'disabled',
+    timeout: 60_000,
+  });
 
   const snapshot = await page.evaluate(() => {
     const bodyText = document.body?.innerText ?? '';
