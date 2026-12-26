@@ -244,6 +244,7 @@ export function TerraConaBuildingCard({
         customName: hit.customName,
         kind: hit.kind,
         siteName: hit.siteName,
+        scale: hit.scale,
         ...(showGm
           ? {
               interiorUpperFloors: hit.interiorUpperFloors,
