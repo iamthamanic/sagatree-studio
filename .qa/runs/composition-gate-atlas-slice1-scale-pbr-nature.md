@@ -1,7 +1,7 @@
 # Composition Gate — atlas-slice1-scale-pbr-nature
 
-- HEAD_SHA: 0559cf835b0f82abfc2cbe00f1e4a3668a5bc48b
-- BASE_SHA: 96c7d3ff42c01bd38fb32aef296cfb48c3e77fde
+- HEAD_SHA: 5de2adfabca57152f1f4703fd29941a08f902cc4
+- BASE_SHA: 34c6d2b1b7a6f14f3855a39a54230238f5d455c0
 - Date: 2026-12-26
 - Verdict: CLEAR
 - Acceptance tier: REAL_HOST_AND_PLAYWRIGHT_E2E
@@ -24,7 +24,7 @@ A GM or player loads/views the scaled `1.55×` Terra Cona 3D world atlas (`[-145
 | Tag | Severity | Hops | Why local review missed it | Fix |
 |-----|----------|------|----------------------------|-----|
 | migration: `terraConaEdits` v1→v2 | flag | `terra-cona-building-edits.ts` → FE/Server `party-map-projection.ts` | Legacy persisted edits had no scale version marker and stayed clamped at `[0, 1000]`. | done: expanded bounds to `[0, 1550]`, added idempotent `coordScaleVersion: 2` migration and FE/Server parity allowlist (both `1025` LOC <= `1026` cap). |
-| migration: legacy delta heightfield | flag | `terra-cona-v8-relief.ts` → `atlasThreePointerDown.ts` | Legacy `[-1200..+2200]` (`3400 wu`) delta heightfields remained at pre-scale absolute coordinates. | done: added pure `terra-cona-heightfield-migration.ts` resampling legacy delta peaks and biome masks by `1.55×` onto `[-1450..+3000]` on read and prior to sculpt commits. |
+| migration: legacy delta heightfield | flag | `terra-cona-v8-relief.ts` → `atlasThreePointerDown.ts` | Legacy `[-1200..+2200]` (`3400 wu`) delta heightfields remained at pre-scale absolute coordinates. | done: added pure `terra-cona-heightfield-migration.ts` with lossless `1.55×` affine transform for legacy `deltaMode` grids (plus `worldBounds` union for outer islands) and forward-splat mapping for legacy `[0..1000]` biome masks on read and prior to sculpt commits. |
 
 ## Skip reason
 n/a
