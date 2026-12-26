@@ -295,6 +295,10 @@ export function AtlasThreeLayersDrawer(props: {
                     props.setToolsOpen(true);
                   }}
                   onFocusSite={(site: TerraConaHierarchySiteNode) => props.runtimeRef.current?.setView({ x: site.x, z: site.z, span: 62 }, true)}
+                  onFocusBlueprintSettlement={(st) => {
+                    if (props.terraConaMapStyleRef.current === 'political') props.setTerraConaMapStyle('satellite');
+                    props.runtimeRef.current?.setView({ x: st.x, z: st.z, span: 42 }, true);
+                  }}
                   onFocusGeo={(geo: TerraConaHierarchyGeoNode) => props.runtimeRef.current?.setView({ x: geo.x, z: geo.z, span: 220 }, true)}
                 />
               </div>

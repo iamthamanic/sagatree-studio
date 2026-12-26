@@ -458,6 +458,8 @@ export function stepAtlasThreeTerraConaSync(params: {
       mapReady?: boolean;
       mapStyle?: TerraConaMapStyle;
       sampleGroundY?: (x: number, z: number) => number;
+      isPlayerView?: boolean;
+      activeBlueprintSlug?: string | null;
     }) => Promise<boolean>;
   } | null;
   readonly mapScale: AtlasMapScale;
@@ -466,6 +468,7 @@ export function stepAtlasThreeTerraConaSync(params: {
   readonly terraConaSettlementCapital: string | null;
   readonly terraConaBuildingEdits: import('../../../domains/world/atlas').TerraConaBuildingEditsState | null;
   readonly terraConaMapStyle: TerraConaMapStyle;
+  readonly isPlayerView?: boolean;
   readonly hasWorldMaps: boolean;
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly sampleReliefElevation: (x: number, z: number) => number;
@@ -484,6 +487,7 @@ export function stepAtlasThreeTerraConaSync(params: {
     terraConaSettlementCapital,
     terraConaBuildingEdits,
     terraConaMapStyle,
+    isPlayerView,
     hasWorldMaps,
     multiMap,
     sampleReliefElevation,
@@ -520,6 +524,7 @@ export function stepAtlasThreeTerraConaSync(params: {
           terrainDirtyBounds: hasWorldMaps ? multiMap.worldTerrain.getLastDirtyBounds() : null,
           mapReady: multiMap.worldTerrain.hasTerraConaTexture(),
           mapStyle: terraConaMapStyle,
+          isPlayerView: isPlayerView ?? true,
           sampleGroundY: (x, z) => {
             if (hasWorldMaps) return multiMap.worldTerrain.sampleElevation(x, z);
             if (mapScale === 'world') return sampleReliefElevation(x, z);

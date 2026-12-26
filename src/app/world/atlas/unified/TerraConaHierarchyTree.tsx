@@ -26,6 +26,7 @@ import {
 } from '@phosphor-icons/react';
 import {
   buildTerraConaHierarchyTree,
+  type TerraConaHierarchyBlueprintSettlementNode,
   type TerraConaHierarchyBuildingNode,
   type TerraConaHierarchyGeoNode,
   type TerraConaHierarchyRealmNode,
@@ -43,6 +44,7 @@ export type TerraConaHierarchyTreeProps = {
   readonly onFocusCapital: (realm: TerraConaHierarchyRealmNode) => void;
   readonly onFocusBuilding: (building: TerraConaHierarchyBuildingNode) => void;
   readonly onFocusSite: (site: TerraConaHierarchySiteNode) => void;
+  readonly onFocusBlueprintSettlement?: (settlement: TerraConaHierarchyBlueprintSettlementNode) => void;
   readonly onFocusGeo: (geo: TerraConaHierarchyGeoNode) => void;
 };
 
@@ -68,6 +70,7 @@ export function TerraConaHierarchyTree({
   onFocusCapital,
   onFocusBuilding,
   onFocusSite,
+  onFocusBlueprintSettlement,
   onFocusGeo,
 }: TerraConaHierarchyTreeProps) {
   const tree = useMemo(
@@ -114,7 +117,8 @@ export function TerraConaHierarchyTree({
           (b) => matches(b.label, q) || (!isPlayerView && matches(b.assetId, q)),
         ) ||
         r.secondaryTowns.some((t) => matches(t.label, q)) ||
-        r.dungeonPois.some((p) => matches(p.label, q)),
+        r.dungeonPois.some((p) => matches(p.label, q)) ||
+        r.blueprintSettlements.some((s) => matches(s.label, q) || matches(s.roleNote, q)),
     );
   }, [q, tree.realms]);
 
@@ -180,6 +184,13 @@ export function TerraConaHierarchyTree({
               const matchingPois = q
                 ? realm.dungeonPois.filter((p) => matches(p.label, q) || matches(realm.name, q))
                 : realm.dungeonPois;
+              const matchingBpSettlements = q
+                ? realm.blueprintSettlements.filter(
+                    (s) => matches(s.label, q) || matches(s.roleNote, q) || matches(realm.name, q),
+                  )
+                : realm.blueprintSettlements;
+              const matchingBpMedium = matchingBpSettlements.filter((s) => s.tier === 'medium');
+              const matchingBpSmall = matchingBpSettlements.filter((s) => s.tier === 'small');
 
               return (
                 <div key={realm.id} className="space-y-0.5">
@@ -340,6 +351,57 @@ export function TerraConaHierarchyTree({
                           </span>
                         </button>
                       ))}
+
+                      {/* CityBlueprintV1 Siedlungen (3 Mittelstädte + 5 Kleine Orte) */}
+                      {onFocusBlueprintSettlement && matchingBpMedium.length > 0 ? (
+                        <div className="space-y-0.5 pt-1">
+                          <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Mittelstädte ({matchingBpMedium.length})
+                          </p>
+                          {matchingBpMedium.map((st) => (
+                            <button
+                              key={st.id}
+                              type="button"
+                              data-terra-cona-tree-blueprint={st.slug}
+                              className="flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              onClick={() => onFocusBlueprintSettlement(st)}
+                            >
+                              <Buildings className="size-3.5 shrink-0 text-primary" aria-hidden />
+                              <span className="min-w-0 flex-1 truncate">
+                                <span className="block truncate">{st.label}</span>
+                                <span className="block truncate text-[10px] text-muted-foreground">
+                                  {st.lotCount} Häuser · {st.roleNote}
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      {onFocusBlueprintSettlement && matchingBpSmall.length > 0 ? (
+                        <div className="space-y-0.5 pt-1">
+                          <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Kleine Orte ({matchingBpSmall.length})
+                          </p>
+                          {matchingBpSmall.map((st) => (
+                            <button
+                              key={st.id}
+                              type="button"
+                              data-terra-cona-tree-blueprint={st.slug}
+                              className="flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              onClick={() => onFocusBlueprintSettlement(st)}
+                            >
+                              <House className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                              <span className="min-w-0 flex-1 truncate">
+                                <span className="block truncate">{st.label}</span>
+                                <span className="block truncate text-[10px] text-muted-foreground">
+                                  {st.lotCount} Häuser · {st.roleNote}
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>

@@ -22,6 +22,7 @@ import {
   type LoadedAsset, type RawPart, type ResolvedRenderItem,
   type TerraConaBuildingPickHit, type TerraConaCityHubInfo,
 } from './atlas-three-terra-cona-types';
+import { AtlasThreeCityBlueprintLayer } from './atlas-three-city-blueprint-layer';
 import {
   buildTerrainConformingApron, buildTerrainConformingCanalMesh, buildTerrainConformingPlaza,
   buildTerrainConformingRingGeometry, buildTerrainConformingRoadMesh, buildTerrainConformingWallMesh,
@@ -33,7 +34,7 @@ import {
 } from './atlas-three-terra-cona-materials';
 import {
   disposeTerraConaHighlightRings, ensureTerraConaHighlightRings, getTerraConaBuildingCanvasTransform,
-  getTerraConaBuildingHitById, listTerraConaRenderedBuildings, pickTerraConaBuilding,
+  getTerraConaBuildingHitById, listTerraConaRenderedBuildings, pickTerraConaBuildingWithDistance,
   rebuildTerraConaPickableMeshes, refreshTerraConaHoveredRing, refreshTerraConaSelectedRing,
   resolveTerraConaOverrideItems, setTerraConaHoveredBuilding, setTerraConaSelectedBuilding,
   syncTerraConaPickMetadata, terraConaCanvasPointToWorld,
@@ -50,14 +51,10 @@ export type {
 } from './atlas-three-terra-cona-types';
 
 function dequantizeGeometryToFloat32(geometry: THREE.BufferGeometry): void {
-  const keys = Object.keys(geometry.attributes);
-  for (const key of keys) {
+  for (const key of Object.keys(geometry.attributes)) {
     const attr = geometry.getAttribute(key);
-    if (!attr || !('array' in attr)) continue;
-    const isFloat32 = attr.array instanceof Float32Array && !attr.normalized;
-    if (isFloat32) continue;
-    const count = attr.count;
-    const itemSize = attr.itemSize;
+    if (!attr || !('array' in attr) || (attr.array instanceof Float32Array && !attr.normalized)) continue;
+    const { count, itemSize } = attr;
     const out = new Float32Array(count * itemSize);
     for (let i = 0; i < count; i += 1) {
       if (itemSize >= 1) out[i * itemSize] = attr.getX(i);
@@ -78,6 +75,7 @@ const TERRA_CONA_APRON_ALPHA_ATTR = 'aApronAlpha';
 export class AtlasThreeTerraConaLayer {
   private static readonly MAX_CACHED_ASSETS = 28;
   readonly group = new THREE.Group();
+  private readonly cityBlueprint = new AtlasThreeCityBlueprintLayer();
   private loader: GLTFLoader | null = null;
   private loaderLoad: Promise<GLTFLoader> | null = null;
   private readonly cache = new Map<string, LoadedAsset>();
@@ -98,14 +96,7 @@ export class AtlasThreeTerraConaLayer {
   private hoverRingMat: THREE.MeshBasicMaterial | null = null; private selectedRingMat: THREE.MeshBasicMaterial | null = null;
   private hoveredCapital: string | null = null; private hoveredBuildingId: string | null = null;
   private selectedCapital: string | null = null; private selectedBuildingId: string | null = null;
-  private activeSettlementTransform: {
-    readonly capital: string;
-    readonly worldAnchorX: number;
-    readonly worldAnchorZ: number;
-    readonly canvasAnchorX: number;
-    readonly canvasAnchorZ: number;
-    readonly cityScale: number;
-  } | null = null;
+  private activeSettlementTransform: TerraConaSettlementTransform | null = null;
   private highlightDisposedCount = 0;
   private cobbleTexture: THREE.CanvasTexture | null = null;
   private readonly pbrMapCache = new AtlasThreePbrMapCache(4);
@@ -136,16 +127,8 @@ export class AtlasThreeTerraConaLayer {
   private disposed = false;
   private syncing = false;
   private pendingSync: AtlasThreeTerraConaSyncInput | null = null;
-  private readonly hubScratch: { x: number; z: number; radius: number; active: boolean } = {
-    x: 0,
-    z: 0,
-    radius: 0,
-    active: false,
-  };
-
-  constructor() {
-    this.group.name = 'atlas3:terra-cona';
-  }
+  private readonly hubScratch: { x: number; z: number; radius: number; active: boolean } = { x: 0, z: 0, radius: 0, active: false };
+  constructor() { this.group.name = 'atlas3:terra-cona'; this.group.add(this.cityBlueprint.group); }
 
 
   private pickingCtx() {
@@ -197,9 +180,14 @@ export class AtlasThreeTerraConaLayer {
   setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaHoveredBuilding(this.pickingCtx(), hit); }
   canvasPointToWorld(canvasX: number, canvasZ: number) { return terraConaCanvasPointToWorld(this.pickingCtx(), canvasX, canvasZ); }
   setSelectedBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaSelectedBuilding(this.pickingCtx(), hit); }
-  pickBuilding(raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null { return pickTerraConaBuilding(this.pickingCtx(), raycaster); }
-  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return listTerraConaRenderedBuildings(this.pickingCtx(), capital); }
-  getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null { return getTerraConaBuildingHitById(this.pickingCtx(), buildingId); }
+  pickBuilding(raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
+    const bp = this.cityBlueprint.pickBuildingWithDistance(raycaster);
+    const tc = pickTerraConaBuildingWithDistance(this.pickingCtx(), raycaster);
+    if (bp && tc) return bp.distance <= tc.distance ? bp.hit : tc.hit;
+    return bp?.hit ?? tc?.hit ?? null;
+  }
+  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return [...listTerraConaRenderedBuildings(this.pickingCtx(), capital), ...this.cityBlueprint.listRenderedBuildings(capital)]; }
+  getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null { return this.cityBlueprint.getBuildingHitById(buildingId) ?? getTerraConaBuildingHitById(this.pickingCtx(), buildingId); }
   getBuildingCanvasTransform(buildingId: string) { return getTerraConaBuildingCanvasTransform(this.pickingCtx(), buildingId); }
   private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void { syncTerraConaPickMetadata(this.pickingCtx(), edits); }
   private rebuildPickableMeshes(): void { rebuildTerraConaPickableMeshes(this.pickingCtx()); }
@@ -262,6 +250,7 @@ export class AtlasThreeTerraConaLayer {
       loadedAssets: this.cache.size,
       mapReady: this.lastMapReady,
       highlightDisposedCount: this.highlightDisposedCount,
+      cityBlueprint: this.cityBlueprint.getStats(),
     };
   }
 
@@ -271,6 +260,7 @@ export class AtlasThreeTerraConaLayer {
   }
 
   handleContextRestored(): void {
+    this.cityBlueprint.handleContextRestored();
     if (this.cobbleTexture) this.cobbleTexture.needsUpdate = true;
     const seen = new Set<THREE.Texture>();
     for (const asset of this.cache.values()) {
@@ -323,7 +313,7 @@ export class AtlasThreeTerraConaLayer {
     const metaFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
     const spanBucket = Math.round(input.span / 20);
     const syncKey = input.enabled
-      ? `${input.mapScale}:${mapStyle}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
+      ? `${input.mapScale}:${mapStyle}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${input.activeBlueprintSlug ?? ''}:${input.isPlayerView === false ? 'gm' : 'pl'}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
       : 'disabled';
     if (syncKey === this.lastSyncKey && this.enabled === input.enabled && this.lastLod === lod) {
       if (metaFp !== this.lastMetadataFp) {
@@ -334,13 +324,16 @@ export class AtlasThreeTerraConaLayer {
     }
     this.enabled = input.enabled;
     this.group.visible = input.enabled;
+    const bpChanged = await this.cityBlueprint.sync(input);
+    if (this.disposed) return true;
     if (!input.enabled || lod === 'hidden') {
       const hadAny =
+        bpChanged ||
         this.cityGroups.size > 0 ||
         this.siteGroups.size > 0 ||
         this.customGroup !== null ||
         this.forestGroup !== null;
-      this.clearCities();
+      this.clearCities(Boolean(input.enabled && !hiddenForPolitical));
       this.lastSyncKey = syncKey;
       this.lastLod = lod;
       this.lastInstanceCount = 0;
@@ -524,6 +517,7 @@ export class AtlasThreeTerraConaLayer {
   dispose(): void {
     this.disposed = true;
     this.clearCities();
+    this.cityBlueprint.dispose();
     this.disposeHighlightRings();
     this.inflight.clear();
     this.pendingSync = null;
@@ -946,8 +940,9 @@ export class AtlasThreeTerraConaLayer {
     return syncTerraConaRegionalForests(this.mountCtx(), input, mapStyle, terrainRev);
   }
 
-  private clearCities(): void {
+  private clearCities(keepCityBlueprint = false): void {
     this.disposeForests();
+    if (!keepCityBlueprint) this.cityBlueprint.clear();
     this.lastSampleGroundY = null;
     for (const [capital, group] of [...this.cityGroups.entries()]) {
       this.disposeCity(capital, group, false);

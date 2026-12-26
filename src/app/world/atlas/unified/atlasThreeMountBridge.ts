@@ -15,7 +15,10 @@ import {
   type UnifiedCanvasDoc,
   type WorldOperationPlan,
 } from '../../../../domains/world/atlas';
-import type { TerraConaMapStyle } from '../../../../domains/world/auenwelt';
+import {
+  terraConaBlueprintPlaceBySlug,
+  type TerraConaMapStyle,
+} from '../../../../domains/world/auenwelt';
 import {
   defaultAtlasThreePitch,
   AtlasThreeRuntime,
@@ -201,6 +204,15 @@ export function createAtlasThreeWindowBridge(deps: AtlasThreeBridgeDeps): AtlasT
     projectFeatureIdToScreen: (featureId) => rt?.projectFeatureIdToScreen(featureId) ?? null,
     pickWorldPointAtScreen: (px, py) => rt?.pickWorldPointAtScreen(px, py) ?? null,
     listTerraConaBuildings: (capital) => rt?.listTerraConaBuildings(capital) ?? [],
+    focusTerraConaBlueprintPlace: (slug, span) => {
+      const place = terraConaBlueprintPlaceBySlug(slug);
+      if (!place || !rt) return false;
+      deps.setTerraConaMapStyle('satellite');
+      const targetSpan = span ?? (place.tier === 'capital' ? 68 : place.tier === 'medium' ? 42 : 28);
+      rt.setView({ x: place.x, z: place.z, span: targetSpan }, false);
+      return true;
+    },
+    getCityBlueprintStats: () => rt?.getTerraConaStats().cityBlueprint ?? null,
     setTerraConaMapStyle: (style) => deps.setTerraConaMapStyle(style),
     projectTerraConaBuildingToScreen: (buildingId) =>
       rt?.projectTerraConaBuildingToScreen(buildingId) ?? null,

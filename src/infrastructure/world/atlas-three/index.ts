@@ -106,6 +106,16 @@ export {
 } from './atlas-three-terra-cona';
 
 export {
+  AtlasThreeCityBlueprintLayer,
+  type AtlasThreeCityBlueprintStats,
+} from './atlas-three-city-blueprint-layer';
+
+export {
+  buildCityBlueprintDetailGroup,
+  disposeBlueprintObjectGroup,
+} from './atlas-three-city-blueprint-meshes';
+
+export {
   ATLAS_CC0_PBR_KINDS,
   AtlasThreePbrMapCache,
   type AtlasCc0PbrKind,

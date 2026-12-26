@@ -4908,6 +4908,18 @@ function checkCityBlueprintV1() {
   );
 }
 
+function checkCityBlueprintAtlas3d() {
+  console.log('CityBlueprintV1 Atlas 3D: 207 dry-land places, lazy loader, picking, interiors & dispose...');
+  execFileSync(
+    process.execPath,
+    ['scripts/city-blueprint-atlas-3d.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -4918,6 +4930,7 @@ checkCc03ModularAssets();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkCityBlueprintV1();
+checkCityBlueprintAtlas3d();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
 checkTool02LiveUi();

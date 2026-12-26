@@ -305,8 +305,11 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
     };
   }
 
-  /** Raycast active Terra Cona InstancedMesh buildings and map instanceId → stable building ref. */
-export function pickTerraConaBuilding(ctx: TerraConaPickingContext,raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
+  /** Raycast active Terra Cona InstancedMesh buildings and map instanceId → stable building ref + distance. */
+export function pickTerraConaBuildingWithDistance(
+    ctx: TerraConaPickingContext,
+    raycaster: THREE.Raycaster,
+  ): { readonly hit: TerraConaBuildingPickHit; readonly distance: number } | null {
     if (ctx.disposed || !ctx.enabled || ctx.pickableMeshes.length === 0) return null;
     ctx.group.updateMatrixWorld(true);
     const hits = raycaster.intersectObjects(ctx.pickableMeshes, false);
@@ -314,9 +317,14 @@ export function pickTerraConaBuilding(ctx: TerraConaPickingContext,raycaster: TH
       if (!(hit.object instanceof THREE.InstancedMesh)) continue;
       if (typeof hit.instanceId !== 'number') continue;
       const mapped = toTerraConaPickHit(ctx, hit.object, hit.instanceId);
-      if (mapped) return mapped;
+      if (mapped) return { hit: mapped, distance: hit.distance };
     }
     return null;
+  }
+
+  /** Raycast active Terra Cona InstancedMesh buildings and map instanceId → stable building ref. */
+export function pickTerraConaBuilding(ctx: TerraConaPickingContext,raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
+    return pickTerraConaBuildingWithDistance(ctx, raycaster)?.hit ?? null;
   }
 
   /** Deterministic list of currently rendered building hits (used by accessibility & E2E). */
