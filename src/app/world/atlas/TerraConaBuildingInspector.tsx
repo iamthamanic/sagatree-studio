@@ -671,18 +671,11 @@ export function TerraConaBuildingCard({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0" className="min-h-11 text-xs">
-                      0 OG (nur EG)
-                    </SelectItem>
-                    <SelectItem value="1" className="min-h-11 text-xs">
-                      1 OG
-                    </SelectItem>
-                    <SelectItem value="2" className="min-h-11 text-xs">
-                      2 OG
-                    </SelectItem>
-                    <SelectItem value="3" className="min-h-11 text-xs">
-                      3 OG
-                    </SelectItem>
+                    <SelectItem value="0" className="min-h-11 text-xs">0 OG (nur EG)</SelectItem>
+                    <SelectItem value="1" className="min-h-11 text-xs">1 OG</SelectItem>
+                    <SelectItem value="2" className="min-h-11 text-xs">2 OG</SelectItem>
+                    <SelectItem value="3" className="min-h-11 text-xs">3 OG</SelectItem>
+                    <SelectItem value="4" className="min-h-11 text-xs">4 OG</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

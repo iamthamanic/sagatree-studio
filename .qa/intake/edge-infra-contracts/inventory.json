@@ -40059,7 +40059,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-            "sha256": "b09b291127da9d46728ccd8f396c2692a4cc2bff7faf124b8820f21e8d8ed7ae"
+            "sha256": "e6a83b118cc47f2d8b41df5be7b756c428858cd10a4ccd5ba46a3ac81f6906b1"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts",
@@ -40207,7 +40207,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-            "sha256": "dae3bf1d5cd9521d1a59c5e43affaa30fe1009ae9d1d9c2ff6747508755d0ab2"
+            "sha256": "e80ee628af1617520005963109eb3e967bf8ea6ec81c4377980d8f9cb2faac56"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts",
@@ -40299,7 +40299,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "7ce064f725804efcbdcf98eabd85f7e57958d65dceeeb28be884059682287711",
+      "sourceContractSha256": "75f704e7239df80b3192405a0793c225724ac13e1b7b9080c9310733a7810928",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41046,80 +41046,80 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 77,
-          "endLine": 91,
+          "line": 79,
+          "endLine": 93,
           "name": "toWorld"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 93,
-          "endLine": 103,
+          "line": 95,
+          "endLine": 105,
           "name": "pointInPoly"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 105,
-          "endLine": 107,
+          "line": 107,
+          "endLine": 109,
           "name": "realmForPlace"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 109,
-          "endLine": 120,
+          "line": 111,
+          "endLine": 122,
           "name": "buildItemWithMeta"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 122,
-          "endLine": 382,
+          "line": 124,
+          "endLine": 392,
           "name": "planCityBlueprintMeshyAssets"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 142,
-          "endLine": 147,
+          "line": 144,
+          "endLine": 149,
           "name": "addPair"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 217,
-          "endLine": 237,
+          "line": 221,
+          "endLine": 241,
           "name": "canPlace"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 238,
-          "endLine": 243,
+          "line": 242,
+          "endLine": 247,
           "name": "registerCell"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 384,
-          "endLine": 400,
+          "line": 394,
+          "endLine": 410,
           "name": "groundBuildingY"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 402,
-          "endLine": 580,
+          "line": 412,
+          "endLine": 594,
           "name": "mountCityBlueprintMeshyDetail"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 421,
-          "endLine": 474,
+          "line": 431,
+          "endLine": 488,
           "name": "mountEntries"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 480,
-          "endLine": 511,
+          "line": 494,
+          "endLine": 525,
           "name": "mountInfra"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 586,
-          "endLine": 738,
+          "line": 600,
+          "endLine": 756,
           "name": "buildWorldMeshySettlementsGroup"
         },
         {
@@ -43081,37 +43081,37 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
           "line": 385,
-          "endLine": 427,
+          "endLine": 431,
           "name": "syncTerraConaPickMetadata"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-          "line": 429,
-          "endLine": 442,
+          "line": 433,
+          "endLine": 446,
           "name": "rebuildTerraConaPickableMeshes"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-          "line": 431,
-          "endLine": 437,
+          "line": 435,
+          "endLine": 441,
           "name": "collect"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-          "line": 444,
-          "endLine": 497,
+          "line": 448,
+          "endLine": 501,
           "name": "resolveTerraConaOverrideItems"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-          "line": 499,
-          "endLine": 509,
+          "line": 503,
+          "endLine": 513,
           "name": "refreshTerraConaSelectedRing"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-          "line": 511,
-          "endLine": 521,
+          "line": 515,
+          "endLine": 525,
           "name": "refreshTerraConaHoveredRing"
         },
         {

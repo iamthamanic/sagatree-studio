@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `7ce064f725804efcbdcf98eabd85f7e57958d65dceeeb28be884059682287711`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `75f704e7239df80b3192405a0793c225724ac13e1b7b9080c9310733a7810928`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2887,7 +2887,7 @@ export type PlannedBlueprintAssetPair = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:64
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:66
 
 ```ts
 export type CityBlueprintMeshyPlan = {
@@ -2904,7 +2904,7 @@ export type CityBlueprintMeshyPlan = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:122
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:124
 
 ```ts
 export function planCityBlueprintMeshyAssets(args: {
@@ -2990,6 +2990,8 @@ export function planCityBlueprintMeshyAssets(args: {
       tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, idx),
       castShadow: true,
       targetScale,
+      baseCustomName: lm.name,
+      ...(isPlayerView ? {} : { baseGmNote: lm.note }),
     });
     addPair(assetId, 'game');
     occupied.push({ x: wx, z: wz, r: Math.max(1.8, targetScale * 1.35) });
@@ -3031,7 +3033,7 @@ export function planCityBlueprintMeshyAssets(args: {
   };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
@@ -3077,7 +3079,11 @@ export function planCityBlueprintMeshyAssets(args: {
     allItems.push(item);
     const lx = wx - anchorX;
     const lz = wz - anchorZ;
-    candidateLots.push({ item, distSq: lx * lx + lz * lz, idx, styleZone: lot.styleZone, role: lot.role, targetScale });
+    candidateLots.push({
+      item, distSq: lx * lx + lz * lz, idx, styleZone: lot.styleZone, role: lot.role, targetScale,
+      baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
+      ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
+    });
   });
 
   // Always mount overridden/manual lots first, then spread across the full silhouette deterministically
@@ -3105,6 +3111,8 @@ export function planCityBlueprintMeshyAssets(args: {
       tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.idx),
       castShadow: false,
       targetScale: c.targetScale,
+      baseCustomName: c.baseCustomName,
+      baseGmNote: c.baseGmNote,
     });
     addPair(c.item.assetId, lod);
   }
@@ -3170,7 +3178,7 @@ export function planCityBlueprintMeshyAssets(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:402
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:412
 
 ```ts
 export function mountCityBlueprintMeshyDetail(args: {
@@ -3215,6 +3223,10 @@ export function mountCityBlueprintMeshyDetail(args: {
         inst.userData.terraConaCacheKey = `${first.item.assetId}:${first.lod}`;
         inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
         inst.userData.terraConaInstances = list.map((e) => e.item);
+        inst.userData.terraConaBaseDefaults = list.map((e) => ({
+          customName: e.baseCustomName,
+          gmNote: e.baseGmNote,
+        }));
         list.forEach((entry, idx) => {
           const lx = entry.item.worldX - anchorX;
           const lz = entry.item.worldZ - anchorZ;
@@ -3354,7 +3366,7 @@ export function mountCityBlueprintMeshyDetail(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:586
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:600
 
 ```ts
 export async function buildWorldMeshySettlementsGroup(args: {
@@ -3387,7 +3399,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
   group.name = 'atlas3:city-bp-world-settlements';
   if (visible.length === 0) return { group, pickableMeshes: [], instanceCount: 0, hadMissingAsset: false };
 
-  type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number };
+  type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number; baseCustomName: string };
   const byAsset = new Map<string, ClusterEntry[]>();
   const neededAssets = new Set<string>();
   const shadowMatrices: THREE.Matrix4[] = [];
@@ -3418,15 +3430,15 @@ export async function buildWorldMeshySettlementsGroup(args: {
       const baseScale = i === 0 && isCap ? 1.55 : isCap ? 0.92 : i === 0 && place.tier === 'medium' ? 0.85 : 0.62;
       const scale = ov?.scale !== undefined ? baseScale * ov.scale : baseScale;
       const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : angle + Math.PI * 0.5;
+      const baseCustomName =
+        i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`;
       const item = buildItemWithMeta({
         id,
         assetId,
         landmark: i === 0 && (isCap || place.tier === 'medium'),
         kind: isCap ? 'capital_building' : 'secondary_town',
         siteName: place.name,
-        customName:
-          ov?.customName ??
-          (i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`),
+        customName: ov?.customName ?? baseCustomName,
         ...(isPlayerView ? {} : ov?.gmNote ? { gmNote: ov.gmNote } : {}),
         worldX: wx,
         worldZ: wz,
@@ -3447,7 +3459,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
         ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
       });
       const list = byAsset.get(assetId) ?? [];
-      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i) });
+      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i), baseCustomName });
       byAsset.set(assetId, list);
     }
   }
@@ -3470,6 +3482,10 @@ export async function buildWorldMeshySettlementsGroup(args: {
       inst.userData.terraConaCacheKey = `${assetId}:lod1`;
       inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
       inst.userData.terraConaInstances = list.map((e) => e.item);
+      inst.userData.terraConaBaseDefaults = list.map((e) => ({
+        customName: e.baseCustomName,
+        gmNote: undefined,
+      }));
       list.forEach((e, idx) => {
         const gy = groundBuildingY(e.item.worldX, e.item.worldZ, e.item.footprintRadius, sampleY);
         dummy.position.set(e.item.worldX, gy, e.item.worldZ);
@@ -15938,7 +15954,10 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
     for (const mesh of ctx.pickableMeshes) {
       const instances = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!instances) continue;
-      mesh.userData.terraConaInstances = instances.map((item) => {
+      const baseDefaults = mesh.userData.terraConaBaseDefaults as
+        | ReadonlyArray<{ readonly customName?: string; readonly gmNote?: string }>
+        | undefined;
+      mesh.userData.terraConaInstances = instances.map((item, idx) => {
         if (item.isCustom) {
           const cb = customById.get(item.id);
           if (!cb) return item;
@@ -15955,10 +15974,11 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
           };
         }
         const ov = Object.hasOwn(overrides, item.id) ? overrides[item.id] : undefined;
+        const base = baseDefaults?.[idx];
         return {
           ...item,
-          customName: ov?.customName,
-          gmNote: ov?.gmNote,
+          customName: ov?.customName ?? base?.customName,
+          gmNote: ov?.gmNote ?? base?.gmNote,
           interiorUpperFloors: ov?.interiorUpperFloors,
           interiorHasCellar: ov?.interiorHasCellar,
           interiorHasSecretDungeon: ov?.interiorHasSecretDungeon,
@@ -15972,7 +15992,7 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:429
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:433
 
 ```ts
 export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): void {
@@ -15991,7 +16011,7 @@ export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): vo
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:444
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:448
 
 ```ts
 export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,
@@ -16050,7 +16070,7 @@ export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:499
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:503
 
 ```ts
 export function refreshTerraConaSelectedRing(ctx: TerraConaPickingContext): void {
@@ -16066,7 +16086,7 @@ export function refreshTerraConaSelectedRing(ctx: TerraConaPickingContext): void
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:511
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:515
 
 ```ts
 export function refreshTerraConaHoveredRing(ctx: TerraConaPickingContext): void {
@@ -20807,7 +20827,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `9f50ce8de29b67efdb5e838aefa04e0c1bca0b53c3a67510c3268eef47432bb1` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `2d3447be262db8244e1ec2748e447268426abb0f8ca75f1b1f7f9f8f33b99eac` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `b09b291127da9d46728ccd8f396c2692a4cc2bff7faf124b8820f21e8d8ed7ae` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `e6a83b118cc47f2d8b41df5be7b756c428858cd10a4ccd5ba46a3ac81f6906b1` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `50e70e133b933715c1daf7a280187d4dda6faec2f2785517c64bf7c85b457b5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `eed101ee58dda1d088f5a31c704b72dd480753368a30870c8f276636aa071767` |
@@ -20844,7 +20864,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `9a11a79625ce23fa8499938f1c5b408a0e04dc332c33a5c8d72baba4ac44c55e` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `dae3bf1d5cd9521d1a59c5e43affaa30fe1009ae9d1d9c2ff6747508755d0ab2` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `e80ee628af1617520005963109eb3e967bf8ea6ec81c4377980d8f9cb2faac56` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `48c109385cfa66caeb3dc9a73b8fbb1e63f2165088ff4cd8667dd6e56a71b407` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d` |

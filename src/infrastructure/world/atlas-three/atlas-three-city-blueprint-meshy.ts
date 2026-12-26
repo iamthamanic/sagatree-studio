@@ -59,6 +59,8 @@ type RenderEntry = {
   readonly tintHex: number;
   readonly castShadow: boolean;
   readonly targetScale: number;
+  readonly baseCustomName?: string;
+  readonly baseGmNote?: string;
 };
 
 export type CityBlueprintMeshyPlan = {
@@ -202,6 +204,8 @@ export function planCityBlueprintMeshyAssets(args: {
       tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, idx),
       castShadow: true,
       targetScale,
+      baseCustomName: lm.name,
+      ...(isPlayerView ? {} : { baseGmNote: lm.note }),
     });
     addPair(assetId, 'game');
     occupied.push({ x: wx, z: wz, r: Math.max(1.8, targetScale * 1.35) });
@@ -243,7 +247,7 @@ export function planCityBlueprintMeshyAssets(args: {
   };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
@@ -289,7 +293,11 @@ export function planCityBlueprintMeshyAssets(args: {
     allItems.push(item);
     const lx = wx - anchorX;
     const lz = wz - anchorZ;
-    candidateLots.push({ item, distSq: lx * lx + lz * lz, idx, styleZone: lot.styleZone, role: lot.role, targetScale });
+    candidateLots.push({
+      item, distSq: lx * lx + lz * lz, idx, styleZone: lot.styleZone, role: lot.role, targetScale,
+      baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
+      ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
+    });
   });
 
   // Always mount overridden/manual lots first, then spread across the full silhouette deterministically
@@ -317,6 +325,8 @@ export function planCityBlueprintMeshyAssets(args: {
       tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.idx),
       castShadow: false,
       targetScale: c.targetScale,
+      baseCustomName: c.baseCustomName,
+      baseGmNote: c.baseGmNote,
     });
     addPair(c.item.assetId, lod);
   }
@@ -441,6 +451,10 @@ export function mountCityBlueprintMeshyDetail(args: {
         inst.userData.terraConaCacheKey = `${first.item.assetId}:${first.lod}`;
         inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
         inst.userData.terraConaInstances = list.map((e) => e.item);
+        inst.userData.terraConaBaseDefaults = list.map((e) => ({
+          customName: e.baseCustomName,
+          gmNote: e.baseGmNote,
+        }));
         list.forEach((entry, idx) => {
           const lx = entry.item.worldX - anchorX;
           const lz = entry.item.worldZ - anchorZ;
@@ -613,7 +627,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
   group.name = 'atlas3:city-bp-world-settlements';
   if (visible.length === 0) return { group, pickableMeshes: [], instanceCount: 0, hadMissingAsset: false };
 
-  type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number };
+  type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number; baseCustomName: string };
   const byAsset = new Map<string, ClusterEntry[]>();
   const neededAssets = new Set<string>();
   const shadowMatrices: THREE.Matrix4[] = [];
@@ -644,15 +658,15 @@ export async function buildWorldMeshySettlementsGroup(args: {
       const baseScale = i === 0 && isCap ? 1.55 : isCap ? 0.92 : i === 0 && place.tier === 'medium' ? 0.85 : 0.62;
       const scale = ov?.scale !== undefined ? baseScale * ov.scale : baseScale;
       const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : angle + Math.PI * 0.5;
+      const baseCustomName =
+        i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`;
       const item = buildItemWithMeta({
         id,
         assetId,
         landmark: i === 0 && (isCap || place.tier === 'medium'),
         kind: isCap ? 'capital_building' : 'secondary_town',
         siteName: place.name,
-        customName:
-          ov?.customName ??
-          (i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`),
+        customName: ov?.customName ?? baseCustomName,
         ...(isPlayerView ? {} : ov?.gmNote ? { gmNote: ov.gmNote } : {}),
         worldX: wx,
         worldZ: wz,
@@ -673,7 +687,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
         ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
       });
       const list = byAsset.get(assetId) ?? [];
-      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i) });
+      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i), baseCustomName });
       byAsset.set(assetId, list);
     }
   }
@@ -696,6 +710,10 @@ export async function buildWorldMeshySettlementsGroup(args: {
       inst.userData.terraConaCacheKey = `${assetId}:lod1`;
       inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
       inst.userData.terraConaInstances = list.map((e) => e.item);
+      inst.userData.terraConaBaseDefaults = list.map((e) => ({
+        customName: e.baseCustomName,
+        gmNote: undefined,
+      }));
       list.forEach((e, idx) => {
         const gy = groundBuildingY(e.item.worldX, e.item.worldZ, e.item.footprintRadius, sampleY);
         dummy.position.set(e.item.worldX, gy, e.item.worldZ);
