@@ -44,6 +44,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'atl4-l01-atmosphere.spec.ts': 100,
   'atl4-c01-collab-worldbuilding.spec.ts': 90,
   'atl2-p01-reference-map-layer.spec.ts': 80,
+  'city-blueprint-atlas.spec.ts': 75,
   'hardening-s4-ux-journey.spec.ts': 120,
 });
 

@@ -97,6 +97,7 @@ import { buildUnifiedAtlasForgePanels } from './UnifiedAtlasForgePanelGroup';
 import { UnifiedAtlasInspector2d } from './UnifiedAtlasInspector2d';
 import { UnifiedAtlasLayersChrome2d } from './UnifiedAtlasLayersChrome2d';
 import { UnifiedAtlas3dSurfaceControls } from './UnifiedAtlas3dSurfaceControls';
+import { AtlasCityBlueprintStage } from '../city-blueprint';
 import { mergeWebglRuntimeIntoCanvasDoc } from './unifiedAtlasWebglPersist';
 import {
   UnifiedAtlasToolRail2d,
@@ -240,6 +241,8 @@ export function UnifiedAtlasEditor({
   const [localSurfaceMode, setLocalSurfaceMode] = useState<'3d' | '2d'>('3d');
   const [splitView, setSplitView] = useState(false);
   const [topDownSurface, setTopDownSurface] = useState(false);
+  const [cityBlueprintMode, setCityBlueprintMode] = useState(false);
+  const [cityBlueprintSlug, setCityBlueprintSlug] = useState('16-dornell');
   const surfaceMode = surfaceModeProp ?? localSurfaceMode;
   const setSurfaceMode = useCallback(
     (mode: '3d' | '2d') => {
@@ -605,41 +608,30 @@ export function UnifiedAtlasEditor({
 
   if (!isDemo && surfaceMode === '3d') {
     const isLiteFallback = graphicsPresetId === 'lite';
+    const isTerraConaBp = terraConaEnabled || (typeof basemapUrl === 'string' && basemapUrl.includes('terra-cona'));
     const surfaceControls = (
       <UnifiedAtlas3dSurfaceControls
-        canEdit={canEdit}
-        isLiteFallback={isLiteFallback}
-        splitView={splitView}
-        topDownSurface={topDownSurface}
+        canEdit={canEdit} isLiteFallback={isLiteFallback} splitView={splitView} topDownSurface={topDownSurface}
+        cityBlueprintActive={cityBlueprintMode} showCityBlueprintToggle={isTerraConaBp && mapScale !== 'interior'}
         graphicsPresetId={graphicsPresetId}
-        onSelect3d={() => { setSplitView(false); setTopDownSurface(false); }}
-        onToggleSplit={() => { setTopDownSurface(false); setSplitView((v) => !v); }}
-        onSelectTopDown={() => {
-          if (isLiteFallback) { setSplitView(false); setTopDownSurface(false); setSurfaceMode('2d'); return; }
-          setSplitView(false);
-          setTopDownSurface(true);
-        }}
-        onGraphicsPresetChange={setGraphicsPresetId}
-        surfaceActions={surfaceActions}
+        onSelect3d={() => { setCityBlueprintMode(false); setSplitView(false); setTopDownSurface(false); }}
+        onToggleSplit={() => { setCityBlueprintMode(false); setTopDownSurface(false); setSplitView((v) => !v); }}
+        onSelectCityBlueprint={() => { setSplitView(false); setTopDownSurface(false); setCityBlueprintMode(true); }}
+        onSelectTopDown={() => { setCityBlueprintMode(false); if (isLiteFallback) { setSplitView(false); setTopDownSurface(false); setSurfaceMode('2d'); return; } setSplitView(false); setTopDownSurface(true); }}
+        onGraphicsPresetChange={setGraphicsPresetId} surfaceActions={surfaceActions}
       />
     );
 
     return (
       <div
         className="relative flex h-full min-h-0 w-full min-w-0 flex-col pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-        data-unified-atlas-editor
-        data-atlas-demo="false"
-        data-atlas-world-starter={isWorldStarter ? 'true' : undefined}
-        data-atlas-proto-exact="true"
-        data-atlas-surface-mode="3d"
-        data-atlas-split-view={splitView ? 'true' : undefined}
-        data-atlas-surface-class="workstation"
+        data-unified-atlas-editor data-atlas-demo="false" data-atlas-world-starter={isWorldStarter ? 'true' : undefined}
+        data-atlas-proto-exact="true" data-atlas-surface-mode="3d" data-atlas-city-blueprint-mode={cityBlueprintMode ? 'true' : undefined}
+        data-atlas-split-view={splitView ? 'true' : undefined} data-atlas-surface-class="workstation"
       >
-        {isLiteFallback ? (
+        {isLiteFallback && !cityBlueprintMode ? (
           <div className="pointer-events-none absolute left-1/2 top-3 z-[3] flex -translate-x-1/2 items-center gap-2">
-            <div className="pointer-events-auto rounded-lg border border-border bg-card/95 p-1 shadow">
-              {surfaceControls}
-            </div>
+            <div className="pointer-events-auto rounded-lg border border-border bg-card/95 p-1 shadow">{surfaceControls}</div>
           </div>
         ) : null}
         {forges.dungeonPreview?.payload || forges.settlementPreview ? (
@@ -647,25 +639,20 @@ export function UnifiedAtlasEditor({
             {forges.settlementPreview ? `Siedlungs-Vorschau · ${forges.settlementPreview.meta.buildingCount} Gebäude (nicht gespeichert)` : 'Dungeon-Vorschau (nicht gespeichert)'}
           </p>
         ) : null}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-          {splitView ? (
-            <div className="flex min-h-0 min-w-0 flex-1 border-b border-border lg:border-b-0">
-              <AtlasSplit2dCanvas
-                doc={filterDocForActiveFloor(forges.lodAwareDisplayDoc, forges.activeFloorLevel, 'active-only')}
-                mapScale={mapScale}
-                mapBounds={mapBounds}
-                mapPins={mapPins ?? []}
-                activePlaceId={activePlaceId}
-                activeFloorLevel={forges.activeFloorLevel}
-                isPlayerView={playerView}
-                onSelectPin={(pin) => {
-                  const navNode = webglNavTree?.nodes.find((n) => n.id === pin.id) ?? null;
-                  onWebglNavSelect?.({ placeId: pin.id, mapId: navNode?.primaryMapId ?? null, worldRoot: false });
-                }}
-              />
-            </div>
-          ) : null}
-          <div className="flex min-h-0 min-w-0 flex-1">
+        <AtlasCityBlueprintStage
+          blueprintMode={cityBlueprintMode} splitView={splitView} showBlueprintSplit={isTerraConaBp}
+          canEdit={canEdit} playerView={playerView} mapScale={mapScale} initialSlug={cityBlueprintSlug}
+          originWorld={isTerraConaBp ? 'Terra Cona' : (mapTitle ?? 'Custom World')} toolbarLead={surfaceControls}
+          onActiveSlugChange={setCityBlueprintSlug} onEnterTerraConaBuilding={onEnterTerraConaBuilding}
+          splitFallback={
+            <AtlasSplit2dCanvas
+              doc={filterDocForActiveFloor(forges.lodAwareDisplayDoc, forges.activeFloorLevel, 'active-only')}
+              mapScale={mapScale} mapBounds={mapBounds} mapPins={mapPins ?? []} activePlaceId={activePlaceId}
+              activeFloorLevel={forges.activeFloorLevel} isPlayerView={playerView}
+              onSelectPin={(pin) => { const navNode = webglNavTree?.nodes.find((n) => n.id === pin.id) ?? null; onWebglNavSelect?.({ placeId: pin.id, mapId: navNode?.primaryMapId ?? null, worldRoot: false }); }}
+            />
+          }
+        >
             <AtlasNative3dEditor
               mapKey={forge3dMapKey}
               controlled
@@ -736,8 +723,7 @@ export function UnifiedAtlasEditor({
               referenceImageSlot={referenceImageSlot}
               toolsSlot={toolsSlot3d}
             />
-          </div>
-        </div>
+        </AtlasCityBlueprintStage>
       </div>
     );
   }

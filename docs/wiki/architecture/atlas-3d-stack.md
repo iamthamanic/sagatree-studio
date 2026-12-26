@@ -103,6 +103,16 @@ All 32 handwritten product files `> 1,200` LOC were decomposed strictly `< 1,000
 | S9 | `#1434` | Audit bugfixes: `playerView` 404, interior LOD/floors, drawers, split view, Radix selects |
 | S10 | `#1435` | CC0-1.0 PBR ground/interior textures, connected dry-land walls, feathered aprons & `#1429` effects |
 
+## CityBlueprintV1 Stack (PR `#1452`, PR `#1453`, PR 3)
+
+World-agnostic city/settlement blueprint system covering all **207 Terra Cona places** (23 capitals at 60%-image / 40%-OSM / 5× scale + 69 medium + 115 small) stored losslessly in compact tuple format under `public/assets/city-blueprints/` (`7.775 MB`, cleared `ODbL-1.0` / `SagaTree-Original`, `uncleared=0`):
+
+- **Domain (`src/domains/world/city-blueprint/`):** `types.ts`, `codec.ts` (lossless `lotsCompact` roundtrip), `projection.ts` (`projectCityBlueprintForViewer` Zero-Spoiler redaction), `auto-layout.ts` (`snapBuildingToNearestStreet`, `addManualLot`, `addManualLandmark`, `cloneCityBlueprintAsPreset`, `generateCustomCityBlueprint`).
+- **Loader (`src/infrastructure/world/city-blueprint/city-blueprint-loader.ts`):** Lazy fetch, LRU-24 cache, abort-safe shared requests, fail-closed `isPlayerView` redaction.
+- **3D Atlas Layer (`src/infrastructure/world/atlas-three/atlas-three-city-blueprint-*.ts`):** World-level 207 dry-land nodes (23 capital rings + 184 settlements) + lazy `InstancedMesh` city detail with lazy PBR `CanvasTexture` kit, `handleContextRestored()`, distance-sorted raycast picking (`pickBuildingWithDistance`), edit-fingerprint invalidation & idempotent `dispose()`.
+- **2D Stadtplan UI (`src/app/world/atlas/city-blueprint/`):** All files `< 500` LOC — Retina Canvas2D viewport (800% zoom, `Pergament / Nacht`), `Orte im Reich` (`1 + 3 + 5`) switcher, `Preset-Picker` (all 207 templates + custom generator), `GM / Spieler` Zero-Spoiler toggle, `+ Haus` street-snap, `+ Pin`, inspector linked to 3D interior/dungeon generator, and ODbL-attributed SVG handout export. Seamless toolbar switch `3D | Split | Stadtplan 2D | Draufsicht` inside `UnifiedAtlas3dSurfaceControls.tsx` (`UnifiedAtlasEditor.tsx` reduced to `925 <= 939` LOC).
+- **Verification:** `scripts/city-blueprint-v1.self-test.mjs`, `scripts/city-blueprint-atlas-3d.self-test.mjs`, `scripts/city-blueprint-ui.self-test.mjs` (all wired into `npm run test-gate`), plus Playwright E2E `e2e/city-blueprint-atlas.spec.ts`.
+
 ## Related Tests & Pitfalls
 - Product isolated WebGL journey: `scripts/stack-migration-db/atlas-product.spec.ts` (see [`../pitfalls/ci-and-testing.md`](../pitfalls/ci-and-testing.md)).
 - Self-tests: `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.
