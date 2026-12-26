@@ -22,13 +22,12 @@ import {
   sagatreeNativeWorldCoverUrlFromModules,
 } from '../../domains/world/use-cases/sagatree-native-world-covers';
 import { getSpeciesSketchUrl } from '../character';
-import type { useLocale } from '../../lib/i18n';
+import { useLocale } from '../../lib/i18n';
 import type { EntityBrowserRenderContext } from './EntityBrowser';
 import { EntityBrowserCard, type EntityBrowserChip } from './EntityBrowserCard';
 import { EntityBrowserCornerMenuTrigger } from './EntityBrowserCornerMenu';
 import { SAGATREE_NATIVE_CHIP } from './libraryNativeBadge';
 import {
-  SPECIES_DEVELOPMENT_MODE_LABELS,
   type LibraryEntityMenuState,
 } from './library-helpers';
 
@@ -53,6 +52,7 @@ export function LibraryWorldCard({
   readonly onNavigate: (path: string) => void;
   readonly onEditWorld: (world: WorldProfileVm) => void;
 }) {
+  const { t } = useLocale();
   const speciesDevelopmentMode = getSpeciesDevelopmentMode(world.modules);
   const coverUrl =
     sagatreeNativeWorldCoverUrlFromModules(world.modules)
@@ -64,7 +64,9 @@ export function LibraryWorldCard({
     event.stopPropagation();
   };
   const worldChips: EntityBrowserChip[] = [
-    `Speziesentwicklung: ${SPECIES_DEVELOPMENT_MODE_LABELS[speciesDevelopmentMode]}`,
+    t('libraryItems.library.world.speciesDevChip', {
+      mode: t(`libraryItems.library.speciesDev.${speciesDevelopmentMode}`),
+    }),
   ];
   if (isNativeWorld) {
     worldChips.unshift(SAGATREE_NATIVE_CHIP);
@@ -73,10 +75,10 @@ export function LibraryWorldCard({
   return (
     <EntityBrowserCard
       title={world.name}
-      meta={world.description || 'Keine Beschreibung'}
+      meta={world.description || t('libraryItems.common.noDescription')}
       imageUrl={coverUrl ?? undefined}
       imageFallback={world.name}
-      imageAlt={`Welt ${world.name}`}
+      imageAlt={t('libraryItems.library.world.imageAlt', { name: world.name })}
       imageAspect="landscape"
       imageObjectFit="cover"
       imageObjectPosition="center bottom"
@@ -94,7 +96,7 @@ export function LibraryWorldCard({
         <EntityBrowserCornerMenuTrigger
           compact={context.variant === 'list'}
           busy={menuBusy}
-          label={`Aktionen für ${world.name}`}
+          label={t('libraryItems.common.actionsFor', { name: world.name })}
           menuKey={menuKey}
           open={entityMenu?.kind === 'world' && entityMenu.entity.id === world.id}
           onToggle={(rect, triggerEl) => onToggleWorldMenu(world, rect, triggerEl)}
@@ -117,7 +119,7 @@ export function LibraryWorldCard({
             data-library-world-map={menuKey}
           >
             <SagaAtlasIcon className="mr-1 h-3 w-3 shrink-0" aria-hidden />
-            <span className="truncate text-xs">Karte</span>
+            <span className="truncate text-xs">{t('libraryItems.library.world.mapButton')}</span>
           </Button>
           <Button
             variant="outline"
@@ -130,7 +132,7 @@ export function LibraryWorldCard({
             data-library-world-open={menuKey}
           >
             <PencilSimple className="mr-1 h-3 w-3 shrink-0" />
-            <span className="truncate text-xs">Bearbeiten</span>
+            <span className="truncate text-xs">{t('library.actions.edit')}</span>
           </Button>
         </div>
       }
@@ -189,11 +191,11 @@ export function LibraryCharacterCard({
       metaChips={isNativeCharacter ? [SAGATREE_NATIVE_CHIP] : undefined}
       badges={
         char.sheetStatus === 'incomplete'
-          ? [{ label: 'Unvollständig', variant: 'destructive' }]
+          ? [{ label: t('libraryItems.library.character.incomplete'), variant: 'destructive' }]
           : undefined
       }
       imageUrl={imageUrl}
-      imageAlt={`Portrait von ${char.name}`}
+      imageAlt={t('libraryItems.library.character.portraitAlt', { name: char.name })}
       imageFallback={char.name}
       imageObjectFit={imageObjectFit}
       imageObjectPosition={imageObjectFit === 'cover' ? 'center 20%' : undefined}
@@ -210,7 +212,7 @@ export function LibraryCharacterCard({
         <EntityBrowserCornerMenuTrigger
           compact={context.variant === 'list'}
           busy={menuBusy}
-          label={`Aktionen für ${char.name}`}
+          label={t('libraryItems.common.actionsFor', { name: char.name })}
           menuKey={menuKey}
           open={entityMenu?.kind === 'character' && entityMenu.entity.id === char.id}
           onToggle={(rect, triggerEl) => onToggleCharacterMenu(char, rect, triggerEl)}

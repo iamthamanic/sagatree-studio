@@ -15,6 +15,7 @@ import {
   type ItemLibraryFilters,
 } from '../../../domains/items';
 import { loadLibraryItemCatalog } from '../../../infrastructure/inventory/item-catalog-service';
+import { useLocale } from '../../../lib/i18n';
 
 export interface UseItemLibraryOptions {
   enabled?: boolean;
@@ -39,6 +40,7 @@ const PACK_MEMBERSHIP = buildPackMembershipIndex(listItemPacks());
 
 export function useItemLibrary(options: UseItemLibraryOptions = {}): UseItemLibraryResult {
   const { enabled = true } = options;
+  const { t } = useLocale();
   const [items, setItems] = useState<ItemDefinition[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function useItemLibrary(options: UseItemLibraryOptions = {}): UseItemLibr
         setError(
           err instanceof Error
             ? err.message
-            : 'Gegenstände konnten nicht geladen werden.',
+            : t('libraryItems.items.browser.loadFailed'),
         );
         setItems([]);
       })

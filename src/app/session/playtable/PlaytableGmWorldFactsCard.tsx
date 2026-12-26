@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
+import { useLocale } from '../../../lib/i18n';
 
 type PlaytableGmWorldFactsCardProps = {
   readonly searchQuery: string;
@@ -23,18 +24,19 @@ export function PlaytableGmWorldFactsCard({
   onSearchQueryChange,
   factsContent,
 }: PlaytableGmWorldFactsCardProps) {
+  const { t } = useLocale();
   const [quickActionNotice, setQuickActionNotice] = React.useState<'character' | 'item' | null>(null);
 
   return (
     <section
-      aria-label="Fakten zur Welt"
+      aria-label={t('sagaSession.playtable.worldFacts.title')}
       data-gm-world-facts="v1"
       className="flex min-h-0 flex-col gap-2.5 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm"
     >
       <div className="flex items-center gap-2">
         <BookOpenText className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
         <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
-          Fakten zur Welt
+          {t('sagaSession.playtable.worldFacts.title')}
         </h3>
       </div>
 
@@ -49,8 +51,8 @@ export function PlaytableGmWorldFactsCard({
           type="search"
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
-          placeholder="Weltfakten & Wissen durchsuchen…"
-          aria-label="Fakten zur Welt durchsuchen"
+          placeholder={t('sagaSession.playtable.worldFacts.searchPlaceholder')}
+          aria-label={t('sagaSession.playtable.worldFacts.searchAria')}
           className="min-h-11 pl-8 text-xs"
           data-gm-world-facts-search="true"
         />
@@ -70,7 +72,7 @@ export function PlaytableGmWorldFactsCard({
           }
         >
           <UserPlus className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-          <span>Create Charakter</span>
+          <span>{t('sagaSession.playtable.worldFacts.createCharacter')}</span>
         </Button>
         <Button
           type="button"
@@ -82,7 +84,7 @@ export function PlaytableGmWorldFactsCard({
           onClick={() => setQuickActionNotice((prev) => (prev === 'item' ? null : 'item'))}
         >
           <Cube className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-          <span>Create Item</span>
+          <span>{t('sagaSession.playtable.worldFacts.createItem')}</span>
         </Button>
       </div>
 
@@ -93,8 +95,8 @@ export function PlaytableGmWorldFactsCard({
           data-gm-quick-action-slot={quickActionNotice}
         >
           {quickActionNotice === 'character'
-            ? 'Charakter-Erstellung im Spieltisch-Kontext.'
-            : 'Item-Erstellung im Spieltisch-Kontext.'}
+            ? t('sagaSession.playtable.worldFacts.characterContextNotice')
+            : t('sagaSession.playtable.worldFacts.itemContextNotice')}
         </div>
       ) : null}
 

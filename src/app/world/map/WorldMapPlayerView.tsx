@@ -5,6 +5,7 @@
  * GM may place party via tool=party; players stay pan-only.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import { WorldMapCanvas } from './WorldMapCanvas';
 import { WorldMapSidebar } from './WorldMapSidebar';
 import {
@@ -38,6 +39,9 @@ export function WorldMapPlayerView({
   onPartyLocationChange,
   hideSidebar = false,
 }: Props) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [data, setData] = useState<WorldMapData>(() => emptyWorldMapData(DEFAULT_MAP_SIZE));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,7 +59,7 @@ export function WorldMapPlayerView({
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Karte nicht verfügbar');
+          setError(err instanceof Error ? err.message : tRef.current('worldTools.map.unavailable'));
         }
       })
       .finally(() => {
@@ -87,7 +91,7 @@ export function WorldMapPlayerView({
     >
       <div className="min-w-0 flex-1 space-y-2">
         {loading ? (
-          <p className="text-sm text-muted-foreground">Karte wird geladen…</p>
+          <p className="text-sm text-muted-foreground">{t('worldTools.map.loading')}</p>
         ) : null}
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -97,10 +101,10 @@ export function WorldMapPlayerView({
         {hideSidebar ? null : (
           <p className="text-sm text-foreground" data-world-map-party-label>
             {displayLabel
-              ? `Ihr seid hier: ${displayLabel}`
+              ? t('worldTools.map.player.partyLabel', { label: displayLabel })
               : partyPos
-                ? `Ihr seid hier: Karte (${partyPos.x}, ${partyPos.y})`
-                : 'Noch keine Gruppenposition'}
+                ? t('worldTools.map.player.partyLabelCoords', { x: partyPos.x, y: partyPos.y })
+                : t('worldTools.map.player.noPartyPosition')}
           </p>
         )}
         {canMoveParty ? (
@@ -112,7 +116,7 @@ export function WorldMapPlayerView({
               data-world-map-party-place-toggle
               onClick={() => setPlacing((v) => !v)}
             >
-              {placing ? 'Platzieren aktiv' : 'Gruppe platzieren'}
+              {placing ? t('worldTools.map.player.placingActive') : t('worldTools.map.player.placeParty')}
             </Button>
           </div>
         ) : null}

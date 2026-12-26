@@ -31,19 +31,9 @@ import {
   SelectValue,
 } from '../../../shared/ui/select';
 import { cn } from '../../../shared/ui/utils';
-import {
-  LIBRARY_NPC_SOURCE_LABELS,
-  NPC_COMBAT_ROLE_LABELS,
-  NPC_CREATURE_CATEGORY_LABELS,
-  NPC_CREATURE_SHEET_MODE_LABELS,
-  NPC_MACHTGRAD_LABELS,
-} from './npcCreatureLibraryLabels';
+import { useLocale } from '../../../lib/i18n';
 
-const KIND_OPTIONS: readonly { value: NpcCreatureLibraryKindFilter; label: string }[] = [
-  { value: 'all', label: 'Alle' },
-  { value: 'npc', label: 'NPCs' },
-  { value: 'creature', label: 'Kreaturen' },
-];
+const KIND_OPTIONS: readonly NpcCreatureLibraryKindFilter[] = ['all', 'npc', 'creature'];
 
 const COMBAT_ROLES: readonly SagaTreeCombatRole[] = ['standard', 'elite', 'boss'];
 const MACHTGRADE: readonly SagaTreeMachtgrad[] = [
@@ -75,6 +65,7 @@ function FilterSelect({
   label,
   placeholder,
   selectKey,
+  addAriaLabel,
   onPick,
   children,
 }: {
@@ -82,6 +73,7 @@ function FilterSelect({
   label: string;
   placeholder: string;
   selectKey: string;
+  addAriaLabel: string;
   onPick: (value: string) => void;
   children: ReactNode;
 }) {
@@ -99,7 +91,7 @@ function FilterSelect({
         <SelectTrigger
           id={id}
           className="h-11 min-h-11"
-          aria-label={`${label} hinzufügen`}
+          aria-label={addAriaLabel}
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -115,10 +107,17 @@ export function NpcCreatureLibraryFiltersBar({
   onReset,
   showReset,
 }: NpcCreatureLibraryFiltersProps) {
+  const { t } = useLocale();
+  const categoryLabel = t('libraryItems.npcs.filters.category');
+  const machtgradLabel = t('libraryItems.npcs.filters.machtgrad');
+  const roleLabel = t('libraryItems.npcs.filters.combatRole');
+  const sheetLabel = t('libraryItems.npcs.filters.sheetMode');
+  const sourceLabel = t('libraryItems.npcs.filters.source');
+
   const chips: { key: string; label: string; remove: () => void }[] = [
     ...filters.categories.map((category) => ({
       key: `category:${category}`,
-      label: `Kategorie: ${NPC_CREATURE_CATEGORY_LABELS[category]}`,
+      label: `${categoryLabel}: ${t(`libraryItems.npcs.category.${category}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -127,7 +126,7 @@ export function NpcCreatureLibraryFiltersBar({
     })),
     ...filters.machtgrade.map((machtgrad) => ({
       key: `machtgrad:${machtgrad}`,
-      label: `Machtgrad: ${NPC_MACHTGRAD_LABELS[machtgrad]}`,
+      label: `${machtgradLabel}: ${t(`libraryItems.npcs.machtgrad.${machtgrad}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -136,7 +135,7 @@ export function NpcCreatureLibraryFiltersBar({
     })),
     ...filters.combatRoles.map((role) => ({
       key: `role:${role}`,
-      label: `Kampfrolle: ${NPC_COMBAT_ROLE_LABELS[role]}`,
+      label: `${roleLabel}: ${t(`libraryItems.npcs.combatRole.${role}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -145,7 +144,7 @@ export function NpcCreatureLibraryFiltersBar({
     })),
     ...filters.sheetModes.map((mode) => ({
       key: `sheet:${mode}`,
-      label: `Darstellung: ${NPC_CREATURE_SHEET_MODE_LABELS[mode]}`,
+      label: `${sheetLabel}: ${t(`libraryItems.npcs.sheetMode.${mode}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -154,7 +153,7 @@ export function NpcCreatureLibraryFiltersBar({
     })),
     ...filters.sources.map((source) => ({
       key: `source:${source}`,
-      label: `Quelle: ${LIBRARY_NPC_SOURCE_LABELS[source]}`,
+      label: `${sourceLabel}: ${t(`libraryItems.npcs.source.${source}`)}`,
       remove: () =>
         onChange({
           ...filters,
@@ -168,22 +167,22 @@ export function NpcCreatureLibraryFiltersBar({
       <div
         className="flex flex-wrap gap-2"
         role="group"
-        aria-label="Primärfilter Art"
+        aria-label={t('libraryItems.npcs.filters.primaryKindAria')}
       >
-        {KIND_OPTIONS.map((option) => {
-          const selected = filters.kind === option.value;
+        {KIND_OPTIONS.map((kindValue) => {
+          const selected = filters.kind === kindValue;
           return (
             <Button
-              key={option.value}
+              key={kindValue}
               type="button"
               variant={selected ? 'default' : 'outline'}
               size="sm"
               className={cn('h-11 min-h-11 min-w-11 px-4', selected && 'shadow-sm')}
               aria-pressed={selected}
-              onClick={() => onChange({ ...filters, kind: option.value })}
-              data-npc-kind-filter={option.value}
+              onClick={() => onChange({ ...filters, kind: kindValue })}
+              data-npc-kind-filter={kindValue}
             >
-              {option.label}
+              {t(`libraryItems.npcs.filters.kindOption.${kindValue}`)}
             </Button>
           );
         })}
@@ -192,8 +191,9 @@ export function NpcCreatureLibraryFiltersBar({
       <div className="flex flex-wrap gap-2 md:gap-3">
         <FilterSelect
           id="npc-library-filter-category"
-          label="Kategorie"
-          placeholder="Kategorie wählen"
+          label={categoryLabel}
+          placeholder={t('libraryItems.npcs.filters.categoryPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: categoryLabel })}
           selectKey={`category:${filters.categories.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -207,7 +207,7 @@ export function NpcCreatureLibraryFiltersBar({
         >
           {NPC_CREATURE_CATEGORIES.map((category) => (
             <SelectItem key={category} value={category}>
-              {NPC_CREATURE_CATEGORY_LABELS[category]}
+              {t(`libraryItems.npcs.category.${category}`)}
               {filters.categories.includes(category) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -215,8 +215,9 @@ export function NpcCreatureLibraryFiltersBar({
 
         <FilterSelect
           id="npc-library-filter-machtgrad"
-          label="Machtgrad"
-          placeholder="Machtgrad wählen"
+          label={machtgradLabel}
+          placeholder={t('libraryItems.npcs.filters.machtgradPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: machtgradLabel })}
           selectKey={`machtgrad:${filters.machtgrade.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -230,7 +231,7 @@ export function NpcCreatureLibraryFiltersBar({
         >
           {MACHTGRADE.map((machtgrad) => (
             <SelectItem key={machtgrad} value={machtgrad}>
-              {NPC_MACHTGRAD_LABELS[machtgrad]}
+              {t(`libraryItems.npcs.machtgrad.${machtgrad}`)}
               {filters.machtgrade.includes(machtgrad) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -238,8 +239,9 @@ export function NpcCreatureLibraryFiltersBar({
 
         <FilterSelect
           id="npc-library-filter-role"
-          label="Kampfrolle"
-          placeholder="Kampfrolle wählen"
+          label={roleLabel}
+          placeholder={t('libraryItems.npcs.filters.combatRolePlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: roleLabel })}
           selectKey={`role:${filters.combatRoles.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -253,7 +255,7 @@ export function NpcCreatureLibraryFiltersBar({
         >
           {COMBAT_ROLES.map((role) => (
             <SelectItem key={role} value={role}>
-              {NPC_COMBAT_ROLE_LABELS[role]}
+              {t(`libraryItems.npcs.combatRole.${role}`)}
               {filters.combatRoles.includes(role) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -261,8 +263,9 @@ export function NpcCreatureLibraryFiltersBar({
 
         <FilterSelect
           id="npc-library-filter-sheet"
-          label="Darstellung"
-          placeholder="Darstellung wählen"
+          label={sheetLabel}
+          placeholder={t('libraryItems.npcs.filters.sheetModePlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: sheetLabel })}
           selectKey={`sheet:${filters.sheetModes.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -276,7 +279,7 @@ export function NpcCreatureLibraryFiltersBar({
         >
           {NPC_CREATURE_SHEET_MODES.map((mode) => (
             <SelectItem key={mode} value={mode}>
-              {NPC_CREATURE_SHEET_MODE_LABELS[mode]}
+              {t(`libraryItems.npcs.sheetMode.${mode}`)}
               {filters.sheetModes.includes(mode) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -284,8 +287,9 @@ export function NpcCreatureLibraryFiltersBar({
 
         <FilterSelect
           id="npc-library-filter-source"
-          label="Quelle"
-          placeholder="Quelle wählen"
+          label={sourceLabel}
+          placeholder={t('libraryItems.npcs.filters.sourcePlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: sourceLabel })}
           selectKey={`source:${filters.sources.join(',')}`}
           onPick={(value) =>
             onChange({
@@ -299,7 +303,7 @@ export function NpcCreatureLibraryFiltersBar({
         >
           {LIBRARY_NPC_CREATURE_SOURCES.map((source) => (
             <SelectItem key={source} value={source}>
-              {LIBRARY_NPC_SOURCE_LABELS[source]}
+              {t(`libraryItems.npcs.source.${source}`)}
               {filters.sources.includes(source) ? ' ✓' : ''}
             </SelectItem>
           ))}
@@ -307,14 +311,14 @@ export function NpcCreatureLibraryFiltersBar({
       </div>
 
       {chips.length > 0 || showReset ? (
-        <div className="flex flex-wrap items-center gap-2" aria-label="Aktive Filter">
+        <div className="flex flex-wrap items-center gap-2" aria-label={t('libraryItems.common.activeFilters')}>
           {chips.map((chip) => (
             <Badge key={chip.key} variant="secondary" className="gap-1 pr-1 text-xs">
               <span>{chip.label}</span>
               <button
                 type="button"
                 className="inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-sm hover:bg-muted"
-                aria-label={`${chip.label} entfernen`}
+                aria-label={t('libraryItems.common.removeChipAria', { label: chip.label })}
                 onClick={chip.remove}
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -329,7 +333,7 @@ export function NpcCreatureLibraryFiltersBar({
               className="h-11 min-h-11 px-3"
               onClick={onReset}
             >
-              Filter zurücksetzen
+              {t('libraryItems.common.resetFilters')}
             </Button>
           ) : null}
         </div>

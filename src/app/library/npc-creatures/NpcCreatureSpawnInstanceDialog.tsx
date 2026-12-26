@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../shared/ui/select';
+import { useLocale } from '../../../lib/i18n';
 
 export interface NpcCreatureSpawnInstanceDialogProps {
   open: boolean;
@@ -44,6 +45,7 @@ export function NpcCreatureSpawnInstanceDialog({
   gmProjects,
   onSpawned,
 }: NpcCreatureSpawnInstanceDialogProps) {
+  const { t } = useLocale();
   const [projectId, setProjectId] = useState('');
   const [instanceKind, setInstanceKind] = useState<NpcCreatureInstanceKind>('generic');
   const [members, setMembers] = useState<ProjectMemberDto[]>([]);
@@ -79,7 +81,7 @@ export function NpcCreatureSpawnInstanceDialog({
           toast.error(
             error instanceof Error
               ? error.message
-              : 'Mitglieder konnten nicht geladen werden.',
+              : t('libraryItems.npcs.dialogs.membersLoadFailed'),
           );
           setMembers([]);
         }
@@ -94,7 +96,7 @@ export function NpcCreatureSpawnInstanceDialog({
 
   const handleSpawn = async () => {
     if (!definition || !projectId) {
-      toast.error('Bitte ein Abenteuer wählen.');
+      toast.error(t('libraryItems.npcs.spawn.selectAdventureError'));
       return;
     }
     setSaving(true);
@@ -105,13 +107,13 @@ export function NpcCreatureSpawnInstanceDialog({
         instanceKind,
         activeMemberUserIds: members.map((member) => member.user_id),
       });
-      toast.success(`${created.displayName} hinzugefügt.`);
+      toast.success(t('libraryItems.npcs.spawn.added', { name: created.displayName }));
       onSpawned?.();
       onOpenChange(false);
     } catch (error) {
       console.error('Spawn instance failed:', error);
       toast.error(
-        error instanceof Error ? error.message : 'Instanz konnte nicht erzeugt werden.',
+        error instanceof Error ? error.message : t('libraryItems.npcs.spawn.failed'),
       );
     } finally {
       setSaving(false);
@@ -125,17 +127,17 @@ export function NpcCreatureSpawnInstanceDialog({
         data-npc-spawn-instance-dialog
       >
         <DialogHeader>
-          <DialogTitle>Zum Abenteuer hinzufügen</DialogTitle>
+          <DialogTitle>{t('libraryItems.npcs.spawn.title')}</DialogTitle>
           <DialogDescription>
             {definition
-              ? `Erzeugt eine eigene Instanz von „${definition.name}“ mit eigenem Laufzeitstatus.`
-              : 'Wähle eine Figur und ein Abenteuer.'}
+              ? t('libraryItems.npcs.spawn.descriptionNamed', { name: definition.name })
+              : t('libraryItems.npcs.spawn.descriptionDefault')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="npc-spawn-project">Abenteuer</Label>
+            <Label htmlFor="npc-spawn-project">{t('libraryItems.npcs.spawn.adventureLabel')}</Label>
             <Select
               value={projectId}
               onValueChange={setProjectId}
@@ -146,7 +148,7 @@ export function NpcCreatureSpawnInstanceDialog({
                 className="h-11 min-h-11"
                 data-npc-spawn-project
               >
-                <SelectValue placeholder="Abenteuer wählen" />
+                <SelectValue placeholder={t('libraryItems.npcs.spawn.adventurePlaceholder')} />
               </SelectTrigger>
               <SelectContent>
                 {gmProjects.map((project) => (
@@ -159,7 +161,7 @@ export function NpcCreatureSpawnInstanceDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="npc-spawn-kind">Instanztyp</Label>
+            <Label htmlFor="npc-spawn-kind">{t('libraryItems.npcs.spawn.instanceKindLabel')}</Label>
             <Select
               value={instanceKind}
               onValueChange={(value) =>
@@ -176,10 +178,10 @@ export function NpcCreatureSpawnInstanceDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="generic">
-                  Generisch (Encounter, z. B. Wolf #1)
+                  {t('libraryItems.npcs.spawn.kindGeneric')}
                 </SelectItem>
                 <SelectItem value="persistent">
-                  Einzigartig persistent (kampagnenweit)
+                  {t('libraryItems.npcs.spawn.kindPersistent')}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -188,7 +190,7 @@ export function NpcCreatureSpawnInstanceDialog({
           {loadingMembers ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <CircleNotch className="size-4 animate-spin" aria-hidden="true" />
-              Mitglieder werden geladen…
+              {t('libraryItems.npcs.dialogs.loadingMembers')}
             </div>
           ) : null}
         </div>
@@ -201,7 +203,7 @@ export function NpcCreatureSpawnInstanceDialog({
             onClick={() => onOpenChange(false)}
             disabled={saving}
           >
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
           <Button
             type="button"
@@ -213,10 +215,10 @@ export function NpcCreatureSpawnInstanceDialog({
             {saving ? (
               <>
                 <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden="true" />
-                Wird hinzugefügt…
+                {t('libraryItems.npcs.spawn.submitting')}
               </>
             ) : (
-              'Hinzufügen'
+              t('libraryItems.npcs.spawn.submit')
             )}
           </Button>
         </DialogFooter>

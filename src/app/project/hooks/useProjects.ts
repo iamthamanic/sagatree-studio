@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import { projectService } from '../../../infrastructure/project/project-service';
 import { ENTITY_CACHE_KEYS, entityCache } from '../../../lib/entityCache';
+import { useLocale } from '../../../lib/i18n';
 import type { ProjectDto, ProjectVm, CreateProjectDto, JoinProjectDto } from '../../../domains/project/contracts/project.types';
 
 function toProjectDtoUpdates(updates: Partial<ProjectVm>): Partial<ProjectDto> {
@@ -28,6 +29,7 @@ function toProjectDtoUpdates(updates: Partial<ProjectVm>): Partial<ProjectDto> {
  * Custom hook for managing projects
  */
 export function useProjects() {
+  const { t } = useLocale();
   const [projects, setProjects] = useState<ProjectVm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function useProjects() {
       const data = await projectService.getUserProjects();
       setProjects(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch projects');
+      setError(err instanceof Error ? err.message : t('sagaSession.project.hooks.fetchFailed'));
       console.error('Error fetching projects:', err);
     } finally {
       setIsLoading(false);
@@ -59,7 +61,7 @@ export function useProjects() {
       entityCache.invalidate(ENTITY_CACHE_KEYS.projectSummaries);
       return newProject;
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Failed to create project';
+      const errorMsg = err instanceof Error ? err.message : t('sagaSession.project.hooks.createFailed');
       setError(errorMsg);
       throw new Error(errorMsg);
     }
@@ -73,7 +75,7 @@ export function useProjects() {
       entityCache.invalidate(ENTITY_CACHE_KEYS.projectSummaries);
       return project;
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Failed to join project';
+      const errorMsg = err instanceof Error ? err.message : t('sagaSession.project.hooks.joinFailed');
       setError(errorMsg);
       throw new Error(errorMsg);
     }
@@ -85,7 +87,7 @@ export function useProjects() {
       const updated = await projectService.updateProject(id, toProjectDtoUpdates(updates));
       setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Failed to update project';
+      const errorMsg = err instanceof Error ? err.message : t('sagaSession.project.hooks.updateFailed');
       setError(errorMsg);
       throw new Error(errorMsg);
     }
@@ -97,7 +99,7 @@ export function useProjects() {
       await projectService.deleteProject(id);
       setProjects((prev) => prev.filter((p) => p.id !== id));
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Failed to delete project';
+      const errorMsg = err instanceof Error ? err.message : t('sagaSession.project.hooks.deleteFailed');
       setError(errorMsg);
       throw new Error(errorMsg);
     }
@@ -109,7 +111,7 @@ export function useProjects() {
       await projectService.leaveProject(projectId);
       setProjects((prev) => prev.filter((p) => p.id !== projectId));
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Failed to leave project';
+      const errorMsg = err instanceof Error ? err.message : t('sagaSession.project.hooks.leaveFailed');
       setError(errorMsg);
       throw new Error(errorMsg);
     }

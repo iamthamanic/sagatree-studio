@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemAssetsPhase } from './useItemAssets';
 import type { ItemModel3dPhase } from './useItemAssets';
 
@@ -49,6 +50,7 @@ export function useItemVisualTools({
   captureSideProfilePng,
   modelJobActive = false,
 }: UseItemVisualToolsOptions) {
+  const { t } = useLocale();
   const [snapshotBusy, setSnapshotBusy] = useState(false);
 
   const canPreviewEnlarge = mode === '2d' || Boolean(model3d.previewUrl);
@@ -88,14 +90,14 @@ export function useItemVisualTools({
     try {
       const file = await captureSideProfilePng();
       if (!file) {
-        toast.error('3D-Snapshot fehlgeschlagen — Modell noch nicht bereit.');
+        toast.error(t('libraryItems.itemVisuals.tools.snapshotNotReady'));
         return;
       }
       await assets.uploadFile(file);
       setMode('2d');
-      toast.success('Seitenprofil als 2D-Bild gespeichert');
+      toast.success(t('libraryItems.itemVisuals.tools.snapshotSaved'));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Snapshot fehlgeschlagen');
+      toast.error(error instanceof Error ? error.message : t('libraryItems.itemVisuals.tools.snapshotFailed'));
     } finally {
       setSnapshotBusy(false);
     }
@@ -128,20 +130,20 @@ export function useItemVisualTools({
   };
 
   const to2dLabel = canSnapshotTo2d
-    ? 'Seitenprofil anhalten und als 2D-Snapshot speichern'
+    ? t('libraryItems.itemVisuals.tools.to2dReady')
     : mode === '3d'
-      ? '3D-Modell nötig für Seitenprofil-Snapshot'
-      : 'Zuerst 3D-Ansicht öffnen, dann Snapshot';
+      ? t('libraryItems.itemVisuals.tools.to2dNeedModel')
+      : t('libraryItems.itemVisuals.tools.to2dOpen3dFirst');
 
   const to3dLabel = canConvertTo3d
-    ? '2D-Bild in 3D-Modell verwandeln'
+    ? t('libraryItems.itemVisuals.tools.to3dReady')
     : model3d.canEdit
-      ? 'Zur 3D-Ansicht wechseln'
-      : '3D nicht verfügbar';
+      ? t('libraryItems.itemVisuals.tools.to3dSwitchView')
+      : t('libraryItems.itemVisuals.tools.to3dUnavailable');
 
   const meshyGenerate2dLabel = canMeshyGenerate2d
-    ? '2D-Bild mit Meshy generieren'
-    : 'Meshy nicht verbunden — unter Einstellungen → AI hinterlegen';
+    ? t('libraryItems.itemVisuals.tools.meshyGenerateReady')
+    : t('libraryItems.itemVisuals.tools.meshyDisconnected');
 
   return {
     snapshotBusy,

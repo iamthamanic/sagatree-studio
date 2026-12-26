@@ -4,6 +4,7 @@
  */
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type { SagaDefinitionDraft, SagaPregenRef } from '../../../domains/saga/contracts/saga-definition';
 import { listPreparedAdventurePregens } from '../../../domains/session/contracts/prepared-adventure-fixture';
 
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function SagaEditorPregensSection({ draft, readOnly, onChange }: Props) {
+  const { t } = useLocale();
   const catalog = listPreparedAdventurePregens();
   const selected = new Set(draft.pregens.map((p) => p.id));
 
@@ -29,7 +31,7 @@ export function SagaEditorPregensSection({ draft, readOnly, onChange }: Props) {
   return (
     <section className="flex flex-col gap-4" data-saga-editor-section="pregens">
       <p className="text-sm text-muted-foreground">
-        Vorgefertigte Charaktere als Referenzen (keine vollständige Charakter-Erstellung).
+        {t('sagaSession.saga.editor.pregens.description')}
       </p>
       <ul className="flex flex-col gap-2">
         {catalog.map((pregen) => {
@@ -52,7 +54,10 @@ export function SagaEditorPregensSection({ draft, readOnly, onChange }: Props) {
                 <span className="text-left">
                   {pregen.displayName}
                   <span className="ml-2 text-xs opacity-80">
-                    {pregen.classLabel} · Stufe {pregen.level}
+                    {t('sagaSession.saga.editor.pregens.meta', {
+                      classLabel: pregen.classLabel,
+                      level: pregen.level,
+                    })}
                   </span>
                 </span>
               </Button>

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LookProfileVersion } from '../../../domains/look/types';
 import type { CharacterStudioRuntime } from '../../../infrastructure/character/avatar/character-studio-runtime';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { AvatarCanvas } from '../../character';
 import type { LookEditorUiDraft } from './look-editor-draft';
 import { lookPreviewAvatarFromModelUrl } from './look-preview-avatar';
@@ -18,9 +19,7 @@ import {
   type LookPreviewFixtureId,
 } from './look-preview-fixtures';
 import {
-  LOOK_PREVIEW_CAMERA_LABELS,
   LOOK_PREVIEW_CAMERAS,
-  LOOK_PREVIEW_MODE_LABELS,
   LOOK_PREVIEW_MODES,
   lookPreviewCameraToAvatarFrame,
   type LookPreviewCameraId,
@@ -40,6 +39,7 @@ function variantCandidates(
   draft: LookEditorUiDraft,
   baseline: LookEditorUiDraft,
   versions: readonly LookProfileVersion[],
+  t: ReturnType<typeof useLocale>['t'],
 ): { id: string; label: string; version: LookProfileVersion }[] {
   const draftVer = ephemeralLookVersionFromDraft(draft, 'look-preview-draft');
   const baseVer = ephemeralLookVersionFromDraft(baseline, 'look-preview-baseline');
@@ -48,12 +48,12 @@ function variantCandidates(
     .slice(0, 2)
     .map((v) => ({
       id: `v-${v.version}`,
-      label: `Version ${v.version}`,
+      label: t('libraryItems.looks.versionLabel', { version: v.version }),
       version: v,
     }));
   return [
-    { id: 'draft', label: 'Entwurf', version: draftVer },
-    { id: 'baseline', label: 'Gespeichert', version: baseVer },
+    { id: 'draft', label: t('libraryItems.looks.preview.variantDraft'), version: draftVer },
+    { id: 'baseline', label: t('libraryItems.looks.preview.variantSaved'), version: baseVer },
     ...fromHistory,
   ].slice(0, 3);
 }
@@ -65,6 +65,7 @@ export function LookPreviewStage({
   displayName,
   versionLabel,
 }: LookPreviewStageProps) {
+  const { t } = useLocale();
   const [mode, setMode] = useState<LookPreviewMode>('normal');
   const [camera, setCamera] = useState<LookPreviewCameraId>('fullBody');
   const [fixtureId, setFixtureId] = useState<LookPreviewFixtureId>('playerHumanoid');
@@ -82,11 +83,26 @@ export function LookPreviewStage({
   }, [activeFixture]);
 
   const variants = useMemo(
-    () => variantCandidates(draft, baseline, versions),
-    [draft, baseline, versions],
+    () => variantCandidates(draft, baseline, versions, t),
+    [draft, baseline, versions, t],
   );
   const selectedVariant =
     variants.find((v) => v.id === selectedVariantId) ?? variants[0];
+
+  const fixtureNotice = (slot: (typeof fixtures)[number] | undefined): string | null => {
+    if (!slot || slot.supported) return null;
+    if (slot.id === 'playerHumanoid') return t('libraryItems.looks.preview.fixtureNotice.playerHumanoidMissing');
+    if (slot.id === 'item') return t('libraryItems.looks.preview.fixtureNotice.itemUnavailable');
+    if (slot.id === 'prop') return t('libraryItems.looks.preview.fixtureNotice.propUnavailable');
+    return t('libraryItems.looks.preview.unavailable');
+  };
+
+  const cameraNotice = (cam: LookPreviewCameraId): string | null => {
+    if (cam === 'threeQuarter') return t('libraryItems.looks.preview.cameraNotice.threeQuarter');
+    if (cam === 'environment') return t('libraryItems.looks.preview.cameraNotice.environment');
+    if (cam === 'itemProp') return t('libraryItems.looks.preview.cameraNotice.itemProp');
+    return null;
+  };
 
   const applyLookToStudio = (
     studio: CharacterStudioRuntime | null,
@@ -99,9 +115,11 @@ export function LookPreviewStage({
     const result = asNeutral
       ? studio.restorePbrNeutralLook()
       : studio.applyLookProfile(version);
+    const camMsg = cameraNotice(camera);
+    const fixMsg = fixtureNotice(activeFixture);
     if (result.noticeDe) setNotice(result.noticeDe);
-    else if (mapped.noticeDe) setNotice(mapped.noticeDe);
-    else if (activeFixture && !activeFixture.supported) setNotice(activeFixture.noticeDe);
+    else if (camMsg) setNotice(camMsg);
+    else if (fixMsg) setNotice(fixMsg);
     else setNotice(null);
   };
 
@@ -135,15 +153,15 @@ export function LookPreviewStage({
     try {
       const studio = studioRef.current;
       if (!studio) {
-        setNotice('Preview noch nicht bereit — Capture übersprungen.');
+        setNotice(t('libraryItems.looks.preview.notReadySkipped'));
         return;
       }
       const dataUrl = studio.capturePortraitDataUrl();
       if (!dataUrl) {
-        setNotice('Capture während Laden nicht möglich — bitte warten.');
+        setNotice(t('libraryItems.looks.preview.captureLoadingWait'));
         return;
       }
-      setNotice('Preview-Thumbnail erfasst (Hook bereit).');
+      setNotice(t('libraryItems.looks.preview.captureSuccess'));
     } finally {
       setCaptureBusy(false);
     }
@@ -161,7 +179,7 @@ export function LookPreviewStage({
     >
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-sm font-medium">
-          {displayName || 'Look-Vorschau'}
+          {displayName || t('libraryItems.looks.preview.titleFallback')}
           <span className="ml-2 text-xs font-normal text-muted-foreground">{versionLabel}</span>
         </p>
         <Button
@@ -172,14 +190,14 @@ export function LookPreviewStage({
           onClick={captureThumbnail}
           data-look-preview-capture
         >
-          Thumbnail
+          {t('libraryItems.looks.preview.thumbnailButton')}
         </Button>
       </div>
 
       <div
         className="flex flex-wrap gap-1"
         role="toolbar"
-        aria-label="Vergleichsmodus"
+        aria-label={t('libraryItems.looks.preview.modesAria')}
         data-look-preview-modes
       >
         {LOOK_PREVIEW_MODES.map((id) => (
@@ -192,7 +210,7 @@ export function LookPreviewStage({
             data-look-preview-mode-btn={id}
             onClick={() => setMode(id)}
           >
-            {LOOK_PREVIEW_MODE_LABELS[id]}
+            {t(`libraryItems.looks.preview.mode.${id}`)}
           </Button>
         ))}
       </div>
@@ -200,7 +218,7 @@ export function LookPreviewStage({
       <div
         className="flex flex-wrap gap-1"
         role="toolbar"
-        aria-label="Kamerapreset"
+        aria-label={t('libraryItems.looks.preview.camerasAria')}
         data-look-preview-cameras
       >
         {LOOK_PREVIEW_CAMERAS.map((id) => (
@@ -213,7 +231,7 @@ export function LookPreviewStage({
             data-look-preview-camera-btn={id}
             onClick={() => setCamera(id)}
           >
-            {LOOK_PREVIEW_CAMERA_LABELS[id]}
+            {t(`libraryItems.looks.preview.camera.${id}`)}
           </Button>
         ))}
       </div>
@@ -221,7 +239,7 @@ export function LookPreviewStage({
       <div
         className="flex gap-1 overflow-x-auto pb-1"
         role="list"
-        aria-label="Preview-Fixtures"
+        aria-label={t('libraryItems.looks.preview.fixturesAria')}
         data-look-preview-fixtures
       >
         {fixtures.map((slot) => (
@@ -236,12 +254,13 @@ export function LookPreviewStage({
             data-look-preview-fixture-supported={slot.supported ? 'true' : 'false'}
             onClick={() => {
               setFixtureId(slot.id);
-              if (!slot.supported) setNotice(slot.noticeDe);
+              const msg = fixtureNotice(slot);
+              if (msg) setNotice(msg);
             }}
           >
-            <span className="block font-medium">{slot.labelDe}</span>
+            <span className="block font-medium">{t(`libraryItems.looks.preview.fixture.${slot.id}`)}</span>
             {!slot.supported ? (
-              <span className="text-muted-foreground">{slot.noticeDe ?? 'Nicht verfügbar'}</span>
+              <span className="text-muted-foreground">{fixtureNotice(slot) ?? t('libraryItems.looks.preview.unavailable')}</span>
             ) : null}
           </button>
         ))}
@@ -274,7 +293,7 @@ export function LookPreviewStage({
               <p className="text-sm font-medium">{cell.label}</p>
               <p className="truncate text-xs text-muted-foreground">{cell.version.displayName}</p>
               <span className="mt-2 inline-block text-xs text-muted-foreground">
-                Tippen → als aktive Vorschau
+                {t('libraryItems.looks.preview.tapToActivate')}
               </span>
             </button>
           ))}
@@ -289,14 +308,13 @@ export function LookPreviewStage({
       >
         {!avatar ? (
           <div className="flex h-full min-h-[200px] items-center justify-center p-4 text-center text-sm text-muted-foreground">
-            {activeFixture?.noticeDe ??
-              'Keine renderbare Fixture für diesen Slot — Stage bleibt stabil.'}
+            {fixtureNotice(activeFixture) ?? t('libraryItems.looks.preview.noFixture')}
           </div>
         ) : showSplit ? (
           <>
             <div className="relative min-h-[200px] border-b border-border md:border-b-0 md:border-r" data-look-preview-pane="before">
               <p className="absolute left-2 top-2 z-10 rounded bg-background/80 px-2 py-1 text-xs">
-                PBR Neutral
+                {t('libraryItems.looks.preview.mode.pbrNeutral')}
               </p>
               <AvatarCanvas
                 avatar={avatar}
@@ -310,7 +328,7 @@ export function LookPreviewStage({
             </div>
             <div className="relative min-h-[200px]" data-look-preview-pane="after">
               <p className="absolute left-2 top-2 z-10 rounded bg-background/80 px-2 py-1 text-xs">
-                Look (Normal)
+                {t('libraryItems.looks.preview.afterLabel')}
               </p>
               <AvatarCanvas
                 avatar={avatar}

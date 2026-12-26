@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import type { RevealTarget } from '../../../domains/session/knowledge';
 
 type KnowledgeGmControlsProps = {
@@ -19,9 +20,10 @@ type KnowledgeGmControlsProps = {
 };
 
 export function KnowledgeGmControls({ isBusy, onReveal }: KnowledgeGmControlsProps) {
+  const { t } = useLocale();
   const [factId, setFactId] = useState('fact-secret-1');
-  const [title, setTitle] = useState('GM Geheimnis');
-  const [body, setBody] = useState('Nur für berechtigte Empfänger.');
+  const [title, setTitle] = useState(() => t('sagaSession.knowledge.gm.defaultTitle'));
+  const [body, setBody] = useState(() => t('sagaSession.knowledge.gm.defaultBody'));
   const [targetKind, setTargetKind] = useState<'everyone' | 'program' | 'players' | 'character'>(
     'everyone',
   );
@@ -46,11 +48,11 @@ export function KnowledgeGmControls({ isBusy, onReveal }: KnowledgeGmControlsPro
     <section
       className="space-y-3 rounded-md border border-border p-3"
       data-knowledge-gm="v1"
-      aria-label="Knowledge Reveal"
+      aria-label={t('sagaSession.knowledge.gm.aria')}
     >
-      <h3 className="text-sm font-medium">Knowledge / Reveal</h3>
+      <h3 className="text-sm font-medium">{t('sagaSession.knowledge.gm.title')}</h3>
       <label className="block space-y-1 text-xs text-muted-foreground">
-        Fact ID
+        {t('sagaSession.knowledge.gm.factIdLabel')}
         <input
           className="input input-bordered input-sm w-full"
           value={factId}
@@ -59,7 +61,7 @@ export function KnowledgeGmControls({ isBusy, onReveal }: KnowledgeGmControlsPro
         />
       </label>
       <label className="block space-y-1 text-xs text-muted-foreground">
-        Titel
+        {t('workspace.saga.titleLabel')}
         <input
           className="input input-bordered input-sm w-full"
           value={title}
@@ -67,7 +69,7 @@ export function KnowledgeGmControls({ isBusy, onReveal }: KnowledgeGmControlsPro
         />
       </label>
       <label className="block space-y-1 text-xs text-muted-foreground">
-        Inhalt (Secret)
+        {t('sagaSession.knowledge.gm.bodyLabel')}
         <textarea
           className="textarea textarea-bordered textarea-sm w-full"
           value={body}
@@ -77,7 +79,7 @@ export function KnowledgeGmControls({ isBusy, onReveal }: KnowledgeGmControlsPro
         />
       </label>
       <label className="block space-y-1 text-xs text-muted-foreground">
-        Ziel-Audience
+        {t('sagaSession.knowledge.gm.targetLabel')}
         <select
           className="select select-bordered select-sm w-full"
           value={targetKind}
@@ -86,15 +88,15 @@ export function KnowledgeGmControls({ isBusy, onReveal }: KnowledgeGmControlsPro
           }
           data-knowledge-target
         >
-          <option value="everyone">Alle</option>
-          <option value="players">Spieler</option>
-          <option value="character">Charakter</option>
-          <option value="program">Program Output</option>
+          <option value="everyone">{t('sagaSession.knowledge.gm.targetEveryone')}</option>
+          <option value="players">{t('sagaSession.knowledge.gm.targetPlayers')}</option>
+          <option value="character">{t('editors.character.fallbackName')}</option>
+          <option value="program">{t('sagaSession.knowledge.gm.targetProgram')}</option>
         </select>
       </label>
       {targetKind === 'character' ? (
         <label className="block space-y-1 text-xs text-muted-foreground">
-          Character ID
+          {t('sagaSession.knowledge.gm.characterIdLabel')}
           <input
             className="input input-bordered input-sm w-full"
             value={characterId}
@@ -110,7 +112,7 @@ export function KnowledgeGmControls({ isBusy, onReveal }: KnowledgeGmControlsPro
         onClick={() => void submit()}
         data-knowledge-reveal
       >
-        {isBusy ? 'Reveal…' : 'Reveal senden'}
+        {isBusy ? t('sagaSession.knowledge.gm.revealing') : t('sagaSession.knowledge.gm.revealButton')}
       </Button>
     </section>
   );

@@ -5,6 +5,7 @@
  * Holds streams until stop/unmount. No LiveKit publish. Prefs = deviceId localStorage only.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { SessionRole } from '../../../domains/session/contracts/live-session-access';
 import {
   LOBBY_MEDIA_PREFS_STORAGE_KEY,
@@ -117,6 +118,7 @@ function stopStream(stream: MediaStream | null): void {
 export function useLobbyMediaPreview(
   input: UseLobbyMediaPreviewInput,
 ): UseLobbyMediaPreviewResult {
+  const { t } = useLocale();
   const [cameraStatus, setCameraStatus] = useState<LobbyMediaDeviceStatus>('idle');
   const [microphoneStatus, setMicrophoneStatus] = useState<LobbyMediaDeviceStatus>('idle');
   const [liveActStatus, setLiveActStatus] = useState<LobbyLiveActStatus>('unknown');
@@ -421,7 +423,7 @@ export function useLobbyMediaPreview(
         setLiveActPreview(null);
         setLiveActOptions([]);
         setSelectedLiveActOptionId(null);
-        setLiveActHintDe('Kein Charakter gebunden — bitte zuerst einen Charakter zuweisen.');
+        setLiveActHintDe(t('sagaSession.hooks.lobbyMedia.noCharacterBound'));
         return;
       }
       setLiveActHintDe(null);
@@ -434,7 +436,7 @@ export function useLobbyMediaPreview(
       }
       const option: LobbyLiveActPreviewOption = {
         id: input.selfCharacterId,
-        name: input.selfCharacterName ?? 'Charakter',
+        name: input.selfCharacterName ?? t('editors.character.fallbackName'),
         imageUrl,
         kind: 'character',
       };
@@ -452,7 +454,7 @@ export function useLobbyMediaPreview(
         setLiveActActive(false);
         setLiveActPreview(null);
         setSelectedLiveActOptionId(null);
-        setLiveActHintDe('Keine NPCs/Kreaturen in der Bibliothek verfügbar.');
+        setLiveActHintDe(t('sagaSession.hooks.lobbyMedia.noNpcsAvailable'));
         return;
       }
       setLiveActHintDe(null);
@@ -467,8 +469,8 @@ export function useLobbyMediaPreview(
     setLiveActPreview(null);
     setLiveActOptions([]);
     setSelectedLiveActOptionId(null);
-    setLiveActHintDe('LiveAct-Vorschau nur für Spieler oder Gamemaster.');
-  }, [input.selfCharacterId, input.selfCharacterName, input.selfRole, loadNpcOptions]);
+    setLiveActHintDe(t('sagaSession.hooks.lobbyMedia.previewRolesOnly'));
+  }, [input.selfCharacterId, input.selfCharacterName, input.selfRole, loadNpcOptions, t]);
 
   const selectLiveActOption = useCallback(
     (optionId: string) => {

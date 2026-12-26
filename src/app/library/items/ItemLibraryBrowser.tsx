@@ -14,6 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import type { ItemDefinition } from '../../../domains/items';
+import { useLocale } from '../../../lib/i18n';
 import {
   archiveDefinition,
   forkDefinition,
@@ -39,6 +40,7 @@ export function ItemLibraryBrowser({
   onCreateItem,
   onOpenItem,
 }: ItemLibraryBrowserProps) {
+  const { t } = useLocale();
   const library = useItemLibrary({ enabled });
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
@@ -47,25 +49,27 @@ export function ItemLibraryBrowser({
     try {
       const created = await forkDefinition(item.id, { scope: 'personal' });
       toast.success(
-        `Item dupliziert${created.publicId ? ` (${created.publicId})` : ''}`,
+        created.publicId
+          ? t('libraryItems.items.browser.duplicatedWithId', { publicId: created.publicId })
+          : t('libraryItems.items.browser.duplicated'),
       );
       library.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Duplizieren fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('libraryItems.common.duplicateFailed'));
     } finally {
       setBusyItemId(null);
     }
   };
 
   const handleArchiveItem = async (item: ItemDefinition) => {
-    if (!confirm(`„${item.name}“ archivieren?`)) return;
+    if (!confirm(t('libraryItems.items.browser.archiveConfirm', { name: item.name }))) return;
     setBusyItemId(item.id);
     try {
       await archiveDefinition(item.id);
-      toast.success('Item archiviert');
+      toast.success(t('libraryItems.items.browser.archived'));
       library.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Archivieren fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('libraryItems.common.archiveFailed'));
     } finally {
       setBusyItemId(null);
     }
@@ -83,11 +87,11 @@ export function ItemLibraryBrowser({
         />
         <Input
           type="search"
-          placeholder="Gegenstände suchen…"
+          placeholder={t('libraryItems.items.browser.searchPlaceholder')}
           value={library.searchQuery}
           onChange={(event) => library.setSearchQuery(event.target.value)}
           className="h-11 min-h-11 pl-10"
-          aria-label="Gegenstände suchen"
+          aria-label={t('libraryItems.items.browser.searchAria')}
           data-item-library-search
         />
       </div>
@@ -109,7 +113,7 @@ export function ItemLibraryBrowser({
             data-item-library-create
           >
             <Plus className="mr-2 size-4" aria-hidden="true" />
-            Neues Item erstellen
+            {t('libraryItems.items.browser.createButton')}
           </Button>
         </div>
       ) : null}
@@ -118,7 +122,7 @@ export function ItemLibraryBrowser({
         <div
           className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
           aria-busy="true"
-          aria-label="Gegenstände werden geladen"
+          aria-label={t('libraryItems.items.browser.loadingAria')}
           data-item-library-loading
         >
           {Array.from({ length: 8 }).map((_, index) => (
@@ -140,7 +144,7 @@ export function ItemLibraryBrowser({
           <p className="text-sm text-destructive">{library.error}</p>
           <Button type="button" variant="outline" size="sm" onClick={library.refresh}>
             <ArrowsClockwise className="mr-2 size-4" aria-hidden="true" />
-            Erneut versuchen
+            {t('common.actions.retry')}
           </Button>
         </div>
       ) : null}
@@ -153,15 +157,15 @@ export function ItemLibraryBrowser({
           <Package className="size-10 text-muted-foreground" aria-hidden="true" />
           {library.hasActiveFilters ? (
             <>
-              <p className="text-muted-foreground">Keine Treffer für Suche und Filter</p>
+              <p className="text-muted-foreground">{t('libraryItems.common.noFilterResults')}</p>
               <Button type="button" variant="outline" size="sm" onClick={library.resetFilters}>
-                Filter zurücksetzen
+                {t('libraryItems.common.resetFilters')}
               </Button>
             </>
           ) : library.items.length === 0 ? (
-            <p className="text-muted-foreground">Noch keine Gegenstände verfügbar</p>
+            <p className="text-muted-foreground">{t('libraryItems.items.browser.emptyNone')}</p>
           ) : (
-            <p className="text-muted-foreground">Keine Gegenstände gefunden</p>
+            <p className="text-muted-foreground">{t('libraryItems.items.browser.emptySearch')}</p>
           )}
         </div>
       ) : null}
@@ -175,8 +179,13 @@ export function ItemLibraryBrowser({
             onOpenItem={(item) => onOpenItem(item.id)}
             toolbarLeft={
               library.hasActiveFilters
-                ? `${library.filteredItems.length} von ${library.items.length} Gegenständen`
-                : `${library.filteredItems.length} Gegenstand${library.filteredItems.length === 1 ? '' : 'e'}`
+                ? t('libraryItems.items.browser.countFiltered', {
+                    filtered: library.filteredItems.length,
+                    total: library.items.length,
+                  })
+                : library.filteredItems.length === 1
+                  ? t('libraryItems.items.browser.countOne', { count: library.filteredItems.length })
+                  : t('libraryItems.items.browser.countMany', { count: library.filteredItems.length })
             }
             toolbarRight={
               <Button
@@ -185,11 +194,11 @@ export function ItemLibraryBrowser({
                 className="h-8"
                 onClick={onCreateItem}
                 data-item-library-create
-                aria-label="Neues Item erstellen"
+                aria-label={t('libraryItems.items.browser.createButton')}
               >
                 <Plus className="mr-1 size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Neues Item erstellen</span>
-                <span className="sm:hidden">Neu</span>
+                <span className="hidden sm:inline">{t('libraryItems.items.browser.createButton')}</span>
+                <span className="sm:hidden">{t('library.actions.newShort')}</span>
               </Button>
             }
             renderItem={(item, context) => (

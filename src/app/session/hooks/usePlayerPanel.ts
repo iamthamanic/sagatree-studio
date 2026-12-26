@@ -31,6 +31,7 @@ import { characterService } from '../../../infrastructure/character/character-se
 import { projectService } from '../../../infrastructure/project/project-service';
 import { sessionService } from '../../../infrastructure/session/session-service';
 import { useAuth } from '../../../lib/auth-context';
+import { useLocale } from '../../../lib/i18n';
 import { useSessionRuntime } from './useSessionRuntime';
 
 export interface RequestCheckOptions {
@@ -107,6 +108,9 @@ export function usePlayerPanel(input: {
 }): UsePlayerPanelResult {
   const enabled = input.enabled !== false;
   const { user } = useAuth();
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [character, setCharacter] = useState<CharacterVm | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
@@ -139,7 +143,7 @@ export function usePlayerPanel(input: {
         setSessionId(session.id);
 
         if (!input.characterPublicId) {
-          setBootstrapError('Charakter-Route fehlt — bitte über Session-Join beitreten');
+          setBootstrapError(tRef.current('sagaSession.hooks.playerPanel.missingCharacterRoute'));
           setCharacter(null);
           setIsBootstrapping(false);
           return;
@@ -149,9 +153,7 @@ export function usePlayerPanel(input: {
         if (cancelled) return;
         const membership = detail.players.find((p) => p.userId === user?.id);
         if (!membership?.characterId) {
-          setBootstrapError(
-            'Kein Charakter an diese Session gebunden. Bitte über Session-Join mit Charakter beitreten.',
-          );
+          setBootstrapError(tRef.current('sagaSession.hooks.playerPanel.noCharacterBound'));
           setIsBootstrapping(false);
           return;
         }
@@ -166,7 +168,9 @@ export function usePlayerPanel(input: {
         setIsBootstrapping(false);
       } catch (err) {
         if (cancelled) return;
-        setBootstrapError(err instanceof Error ? err.message : 'Player Panel konnte nicht geladen werden');
+        setBootstrapError(
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.playerPanel.loadError'),
+        );
         setIsBootstrapping(false);
       }
     };

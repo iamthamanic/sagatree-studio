@@ -4,7 +4,8 @@
  *
  * Consumes Director Runtime (#375). Not GM gameplay. Route grants no capability.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../lib/i18n';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Button } from '../../shared/ui/button';
 import { Label } from '../../shared/ui/label';
@@ -22,23 +23,24 @@ type DirectorControlRoomScreenProps = {
   onNavigateHome: () => void;
 };
 
-const SOURCES: { id: string; label: string; source: SourceRef }[] = [
-  { id: 'scene', label: 'Szene / Map', source: { kind: 'shared-scene' } },
-  { id: 'neutral', label: 'Neutral', source: { kind: 'neutral' } },
-  { id: 'look', label: 'Look (offline-safe)', source: { kind: 'look', lookId: null } },
-];
-
-const LAYOUTS: { id: string; label: string; layout: LayoutPresetRef }[] = [
-  { id: 'full', label: 'Fullscreen 16:9', layout: { kind: 'fullscreen-16x9' } },
-  { id: 'letter', label: 'Letterbox', layout: { kind: 'letterbox' } },
-  { id: 'split', label: 'Split Focus', layout: { kind: 'split-focus' } },
-];
-
 export function DirectorControlRoomScreen({
   sagaPublicId,
   sessionPublicId,
   onNavigateHome,
 }: DirectorControlRoomScreenProps) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const sources: { id: string; label: string; source: SourceRef }[] = [
+    { id: 'scene', label: t('sagaSession.director.sources.scene'), source: { kind: 'shared-scene' } },
+    { id: 'neutral', label: t('sagaSession.director.sources.neutral'), source: { kind: 'neutral' } },
+    { id: 'look', label: t('sagaSession.director.sources.look'), source: { kind: 'look', lookId: null } },
+  ];
+  const layouts: { id: string; label: string; layout: LayoutPresetRef }[] = [
+    { id: 'full', label: t('sagaSession.director.layouts.full'), layout: { kind: 'fullscreen-16x9' } },
+    { id: 'letter', label: t('sagaSession.director.layouts.letter'), layout: { kind: 'letterbox' } },
+    { id: 'split', label: t('sagaSession.director.layouts.split'), layout: { kind: 'split-focus' } },
+  ];
   const band = useAdaptiveBand();
   const phone = band === 'phone';
   const { user } = useAuth();
@@ -79,7 +81,7 @@ export function DirectorControlRoomScreen({
         }
       } catch (err) {
         if (!cancelled) {
-          setDenied(err instanceof Error ? err.message : 'Director-Zugang fehlgeschlagen');
+          setDenied(err instanceof Error ? err.message : tRef.current('sagaSession.director.accessFailed'));
         }
       }
     })();
@@ -94,15 +96,17 @@ export function DirectorControlRoomScreen({
       data-director-preview-pane="v1"
     >
       <div className="border-b border-amber-500/40 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-200">
-        Preview (nicht live)
+        {t('sagaSession.director.previewHeader')}
       </div>
       <div className="min-h-0 flex-1 p-2 text-xs text-muted-foreground">
         <p>
-          Source: {director.state.preview.source.kind} · Layout:{' '}
-          {director.state.preview.layout.kind}
+          {t('sagaSession.director.previewMeta', {
+            source: director.state.preview.source.kind,
+            layout: director.state.preview.layout.kind,
+          })}
         </p>
         <p className="mt-2">
-          Preview ändert Program erst nach Take oder Auto-Cue.
+          {t('sagaSession.director.previewHint')}
         </p>
       </div>
     </div>
@@ -114,7 +118,7 @@ export function DirectorControlRoomScreen({
       data-director-program-pane="v1"
     >
       <div className="border-b border-cyan-500/40 px-2 py-1 text-xs font-medium text-cyan-800 dark:text-cyan-200">
-        Program · Rev {director.programRevision}
+        {t('sagaSession.director.programHeader', { rev: director.programRevision })}
       </div>
       <div className="min-h-0 flex-1">
         <ProgramDisplayShell
@@ -131,12 +135,11 @@ export function DirectorControlRoomScreen({
       className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto p-2"
       data-director-sources="v1"
     >
-      <h2 className="text-sm font-medium">Sources</h2>
+      <h2 className="text-sm font-medium">{t('sagaSession.director.sourcesHeading')}</h2>
       <p className="text-xs text-muted-foreground">
-        Player-Kameras / Avatare / LiveAct erscheinen hier wenn Media-Plane online;
-        offline Sources crashen Program nicht.
+        {t('sagaSession.director.sourcesHint')}
       </p>
-      {SOURCES.map((s) => (
+      {sources.map((s) => (
         <Button
           key={s.id}
           type="button"
@@ -157,7 +160,7 @@ export function DirectorControlRoomScreen({
         </Button>
       ))}
       <p className="mt-2 text-xs text-muted-foreground" data-director-source-offline>
-        Media offline → Preview zeigt Platzhalter, Program bleibt stabil.
+        {t('sagaSession.director.mediaOfflineHint')}
       </p>
     </aside>
   );
@@ -168,9 +171,9 @@ export function DirectorControlRoomScreen({
       data-director-controls="v1"
     >
       <div>
-        <h2 className="text-sm font-medium">Layouts</h2>
+        <h2 className="text-sm font-medium">{t('sagaSession.director.layoutsHeading')}</h2>
         <div className="mt-1 flex flex-col gap-2">
-          {LAYOUTS.map((l) => (
+          {layouts.map((l) => (
             <Button
               key={l.id}
               type="button"
@@ -194,11 +197,13 @@ export function DirectorControlRoomScreen({
       </div>
 
       <div data-director-automatic="v1">
-        <Label className="text-xs">Automatic Mode</Label>
+        <Label className="text-xs">{t('sagaSession.director.automaticModeLabel')}</Label>
         <p className="text-xs text-muted-foreground" data-director-automatic-status>
-          {director.state.automaticMode === 'on' ? 'AN' : 'AUS'}
+          {director.state.automaticMode === 'on'
+            ? t('sagaSession.director.autoOnStatus')
+            : t('sagaSession.director.autoOffStatus')}
           {director.state.lastCue
-            ? ` · letzter Cue: ${director.state.lastCue.trigger}`
+            ? ` · ${t('sagaSession.director.lastCue', { trigger: director.state.lastCue.trigger })}`
             : ''}
         </p>
         <div className="mt-1 flex gap-2">
@@ -210,7 +215,7 @@ export function DirectorControlRoomScreen({
             disabled={director.isBusy || !access}
             onClick={() => void director.run({ op: 'set_automatic_mode', mode: 'on' })}
           >
-            Auto an
+            {t('sagaSession.director.autoOnButton')}
           </Button>
           <Button
             type="button"
@@ -221,13 +226,13 @@ export function DirectorControlRoomScreen({
             disabled={director.isBusy || !access}
             onClick={() => void director.run({ op: 'set_automatic_mode', mode: 'off' })}
           >
-            Auto aus
+            {t('sagaSession.director.autoOffButton')}
           </Button>
         </div>
       </div>
 
       <div className="flex flex-col gap-2" data-director-cues="v1">
-        <h2 className="text-sm font-medium">Cues</h2>
+        <h2 className="text-sm font-medium">{t('sagaSession.director.cuesHeading')}</h2>
         <Button
           type="button"
           size="sm"
@@ -236,7 +241,7 @@ export function DirectorControlRoomScreen({
           disabled={director.isBusy || !access}
           onClick={() => void director.run({ op: 'take_preview_to_program' })}
         >
-          Take Preview → Program
+          {t('sagaSession.director.takePreviewButton')}
         </Button>
         <Button
           type="button"
@@ -255,26 +260,28 @@ export function DirectorControlRoomScreen({
             })
           }
         >
-          Manual Cue Apply
+          {t('sagaSession.director.manualCueButton')}
         </Button>
       </div>
 
       <div data-director-timeline="v1">
-        <h2 className="text-sm font-medium">Event Timeline</h2>
+        <h2 className="text-sm font-medium">{t('sagaSession.director.timelineHeading')}</h2>
         <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
           {director.state.lastCue ? (
             <li data-director-timeline-item="last">
               {director.state.lastCue.trigger}
-              {director.state.lastCue.manual ? ' (manual)' : ' (auto)'}
+              {director.state.lastCue.manual
+                ? ` (${t('sagaSession.director.cueManualSuffix')})`
+                : ` (${t('sagaSession.director.cueAutoSuffix')})`}
             </li>
           ) : (
-            <li>Noch keine Cues.</li>
+            <li>{t('sagaSession.director.noCuesYet')}</li>
           )}
         </ul>
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Keine Gameplay-Aktionen (Schaden, Inventar, Secrets).
+        {t('sagaSession.director.noGameplayHint')}
       </p>
       {director.error ? (
         <p className="text-xs text-destructive" role="alert" data-director-error>
@@ -282,7 +289,7 @@ export function DirectorControlRoomScreen({
         </p>
       ) : null}
       <Button type="button" variant="outline" className="min-h-11" onClick={onNavigateHome}>
-        Zurück
+        {t('workspace.saga.back')}
       </Button>
     </aside>
   );
@@ -290,15 +297,15 @@ export function DirectorControlRoomScreen({
   if (denied) {
     return (
       <div className="flex h-full flex-col gap-3 p-6" data-director-denied="v1">
-        <h1 className="text-xl font-semibold">Director Control Room</h1>
+        <h1 className="text-xl font-semibold">{t('sagaSession.director.title')}</h1>
         <p className="text-sm text-destructive" role="alert">
           {denied}
         </p>
         <p className="text-sm text-muted-foreground">
-          Route `/live/director` gewährt keine Rechte — Capability/GM erforderlich.
+          {t('sagaSession.director.deniedHint')}
         </p>
         <Button type="button" variant="outline" className="min-h-11 self-start" onClick={onNavigateHome}>
-          Zurück
+          {t('workspace.saga.back')}
         </Button>
       </div>
     );
@@ -311,12 +318,12 @@ export function DirectorControlRoomScreen({
       data-au-surface="director-control"
     >
       <div className="border-b border-border px-3 py-2 text-xs text-muted-foreground sm:px-4">
-        {`Live Director · Production Control Room · ${sagaPublicId} / ${sessionPublicId} — URL gewährt keine Rechte`}
+        {t('sagaSession.director.topbarLabel', { sagaId: sagaPublicId, sessionId: sessionPublicId })}
       </div>
       {phone ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2" data-director-mobile="v1">
           <p className="text-xs text-muted-foreground">
-            Mobile: Monitor + Notfall-Cues. Volle Workstation empfohlen auf Desktop.
+            {t('sagaSession.director.mobileHint')}
           </p>
           {programPane}
           <Button
@@ -333,7 +340,7 @@ export function DirectorControlRoomScreen({
               })
             }
           >
-            Emergency Cue
+            {t('sagaSession.director.emergencyCueButton')}
           </Button>
           {controlsRail}
         </div>

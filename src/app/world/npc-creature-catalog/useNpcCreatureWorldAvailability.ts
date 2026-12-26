@@ -3,7 +3,8 @@
  * (#199). Pack toggles, include/exclude, personal switch, live effective count.
  * Location: src/app/world/npc-creature-catalog/useNpcCreatureWorldAvailability.ts
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { NpcCreatureDefinition } from '../../../domains/npc-creature';
 import {
   ANIMALS_PACK_ID,
@@ -24,9 +25,14 @@ import {
 import { loadWorldProfileNpcCreatureCatalog, listNpcCreatureDefinitions } from '../../../infrastructure/npc-creature/npc-creature-service';
 import type { WorldModuleConfigMap } from '../../../domains/world/contracts/world.types';
 
-const BASE_PACK_LABELS: Readonly<Record<string, string>> = {
-  [FANTASY_BASICS_PACK_ID]: 'Fantasy Basics',
-  [ANIMALS_PACK_ID]: 'Tiere',
+const BASE_PACK_LABEL_KEYS: Readonly<
+  Record<
+    string,
+    'worldTools.npcCatalog.packFantasyBasics' | 'worldTools.npcCatalog.packAnimals'
+  >
+> = {
+  [FANTASY_BASICS_PACK_ID]: 'worldTools.npcCatalog.packFantasyBasics',
+  [ANIMALS_PACK_ID]: 'worldTools.npcCatalog.packAnimals',
 };
 
 export interface PackToggleVm {
@@ -122,6 +128,9 @@ export function useNpcCreatureWorldAvailability({
   worldProfileId,
   catalogRevision = 0,
 }: UseNpcCreatureWorldAvailabilityArgs): UseNpcCreatureWorldAvailabilityResult {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { config, diagnosis } = getNpcCreatureCatalogModuleConfig(modules);
   const [searchQuery, setSearchQuery] = useState('');
   const [worldDefinitions, setWorldDefinitions] = useState<NpcCreatureDefinition[]>([]);
@@ -154,7 +163,7 @@ export function useNpcCreatureWorldAvailability({
         setWorldDefsError(
           err instanceof Error
             ? err.message
-            : 'Welt-NPCs/-Kreaturen konnten nicht geladen werden.',
+            : tRef.current('worldTools.npcCatalog.loadError'),
         );
         setWorldDefinitions([]);
       })
@@ -188,13 +197,16 @@ export function useNpcCreatureWorldAvailability({
   const knownContext = listContextNpcCreaturePacks();
   const knownPackIds = new Set([...knownBase, ...knownContext].map((pack) => pack.id));
 
-  const basePacks: PackToggleVm[] = knownBase.map((pack) => ({
-    id: pack.id,
-    label: BASE_PACK_LABELS[pack.id] ?? pack.name,
-    description: pack.description,
-    enabled: enabledPackSet.has(pack.id),
-    unknown: false,
-  }));
+  const basePacks: PackToggleVm[] = knownBase.map((pack) => {
+    const labelKey = BASE_PACK_LABEL_KEYS[pack.id];
+    return {
+      id: pack.id,
+      label: labelKey ? t(labelKey) : pack.name,
+      description: pack.description,
+      enabled: enabledPackSet.has(pack.id),
+      unknown: false,
+    };
+  });
 
   const contextPacks: PackToggleVm[] = knownContext.map((pack) => ({
     id: pack.id,
@@ -209,7 +221,7 @@ export function useNpcCreatureWorldAvailability({
     contextPacks.push({
       id: packId,
       label: packId,
-      description: 'Unbekanntes Pack (von neuerer App-Version). Bleibt erhalten.',
+      description: t('worldTools.common.unknownPackDesc'),
       enabled: true,
       unknown: true,
     });

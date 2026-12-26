@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from '../../../shared/ui/select';
 import { WEAPON_DAMAGE_OPTIONS } from '../../character';
+import { useLocale } from '../../../lib/i18n';
 import {
   parseItemCost,
   parseItemLoad,
@@ -29,15 +30,16 @@ export interface ItemRulesSectionProps {
 }
 
 export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionProps) {
+  const { t } = useLocale();
   return (
     <section className="space-y-4" data-item-workbench-rules aria-labelledby="wb-rules">
       <h2 id="wb-rules" className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        SagaTree-Regeln
+        {t('libraryItems.itemWorkbench.rules.heading')}
       </h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="space-y-2">
-          <Label htmlFor="wb-load">Last *</Label>
+          <Label htmlFor="wb-load">{t('libraryItems.itemWorkbench.rules.loadRequired')}</Label>
           <Select
             value={String(form.load)}
             disabled={readOnly}
@@ -56,7 +58,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
           </Select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="wb-cost">Kosten *</Label>
+          <Label htmlFor="wb-cost">{t('libraryItems.itemWorkbench.rules.costRequired')}</Label>
           <Select
             value={String(form.cost)}
             disabled={readOnly}
@@ -75,7 +77,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
           </Select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="wb-stack">Stacklimit *</Label>
+          <Label htmlFor="wb-stack">{t('libraryItems.itemWorkbench.rules.stackLimitRequired')}</Label>
           <Input
             id="wb-stack"
             type="number"
@@ -96,10 +98,10 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
 
       {form.type === 'weapon' && (
         <div className="space-y-3 rounded-lg border border-border/60 bg-muted/10 p-4">
-          <p className="font-medium">Waffe</p>
+          <p className="font-medium">{t('libraryItems.items.kind.weapon')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Schaden *</Label>
+              <Label>{t('libraryItems.itemWorkbench.rules.damageRequired')}</Label>
               <Select
                 value={form.damage}
                 disabled={readOnly}
@@ -118,7 +120,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="wb-damage-type">Schadensart *</Label>
+              <Label htmlFor="wb-damage-type">{t('libraryItems.itemWorkbench.rules.damageTypeRequired')}</Label>
               <Input
                 id="wb-damage-type"
                 className="h-11 min-h-11"
@@ -129,7 +131,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label>Handhabung *</Label>
+              <Label>{t('libraryItems.itemWorkbench.rules.handlingRequired')}</Label>
               <Select
                 value={form.handling}
                 disabled={readOnly}
@@ -144,8 +146,8 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="oneHanded">Einhändig</SelectItem>
-                  <SelectItem value="twoHanded">Zweihändig</SelectItem>
+                  <SelectItem value="oneHanded">{t('libraryItems.itemWorkbench.rules.oneHanded')}</SelectItem>
+                  <SelectItem value="twoHanded">{t('libraryItems.itemWorkbench.rules.twoHanded')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -157,7 +159,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
                 disabled={readOnly}
                 onCheckedChange={(checked) => onChange({ ...form, finesse: checked === true })}
               />
-              Finesse
+              {t('libraryItems.itemWorkbench.rules.finesse')}
             </label>
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <Checkbox
@@ -165,11 +167,11 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
                 disabled={readOnly}
                 onCheckedChange={(checked) => onChange({ ...form, reichweite: checked === true })}
               />
-              Reichweite
+              {t('libraryItems.itemWorkbench.rules.reach')}
             </label>
           </div>
           <div className="space-y-2">
-            <Label>Durchdringung (0–3)</Label>
+            <Label>{t('libraryItems.itemWorkbench.rules.penetrationLabel')}</Label>
             <Select
               value={String(form.penetration)}
               disabled={readOnly}
@@ -186,7 +188,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
               <SelectContent>
                 {[0, 1, 2, 3].map((value) => (
                   <SelectItem key={value} value={String(value)}>
-                    {value === 0 ? 'Keine' : value}
+                    {value === 0 ? t('libraryItems.itemWorkbench.rules.none') : value}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -198,7 +200,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
       {form.type === 'armor' && (
         <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-border/60 bg-muted/10 p-4">
           <div className="space-y-2">
-            <Label>Schutz *</Label>
+            <Label>{t('libraryItems.itemWorkbench.rules.protectionRequired')}</Label>
             <Select
               value={String(form.protection)}
               disabled={readOnly}
@@ -222,7 +224,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Mindeststärke *</Label>
+            <Label>{t('libraryItems.itemWorkbench.rules.minStrengthRequired')}</Label>
             <Select
               value={String(form.minimumStrength)}
               disabled={readOnly}
@@ -247,7 +249,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
 
       {form.type === 'container' && (
         <div className="space-y-2 rounded-lg border border-border/60 bg-muted/10 p-4">
-          <Label htmlFor="wb-capacity">Kapazität (1–20) *</Label>
+          <Label htmlFor="wb-capacity">{t('libraryItems.itemWorkbench.rules.capacityRequired')}</Label>
           <Input
             id="wb-capacity"
             type="number"
@@ -271,7 +273,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
 
       {(form.type === 'tool' || form.type === 'misc' || form.type === 'consumable') && (
         <div className="space-y-2">
-          <Label htmlFor="wb-traits">Traits (kommagetrennt)</Label>
+          <Label htmlFor="wb-traits">{t('libraryItems.itemWorkbench.rules.traitsComma')}</Label>
           <Input
             id="wb-traits"
             className="h-11 min-h-11"
@@ -284,7 +286,7 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
 
       {form.type === 'misc' && (
         <div className="space-y-2">
-          <Label>Ausrüstungsslot</Label>
+          <Label>{t('libraryItems.itemWorkbench.rules.equipSlotLabel')}</Label>
           <Select
             value={form.miscEquip}
             disabled={readOnly}
@@ -305,11 +307,11 @@ export function ItemRulesSection({ form, readOnly, onChange }: ItemRulesSectionP
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">Kein Slot</SelectItem>
-              <SelectItem value="head">Kopf</SelectItem>
-              <SelectItem value="accessory">Accessoire</SelectItem>
-              <SelectItem value="special">Spezial</SelectItem>
-              <SelectItem value="feet">Füße</SelectItem>
+              <SelectItem value="none">{t('libraryItems.itemWorkbench.rules.slotNone')}</SelectItem>
+              <SelectItem value="head">{t('libraryItems.itemWorkbench.rules.slotHead')}</SelectItem>
+              <SelectItem value="accessory">{t('libraryItems.itemWorkbench.rules.slotAccessory')}</SelectItem>
+              <SelectItem value="special">{t('libraryItems.itemWorkbench.rules.slotSpecial')}</SelectItem>
+              <SelectItem value="feet">{t('libraryItems.itemWorkbench.rules.slotFeet')}</SelectItem>
             </SelectContent>
           </Select>
         </div>

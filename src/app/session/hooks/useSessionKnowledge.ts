@@ -2,7 +2,8 @@
  * useSessionKnowledge — Knowledge projection + GM reveal (#367).
  * Location: src/app/session/hooks/useSessionKnowledge.ts
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   parseRevealCommandInput,
   projectKnowledgeForAccess,
@@ -35,6 +36,9 @@ export function useSessionKnowledge(input: {
   sessionPublicId: string;
   access: LiveSessionAccess | null;
 }): UseSessionKnowledgeResult {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
@@ -63,7 +67,9 @@ export function useSessionKnowledge(input: {
         setIsBootstrapping(false);
       } catch (err) {
         if (cancelled) return;
-        setBootstrapError(err instanceof Error ? err.message : 'Knowledge konnte nicht geladen werden');
+        setBootstrapError(
+          err instanceof Error ? err.message : tRef.current('sagaSession.hooks.knowledge.loadError'),
+        );
         setIsBootstrapping(false);
       }
     })();
@@ -106,7 +112,9 @@ export function useSessionKnowledge(input: {
       });
       return next !== null;
     } catch (err) {
-      setBootstrapError(err instanceof Error ? err.message : 'Reveal fehlgeschlagen');
+      setBootstrapError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.knowledge.revealFailed'),
+      );
       return false;
     } finally {
       setIsRevealing(false);

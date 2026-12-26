@@ -22,6 +22,7 @@ import { AdaptivePage } from '../../shared/ui/adaptive';
 import { pathForSagaNew, pathForSagaSection } from '../shell';
 import { projectService } from '../../infrastructure/project/project-service';
 import { ENTITY_CACHE_KEYS, entityCache } from '../../lib/entityCache';
+import { useLocale } from '../../lib/i18n';
 import { useProjectSummaries } from './hooks/useProjectSummaries';
 
 interface ProjectJoinProps {
@@ -30,6 +31,7 @@ interface ProjectJoinProps {
 }
 
 export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
+  const { t } = useLocale();
   const { projects, isLoading, refreshProjects } = useProjectSummaries({ enabled: true });
   const [joinCode, setJoinCode] = useState('');
   const [isJoining, setIsJoining] = useState(false);
@@ -40,7 +42,7 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
   const openSaga = (publicId: string | null | undefined) => {
     const id = publicId?.trim();
     if (!id) {
-      toast.error('Diese Saga hat keine Public ID.');
+      toast.error(t('sagaSession.project.join.missingPublicId'));
       return;
     }
     onNavigate(pathForSagaSection(id, 'overview'));
@@ -48,7 +50,7 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
 
   const handleJoinSaga = async () => {
     if (!joinCode.trim()) {
-      toast.error('Bitte gib einen Beitrittscode ein');
+      toast.error(t('sagaSession.project.join.codeRequired'));
       return;
     }
 
@@ -57,16 +59,16 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
       const saga = await projectService.joinProject({ code: joinCode.trim() });
       entityCache.invalidate(ENTITY_CACHE_KEYS.projectSummaries);
       void refreshProjects();
-      toast.success(`Saga „${saga.name}“ beigetreten!`, { duration: 5000 });
+      toast.success(t('sagaSession.project.join.joinedSuccess', { name: saga.name }), { duration: 5000 });
       setJoinCode('');
       const publicId = saga.publicId?.trim();
       if (publicId) {
         onNavigate(pathForSagaSection(publicId, 'overview'));
         return;
       }
-      toast.error('Beigetreten, aber ohne Public ID — öffne die Saga über die Liste.');
+      toast.error(t('sagaSession.project.join.joinedNoPublicId'));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Fehler beim Beitreten');
+      toast.error(error instanceof Error ? error.message : t('sagaSession.project.join.joinFailed'));
     } finally {
       setIsJoining(false);
     }
@@ -87,13 +89,13 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
         document.body.removeChild(textarea);
       }
       setCopiedCode(code);
-      toast.success('Code kopiert!');
+      toast.success(t('sagaSession.project.join.codeCopied'));
       setTimeout(() => setCopiedCode(null), 2000);
     } catch (error) {
       console.error('Copy failed:', error);
-      toast.info(`Code: ${code}`, {
+      toast.info(t('sagaSession.project.join.codeInfo', { code }), {
         duration: 5000,
-        description: 'Manuell kopieren (Clipboard API nicht verfügbar)',
+        description: t('sagaSession.project.join.codeCopyManual'),
       });
       setCopiedCode(code);
       setTimeout(() => setCopiedCode(null), 2000);
@@ -105,25 +107,24 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
       <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-8">
         <Button variant="ghost" onClick={onBack} className="min-h-11">
           <ArrowLeft className="mr-2 size-4" />
-          Zurück
+          {t('workspace.saga.back')}
         </Button>
 
         <div>
-          <h1 className="mb-2 text-2xl md:text-3xl">Saga beitreten</h1>
+          <h1 className="mb-2 text-2xl md:text-3xl">{t('sagaSession.project.join.title')}</h1>
           <p className="text-sm text-muted-foreground md:text-base">
-            Mit einem Einladungscode einer bestehenden Saga beitreten. Neue Sagas erstellst du unter
-            „Saga erstellen“.
+            {t('sagaSession.project.join.subtitle')}
           </p>
         </div>
 
         <Card data-saga-join-panel>
           <CardHeader>
-            <CardTitle>Mit Code beitreten</CardTitle>
-            <CardDescription>Gib den 6-stelligen Code ein, den dir der Gamemaster geteilt hat.</CardDescription>
+            <CardTitle>{t('sagaSession.project.join.cardTitle')}</CardTitle>
+            <CardDescription>{t('sagaSession.project.join.cardDescription')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="saga-join-code">Beitrittscode</Label>
+              <Label htmlFor="saga-join-code">{t('sagaSession.project.join.codeLabel')}</Label>
               <Input
                 id="saga-join-code"
                 className="min-h-11"
@@ -145,7 +146,7 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
               data-saga-join-submit
             >
               <SignIn className="mr-2 size-4" />
-              {isJoining ? 'Trete bei…' : 'Beitreten'}
+              {isJoining ? t('sagaSession.project.join.joining') : t('sagaSession.project.join.submit')}
             </Button>
           </CardContent>
         </Card>
@@ -158,17 +159,17 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
             data-saga-join-create-cta
           >
             <Plus className="mr-2 size-4" />
-            Saga erstellen
+            {t('shell.dashboard.createSaga')}
           </Button>
         </div>
 
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Lade deine Sagas…</p>
+          <p className="text-sm text-muted-foreground">{t('sagaSession.project.join.loading')}</p>
         ) : null}
 
         {!isLoading && activeSagas.length > 0 ? (
           <div data-saga-join-list>
-            <h2 className="mb-4 text-xl">Deine Sagas</h2>
+            <h2 className="mb-4 text-xl">{t('sagaSession.project.join.yourSagas')}</h2>
             <div className="grid gap-4">
               {activeSagas.map((saga) => (
                 <Card key={saga.id}>
@@ -177,7 +178,7 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
                       <div className="min-w-0 flex-1">
                         <CardTitle className="truncate">{saga.name}</CardTitle>
                         <CardDescription>
-                          {saga.description || 'Keine Beschreibung'}
+                          {saga.description || t('sagaSession.project.common.noDescription')}
                           {saga.publicId ? ` · ${saga.publicId}` : ''}
                         </CardDescription>
                       </div>
@@ -200,14 +201,17 @@ export function ProjectJoin({ onBack, onNavigate }: ProjectJoinProps) {
                   </CardHeader>
                   <CardContent className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {saga.memberCount} Mitglieder · {saga.sessionCount} Sessions
+                      {t('sagaSession.project.join.counts', {
+                        members: saga.memberCount,
+                        sessions: saga.sessionCount,
+                      })}
                     </span>
                     <Button
                       className="min-h-11"
                       onClick={() => openSaga(saga.publicId)}
                       data-saga-join-open={saga.publicId}
                     >
-                      Öffnen
+                      {t('sagaSession.project.common.open')}
                     </Button>
                   </CardContent>
                 </Card>

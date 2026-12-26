@@ -29,6 +29,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession', 'worldTools']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -52,7 +73,7 @@ section('2 · World panel contract');
   check(/data-world-look-preview-dirty/.test(ui), 'dirty preview hint');
   check(/data-world-look-domain-reserved/.test(ui), 'reserved domains');
   check(/listReservedLookCapabilityMetadata/.test(ui), 'uses reserved metadata');
-  check(/Noch nicht verfügbar|lookCapabilityUnavailableLabel/.test(ui), 'unavailable DE');
+  check(/Noch nicht verfügbar|lookCapabilityUnavailableLabel/.test(withDe(ui)), 'unavailable DE');
   check(/updateProjectLookSettings/.test(ui), 'apply via project service');
   check(/setLookEditorReturnPath/.test(ui), 'return context before edit');
   check(!/CharacterLookInspector|LightingLookInspector|type=["']range["']/.test(ui), 'no Look Inspector');

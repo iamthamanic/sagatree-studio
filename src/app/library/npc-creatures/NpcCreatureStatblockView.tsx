@@ -15,13 +15,9 @@ import {
   DialogTitle,
 } from '../../../shared/ui/dialog';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { NpcCreaturePortraitFrame } from './NpcCreaturePortraitFrame';
 import { NpcCreatureStatblockPanel } from './NpcCreatureStatblockPanel';
-import {
-  formatNpcLevelMachtgradLine,
-  NPC_CREATURE_CATEGORY_LABELS,
-  NPC_CREATURE_KIND_LABELS,
-} from './npcCreatureLibraryLabels';
 
 export interface NpcCreatureStatblockViewProps {
   definition: NpcCreatureDefinition | null;
@@ -34,6 +30,7 @@ export function NpcCreatureStatblockView({
   open,
   onOpenChange,
 }: NpcCreatureStatblockViewProps) {
+  const { t } = useLocale();
   if (!definition) return null;
 
   const derived = deriveNpcCreaturePower(definition);
@@ -50,9 +47,12 @@ export function NpcCreatureStatblockView({
             {definition.name}
           </DialogTitle>
           <DialogDescription id="npc-statblock-description" className="text-center">
-            {NPC_CREATURE_KIND_LABELS[definition.kind]} ·{' '}
-            {NPC_CREATURE_CATEGORY_LABELS[definition.category]} ·{' '}
-            {formatNpcLevelMachtgradLine(definition.level, derived.machtgradLabel)}
+            {t(`libraryItems.npcs.kind.${definition.kind}`)} ·{' '}
+            {t(`libraryItems.npcs.category.${definition.category}`)} ·{' '}
+            {t('libraryItems.npcs.levelMachtgrad', {
+              level: definition.level,
+              machtgrad: t(`libraryItems.npcs.machtgrad.${derived.machtgrad}`),
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -67,7 +67,7 @@ export function NpcCreatureStatblockView({
             className="h-11 min-h-11"
             onClick={() => onOpenChange(false)}
           >
-            Schließen
+            {t('common.actions.close')}
           </Button>
         </div>
       </DialogContent>

@@ -5,6 +5,7 @@
  * Membership-gated; persists via characterService; audits via gameplay event.
  */
 import { useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemDefinition } from '../../../domains/character/inventory-v2';
 import { getCoreItemDefinition } from '../../../domains/character/inventory-v2';
 import {
@@ -22,13 +23,14 @@ export function useLiveInventory(input: {
   access: LiveSessionAccess | null;
   boundCharacterId: string | null;
 }) {
+  const { t } = useLocale();
   const runtime = useSessionRuntime(input.sessionId);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const run = async (raw: LiveInventoryCommand, definition?: ItemDefinition | null) => {
     if (!input.access) {
-      setError('Kein Session-Access');
+      setError(t('sagaSession.hooks.noSessionAccess'));
       return false;
     }
     setIsBusy(true);
@@ -81,7 +83,9 @@ export function useLiveInventory(input: {
       }
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Inventory-Aktion fehlgeschlagen');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.liveInventory.actionFailed'),
+      );
       return false;
     } finally {
       setIsBusy(false);

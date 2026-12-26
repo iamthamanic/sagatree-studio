@@ -15,6 +15,7 @@ import {
   duplicateLookProfile,
   listLookProfiles,
 } from '../../../infrastructure/look';
+import { useLocale } from '../../../lib/i18n';
 
 export interface UseLookLibraryOptions {
   enabled?: boolean;
@@ -41,6 +42,7 @@ export interface UseLookLibraryResult {
 
 export function useLookLibrary(options: UseLookLibraryOptions = {}): UseLookLibraryResult {
   const { enabled = true, canMutate = true } = options;
+  const { t } = useLocale();
   const [looks, setLooks] = useState<LookProfileRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function useLookLibrary(options: UseLookLibraryOptions = {}): UseLookLibr
         console.error('[library/looks] catalog load failed', err);
         if (requestIdRef.current !== requestId) return;
         setError(
-          err instanceof Error ? err.message : 'Looks konnten nicht geladen werden.',
+          err instanceof Error ? err.message : t('libraryItems.looks.browser.loadFailed'),
         );
         setLooks([]);
       })
@@ -85,7 +87,7 @@ export function useLookLibrary(options: UseLookLibraryOptions = {}): UseLookLibr
     } catch (err) {
       console.error('[library/looks] duplicate failed', err);
       setError(
-        err instanceof Error ? err.message : 'Look konnte nicht dupliziert werden.',
+        err instanceof Error ? err.message : t('libraryItems.looks.browser.duplicateFailed'),
       );
       return false;
     }
@@ -100,7 +102,7 @@ export function useLookLibrary(options: UseLookLibraryOptions = {}): UseLookLibr
     } catch (err) {
       console.error('[library/looks] archive failed', err);
       setError(
-        err instanceof Error ? err.message : 'Look konnte nicht archiviert werden.',
+        err instanceof Error ? err.message : t('libraryItems.looks.browser.archiveFailed'),
       );
       return false;
     }

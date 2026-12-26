@@ -27,6 +27,7 @@ import type { RulesetProbeGrade } from '../../../domains/rules/kernel';
 import type { RollMode, SharedRollFeedEntry } from '../../../domains/session/contracts/shared-rolls';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 
 export type RollFeedViewerRole = 'gm' | 'player' | 'spectator';
 
@@ -41,24 +42,25 @@ export interface RollFeedProps {
   readonly maxHeightClassName?: string;
 }
 
-function gradeLabelDe(grade: RulesetProbeGrade): string {
-  if (grade === 'crit-success') return 'Krit. Erfolg';
-  if (grade === 'success') return 'Erfolg';
-  if (grade === 'failure') return 'Misserfolg';
-  return 'Krit. Misserfolg';
+function gradeLabelKey(grade: RulesetProbeGrade) {
+  if (grade === 'crit-success') return 'sagaSession.playtable.rollFeed.gradeCritSuccess' as const;
+  if (grade === 'success') return 'sagaSession.playtable.rollFeed.gradeSuccess' as const;
+  if (grade === 'failure') return 'sagaSession.playtable.rollFeed.gradeFailure' as const;
+  return 'sagaSession.playtable.rollFeed.gradeCritFailure' as const;
 }
 
-function modeLabelDe(mode: RollMode): string {
-  if (mode === 'advantage') return 'Vorteil';
-  if (mode === 'disadvantage') return 'Nachteil';
-  return 'Normal';
+function modeLabelKey(mode: RollMode) {
+  if (mode === 'advantage') return 'common.liveTools.player.toggles.advantage' as const;
+  if (mode === 'disadvantage') return 'common.liveTools.player.toggles.disadvantage' as const;
+  return 'sagaSession.playtable.dice.modeNormal' as const;
 }
 
-function formatTime(iso: string): string | null {
+function formatTime(iso: string, locale: string): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const intlLocale = locale === 'en' ? 'en-US' : 'de-DE';
+  return date.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 export function RollFeed({
@@ -67,10 +69,13 @@ export function RollFeed({
   activeGroupCheckId = null,
   disabled = false,
   onFollowUpDamage,
-  emptyLabel = 'Noch keine Würfe in dieser Session.',
-  title = 'Würfel-Feed',
+  emptyLabel,
+  title,
   maxHeightClassName = 'max-h-72',
 }: RollFeedProps) {
+  const { locale, t } = useLocale();
+  const effectiveEmptyLabel = emptyLabel ?? t('sagaSession.playtable.rollFeed.empty');
+  const effectiveTitle = title ?? t('sagaSession.playtable.rollFeed.title');
   const [busyRollId, setBusyRollId] = React.useState<string | null>(null);
   const [damageError, setDamageError] = React.useState<string | null>(null);
   const inFlightRef = React.useRef<boolean>(false);
@@ -93,11 +98,11 @@ export function RollFeed({
     try {
       const ok = await onFollowUpDamage(rollId, '1d6');
       if (!ok) {
-        setDamageError('Schaden konnte nicht nachgewürfelt werden.');
+        setDamageError(t('sagaSession.playtable.rollFeed.damageError'));
       }
     } catch (err) {
       setDamageError(
-        err instanceof Error ? err.message : 'Schaden konnte nicht nachgewürfelt werden.',
+        err instanceof Error ? err.message : t('sagaSession.playtable.rollFeed.damageError'),
       );
     } finally {
       inFlightRef.current = false;
@@ -116,7 +121,7 @@ export function RollFeed({
         <div className="flex min-w-0 items-center gap-1.5">
           <DiceSix className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
           <h3 id={headingId} className="truncate text-sm font-semibold text-foreground">
-            {title}
+            {effectiveTitle}
           </h3>
         </div>
         <Badge variant="outline" className="text-xs tabular-nums">
@@ -135,7 +140,7 @@ export function RollFeed({
           className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground"
           data-roll-feed-empty="true"
         >
-          {emptyLabel}
+          {effectiveEmptyLabel}
         </p>
       ) : (
         <ul
@@ -147,7 +152,7 @@ export function RollFeed({
           {newestFirst.map((entry) => {
             const isRedactedSecret =
               entry.redacted || (entry.isSecret && role !== 'gm') || entry.kind === 'secret-hint';
-            const timeLabel = formatTime(entry.createdAt);
+            const timeLabel = formatTime(entry.createdAt, locale);
 
             if (isRedactedSecret) {
               return (
@@ -162,7 +167,7 @@ export function RollFeed({
                   <span className="flex min-w-0 items-center gap-2">
                     <Eye className="h-4 w-4 shrink-0 text-muted-foreground" weight="regular" aria-hidden="true" />
                     <span className="truncate font-medium">
-                      Verdeckter Wurf der Spielleitung
+                      {t('sagaSession.playtable.rollFeed.secretHint')}
                     </span>
                   </span>
                   {timeLabel ? (
@@ -199,14 +204,18 @@ export function RollFeed({
 
             const actorLabel =
               entry.characterName ||
-              (entry.isSecret || isPrompt ? 'Spielleitung' : 'Tisch');
+              (entry.isSecret || isPrompt
+                ? t('sagaSession.playtable.rollFeed.actorGm')
+                : t('sagaSession.playtable.rollFeed.actorTable'));
             const headingText = isPrompt
-              ? `Gruppenprobe: ${entry.skillLabel || entry.skill || 'Probe'}`
+              ? t('sagaSession.playtable.rollFeed.groupCheckHeading', {
+                  skill: entry.skillLabel || entry.skill || t('sagaSession.playtable.rollFeed.checkFallback'),
+                })
               : entry.kind === 'check'
-                ? `${entry.skillLabel || entry.skill || 'Probe'}`
+                ? `${entry.skillLabel || entry.skill || t('sagaSession.playtable.rollFeed.checkFallback')}`
                 : isDamage
-                  ? `${entry.label || 'Schaden'} (${entry.formula || '—'})`
-                  : `${entry.label || entry.formula || 'Wurf'}`;
+                  ? `${entry.label || t('sagaSession.playtable.dice.damage')} (${entry.formula || '—'})`
+                  : `${entry.label || entry.formula || t('sagaSession.playtable.rollFeed.rollFallback')}`;
 
             return (
               <li
@@ -258,7 +267,7 @@ export function RollFeed({
                   {isGmSecretVisible ? (
                     <Badge variant="outline" className="gap-1 border-primary/50 text-xs text-foreground">
                       <Eye className="h-3 w-3" weight="regular" aria-hidden="true" />
-                      Verdeckt (nur GM)
+                      {t('sagaSession.playtable.rollFeed.secretGmBadge')}
                     </Badge>
                   ) : null}
                   {isNat20 ? (
@@ -285,12 +294,12 @@ export function RollFeed({
                       {entry.grade === 'crit-success' || entry.grade === 'success' ? (
                         <CheckCircle className="h-3 w-3" weight="regular" aria-hidden="true" />
                       ) : null}
-                      {gradeLabelDe(entry.grade)}
+                      {t(gradeLabelKey(entry.grade))}
                     </Badge>
                   ) : null}
                   {entry.mode && entry.mode !== 'normal' ? (
                     <Badge variant="secondary" className="text-xs">
-                      {modeLabelDe(entry.mode)}
+                      {t(modeLabelKey(entry.mode))}
                     </Badge>
                   ) : null}
                   {entry.driveSpent > 0 ? (
@@ -301,7 +310,7 @@ export function RollFeed({
                   ) : null}
                   {isDamage ? (
                     <Badge variant="outline" className="text-xs">
-                      Schaden
+                      {t('sagaSession.playtable.dice.damage')}
                     </Badge>
                   ) : null}
                 </div>
@@ -311,8 +320,12 @@ export function RollFeed({
                   <span className="font-mono tabular-nums">
                     {isPrompt ? (
                       <>
-                        {entry.mode ? modeLabelDe(entry.mode) : 'Normal'}
-                        {role === 'gm' && entry.target !== null ? ` · SG ${entry.target}` : ''}
+                        {entry.mode
+                          ? t(modeLabelKey(entry.mode))
+                          : t('sagaSession.playtable.dice.modeNormal')}
+                        {role === 'gm' && entry.target !== null
+                          ? ` · ${t('sagaSession.playtable.gmGroupCheck.dcValue', { target: entry.target })}`
+                          : ''}
                         {entry.note ? ` · ${entry.note}` : ''}
                       </>
                     ) : (
@@ -322,7 +335,9 @@ export function RollFeed({
                         {entry.flatBonus !== null && entry.flatBonus !== 0
                           ? ` ${entry.flatBonus > 0 ? '+' : ''}${entry.flatBonus}`
                           : ''}
-                        {showTarget ? ` · SG ${entry.target}` : ''}
+                        {showTarget
+                          ? ` · ${t('sagaSession.playtable.gmGroupCheck.dcValue', { target: entry.target })}`
+                          : ''}
                       </>
                     )}
                   </span>
@@ -353,7 +368,7 @@ export function RollFeed({
                         ) : (
                           <Sword className="h-4 w-4" weight="regular" aria-hidden="true" />
                         )}
-                        <span>Schaden</span>
+                        <span>{t('sagaSession.playtable.dice.damage')}</span>
                       </Button>
                     ) : null}
                   </div>

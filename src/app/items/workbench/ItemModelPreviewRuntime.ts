@@ -69,6 +69,20 @@ function disposeObject3DGpuResources(root: THREE.Object3D): void {
   for (const geo of geometries) geo.dispose();
 }
 
+export type ItemModelPreviewMessages = {
+  loadingModel: string;
+  ready: string;
+  unknownLoadError: string;
+  failed: (detail: string) => string;
+};
+
+const DEFAULT_MESSAGES: ItemModelPreviewMessages = {
+  loadingModel: '3D-Modell wird geladen…',
+  ready: '3D-Vorschau',
+  unknownLoadError: 'Unbekannter Ladefehler',
+  failed: (detail) => `3D-Vorschau fehlgeschlagen: ${detail}`,
+};
+
 export class ItemModelPreviewRuntime {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -86,6 +100,7 @@ export class ItemModelPreviewRuntime {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly onStateChange: StateListener,
+    private readonly messages: ItemModelPreviewMessages = DEFAULT_MESSAGES,
   ) {
     this.allowAutoSpin = !prefersReducedMotion();
 
@@ -153,7 +168,7 @@ export class ItemModelPreviewRuntime {
   async loadModel(url: string): Promise<void> {
     if (this.disposed) return;
     const version = ++this.loadVersion;
-    this.onStateChange({ status: 'loading', message: '3D-Modell wird geladen…' });
+    this.onStateChange({ status: 'loading', message: this.messages.loadingModel });
 
     try {
       const gltf = await this.loader.loadAsync(url);
@@ -171,13 +186,13 @@ export class ItemModelPreviewRuntime {
       this.modelContainer.rotation.set(0, 0, 0);
       this.modelContainer.add(root);
       this.fitCamera();
-      this.onStateChange({ status: 'ready', message: '3D-Vorschau' });
+      this.onStateChange({ status: 'ready', message: this.messages.ready });
     } catch (error) {
       if (this.disposed || version !== this.loadVersion) return;
-      const detail = error instanceof Error ? error.message : 'Unbekannter Ladefehler';
+      const detail = error instanceof Error ? error.message : this.messages.unknownLoadError;
       this.onStateChange({
         status: 'error',
-        message: `3D-Vorschau fehlgeschlagen: ${detail}`,
+        message: this.messages.failed(detail),
       });
     }
   }

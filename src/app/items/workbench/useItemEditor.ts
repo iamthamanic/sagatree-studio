@@ -19,6 +19,7 @@ import {
 } from '../../../infrastructure/inventory/item-catalog-service';
 import { setNavigationBlocker } from '../../shell';
 import { useWorldProfiles } from '../../world';
+import { useLocale } from '../../../lib/i18n';
 import {
   applyTypeEntry,
   buildWorkbenchDraft,
@@ -28,7 +29,7 @@ import {
   type WorkbenchFormState,
   type WorkbenchTypeEntry,
 } from './workbenchForm';
-import { DIRTY_LEAVE_MESSAGE, workbenchEntryBySlug, WORKBENCH_TYPE_ENTRIES } from './workbenchLabels';
+import { workbenchEntryBySlug, WORKBENCH_TYPE_ENTRIES } from './workbenchLabels';
 
 export type WorkbenchEditorMode = 'landing' | 'create' | 'edit' | 'readonly';
 
@@ -51,6 +52,8 @@ export function useItemEditor({
   onCreated,
   onBack,
 }: UseItemEditorOptions) {
+  const { t } = useLocale();
+  const dirtyLeaveMessage = t('libraryItems.itemWorkbench.dirtyLeave');
   const typedEntry =
     route === 'create' && createTypeSlug ? workbenchEntryBySlug(createTypeSlug) : null;
   const typedCreate = Boolean(typedEntry);
@@ -71,7 +74,7 @@ export function useItemEditor({
   const [archived, setArchived] = useState(false);
   const [loading, setLoading] = useState(route === 'detail');
   const [loadError, setLoadError] = useState(() =>
-    invalidCreateSlug ? 'Unbekannter Item-Typ.' : '',
+    invalidCreateSlug ? t('libraryItems.itemWorkbench.errors.unknownType') : '',
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -118,18 +121,18 @@ export function useItemEditor({
 
   useEffect(() => {
     if (!dirty) return;
-    return setNavigationBlocker(() => DIRTY_LEAVE_MESSAGE);
-  }, [dirty]);
+    return setNavigationBlocker(() => dirtyLeaveMessage);
+  }, [dirty, dirtyLeaveMessage]);
 
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
-      event.returnValue = DIRTY_LEAVE_MESSAGE;
+      event.returnValue = dirtyLeaveMessage;
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [dirty]);
+  }, [dirty, dirtyLeaveMessage]);
 
   useEffect(() => {
     if (route !== 'detail' || !itemId) {
@@ -146,7 +149,7 @@ export function useItemEditor({
         const result = await getItemDefinitionById(itemId);
         if (cancelled) return;
         if (!result) {
-          setLoadError('Gegenstand wurde nicht gefunden.');
+          setLoadError(t('libraryItems.itemWorkbench.errors.notFound'));
           setDefinition(null);
           setLoading(false);
           return;
@@ -185,7 +188,7 @@ export function useItemEditor({
       } catch (err) {
         if (cancelled) return;
         console.error('[item-workbench] load failed', err);
-        setLoadError(err instanceof Error ? err.message : 'Laden fehlgeschlagen.');
+        setLoadError(err instanceof Error ? err.message : t('libraryItems.common.loadFailed'));
         setLoading(false);
       }
     })();
@@ -203,7 +206,7 @@ export function useItemEditor({
   const confirmLeave = (): boolean => {
     if (!dirty) return true;
     if (typeof window === 'undefined') return true;
-    return window.confirm(DIRTY_LEAVE_MESSAGE);
+    return window.confirm(dirtyLeaveMessage);
   };
 
   const handleBack = () => {
@@ -246,7 +249,7 @@ export function useItemEditor({
     // Item-Art dropdown in forge — keep URL, apply template defaults.
     flushSync(() => {
       setTypePickerOpenState(false);
-      if (typeChangeLosesValues(form, entry) && !window.confirm('Typabhängige Werte gehen verloren. Fortfahren?')) {
+      if (typeChangeLosesValues(form, entry) && !window.confirm(t('libraryItems.itemWorkbench.errors.typeChangeConfirm'))) {
         return;
       }
       setForm(applyTypeEntry(form, entry));
@@ -309,9 +312,10 @@ export function useItemEditor({
     if (ensureDraftPromiseRef.current) return ensureDraftPromiseRef.current;
 
     ensureDraftPromiseRef.current = (async () => {
-      const nameFallback =
-        WORKBENCH_TYPE_ENTRIES.find((entry) => entry.kindKey === form.kindKey)?.label ??
-        'Neues Item';
+      const typeEntry = WORKBENCH_TYPE_ENTRIES.find((entry) => entry.kindKey === form.kindKey);
+      const nameFallback = typeEntry
+        ? t(`libraryItems.itemWorkbench.typeEntry.${typeEntry.id}.label`)
+        : t('libraryItems.itemWorkbench.newItem');
       const worldWithoutId =
         form.availability === 'world' && !form.worldProfileId.trim();
       const draftForm: WorkbenchFormState = {
@@ -324,12 +328,11 @@ export function useItemEditor({
             : 'personal',
       };
       if (worldWithoutId) {
-        toast.message('Als persönliches Item angelegt', {
-          description:
-            'Welt-Item braucht eine gewählte Welt. Du kannst Eigentum später vor dem Speichern setzen.',
+        toast.message(t('libraryItems.itemWorkbench.toasts.personalDraftTitle'), {
+          description: t('libraryItems.itemWorkbench.toasts.personalDraftDesc'),
         });
       }
-      const payload = buildWorkbenchDraft(draftForm);
+      const payload = buildWorkbenchDraft(draftForm, (key) => t(key as Parameters<typeof t>[0]));
       if (typeof payload === 'string') {
         setSaveError(payload);
         toast.error(payload);
@@ -366,7 +369,7 @@ export function useItemEditor({
         return record.definition.id;
       } catch (err) {
         console.error('[item-workbench] auto-draft failed', err);
-        const message = err instanceof Error ? err.message : 'Entwurf konnte nicht angelegt werden.';
+        const message = err instanceof Error ? err.message : t('libraryItems.itemVisuals.assets.draftFailed');
         setSaveError(message);
         toast.error(message);
         return null;
@@ -384,7 +387,7 @@ export function useItemEditor({
 
   const handleSave = async () => {
     if (mode === 'readonly' || mode === 'landing') return;
-    const payload = buildWorkbenchDraft(form);
+    const payload = buildWorkbenchDraft(form, (key) => t(key as Parameters<typeof t>[0]));
     if (typeof payload === 'string') {
       setSaveError(payload);
       return;
@@ -409,7 +412,7 @@ export function useItemEditor({
         } else {
           markClean(form);
         }
-        toast.success('Item gespeichert');
+        toast.success(t('libraryItems.itemWorkbench.toasts.saved'));
         return;
       }
 
@@ -426,11 +429,11 @@ export function useItemEditor({
       setMode('edit');
       markClean(next);
       setNavigationBlocker(null);
-      toast.success('Item erstellt');
+      toast.success(t('libraryItems.itemWorkbench.toasts.created'));
       onCreated(record.definition.id);
     } catch (err) {
       console.error('[item-workbench] save failed', err);
-      setSaveError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.');
+      setSaveError(err instanceof Error ? err.message : t('libraryItems.common.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -444,11 +447,11 @@ export function useItemEditor({
       const record = await forkDefinition(definition.id, target);
       setForkOpen(false);
       setNavigationBlocker(null);
-      toast.success('Item erstellt');
+      toast.success(t('libraryItems.itemWorkbench.toasts.created'));
       onCreated(record.definition.id);
     } catch (err) {
       console.error('[item-workbench] fork failed', err);
-      setSaveError(err instanceof Error ? err.message : 'Kopieren fehlgeschlagen.');
+      setSaveError(err instanceof Error ? err.message : t('libraryItems.itemWorkbench.errors.copyFailed'));
     } finally {
       setSaving(false);
     }
@@ -462,12 +465,12 @@ export function useItemEditor({
       await archiveDefinition(definition.id);
       setArchiveOpen(false);
       setArchived(true);
-      toast.success('Item archiviert');
+      toast.success(t('libraryItems.items.browser.archived'));
       setNavigationBlocker(null);
       onBack();
     } catch (err) {
       console.error('[item-workbench] archive failed', err);
-      setSaveError(err instanceof Error ? err.message : 'Archivieren fehlgeschlagen.');
+      setSaveError(err instanceof Error ? err.message : t('libraryItems.common.archiveFailed'));
     } finally {
       setSaving(false);
     }
@@ -480,10 +483,10 @@ export function useItemEditor({
     try {
       await restoreDefinition(definition.id);
       setArchived(false);
-      toast.success('Item wiederhergestellt');
+      toast.success(t('libraryItems.itemWorkbench.toasts.restored'));
     } catch (err) {
       console.error('[item-workbench] restore failed', err);
-      setSaveError(err instanceof Error ? err.message : 'Wiederherstellen fehlgeschlagen.');
+      setSaveError(err instanceof Error ? err.message : t('libraryItems.itemWorkbench.errors.restoreFailed'));
     } finally {
       setSaving(false);
     }
@@ -497,7 +500,7 @@ export function useItemEditor({
       void getItemDefinitionById(itemId)
         .then((result) => {
           if (!result) {
-            setLoadError('Gegenstand wurde nicht gefunden.');
+            setLoadError(t('libraryItems.itemWorkbench.errors.notFound'));
             setDefinition(null);
             return;
           }
@@ -524,7 +527,7 @@ export function useItemEditor({
         })
         .catch((err: unknown) => {
           console.error('[item-workbench] reload failed', err);
-          setLoadError(err instanceof Error ? err.message : 'Laden fehlgeschlagen.');
+          setLoadError(err instanceof Error ? err.message : t('libraryItems.common.loadFailed'));
         })
         .finally(() => setLoading(false));
     }

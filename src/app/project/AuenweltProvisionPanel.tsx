@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { AUENWELT_JOURNEY, AUENWELT_PACKAGE_ID } from '../../domains/world/auenwelt';
 import { projectService } from '../../infrastructure/project/project-service';
+import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 
 export type AuenweltProvisionPanelProps = {
@@ -14,6 +15,7 @@ export type AuenweltProvisionPanelProps = {
 };
 
 export function AuenweltProvisionPanel({ onProvisioned }: AuenweltProvisionPanelProps) {
+  const { t } = useLocale();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,14 +27,15 @@ export function AuenweltProvisionPanel({ onProvisioned }: AuenweltProvisionPanel
     try {
       const result = await projectService.provisionAuenweltTestSaga(false);
       const journey = result.journey.length > 0 ? result.journey.join(' → ') : AUENWELT_JOURNEY.join(' → ');
+      const projectId = result.projectPublicId || result.projectId;
       setMessage(
         result.created
-          ? `Terra Cona angelegt · ${result.projectPublicId || result.projectId} · ${journey}`
-          : `Terra Cona bereits vorhanden · ${result.projectPublicId || result.projectId} (idempotent)`,
+          ? t('sagaSession.project.auenwelt.created', { projectId, journey })
+          : t('sagaSession.project.auenwelt.exists', { projectId }),
       );
       onProvisioned?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Terra-Cona-Provision fehlgeschlagen');
+      setError(err instanceof Error ? err.message : t('sagaSession.project.auenwelt.failed'));
     } finally {
       setBusy(false);
     }
@@ -43,9 +46,9 @@ export function AuenweltProvisionPanel({ onProvisioned }: AuenweltProvisionPanel
       className="space-y-2 rounded-md border border-border/70 p-3"
       data-auenwelt-provision="v1"
     >
-      <h3 className="text-sm font-medium">Terra Cona — Standard-Saga</h3>
+      <h3 className="text-sm font-medium">{t('sagaSession.project.auenwelt.title')}</h3>
       <p className="text-xs text-muted-foreground">
-        Standard-Welt und Standard-Saga für neue Sitzungen. Dornhain bleibt nur für Golden Reset und CI.
+        {t('sagaSession.project.auenwelt.description')}
       </p>
       <p className="text-xs text-muted-foreground" data-auenwelt-package-id>
         {AUENWELT_PACKAGE_ID} · {AUENWELT_JOURNEY.join(' → ')}
@@ -58,7 +61,7 @@ export function AuenweltProvisionPanel({ onProvisioned }: AuenweltProvisionPanel
         data-auenwelt-provision-run
         onClick={() => void provision()}
       >
-        {busy ? 'Provisioniert…' : 'Terra Cona provisionieren'}
+        {busy ? t('sagaSession.project.auenwelt.provisioning') : t('sagaSession.project.auenwelt.run')}
       </Button>
       {message ? (
         <p className="text-xs text-muted-foreground" data-auenwelt-provision-message>

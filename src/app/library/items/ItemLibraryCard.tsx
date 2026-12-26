@@ -18,12 +18,9 @@ import {
 import { InventoryItemThumb } from '../../character';
 import { Badge } from '../../../shared/ui/badge';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
 import { useItemThumbnailSrc } from '../../items';
 import {
-  ITEM_CONTEXT_LABELS,
-  ITEM_KIND_LABELS,
-  ITEM_SETTING_LABELS,
-  LIBRARY_SOURCE_LABELS,
   type ItemLibraryViewMode,
 } from './itemLibraryLabels';
 import {
@@ -56,26 +53,28 @@ function thumbSlot(definition: ItemDefinition): 'mainHand' | 'body' | 'special' 
   return 'special';
 }
 
-function metaLine(definition: ItemDefinition): string {
+function metaLine(definition: ItemDefinition, t: ReturnType<typeof useLocale>['t']): string {
   const normalized = normalizeItemDefinition(definition);
   const kind = normalized.kindKey
-    ? ITEM_KIND_LABELS[normalized.kindKey]
+    ? t(`libraryItems.items.kind.${normalized.kindKey}`)
     : normalized.type;
   const settings = (normalized.settingTags ?? [])
-    .map((tag) => ITEM_SETTING_LABELS[tag])
+    .map((tag) => t(`libraryItems.items.setting.${tag}`))
     .filter(Boolean);
   const contexts = (normalized.contexts ?? [])
     .slice(0, 2)
-    .map((ctx) => ITEM_CONTEXT_LABELS[ctx])
+    .map((ctx) => t(`libraryItems.items.context.${ctx}`))
     .filter(Boolean);
   const parts = [kind, ...settings, ...contexts];
   return parts.join(' · ');
 }
 
-function mechanicsHint(definition: ItemDefinition): string | null {
+function mechanicsHint(definition: ItemDefinition, t: ReturnType<typeof useLocale>['t']): string | null {
   const bits: string[] = [];
   if (definition.damage) bits.push(definition.damage);
-  if (definition.protection != null) bits.push(`Schutz ${definition.protection}`);
+  if (definition.protection != null) {
+    bits.push(t('libraryItems.items.card.protection', { value: definition.protection }));
+  }
   if (bits.length === 0) return null;
   return bits.join(' · ');
 }
@@ -88,13 +87,14 @@ export function ItemLibraryCard({
   onArchive,
   busy = false,
 }: ItemLibraryCardProps) {
+  const { t } = useLocale();
   const normalized = normalizeItemDefinition(definition);
   const source = librarySourceFromOrigin(normalized.origin);
   const isNativeCatalog = source === 'core' || source === 'standard';
   const sourceLabel = isNativeCatalog
     ? SAGATREE_NATIVE_BADGE_LABEL
-    : LIBRARY_SOURCE_LABELS[source];
-  const mechanics = mechanicsHint(normalized);
+    : t(`libraryItems.items.source.${source}`);
+  const mechanics = mechanicsHint(normalized, t);
   const isGrid = viewMode === 'grid';
   const assetSrc = useItemThumbnailSrc(normalized.assetKey);
   const publicId = normalized.publicId;
@@ -129,7 +129,7 @@ export function ItemLibraryCard({
         <EntityBrowserCornerMenuTrigger
           compact
           busy={busy}
-          label={`Aktionen für ${normalized.name}`}
+          label={t('libraryItems.common.actionsFor', { name: normalized.name })}
           menuKey={menuKey}
           open={menuAnchor?.menuKey === menuKey}
           onToggle={toggleMenu}
@@ -156,7 +156,7 @@ export function ItemLibraryCard({
             slot={thumbSlot(normalized)}
             definition={normalized}
             assetSrc={assetSrc}
-            alt={`Vorschaubild ${normalized.name}`}
+            alt={t('libraryItems.items.card.thumbAlt', { name: normalized.name })}
             className="size-full"
           />
         </div>
@@ -177,7 +177,7 @@ export function ItemLibraryCard({
             </Badge>
           </div>
           <p className="line-clamp-2 text-xs text-muted-foreground sm:text-sm">
-            {metaLine(normalized)}
+            {metaLine(normalized, t)}
           </p>
           {mechanics ? (
             <p className="truncate text-[11px] text-muted-foreground/90 sm:text-xs">
@@ -197,16 +197,16 @@ export function ItemLibraryCard({
           items={[
             {
               id: 'copy-id',
-              label: copyPublicIdMenuLabel('Item-ID', publicId),
+              label: copyPublicIdMenuLabel(t('libraryItems.items.idLabel'), publicId),
               icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
               disabled: !publicId,
-              onSelect: () => void copyLibraryField('Item-ID', publicId ?? ''),
+              onSelect: () => void copyLibraryField(t('libraryItems.items.idLabel'), publicId ?? '', t),
             },
             ...(onDuplicate
               ? [
                   {
                     id: 'duplicate',
-                    label: 'Item duplizieren',
+                    label: t('libraryItems.items.card.duplicate'),
                     icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
                     onSelect: onDuplicate,
                   },
@@ -216,7 +216,7 @@ export function ItemLibraryCard({
               ? [
                   {
                     id: 'archive',
-                    label: 'Item archivieren',
+                    label: t('libraryItems.items.card.archive'),
                     icon: <Archive className="size-4 shrink-0" aria-hidden="true" />,
                     destructive: true,
                     separatorBefore: true,

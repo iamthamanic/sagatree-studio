@@ -4,18 +4,13 @@
  */
 import { useEffect, useState } from 'react';
 import { PlugsConnected, Sparkle } from '@phosphor-icons/react';
+import { useLocale } from '../../lib/i18n';
 import {
   AI_ROUTE_EVENT,
   readAiRoute,
   writeAiRoute,
   type AiRoute,
 } from '../ai-assistant';
-
-const MCP_STEPS = [
-  'Aiberto bekommt hier keine KI. Er bleibt in der App still.',
-  'Öffne ChatGPT, Claude oder ein anderes Programm, das MCP kann.',
-  'Verbinde dort SagaTree. Das Programm stellt die Fragen. SagaTree gibt Regeln und deine Figuren zurück.',
-] as const;
 
 function routeButtonClass(selected: boolean): string {
   return [
@@ -28,7 +23,13 @@ function routeButtonClass(selected: boolean): string {
 }
 
 export function AiConnectionChoice() {
+  const { t } = useLocale();
   const [route, setRoute] = useState<AiRoute>(() => readAiRoute());
+  const mcpSteps = [
+    { id: 'step1', text: t('shellHub.aiChoice.mcpStep1') },
+    { id: 'step2', text: t('shellHub.aiChoice.mcpStep2') },
+    { id: 'step3', text: t('shellHub.aiChoice.mcpStep3') },
+  ] as const;
 
   useEffect(() => {
     const sync = () => setRoute(readAiRoute());
@@ -46,7 +47,11 @@ export function AiConnectionChoice() {
   }
 
   return (
-    <section className="space-y-3" data-ai-connection-choice aria-label="KI-Weg">
+    <section
+      className="space-y-3"
+      data-ai-connection-choice
+      aria-label={t('shellHub.aiChoice.sectionAria')}
+    >
       <div className="grid gap-2 sm:grid-cols-2">
         <button
           type="button"
@@ -57,10 +62,10 @@ export function AiConnectionChoice() {
         >
           <span className="flex items-center gap-2 text-sm font-medium">
             <Sparkle className="size-4 text-primary" aria-hidden="true" />
-            Aiberto in der App
+            {t('shellHub.aiChoice.inAppTitle')}
           </span>
           <span className="text-xs leading-snug text-muted-foreground">
-            Ollama oder API-Key. Aiberto antwortet hier. Ein Chat-Abo zahlt das nicht.
+            {t('shellHub.aiChoice.inAppDesc')}
           </span>
         </button>
         <button
@@ -72,38 +77,38 @@ export function AiConnectionChoice() {
         >
           <span className="flex items-center gap-2 text-sm font-medium">
             <PlugsConnected className="size-4 text-primary" aria-hidden="true" />
-            Extern per MCP
+            {t('shellHub.aiChoice.externalTitle')}
           </span>
           <span className="text-xs leading-snug text-muted-foreground">
-            ChatGPT oder Claude bleibt die KI. SagaTree liefert die Inhalte.
+            {t('shellHub.aiChoice.externalDesc')}
           </span>
         </button>
       </div>
 
       {route === 'aiberto' ? (
         <p className="text-sm text-muted-foreground" data-ai-route-aiberto-note>
-          Die Karten darunter sind nur API-Keys und Ollama — kein Abo-Login. Wer sein
-          Chat-Abo nutzen will, wählt „Extern per MCP“.
+          {t('shellHub.aiChoice.aibertoNote')}
         </p>
       ) : (
         <div
           className="space-y-3 rounded-lg border border-foreground/10 bg-muted/20 p-3 sm:p-4"
           data-ai-route-mcp
         >
-          <p className="text-sm font-medium text-foreground">So funktioniert der externe Weg</p>
+          <p className="text-sm font-medium text-foreground">
+            {t('shellHub.aiChoice.mcpHeading')}
+          </p>
           <ol className="space-y-3">
-            {MCP_STEPS.map((step, index) => (
-              <li key={step} className="flex items-start gap-3">
+            {mcpSteps.map((step, index) => (
+              <li key={step.id} className="flex items-start gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-medium text-primary">
                   {index + 1}
                 </span>
-                <p className="pt-0.5 text-sm leading-snug text-foreground">{step}</p>
+                <p className="pt-0.5 text-sm leading-snug text-foreground">{step.text}</p>
               </li>
             ))}
           </ol>
           <p className="text-xs leading-snug text-muted-foreground">
-            Die MCP-Schnittstelle von SagaTree ist noch nicht angeschlossen. Bis dahin
-            spricht nur Aiberto, und nur mit Ollama oder einem API-Key.
+            {t('shellHub.aiChoice.mcpPendingNote')}
           </p>
         </div>
       )}

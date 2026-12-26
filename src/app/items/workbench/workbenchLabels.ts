@@ -15,9 +15,23 @@ import { ITEM_KIND_LABELS } from '../../library';
 
 export const DIRTY_LEAVE_MESSAGE = 'Ungespeicherte Änderungen verwerfen?';
 
+export type WorkbenchTypeEntryId =
+  | 'weapon'
+  | 'armor'
+  | 'shield'
+  | 'tool'
+  | 'device'
+  | 'consumable'
+  | 'container'
+  | 'document'
+  | 'key'
+  | 'clothing'
+  | 'resource'
+  | 'misc';
+
 /** URL segment for `/items/create/new/:slug` (German, ASCII). */
 export const WORKBENCH_TYPE_ENTRIES: ReadonlyArray<{
-  id: string;
+  id: WorkbenchTypeEntryId;
   slug: string;
   label: string;
   kindKey: ItemKindKey;

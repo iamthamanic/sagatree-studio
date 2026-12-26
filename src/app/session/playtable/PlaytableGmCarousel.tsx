@@ -24,6 +24,15 @@ import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { cn } from '../../../shared/ui/utils';
+import { useLocale } from '../../../lib/i18n';
+
+function hpStageKey(stage: EncounterParticipant['hpStage']) {
+  if (stage === 'Unverletzt') return 'sagaSession.playtable.hpStage.uninjured' as const;
+  if (stage === 'Angeschlagen') return 'sagaSession.playtable.hpStage.wounded' as const;
+  if (stage === 'Schwer verletzt') return 'sagaSession.playtable.hpStage.critical' as const;
+  if (stage === 'Kampfunfähig') return 'sagaSession.playtable.hpStage.incapacitated' as const;
+  return 'sagaSession.playtable.hpStage.unknown' as const;
+}
 
 type PlaytableGmCarouselProps = {
   readonly players: readonly PlaytableParticipantTileModel[];
@@ -50,6 +59,7 @@ export function PlaytableGmCarousel({
   onQuickDamage,
   onOpenCharacterSheet,
 }: PlaytableGmCarouselProps) {
+  const { t } = useLocale();
   const amountInputId = React.useId();
   const [quickAmount, setQuickAmount] = React.useState('5');
   const [quickBusy, setQuickBusy] = React.useState(false);
@@ -69,12 +79,12 @@ export function PlaytableGmCarousel({
     if (!selectedParticipant || !onQuickDamage || inFlightRef.current || combatBusy) return;
     const raw = quickAmount.trim();
     if (!/^\d+$/.test(raw)) {
-      setQuickError('Bitte eine ganze Zahl zwischen 0 und 9999 eingeben.');
+      setQuickError(t('sagaSession.playtable.carousel.amountIntError'));
       return;
     }
     const n = Number.parseInt(raw, 10);
     if (!Number.isFinite(n) || n < 0 || n > 9999) {
-      setQuickError('Betrag muss zwischen 0 und 9999 liegen.');
+      setQuickError(t('sagaSession.playtable.carousel.amountRangeError'));
       return;
     }
     inFlightRef.current = true;
@@ -85,7 +95,9 @@ export function PlaytableGmCarousel({
       if (!ok) {
         setQuickError(
           errorDetailRef.current ||
-            (mode === 'damage' ? 'Schaden konnte nicht angewendet werden.' : 'Heilung konnte nicht angewendet werden.'),
+            (mode === 'damage'
+              ? t('sagaSession.playtable.carousel.damageApplyError')
+              : t('sagaSession.playtable.carousel.healApplyError')),
         );
       }
     } catch (err) {
@@ -93,8 +105,8 @@ export function PlaytableGmCarousel({
         err instanceof Error
           ? err.message
           : mode === 'damage'
-            ? 'Schaden fehlgeschlagen.'
-            : 'Heilung fehlgeschlagen.',
+            ? t('sagaSession.playtable.carousel.damageFailed')
+            : t('sagaSession.playtable.carousel.healFailed'),
       );
     } finally {
       inFlightRef.current = false;
@@ -104,7 +116,7 @@ export function PlaytableGmCarousel({
 
   return (
     <section
-      aria-label="Spieler und Encounter Charakter Karussell"
+      aria-label={t('sagaSession.playtable.carousel.aria')}
       data-gm-character-carousel="v1"
       className="w-full min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm"
     >
@@ -114,7 +126,7 @@ export function PlaytableGmCarousel({
           <div className="flex items-center gap-1.5">
             <User className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
-              Spieler
+              {t('sagaSession.playtable.carousel.playersTitle')}
             </h3>
             <Badge variant="outline" className="px-1.5 py-0 text-xs">
               {players.length}
@@ -163,7 +175,7 @@ export function PlaytableGmCarousel({
           <div className="flex items-center gap-1.5">
             <Sword className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
-              Encounter Charakter
+              {t('sagaSession.playtable.carousel.encounterTitle')}
             </h3>
             <Badge variant="outline" className="px-1.5 py-0 text-xs">
               {encounterParticipants.length}
@@ -172,7 +184,7 @@ export function PlaytableGmCarousel({
         </div>
         {encounterParticipants.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
-            Kein aktiver Encounter — starte einen Kampf im Encounter-Panel oder in der GM Action Palette, um NPCs/Gegner hier zu fokussieren.
+            {t('sagaSession.playtable.carousel.encounterEmpty')}
           </p>
         ) : (
           <>
@@ -212,15 +224,18 @@ export function PlaytableGmCarousel({
                             className="h-3.5 w-3.5 shrink-0 text-primary"
                             weight="regular"
                             role="img"
-                            aria-label="Verdeckt"
+                            aria-label={t('sagaSession.playtable.initiative.hiddenBadge')}
                           />
                         ) : null}
                       </div>
                       <p className="truncate font-mono text-xs tabular-nums text-muted-foreground">
                         {participant.kind.toUpperCase()} ·{' '}
                         {participant.hpRedacted
-                          ? (participant.hpStage ?? 'Unbekannt')
-                          : `TP ${participant.hpCurrent}/${participant.hpMax}`}
+                          ? t(hpStageKey(participant.hpStage))
+                          : t('sagaSession.playtable.combat.hpBadge', {
+                              current: participant.hpCurrent,
+                              max: participant.hpMax,
+                            })}
                       </p>
                       {conditionLabels.length > 0 ? (
                         <p
@@ -243,7 +258,7 @@ export function PlaytableGmCarousel({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs font-medium text-foreground" title={selectedParticipant.name}>
-                    Fokus: {selectedParticipant.name}
+                    {t('sagaSession.playtable.carousel.focusLabel', { name: selectedParticipant.name })}
                   </span>
                   {selectedParticipant.kind === 'pc' && onOpenCharacterSheet ? (
                     <Button
@@ -252,19 +267,21 @@ export function PlaytableGmCarousel({
                       variant="outline"
                       className="min-h-11 shrink-0 gap-1.5 text-xs"
                       aria-haspopup="dialog"
-                      aria-label={`Voll-Bogen von ${selectedParticipant.name} öffnen`}
+                      aria-label={t('sagaSession.playtable.carousel.openSheetOfAria', {
+                        name: selectedParticipant.name,
+                      })}
                       data-gm-carousel-open-sheet={selectedParticipant.refId}
                       onClick={() => onOpenCharacterSheet(selectedParticipant.refId)}
                     >
                       <IdentificationCard className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-                      <span>Voll-Bogen</span>
+                      <span>{t('sagaSession.playtable.dock.fullSheetShort')}</span>
                     </Button>
                   ) : null}
                 </div>
                 <div className="flex flex-wrap items-end gap-1.5">
                   <div className="space-y-1">
                     <Label htmlFor={amountInputId} className="text-xs">
-                      TP
+                      {t('sagaSession.playtable.common.hpShort')}
                     </Label>
                     <Input
                       id={amountInputId}
@@ -274,7 +291,7 @@ export function PlaytableGmCarousel({
                       value={quickAmount}
                       onChange={(e) => setQuickAmount(e.target.value)}
                       disabled={combatBusy || quickBusy}
-                      aria-label="TP-Betrag für Schnellaktion"
+                      aria-label={t('sagaSession.playtable.carousel.amountAria')}
                       className="min-h-11 w-20 font-mono text-xs tabular-nums"
                       data-gm-carousel-amount="true"
                     />
@@ -294,7 +311,7 @@ export function PlaytableGmCarousel({
                     ) : (
                       <Sword className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
                     )}
-                    <span>Schaden</span>
+                    <span>{t('sagaSession.playtable.dice.damage')}</span>
                   </Button>
                   <Button
                     type="button"
@@ -311,7 +328,7 @@ export function PlaytableGmCarousel({
                     ) : (
                       <FirstAid className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
                     )}
-                    <span>Heilen</span>
+                    <span>{t('sagaSession.playtable.common.heal')}</span>
                   </Button>
                 </div>
                 {quickError ? (

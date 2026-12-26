@@ -78,7 +78,7 @@ test('Item Epic hop: Library Items → Workbench visible → Inventory add label
   // 1 · Library Items (desktop)
   await page.setViewportSize({ width: 1440, height: 900 });
   await openItemsTab(page);
-  await expect(page.getByText(/\d+ Gegenstand/).first()).toBeVisible();
+  await expect(page.getByText(/\d+ Gegenst(?:and|ände)/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Neues Item erstellen' })).toBeVisible();
   await page.screenshot({
     path: path.join(EVIDENCE_DIR, '01-library-items.png'),

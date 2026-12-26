@@ -9,6 +9,7 @@ import type { RecapHighlightLine } from '../../domains/session/contracts/session
 import { planPromoteConsequence } from '../../domains/session/contracts/session-outcome-promotion';
 import { sessionOutcomePromotionService } from '../../infrastructure/saga/session-outcome-promotion-service';
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 
 type Props = {
   sessionId: string;
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function SessionRecapPromoteActions({ sessionId, highlight }: Props) {
+  const { t } = useLocale();
   const [pending, setPending] = useState<'saga' | 'world' | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<'saga' | 'world' | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -53,13 +55,13 @@ export function SessionRecapPromoteActions({ sessionId, highlight }: Props) {
           ? await sessionOutcomePromotionService.promoteToSaga(sessionId, plan.consequenceId)
           : await sessionOutcomePromotionService.promoteToWorld(sessionId, plan.consequenceId);
       if (!result.ok) {
-        setError(result.messageDe ?? 'Übernehmen fehlgeschlagen');
+        setError(result.messageDe ?? t('sagaSession.session.promote.failed'));
         return;
       }
       setNote(
         result.idempotent
-          ? 'Bereits übernommen.'
-          : (result.messageDe ?? 'Übernommen.'),
+          ? t('sagaSession.session.promote.alreadyPromoted')
+          : (result.messageDe ?? t('sagaSession.session.promote.promoted')),
       );
       setConfirmTarget(null);
     } finally {
@@ -83,7 +85,9 @@ export function SessionRecapPromoteActions({ sessionId, highlight }: Props) {
           data-session-recap-promote-saga
           onClick={() => void run('saga')}
         >
-          {confirmTarget === 'saga' ? 'Saga bestätigen' : 'In die Saga'}
+          {confirmTarget === 'saga'
+            ? t('sagaSession.session.promote.confirmSaga')
+            : t('sagaSession.session.promote.toSaga')}
         </Button>
         <Button
           type="button"
@@ -93,7 +97,9 @@ export function SessionRecapPromoteActions({ sessionId, highlight }: Props) {
           data-session-recap-promote-world
           onClick={() => void run('world')}
         >
-          {confirmTarget === 'world' ? 'Welt bestätigen' : 'In die Welt'}
+          {confirmTarget === 'world'
+            ? t('sagaSession.session.promote.confirmWorld')
+            : t('sagaSession.session.promote.toWorld')}
         </Button>
         {confirmTarget ? (
           <Button
@@ -106,7 +112,7 @@ export function SessionRecapPromoteActions({ sessionId, highlight }: Props) {
               setNote(null);
             }}
           >
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
         ) : null}
       </div>

@@ -4,6 +4,7 @@
  * Location: src/app/items/workbench/ItemWorkbenchScreen.tsx
  */
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +41,7 @@ export function ItemWorkbenchScreen({
   onNavigateToItem,
   onNavigateToCreateType,
 }: ItemWorkbenchScreenProps) {
+  const { t } = useLocale();
   const editor = useItemEditor({
     route,
     itemId,
@@ -51,11 +53,16 @@ export function ItemWorkbenchScreen({
 
   const title =
     editor.mode === 'landing'
-      ? 'Neues Item'
-      : editor.form.name.trim() || (editor.mode === 'create' ? 'Neues Item' : 'Item');
+      ? t('libraryItems.itemWorkbench.newItem')
+      : editor.form.name.trim() ||
+        (editor.mode === 'create'
+          ? t('libraryItems.itemWorkbench.newItem')
+          : t('libraryItems.itemWorkbench.itemFallback'));
 
   const primaryLabel =
-    editor.mode === 'readonly' ? 'Als eigenes Item verwenden' : 'Speichern';
+    editor.mode === 'readonly'
+      ? t('libraryItems.itemWorkbench.fork.title')
+      : t('common.actions.save');
 
   const handlePrimary = () => {
     if (editor.mode === 'readonly') {
@@ -69,7 +76,7 @@ export function ItemWorkbenchScreen({
     return (
       <div className="mx-auto max-w-6xl p-4 md:p-6" data-item-workbench="loading">
         <p className="text-sm text-muted-foreground" role="status">
-          Gegenstand wird geladen…
+          {t('libraryItems.itemWorkbench.screen.loading')}
         </p>
       </div>
     );
@@ -78,16 +85,16 @@ export function ItemWorkbenchScreen({
   if (editor.loadError) {
     return (
       <div className="mx-auto flex max-w-lg flex-col gap-4 p-6" data-item-workbench="error">
-        <h1 className="text-2xl font-bold tracking-wide">Item</h1>
+        <h1 className="text-2xl font-bold tracking-wide">{t('libraryItems.itemWorkbench.itemFallback')}</h1>
         <p className="text-sm text-destructive" role="alert">
           {editor.loadError}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" className="h-11 min-h-11" onClick={editor.reload}>
-            Erneut versuchen
+            {t('common.actions.retry')}
           </Button>
           <Button type="button" variant="outline" className="h-11 min-h-11" onClick={onBack}>
-            Zurück zu Items
+            {t('libraryItems.itemWorkbench.topbar.backToItems')}
           </Button>
         </div>
       </div>
@@ -175,16 +182,15 @@ export function ItemWorkbenchScreen({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Typ ändern?</AlertDialogTitle>
+            <AlertDialogTitle>{t('libraryItems.itemWorkbench.screen.typeChangeTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Typabhängige Werte (z. B. Schaden, Schutz, Kapazität) gehen verloren. Gemeinsame
-              Felder wie Name und Beschreibung bleiben erhalten.
+              {t('libraryItems.itemWorkbench.screen.typeChangeDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 min-h-11">Abbrechen</AlertDialogCancel>
+            <AlertDialogCancel className="h-11 min-h-11">{t('common.actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction className="h-11 min-h-11" onClick={editor.confirmPendingTypeChange}>
-              Fortfahren
+              {t('libraryItems.common.continue')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

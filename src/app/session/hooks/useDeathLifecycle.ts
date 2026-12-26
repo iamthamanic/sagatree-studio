@@ -5,6 +5,7 @@
  * Persists via session runtime kind `life` (SQL resolve). No client-forged HP.
  */
 import { useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { LiveSessionAccess } from '../../../domains/session/contracts/live-session-access';
 import {
   assertDeathLifecycleAccess,
@@ -20,6 +21,7 @@ export function useDeathLifecycle(input: {
   sessionId: string | null;
   access: LiveSessionAccess | null;
 }) {
+  const { t } = useLocale();
   const runtime = useSessionRuntime(input.sessionId);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,11 +36,11 @@ export function useDeathLifecycle(input: {
 
   const run = async (raw: DeathLifecycleCommand): Promise<boolean> => {
     if (!input.access) {
-      setError('Kein Session-Access');
+      setError(t('sagaSession.hooks.noSessionAccess'));
       return false;
     }
     if (!input.sessionId) {
-      setError('Keine Session');
+      setError(t('sagaSession.hooks.noSession'));
       return false;
     }
     setIsBusy(true);
@@ -63,7 +65,9 @@ export function useDeathLifecycle(input: {
       });
       return next !== null;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Life-Aktion fehlgeschlagen');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.life.actionFailed'),
+      );
       return false;
     } finally {
       setIsBusy(false);

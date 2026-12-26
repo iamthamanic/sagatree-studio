@@ -14,10 +14,10 @@ import { toast } from 'sonner';
 import { Button } from '../../shared/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../../shared/ui/avatar';
 import { AdaptivePage } from '../../shared/ui/adaptive';
+import { useLocale } from '../../lib/i18n';
 import { decideLobbyEnterLive } from '../../domains/session/contracts/session-lobby';
 import { buildSessionJoinPath } from '../../domains/session/contracts/session-entry-routing';
 import {
-  GM_DEFAULT_CHARACTER_ROLE_LABEL,
   GM_PRESENCE_DISPLAY_NAME,
   gmDefaultCharacterPortraitUrl,
 } from '../../domains/character/use-cases/sagatree-native-gm-presence';
@@ -44,6 +44,7 @@ const EMPTY_SEAT_TARGET = 4;
 
 /** Top-right ready/wait chip on Am Tisch seat tiles. */
 function LobbySeatReadyBadge({ ready }: { ready: boolean }) {
+  const { t } = useLocale();
   return (
     <span
       className={
@@ -53,7 +54,9 @@ function LobbySeatReadyBadge({ ready }: { ready: boolean }) {
       }
       data-lobby-ready={ready ? '1' : '0'}
     >
-      {ready ? 'Bereit' : 'Nicht bereit'}
+      {ready
+        ? t('sagaSession.session.lobby.ready')
+        : t('sagaSession.session.lobby.notReady')}
     </span>
   );
 }
@@ -64,6 +67,7 @@ export function SessionLobbyScreen({
   onNavigateHome,
   onNavigate,
 }: SessionLobbyScreenProps) {
+  const { t } = useLocale();
   const { model, isLoading, error, setReady } = useSessionLobby({
     sagaPublicId,
     sessionPublicId,
@@ -82,7 +86,7 @@ export function SessionLobbyScreen({
   const handleCopyCode = async () => {
     const code = model?.summary.code?.trim();
     if (!code) {
-      toast.error('Kein Session-Code verfügbar');
+      toast.error(t('sagaSession.session.lobby.noCodeError'));
       return;
     }
     try {
@@ -99,9 +103,9 @@ export function SessionLobbyScreen({
         document.body.removeChild(textarea);
       }
       setCodeCopied(true);
-      toast.success('Code kopiert!');
+      toast.success(t('sagaSession.session.lobby.codeCopied'));
     } catch {
-      toast.error('Code konnte nicht kopiert werden');
+      toast.error(t('sagaSession.session.lobby.codeCopyFailed'));
     }
     window.setTimeout(() => setCodeCopied(false), 2000);
   };
@@ -144,8 +148,21 @@ export function SessionLobbyScreen({
 
   const characterLabel =
     model?.selfRole === 'gamemaster'
-      ? `${GM_PRESENCE_DISPLAY_NAME} · ${GM_DEFAULT_CHARACTER_ROLE_LABEL}`
-      : (model?.selfCharacterName ?? 'Nicht zugewiesen');
+      ? `${GM_PRESENCE_DISPLAY_NAME} · ${t('sagaSession.project.ensemble.gmPresenceRole')}`
+      : (model?.selfCharacterName ?? t('sagaSession.session.lobby.unassigned'));
+  const enterDisabledReason =
+    model && model.selfRole === 'player' && !model.selfCharacterPublicId
+      ? t('sagaSession.lobby.enterDisabledNoCharacter')
+      : (model?.enterDisabledReasonDe ?? null);
+  const enterCtaLabel = !model
+    ? ''
+    : model.selfRole === 'gamemaster'
+      ? t('sagaSession.lobby.enterCta.gamemaster')
+      : model.selfRole === 'player'
+        ? t('sagaSession.lobby.enterCta.player')
+        : model.selfRole === 'viewer'
+          ? t('sagaSession.lobby.enterCta.viewer')
+          : model.enterCtaLabelDe;
   const gmPresencePortraitUrl = gmDefaultCharacterPortraitUrl();
 
   const emptySeatCount = model
@@ -160,7 +177,9 @@ export function SessionLobbyScreen({
         data-session-lobby-layout="cover-stage"
       >
         {isLoading && !model ? (
-          <p className="mb-2 text-sm text-muted-foreground">Lobby wird geladen…</p>
+          <p className="mb-2 text-sm text-muted-foreground">
+            {t('sagaSession.session.lobby.loading')}
+          </p>
         ) : null}
 
         {error ? (
@@ -184,11 +203,11 @@ export function SessionLobbyScreen({
                     </p>
                   ) : (
                     <p className="text-[0.7rem] uppercase tracking-wide text-muted-foreground">
-                      Session-Lobby
+                      {t('sagaSession.session.lobby.eyebrow')}
                     </p>
                   )}
                   <h1 className="truncate text-sm font-semibold leading-tight text-foreground sm:text-base">
-                    {model.summary.sessionName ?? 'Lobby'}
+                    {model.summary.sessionName ?? t('sagaSession.session.lobby.titleFallback')}
                   </h1>
                 </div>
                 <div
@@ -201,8 +220,10 @@ export function SessionLobbyScreen({
                       src={model.summary.sagaCoverUrl}
                       alt={
                         model.summary.sagaName
-                          ? `Saga-Cover: ${model.summary.sagaName}`
-                          : 'Saga-Cover'
+                          ? t('sagaSession.session.lobby.coverAltNamed', {
+                              name: model.summary.sagaName,
+                            })
+                          : t('sagaSession.session.lobby.coverAlt')
                       }
                       className="absolute inset-0 size-full object-cover object-center"
                       data-session-lobby-saga-cover
@@ -222,7 +243,7 @@ export function SessionLobbyScreen({
               <section
                 className="flex h-full min-w-0 items-center gap-2 self-stretch rounded-lg border border-border bg-card/80 px-2.5 py-2"
                 data-session-lobby-join-code
-                aria-label="Session-Code und Aktionen"
+                aria-label={t('sagaSession.session.lobby.codeActionsAria')}
               >
                 {model.summary.code ? (
                   <p
@@ -233,7 +254,7 @@ export function SessionLobbyScreen({
                     {model.summary.code}
                   </p>
                 ) : (
-                  <span className="sr-only">Kein Session-Code</span>
+                  <span className="sr-only">{t('sagaSession.session.lobby.noCodeSr')}</span>
                 )}
                 <div className="flex shrink-0 items-center gap-1">
                   {model.summary.code ? (
@@ -244,14 +265,14 @@ export function SessionLobbyScreen({
                         size="icon"
                         className="size-7 shrink-0 rounded-md"
                         onClick={() => void handleCopyCode()}
-                        aria-label="Session-Code kopieren"
+                        aria-label={t('sagaSession.session.lobby.copyCodeAria')}
                         data-session-lobby-copy-code
                       >
                         {codeCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                       </Button>
                       <SessionInviteShareButton
                         sessionId={model.summary.sessionId}
-                        label="Link"
+                        label={t('sagaSession.session.lobby.inviteLinkShort')}
                         className="h-7 min-h-7 shrink-0 px-2 text-[0.65rem] font-semibold"
                       />
                     </>
@@ -263,7 +284,7 @@ export function SessionLobbyScreen({
                     onClick={onNavigateHome}
                     data-session-lobby-leave
                   >
-                    Verlassen
+                    {t('sagaSession.session.lobby.leave')}
                   </Button>
                 </div>
               </section>
@@ -275,14 +296,18 @@ export function SessionLobbyScreen({
               data-session-lobby-roster
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-medium">Am Tisch</h2>
+                <h2 className="text-sm font-medium">{t('sagaSession.session.lobby.rosterTitle')}</h2>
                 <p className="text-xs text-muted-foreground">
                   <span className="font-semibold text-primary">
                     {model.readyCount} / {Math.max(model.roster.length, EMPTY_SEAT_TARGET)}
                   </span>{' '}
-                  bereit
+                  {t('sagaSession.session.lobby.readyCountLabel')}
                   {model.roster.some((m) => !m.isReady)
-                    ? ` · ${model.roster.find((m) => !m.isReady)?.accountDisplayName ?? 'jemand'} fehlt`
+                    ? ` · ${t('sagaSession.session.lobby.waitingFor', {
+                        name:
+                          model.roster.find((m) => !m.isReady)?.accountDisplayName ??
+                          t('sagaSession.session.lobby.someoneFallback'),
+                      })}`
                     : null}
                 </p>
               </div>
@@ -294,10 +319,10 @@ export function SessionLobbyScreen({
                     : member.accountDisplayName;
                   const roleLabel =
                     member.role === 'gamemaster'
-                      ? 'Gamemaster'
+                      ? t('sagaSession.session.common.roleGamemaster')
                       : member.isSelf
-                        ? 'du'
-                        : (member.characterName ?? 'Player');
+                        ? t('sagaSession.session.lobby.roleSelf')
+                        : (member.characterName ?? t('sagaSession.session.lobby.rolePlayer'));
                   const cameraActive =
                     member.isSelf &&
                     seatVideoMode === 'camera' &&
@@ -356,8 +381,10 @@ export function SessionLobbyScreen({
                             src={selfAvatarUrl}
                             alt={
                               isGmSeat
-                                ? `Gamemaster-Präsenz`
-                                : `Profilbild von ${member.accountDisplayName}`
+                                ? t('sagaSession.session.lobby.gmPresenceAlt')
+                                : t('sagaSession.session.lobby.profilePhotoAlt', {
+                                    name: member.accountDisplayName,
+                                  })
                             }
                             className="absolute inset-0 h-full w-full object-cover"
                             data-lobby-member-avatar
@@ -377,7 +404,9 @@ export function SessionLobbyScreen({
                               {selfAvatarUrl ? (
                                 <AvatarImage
                                   src={selfAvatarUrl}
-                                  alt={`Avatar von ${member.accountDisplayName}`}
+                                  alt={t('sagaSession.session.lobby.avatarAlt', {
+                                    name: member.accountDisplayName,
+                                  })}
                                 />
                               ) : null}
                               <AvatarFallback
@@ -418,18 +447,22 @@ export function SessionLobbyScreen({
                             onClick={() => setReady(!selfReady)}
                             data-session-lobby-ready-toggle
                           >
-                            {selfReady ? 'Nicht bereit' : 'Bereit machen'}
+                            {selfReady
+                              ? t('sagaSession.session.lobby.notReady')
+                              : t('sagaSession.session.lobby.markReady')}
                           </Button>
                         </div>
 
                         <span className="sr-only" data-lobby-online={member.isOnline ? '1' : '0'}>
-                          {member.isOnline ? 'Online' : 'Offline'}
+                          {member.isOnline
+                            ? t('sagaSession.session.common.online')
+                            : t('sagaSession.session.common.offline')}
                         </span>
                         <span className="sr-only" data-lobby-user-id title={member.userId}>
                           {member.userId}
                         </span>
                         <span className="sr-only" data-session-lobby-character>
-                          Charakter: {characterLabel}
+                          {t('sagaSession.session.lobby.characterSr', { label: characterLabel })}
                         </span>
                       </li>
                     );
@@ -450,8 +483,10 @@ export function SessionLobbyScreen({
                           src={peerSeatImageUrl}
                           alt={
                             isGmSeat
-                              ? `Gamemaster-Präsenz`
-                              : `Profilbild von ${member.accountDisplayName}`
+                              ? t('sagaSession.session.lobby.gmPresenceAlt')
+                              : t('sagaSession.session.lobby.profilePhotoAlt', {
+                                  name: member.accountDisplayName,
+                                })
                           }
                           className="absolute inset-0 h-full w-full object-cover"
                           data-lobby-member-avatar
@@ -484,7 +519,9 @@ export function SessionLobbyScreen({
                       </div>
                       <LobbySeatReadyBadge ready={member.isReady} />
                       <span className="sr-only" data-lobby-online={member.isOnline ? '1' : '0'}>
-                        {member.isOnline ? 'Online' : 'Offline'}
+                        {member.isOnline
+                          ? t('sagaSession.session.common.online')
+                          : t('sagaSession.session.common.offline')}
                       </span>
                       <span className="sr-only" data-lobby-user-id title={member.userId}>
                         {member.userId}
@@ -499,7 +536,7 @@ export function SessionLobbyScreen({
                     data-session-lobby-seat-empty
                   >
                     <span className="text-xl leading-none">+</span>
-                    <span className="text-sm">Offen</span>
+                    <span className="text-sm">{t('sagaSession.session.lobby.openSeat')}</span>
                   </li>
                 ))}
               </ul>
@@ -514,7 +551,7 @@ export function SessionLobbyScreen({
                       onClick={handleChangeCharacter}
                       data-session-lobby-change-character
                     >
-                      Charakter ändern
+                      {t('sagaSession.session.lobby.changeCharacter')}
                     </Button>
                   </div>
                 ) : null}
@@ -527,9 +564,9 @@ export function SessionLobbyScreen({
                 />
               </div>
 
-              {model.enterDisabledReasonDe ? (
+              {enterDisabledReason ? (
                 <p className="mt-2 text-sm text-destructive" role="status">
-                  {model.enterDisabledReasonDe}
+                  {enterDisabledReason}
                 </p>
               ) : null}
             </section>
@@ -538,12 +575,12 @@ export function SessionLobbyScreen({
               <Button
                 type="button"
                 className="min-h-11 w-full"
-                disabled={Boolean(model.enterDisabledReasonDe)}
+                disabled={Boolean(enterDisabledReason)}
                 onClick={handleEnter}
                 data-session-lobby-enter
                 data-session-lobby-enter-mid
               >
-                {model.enterCtaLabelDe}
+                {enterCtaLabel}
               </Button>
             </div>
           </>
@@ -557,7 +594,7 @@ export function SessionLobbyScreen({
                 onClick={onNavigateHome}
                 data-session-lobby-leave
               >
-                Verlassen
+                {t('sagaSession.session.lobby.leave')}
               </Button>
             </div>
             <LobbyDeviceBar

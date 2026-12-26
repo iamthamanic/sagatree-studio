@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemDefinition } from '../../../domains/character/inventory-v2';
 import {
   parseItemModel3dAssetKey,
@@ -51,6 +52,9 @@ export function useItemAssets({
   onAssetKeyChange,
   ensureDraftId,
 }: UseItemAssetsOptions) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const definitionId = definition?.id ?? null;
   const canEdit = !readOnly;
   const canMutate =
@@ -143,19 +147,19 @@ export function useItemAssets({
           if (snap.signedUrl) setResolvedUrl(snap.signedUrl);
           setLocalPreviewUrl(null);
           if (snap.assetKey) onAssetKeyChangeRef.current(snap.assetKey);
-          toast.success('Thumbnail generiert');
+          toast.success(tRef.current('libraryItems.itemVisuals.thumb.generated'));
           return;
         }
         if (snap.jobStatus === 'failed' || snap.jobStatus === 'canceled') {
           setPhase('failed');
-          setErrorMessage(snap.errorMessage || 'Generierung fehlgeschlagen');
+          setErrorMessage(snap.errorMessage || tRef.current('libraryItems.itemVisuals.assets.generateFailed'));
           setJobId(null);
           return;
         }
         setPhase(mapJobToPhase(snap.jobStatus));
       } catch (error) {
         setPhase('failed');
-        setErrorMessage(error instanceof Error ? error.message : 'Statusabfrage fehlgeschlagen');
+        setErrorMessage(error instanceof Error ? error.message : tRef.current('libraryItems.itemVisuals.assets.pollFailed'));
         setJobId(null);
       }
     };
@@ -190,12 +194,12 @@ export function useItemAssets({
       setResolvedUrl(result.signedUrl);
       onAssetKeyChangeRef.current(result.assetKey);
       setPhase('idle');
-      toast.success('Thumbnail hochgeladen');
+      toast.success(t('libraryItems.itemVisuals.thumb.uploaded'));
     } catch (error) {
       // Keep preview for retry; do not clear resolvedUrl — old asset survives failures (#643).
       setPhase('failed');
-      setErrorMessage(error instanceof Error ? error.message : 'Upload fehlgeschlagen');
-      toast.error(error instanceof Error ? error.message : 'Upload fehlgeschlagen');
+      setErrorMessage(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.uploadFailed'));
+      toast.error(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.uploadFailed'));
     } finally {
       setBusy(false);
       submitLock.current = false;
@@ -233,8 +237,8 @@ export function useItemAssets({
         setLocalPreviewUrl(null);
         setBusy(false);
         setPhase('failed');
-        setErrorMessage('Entwurf konnte nicht angelegt werden');
-        toast.error('Entwurf konnte nicht angelegt werden');
+        setErrorMessage(t('libraryItems.itemVisuals.assets.draftFailed'));
+        toast.error(t('libraryItems.itemVisuals.assets.draftFailed'));
       }
       // Remount / canMutate effect consumes pending upload.
       return;
@@ -253,7 +257,7 @@ export function useItemAssets({
         if (!id) {
           takePendingItemAsset(['thumbnail-upload', 'thumbnail-generate']);
           setBusy(false);
-          toast.error('Entwurf konnte nicht angelegt werden');
+          toast.error(t('libraryItems.itemVisuals.assets.draftFailed'));
         }
       })();
       return;
@@ -279,8 +283,8 @@ export function useItemAssets({
       setPhase(mapJobToPhase(snap.jobStatus));
     } catch (error) {
       setPhase('failed');
-      setErrorMessage(error instanceof Error ? error.message : 'Generierung fehlgeschlagen');
-      toast.error(error instanceof Error ? error.message : 'Generierung fehlgeschlagen');
+      setErrorMessage(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.generateFailed'));
+      toast.error(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.generateFailed'));
     } finally {
       setBusy(false);
       submitLock.current = false;
@@ -294,7 +298,7 @@ export function useItemAssets({
 
   const removeThumbnail = async () => {
     if (!canMutate || !definitionId || submitLock.current) return;
-    const confirmed = window.confirm('Thumbnail entfernen? Das Item bleibt ohne Bild gültig.');
+    const confirmed = window.confirm(t('libraryItems.itemVisuals.thumb.removeConfirm'));
     if (!confirmed) return;
     submitLock.current = true;
     setBusy(true);
@@ -304,9 +308,9 @@ export function useItemAssets({
       setLocalPreviewUrl(null);
       onAssetKeyChangeRef.current(undefined);
       setPhase('idle');
-      toast.success('Thumbnail entfernt');
+      toast.success(t('libraryItems.itemVisuals.thumb.removed'));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Entfernen fehlgeschlagen');
+      toast.error(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.removeFailed'));
     } finally {
       setBusy(false);
       submitLock.current = false;
@@ -364,6 +368,9 @@ export function useItemModel3dAssets({
   onModel3dChange,
   ensureDraftId,
 }: UseItemModel3dAssetsOptions) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const definitionId = definition?.id ?? null;
   const canEdit = !readOnly;
   const canMutate =
@@ -450,19 +457,19 @@ export function useItemModel3dAssets({
           setErrorMessage('');
           if (snap.signedUrl) setResolvedUrl(snap.signedUrl);
           if (snap.model3d) onModel3dChangeRef.current(snap.model3d);
-          toast.success('3D-Modell generiert');
+          toast.success(tRef.current('libraryItems.itemVisuals.model3d.generated'));
           return;
         }
         if (snap.jobStatus === 'failed' || snap.jobStatus === 'canceled') {
           setPhase('failed');
-          setErrorMessage(snap.errorMessage || 'Generierung fehlgeschlagen');
+          setErrorMessage(snap.errorMessage || tRef.current('libraryItems.itemVisuals.assets.generateFailed'));
           setJobId(null);
           return;
         }
         setPhase(mapModel3dJobToPhase(snap.jobStatus));
       } catch (error) {
         setPhase('failed');
-        setErrorMessage(error instanceof Error ? error.message : 'Statusabfrage fehlgeschlagen');
+        setErrorMessage(error instanceof Error ? error.message : tRef.current('libraryItems.itemVisuals.assets.pollFailed'));
         setJobId(null);
       }
     };
@@ -491,11 +498,11 @@ export function useItemModel3dAssets({
       setResolvedUrl(result.signedUrl);
       onModel3dChangeRef.current(result.model3d);
       setPhase('idle');
-      toast.success('3D-Modell hochgeladen');
+      toast.success(t('libraryItems.itemVisuals.model3d.uploaded'));
     } catch (error) {
       setPhase('failed');
-      setErrorMessage(error instanceof Error ? error.message : 'Upload fehlgeschlagen');
-      toast.error(error instanceof Error ? error.message : 'Upload fehlgeschlagen');
+      setErrorMessage(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.uploadFailed'));
+      toast.error(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.uploadFailed'));
     } finally {
       setBusy(false);
       submitLock.current = false;
@@ -530,8 +537,8 @@ export function useItemModel3dAssets({
         takePendingItemAsset(['model3d-upload', 'model3d-generate']);
         setBusy(false);
         setPhase('failed');
-        setErrorMessage('Entwurf konnte nicht angelegt werden');
-        toast.error('Entwurf konnte nicht angelegt werden');
+        setErrorMessage(t('libraryItems.itemVisuals.assets.draftFailed'));
+        toast.error(t('libraryItems.itemVisuals.assets.draftFailed'));
       }
       return;
     }
@@ -549,7 +556,7 @@ export function useItemModel3dAssets({
         if (!id) {
           takePendingItemAsset(['model3d-upload', 'model3d-generate']);
           setBusy(false);
-          toast.error('Entwurf konnte nicht angelegt werden');
+          toast.error(t('libraryItems.itemVisuals.assets.draftFailed'));
         }
       })();
       return;
@@ -577,8 +584,8 @@ export function useItemModel3dAssets({
       setPhase(mapModel3dJobToPhase(snap.jobStatus));
     } catch (error) {
       setPhase('failed');
-      setErrorMessage(error instanceof Error ? error.message : 'Generierung fehlgeschlagen');
-      toast.error(error instanceof Error ? error.message : 'Generierung fehlgeschlagen');
+      setErrorMessage(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.generateFailed'));
+      toast.error(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.generateFailed'));
     } finally {
       setBusy(false);
       submitLock.current = false;
@@ -592,7 +599,7 @@ export function useItemModel3dAssets({
 
   const removeModel = async () => {
     if (!canMutate || !definitionId || submitLock.current) return;
-    const confirmed = window.confirm('3D-Modell entfernen? Das Item bleibt ohne 3D gültig.');
+    const confirmed = window.confirm(t('libraryItems.itemVisuals.model3d.removeConfirm'));
     if (!confirmed) return;
     submitLock.current = true;
     setBusy(true);
@@ -601,9 +608,9 @@ export function useItemModel3dAssets({
       setResolvedUrl(null);
       onModel3dChangeRef.current(undefined);
       setPhase('idle');
-      toast.success('3D-Modell entfernt');
+      toast.success(t('libraryItems.itemVisuals.model3d.removed'));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Entfernen fehlgeschlagen');
+      toast.error(error instanceof Error ? error.message : t('libraryItems.itemVisuals.assets.removeFailed'));
     } finally {
       setBusy(false);
       submitLock.current = false;

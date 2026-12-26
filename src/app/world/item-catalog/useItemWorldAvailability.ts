@@ -5,7 +5,8 @@
  * for pack data; optional world-scoped defs load through the catalog service.
  * Location: src/app/world/item-catalog/useItemWorldAvailability.ts
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import { listCoreItemDefinitions } from '../../../domains/character/inventory-v2';
 import type { ItemDefinition } from '../../../domains/items/definition';
 import {
@@ -28,10 +29,17 @@ import {
 import { loadWorldProfileItemCatalog } from '../../../infrastructure/inventory/item-catalog-service';
 import type { WorldModuleConfigMap } from '../../../domains/world/contracts/world.types';
 
-const BASE_PACK_LABELS: Readonly<Record<string, string>> = {
-  [FANTASY_BASIC_PACK_ID]: 'Fantasy',
-  [SCIFI_BASIC_PACK_ID]: 'Sci-Fi',
-  [CONTEMPORARY_BASIC_PACK_ID]: 'Gegenwart',
+const BASE_PACK_LABEL_KEYS: Readonly<
+  Record<
+    string,
+    | 'worldTools.itemCatalog.packFantasy'
+    | 'worldTools.itemCatalog.packSciFi'
+    | 'worldTools.itemCatalog.packContemporary'
+  >
+> = {
+  [FANTASY_BASIC_PACK_ID]: 'worldTools.itemCatalog.packFantasy',
+  [SCIFI_BASIC_PACK_ID]: 'worldTools.itemCatalog.packSciFi',
+  [CONTEMPORARY_BASIC_PACK_ID]: 'worldTools.itemCatalog.packContemporary',
 };
 
 export interface PackToggleVm {
@@ -120,6 +128,9 @@ export function useItemWorldAvailability({
   onModulesChange,
   worldProfileId,
 }: UseItemWorldAvailabilityArgs): UseItemWorldAvailabilityResult {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { config, diagnosis } = getItemCatalogModuleConfig(modules);
   const [searchQuery, setSearchQuery] = useState('');
   const [worldDefinitions, setWorldDefinitions] = useState<ItemDefinition[]>([]);
@@ -149,7 +160,7 @@ export function useItemWorldAvailability({
         if (cancelled) return;
         console.error('[worlds] item-catalog world defs load failed', err);
         setWorldDefsError(
-          err instanceof Error ? err.message : 'Welt-Gegenstände konnten nicht geladen werden.',
+          err instanceof Error ? err.message : tRef.current('worldTools.itemCatalog.loadError'),
         );
         setWorldDefinitions([]);
       })
@@ -166,13 +177,16 @@ export function useItemWorldAvailability({
   const knownContext = listContextItemPacks();
   const knownPackIds = new Set([...knownBase, ...knownContext].map((pack) => pack.id));
 
-  const basePacks: PackToggleVm[] = knownBase.map((pack) => ({
-    id: pack.id,
-    label: BASE_PACK_LABELS[pack.id] ?? pack.name,
-    description: pack.description,
-    enabled: enabledPackSet.has(pack.id),
-    unknown: false,
-  }));
+  const basePacks: PackToggleVm[] = knownBase.map((pack) => {
+    const labelKey = BASE_PACK_LABEL_KEYS[pack.id];
+    return {
+      id: pack.id,
+      label: labelKey ? t(labelKey) : pack.name,
+      description: pack.description,
+      enabled: enabledPackSet.has(pack.id),
+      unknown: false,
+    };
+  });
 
   const contextPacks: PackToggleVm[] = knownContext.map((pack) => ({
     id: pack.id,
@@ -188,7 +202,7 @@ export function useItemWorldAvailability({
     contextPacks.push({
       id: packId,
       label: packId,
-      description: 'Unbekanntes Pack (von neuerer App-Version). Bleibt erhalten.',
+      description: t('worldTools.common.unknownPackDesc'),
       enabled: true,
       unknown: true,
     });

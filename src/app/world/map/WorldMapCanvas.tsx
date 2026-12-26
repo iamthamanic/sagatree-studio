@@ -5,6 +5,7 @@
  * Party marker (#581) is runtime overlay — not stored in world_maps.
  */
 import { useEffect, useRef } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   BASE_TILE_PX,
   PARTY_MARKER_COLOR,
@@ -46,6 +47,7 @@ export function WorldMapCanvas({
   onPinPlace,
   onPartyPlace,
 }: Props) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const painting = useRef(false);
   const draggingParty = useRef(false);
@@ -115,9 +117,9 @@ export function WorldMapCanvas({
       ctx.font = `600 ${Math.max(10, Math.floor(tilePx * 0.35))}px system-ui,sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText('Ihr seid hier', cx, cy - r - 2);
+      ctx.fillText(t('worldTools.map.canvas.youAreHere'), cx, cy - r - 2);
     }
-  }, [data, partyPosition, px, tilePx]);
+  }, [data, partyPosition, px, t, tilePx]);
 
   const coordsFromEvent = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;

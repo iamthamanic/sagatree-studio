@@ -29,6 +29,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -77,9 +98,10 @@ section('3 · 3-column AdaptiveLiveStage layout');
   check(/LookPreviewStage/.test(workspace), 'preview stage (#345)');
   check(/LookEditorInspector/.test(workspace), 'inspector in layout');
   check(/data-look-editor-workspace/.test(workspace), 'workspace data hook');
-  check(/Speichern/.test(workspace), 'save CTA');
-  check(/Duplizieren/.test(workspace), 'duplicate CTA');
-  check(/Zurücksetzen/.test(workspace), 'reset CTA');
+  const workspaceDe = withDe(workspace);
+  check(/Speichern/.test(workspaceDe), 'save CTA');
+  check(/Duplizieren/.test(workspaceDe), 'duplicate CTA');
+  check(/Zurücksetzen/.test(workspaceDe), 'reset CTA');
   check(/beforeunload|dirty/.test(read('src/app/look/editor/useLookEditor.ts')), 'unsaved guard');
 }
 
@@ -95,13 +117,18 @@ section('4 · nav + inspectors SagaTree terms');
   check(/Gesamt/.test(sections) && /Charakter/.test(sections), 'nav labels DE');
   check(/Licht/.test(sections) && /Effekte/.test(sections) && /Welt/.test(sections), 'nav domains');
   check(/listLookCapabilityMetadata|worldCapabilityRows/.test(sections), 'world from capability metadata');
-  check(/aria-label="Look-Bereiche"/.test(nav), 'nav accessible');
+  check(
+    /aria-label="Look-Bereiche"/.test(nav)
+      || (/aria-label=\{t\(['"]libraryItems\.looks\.editor\.navAria['"]\)\}/.test(nav)
+        && deMessages.get('libraryItems.looks.editor.navAria') === 'Look-Bereiche'),
+    'nav accessible',
+  );
   check(/min-h-11/.test(nav), 'nav targets ≥44px');
-  check(/Erweitert/.test(inspector), 'advanced collapsed');
+  check(/Erweitert/.test(withDe(inspector)), 'advanced collapsed');
   check(/data-look-editor-versions/.test(inspector), 'version list');
-  check(/Stylisierung|Kontur/.test(character), 'character SagaTree terms');
-  check(/Wärme|Hauptlicht/.test(lighting), 'lighting SagaTree terms');
-  check(/Kontrast|Sättigung/.test(postFx), 'postFx SagaTree terms');
+  check(/Stylisierung|Kontur/.test(withDe(character)), 'character SagaTree terms');
+  check(/Wärme|Hauptlicht/.test(withDe(lighting)), 'lighting SagaTree terms');
+  check(/Kontrast|Sättigung/.test(withDe(postFx)), 'postFx SagaTree terms');
   check(/Noch nicht verfügbar|lookCapabilityUnavailableLabel/.test(world), 'world reserved copy');
   check(!/toonlab|ToonLab|lora|LoRA|comfy/i.test(character + lighting + postFx), 'no ToonLab/LoRA knobs');
   check(!/type=["']range["']/.test(world), 'world has no fake sliders');

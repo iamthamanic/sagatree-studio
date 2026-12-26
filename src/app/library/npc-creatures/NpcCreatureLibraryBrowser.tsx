@@ -19,6 +19,7 @@ import {
   Sword
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { useLocale } from '../../../lib/i18n';
 import {
   buildNpcCreatureIconPublicSrc,
   classifyNpcLibraryPromotionAction,
@@ -54,12 +55,7 @@ import { NpcCreatureSpawnInstanceDialog } from './NpcCreatureSpawnInstanceDialog
 import { NpcCreatureLibraryFiltersBar } from './NpcCreatureLibraryFilters';
 import { NpcCreatureStatblockView } from './NpcCreatureStatblockView';
 import {
-  formatNpcCombatMetaLine,
-  formatNpcLevelMachtgradLine,
-  LIBRARY_NPC_SOURCE_LABELS,
-  NPC_CREATURE_CATEGORY_LABELS,
   NPC_CREATURE_LIBRARY_VIEW_MODE_STORAGE_KEY,
-  NPC_CREATURE_SHEET_MODE_LABELS,
 } from './npcCreatureLibraryLabels';
 import { useNpcCreatureLibrary } from './useNpcCreatureLibrary';
 
@@ -89,21 +85,27 @@ function toBrowserItems(
 function buildMetaChips(
   definition: NpcCreatureDefinition,
   machtgradLabel: string,
+  t: ReturnType<typeof useLocale>['t'],
 ): Array<string | typeof SAGATREE_NATIVE_CHIP> {
   const chips: Array<string | typeof SAGATREE_NATIVE_CHIP> = [
-    formatNpcLevelMachtgradLine(definition.level, machtgradLabel),
+    t('libraryItems.npcs.levelMachtgrad', {
+      level: definition.level,
+      machtgrad: machtgradLabel,
+    }),
   ];
   if (definition.sheetMode === 'compact') {
     chips.push(
-      formatNpcCombatMetaLine(definition.combatProfile, definition.combatRole),
+      definition.combatProfile === 'noncombat'
+        ? t('libraryItems.npcs.combatProfile.noncombat')
+        : `${t(`libraryItems.npcs.combatRole.${definition.combatRole}`)} · ${t(`libraryItems.npcs.combatProfile.${definition.combatProfile}`)}`,
     );
   }
-  chips.push(NPC_CREATURE_SHEET_MODE_LABELS[definition.sheetMode]);
+  chips.push(t(`libraryItems.npcs.sheetMode.${definition.sheetMode}`));
   const source = librarySourceOf(definition);
   if (source === 'core' || source === 'pack') {
     chips.unshift(SAGATREE_NATIVE_CHIP);
   } else {
-    chips.push(LIBRARY_NPC_SOURCE_LABELS[source]);
+    chips.push(t(`libraryItems.npcs.source.${source}`));
   }
   return chips;
 }
@@ -115,6 +117,7 @@ export function NpcCreatureLibraryBrowser({
   onNavigateToCharacterEditor,
   gmProjects = [],
 }: NpcCreatureLibraryBrowserProps) {
+  const { t } = useLocale();
   const library = useNpcCreatureLibrary({ enabled });
   const [viewDefinition, setViewDefinition] = useState<NpcCreatureDefinition | null>(
     null,
@@ -164,32 +167,33 @@ export function NpcCreatureLibraryBrowser({
         record.definition,
       );
       toast.success(
-        `NPC dupliziert${created.publicId ? ` (${created.publicId})` : ''}`,
+        created.publicId
+          ? t('libraryItems.npcs.browser.duplicatedWithId', { publicId: created.publicId })
+          : t('libraryItems.npcs.browser.duplicated'),
       );
       library.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Duplizieren fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('libraryItems.common.duplicateFailed'));
     } finally {
       setNpcMenuBusyKey(null);
     }
   };
 
   const handleArchiveNpc = async (record: NpcCreatureCatalogRecord) => {
-    if (
-      !confirm(
-        `„${record.definition.name}“${record.publicId ? ` (${record.publicId})` : ''} archivieren?`,
-      )
-    ) {
+    const label = record.publicId
+      ? `„${record.definition.name}“ (${record.publicId})`
+      : `„${record.definition.name}“`;
+    if (!confirm(t('libraryItems.npcs.browser.archiveConfirm', { label }))) {
       return;
     }
     const menuKey = record.publicId || record.definition.id;
     setNpcMenuBusyKey(menuKey);
     try {
       await archiveNpcCreatureDefinition(record.definition.id);
-      toast.success('NPC/Kreatur archiviert');
+      toast.success(t('libraryItems.npcs.browser.archived'));
       library.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Archivieren fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('libraryItems.common.archiveFailed'));
     } finally {
       setNpcMenuBusyKey(null);
     }
@@ -209,7 +213,7 @@ export function NpcCreatureLibraryBrowser({
       onNavigateToCharacterEditor();
       return;
     }
-    toast.error('Charakter-Editor ist nicht verfügbar.');
+    toast.error(t('libraryItems.npcs.browser.editorUnavailable'));
   };
 
   const handleTemplateToCharacter = (definition: NpcCreatureDefinition) => {
@@ -241,14 +245,14 @@ export function NpcCreatureLibraryBrowser({
     } catch (error) {
       console.error('Compact→Full plan failed:', error);
       toast.error(
-        error instanceof Error ? error.message : 'Ausbauen nicht möglich.',
+        error instanceof Error ? error.message : t('libraryItems.npcs.browser.promoteFailed'),
       );
     }
   };
 
   const handleAssignController = (definition: NpcCreatureDefinition) => {
     if (gmProjects.length === 0) {
-      toast.error('Spielerzuweisung braucht eine aktive Kampagne als Gamemaster.');
+      toast.error(t('libraryItems.npcs.browser.assignRequiresGm'));
       return;
     }
     setAssignDefinition(definition);
@@ -257,7 +261,7 @@ export function NpcCreatureLibraryBrowser({
 
   const handleSpawnInstance = (definition: NpcCreatureDefinition) => {
     if (gmProjects.length === 0) {
-      toast.error('Zum Abenteuer hinzufügen braucht eine aktive Kampagne als Gamemaster.');
+      toast.error(t('libraryItems.npcs.browser.spawnRequiresGm'));
       return;
     }
     setSpawnDefinition(definition);
@@ -270,25 +274,24 @@ export function NpcCreatureLibraryBrowser({
   const emptyState = library.hasActiveFilters ? (
     <div className="px-4 py-12 text-center" data-npc-library-empty>
       <Users className="mx-auto mb-4 size-12 text-muted-foreground" aria-hidden="true" />
-      <p className="mb-4 text-muted-foreground">Keine Treffer für Suche und Filter</p>
+      <p className="mb-4 text-muted-foreground">{t('libraryItems.common.noFilterResults')}</p>
       <Button
         type="button"
         variant="outline"
         className="h-11 min-h-11"
         onClick={library.resetFilters}
       >
-        Filter zurücksetzen
+        {t('libraryItems.common.resetFilters')}
       </Button>
     </div>
   ) : catalogEmpty ? (
     <div className="px-4 py-12 text-center" data-npc-library-empty>
       <Users className="mx-auto mb-4 size-12 text-muted-foreground" aria-hidden="true" />
       <p className="mb-2 text-muted-foreground">
-        Noch keine NPCs oder Kreaturen angelegt.
+        {t('libraryItems.npcs.browser.emptyNone')}
       </p>
       <p className="mx-auto mb-4 max-w-md text-sm text-muted-foreground">
-        Ein Statblock ist für schnelle GM-Nutzung gedacht und kann später zu einem
-        Charakterbogen ausgebaut werden.
+        {t('libraryItems.npcs.browser.emptyHint')}
       </p>
       <Button
         type="button"
@@ -297,12 +300,12 @@ export function NpcCreatureLibraryBrowser({
         data-npc-library-create-empty
       >
         <Plus className="mr-2 size-4" aria-hidden="true" />
-        Erste Figur erstellen
+        {t('libraryItems.npcs.browser.emptyCta')}
       </Button>
     </div>
   ) : (
     <div className="px-4 py-12 text-center" data-npc-library-empty>
-      <p className="text-muted-foreground">Keine NPCs oder Kreaturen gefunden</p>
+      <p className="text-muted-foreground">{t('libraryItems.npcs.browser.emptySearch')}</p>
     </div>
   );
 
@@ -320,10 +323,10 @@ export function NpcCreatureLibraryBrowser({
     return (
       <EntityBrowserCard
         title={definition.name}
-        meta={NPC_CREATURE_CATEGORY_LABELS[definition.category]}
-        metaChips={buildMetaChips(definition, derived.machtgradLabel)}
+        meta={t(`libraryItems.npcs.category.${definition.category}`)}
+        metaChips={buildMetaChips(definition, t(`libraryItems.npcs.machtgrad.${derived.machtgrad}`), t)}
         imageUrl={iconSrc ?? undefined}
-        imageAlt={`Portrait von ${definition.name}`}
+        imageAlt={t('libraryItems.npcs.portrait.alt', { name: definition.name })}
         imageFallback={definition.name}
         imageObjectFit="contain"
         variant={context.variant}
@@ -339,7 +342,7 @@ export function NpcCreatureLibraryBrowser({
           <EntityBrowserCornerMenuTrigger
             compact={context.variant === 'list'}
             busy={menuBusy}
-            label={`Aktionen für ${definition.name}`}
+            label={t('libraryItems.common.actionsFor', { name: definition.name })}
             menuKey={menuKey}
             open={isNpcMenuOpen(menuKey)}
             onToggle={(rect, triggerEl) => toggleNpcMenu(record, rect, triggerEl)}
@@ -353,9 +356,9 @@ export function NpcCreatureLibraryBrowser({
               size="sm"
               className="h-11 min-h-11 flex-1 bg-cyan-600 text-white hover:bg-cyan-500"
               onClick={() => openStatblock(definition)}
-              aria-label={`${definition.name} öffnen`}
+              aria-label={t('libraryItems.npcs.browser.openAria', { name: definition.name })}
             >
-              <span className="text-xs">Öffnen</span>
+              <span className="text-xs">{t('libraryItems.common.open')}</span>
             </Button>
             {definition.scope === 'personal' ? (
               <Button
@@ -363,11 +366,11 @@ export function NpcCreatureLibraryBrowser({
                 size="sm"
                 className="h-11 min-h-11 flex-1"
                 onClick={() => onEditNpc?.(definition.id)}
-                aria-label={`${definition.name} bearbeiten`}
+                aria-label={t('libraryItems.npcs.browser.editAria', { name: definition.name })}
                 data-npc-library-edit
               >
                 <PencilSimple className="mr-1 size-3" aria-hidden="true" />
-                <span className="text-xs">Bearbeiten</span>
+                <span className="text-xs">{t('library.actions.edit')}</span>
               </Button>
             ) : null}
           </div>
@@ -385,11 +388,11 @@ export function NpcCreatureLibraryBrowser({
         />
         <Input
           type="search"
-          placeholder="NPCs & Kreaturen suchen…"
+          placeholder={t('libraryItems.npcs.browser.searchPlaceholder')}
           value={library.searchQuery}
           onChange={(event) => library.setSearchQuery(event.target.value)}
           className="h-11 min-h-11 pl-10"
-          aria-label="NPCs und Kreaturen suchen"
+          aria-label={t('libraryItems.npcs.browser.searchAria')}
           data-npc-library-search
         />
       </div>
@@ -415,14 +418,14 @@ export function NpcCreatureLibraryBrowser({
             onClick={library.refresh}
           >
             <ArrowsClockwise className="mr-2 size-4" aria-hidden="true" />
-            Erneut versuchen
+            {t('common.actions.retry')}
           </Button>
         </div>
       ) : library.isLoading ? (
         <div
           className="flex items-center justify-center py-12"
           aria-busy="true"
-          aria-label="NPCs und Kreaturen werden geladen"
+          aria-label={t('libraryItems.npcs.browser.loadingAria')}
           data-npc-library-loading
         >
           <CircleNotch className="size-8 animate-spin text-muted-foreground" />
@@ -437,8 +440,13 @@ export function NpcCreatureLibraryBrowser({
           toolbarLeft={
             <span>
               {library.hasActiveFilters
-                ? `${items.length} von ${library.records.length} Figuren`
-                : `${items.length} Figur${items.length === 1 ? '' : 'en'}`}
+                ? t('libraryItems.npcs.browser.countFiltered', {
+                    filtered: items.length,
+                    total: library.records.length,
+                  })
+                : items.length === 1
+                  ? t('libraryItems.npcs.browser.countOne', { count: items.length })
+                  : t('libraryItems.npcs.browser.countMany', { count: items.length })}
             </span>
           }
           toolbarRight={
@@ -449,7 +457,7 @@ export function NpcCreatureLibraryBrowser({
               data-npc-library-create
             >
               <Plus className="mr-2 size-4" aria-hidden="true" />
-              Neu
+              {t('library.actions.newShort')}
             </Button>
           }
         />
@@ -497,15 +505,15 @@ export function NpcCreatureLibraryBrowser({
             const items: EntityBrowserCornerMenuItem[] = [
               {
                 id: 'copy-id',
-                label: copyPublicIdMenuLabel('NPC-ID', npcMenuRecord.publicId),
+                label: copyPublicIdMenuLabel(t('libraryItems.npcs.idLabel'), npcMenuRecord.publicId),
                 icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
                 disabled: !npcMenuRecord.publicId,
                 onSelect: () =>
-                  void copyLibraryField('NPC-ID', npcMenuRecord.publicId ?? ''),
+                  void copyLibraryField(t('libraryItems.npcs.idLabel'), npcMenuRecord.publicId ?? '', t),
               },
               {
                 id: 'duplicate',
-                label: 'NPC duplizieren',
+                label: t('libraryItems.npcs.browser.menuDuplicate'),
                 icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
                 onSelect: () => void handleDuplicateNpc(npcMenuRecord),
               },
@@ -513,7 +521,7 @@ export function NpcCreatureLibraryBrowser({
             if (gmProjects.length > 0) {
               items.push({
                 id: 'spawn',
-                label: 'Zum Abenteuer hinzufügen',
+                label: t('libraryItems.npcs.browser.menuSpawn'),
                 icon: <Sword className="size-4 shrink-0" aria-hidden="true" />,
                 onSelect: () => handleSpawnInstance(definition),
               });
@@ -521,21 +529,21 @@ export function NpcCreatureLibraryBrowser({
             if (promotion === 'template-to-character') {
               items.push({
                 id: 'template-to-character',
-                label: 'Charakter daraus erstellen',
+                label: t('libraryItems.npcs.browser.menuTemplateToChar'),
                 icon: <UserPlus className="size-4 shrink-0" aria-hidden="true" />,
                 onSelect: () => handleTemplateToCharacter(definition),
               });
             } else if (promotion === 'compact-to-full') {
               items.push({
                 id: 'compact-to-full',
-                label: 'Als vollständigen Charakter ausbauen',
+                label: t('libraryItems.npcs.browser.menuCompactToFull'),
                 icon: <UserPlus className="size-4 shrink-0" aria-hidden="true" />,
                 onSelect: () => void handleCompactToFull(npcMenuRecord),
               });
             } else if (promotion === 'controller-assign' && gmProjects.length > 0) {
               items.push({
                 id: 'assign-controller',
-                label: 'Spieler zuweisen',
+                label: t('libraryItems.npcs.assign.title'),
                 icon: <UserPlus className="size-4 shrink-0" aria-hidden="true" />,
                 onSelect: () => handleAssignController(definition),
               });
@@ -546,7 +554,7 @@ export function NpcCreatureLibraryBrowser({
             ) {
               items.push({
                 id: 'archive',
-                label: 'NPC archivieren',
+                label: t('libraryItems.npcs.browser.menuArchive'),
                 icon: <Trash className="size-4 shrink-0" aria-hidden="true" />,
                 destructive: true,
                 separatorBefore: true,

@@ -3,6 +3,7 @@
  * Location: src/app/look/editor/inspectors/LightingLookInspector.tsx
  */
 import { Label } from '../../../../shared/ui/label';
+import { useLocale } from '../../../../lib/i18n';
 import type { LookEditorUiDraft } from '../look-editor-draft';
 
 type Props = {
@@ -12,11 +13,12 @@ type Props = {
 };
 
 export function LightingLookInspector({ draft, disabled, onChange }: Props) {
+  const { t } = useLocale();
   return (
     <div className="space-y-4" data-look-inspector="lighting">
-      <p className="text-xs text-muted-foreground">Lichtstimmung für den Look.</p>
+      <p className="text-xs text-muted-foreground">{t('libraryItems.looks.inspectors.lighting.description')}</p>
       <div className="space-y-2">
-        <Label htmlFor="look-light-warmth">Wärme</Label>
+        <Label htmlFor="look-light-warmth">{t('libraryItems.looks.inspectors.lighting.warmth')}</Label>
         <input
           id="look-light-warmth"
           type="range"
@@ -29,7 +31,7 @@ export function LightingLookInspector({ draft, disabled, onChange }: Props) {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="look-light-key">Hauptlicht</Label>
+        <Label htmlFor="look-light-key">{t('libraryItems.looks.inspectors.lighting.keyLight')}</Label>
         <input
           id="look-light-key"
           type="range"

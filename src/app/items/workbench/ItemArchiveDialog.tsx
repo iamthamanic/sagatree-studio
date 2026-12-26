@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../../../shared/ui/alert-dialog';
+import { useLocale } from '../../../lib/i18n';
 
 export interface ItemArchiveDialogProps {
   open: boolean;
@@ -26,19 +27,19 @@ export function ItemArchiveDialog({
   onConfirm,
   saving,
 }: ItemArchiveDialogProps) {
+  const { t } = useLocale();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent data-item-workbench-archive>
         <AlertDialogHeader>
-          <AlertDialogTitle>Item archivieren?</AlertDialogTitle>
+          <AlertDialogTitle>{t('libraryItems.itemWorkbench.archive.title')}</AlertDialogTitle>
           <AlertDialogDescription>
-            Die Definition verschwindet aus Katalogen für neue Zugänge. Vorhandene Exemplare in
-            Charakterinventaren bleiben erhalten und auflösbar.
+            {t('libraryItems.itemWorkbench.archive.description')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel className="h-11 min-h-11" disabled={saving}>
-            Abbrechen
+            {t('common.actions.cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
             className="h-11 min-h-11"
@@ -49,7 +50,7 @@ export function ItemArchiveDialog({
             }}
             data-item-workbench-archive-confirm
           >
-            {saving ? 'Archivieren…' : 'Archivieren'}
+            {saving ? t('libraryItems.itemWorkbench.archive.submitting') : t('libraryItems.itemWorkbench.archive.submit')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -239,7 +239,7 @@ export function SagaEditorScreen({ sagaId, mode, onBack, onNavigateToEditor }: P
             onClick={() => setSection(item.id)}
             data-saga-editor-nav-item={item.id}
           >
-            {item.labelDe}
+            {t(item.labelKey)}
           </Button>
         ))}
       </nav>

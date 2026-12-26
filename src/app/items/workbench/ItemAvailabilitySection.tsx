@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '../../../shared/ui/select';
 import type { WorldProfileVm } from '../../../domains/world/contracts/world.types';
+import { useLocale } from '../../../lib/i18n';
 import type { WorkbenchFormState } from './workbenchForm';
 
 export interface ItemAvailabilitySectionProps {
@@ -32,6 +33,7 @@ export function ItemAvailabilitySection({
   worldsLoading,
   onChange,
 }: ItemAvailabilitySectionProps) {
+  const { t } = useLocale();
   const disabled = readOnly || scopeLocked;
 
   return (
@@ -44,11 +46,11 @@ export function ItemAvailabilitySection({
         id="wb-availability"
         className="text-sm font-semibold uppercase tracking-wider text-muted-foreground"
       >
-        Verfügbarkeit
+        {t('libraryItems.itemWorkbench.availability.heading')}
       </h2>
 
       <div className="space-y-2">
-        <Label>Eigentum</Label>
+        <Label>{t('libraryItems.itemWorkbench.availability.ownershipLabel')}</Label>
         <Select
           value={form.availability}
           disabled={disabled}
@@ -64,28 +66,33 @@ export function ItemAvailabilitySection({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="personal">Mein Item</SelectItem>
-            <SelectItem value="world">Welt-Item</SelectItem>
+            <SelectItem value="personal">{t('libraryItems.itemWorkbench.scope.personal')}</SelectItem>
+            <SelectItem value="world">{t('libraryItems.itemWorkbench.scope.world')}</SelectItem>
           </SelectContent>
         </Select>
         {scopeLocked && (
           <p className="text-xs text-muted-foreground">
-            Eigentum bleibt nach dem Speichern unverändert. Nutze „Als eigenes Item verwenden“ für
-            eine Kopie.
+            {t('libraryItems.itemWorkbench.availability.scopeLockedHint')}
           </p>
         )}
       </div>
 
       {form.availability === 'world' && (
         <div className="space-y-2">
-          <Label>Welt *</Label>
+          <Label>{t('libraryItems.itemWorkbench.availability.worldRequired')}</Label>
           <Select
             value={form.worldProfileId || undefined}
             disabled={disabled || worldsLoading}
             onValueChange={(value) => onChange({ ...form, worldProfileId: value })}
           >
             <SelectTrigger className="h-11 min-h-11" data-item-workbench-world>
-              <SelectValue placeholder={worldsLoading ? 'Welten laden…' : 'Welt wählen'} />
+              <SelectValue
+                placeholder={
+                  worldsLoading
+                    ? t('libraryItems.itemWorkbench.availability.worldsLoading')
+                    : t('libraryItems.itemWorkbench.availability.worldPlaceholder')
+                }
+              />
             </SelectTrigger>
             <SelectContent>
               {worlds.map((world) => (
@@ -97,7 +104,7 @@ export function ItemAvailabilitySection({
           </Select>
           {!worldsLoading && worlds.length === 0 && (
             <p className="text-sm text-destructive" role="alert">
-              Keine editierbare Welt verfügbar. Lege zuerst eine Welt in der Bibliothek an.
+              {t('libraryItems.itemWorkbench.availability.noWorldsError')}
             </p>
           )}
           {!scopeLocked && !form.worldProfileId.trim() && (
@@ -106,8 +113,7 @@ export function ItemAvailabilitySection({
               data-item-workbench-world-draft-hint
               role="status"
             >
-              Ohne gewählte Welt wird ein vorzeitiger Visuals-Upload als persönliches Item
-              angelegt. Speichern mit Welt-Item erfordert weiterhin eine Welt.
+              {t('libraryItems.itemWorkbench.availability.worldDraftHint')}
             </p>
           )}
         </div>

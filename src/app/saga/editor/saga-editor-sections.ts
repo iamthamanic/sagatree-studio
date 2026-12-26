@@ -13,18 +13,28 @@ export type SagaEditorSectionId =
   | 'rules'
   | 'factions';
 
+export type SagaEditorNavLabelKey =
+  | 'sagaSession.saga.editor.nav.general'
+  | 'sagaSession.saga.editor.nav.locations'
+  | 'sagaSession.saga.editor.nav.secrets'
+  | 'sagaSession.saga.editor.nav.pregens'
+  | 'sagaSession.saga.editor.nav.threats'
+  | 'sagaSession.saga.editor.nav.deadlines'
+  | 'sagaSession.saga.editor.nav.rules'
+  | 'sagaSession.saga.editor.nav.factions';
+
 export type SagaEditorNavItem = {
   readonly id: SagaEditorSectionId;
-  readonly labelDe: string;
+  readonly labelKey: SagaEditorNavLabelKey;
 };
 
 export const SAGA_EDITOR_NAV: readonly SagaEditorNavItem[] = [
-  { id: 'general', labelDe: 'Allgemein' },
-  { id: 'locations', labelDe: 'Orte' },
-  { id: 'secrets', labelDe: 'Geheimnisse' },
-  { id: 'pregens', labelDe: 'Pregens' },
-  { id: 'threats', labelDe: 'Bedrohungen' },
-  { id: 'deadlines', labelDe: 'Fristen' },
-  { id: 'rules', labelDe: 'Regeln' },
-  { id: 'factions', labelDe: 'Fraktionen' },
+  { id: 'general', labelKey: 'sagaSession.saga.editor.nav.general' },
+  { id: 'locations', labelKey: 'sagaSession.saga.editor.nav.locations' },
+  { id: 'secrets', labelKey: 'sagaSession.saga.editor.nav.secrets' },
+  { id: 'pregens', labelKey: 'sagaSession.saga.editor.nav.pregens' },
+  { id: 'threats', labelKey: 'sagaSession.saga.editor.nav.threats' },
+  { id: 'deadlines', labelKey: 'sagaSession.saga.editor.nav.deadlines' },
+  { id: 'rules', labelKey: 'sagaSession.saga.editor.nav.rules' },
+  { id: 'factions', labelKey: 'sagaSession.saga.editor.nav.factions' },
 ];

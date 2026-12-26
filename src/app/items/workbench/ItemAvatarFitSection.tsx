@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../shared/ui/select';
+import { useLocale } from '../../../lib/i18n';
 
 export interface ItemAvatarFitDraft {
   anchor: SagaTreeHumanoidAnchorId;
@@ -41,17 +42,6 @@ interface ItemAvatarFitSectionProps {
   draft: ItemAvatarFitDraft;
   onChange: (next: ItemAvatarFitDraft) => void;
 }
-
-const ANCHOR_LABEL: Record<SagaTreeHumanoidAnchorId, string> = {
-  head: 'Kopf',
-  chest: 'Brust',
-  back: 'Rücken',
-  hips: 'Hüfte',
-  leftHand: 'Linke Hand',
-  rightHand: 'Rechte Hand',
-  leftFoot: 'Linker Fuß',
-  rightFoot: 'Rechter Fuß',
-};
 
 export function createDefaultItemAvatarFitDraft(input: {
   type: InventoryItemType;
@@ -84,6 +74,7 @@ export function ItemAvatarFitSection({
   draft,
   onChange,
 }: ItemAvatarFitSectionProps) {
+  const { t } = useLocale();
   const disabled = readOnly || !hasModel3d;
 
   const setTransform = (partial: Partial<AvatarEquipmentLocalTransform>) => {
@@ -113,31 +104,35 @@ export function ItemAvatarFitSection({
   return (
     <section
       className="space-y-3 rounded-lg border border-border p-3"
-      aria-label="Avatar Ausrichtung"
+      aria-label={t('libraryItems.itemWorkbench.avatarFit.aria')}
       data-item-avatar-fit-section
       data-fit-status={draft.status}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-medium">Avatar / Ausrichtung</h3>
+          <h3 className="text-sm font-medium">{t('libraryItems.itemWorkbench.avatarFit.heading')}</h3>
           <p className="text-xs text-muted-foreground">
-            Starres Item an SagaTree-Anker ausrichten (kein freier Bone-Editor).
+            {t('libraryItems.itemWorkbench.avatarFit.description')}
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={reset}>
-          Zurücksetzen
+          {t('libraryItems.common.reset')}
         </Button>
       </div>
 
       {draft.messageDe ? (
         <p className="text-xs text-muted-foreground" data-fit-message>
-          {draft.messageDe}
+          {draft.status === 'no-3d'
+            ? t('libraryItems.itemWorkbench.avatarFit.statusNo3d')
+            : draft.status === 'ready' && !draft.dirty
+              ? t('libraryItems.itemWorkbench.avatarFit.statusReady')
+              : draft.messageDe}
         </p>
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="avatar-fit-anchor">Anker</Label>
+          <Label htmlFor="avatar-fit-anchor">{t('libraryItems.itemWorkbench.avatarFit.anchorLabel')}</Label>
           <Select
             value={draft.anchor}
             disabled={disabled}
@@ -156,14 +151,14 @@ export function ItemAvatarFitSection({
             <SelectContent>
               {SAGA_TREE_HUMANOID_ANCHORS.map((anchor) => (
                 <SelectItem key={anchor} value={anchor}>
-                  {ANCHOR_LABEL[anchor]}
+                  {t(`libraryItems.itemWorkbench.avatarFit.anchor.${anchor}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="avatar-fit-scale">Scale (uniform)</Label>
+          <Label htmlFor="avatar-fit-scale">{t('libraryItems.itemWorkbench.avatarFit.scaleLabel')}</Label>
           <Input
             id="avatar-fit-scale"
             type="number"
@@ -221,7 +216,7 @@ export function ItemAvatarFitSection({
       </div>
 
       <p className="text-[11px] text-muted-foreground">
-        Live-Preview nutzt #159 Rigid-Runtime gegen den gewählten Anker. Speichern schreibt #158 Binding.
+        {t('libraryItems.itemWorkbench.avatarFit.runtimeNote')}
       </p>
     </section>
   );

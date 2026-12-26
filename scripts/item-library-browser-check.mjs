@@ -29,6 +29,28 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const DE_NAMESPACES = ['common', 'library', 'libraryItems'];
+const deMessages = new Map();
+for (const ns of DE_NAMESPACES) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -84,11 +106,11 @@ section('5 · UI contract strings / a11y hooks');
   const card = read('src/app/library/items/ItemLibraryCard.tsx');
 
   check(
-    /Neues Item erstellen/.test(browser) || /Neues Item erstellen/.test(toolbar),
+    /Neues Item erstellen/.test(withDe(browser)) || /Neues Item erstellen/.test(withDe(toolbar)),
     'primary CTA copy',
   );
-  check(/Gegenstände suchen/.test(browser), 'search placeholder/label');
-  check(/Filter zurücksetzen/.test(filters) || /Filter zurücksetzen/.test(results), 'reset copy');
+  check(/Gegenstände suchen/.test(withDe(browser)), 'search placeholder/label');
+  check(/Filter zurücksetzen/.test(withDe(filters)) || /Filter zurücksetzen/.test(withDe(results)), 'reset copy');
   check(/data-item-library-browser/.test(browser), 'browser data hook');
   check(/data-item-library-search/.test(browser), 'search data hook');
   check(/data-item-library-create/.test(browser), 'create CTA data hook');
@@ -96,11 +118,11 @@ section('5 · UI contract strings / a11y hooks');
   check(/min-h-11/.test(browser) || /min-h-11/.test(toolbar), 'toolbar targets ≥44px');
   check(/EntityBrowser/.test(browser), 'browser uses shared EntityBrowser shell');
   check(
-    /Listenansicht/.test(toggle) && /Grid-Ansicht/.test(toggle) && /Karussell-Ansicht/.test(toggle),
+    /Listenansicht/.test(withDe(toggle)) && /Grid-Ansicht/.test(withDe(toggle)) && /Karussell-Ansicht/.test(withDe(toggle)),
     'shared list/grid/carousel view toggle',
   );
-  check(/Typ/.test(filters) && /Setting/.test(filters) && /Kontext/.test(filters), 'filter labels');
-  check(/Quelle/.test(filters) && /Pack/.test(filters), 'source/pack filters');
+  check(/Typ/.test(withDe(filters)) && /Setting/.test(withDe(filters)) && /Kontext/.test(withDe(filters)), 'filter labels');
+  check(/Quelle/.test(withDe(filters)) && /Pack/.test(withDe(filters)), 'source/pack filters');
 }
 
 section('6 · catalog service merges Core + builtin + persisted');
