@@ -401,8 +401,8 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
       if (!Array.isArray(labels) || labels.length < 50) return true;
       const basemap = typeof meta.basemapPublicUrl === 'string' ? meta.basemapPublicUrl : '';
       if (
-        basemap.startsWith('/auenwelt/') ||
-        (!basemap.includes('terra-cona-world-map-v8-unlabeled') && !basemap.includes('terra-cona-basemap.png'))
+        !basemap.includes('terra-cona-world-map-v8-unlabeled') &&
+        !basemap.includes('terra-cona-basemap.png')
       ) {
         return true;
       }
@@ -439,6 +439,35 @@ function needsCanvasRefresh(rawMeta: string | null | undefined): boolean {
   } catch {
     return true;
   }
+}
+
+function rewriteLegacyAuenweltBasemapUrls(
+  meta: Record<string, unknown>,
+): Record<string, unknown> | null {
+  let changed = false;
+  let next: Record<string, unknown> = meta;
+  if (typeof meta.basemapPublicUrl === 'string' && meta.basemapPublicUrl.startsWith('/auenwelt/')) {
+    next = {
+      ...next,
+      basemapPublicUrl: meta.basemapPublicUrl.replace(/^\/auenwelt\//, '/terra-cona/'),
+    };
+    changed = true;
+  }
+  if (isRecord(meta.basemapTileLayer)) {
+    let tileChanged = false;
+    const nextTile: Record<string, unknown> = { ...meta.basemapTileLayer };
+    for (const [key, value] of Object.entries(nextTile)) {
+      if (typeof value === 'string' && value.startsWith('/auenwelt/')) {
+        nextTile[key] = value.replace(/^\/auenwelt\//, '/terra-cona/');
+        tileChanged = true;
+      }
+    }
+    if (tileChanged) {
+      next = { ...next, basemapTileLayer: nextTile };
+      changed = true;
+    }
+  }
+  return changed ? next : null;
 }
 
 function bumpCount(byKind: Record<string, number>, kind: string, created: boolean): void {
@@ -1105,8 +1134,13 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
               existingMap.generator_meta,
               generatorMeta.atlasLabels,
             );
+            const baseMeta = refreshedLabels ?? parseJsonUnknown(existingMap.generator_meta);
+            const rewrittenBasemap = isRecord(baseMeta)
+              ? rewriteLegacyAuenweltBasemapUrls(baseMeta)
+              : null;
+            const nextMeta = rewrittenBasemap ?? refreshedLabels;
             const titleChanged = existingMap.title !== map.title;
-            if (refreshedLabels || titleChanged) {
+            if (nextMeta || titleChanged) {
               db.prepare(
                 `UPDATE world_atlas_maps
                  SET title = ?, parent_map_id = ?, sort_order = ?, generator_meta = ?,
@@ -1116,13 +1150,16 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 map.title,
                 parentMapId,
                 map.sortOrder,
-                refreshedLabels ? JSON.stringify(refreshedLabels) : existingMap.generator_meta,
+                nextMeta ? JSON.stringify(nextMeta) : existingMap.generator_meta,
                 existingMap.revision + 1,
                 now,
                 res.id,
               );
               if (refreshedLabels) {
                 byKind._atlasLabelsRefreshed = (byKind._atlasLabelsRefreshed ?? 0) + 1;
+              }
+              if (rewrittenBasemap) {
+                byKind._basemapUrlMigrated = (byKind._basemapUrlMigrated ?? 0) + 1;
               }
             }
           }

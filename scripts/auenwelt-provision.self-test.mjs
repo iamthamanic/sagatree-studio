@@ -319,6 +319,25 @@ try {
     tarnDef.id,
   );
 
+  const tcWorldMap = db
+    .prepare(`SELECT id, generator_meta FROM world_atlas_maps WHERE world_profile_id = ? AND kind = 'world' LIMIT 1`)
+    .get(first.value.worldId);
+  assert(tcWorldMap?.id, 'Terra Cona world map for legacy basemap URL regression');
+  const tcMetaBefore = JSON.parse(tcWorldMap.generator_meta);
+  tcMetaBefore.basemapPublicUrl = '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg';
+  tcMetaBefore.basemapTileLayer = { url: '/auenwelt/terra-cona-tiles/{z}/{x}/{y}.png' };
+  tcMetaBefore.unifiedCanvas = {
+    ...(tcMetaBefore.unifiedCanvas ?? {}),
+    objects: [
+      ...(tcMetaBefore.unifiedCanvas?.objects ?? []),
+      { id: 'user.edit.preserved', type: 'marker', x: 100, y: 100, size: 12 },
+    ],
+  };
+  db.prepare(`UPDATE world_atlas_maps SET generator_meta = ? WHERE id = ?`).run(
+    JSON.stringify(tcMetaBefore),
+    tcWorldMap.id,
+  );
+
   const second = provision(O, { dryRun: false, fixtureDir });
   assert(second.ok, `second: ${second.ok ? '' : second.error}`);
   assert(second.value.created === false || second.value.counts.created === 0, 'idempotent no creates');
@@ -362,6 +381,22 @@ try {
   assert(
     JSON.parse(editedTarn.payload).description === 'Eigene Wachenbeschreibung.',
     'second provision preserved NPC payload edit',
+  );
+  const tcWorldMapAfter = db
+    .prepare(`SELECT generator_meta FROM world_atlas_maps WHERE id = ?`)
+    .get(tcWorldMap.id);
+  const tcMetaAfter = JSON.parse(tcWorldMapAfter.generator_meta);
+  assert(
+    tcMetaAfter.basemapPublicUrl === '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg',
+    `expected migrated basemapPublicUrl, got ${tcMetaAfter.basemapPublicUrl}`,
+  );
+  assert(
+    tcMetaAfter.basemapTileLayer?.url === '/terra-cona/terra-cona-tiles/{z}/{x}/{y}.png',
+    `expected migrated basemapTileLayer.url, got ${tcMetaAfter.basemapTileLayer?.url}`,
+  );
+  assert(
+    (tcMetaAfter.unifiedCanvas?.objects ?? []).some((o) => o?.id === 'user.edit.preserved'),
+    'legacy /auenwelt/ basemap migration must preserve user unifiedCanvas edits',
   );
 
   // Title-only sync on an up-to-date map must update title without overwriting generator_meta
