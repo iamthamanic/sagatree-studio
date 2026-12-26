@@ -34,8 +34,8 @@
     "World hierarchy keeps Azgaar Terra Cona IDs (23 states / 537 burgs / 135 province labels).",
     "Display names for the 23 realms and 23 capitals use the Terra Cona place-name table; technical IDs stay Azgaar-stable.",
     "Parent maps use Terra Cona Azgaar convert; indoor Herberge is an optional demo under Dornell.",
-    "Dornhain golden seeds untouched; Auenwelt/Terra Cona is owner-scoped opt-in provision only.",
+    "Terra Cona is the default owner-scoped starter world.",
     "Phase C content packs (lore/, characters/, npc-creatures/) are Terra-Cona-native and are not Dornhain copies.",
-    "Terra Cona Draufsicht: overview PNG + local hi-res tile pack (public/auenwelt/terra-cona-tiles, gitignored; link via scripts/auenwelt-link-terra-cona-tiles.mjs)."
+    "Terra Cona Draufsicht: overview PNG + local hi-res tile pack (public/terra-cona/terra-cona-tiles, gitignored; link via scripts/auenwelt-link-terra-cona-tiles.mjs)."
   ]
 }

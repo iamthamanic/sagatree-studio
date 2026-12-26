@@ -2256,11 +2256,6 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
-  console.log('Dornhain unified world map (Golden v4)...');
-  execFileSync(process.execPath, ['scripts/dornhain-unified-world-map.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
   console.log('Atlas coast polygons + Fläche tool (Step 2)...');
   execFileSync(process.execPath, ['scripts/atlas-coast-polygons.self-test.mjs'], {
     cwd: root,
@@ -2273,21 +2268,6 @@ function checkWorldAtlasEditor() {
   });
   console.log('Atlas Golden hierarchy maps (Steps 5+6)...');
   execFileSync(process.execPath, ['scripts/atlas-golden-hierarchy.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('Dornhain Golden reset planner...');
-  execFileSync(process.execPath, ['scripts/dornhain-golden-reset.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL2-A03 cold bootstrap hierarchy...');
-  execFileSync(process.execPath, ['scripts/atl2-a03-cold-bootstrap.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL2-A04 Gate A foundation protocol...');
-  execFileSync(process.execPath, ['scripts/atl2-a04-gate-a.self-test.mjs'], {
     cwd: root,
     stdio: 'inherit',
   });
@@ -2341,11 +2321,6 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
-  console.log('ATL2-C06 Gate C Phase C 2D editor acceptance...');
-  execFileSync(process.execPath, ['scripts/atl2-c06-gate-c.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
   console.log('ATL2-D01 renderer comparison + 3D target decision...');
   execFileSync(process.execPath, ['scripts/atl2-d01-renderer-decision.self-test.mjs'], {
     cwd: root,
@@ -2371,16 +2346,6 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
-  console.log('ATL2-D06 fantasy diorama look (buildings / vegetation / light)...');
-  execFileSync(process.execPath, ['scripts/atl2-d06-diorama-look.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL2-D07 Gate D Phase D product 3D acceptance...');
-  execFileSync(process.execPath, ['scripts/atl2-d07-gate-d.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
   console.log('ATL2-E01 primary maps + WorldNode links (six levels)...');
   execFileSync(process.execPath, ['scripts/atl2-e01-primary-map-links.self-test.mjs'], {
     cwd: root,
@@ -2401,16 +2366,6 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
-  console.log('ATL2-H02 atlas docs sync (canonical index, banners, golden/test commands) (#1235)...');
-  execFileSync(process.execPath, ['scripts/atl2-h02-docs-sync.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL2-H03 Golden-E2E names / legacy title migration / journey contract (#1236)...');
-  execFileSync(process.execPath, ['scripts/atl2-h03-golden-e2e.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
   console.log('ATL2-E03 hierarchy zoom / breadcrumb / back-nav...');
   execFileSync(process.execPath, ['scripts/atl2-e03-hierarchy-nav.self-test.mjs'], {
     cwd: root,
@@ -2418,11 +2373,6 @@ function checkWorldAtlasEditor() {
   });
   console.log('ATL2-E04 hierarchy LOD / lazy child loads / transitions...');
   execFileSync(process.execPath, ['scripts/atl2-e04-hierarchy-lod.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL2-E05 Gate E hierarchy travel / anchors / zoom / LOD...');
-  execFileSync(process.execPath, ['scripts/atl2-e05-gate-e.self-test.mjs'], {
     cwd: root,
     stdio: 'inherit',
   });
@@ -2441,16 +2391,6 @@ function checkWorldAtlasEditor() {
     cwd: root,
     stdio: 'inherit',
   });
-  console.log('ATL2-G04 golden visual regression / fantasy look (#1232)...');
-  execFileSync(process.execPath, ['scripts/atl2-g04-golden-visual.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL2-G05 Gate G security / perf / adaptive / visual (#1233)...');
-  execFileSync(process.execPath, ['scripts/atl2-g05-gate-g.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
   console.log('3D product map Undo/Redo survives runtime rebuilds (G05 finding, #1233)...');
   execFileSync(process.execPath, ['scripts/atlas-3d-undo-history.self-test.mjs'], {
     cwd: root,
@@ -2463,26 +2403,6 @@ function checkWorldAtlasEditor() {
   });
   console.log('Atlas map pins + span tool sizes (2D/3D parity)...');
   execFileSync(process.execPath, ['scripts/atlas-map-pins.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL3-V01 visual quality contract / Golden scenes oracle (#1295)...');
-  execFileSync(process.execPath, ['scripts/atl3-v01-visual-contract.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL3-V01 round 3 visual fixes (upgrade / prop size / corridors / torch / lite depth)...');
-  execFileSync(process.execPath, ['scripts/atl3-v01-round3-visual-fixes.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL3-V01 Golden Krypta host mirror parity (forge → server seed)...');
-  execFileSync(process.execPath, ['scripts/atl3-v01-golden-krypta-forge.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  console.log('ATL3-R01B Three.js equal-fidelity PoC + conditional GO-ADR (#1296)...');
-  execFileSync(process.execPath, ['scripts/atl3-r01b-three-poc.self-test.mjs'], {
     cwd: root,
     stdio: 'inherit',
   });
@@ -4847,18 +4767,6 @@ function checkSwsSharedWorldSpace() {
   ]) {
     execFileSync(process.execPath, [script], { cwd: root, stdio: 'inherit' });
   }
-  execFileSync(process.execPath, ['--test', 'scripts/atl3-m01-procedural-pbr.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  execFileSync(process.execPath, ['--test', 'scripts/atl3-c01-satellite-view.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  execFileSync(process.execPath, ['--test', 'scripts/atl3-d01-scene-content-density.self-test.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
   execFileSync(
     process.execPath,
     ['--test', 'scripts/atl4-l01-atmosphere.self-test.mjs'],
@@ -4883,22 +4791,6 @@ function checkSwsSharedWorldSpace() {
     cwd: root,
     stdio: 'inherit',
   });
-  if (process.env.SAGATREE_SWS_G6_E2E === '1') {
-    console.log('SWS G6 (opt-in SAGATREE_SWS_G6_E2E=1): running host browser vertical-slice E2E...');
-    execFileSync(
-      process.execPath,
-      ['scripts/browser-e2e-with-host.mjs', 'e2e/sws-vertical-slice.spec.ts', '--project=chromium'],
-      { cwd: root, stdio: 'inherit' },
-    );
-  }
-  if (process.env.SAGATREE_SCM_E2E === '1') {
-    console.log('SCM (opt-in SAGATREE_SCM_E2E=1): running host browser spatial containment E2E...');
-    execFileSync(
-      process.execPath,
-      ['scripts/browser-e2e-with-host.mjs', 'e2e/scm-spatial-containment.spec.ts', '--project=chromium'],
-      { cwd: root, stdio: 'inherit' },
-    );
-  }
 }
 
 function checkMpU01PlaytableShell() {

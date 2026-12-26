@@ -28,7 +28,7 @@ test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 54-asset visual
     if (res.url().includes('/api/') && res.status() >= 500) {
       errors.push(`API ${res.status()}: ${res.url()}`);
     }
-    if (res.url().includes('/auenwelt/terra-cona-thumbs/') && res.status() >= 400) {
+    if (res.url().includes('/terra-cona/terra-cona-thumbs/') && res.status() >= 400) {
       errors.push(`THUMB ${res.status()}: ${res.url()}`);
     }
   });

@@ -7,12 +7,12 @@
  * on `terra-cona-world-map-final-labeled.jpg` (same UV as the unlabeled v8 surface).
  */
 
-export const TERRA_CONA_BASEMAP_URL = '/auenwelt/terra-cona-world-map-v8-unlabeled.jpg' as const;
-export const TERRA_CONA_BASEMAP_FALLBACK_URL = '/auenwelt/terra-cona-basemap.png' as const;
-export const TERRA_CONA_LABELED_MAP_URL = '/auenwelt/terra-cona-world-map-final-labeled.jpg' as const;
-export const TERRA_CONA_GAME_GLB_ROOT = '/auenwelt/terra-cona-3d/game' as const;
-export const TERRA_CONA_LOD1_GLB_ROOT = '/auenwelt/terra-cona-3d/lod1' as const;
-export const TERRA_CONA_THUMBS_ROOT = '/auenwelt/terra-cona-thumbs' as const;
+export const TERRA_CONA_BASEMAP_URL = '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg' as const;
+export const TERRA_CONA_BASEMAP_FALLBACK_URL = '/terra-cona/terra-cona-basemap.png' as const;
+export const TERRA_CONA_LABELED_MAP_URL = '/terra-cona/terra-cona-world-map-final-labeled.jpg' as const;
+export const TERRA_CONA_GAME_GLB_ROOT = '/terra-cona/terra-cona-3d/game' as const;
+export const TERRA_CONA_LOD1_GLB_ROOT = '/terra-cona/terra-cona-3d/lod1' as const;
+export const TERRA_CONA_THUMBS_ROOT = '/terra-cona/terra-cona-thumbs' as const;
 
 export type TerraConaGeoType = 'festland' | 'insel' | 'halbinsel' | 'halbinsel / fjord' | 'insel wie tasmanien';
 

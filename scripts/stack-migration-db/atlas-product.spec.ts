@@ -70,7 +70,7 @@ test('Foreign owner is denied by real Host authz and the product screen', async 
   await expect(page.locator('[data-atlas-native-3d], [data-atlas-three-workstation]')).toHaveCount(0);
 });
 
-test('Second remote player keeps an isolated Dornhain atlas copy', async ({ browser }) => {
+test('Second remote player keeps an isolated Terra Cona atlas copy', async ({ browser }) => {
   // Two sequential SwiftShader WebGL atlas boots plus cross-owner denial need headroom under CI load.
   test.setTimeout(150_000);
   expect(f.playerWorldPublicId).toBeTruthy();

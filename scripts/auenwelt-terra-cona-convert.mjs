@@ -14,7 +14,7 @@
  *   .qa/fixtures/auenwelt-v1/terra-cona-meta.json
  *   .qa/fixtures/auenwelt-v1/terra-cona-hierarchy.json
  *   .qa/fixtures/auenwelt-v1/basemap/terra-cona.png
- *   public/auenwelt/terra-cona-basemap.png
+ *   public/terra-cona/terra-cona-basemap.png
  */
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -621,7 +621,7 @@ const doc = {
 
 const canvasDir = join(root, '.qa/fixtures/auenwelt-v1/unified-canvas');
 const fixtureRoot = join(root, '.qa/fixtures/auenwelt-v1');
-const publicDir = join(root, 'public/auenwelt');
+const publicDir = join(root, 'public/terra-cona');
 mkdirSync(canvasDir, { recursive: true });
 mkdirSync(join(fixtureRoot, 'basemap'), { recursive: true });
 mkdirSync(publicDir, { recursive: true });
@@ -924,10 +924,10 @@ const meta = {
   width: W,
   height: H,
   seed: data.info.seed,
-  basemapPublicUrl: '/auenwelt/terra-cona-basemap.png',
-  /** Hi-res Azgaar export tiles (A1–M21); gitignored under public/auenwelt/terra-cona-tiles/. */
+  basemapPublicUrl: '/terra-cona/terra-cona-basemap.png',
+  /** Hi-res Azgaar export tiles (A1–M21); gitignored under public/terra-cona/terra-cona-tiles/. */
   basemapTileLayer: {
-    urlTemplate: '/auenwelt/terra-cona-tiles/{id}.png',
+    urlTemplate: '/terra-cona/terra-cona-tiles/{id}.png',
     rows: 13,
     cols: 21,
     rowLetters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'],

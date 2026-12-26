@@ -3,7 +3,7 @@
  * Location: e2e/atl4-l01-atmosphere.spec.ts
  */
 import { expect, test, type Page } from '@playwright/test';
-import { openDornhainAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
+import { openTerraConaAtlas3d, waitAtlas3dReady } from './helpers/atlas-host';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
 
@@ -69,7 +69,7 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openDornhainAtlas3d(page);
+    await openTerraConaAtlas3d(page);
     await waitAtlas3dReady(page);
     await ensureToolsOpen(page);
 
@@ -163,7 +163,7 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
         'phone viewport has no horizontal overflow',
       ).toBe(true);
     } finally {
-      // Restore clean default atmosphere on shared golden Dornhain world
+      // Restore clean default atmosphere on shared Terra Cona world
       await page.setViewportSize({ width: 1280, height: 800 }).catch(() => undefined);
       await ensureToolsOpen(page).catch(() => undefined);
       await page.locator('[data-atlas-lighting-mode="day"]').first().click().catch(() => undefined);

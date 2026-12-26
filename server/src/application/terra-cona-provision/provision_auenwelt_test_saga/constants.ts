@@ -1,6 +1,6 @@
 /**
  * Host-side Auenwelt package constants (mirrors FE domain; no FE import).
- * Location: server/src/application/auenwelt-provision/provision_auenwelt_test_saga/constants.ts
+ * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/constants.ts
  */
 
 export const AUENWELT_PACKAGE_ID = 'auenwelt.v1' as const;

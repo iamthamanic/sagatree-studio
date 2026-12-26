@@ -1,6 +1,6 @@
 /**
  * Phase C 1.1.0 fixture fingerprints used to refresh unmodified content during the 1.2.0 name migration.
- * Location: server/src/application/auenwelt-provision/provision_auenwelt_test_saga/legacy-fixture-ownership.ts
+ * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/legacy-fixture-ownership.ts
  *
  * Ownership is proven by exact previous fixture content, not by leftover place names.
  */

@@ -243,59 +243,61 @@ export function AtlasThreeLayersDrawer(props: {
               </div>
             ) : null}
             {terraConaEnabled && mapScale === 'world' ? (
-              <TerraConaHierarchyTree
-                searchQuery={props.navSearch}
-                buildingEdits={props.doc.terraConaEdits ?? null}
-                isPlayerView={props.isPlayerView || !props.canEdit}
-                activeLabel={zoomLayerState.activeLabelDe}
-                onFocusWorld={() => props.runtimeRef.current?.setView({ x: 500, z: 500, span: 1380 }, true)}
-                onFocusRealm={(realm: TerraConaHierarchyRealmNode) => props.runtimeRef.current?.setView({ x: realm.realmX, z: realm.realmY, span: 240 }, true)}
-                onFocusCapital={(realm: TerraConaHierarchyRealmNode) => props.runtimeRef.current?.setView({ x: realm.capital.x, z: realm.capital.z, span: 85 }, true)}
-                onFocusBuilding={(building: TerraConaHierarchyBuildingNode) => {
-                  if (props.terraConaMapStyleRef.current === 'political') props.setTerraConaMapStyle('satellite');
-                  props.runtimeRef.current?.setView({ x: building.x, z: building.z, span: 48 }, true);
-                  const allowGm = props.canEditRef.current && !props.isPlayerViewRef.current;
-                  const existingHit = props.runtimeRef.current?.getTerraConaBuildingHitById(building.id) ?? null;
-                  if (existingHit) {
-                    const hit = props.sanitizeTerraConaHitForView(existingHit, allowGm);
-                    if (hit) {
+              <div data-atlas-nav-source={externalNav ? 'db' : undefined}>
+                <TerraConaHierarchyTree
+                  searchQuery={props.navSearch}
+                  buildingEdits={props.doc.terraConaEdits ?? null}
+                  isPlayerView={props.isPlayerView || !props.canEdit}
+                  activeLabel={zoomLayerState.activeLabelDe}
+                  onFocusWorld={() => props.runtimeRef.current?.setView({ x: 500, z: 500, span: 1380 }, true)}
+                  onFocusRealm={(realm: TerraConaHierarchyRealmNode) => props.runtimeRef.current?.setView({ x: realm.realmX, z: realm.realmY, span: 240 }, true)}
+                  onFocusCapital={(realm: TerraConaHierarchyRealmNode) => props.runtimeRef.current?.setView({ x: realm.capital.x, z: realm.capital.z, span: 85 }, true)}
+                  onFocusBuilding={(building: TerraConaHierarchyBuildingNode) => {
+                    if (props.terraConaMapStyleRef.current === 'political') props.setTerraConaMapStyle('satellite');
+                    props.runtimeRef.current?.setView({ x: building.x, z: building.z, span: 48 }, true);
+                    const allowGm = props.canEditRef.current && !props.isPlayerViewRef.current;
+                    const existingHit = props.runtimeRef.current?.getTerraConaBuildingHitById(building.id) ?? null;
+                    if (existingHit) {
+                      const hit = props.sanitizeTerraConaHitForView(existingHit, allowGm);
+                      if (hit) {
+                        props.userSelectionSeqRef.current += 1;
+                        props.setSelectedId(null);
+                        props.setSelectedTerraConaBuilding(hit);
+                        props.runtimeRef.current?.setTerraConaBuildingHighlight('selected', hit);
+                      }
+                    } else {
+                      const synthHit: TerraConaBuildingPickHit = {
+                        buildingId: building.id,
+                        capital: building.capital,
+                        realm: building.realmName,
+                        assetId: building.assetId,
+                        landmark: building.landmark,
+                        kind: building.isCustom ? 'custom_building' : 'capital_building',
+                        worldX: building.x,
+                        worldY: Math.max(0.5, sampleTerraConaBaseElevation(building.x, building.z)),
+                        worldZ: building.z,
+                        rotationRad: 0,
+                        scale: 1,
+                        radiusWu: 3,
+                        customName: building.label,
+                        isCustom: building.isCustom,
+                        hasOverride: building.isEdited,
+                        interiorUpperFloors: building.upperFloors,
+                        interiorHasCellar: building.hasCellar,
+                        interiorSecretForPlayers: allowGm ? building.hasSecretInterior : false,
+                      };
+                      const sanitized = props.sanitizeTerraConaHitForView(synthHit, allowGm);
                       props.userSelectionSeqRef.current += 1;
                       props.setSelectedId(null);
-                      props.setSelectedTerraConaBuilding(hit);
-                      props.runtimeRef.current?.setTerraConaBuildingHighlight('selected', hit);
+                      props.setSelectedTerraConaBuilding(sanitized);
+                      props.runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
                     }
-                  } else {
-                    const synthHit: TerraConaBuildingPickHit = {
-                      buildingId: building.id,
-                      capital: building.capital,
-                      realm: building.realmName,
-                      assetId: building.assetId,
-                      landmark: building.landmark,
-                      kind: building.isCustom ? 'custom_building' : 'capital_building',
-                      worldX: building.x,
-                      worldY: Math.max(0.5, sampleTerraConaBaseElevation(building.x, building.z)),
-                      worldZ: building.z,
-                      rotationRad: 0,
-                      scale: 1,
-                      radiusWu: 3,
-                      customName: building.label,
-                      isCustom: building.isCustom,
-                      hasOverride: building.isEdited,
-                      interiorUpperFloors: building.upperFloors,
-                      interiorHasCellar: building.hasCellar,
-                      interiorSecretForPlayers: allowGm ? building.hasSecretInterior : false,
-                    };
-                    const sanitized = props.sanitizeTerraConaHitForView(synthHit, allowGm);
-                    props.userSelectionSeqRef.current += 1;
-                    props.setSelectedId(null);
-                    props.setSelectedTerraConaBuilding(sanitized);
-                    props.runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
-                  }
-                  props.setToolsOpen(true);
-                }}
-                onFocusSite={(site: TerraConaHierarchySiteNode) => props.runtimeRef.current?.setView({ x: site.x, z: site.z, span: 62 }, true)}
-                onFocusGeo={(geo: TerraConaHierarchyGeoNode) => props.runtimeRef.current?.setView({ x: geo.x, z: geo.z, span: 220 }, true)}
-              />
+                    props.setToolsOpen(true);
+                  }}
+                  onFocusSite={(site: TerraConaHierarchySiteNode) => props.runtimeRef.current?.setView({ x: site.x, z: site.z, span: 62 }, true)}
+                  onFocusGeo={(geo: TerraConaHierarchyGeoNode) => props.runtimeRef.current?.setView({ x: geo.x, z: geo.z, span: 220 }, true)}
+                />
+              </div>
             ) : externalNav ? (
               <div className="space-y-1" data-atlas-nav-source="db">
                 <button

@@ -68,7 +68,7 @@ function readWebpDimensions(buf) {
 
 // 1) Catalog deduplication, GLB parity & thumbnail integrity
 assert.equal(TERRA_CONA_ASSET_CATALOG.length, 54, 'exactly 54 unique Terra Cona Meshopt assets');
-assert.equal(TERRA_CONA_THUMBS_ROOT, '/auenwelt/terra-cona-thumbs');
+assert.equal(TERRA_CONA_THUMBS_ROOT, '/terra-cona/terra-cona-thumbs');
 
 const seenIds = new Set();
 const seenLabels = new Set();
@@ -115,7 +115,7 @@ for (const def of TERRA_CONA_ASSET_CATALOG) {
 }
 
 // Verify zero orphaned thumbnail files
-const diskThumbFiles = readdirSync(join(root, 'public/auenwelt/terra-cona-thumbs')).filter(
+const diskThumbFiles = readdirSync(join(root, 'public/terra-cona/terra-cona-thumbs')).filter(
   (name) => name.endsWith('.webp'),
 );
 assert.equal(diskThumbFiles.length, 54, 'exactly 54 .webp files on disk');

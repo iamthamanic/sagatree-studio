@@ -149,7 +149,7 @@ try {
   assert(listed.res.status === 200, `library ${listed.res.status}`);
   assert(Array.isArray(listed.json?.characters), 'characters array');
 
-  // FE-HOST-10 — solo identity probe + ensure-starter seeds owned Dornhain
+  // FE-HOST-10 — solo identity probe + ensure-starter seeds owned Terra Cona
   const soloId = await httpJson(baseURL, '/api/solo/identity', {
     cookie,
     headers: { Origin: baseURL },
@@ -162,7 +162,7 @@ try {
     method: 'POST',
     cookie,
     headers: { Origin: baseURL },
-    body: { slug: 'dornhain.whisper' },
+    body: { slug: 'terra-cona' },
   });
   assert(starter.res.status === 200, `ensure-starter ${starter.res.status} ${starter.text}`);
   assert(typeof starter.json?.id === 'string', 'starter project id');
@@ -174,18 +174,18 @@ try {
   assert(afterSeed.res.status === 200, `library after seed ${afterSeed.res.status}`);
   assert(
     (afterSeed.json?.characters?.length ?? 0) >= 4,
-    `dornhain pregens for remote actor (got ${afterSeed.json?.characters?.length ?? 0})`,
+    `terra cona starter characters for remote actor (got ${afterSeed.json?.characters?.length ?? 0})`,
   );
 
   const worlds = await httpJson(baseURL, '/api/v1/library/worlds', {
     cookie,
     headers: { Origin: baseURL },
   });
-  const dornhainWorld = (worlds.json?.worlds ?? []).find((w) => w.title === 'Dornhain');
-  assert(dornhainWorld, 'Dornhain world listed');
+  const terraWorld = (worlds.json?.worlds ?? []).find((w) => w.title === 'Terra Cona');
+  assert(terraWorld, 'Terra Cona world listed');
 
-  // FE-HOST-11 — atlas maps + places seeded with Dornhain starter world
-  const atlasMaps = await httpJson(baseURL, `/api/v1/worlds/${dornhainWorld.id}/atlas/maps`, {
+  // FE-HOST-11 — atlas maps + places seeded with Terra Cona starter world
+  const atlasMaps = await httpJson(baseURL, `/api/v1/worlds/${terraWorld.id}/atlas/maps`, {
     cookie,
     headers: { Origin: baseURL },
   });
@@ -195,17 +195,17 @@ try {
     : Array.isArray(atlasMaps.json)
       ? atlasMaps.json.length
       : 0;
-  assert(mapCount >= 6, `Dornhain atlas maps ≥6 six-level Golden (got ${mapCount})`);
+  assert(mapCount >= 6, `Terra Cona atlas maps ≥6 (got ${mapCount})`);
 
-  const places = await httpJson(baseURL, `/api/v1/worlds/${dornhainWorld.id}/places`, {
+  const places = await httpJson(baseURL, `/api/v1/worlds/${terraWorld.id}/places`, {
     cookie,
     headers: { Origin: baseURL },
   });
   assert(places.res.status === 200, `places ${places.res.status} ${places.text}`);
   const placeCount = Array.isArray(places.json?.places) ? places.json.places.length : 0;
-  assert(placeCount >= 2, `Dornhain places ≥2 (got ${placeCount})`);
+  assert(placeCount >= 2, `Terra Cona places ≥2 (got ${placeCount})`);
 
-  // Second remote user also gets an owned Dornhain copy (no solo-link required).
+  // Second remote user also gets an owned Terra Cona copy (no solo-link required).
   const email2 = 'player@fehost07.test';
   const password2 = '1234';
   const signUp2 = await httpJson(baseURL, '/api/auth/sign-up/email', {
@@ -228,7 +228,7 @@ try {
     method: 'POST',
     cookie: cookie2,
     headers: { Origin: baseURL },
-    body: { slug: 'dornhain.whisper' },
+    body: { slug: 'terra-cona' },
   });
   assert(starter2.res.status === 200, `player ensure-starter ${starter2.res.status}`);
   const chars2 = await httpJson(baseURL, '/api/v1/library/characters', {
@@ -237,7 +237,7 @@ try {
   });
   assert(
     (chars2.json?.characters?.length ?? 0) >= 4,
-    'player Dornhain pregens without stealing owner1 rows',
+    'player Terra Cona characters without stealing owner1 rows',
   );
 
   // Sign-out clears session

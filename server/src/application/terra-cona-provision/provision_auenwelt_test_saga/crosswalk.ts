@@ -1,6 +1,6 @@
 /**
  * Durable Auenwelt sourceId → runtimeId crosswalk helpers.
- * Location: server/src/application/auenwelt-provision/provision_auenwelt_test_saga/crosswalk.ts
+ * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/crosswalk.ts
  */
 import type { HostDatabase } from '../../../persistence/index.ts';
 

@@ -67,10 +67,6 @@ mustInclude(
     'productPolyTriangulate',
   ],
 );
-mustInclude('server/src/bootstrap/dornhain-default-world-mirror.ts', [
-  '"points"',
-  'w.west-core',
-]);
 
 const outDir = join(root, '.qa/tmp');
 mkdirSync(outDir, { recursive: true });
