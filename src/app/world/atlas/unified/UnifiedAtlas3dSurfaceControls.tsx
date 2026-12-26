@@ -21,16 +21,20 @@ export function UnifiedAtlas3dSurfaceControls(props: {
   readonly isLiteFallback: boolean;
   readonly splitView: boolean;
   readonly topDownSurface: boolean;
+  readonly cityBlueprintActive?: boolean;
+  readonly showCityBlueprintToggle?: boolean;
   readonly graphicsPresetId: AtlasGraphicsPresetId;
   readonly onSelect3d: () => void;
   readonly onToggleSplit: () => void;
   readonly onSelectTopDown: () => void;
+  readonly onSelectCityBlueprint?: () => void;
   readonly onGraphicsPresetChange: (next: AtlasGraphicsPresetId) => void;
   readonly surfaceActions?: ReactNode;
 }) {
+  const is3dActive = !props.splitView && !props.topDownSurface && !props.cityBlueprintActive;
   return (
     <div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap">
-      {props.canEdit ? (
+      {props.canEdit || props.showCityBlueprintToggle ? (
         <div
           className="flex items-center rounded-lg bg-background/60 p-0.5"
           role="group"
@@ -38,9 +42,10 @@ export function UnifiedAtlas3dSurfaceControls(props: {
         >
           <button
             type="button"
-            aria-pressed={!props.splitView && !props.topDownSurface}
+            data-atlas-mode-3d
+            aria-pressed={is3dActive}
             className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-              !props.splitView && !props.topDownSurface
+              is3dActive
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-accent'
             }`}
@@ -48,33 +53,52 @@ export function UnifiedAtlas3dSurfaceControls(props: {
           >
             3D
           </button>
-          <button
-            type="button"
-            data-atlas-split-toggle
-            aria-pressed={props.splitView}
-            className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-              props.splitView
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-accent'
-            }`}
-            onClick={props.onToggleSplit}
-          >
-            Split
-          </button>
-          <button
-            type="button"
-            data-atlas-surface-toggle
-            aria-pressed={props.topDownSurface}
-            aria-label="Zur Draufsicht wechseln"
-            className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-              props.topDownSurface
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-accent'
-            }`}
-            onClick={props.onSelectTopDown}
-          >
-            Draufsicht
-          </button>
+          {props.canEdit ? (
+            <button
+              type="button"
+              data-atlas-split-toggle
+              aria-pressed={props.splitView}
+              className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                props.splitView
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+              onClick={props.onToggleSplit}
+            >
+              Split
+            </button>
+          ) : null}
+          {props.showCityBlueprintToggle && props.onSelectCityBlueprint ? (
+            <button
+              type="button"
+              data-atlas-city-blueprint-toggle
+              aria-pressed={Boolean(props.cityBlueprintActive)}
+              className={`min-h-11 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                props.cityBlueprintActive
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+              onClick={props.onSelectCityBlueprint}
+            >
+              Stadtplan 2D
+            </button>
+          ) : null}
+          {props.canEdit ? (
+            <button
+              type="button"
+              data-atlas-surface-toggle
+              aria-pressed={props.topDownSurface && !props.cityBlueprintActive}
+              aria-label="Zur Draufsicht wechseln"
+              className={`min-h-11 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                props.topDownSurface && !props.cityBlueprintActive
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-accent'
+              }`}
+              onClick={props.onSelectTopDown}
+            >
+              Draufsicht
+            </button>
+          ) : null}
         </div>
       ) : null}
       <Select

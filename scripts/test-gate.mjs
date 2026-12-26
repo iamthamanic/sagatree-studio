@@ -4920,6 +4920,18 @@ function checkCityBlueprintAtlas3d() {
   );
 }
 
+function checkCityBlueprintUi() {
+  console.log('CityBlueprintV1 UI: <500 LOC, SVG Zero-Spoiler, ODbL attribution & street-snap...');
+  execFileSync(
+    process.execPath,
+    ['scripts/city-blueprint-ui.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -4931,6 +4943,7 @@ checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
+checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();
 checkTool02LiveUi();
