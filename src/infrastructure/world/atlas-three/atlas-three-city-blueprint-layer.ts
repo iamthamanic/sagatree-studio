@@ -239,7 +239,7 @@ export class AtlasThreeCityBlueprintLayer {
           changed = true;
         }
       } else {
-        const key = `${Math.round(input.cameraX / 36)}:${Math.round(input.cameraZ / 36)}:${Math.round(input.span / 32)}:${target?.slug ?? ''}:${input.terrainRevisionKey ?? ''}`;
+        const key = `${Math.round(input.cameraX / 36)}:${Math.round(input.cameraZ / 36)}:${Math.round(input.span / 32)}:${target?.slug ?? ''}:${isPlayerView ? 'pl' : 'gm'}:${editsFp}:${input.terrainRevisionKey ?? ''}`;
         if (key !== this.worldNodesKey) {
           const token = ++this.worldNodesToken;
           const built = await buildWorldMeshySettlementsGroup({
@@ -250,6 +250,8 @@ export class AtlasThreeCityBlueprintLayer {
             materials: this.materials,
             glbProvider: this.glbProvider,
             excludeSlug: target?.slug ?? null,
+            overrides: input.buildingEdits?.overrides,
+            isPlayerView,
           });
           if (!this.disposed && token === this.worldNodesToken) {
             if (this.worldNodesGroup) {
@@ -261,7 +263,7 @@ export class AtlasThreeCityBlueprintLayer {
             this.worldPickMeshes = built.pickableMeshes;
             this.worldSettlementInstances = built.instanceCount;
             this.worldSettlementNodes = totalSecondary;
-            this.worldNodesKey = key;
+            this.worldNodesKey = built.hadMissingAsset ? '' : key;
             this.group.add(built.group);
             changed = true;
           } else {
@@ -427,13 +429,8 @@ export class AtlasThreeCityBlueprintLayer {
 
   getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed) return null;
-    for (const item of this.allDetailItems) {
-      if (item.id === buildingId) {
-        const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
-        return toPickHit(item, y);
-      }
-    }
-    for (const mesh of this.worldPickMeshes) {
+    // Check live mounted meshes FIRST so syncTerraConaPickMetadata() updates are reflected immediately.
+    for (const mesh of [...this.detailPickMeshes, ...this.worldPickMeshes]) {
       const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!meta) continue;
       for (const item of meta) {
@@ -441,6 +438,12 @@ export class AtlasThreeCityBlueprintLayer {
           const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
           return toPickHit(item, y);
         }
+      }
+    }
+    for (const item of this.allDetailItems) {
+      if (item.id === buildingId) {
+        const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
+        return toPickHit(item, y);
       }
     }
     return null;

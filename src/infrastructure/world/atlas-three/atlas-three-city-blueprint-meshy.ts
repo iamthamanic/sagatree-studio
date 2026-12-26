@@ -591,8 +591,15 @@ export async function buildWorldMeshySettlementsGroup(args: {
   readonly materials: AtlasThreeCityBlueprintMaterialKit;
   readonly glbProvider: CityBlueprintGlbProvider;
   readonly excludeSlug?: string | null;
-}): Promise<{ readonly group: THREE.Group; readonly pickableMeshes: THREE.InstancedMesh[]; readonly instanceCount: number }> {
-  const { cameraX, cameraZ, span, sampleY, materials, glbProvider, excludeSlug } = args;
+  readonly overrides?: Readonly<Record<string, TerraConaBuildingOverride>>;
+  readonly isPlayerView?: boolean;
+}): Promise<{
+  readonly group: THREE.Group;
+  readonly pickableMeshes: THREE.InstancedMesh[];
+  readonly instanceCount: number;
+  readonly hadMissingAsset: boolean;
+}> {
+  const { cameraX, cameraZ, span, sampleY, materials, glbProvider, excludeSlug, overrides, isPlayerView = true } = args;
   const reach = Math.max(125, span * 1.45);
   const reachSq = reach * reach;
   const visible = listTerraConaBlueprintPlaces().filter((p) => {
@@ -604,7 +611,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
 
   const group = new THREE.Group();
   group.name = 'atlas3:city-bp-world-settlements';
-  if (visible.length === 0) return { group, pickableMeshes: [], instanceCount: 0 };
+  if (visible.length === 0) return { group, pickableMeshes: [], instanceCount: 0, hadMissingAsset: false };
 
   type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number };
   const byAsset = new Map<string, ClusterEntry[]>();
@@ -620,35 +627,50 @@ export async function buildWorldMeshySettlementsGroup(args: {
       : resolveSettlementClusterAssets(realm, place.tier as 'medium' | 'small');
     const count = isCap ? 7 : place.tier === 'medium' ? 4 : 2;
     for (let i = 0; i < count; i += 1) {
-      const assetId = assets[i % assets.length]!;
+      const id = makeCityBlueprintBuildingId(place.slug, i === 0 ? 'center' : `b-${i}`);
+      const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
+      if (ov?.deleted === true) continue;
+      const assetId = ov?.assetId ?? assets[i % assets.length]!;
       neededAssets.add(assetId);
       const angle = (i / count) * Math.PI * 2 + (place.realmId * 0.45);
       const dist = i === 0 ? 0 : isCap ? 5.2 + (i % 2) * 2.8 : place.tier === 'medium' ? 2.4 : 1.7;
       const rawWx = place.x + Math.cos(angle) * dist;
       const rawWz = place.z + Math.sin(angle) * dist;
       const dryOffset = sampleY(rawWx, rawWz) > DRY_LAND_MIN_Y;
-      const wx = dryOffset ? rawWx : place.x;
-      const wz = dryOffset ? rawWz : place.z;
-      const scale = i === 0 && isCap ? 1.55 : isCap ? 0.92 : i === 0 && place.tier === 'medium' ? 0.85 : 0.62;
-      const id = makeCityBlueprintBuildingId(place.slug, i === 0 ? 'center' : `b-${i}`);
+      const baseWx = dryOffset ? rawWx : place.x;
+      const baseWz = dryOffset ? rawWz : place.z;
+      const wx = ov?.x !== undefined ? ov.x : baseWx;
+      const wz = ov?.z !== undefined ? ov.z : baseWz;
+      const baseScale = i === 0 && isCap ? 1.55 : isCap ? 0.92 : i === 0 && place.tier === 'medium' ? 0.85 : 0.62;
+      const scale = ov?.scale !== undefined ? baseScale * ov.scale : baseScale;
+      const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : angle + Math.PI * 0.5;
       const item = buildItemWithMeta({
         id,
         assetId,
         landmark: i === 0 && (isCap || place.tier === 'medium'),
         kind: isCap ? 'capital_building' : 'secondary_town',
         siteName: place.name,
-        customName: i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`,
+        customName:
+          ov?.customName ??
+          (i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`),
+        ...(isPlayerView ? {} : ov?.gmNote ? { gmNote: ov.gmNote } : {}),
         worldX: wx,
         worldZ: wz,
         localX: wx,
         localZ: wz,
-        rotationRad: angle + Math.PI * 0.5,
-        scale,
+        rotationRad: rotRad,
+        scale: ov?.scale !== undefined ? ov.scale : 1,
         footprintRadius: 1.8 * scale,
         isCustom: false,
-        hasOverride: false,
+        hasOverride: Boolean(ov),
         capital: place.capitalName,
         realm: place.realmName,
+        ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
+        ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
+        ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
+        ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
+        ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
+        ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
       });
       const list = byAsset.get(assetId) ?? [];
       list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i) });
@@ -656,7 +678,8 @@ export async function buildWorldMeshySettlementsGroup(args: {
     }
   }
 
-  await Promise.all([...neededAssets].map((id) => glbProvider.loadAsset(id, 'lod1')));
+  const loadedResults = await Promise.all([...neededAssets].map((id) => glbProvider.loadAsset(id, 'lod1')));
+  const hadMissingAsset = loadedResults.some((res) => res === null);
 
   const pickableMeshes: THREE.InstancedMesh[] = [];
   const color = new THREE.Color();
@@ -711,5 +734,5 @@ export async function buildWorldMeshySettlementsGroup(args: {
   }
 
   group.updateMatrixWorld(true);
-  return { group, pickableMeshes, instanceCount };
+  return { group, pickableMeshes, instanceCount, hadMissingAsset };
 }
