@@ -15,6 +15,13 @@ import {
 import { Button } from '../../../shared/ui/button';
 import { Badge } from '../../../shared/ui/badge';
 import { Input } from '../../../shared/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '../../../shared/ui/tabs';
 import type { LoreArticle, LoreRelationship } from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
@@ -245,23 +252,27 @@ export function LoreRelationshipsPane({
               onChange={setSource}
               placeholder="Charakter oder Artikel…"
             />
-            <label className="lore-field">
+            <div className="lore-field">
               <span>Relation</span>
-              <select
+              <Select
                 value={relationType}
-                onChange={(e) => {
-                  const next = e.target.value;
+                onValueChange={(next) => {
                   setRelationType(next);
                   if (next === 'secret_link') setGmOnly(true);
                 }}
               >
-                {relationTypes.map((tOpt) => (
-                  <option key={tOpt} value={tOpt}>
-                    {relationLabel(tOpt)}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger className="min-h-11" aria-label="Relation">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {relationTypes.map((tOpt) => (
+                    <SelectItem key={tOpt} value={tOpt}>
+                      {relationLabel(tOpt, relTypeLabels)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <LoreEntityPicker
               label="Ziel"
               value={target}
@@ -446,7 +457,7 @@ export function LoreRelationshipsPane({
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <Badge variant="secondary" className="gap-1">
                     <RelationTypeIcon type={r.relationType} size={12} />
-                    {relationLabel(r.relationType)}
+                    {relationLabel(r.relationType, relTypeLabels)}
                   </Badge>
                   {r.label ? (
                     <span className="text-xs text-muted-foreground">({r.label})</span>

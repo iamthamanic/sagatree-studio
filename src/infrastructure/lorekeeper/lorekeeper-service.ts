@@ -344,6 +344,8 @@ export async function createEvent(
     startDisplay?: string;
     sourceSessionId?: string | null;
     eventType?: string;
+    visibility?: string;
+    tags?: string[];
   },
 ): Promise<LoreEvent> {
   const data = await hostJson<{ item: LoreEvent }>(
@@ -354,6 +356,39 @@ export async function createEvent(
   return data.item;
 }
 
+export async function updateEvent(
+  sagaPublicId: string,
+  id: string,
+  body: Partial<{
+    title: string;
+    description: string;
+    eventType: string;
+    calendarId: string | null;
+    ageId: string | null;
+    startSortKey: string;
+    endSortKey: string | null;
+    startDisplay: string;
+    endDisplay: string | null;
+    fuzzy: boolean;
+    tags: string[];
+    visibility: string;
+  }>,
+): Promise<LoreEvent> {
+  const data = await hostJson<{ item: LoreEvent }>(
+    basePath(sagaPublicId) + `/events/${encodeURIComponent(id)}`,
+    'PATCH',
+    body,
+  );
+  return data.item;
+}
+
+export async function deleteEvent(sagaPublicId: string, id: string): Promise<void> {
+  await hostJson<{ ok: true }>(
+    basePath(sagaPublicId) + `/events/${encodeURIComponent(id)}`,
+    'DELETE',
+  );
+}
+
 export async function listNotes(sagaPublicId: string): Promise<LoreNote[]> {
   const data = await hostJson<{ items: LoreNote[] }>(basePath(sagaPublicId) + '/notes', 'GET');
   return data.items;
@@ -361,7 +396,13 @@ export async function listNotes(sagaPublicId: string): Promise<LoreNote[]> {
 
 export async function createNote(
   sagaPublicId: string,
-  body: { title: string; bodyMarkdown?: string; visibility?: string; tags?: string[] },
+  body: {
+    title: string;
+    bodyMarkdown?: string;
+    visibility?: string;
+    tags?: string[];
+    pinned?: boolean;
+  },
 ): Promise<LoreNote> {
   const data = await hostJson<{ item: LoreNote }>(basePath(sagaPublicId) + '/notes', 'POST', body);
   return data.item;
@@ -400,6 +441,24 @@ export async function createBoard(
   return data.item;
 }
 
+export async function updateBoard(
+  sagaPublicId: string,
+  boardId: string,
+  body: Partial<{
+    title: string;
+    visibility: string;
+    viewport: { x: number; y: number; zoom: number };
+    archived: boolean;
+  }>,
+): Promise<LoreCanvasBoard> {
+  const data = await hostJson<{ item: LoreCanvasBoard }>(
+    basePath(sagaPublicId) + `/canvas/${encodeURIComponent(boardId)}`,
+    'PATCH',
+    body,
+  );
+  return data.item;
+}
+
 export async function getBoard(
   sagaPublicId: string,
   boardId: string,
@@ -420,10 +479,21 @@ export async function upsertCanvasNode(
   return data.item;
 }
 
+export async function deleteCanvasNode(
+  sagaPublicId: string,
+  boardId: string,
+  nodeId: string,
+): Promise<void> {
+  await hostJson<{ ok: true }>(
+    basePath(sagaPublicId) + `/canvas/${encodeURIComponent(boardId)}/nodes/${encodeURIComponent(nodeId)}`,
+    'DELETE',
+  );
+}
+
 export async function createCanvasEdge(
   sagaPublicId: string,
   boardId: string,
-  body: { fromNodeId: string; toNodeId: string; label?: string },
+  body: { id?: string; fromNodeId: string; toNodeId: string; label?: string },
 ): Promise<LoreCanvasEdge> {
   const data = await hostJson<{ item: LoreCanvasEdge }>(
     basePath(sagaPublicId) + `/canvas/${encodeURIComponent(boardId)}/edges`,
@@ -431,6 +501,17 @@ export async function createCanvasEdge(
     body,
   );
   return data.item;
+}
+
+export async function deleteCanvasEdge(
+  sagaPublicId: string,
+  boardId: string,
+  edgeId: string,
+): Promise<void> {
+  await hostJson<{ ok: true }>(
+    basePath(sagaPublicId) + `/canvas/${encodeURIComponent(boardId)}/edges/${encodeURIComponent(edgeId)}`,
+    'DELETE',
+  );
 }
 
 export async function listQuests(sagaPublicId: string): Promise<LoreQuest[]> {
@@ -504,5 +585,6 @@ export async function commitMarkdownImport(
 
 export function articleExportUrl(sagaPublicId: string, articleId: string): string {
   const base = getHostAuthBaseUrl(defaultEnv());
+  if (!base) return '';
   return `${base}${basePath(sagaPublicId)}/articles/${encodeURIComponent(articleId)}/export.md`;
 }

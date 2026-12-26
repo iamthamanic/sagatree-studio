@@ -171,15 +171,28 @@ export function createLorekeeperQuestsProposalsStore(
       id: string;
       label: string;
       subtitle?: string;
+      visibility?: string;
     }> = [];
     for (const a of deps.articles.listArticles(projectId, access)) {
       if (!needle || a.title.toLowerCase().includes(needle)) {
-        out.push({ kind: 'lore_article', id: a.id, label: a.title, subtitle: a.summary || undefined });
+        out.push({
+          kind: 'lore_article',
+          id: a.id,
+          label: a.title,
+          subtitle: a.summary || undefined,
+          visibility: a.visibility,
+        });
       }
     }
     for (const qItem of listQuests(projectId, access)) {
       if (!needle || qItem.title.toLowerCase().includes(needle)) {
-        out.push({ kind: 'lore_quest', id: qItem.id, label: qItem.title, subtitle: qItem.questType });
+        out.push({
+          kind: 'lore_quest',
+          id: qItem.id,
+          label: qItem.title,
+          subtitle: qItem.questType,
+          visibility: qItem.visibility,
+        });
       }
     }
     for (const ext of externalCandidates ?? []) {

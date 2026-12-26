@@ -8,8 +8,16 @@ import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Textarea } from '../../../shared/ui/textarea';
 import { Badge } from '../../../shared/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
 import type { LoreQuest, LoreQuestObjective } from '../../../domains/lorekeeper';
 import * as loreApi from '../../../infrastructure/lorekeeper/lorekeeper-service';
+import { useLocale } from '../../../lib/i18n';
 import { toast } from 'sonner';
 
 const STATUSES: LoreQuest['status'][] = [
@@ -23,6 +31,7 @@ const STATUSES: LoreQuest['status'][] = [
 ];
 
 export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
+  const { t } = useLocale();
   const [items, setItems] = useState<LoreQuest[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -42,9 +51,9 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
 
   useEffect(() => {
     void reload().catch((err) =>
-      toast.error(err instanceof Error ? err.message : 'Quests konnten nicht geladen werden'),
+      toast.error(err instanceof Error ? err.message : t('workspace.lore.quests.loadError')),
     );
-  }, [sagaPublicId]);
+  }, [sagaPublicId, t]);
 
   useEffect(() => {
     const selected = items.find((q) => q.id === selectedId);
@@ -61,7 +70,7 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
     <div className="grid gap-4 @[48rem]:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]" data-quest-workspace>
       <aside className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Quests</h2>
+          <h2 className="text-sm font-semibold">{t('workspace.lore.quests.title')}</h2>
           {isGm ? (
             <Button
               type="button"
@@ -71,22 +80,22 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
                 void (async () => {
                   try {
                     const item = await loreApi.createQuest(sagaPublicId, {
-                      title: 'Neue Quest',
+                      title: t('workspace.lore.quests.defaultTitle'),
                       status: 'draft',
                       visibility: 'gm',
                       objectives: [],
                     });
-                    toast.success('Quest angelegt');
+                    toast.success(t('workspace.lore.quests.created'));
                     await reload();
                     setSelectedId(item.id);
                   } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Fehler');
+                    toast.error(err instanceof Error ? err.message : t('workspace.lore.common.error'));
                   }
                 })();
               }}
             >
               <Plus className="mr-1 size-4" aria-hidden />
-              Neu
+              {t('workspace.lore.quests.new')}
             </Button>
           ) : null}
         </div>
@@ -112,7 +121,7 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
 
       <section className="space-y-3 rounded-lg border border-border bg-card p-4">
         {!selectedId ? (
-          <p className="text-sm text-muted-foreground">Quest auswählen oder neu anlegen.</p>
+          <p className="text-sm text-muted-foreground">{t('workspace.lore.quests.empty')}</p>
         ) : (
           <>
             <Input
@@ -126,25 +135,29 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={!isGm}
-              placeholder="Beschreibung"
+              placeholder={t('workspace.lore.quests.descPlaceholder')}
             />
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">Status</span>
-              <select
-                className="min-h-11 w-full rounded-md border border-border bg-background px-3"
+            <div className="block space-y-1 text-sm">
+              <span className="text-muted-foreground">{t('workspace.lore.quests.statusLabel')}</span>
+              <Select
                 value={status}
                 disabled={!isGm}
-                onChange={(e) => setStatus(e.target.value as LoreQuest['status'])}
+                onValueChange={(v) => setStatus(v as LoreQuest['status'])}
               >
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger className="min-h-11 w-full" aria-label={t('workspace.lore.quests.statusLabel')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUSES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium">Ziele / Teilaufgaben</p>
+              <p className="text-sm font-medium">{t('workspace.lore.quests.objectivesTitle')}</p>
               <ul className="space-y-2">
                 {objectives.map((o) => (
                   <li key={o.id} className="flex items-center gap-2 text-sm">
@@ -170,7 +183,7 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
                     className="min-h-11"
                     value={objectiveText}
                     onChange={(e) => setObjectiveText(e.target.value)}
-                    placeholder="Neues Ziel"
+                    placeholder={t('workspace.lore.quests.newObjectivePlaceholder')}
                   />
                   <Button
                     type="button"
@@ -189,7 +202,7 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
                       setObjectiveText('');
                     }}
                   >
-                    Ziel
+                    {t('workspace.lore.quests.addObjective')}
                   </Button>
                 </div>
               ) : null}
@@ -199,14 +212,14 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
               value={rewardsDescription}
               onChange={(e) => setRewardsDescription(e.target.value)}
               disabled={!isGm}
-              placeholder="Belohnungsbeschreibung (keine automatische Vergabe)"
+              placeholder={t('workspace.lore.quests.rewardsPlaceholder')}
             />
             {isGm ? (
               <Textarea
                 className="min-h-20"
                 value={gmNotes}
                 onChange={(e) => setGmNotes(e.target.value)}
-                placeholder="GM-Notizen"
+                placeholder={t('workspace.lore.quests.gmNotesPlaceholder')}
               />
             ) : null}
             {isGm ? (
@@ -224,20 +237,19 @@ export function QuestWorkspace({ sagaPublicId }: { sagaPublicId: string }) {
                         rewardsDescription,
                         gmNotes,
                       });
-                      toast.success('Quest gespeichert');
+                      toast.success(t('workspace.lore.quests.saved'));
                       await reload();
                     } catch (err) {
-                      toast.error(err instanceof Error ? err.message : 'Fehler');
+                      toast.error(err instanceof Error ? err.message : t('workspace.lore.common.error'));
                     }
                   })();
                 }}
               >
-                Speichern
+                {t('workspace.lore.common.save')}
               </Button>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Belohnungen werden nur dokumentiert — keine automatische Vergabe von XP, Gold oder
-              Items.
+              {t('workspace.lore.quests.rewardsHint')}
             </p>
           </>
         )}

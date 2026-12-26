@@ -109,6 +109,7 @@ export type LoreMentionCandidate = {
   readonly id: string;
   readonly label: string;
   readonly subtitle?: string;
+  readonly visibility?: string;
 };
 
 export type LoreWorldSettings = {
