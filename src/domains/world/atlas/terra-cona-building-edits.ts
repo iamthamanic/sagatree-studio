@@ -44,7 +44,7 @@ export type TerraConaInteriorDungeonTheme = (typeof TERRA_CONA_INTERIOR_DUNGEON_
 const INTERIOR_DUNGEON_THEME_SET: ReadonlySet<string> = new Set(TERRA_CONA_INTERIOR_DUNGEON_THEMES);
 
 export const TERRA_CONA_INTERIOR_MIN_UPPER_FLOORS = 0 as const;
-export const TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS = 3 as const;
+export const TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS = 4 as const;
 export const TERRA_CONA_INTERIOR_MAX_SEED_OFFSET = 999999 as const;
 
 export type TerraConaInteriorOptionsFields = {

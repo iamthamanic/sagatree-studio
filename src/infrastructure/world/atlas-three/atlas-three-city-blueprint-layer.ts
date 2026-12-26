@@ -1,12 +1,7 @@
 /**
- * atlas-three-city-blueprint-layer — Lazy-loading 3D Atlas layer for all 207 CityBlueprintV1 places.
+ * atlas-three-city-blueprint-layer — Unified lazy-loading 3D Atlas layer for all 207 CityBlueprintV1
+ * places using 100% real Meshy GLBs in the browser (zero cubes, zero overlapping city layers).
  * Location: src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts
- *
- * - World level: lightweight dry-land settlement clusters (184 settlements) + 23 capital 60% silhouettes.
- * - Detail level: lazy-loads full CityBlueprintV1 JSON (2,500–3,200 lots for capitals, 660–880 medium,
- *   180–300 small) with styleZone PBR materials, walls, bridges, canals, parks/trees & landmarks.
- * - Zero-Spoiler: redacts `gmOnly` before mounting meshes or pickable metadata.
- * - Deterministic, abort-safe disposal on city change, zoom-out, and screen unmount.
  */
 
 import * as THREE from 'three';
@@ -16,22 +11,26 @@ import {
   type TerraConaBuildingOverride,
 } from '../../../domains/world/atlas';
 import {
+  getTerraConaAssetPhysicalMeta,
   listTerraConaBlueprintPlaces,
   terraConaBlueprintPlaceBySlug,
   terraConaCapitalBlueprintByCapitalName,
   type TerraConaBlueprintPlace,
   type TerraConaBlueprintPlaceTier,
 } from '../../../domains/world/auenwelt';
-import {
-  cityBlueprintLoader,
-  type CityBlueprintLoader,
-} from '../city-blueprint';
+import { cityBlueprintLoader, type CityBlueprintLoader } from '../city-blueprint';
 import { AtlasThreeCityBlueprintMaterialKit } from './atlas-three-city-blueprint-materials';
 import {
   buildCityBlueprintDetailGroup,
   buildWorldBlueprintNodesGroup,
   disposeBlueprintObjectGroup,
 } from './atlas-three-city-blueprint-meshes';
+import {
+  buildWorldMeshySettlementsGroup,
+  planCityBlueprintMeshyAssets,
+  type CityBlueprintGlbProvider,
+} from './atlas-three-city-blueprint-meshy';
+import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import type {
   AtlasThreeTerraConaSyncInput,
   ResolvedRenderItem,
@@ -50,6 +49,7 @@ export type AtlasThreeCityBlueprintStats = {
 };
 
 function toPickHit(item: ResolvedRenderItem, y: number): TerraConaBuildingPickHit {
+  const meta = getTerraConaAssetPhysicalMeta(item.assetId);
   return {
     capital: item.capital,
     realm: item.realm,
@@ -68,6 +68,12 @@ function toPickHit(item: ResolvedRenderItem, y: number): TerraConaBuildingPickHi
     worldY: y,
     worldZ: item.worldZ,
     radiusWu: item.footprintRadius,
+    widthM: item.widthM ?? meta.widthM,
+    depthM: item.depthM ?? meta.depthM,
+    heightM: item.heightM ?? meta.heightM,
+    archetype: item.archetype ?? meta.archetype,
+    roofStyle: item.roofStyle ?? meta.roofStyle,
+    defaultBasement: item.defaultBasement ?? meta.defaultBasement,
     ...(item.interiorUpperFloors !== undefined ? { interiorUpperFloors: item.interiorUpperFloors } : {}),
     ...(item.interiorHasCellar !== undefined ? { interiorHasCellar: item.interiorHasCellar } : {}),
     ...(item.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: item.interiorHasSecretDungeon } : {}),
@@ -79,27 +85,50 @@ function toPickHit(item: ResolvedRenderItem, y: number): TerraConaBuildingPickHi
 
 export class AtlasThreeCityBlueprintLayer {
   readonly group = new THREE.Group();
-  private readonly materials = new AtlasThreeCityBlueprintMaterialKit();
+  private readonly materials: AtlasThreeCityBlueprintMaterialKit;
   private readonly loader: CityBlueprintLoader;
+  private readonly glbProvider: CityBlueprintGlbProvider | null;
   private worldNodesGroup: THREE.Group | null = null;
   private worldPickMeshes: THREE.InstancedMesh[] = [];
+  private worldNodesKey = '';
+  private worldSettlementInstances = 0;
+  private worldNodesToken = 0;
   private activeDetailGroup: THREE.Group | null = null;
   private detailPickMeshes: THREE.InstancedMesh[] = [];
+  private allDetailItems: ResolvedRenderItem[] = [];
   private activeSlug: string | null = null;
   private activePlace: TerraConaBlueprintPlace | null = null;
+  private activeAnchor: { x: number; z: number; radius: number } | null = null;
+  private activeSettlementTransform: {
+    readonly capital: string;
+    readonly worldAnchorX: number;
+    readonly worldAnchorZ: number;
+    readonly canvasAnchorX: number;
+    readonly canvasAnchorZ: number;
+    readonly cityScale: number;
+  } | null = null;
   private activeLoadKey: string | null = null;
   private activeLoadController: AbortController | null = null;
   private activeLoadToken = 0;
   private loadedLots = 0;
   private loadedLandmarks = 0;
+  private mountedInstances = 0;
+  private mountedRoadCount = 0;
+  private mountedTreeCount = 0;
   private worldSettlementNodes = 0;
   private disposedCount = 0;
   private lastPlayerView = true;
   private lastSampleGroundY: ((wx: number, wz: number) => number) | null = null;
   private disposed = false;
 
-  constructor(loader?: CityBlueprintLoader) {
+  constructor(
+    loader?: CityBlueprintLoader,
+    glbProvider?: CityBlueprintGlbProvider,
+    pbrMapCache?: AtlasThreePbrMapCache,
+  ) {
     this.loader = loader ?? cityBlueprintLoader;
+    this.glbProvider = glbProvider ?? null;
+    this.materials = new AtlasThreeCityBlueprintMaterialKit(pbrMapCache);
     this.group.name = 'atlas3:city-blueprint-layer';
   }
 
@@ -110,16 +139,20 @@ export class AtlasThreeCityBlueprintLayer {
     if (input.mapScale === 'settlement' && input.settlementCapital) {
       return terraConaCapitalBlueprintByCapitalName(input.settlementCapital) ?? null;
     }
-    if (input.mapScale === 'world' && input.span < 120) {
+    if (input.mapScale === 'world' && input.span <= 300) {
       const places = listTerraConaBlueprintPlaces();
       let best: TerraConaBlueprintPlace | null = null;
-      let bestDistSq = 42 * 42;
+      let bestScore = Infinity;
       for (const place of places) {
+        if (place.tier !== 'capital' && input.span > 145) continue;
         const dx = place.x - input.cameraX;
         const dz = place.z - input.cameraZ;
-        const dSq = dx * dx + dz * dz;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
+        const dist = Math.hypot(dx, dz);
+        if (dist > (place.tier === 'capital' ? 85 : 42)) continue;
+        // Prefer capitals inside their full metropolitan radius so edge lots don't flip to neighboring towns.
+        const score = place.tier === 'capital' && dist <= Math.max(46, place.worldRadiusWu * 1.15) ? dist * 0.45 : dist;
+        if (score < bestScore) {
+          bestScore = score;
           best = place;
         }
       }
@@ -138,14 +171,21 @@ export class AtlasThreeCityBlueprintLayer {
       this.disposedCount += 1;
     }
     this.detailPickMeshes = [];
+    this.allDetailItems = [];
     this.activeSlug = null;
     this.activePlace = null;
+    this.activeAnchor = null;
+    this.activeSettlementTransform = null;
     this.activeLoadKey = null;
     this.loadedLots = 0;
     this.loadedLandmarks = 0;
+    this.mountedInstances = 0;
+    this.mountedRoadCount = 0;
+    this.mountedTreeCount = 0;
   }
 
   private clearWorldNodes(): void {
+    this.worldNodesToken += 1;
     if (this.worldNodesGroup) {
       this.group.remove(this.worldNodesGroup);
       disposeBlueprintObjectGroup(this.worldNodesGroup);
@@ -153,7 +193,9 @@ export class AtlasThreeCityBlueprintLayer {
       this.disposedCount += 1;
     }
     this.worldPickMeshes = [];
+    this.worldNodesKey = '';
     this.worldSettlementNodes = 0;
+    this.worldSettlementInstances = 0;
   }
 
   clear(): void {
@@ -169,7 +211,7 @@ export class AtlasThreeCityBlueprintLayer {
     this.lastSampleGroundY = sampleY;
     this.lastPlayerView = isPlayerView;
 
-    if (!input.enabled || (input.mapStyle === 'political' && input.mapScale === 'world')) {
+    if (!input.enabled || (input.mapStyle === 'political' && input.mapScale === 'world' && input.span >= 140)) {
       const had = this.worldNodesGroup !== null || this.activeDetailGroup !== null;
       this.clear();
       return had;
@@ -177,36 +219,73 @@ export class AtlasThreeCityBlueprintLayer {
 
     let changed = false;
 
-    // 1) World-level 207-place nodes (184 settlements + 23 capital 60%-silhouettes)
-    if (input.mapScale === 'world' && !this.worldNodesGroup) {
-      this.worldNodesGroup = buildWorldBlueprintNodesGroup(this.materials, sampleY);
-      this.worldPickMeshes = [];
-      this.worldNodesGroup.traverse((obj) => {
-        if (obj instanceof THREE.InstancedMesh && Array.isArray(obj.userData.terraConaInstances)) {
-          this.worldPickMeshes.push(obj);
-        }
-      });
-      this.worldSettlementNodes = listTerraConaBlueprintPlaces().filter(
-        (p) => p.tier !== 'capital',
-      ).length;
-      this.group.add(this.worldNodesGroup);
-      changed = true;
-    } else if (input.mapScale !== 'world' && this.worldNodesGroup) {
-      this.clearWorldNodes();
-      changed = true;
-    }
-
-    // 2) Lazy city-detail CityBlueprintV1 loading on zoom-in or explicit selection
+    // 1) Resolve active city detail target first so world settlement clusters can exclude it
     const editsFp = `${fingerprintTerraConaGeometryEdits(input.buildingEdits)}:${fingerprintTerraConaBuildingEdits(input.buildingEdits)}`;
     const resolvedTarget = this.resolveTargetPlace(input);
     const keepActive =
       !resolvedTarget &&
       input.mapScale === 'world' &&
-      input.span < 150 &&
+      input.span < (this.activePlace?.tier === 'capital' ? 340 : 175) &&
       this.activeDetailGroup !== null &&
       this.activePlace !== null &&
       !input.activeBlueprintSlug;
     const target = resolvedTarget ?? (keepActive ? this.activePlace : null);
+
+    // 2) World-level 184 secondary settlements (real Meshy clusters in browser; headless non-cube fallback in Node)
+    if (input.mapScale === 'world') {
+      const totalSecondary = listTerraConaBlueprintPlaces().filter((p) => p.tier !== 'capital').length;
+      if (!this.glbProvider) {
+        if (!this.worldNodesGroup) {
+          this.worldNodesGroup = buildWorldBlueprintNodesGroup(this.materials, sampleY);
+          this.worldPickMeshes = [];
+          this.worldNodesGroup.traverse((obj) => {
+            if (obj instanceof THREE.InstancedMesh && Array.isArray(obj.userData.terraConaInstances)) {
+              this.worldPickMeshes.push(obj);
+            }
+          });
+          this.worldSettlementNodes = totalSecondary;
+          this.group.add(this.worldNodesGroup);
+          changed = true;
+        }
+      } else {
+        const key = `${Math.round(input.cameraX / 36)}:${Math.round(input.cameraZ / 36)}:${Math.round(input.span / 32)}:${target?.slug ?? ''}:${isPlayerView ? 'pl' : 'gm'}:${editsFp}:${input.terrainRevisionKey ?? ''}`;
+        if (key !== this.worldNodesKey) {
+          const token = ++this.worldNodesToken;
+          const built = await buildWorldMeshySettlementsGroup({
+            cameraX: input.cameraX,
+            cameraZ: input.cameraZ,
+            span: input.span,
+            sampleY,
+            materials: this.materials,
+            glbProvider: this.glbProvider,
+            excludeSlug: target?.slug ?? null,
+            overrides: input.buildingEdits?.overrides,
+            isPlayerView,
+          });
+          if (!this.disposed && token === this.worldNodesToken) {
+            if (this.worldNodesGroup) {
+              this.group.remove(this.worldNodesGroup);
+              disposeBlueprintObjectGroup(this.worldNodesGroup);
+              this.disposedCount += 1;
+            }
+            this.worldNodesGroup = built.group;
+            this.worldPickMeshes = built.pickableMeshes;
+            this.worldSettlementInstances = built.instanceCount;
+            this.worldSettlementNodes = totalSecondary;
+            this.worldNodesKey = built.hadMissingAsset ? '' : key;
+            this.group.add(built.group);
+            changed = true;
+          } else {
+            disposeBlueprintObjectGroup(built.group);
+          }
+        }
+      }
+    } else if (this.worldNodesGroup) {
+      this.clearWorldNodes();
+      changed = true;
+    }
+
+    // 3) Lazy city-detail CityBlueprintV1 loading on zoom-in or explicit selection
     if (!target) {
       if (this.activeDetailGroup || viewerChanged) {
         this.clearDetail();
@@ -215,12 +294,11 @@ export class AtlasThreeCityBlueprintLayer {
       return changed;
     }
 
-    const loadKey = `${target.slug}:${input.mapScale}:${isPlayerView ? 'player' : 'gm'}:${editsFp}`;
+    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${input.terrainRevisionKey ?? ''}`;
     if (!viewerChanged && loadKey === this.activeLoadKey && this.activeDetailGroup) {
       return changed;
     }
 
-    // Supersede previous load & dispose previous detail group cleanly
     this.clearDetail();
     const token = ++this.activeLoadToken;
     const controller = new AbortController();
@@ -236,19 +314,55 @@ export class AtlasThreeCityBlueprintLayer {
         return changed;
       }
       const isSettlementMode = input.mapScale === 'settlement';
+      const canonicalDiameter =
+        target.tier === 'capital'
+          ? Math.max(58, target.worldRadiusWu * 2.15)
+          : target.tier === 'medium'
+            ? 26
+            : 16;
       const anchorX = isSettlementMode ? 500 : target.x;
       const anchorZ = isSettlementMode ? 500 : target.z;
       const worldDiameter = isSettlementMode
         ? target.tier === 'capital'
           ? 240
           : 150
-        : target.tier === 'capital'
-          ? Math.max(46, target.worldRadiusWu * 1.9)
-          : target.tier === 'medium'
-            ? 24
-            : 15;
+        : canonicalDiameter;
       const overrides: Readonly<Record<string, TerraConaBuildingOverride>> | undefined =
         input.buildingEdits?.overrides;
+
+      // Single canonical placement source across both world and settlement views.
+      const settlementTransform = isSettlementMode
+        ? {
+            worldAnchorX: target.x,
+            worldAnchorZ: target.z,
+            canvasAnchorX: 500,
+            canvasAnchorZ: 500,
+            cityScale: worldDiameter / canonicalDiameter,
+          }
+        : null;
+
+      const prebuiltPlan = planCityBlueprintMeshyAssets({
+        bp,
+        place: target,
+        anchorX,
+        anchorZ,
+        worldDiameter,
+        presetId: input.presetId,
+        overrides,
+        isPlayerView,
+        settlementTransform,
+      });
+
+      let hadMissingAsset = false;
+      if (this.glbProvider && prebuiltPlan.preloadPairs.length > 0) {
+        const loadedResults = await Promise.all(
+          prebuiltPlan.preloadPairs.map((pair) => this.glbProvider!.loadAsset(pair.assetId, pair.lod)),
+        );
+        if (this.disposed || token !== this.activeLoadToken || controller.signal.aborted) {
+          return changed;
+        }
+        hadMissingAsset = loadedResults.some((res) => res === null);
+      }
 
       const built = buildCityBlueprintDetailGroup({
         bp,
@@ -260,13 +374,26 @@ export class AtlasThreeCityBlueprintLayer {
         materials: this.materials,
         isPlayerView,
         overrides,
+        presetId: input.presetId,
+        glbProvider: this.glbProvider ?? undefined,
+        prebuiltPlan,
       });
       this.activeDetailGroup = built.group;
       this.detailPickMeshes = built.pickableMeshes;
+      this.allDetailItems = built.allItems;
       this.activeSlug = target.slug;
       this.activePlace = target;
+      this.activeAnchor = { x: anchorX, z: anchorZ, radius: worldDiameter * 0.5 };
+      this.activeSettlementTransform = settlementTransform
+        ? { capital: target.capitalName, ...settlementTransform }
+        : null;
       this.loadedLots = built.lotCount;
       this.loadedLandmarks = built.landmarkCount;
+      this.mountedInstances = built.mountedInstances;
+      this.mountedRoadCount = built.roadCount;
+      this.mountedTreeCount = built.treeCount;
+      // Keep incomplete detail loads retryable when a transient GLB request failed.
+      if (hadMissingAsset && this.activeLoadKey === loadKey) this.activeLoadKey = null;
       this.group.add(built.group);
       this.group.updateMatrixWorld(true);
       return true;
@@ -285,10 +412,18 @@ export class AtlasThreeCityBlueprintLayer {
     if (!this.disposed) this.materials.handleContextRestored();
   }
 
+  private sampleItemGroundY(item: ResolvedRenderItem, isDetailItem: boolean, fallbackY: number): number {
+    if (!this.lastSampleGroundY) return fallbackY;
+    const sx = isDetailItem && this.activeAnchor ? this.activeAnchor.x + item.localX : item.worldX;
+    const sz = isDetailItem && this.activeAnchor ? this.activeAnchor.z + item.localZ : item.worldZ;
+    return this.lastSampleGroundY(sx, sz);
+  }
+
   pickBuildingWithDistance(
     raycaster: THREE.Raycaster,
   ): { readonly hit: TerraConaBuildingPickHit; readonly distance: number } | null {
     if (this.disposed) return null;
+    const detailSet = new Set<THREE.Object3D>(this.detailPickMeshes);
     const meshes = [...this.detailPickMeshes, ...this.worldPickMeshes];
     if (meshes.length === 0) return null;
     const hits = raycaster.intersectObjects(meshes, false);
@@ -298,7 +433,7 @@ export class AtlasThreeCityBlueprintLayer {
       const meta = obj.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       const item = meta?.[hit.instanceId];
       if (!item) continue;
-      const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : hit.point.y;
+      const y = this.sampleItemGroundY(item, detailSet.has(obj), hit.point.y);
       return { hit: toPickHit(item, y), distance: hit.distance };
     }
     return null;
@@ -310,13 +445,16 @@ export class AtlasThreeCityBlueprintLayer {
 
   listRenderedBuildings(capital?: string): readonly TerraConaBuildingPickHit[] {
     if (this.disposed) return [];
+    const seen = new Set<string>();
     const out: TerraConaBuildingPickHit[] = [];
     for (const mesh of this.detailPickMeshes) {
       const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!meta) continue;
       for (const item of meta) {
         if (capital && item.capital !== capital) continue;
-        const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        const y = this.sampleItemGroundY(item, true, 1);
         out.push(toPickHit(item, y));
       }
     }
@@ -325,18 +463,55 @@ export class AtlasThreeCityBlueprintLayer {
 
   getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed) return null;
-    const meshes = [...this.detailPickMeshes, ...this.worldPickMeshes];
-    for (const mesh of meshes) {
+    // Check live mounted meshes FIRST so syncTerraConaPickMetadata() updates are reflected immediately.
+    for (const mesh of this.detailPickMeshes) {
       const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!meta) continue;
       for (const item of meta) {
         if (item.id === buildingId) {
-          const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
-          return toPickHit(item, y);
+          return toPickHit(item, this.sampleItemGroundY(item, true, 1));
         }
       }
     }
+    for (const mesh of this.worldPickMeshes) {
+      const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
+      if (!meta) continue;
+      for (const item of meta) {
+        if (item.id === buildingId) {
+          return toPickHit(item, this.sampleItemGroundY(item, false, 1));
+        }
+      }
+    }
+    for (const item of this.allDetailItems) {
+      if (item.id === buildingId) {
+        return toPickHit(item, this.sampleItemGroundY(item, true, 1));
+      }
+    }
     return null;
+  }
+
+  getActiveCapitalName(): string | null {
+    return this.activePlace?.tier === 'capital' ? this.activePlace.capitalName : null;
+  }
+
+  getActiveAnchor(): { readonly x: number; readonly z: number; readonly radius: number } | null {
+    return this.activeAnchor;
+  }
+
+  getActiveSettlementTransform() {
+    return this.activeSettlementTransform;
+  }
+
+  getMountedInstanceCount(): number {
+    return this.mountedInstances + this.worldSettlementInstances;
+  }
+
+  getMountedRoadCount(): number {
+    return this.mountedRoadCount;
+  }
+
+  getMountedTreeCount(): number {
+    return this.mountedTreeCount;
   }
 
   getStats(): AtlasThreeCityBlueprintStats {

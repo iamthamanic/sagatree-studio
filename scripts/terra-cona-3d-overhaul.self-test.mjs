@@ -166,10 +166,11 @@ console.log(
 
 // 3) Source-level invariants: NO floating poster plane, Float32 dequantization, clean disposal, no escape hatches
 const tcSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts'), 'utf8');
+const tcTypesSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts'), 'utf8');
 assert.ok(!tcSrc.includes('ensureMap('), 'floating ensureMap() poster must stay deleted');
 assert.ok(!tcSrc.includes('PlaneGeometry(1000, 1000'), 'floating 1000x1000 poster plane must stay deleted');
 assert.ok(!tcSrc.includes('this.mapMesh'), 'this.mapMesh must stay deleted');
-assert.ok(tcSrc.includes('function dequantizeGeometryToFloat32'), 'must dequantize KHR_mesh_quantization buffers before matrix transforms');
+assert.ok((tcSrc + '\n' + tcTypesSrc).includes('function dequantizeGeometryToFloat32'), 'must dequantize KHR_mesh_quantization buffers before matrix transforms');
 assert.ok(tcSrc.includes('dequantizeGeometryToFloat32(geometry)'), 'loadAsset must call dequantizeGeometryToFloat32');
 assert.ok(tcSrc.includes('handleContextRestored()'), 'WebGL context restore handler required');
 assert.ok(tcSrc.includes('disposeMaterialList('), 'material/texture disposal helper required');

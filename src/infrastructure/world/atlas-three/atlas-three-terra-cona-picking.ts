@@ -10,6 +10,7 @@ import {
 } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_ASSET_BY_ID,
+  getTerraConaAssetPhysicalMeta,
   sampleTerraConaReliefElevation,
   type TerraConaBuildingInstance,
   type TerraConaBuildingKind,
@@ -55,6 +56,7 @@ export type TerraConaPickingContext = {
   lastSampleGroundY: ((wx: number, wz: number) => number) | null;
   lastMetadataFp: string;
   readonly customGroup: THREE.Group | null;
+  readonly cityBlueprintGroup?: THREE.Group | null;
   readonly siteGroups: Map<string, THREE.Group>;
   readonly enabled: boolean;
 };
@@ -278,6 +280,7 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
     const worldScale = Math.max(ctx.tmpScale.x, ctx.tmpScale.z);
     const radiusWu = Math.max(1.6, assetRadius * worldScale);
     const worldPos = ctx.tmpPos.clone();
+    const meta = getTerraConaAssetPhysicalMeta(item.assetId);
     return {
       capital: item.capital,
       realm: item.realm,
@@ -302,6 +305,12 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
       worldY: worldPos.y,
       worldZ: item.worldZ,
       radiusWu,
+      widthM: item.widthM ?? meta.widthM,
+      depthM: item.depthM ?? meta.depthM,
+      heightM: item.heightM ?? meta.heightM,
+      archetype: item.archetype ?? meta.archetype,
+      roofStyle: item.roofStyle ?? meta.roofStyle,
+      defaultBasement: item.defaultBasement ?? meta.defaultBasement,
     };
   }
 
@@ -384,7 +393,10 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
     for (const mesh of ctx.pickableMeshes) {
       const instances = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!instances) continue;
-      mesh.userData.terraConaInstances = instances.map((item) => {
+      const baseDefaults = mesh.userData.terraConaBaseDefaults as
+        | ReadonlyArray<{ readonly customName?: string; readonly gmNote?: string; readonly secretForPlayers?: boolean }>
+        | undefined;
+      mesh.userData.terraConaInstances = instances.map((item, idx) => {
         if (item.isCustom) {
           const cb = customById.get(item.id);
           if (!cb) return item;
@@ -401,16 +413,17 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
           };
         }
         const ov = Object.hasOwn(overrides, item.id) ? overrides[item.id] : undefined;
+        const base = baseDefaults?.[idx];
         return {
           ...item,
-          customName: ov?.customName,
-          gmNote: ov?.gmNote,
+          customName: ov?.customName ?? base?.customName,
+          gmNote: ov?.gmNote ?? base?.gmNote,
           interiorUpperFloors: ov?.interiorUpperFloors,
           interiorHasCellar: ov?.interiorHasCellar,
           interiorHasSecretDungeon: ov?.interiorHasSecretDungeon,
           interiorDungeonTheme: ov?.interiorDungeonTheme,
           interiorSeedOffset: ov?.interiorSeedOffset,
-          interiorSecretForPlayers: ov?.interiorSecretForPlayers,
+          interiorSecretForPlayers: ov?.interiorSecretForPlayers ?? base?.secretForPlayers,
           hasOverride: Boolean(ov),
         };
       });
@@ -429,6 +442,7 @@ export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): vo
     for (const city of ctx.cityGroups.values()) collect(city);
     for (const site of ctx.siteGroups.values()) collect(site);
     if (ctx.customGroup) collect(ctx.customGroup);
+    if (ctx.cityBlueprintGroup) collect(ctx.cityBlueprintGroup);
   }
 
 export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,

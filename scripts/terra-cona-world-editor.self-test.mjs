@@ -386,7 +386,7 @@ test('6) interior options (floors, cellar, secret dungeon, theme, seed, secretFo
   assert.ok(parsed, 'interior-only override must NOT be dropped as no-op');
   const ov = parsed.overrides['Dornell:7'];
   assert.ok(ov);
-  assert.equal(ov.interiorUpperFloors, 3, 'upper floors clamped to max 3');
+  assert.equal(ov.interiorUpperFloors, 4, 'upper floors clamped to max 4');
   assert.equal(ov.interiorHasCellar, false);
   assert.equal(ov.interiorHasSecretDungeon, true);
   assert.equal(ov.interiorDungeonTheme, 'molten');
