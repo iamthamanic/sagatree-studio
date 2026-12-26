@@ -7,6 +7,11 @@
  * on `terra-cona-world-map-final-labeled.jpg` (same UV as the unlabeled v8 surface).
  */
 
+import {
+  getTerraConaAssetPhysicalMeta,
+  type TerraConaBuildingArchetype,
+  type TerraConaRoofStyle,
+} from './terra-cona-asset-metadata';
 import { TERRA_CONA_WORLD_SCALE } from './terra-cona-hydrology';
 
 export const TERRA_CONA_BASEMAP_URL = '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg' as const;
@@ -91,6 +96,12 @@ export type TerraConaAssetDef = {
   readonly thumbnailUrl: string;
   readonly gameUrl: string;
   readonly lod1Url: string;
+  readonly widthM: number;
+  readonly depthM: number;
+  readonly heightM: number;
+  readonly archetype: TerraConaBuildingArchetype;
+  readonly roofStyle: TerraConaRoofStyle;
+  readonly defaultBasement: boolean;
 };
 
 function asset(
@@ -100,6 +111,7 @@ function asset(
   styleGroup: TerraConaAssetStyleGroup,
   labelDe: string,
 ): TerraConaAssetDef {
+  const meta = getTerraConaAssetPhysicalMeta(id);
   return {
     id,
     pack,
@@ -109,6 +121,12 @@ function asset(
     thumbnailUrl: `${TERRA_CONA_THUMBS_ROOT}/${id}.webp`,
     gameUrl: `${TERRA_CONA_GAME_GLB_ROOT}/${pack}/${id}.glb`,
     lod1Url: `${TERRA_CONA_LOD1_GLB_ROOT}/${pack}/${id}.glb`,
+    widthM: meta.widthM,
+    depthM: meta.depthM,
+    heightM: meta.heightM,
+    archetype: meta.archetype,
+    roofStyle: meta.roofStyle,
+    defaultBasement: meta.defaultBasement,
   };
 }
 

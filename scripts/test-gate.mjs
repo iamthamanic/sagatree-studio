@@ -4920,6 +4920,18 @@ function checkCityBlueprintAtlas3d() {
   );
 }
 
+function checkAtlasSlice2ZeroBoxes() {
+  console.log('Atlas Slice 2: zero-box Meshy cities, 54 physical metas & 0 cross-culture leaks...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-slice2-zero-boxes-meshy-cities.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkCityBlueprintUi() {
   console.log('CityBlueprintV1 UI: <500 LOC, SVG Zero-Spoiler, ODbL attribution & street-snap...');
   execFileSync(
@@ -4943,6 +4955,7 @@ checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
+checkAtlasSlice2ZeroBoxes();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkTool01LiveTools();

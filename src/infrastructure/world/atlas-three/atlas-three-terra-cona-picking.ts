@@ -10,6 +10,7 @@ import {
 } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_ASSET_BY_ID,
+  getTerraConaAssetPhysicalMeta,
   sampleTerraConaReliefElevation,
   type TerraConaBuildingInstance,
   type TerraConaBuildingKind,
@@ -278,6 +279,7 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
     const worldScale = Math.max(ctx.tmpScale.x, ctx.tmpScale.z);
     const radiusWu = Math.max(1.6, assetRadius * worldScale);
     const worldPos = ctx.tmpPos.clone();
+    const meta = getTerraConaAssetPhysicalMeta(item.assetId);
     return {
       capital: item.capital,
       realm: item.realm,
@@ -302,6 +304,12 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
       worldY: worldPos.y,
       worldZ: item.worldZ,
       radiusWu,
+      widthM: item.widthM ?? meta.widthM,
+      depthM: item.depthM ?? meta.depthM,
+      heightM: item.heightM ?? meta.heightM,
+      archetype: item.archetype ?? meta.archetype,
+      roofStyle: item.roofStyle ?? meta.roofStyle,
+      defaultBasement: item.defaultBasement ?? meta.defaultBasement,
     };
   }
 

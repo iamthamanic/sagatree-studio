@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a9cc570d4e6a2dfac6dc87487e63986d2b6aaa1b73dae4d8927ca806bbd5c888`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b83c588ad0afd935dd842e2e2c627865a5a99eedbbb7a42cd7ab96521d33de03`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1914,7 +1914,7 @@ export function dampAtlasThreeView(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:41
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:40
 
 ```ts
 export type AtlasThreeCityBlueprintStats = {
@@ -1929,32 +1929,47 @@ export type AtlasThreeCityBlueprintStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:80
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:86
 
 ```ts
 export class AtlasThreeCityBlueprintLayer {
   readonly group = new THREE.Group();
-  private readonly materials = new AtlasThreeCityBlueprintMaterialKit();
+  private readonly materials: AtlasThreeCityBlueprintMaterialKit;
   private readonly loader: CityBlueprintLoader;
+  private readonly glbProvider: CityBlueprintGlbProvider | null;
   private worldNodesGroup: THREE.Group | null = null;
   private worldPickMeshes: THREE.InstancedMesh[] = [];
+  private worldNodesKey = '';
+  private worldSettlementInstances = 0;
+  private worldNodesToken = 0;
   private activeDetailGroup: THREE.Group | null = null;
   private detailPickMeshes: THREE.InstancedMesh[] = [];
+  private allDetailItems: ResolvedRenderItem[] = [];
   private activeSlug: string | null = null;
   private activePlace: TerraConaBlueprintPlace | null = null;
+  private activeAnchor: { x: number; z: number; radius: number } | null = null;
   private activeLoadKey: string | null = null;
   private activeLoadController: AbortController | null = null;
   private activeLoadToken = 0;
   private loadedLots = 0;
   private loadedLandmarks = 0;
+  private mountedInstances = 0;
+  private mountedRoadCount = 0;
+  private mountedTreeCount = 0;
   private worldSettlementNodes = 0;
   private disposedCount = 0;
   private lastPlayerView = true;
   private lastSampleGroundY: ((wx: number, wz: number) => number) | null = null;
   private disposed = false;
 
-  constructor(loader?: CityBlueprintLoader) {
+  constructor(
+    loader?: CityBlueprintLoader,
+    glbProvider?: CityBlueprintGlbProvider,
+    pbrMapCache?: AtlasThreePbrMapCache,
+  ) {
     this.loader = loader ?? cityBlueprintLoader;
+    this.glbProvider = glbProvider ?? null;
+    this.materials = new AtlasThreeCityBlueprintMaterialKit(pbrMapCache);
     this.group.name = 'atlas3:city-blueprint-layer';
   }
 
@@ -1965,16 +1980,20 @@ export class AtlasThreeCityBlueprintLayer {
     if (input.mapScale === 'settlement' && input.settlementCapital) {
       return terraConaCapitalBlueprintByCapitalName(input.settlementCapital) ?? null;
     }
-    if (input.mapScale === 'world' && input.span < 120) {
+    if (input.mapScale === 'world' && input.span <= 300) {
       const places = listTerraConaBlueprintPlaces();
       let best: TerraConaBlueprintPlace | null = null;
-      let bestDistSq = 42 * 42;
+      let bestScore = Infinity;
       for (const place of places) {
+        if (place.tier !== 'capital' && input.span > 145) continue;
         const dx = place.x - input.cameraX;
         const dz = place.z - input.cameraZ;
-        const dSq = dx * dx + dz * dz;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
+        const dist = Math.hypot(dx, dz);
+        if (dist > (place.tier === 'capital' ? 85 : 42)) continue;
+        // Prefer capitals inside their full metropolitan radius so edge lots don't flip to neighboring towns.
+        const score = place.tier === 'capital' && dist <= Math.max(46, place.worldRadiusWu * 1.15) ? dist * 0.45 : dist;
+        if (score < bestScore) {
+          bestScore = score;
           best = place;
         }
       }
@@ -1993,14 +2012,20 @@ export class AtlasThreeCityBlueprintLayer {
       this.disposedCount += 1;
     }
     this.detailPickMeshes = [];
+    this.allDetailItems = [];
     this.activeSlug = null;
     this.activePlace = null;
+    this.activeAnchor = null;
     this.activeLoadKey = null;
     this.loadedLots = 0;
     this.loadedLandmarks = 0;
+    this.mountedInstances = 0;
+    this.mountedRoadCount = 0;
+    this.mountedTreeCount = 0;
   }
 
   private clearWorldNodes(): void {
+    this.worldNodesToken += 1;
     if (this.worldNodesGroup) {
       this.group.remove(this.worldNodesGroup);
       disposeBlueprintObjectGroup(this.worldNodesGroup);
@@ -2008,7 +2033,9 @@ export class AtlasThreeCityBlueprintLayer {
       this.disposedCount += 1;
     }
     this.worldPickMeshes = [];
+    this.worldNodesKey = '';
     this.worldSettlementNodes = 0;
+    this.worldSettlementInstances = 0;
   }
 
   clear(): void {
@@ -2032,36 +2059,71 @@ export class AtlasThreeCityBlueprintLayer {
 
     let changed = false;
 
-    // 1) World-level 207-place nodes (184 settlements + 23 capital 60%-silhouettes)
-    if (input.mapScale === 'world' && !this.worldNodesGroup) {
-      this.worldNodesGroup = buildWorldBlueprintNodesGroup(this.materials, sampleY);
-      this.worldPickMeshes = [];
-      this.worldNodesGroup.traverse((obj) => {
-        if (obj instanceof THREE.InstancedMesh && Array.isArray(obj.userData.terraConaInstances)) {
-          this.worldPickMeshes.push(obj);
-        }
-      });
-      this.worldSettlementNodes = listTerraConaBlueprintPlaces().filter(
-        (p) => p.tier !== 'capital',
-      ).length;
-      this.group.add(this.worldNodesGroup);
-      changed = true;
-    } else if (input.mapScale !== 'world' && this.worldNodesGroup) {
-      this.clearWorldNodes();
-      changed = true;
-    }
-
-    // 2) Lazy city-detail CityBlueprintV1 loading on zoom-in or explicit selection
+    // 1) Resolve active city detail target first so world settlement clusters can exclude it
     const editsFp = `${fingerprintTerraConaGeometryEdits(input.buildingEdits)}:${fingerprintTerraConaBuildingEdits(input.buildingEdits)}`;
     const resolvedTarget = this.resolveTargetPlace(input);
     const keepActive =
       !resolvedTarget &&
       input.mapScale === 'world' &&
-      input.span < 150 &&
+      input.span < (this.activePlace?.tier === 'capital' ? 340 : 175) &&
       this.activeDetailGroup !== null &&
       this.activePlace !== null &&
       !input.activeBlueprintSlug;
     const target = resolvedTarget ?? (keepActive ? this.activePlace : null);
+
+    // 2) World-level 184 secondary settlements (real Meshy clusters in browser; headless non-cube fallback in Node)
+    if (input.mapScale === 'world') {
+      const totalSecondary = listTerraConaBlueprintPlaces().filter((p) => p.tier !== 'capital').length;
+      if (!this.glbProvider) {
+        if (!this.worldNodesGroup) {
+          this.worldNodesGroup = buildWorldBlueprintNodesGroup(this.materials, sampleY);
+          this.worldPickMeshes = [];
+          this.worldNodesGroup.traverse((obj) => {
+            if (obj instanceof THREE.InstancedMesh && Array.isArray(obj.userData.terraConaInstances)) {
+              this.worldPickMeshes.push(obj);
+            }
+          });
+          this.worldSettlementNodes = totalSecondary;
+          this.group.add(this.worldNodesGroup);
+          changed = true;
+        }
+      } else {
+        const key = `${Math.round(input.cameraX / 36)}:${Math.round(input.cameraZ / 36)}:${Math.round(input.span / 32)}:${target?.slug ?? ''}:${input.terrainRevisionKey ?? ''}`;
+        if (key !== this.worldNodesKey) {
+          const token = ++this.worldNodesToken;
+          const built = await buildWorldMeshySettlementsGroup({
+            cameraX: input.cameraX,
+            cameraZ: input.cameraZ,
+            span: input.span,
+            sampleY,
+            materials: this.materials,
+            glbProvider: this.glbProvider,
+            excludeSlug: target?.slug ?? null,
+          });
+          if (!this.disposed && token === this.worldNodesToken) {
+            if (this.worldNodesGroup) {
+              this.group.remove(this.worldNodesGroup);
+              disposeBlueprintObjectGroup(this.worldNodesGroup);
+              this.disposedCount += 1;
+            }
+            this.worldNodesGroup = built.group;
+            this.worldPickMeshes = built.pickableMeshes;
+            this.worldSettlementInstances = built.instanceCount;
+            this.worldSettlementNodes = totalSecondary;
+            this.worldNodesKey = key;
+            this.group.add(built.group);
+            changed = true;
+          } else {
+            disposeBlueprintObjectGroup(built.group);
+          }
+        }
+      }
+    } else if (this.worldNodesGroup) {
+      this.clearWorldNodes();
+      changed = true;
+    }
+
+    // 3) Lazy city-detail CityBlueprintV1 loading on zoom-in or explicit selection
     if (!target) {
       if (this.activeDetailGroup || viewerChanged) {
         this.clearDetail();
@@ -2070,12 +2132,11 @@ export class AtlasThreeCityBlueprintLayer {
       return changed;
     }
 
-    const loadKey = `${target.slug}:${input.mapScale}:${isPlayerView ? 'player' : 'gm'}:${editsFp}`;
+    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${input.terrainRevisionKey ?? ''}`;
     if (!viewerChanged && loadKey === this.activeLoadKey && this.activeDetailGroup) {
       return changed;
     }
 
-    // Supersede previous load & dispose previous detail group cleanly
     this.clearDetail();
     const token = ++this.activeLoadToken;
     const controller = new AbortController();
@@ -2098,12 +2159,32 @@ export class AtlasThreeCityBlueprintLayer {
           ? 240
           : 150
         : target.tier === 'capital'
-          ? Math.max(46, target.worldRadiusWu * 1.9)
+          ? Math.max(58, target.worldRadiusWu * 2.15)
           : target.tier === 'medium'
-            ? 24
-            : 15;
+            ? 26
+            : 16;
       const overrides: Readonly<Record<string, TerraConaBuildingOverride>> | undefined =
         input.buildingEdits?.overrides;
+
+      const prebuiltPlan = planCityBlueprintMeshyAssets({
+        bp,
+        place: target,
+        anchorX,
+        anchorZ,
+        worldDiameter,
+        presetId: input.presetId,
+        overrides,
+        isPlayerView,
+      });
+
+      if (this.glbProvider && prebuiltPlan.preloadPairs.length > 0) {
+        await Promise.all(
+          prebuiltPlan.preloadPairs.map((pair) => this.glbProvider!.loadAsset(pair.assetId, pair.lod)),
+        );
+        if (this.disposed || token !== this.activeLoadToken || controller.signal.aborted) {
+          return changed;
+        }
+      }
 
       const built = buildCityBlueprintDetailGroup({
         bp,
@@ -2115,13 +2196,21 @@ export class AtlasThreeCityBlueprintLayer {
         materials: this.materials,
         isPlayerView,
         overrides,
+        presetId: input.presetId,
+        glbProvider: this.glbProvider ?? undefined,
+        prebuiltPlan,
       });
       this.activeDetailGroup = built.group;
       this.detailPickMeshes = built.pickableMeshes;
+      this.allDetailItems = built.allItems;
       this.activeSlug = target.slug;
       this.activePlace = target;
+      this.activeAnchor = { x: anchorX, z: anchorZ, radius: worldDiameter * 0.5 };
       this.loadedLots = built.lotCount;
       this.loadedLandmarks = built.landmarkCount;
+      this.mountedInstances = built.mountedInstances;
+      this.mountedRoadCount = built.roadCount;
+      this.mountedTreeCount = built.treeCount;
       this.group.add(built.group);
       this.group.updateMatrixWorld(true);
       return true;
@@ -2165,12 +2254,15 @@ export class AtlasThreeCityBlueprintLayer {
 
   listRenderedBuildings(capital?: string): readonly TerraConaBuildingPickHit[] {
     if (this.disposed) return [];
+    const seen = new Set<string>();
     const out: TerraConaBuildingPickHit[] = [];
     for (const mesh of this.detailPickMeshes) {
       const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!meta) continue;
       for (const item of meta) {
         if (capital && item.capital !== capital) continue;
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
         const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
         out.push(toPickHit(item, y));
       }
@@ -2180,8 +2272,13 @@ export class AtlasThreeCityBlueprintLayer {
 
   getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed) return null;
-    const meshes = [...this.detailPickMeshes, ...this.worldPickMeshes];
-    for (const mesh of meshes) {
+    for (const item of this.allDetailItems) {
+      if (item.id === buildingId) {
+        const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
+        return toPickHit(item, y);
+      }
+    }
+    for (const mesh of this.worldPickMeshes) {
       const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!meta) continue;
       for (const item of meta) {
@@ -2192,6 +2289,26 @@ export class AtlasThreeCityBlueprintLayer {
       }
     }
     return null;
+  }
+
+  getActiveCapitalName(): string | null {
+    return this.activePlace?.tier === 'capital' ? this.activePlace.capitalName : null;
+  }
+
+  getActiveAnchor(): { readonly x: number; readonly z: number; readonly radius: number } | null {
+    return this.activeAnchor;
+  }
+
+  getMountedInstanceCount(): number {
+    return this.mountedInstances + this.worldSettlementInstances;
+  }
+
+  getMountedRoadCount(): number {
+    return this.mountedRoadCount;
+  }
+
+  getMountedTreeCount(): number {
+    return this.mountedTreeCount;
   }
 
   getStats(): AtlasThreeCityBlueprintStats {
@@ -2219,247 +2336,209 @@ export class AtlasThreeCityBlueprintLayer {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts:136
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts:55
 
 ```ts
 export class AtlasThreeCityBlueprintMaterialKit {
-  readonly unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
-  readonly unitRoofGeo = buildPitchedRoofGeometry();
-  readonly unitCylinderGeo = new THREE.CylinderGeometry(0.5, 0.54, 1, 10);
-  readonly unitDomeGeo = new THREE.SphereGeometry(0.5, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
-  readonly unitSpireGeo = new THREE.ConeGeometry(0.32, 1, 8);
+  readonly unitCylinderGeo = new THREE.CylinderGeometry(0.46, 0.54, 1, 10);
   readonly unitTreeTrunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1, 6);
   readonly unitTreeCrownGeo = buildCityTreeCrownGeometry();
-  readonly unitRingGeo = new THREE.RingGeometry(0.84, 1.0, 28);
+  readonly contactShadowGeo = new THREE.PlaneGeometry(1, 1);
+  /** Non-cube hexagonal prism used ONLY in headless Node tests when no GLB loader is attached. */
+  readonly headlessProxyGeo = new THREE.CylinderGeometry(0.42, 0.48, 1, 6);
 
-  private facadeTextures:
-    | {
-        readonly map: THREE.CanvasTexture;
-        readonly roughnessMap: THREE.CanvasTexture;
-      }
-    | null
-    | undefined = undefined;
-  private roofTexture: THREE.CanvasTexture | null | undefined = undefined;
-  private readonly lotMaterials = new Map<string, THREE.MeshStandardMaterial>();
-  private readonly roofMaterials = new Map<string, THREE.MeshStandardMaterial>();
-  private readonly landmarkMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  private cobbleFallbackTex: THREE.CanvasTexture | null | undefined = undefined;
+  private contactShadowTex: THREE.CanvasTexture | null | undefined = undefined;
+  private readonly wallMaterials = new Map<BlueprintWallStyle, THREE.MeshStandardMaterial>();
+  private readonly parkMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly pbrMapCache: AtlasThreePbrMapCache | null;
   private disposed = false;
 
-  readonly wallMat = new THREE.MeshStandardMaterial({
-    color: '#6E6659',
-    roughness: 0.9,
-    metalness: 0.04,
-  });
-  readonly gateMat = new THREE.MeshStandardMaterial({
-    color: '#8C3B30',
-    roughness: 0.78,
-    metalness: 0.08,
-  });
-  readonly bridgeMat = new THREE.MeshStandardMaterial({
-    color: '#B69C72',
-    roughness: 0.85,
-    metalness: 0.05,
-  });
+  readonly streetMat: THREE.MeshStandardMaterial;
+  readonly plazaMat: THREE.MeshStandardMaterial;
   readonly waterMat = new THREE.MeshStandardMaterial({
-    color: '#2A7796',
-    roughness: 0.18,
-    metalness: 0.25,
+    color: 0x1d637d,
+    roughness: 0.22,
+    metalness: 0.24,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.78,
+    depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  readonly streetMat = new THREE.MeshStandardMaterial({
-    color: '#B8A88A',
-    roughness: 0.94,
-    metalness: 0.0,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
-  readonly plazaMat = new THREE.MeshStandardMaterial({
-    color: '#D5C6A6',
-    roughness: 0.9,
-    metalness: 0.0,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
   readonly parkMat = new THREE.MeshStandardMaterial({
-    color: '#5F7F4D',
-    roughness: 0.96,
+    color: 0x567441,
+    roughness: 0.98,
     metalness: 0.0,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
   readonly treeTrunkMat = new THREE.MeshStandardMaterial({
-    color: '#5B402C',
+    color: 0x5b402c,
     roughness: 0.95,
     metalness: 0.0,
   });
-  readonly treeCrownMat = createFoliageMaterial('broadleaf', 0x729f5e);
-  readonly beaconCapitalRingMat = new THREE.MeshBasicMaterial({
-    color: '#DBA038',
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
-  });
-  readonly beaconMediumMat = new THREE.MeshStandardMaterial({
-    color: '#097D92',
-    roughness: 0.55,
-    metalness: 0.15,
-  });
-  readonly beaconSmallMat = new THREE.MeshStandardMaterial({
-    color: '#C4956A',
-    roughness: 0.72,
-    metalness: 0.08,
-  });
-  readonly secretHighlightMat = new THREE.MeshStandardMaterial({
-    color: '#D44E4A',
-    roughness: 0.45,
-    metalness: 0.15,
+  readonly treeCrownMat = createFoliageMaterial('broadleaf', 0x6b9857);
+  readonly contactShadowMat: THREE.MeshBasicMaterial;
+  readonly headlessProxyMat = new THREE.MeshStandardMaterial({
+    color: 0x8f8778,
+    roughness: 0.9,
+    metalness: 0.04,
   });
 
-  constructor() {
-    this.unitRingGeo.rotateX(-Math.PI * 0.5);
+  constructor(pbrMapCache?: AtlasThreePbrMapCache) {
+    this.pbrMapCache = pbrMapCache ?? null;
+    this.contactShadowGeo.rotateX(-Math.PI * 0.5);
+
+    const cobble = this.pbrMapCache?.loadSet('cobble') ?? null;
+    if (cobble) {
+      this.streetMat = new THREE.MeshStandardMaterial({
+        map: cobble.diff,
+        normalMap: cobble.nor,
+        roughnessMap: cobble.rough,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        color: 0xd9cfc0,
+        roughness: 0.92,
+        metalness: 0.02,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      this.plazaMat = new THREE.MeshStandardMaterial({
+        map: cobble.diff,
+        normalMap: cobble.nor,
+        roughnessMap: cobble.rough,
+        normalScale: new THREE.Vector2(0.65, 0.65),
+        color: 0xe6dccb,
+        roughness: 0.9,
+        metalness: 0.02,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+    } else {
+      const fb = this.ensureCobbleFallback();
+      this.streetMat = new THREE.MeshStandardMaterial({
+        map: fb ?? null,
+        color: fb ? 0xd4c8b5 : 0x8f826e,
+        roughness: 0.93,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      this.plazaMat = new THREE.MeshStandardMaterial({
+        map: fb ?? null,
+        color: fb ? 0xe5dac7 : 0xa69881,
+        roughness: 0.9,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+    }
+
+    const shadowTex = this.ensureContactShadowTex();
+    this.contactShadowMat = new THREE.MeshBasicMaterial({
+      map: shadowTex ?? null,
+      color: 0x050809,
+      transparent: true,
+      opacity: shadowTex ? 0.58 : 0.0,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    });
   }
 
-  private ensureFacadeTextures() {
-    if (this.facadeTextures === undefined) {
-      this.facadeTextures = createFacadeTextures();
+  private ensureCobbleFallback(): THREE.CanvasTexture | null {
+    if (this.cobbleFallbackTex === undefined) {
+      this.cobbleFallbackTex = createCobblestoneTexture();
     }
-    return this.facadeTextures;
+    return this.cobbleFallbackTex;
   }
 
-  private ensureRoofTexture() {
-    if (this.roofTexture === undefined) {
-      this.roofTexture = createRoofTexture();
+  private ensureContactShadowTex(): THREE.CanvasTexture | null {
+    if (this.contactShadowTex === undefined) {
+      this.contactShadowTex = createSoftContactShadowTexture();
     }
-    return this.roofTexture;
+    return this.contactShadowTex;
+  }
+
+  getWallMaterial(style: BlueprintWallStyle): THREE.MeshStandardMaterial {
+    const cached = this.wallMaterials.get(style);
+    if (cached) return cached;
+    const rock = this.pbrMapCache?.loadSet('rock') ?? null;
+    const mat = new THREE.MeshStandardMaterial({
+      map: rock?.diff ?? null,
+      normalMap: rock?.nor ?? null,
+      roughnessMap: rock?.rough ?? null,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      color: WALL_STYLE_TINT[style],
+      roughness: style === 'basalt' ? 0.86 : 0.92,
+      metalness: style === 'basalt' ? 0.06 : 0.02,
+      side: THREE.DoubleSide,
+    });
+    this.wallMaterials.set(style, mat);
+    return mat;
+  }
+
+  getParkMaterial(stylePack: string): THREE.MeshStandardMaterial {
+    const cached = this.parkMaterials.get(stylePack);
+    if (cached) return cached;
+    const mat = new THREE.MeshStandardMaterial({
+      color: parkTintForStylePack(stylePack),
+      roughness: 0.98,
+      metalness: 0.0,
+      transparent: true,
+      opacity: stylePack === 'desert-gulf' ? 0.14 : 0.18,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.parkMaterials.set(stylePack, mat);
+    return mat;
   }
 
   handleContextRestored(): void {
     if (this.disposed) return;
-    if (this.facadeTextures) {
-      this.facadeTextures.map.needsUpdate = true;
-      this.facadeTextures.roughnessMap.needsUpdate = true;
-    }
-    if (this.roofTexture) {
-      this.roofTexture.needsUpdate = true;
-    }
-  }
-
-  resolveLotColorHex(styleZone: string | undefined, role: string, bp: CityBlueprintV1): string {
-    if (role === 'civic') return bp.palette.civic || '#B8A98E';
-    if (role === 'market') return bp.palette.market || '#CA8A47';
-    if (styleZone && bp.zonePalettes && bp.zonePalettes[styleZone]) {
-      return bp.zonePalettes[styleZone];
-    }
-    return bp.palette.res || '#C4956A';
-  }
-
-  getLotMaterial(
-    styleZone: string | undefined,
-    role: string,
-    bp: CityBlueprintV1,
-  ): THREE.MeshStandardMaterial {
-    const hex = this.resolveLotColorHex(styleZone, role, bp);
-    const key = `${styleZone ?? 'base'}:${role}:${hex}`;
-    const cached = this.lotMaterials.get(key);
-    if (cached) return cached;
-    const facade = this.ensureFacadeTextures();
-    const mat = new THREE.MeshStandardMaterial({
-      color: parseHexColor(hex, '#C4956A'),
-      map: facade?.map ?? null,
-      roughnessMap: facade?.roughnessMap ?? null,
-      roughness: 0.84,
-      metalness: 0.04,
-    });
-    this.lotMaterials.set(key, mat);
-    return mat;
-  }
-
-  getRoofMaterial(
-    styleZone: string | undefined,
-    role: string,
-    bp: CityBlueprintV1,
-  ): THREE.MeshStandardMaterial {
-    const baseHex = this.resolveLotColorHex(styleZone, role, bp);
-    const key = `roof:${styleZone ?? 'base'}:${role}:${baseHex}`;
-    const cached = this.roofMaterials.get(key);
-    if (cached) return cached;
-    const tinted = parseHexColor(baseHex, '#8C5E44').multiplyScalar(0.62);
-    const mat = new THREE.MeshStandardMaterial({
-      color: tinted,
-      map: this.ensureRoofTexture(),
-      roughness: 0.88,
-      metalness: 0.05,
-    });
-    this.roofMaterials.set(key, mat);
-    return mat;
-  }
-
-  getLandmarkMaterial(
-    role: string,
-    gmOnly: boolean,
-    bp: CityBlueprintV1,
-  ): THREE.MeshStandardMaterial {
-    if (gmOnly) return this.secretHighlightMat;
-    const hex = role === 'market' ? (bp.palette.market || '#CA8A47') : (bp.palette.lm || '#097D92');
-    const key = `lm:${role}:${hex}`;
-    const cached = this.landmarkMaterials.get(key);
-    if (cached) return cached;
-    const mat = new THREE.MeshStandardMaterial({
-      color: parseHexColor(hex, '#097D92'),
-      map: this.ensureFacadeTextures()?.map ?? null,
-      roughness: 0.58,
-      metalness: 0.14,
-    });
-    this.landmarkMaterials.set(key, mat);
-    return mat;
+    if (this.cobbleFallbackTex) this.cobbleFallbackTex.needsUpdate = true;
+    if (this.contactShadowTex) this.contactShadowTex.needsUpdate = true;
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.unitBoxGeo.dispose();
-    this.unitRoofGeo.dispose();
     this.unitCylinderGeo.dispose();
-    this.unitDomeGeo.dispose();
-    this.unitSpireGeo.dispose();
     this.unitTreeTrunkGeo.dispose();
     this.unitTreeCrownGeo.dispose();
-    this.unitRingGeo.dispose();
-    this.facadeTextures?.map.dispose();
-    this.facadeTextures?.roughnessMap.dispose();
-    this.roofTexture?.dispose();
-    for (const m of this.lotMaterials.values()) m.dispose();
-    this.lotMaterials.clear();
-    for (const m of this.roofMaterials.values()) m.dispose();
-    this.roofMaterials.clear();
-    for (const m of this.landmarkMaterials.values()) m.dispose();
-    this.landmarkMaterials.clear();
-    this.wallMat.dispose();
-    this.gateMat.dispose();
-    this.bridgeMat.dispose();
-    this.waterMat.dispose();
+    this.contactShadowGeo.dispose();
+    this.headlessProxyGeo.dispose();
+    this.cobbleFallbackTex?.dispose();
+    this.contactShadowTex?.dispose();
+    for (const m of this.wallMaterials.values()) m.dispose();
+    this.wallMaterials.clear();
+    for (const m of this.parkMaterials.values()) m.dispose();
+    this.parkMaterials.clear();
     this.streetMat.dispose();
     this.plazaMat.dispose();
+    this.waterMat.dispose();
     this.parkMat.dispose();
     this.treeTrunkMat.dispose();
     this.treeCrownMat.dispose();
-    this.beaconCapitalRingMat.dispose();
-    this.beaconMediumMat.dispose();
-    this.beaconSmallMat.dispose();
-    this.secretHighlightMat.dispose();
+    this.contactShadowMat.dispose();
+    this.headlessProxyMat.dispose();
   }
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:29
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:36
 
 ```ts
 export function blueprintToWorld(
@@ -2472,13 +2551,14 @@ export function blueprintToWorld(
 ): { readonly wx: number; readonly wz: number } {
   const w = Math.max(1, bp.bounds.width);
   const h = Math.max(1, bp.bounds.height);
-  const wx = anchorX + (bx / w - 0.5) * worldDiameter;
-  const wz = anchorZ + (by / h - 0.5) * worldDiameter;
-  return { wx, wz };
+  return {
+    wx: anchorX + (bx / w - 0.5) * worldDiameter,
+    wz: anchorZ + (by / h - 0.5) * worldDiameter,
+  };
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:156
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:212
 
 ```ts
 export function buildWorldBlueprintNodesGroup(
@@ -2487,107 +2567,75 @@ export function buildWorldBlueprintNodesGroup(
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = 'atlas3:city-bp-world-nodes';
-  const places = listTerraConaBlueprintPlaces();
-  const capitals = places.filter((p) => p.tier === 'capital');
-  const mediums = places.filter((p) => p.tier === 'medium');
-  const smalls = places.filter((p) => p.tier === 'small');
+  const settlements = listTerraConaBlueprintPlaces().filter((p) => p.tier !== 'capital');
+  if (settlements.length === 0) return group;
 
+  const mesh = new THREE.InstancedMesh(materials.headlessProxyGeo, materials.headlessProxyMat, settlements.length);
+  mesh.name = 'atlas3:city-bp-nodes-headless';
+  mesh.userData.isBlueprintSharedGeo = true;
   const dummy = new THREE.Object3D();
-
-  // 23 capital 60%-silhouette rings
-  if (capitals.length > 0) {
-    const capRings = new THREE.InstancedMesh(
-      materials.unitRingGeo,
-      materials.beaconCapitalRingMat,
-      capitals.length,
-    );
-    capRings.name = 'atlas3:city-bp-capital-silhouettes';
-    capRings.userData.isBlueprintSharedGeo = true;
-    capRings.renderOrder = 3;
-    capitals.forEach((cap, idx) => {
-      const y = sampleY(cap.x, cap.z) + 0.14;
-      dummy.position.set(cap.x, y, cap.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(cap.worldRadiusWu * 0.92, 1, cap.worldRadiusWu * 0.92);
-      dummy.updateMatrix();
-      capRings.setMatrixAt(idx, dummy.matrix);
+  const pickMeta: ResolvedRenderItem[] = [];
+  settlements.forEach((place, idx) => {
+    const realm = realmForPlace(place);
+    const assetId = resolveBlueprintLandmarkAssetId(realm, { role: 'landmark', name: place.name, glb: undefined }, idx);
+    const meta = getTerraConaAssetPhysicalMeta(assetId);
+    const s = place.tier === 'medium' ? 2.1 : 1.4;
+    dummy.position.set(place.x, sampleY(place.x, place.z) + s * 0.5, place.z);
+    dummy.rotation.set(0, (place.realmId * 0.7) % Math.PI, 0);
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(idx, dummy.matrix);
+    pickMeta.push({
+      id: makeCityBlueprintBuildingId(place.slug, 'center'),
+      assetId,
+      landmark: place.tier === 'medium',
+      kind: 'secondary_town',
+      siteName: place.name,
+      customName: `${place.name} (${place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})`,
+      worldX: place.x,
+      worldZ: place.z,
+      localX: place.x,
+      localZ: place.z,
+      rotationRad: 0,
+      scale: 1,
+      footprintRadius: place.worldRadiusWu * 0.4,
+      isCustom: false,
+      hasOverride: false,
+      capital: place.capitalName,
+      realm: place.realmName,
+      widthM: meta.widthM,
+      depthM: meta.depthM,
+      heightM: meta.heightM,
+      archetype: meta.archetype,
+      roofStyle: meta.roofStyle,
+      defaultBasement: meta.defaultBasement,
     });
-    capRings.instanceMatrix.needsUpdate = true;
-    capRings.computeBoundingSphere();
-    group.add(capRings);
-  }
-
-  const mountSettlementTier = (
-    items: readonly TerraConaBlueprintPlace[],
-    mat: THREE.MeshStandardMaterial,
-    name: string,
-    bodyW: number,
-    bodyH: number,
-  ): void => {
-    if (items.length === 0) return;
-    const mesh = new THREE.InstancedMesh(materials.unitBoxGeo, mat, items.length);
-    mesh.name = name;
-    mesh.userData.isBlueprintSharedGeo = true;
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-
-    const pickMeta: ResolvedRenderItem[] = [];
-    items.forEach((place, idx) => {
-      const y = sampleY(place.x, place.z);
-      dummy.position.set(place.x, y + bodyH * 0.5, place.z);
-      dummy.rotation.set(0, (place.realmId * 0.7) % Math.PI, 0);
-      dummy.scale.set(bodyW, bodyH, bodyW);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(idx, dummy.matrix);
-
-      const id = makeCityBlueprintBuildingId(place.slug, 'center');
-      pickMeta.push({
-        id,
-        assetId: resolveValidAssetId(undefined, place, place.tier === 'medium'),
-        landmark: place.tier === 'medium',
-        kind: 'secondary_town',
-        siteName: place.name,
-        customName: `${place.name} (${place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})`,
-        worldX: place.x,
-        worldZ: place.z,
-        localX: place.x,
-        localZ: place.z,
-        rotationRad: 0,
-        scale: 1,
-        footprintRadius: place.worldRadiusWu * 0.4,
-        isCustom: false,
-        hasOverride: false,
-        capital: place.capitalName,
-        realm: place.realmName,
-      });
-    });
-
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-    mesh.userData.terraConaInstances = pickMeta;
-    mesh.userData.blueprintPlaces = items;
-    group.add(mesh);
-  };
-
-  mountSettlementTier(mediums, materials.beaconMediumMat, 'atlas3:city-bp-nodes-medium', 2.6, 2.2);
-  mountSettlementTier(smalls, materials.beaconSmallMat, 'atlas3:city-bp-nodes-small', 1.8, 1.5);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  mesh.userData.terraConaInstances = pickMeta;
+  group.add(mesh);
   group.updateMatrixWorld(true);
   return group;
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:250
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:270
 
 ```ts
 export type BuiltCityBlueprintDetail = {
   readonly group: THREE.Group;
   readonly lotCount: number;
   readonly landmarkCount: number;
+  readonly mountedInstances: number;
+  readonly roadCount: number;
+  readonly treeCount: number;
+  readonly allItems: ResolvedRenderItem[];
   readonly pickableMeshes: THREE.InstancedMesh[];
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:257
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:281
 
 ```ts
 export function buildCityBlueprintDetailGroup(args: {
@@ -2600,76 +2648,35 @@ export function buildCityBlueprintDetailGroup(args: {
   readonly materials: AtlasThreeCityBlueprintMaterialKit;
   readonly isPlayerView: boolean;
   readonly overrides?: Readonly<Record<string, TerraConaBuildingOverride>>;
+  readonly presetId?: AtlasGraphicsPresetId;
+  readonly glbProvider?: CityBlueprintGlbProvider;
+  readonly prebuiltPlan?: CityBlueprintMeshyPlan;
 }): BuiltCityBlueprintDetail {
-  const { bp, place, anchorX, anchorZ, worldDiameter, sampleY, materials, isPlayerView, overrides } = args;
+  const { bp, place, anchorX, anchorZ, worldDiameter, sampleY, materials, isPlayerView, overrides, glbProvider } = args;
   const group = new THREE.Group();
   group.name = `atlas3:city-bp-detail:${place.slug}`;
   group.position.set(anchorX, 0, anchorZ);
 
+  const realm = realmForPlace(place);
+  const infra = resolveBlueprintInfraAssets(realm);
   const unitPerCu = worldDiameter / Math.max(1, bp.bounds.width);
-  const pickableMeshes: THREE.InstancedMesh[] = [];
   const dummy = new THREE.Object3D();
 
-  // 1) Parks & deterministic trees
-  const treeCoords: Array<{ x: number; y: number; z: number; s: number }> = [];
+  // 1) Soft biome-tinted park ground washes (zero neon flat wedges on sand/grass!)
+  const parkMat = materials.getParkMaterial(realm.stylePack);
   for (const park of bp.parks) {
-    const geo = buildPolygonGeometry(park.points, bp, anchorX, anchorZ, worldDiameter, sampleY, 0.04);
+    const geo = buildPolygonGeometry(park.points, bp, anchorX, anchorZ, worldDiameter, sampleY, 0.03);
     if (geo) {
-      const m = new THREE.Mesh(geo, materials.parkMat);
+      const m = new THREE.Mesh(geo, parkMat);
       m.name = `atlas3:city-bp-park:${place.slug}:${park.id}`;
       m.receiveShadow = true;
       group.add(m);
     }
-    if (treeCoords.length < MAX_PARK_TREES && park.points.length >= 3) {
-      let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity;
-      for (const [px, py] of park.points) {
-        if (px < minX) minX = px; if (px > maxX) maxX = px;
-        if (py < minY) minY = py; if (py > maxY) maxY = py;
-      }
-      const span = Math.max(24, (maxX - minX) * 0.16);
-      for (let gx = minX; gx <= maxX && treeCoords.length < MAX_PARK_TREES; gx += span) {
-        for (let gy = minY; gy <= maxY && treeCoords.length < MAX_PARK_TREES; gy += span) {
-          if (!pointInPoly(gx, gy, park.points)) continue;
-          const p = blueprintToWorld(gx, gy, bp, anchorX, anchorZ, worldDiameter);
-          treeCoords.push({ x: p.wx - anchorX, y: sampleY(p.wx, p.wz), z: p.wz - anchorZ, s: 0.65 + ((Math.round(gx + gy) % 5) * 0.08) });
-        }
-      }
-    }
-  }
-  if (treeCoords.length > 0) {
-    const trunks = new THREE.InstancedMesh(materials.unitTreeTrunkGeo, materials.treeTrunkMat, treeCoords.length);
-    const crowns = new THREE.InstancedMesh(materials.unitTreeCrownGeo, materials.treeCrownMat, treeCoords.length);
-    trunks.userData.isBlueprintSharedGeo = true;
-    crowns.userData.isBlueprintSharedGeo = true;
-    treeCoords.forEach((tr, i) => {
-      const h = tr.s * 1.1;
-      dummy.position.set(tr.x, tr.y + h * 0.35, tr.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(tr.s * 0.35, h * 0.7, tr.s * 0.35);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(tr.x, tr.y + h * 0.85, tr.z);
-      dummy.scale.set(tr.s * 0.65, tr.s * 0.72, tr.s * 0.65);
-      dummy.updateMatrix();
-      crowns.setMatrixAt(i, dummy.matrix);
-    });
-    trunks.instanceMatrix.needsUpdate = true;
-    crowns.instanceMatrix.needsUpdate = true;
-    group.add(trunks, crowns);
   }
 
-  // 2) Water (lakes & canals)
-  for (const lake of bp.water.lakes) {
-    const geo = buildPolygonGeometry(lake.points, bp, anchorX, anchorZ, worldDiameter, sampleY, 0.08);
-    if (geo) {
-      const m = new THREE.Mesh(geo, materials.waterMat);
-      m.name = `atlas3:city-bp-lake:${place.slug}:${lake.id}`;
-      group.add(m);
-    }
-  }
+  // 2) Canals ONLY (flat lake polygons omitted so ocean/shoreline shader shines cleanly)
   for (const canal of bp.water.canals) {
-    const geo = buildRibbonGeometry(canal.points, canal.width * unitPerCu, bp, anchorX, anchorZ, worldDiameter, sampleY, 0.09);
+    const geo = buildRibbonGeometry(canal.points, Math.max(0.35, canal.width * unitPerCu * 0.68), bp, anchorX, anchorZ, worldDiameter, sampleY, 0.05);
     if (geo) {
       const m = new THREE.Mesh(geo, materials.waterMat);
       m.name = `atlas3:city-bp-canal:${place.slug}:${canal.id}`;
@@ -2677,257 +2684,797 @@ export function buildCityBlueprintDetailGroup(args: {
     }
   }
 
-  // 3) Plazas & Streets
+  // 3) PBR Cobblestone Plazas & Streets (world-space UVs)
   for (const plaza of bp.plazas) {
     const p = blueprintToWorld(plaza.cx, plaza.cy, bp, anchorX, anchorZ, worldDiameter);
-    const geo = new THREE.CircleGeometry(1, 20);
+    const rx = Math.max(0.4, plaza.rx * unitPerCu);
+    const ry = Math.max(0.4, plaza.ry * unitPerCu);
+    const geo = new THREE.CircleGeometry(1, 24);
     geo.rotateX(-Math.PI * 0.5);
+    const uvAttr = geo.getAttribute('uv');
+    for (let i = 0; i < uvAttr.count; i += 1) {
+      uvAttr.setXY(i, uvAttr.getX(i) * rx * UV_TILE_RATE * 2, uvAttr.getY(i) * ry * UV_TILE_RATE * 2);
+    }
     const m = new THREE.Mesh(geo, materials.plazaMat);
-    m.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + 0.07, p.wz - anchorZ);
-    m.scale.set(plaza.rx * unitPerCu, 1, plaza.ry * unitPerCu);
+    m.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + 0.06, p.wz - anchorZ);
+    m.scale.set(rx, 1, ry);
     m.rotation.y = -plaza.rot * DEG2RAD;
+    m.receiveShadow = true;
     m.name = `atlas3:city-bp-plaza:${place.slug}:${plaza.id}`;
     group.add(m);
   }
   for (const street of bp.streets) {
-    const geo = buildRibbonGeometry(street.points, Math.max(0.18, street.width * unitPerCu), bp, anchorX, anchorZ, worldDiameter, sampleY, 0.06);
+    const geo = buildRibbonGeometry(street.points, Math.max(0.24, street.width * unitPerCu), bp, anchorX, anchorZ, worldDiameter, sampleY, 0.055);
     if (geo) {
       const m = new THREE.Mesh(geo, materials.streetMat);
+      m.receiveShadow = true;
       m.name = `atlas3:city-bp-street:${place.slug}:${street.id}`;
       group.add(m);
     }
   }
 
-  // 4) Bridges
-  if (bp.bridges.length > 0) {
-    const bridgesMesh = new THREE.InstancedMesh(materials.unitBoxGeo, materials.bridgeMat, bp.bridges.length);
-    bridgesMesh.userData.isBlueprintSharedGeo = true;
-    bridgesMesh.name = `atlas3:city-bp-bridges:${place.slug}`;
-    bp.bridges.forEach((br, idx) => {
-      const p = blueprintToWorld(br.x, br.y, bp, anchorX, anchorZ, worldDiameter);
-      const y = sampleY(p.wx, p.wz) + 0.22;
-      dummy.position.set(p.wx - anchorX, y, p.wz - anchorZ);
-      dummy.rotation.set(0, -br.rot * DEG2RAD, 0);
-      dummy.scale.set(br.len * unitPerCu, 0.26, br.width * unitPerCu);
-      dummy.updateMatrix();
-      bridgesMesh.setMatrixAt(idx, dummy.matrix);
-    });
-    bridgesMesh.instanceMatrix.needsUpdate = true;
-    group.add(bridgesMesh);
-  }
-
-  // 5) Walls, Towers & Gates
+  // 4) Extruded 3D PBR City Walls (+Y battlement cap + masonry flanks + round stone bastion towers)
+  const wallMat = materials.getWallMaterial(infra.wallStyle);
+  const wallHeight = Math.max(0.85, Math.min(1.75, worldDiameter * 0.021));
+  const wallWidth = Math.max(0.32, 5.8 * unitPerCu);
   const towerPts: CityBlueprintPoint2D[] = [];
-  const gateItems: Array<{ x: number; y: number }> = [];
   for (const wall of bp.walls) {
-    const geo = buildRibbonGeometry(wall.points, 5.2 * unitPerCu, bp, anchorX, anchorZ, worldDiameter, sampleY, 0.45);
-    if (geo) {
-      const m = new THREE.Mesh(geo, materials.wallMat);
+    const topGeo = buildRibbonGeometry(wall.points, wallWidth, bp, anchorX, anchorZ, worldDiameter, sampleY, wallHeight - 0.15);
+    if (topGeo) {
+      const m = new THREE.Mesh(topGeo, wallMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
       m.name = `atlas3:city-bp-wall:${place.slug}:${wall.id}`;
       group.add(m);
     }
+    const sideGeo = buildExtrudedWallMasonryGeometry(wall.points, wallWidth, wallHeight, bp, anchorX, anchorZ, worldDiameter, sampleY);
+    if (sideGeo) {
+      const m = new THREE.Mesh(sideGeo, wallMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.name = `atlas3:city-bp-wall-masonry:${place.slug}:${wall.id}`;
+      group.add(m);
+    }
     if (wall.towers) towerPts.push(...wall.towers);
-    if (wall.gates) gateItems.push(...wall.gates);
   }
   if (towerPts.length > 0) {
-    const towers = new THREE.InstancedMesh(materials.unitCylinderGeo, materials.wallMat, towerPts.length);
+    const towers = new THREE.InstancedMesh(materials.unitCylinderGeo, wallMat, towerPts.length);
     towers.userData.isBlueprintSharedGeo = true;
+    towers.castShadow = true;
+    towers.receiveShadow = true;
     towers.name = `atlas3:city-bp-towers:${place.slug}`;
     towerPts.forEach((pt, idx) => {
       const p = blueprintToWorld(pt[0], pt[1], bp, anchorX, anchorZ, worldDiameter);
-      dummy.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + 0.72, p.wz - anchorZ);
+      const th = wallHeight * 1.65;
+      dummy.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + th * 0.45, p.wz - anchorZ);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(0.45, 1.45, 0.45);
+      dummy.scale.set(wallWidth * 1.75, th, wallWidth * 1.75);
       dummy.updateMatrix();
       towers.setMatrixAt(idx, dummy.matrix);
     });
     towers.instanceMatrix.needsUpdate = true;
+    towers.computeBoundingSphere();
     group.add(towers);
   }
-  if (gateItems.length > 0) {
-    const gates = new THREE.InstancedMesh(materials.unitBoxGeo, materials.gateMat, gateItems.length);
-    gates.userData.isBlueprintSharedGeo = true;
-    gates.name = `atlas3:city-bp-gates:${place.slug}`;
-    gateItems.forEach((gt, idx) => {
-      const p = blueprintToWorld(gt.x, gt.y, bp, anchorX, anchorZ, worldDiameter);
-      dummy.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + 0.65, p.wz - anchorZ);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(0.55, 1.3, 0.55);
-      dummy.updateMatrix();
-      gates.setMatrixAt(idx, dummy.matrix);
-    });
-    gates.instanceMatrix.needsUpdate = true;
-    group.add(gates);
-  }
 
-  // 6) Lots (2,500-3,200 capitals / 660-880 medium / 180-300 small) grouped by styleZone PBR material
-  const lotGroups = new Map<string, CityBlueprintLot[]>();
-  let visibleLotCount = 0;
-  for (const lot of bp.lots) {
-    if (isPlayerView && lot.gmOnly === true) continue;
-    const id = makeCityBlueprintBuildingId(place.slug, lot.id);
-    if (overrides && Object.hasOwn(overrides, id) && overrides[id]?.deleted === true) continue;
-    const key = `${lot.styleZone ?? 'base'}|${lot.role}`;
-    const list = lotGroups.get(key) ?? [];
-    list.push(lot);
-    lotGroups.set(key, list);
-    visibleLotCount += 1;
-  }
-
-  for (const [groupKey, lots] of lotGroups) {
-    const sampleLot = lots[0]!;
-    const bodyMat = materials.getLotMaterial(sampleLot.styleZone, sampleLot.role, bp);
-    const roofMat = materials.getRoofMaterial(sampleLot.styleZone, sampleLot.role, bp);
-    const bodyMesh = new THREE.InstancedMesh(materials.unitBoxGeo, bodyMat, lots.length);
-    const roofMesh = new THREE.InstancedMesh(materials.unitRoofGeo, roofMat, lots.length);
-    bodyMesh.name = `atlas3:city-bp-lots:${place.slug}:${groupKey}`;
-    roofMesh.name = `atlas3:city-bp-roofs:${place.slug}:${groupKey}`;
-    bodyMesh.userData.isBlueprintSharedGeo = true;
-    roofMesh.userData.isBlueprintSharedGeo = true;
-    bodyMesh.receiveShadow = true;
-    roofMesh.receiveShadow = true;
-
-    const metaList: ResolvedRenderItem[] = [];
-    lots.forEach((lot, idx) => {
-      const p = blueprintToWorld(lot.x, lot.y, bp, anchorX, anchorZ, worldDiameter);
-      const y = sampleY(p.wx, p.wz);
-      const bw = Math.max(0.18, lot.w * unitPerCu);
-      const bd = Math.max(0.18, lot.d * unitPerCu);
-      const bh = Math.max(0.28, (lot.floors || 2) * 0.24 * Math.max(0.75, Math.min(1.4, worldDiameter / 40)));
-      const rotRad = -lot.rot * DEG2RAD;
-
-      dummy.position.set(p.wx - anchorX, y + bh * 0.5, p.wz - anchorZ);
-      dummy.rotation.set(0, rotRad, 0);
-      dummy.scale.set(bw, bh, bd);
-      dummy.updateMatrix();
-      bodyMesh.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(p.wx - anchorX, y + bh, p.wz - anchorZ);
-      dummy.scale.set(bw * 1.06, bh * 0.42, bd * 1.06);
-      dummy.updateMatrix();
-      roofMesh.setMatrixAt(idx, dummy.matrix);
-
-      const id = makeCityBlueprintBuildingId(place.slug, lot.id);
-      const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
-      metaList.push({
-        id,
-        assetId: resolveValidAssetId(ov?.assetId ?? lot.glb, place, false),
-        landmark: false,
-        kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
-        ...(place.tier === 'capital' ? {} : { siteName: place.name }),
-        customName: ov?.customName ?? lot.name ?? `${lot.district} · ${lot.id}`,
-        ...(isPlayerView ? {} : ov?.gmNote || lot.note ? { gmNote: ov?.gmNote ?? lot.note } : {}),
-        worldX: p.wx,
-        worldZ: p.wz,
-        localX: p.wx - anchorX,
-        localZ: p.wz - anchorZ,
-        rotationRad: rotRad,
-        scale: 1,
-        footprintRadius: Math.max(bw, bd) * 0.5,
-        isCustom: lot.manual === true,
-        hasOverride: Boolean(ov),
-        capital: place.capitalName,
-        realm: place.realmName,
-        ...(isPlayerView ? {} : lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
-      });
+  const plan =
+    args.prebuiltPlan ??
+    planCityBlueprintMeshyAssets({
+      bp,
+      place,
+      anchorX,
+      anchorZ,
+      worldDiameter,
+      presetId: args.presetId ?? 'balanced',
+      overrides,
+      isPlayerView,
     });
 
-    bodyMesh.instanceMatrix.needsUpdate = true;
-    roofMesh.instanceMatrix.needsUpdate = true;
-    bodyMesh.computeBoundingSphere();
-    roofMesh.computeBoundingSphere();
-    bodyMesh.userData.terraConaInstances = metaList;
-    pickableMeshes.push(bodyMesh);
-    group.add(bodyMesh, roofMesh);
-  }
-
-  // 7) Landmarks (double Zero-Spoiler guard)
-  const visibleLandmarks: CityBlueprintLandmark[] = bp.landmarks.filter(
-    (lm) => !(isPlayerView && (lm.gmOnly === true || lm.role === 'secret')),
-  );
-  if (visibleLandmarks.length > 0) {
-    visibleLandmarks.forEach((lm) => {
-      const p = blueprintToWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
-      const y = sampleY(p.wx, p.wz);
-      const lw = Math.max(0.45, lm.w * unitPerCu);
-      const ld = Math.max(0.45, lm.d * unitPerCu);
-      const lh = Math.max(0.95, Math.min(2.8, Math.max(lw, ld) * 0.72));
-      const rotRad = -lm.rot * DEG2RAD;
-      const mat = materials.getLandmarkMaterial(lm.role, lm.gmOnly, bp);
-      const lmMesh = new THREE.InstancedMesh(materials.unitBoxGeo, mat, 1);
-      lmMesh.name = `atlas3:city-bp-lm:${place.slug}:${lm.id}`;
-      lmMesh.userData.isBlueprintSharedGeo = true;
-      lmMesh.castShadow = true;
-      lmMesh.receiveShadow = true;
-      dummy.position.set(p.wx - anchorX, y + lh * 0.5, p.wz - anchorZ);
-      dummy.rotation.set(0, rotRad, 0);
-      dummy.scale.set(lw, lh, ld);
-      dummy.updateMatrix();
-      lmMesh.setMatrixAt(0, dummy.matrix);
-      lmMesh.instanceMatrix.needsUpdate = true;
-      lmMesh.computeBoundingSphere();
-
-      if (lm.shape === 'dome' || lm.shape === 'spire') {
-        const capGeo = lm.shape === 'dome' ? materials.unitDomeGeo : materials.unitSpireGeo;
-        const cap = new THREE.Mesh(capGeo, mat);
-        cap.name = `atlas3:city-bp-lm-cap:${place.slug}:${lm.id}`;
-        cap.userData.isBlueprintSharedGeo = true;
-        cap.position.set(p.wx - anchorX, y + lh, p.wz - anchorZ);
-        cap.scale.set(Math.min(lw, ld) * 0.85, lh * 0.55, Math.min(lw, ld) * 0.85);
-        group.add(cap);
-      }
-
-      const id = makeCityBlueprintBuildingId(place.slug, lm.id);
-      const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
-      const hitMeta: ResolvedRenderItem = {
-        id,
-        assetId: resolveValidAssetId(ov?.assetId ?? lm.glb, place, true),
-        landmark: true,
-        kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
-        ...(place.tier === 'capital' ? {} : { siteName: place.name }),
-        customName: ov?.customName ?? lm.name,
-        ...(isPlayerView ? {} : { gmNote: ov?.gmNote ?? lm.note }),
-        worldX: p.wx,
-        worldZ: p.wz,
-        localX: p.wx - anchorX,
-        localZ: p.wz - anchorZ,
-        rotationRad: rotRad,
-        scale: 1,
-        footprintRadius: Math.max(lw, ld) * 0.6,
-        isCustom: lm.manual === true,
-        hasOverride: Boolean(ov),
-        capital: place.capitalName,
-        realm: place.realmName,
-        ...(isPlayerView ? {} : lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
-      };
-      lmMesh.userData.terraConaInstances = [hitMeta];
-      pickableMeshes.push(lmMesh);
-      group.add(lmMesh);
+  // 5) Browser path: 100% real Meshy GLBs + contact shadows + biome trees
+  if (glbProvider) {
+    const mounted = mountCityBlueprintMeshyDetail({
+      group,
+      plan,
+      bp,
+      place,
+      anchorX,
+      anchorZ,
+      worldDiameter,
+      sampleY,
+      materials,
+      glbProvider,
     });
+    group.updateMatrixWorld(true);
+    return {
+      group,
+      lotCount: plan.visibleLotCount,
+      landmarkCount: plan.visibleLandmarkCount,
+      mountedInstances: mounted.mountedInstances,
+      roadCount: bp.streets.length,
+      treeCount: mounted.treeCount,
+      allItems: plan.allItems,
+      pickableMeshes: mounted.pickableMeshes,
+    };
   }
 
+  // 6) Headless Node test path (no GLB loader attached): non-cube 6-sided hit proxy ONLY
+  const proxyMesh = new THREE.InstancedMesh(materials.headlessProxyGeo, materials.headlessProxyMat, Math.max(1, plan.allItems.length));
+  proxyMesh.name = `atlas3:city-bp-headless-proxy:${place.slug}`;
+  proxyMesh.userData.isBlueprintSharedGeo = true;
+  plan.allItems.forEach((item, idx) => {
+    const r = Math.max(0.25, item.footprintRadius);
+    const h = item.landmark ? 1.8 : 0.7;
+    dummy.position.set(item.worldX - anchorX, sampleY(item.worldX, item.worldZ) + h * 0.5, item.worldZ - anchorZ);
+    dummy.rotation.set(0, item.rotationRad, 0);
+    dummy.scale.set(r, h, r);
+    dummy.updateMatrix();
+    proxyMesh.setMatrixAt(idx, dummy.matrix);
+  });
+  proxyMesh.instanceMatrix.needsUpdate = true;
+  proxyMesh.computeBoundingSphere();
+  proxyMesh.userData.terraConaInstances = plan.allItems;
+  group.add(proxyMesh);
   group.updateMatrixWorld(true);
+
   return {
     group,
-    lotCount: visibleLotCount,
-    landmarkCount: visibleLandmarks.length,
-    pickableMeshes,
+    lotCount: plan.visibleLotCount,
+    landmarkCount: plan.visibleLandmarkCount,
+    mountedInstances: plan.allItems.length,
+    roadCount: bp.streets.length,
+    treeCount: 0,
+    allItems: plan.allItems,
+    pickableMeshes: plan.allItems.length > 0 ? [proxyMesh] : [],
   };
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:582
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:471
 
 ```ts
 export function disposeBlueprintObjectGroup(group: THREE.Group): void {
   group.traverse((obj) => {
     if (obj instanceof THREE.InstancedMesh) {
       obj.dispose();
-    } else if (obj instanceof THREE.Mesh && obj.userData.isBlueprintSharedGeo !== true) {
+    } else if (
+      obj instanceof THREE.Mesh &&
+      obj.userData.isBlueprintSharedGeo !== true &&
+      typeof obj.userData.terraConaCacheKey !== 'string'
+    ) {
       obj.geometry.dispose();
     }
   });
   group.clear();
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:36
+
+```ts
+export type CityBlueprintTreeResources = {
+  readonly trunkGeo: THREE.BufferGeometry;
+  readonly trunkMat: THREE.MeshStandardMaterial;
+  readonly shadowGeo: THREE.BufferGeometry;
+  readonly shadowMat: THREE.MeshBasicMaterial;
+  readonly crownGeo: THREE.BufferGeometry;
+  readonly crownMat: THREE.MeshStandardMaterial;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:45
+
+```ts
+export type CityBlueprintGlbProvider = {
+  readonly loadAsset: (assetId: string, lod: 'game' | 'lod1') => Promise<LoadedAsset | null>;
+  readonly getCachedAsset: (assetId: string, lod: 'game' | 'lod1') => LoadedAsset | null;
+  readonly ensureTreeResources: (kind: TerraConaTreeKind) => CityBlueprintTreeResources;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:51
+
+```ts
+export type PlannedBlueprintAssetPair = {
+  readonly assetId: string;
+  readonly lod: 'game' | 'lod1';
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:64
+
+```ts
+export type CityBlueprintMeshyPlan = {
+  readonly realm: TerraConaRealm;
+  readonly allItems: ResolvedRenderItem[];
+  readonly visibleLotCount: number;
+  readonly visibleLandmarkCount: number;
+  readonly mountedLandmarks: RenderEntry[];
+  readonly mountedLots: RenderEntry[];
+  readonly bridges: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
+  readonly gates: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
+  readonly quays: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
+  readonly preloadPairs: PlannedBlueprintAssetPair[];
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:122
+
+```ts
+export function planCityBlueprintMeshyAssets(args: {
+  readonly bp: CityBlueprintV1;
+  readonly place: TerraConaBlueprintPlace;
+  readonly anchorX: number;
+  readonly anchorZ: number;
+  readonly worldDiameter: number;
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly overrides?: Readonly<Record<string, TerraConaBuildingOverride>>;
+  readonly isPlayerView: boolean;
+}): CityBlueprintMeshyPlan {
+  const { bp, place, anchorX, anchorZ, worldDiameter, presetId, overrides, isPlayerView } = args;
+  const realm = realmForPlace(place);
+  const infra = resolveBlueprintInfraAssets(realm);
+  const unitPerCu = worldDiameter / Math.max(1, bp.bounds.width);
+
+  const allItems: ResolvedRenderItem[] = [];
+  const mountedLandmarks: RenderEntry[] = [];
+  const mountedLots: RenderEntry[] = [];
+  const pairSet = new Set<string>();
+  const preloadPairs: PlannedBlueprintAssetPair[] = [];
+  const addPair = (assetId: string, lod: 'game' | 'lod1'): void => {
+    const key = `${assetId}:${lod}`;
+    if (pairSet.has(key)) return;
+    pairSet.add(key);
+    preloadPairs.push({ assetId, lod });
+  };
+
+  // Landmarks (Zero-Spoiler double guard)
+  const visibleLandmarks = bp.landmarks.filter(
+    (lm) => !(isPlayerView && (lm.gmOnly === true || lm.role === 'secret')),
+  );
+  const occupied: Array<{ x: number; z: number; r: number }> = [];
+  visibleLandmarks.forEach((lm, idx) => {
+    const id = makeCityBlueprintBuildingId(place.slug, lm.id);
+    const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
+    if (ov?.deleted === true) return;
+    const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
+    const wx = ov?.x !== undefined ? ov.x : p.wx;
+    const wz = ov?.z !== undefined ? ov.z : p.wz;
+    const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, idx);
+    const lw = Math.max(0.45, lm.w * unitPerCu);
+    const ld = Math.max(0.45, lm.d * unitPerCu);
+    const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
+    const scale = ov?.scale !== undefined ? ov.scale : 1;
+    const targetScale = Math.max(1.15, Math.min(3.1, Math.max(lw, ld) * 0.62)) * scale;
+    const item = buildItemWithMeta({
+      id,
+      assetId,
+      landmark: true,
+      kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
+      ...(place.tier === 'capital' ? {} : { siteName: place.name }),
+      customName: ov?.customName ?? lm.name,
+      ...(isPlayerView ? {} : { gmNote: ov?.gmNote ?? lm.note }),
+      worldX: wx,
+      worldZ: wz,
+      localX: wx - anchorX,
+      localZ: wz - anchorZ,
+      rotationRad: rotRad,
+      scale,
+      footprintRadius: Math.max(lw, ld) * 0.55,
+      isCustom: lm.manual === true,
+      hasOverride: Boolean(ov),
+      capital: place.capitalName,
+      realm: place.realmName,
+      ...(isPlayerView ? {} : lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
+      ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
+      ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
+      ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
+      ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
+      ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
+      ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
+    });
+    allItems.push(item);
+    mountedLandmarks.push({
+      item,
+      lod: 'game',
+      tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, idx),
+      castShadow: true,
+      targetScale,
+    });
+    addPair(assetId, 'game');
+    occupied.push({ x: wx, z: wz, r: Math.max(1.8, targetScale * 1.35) });
+  });
+
+  // Lots: preserve all visible items for picking/search/editing, instantiate non-overlapping fabric across full city footprint
+  const lotCap = presetId === 'high' ? 420 : presetId === 'lite' ? 120 : 260;
+  const gameLotCap = presetId === 'high' ? 72 : presetId === 'lite' ? 16 : 36;
+  const minLotSpacing = Math.max(1.15, (worldDiameter / Math.sqrt(lotCap)) * 0.42);
+  const minSpacingSq = minLotSpacing * minLotSpacing;
+  const cellSize = minLotSpacing;
+  const grid = new Map<string, Array<{ x: number; z: number }>>();
+  const canPlace = (x: number, z: number): boolean => {
+    for (const o of occupied) {
+      const dx = x - o.x;
+      const dz = z - o.z;
+      if (dx * dx + dz * dz < o.r * o.r) return false;
+    }
+    const gx = Math.floor(x / cellSize);
+    const gz = Math.floor(z / cellSize);
+    for (let dx = -1; dx <= 1; dx += 1) {
+      for (let dz = -1; dz <= 1; dz += 1) {
+        const bucket = grid.get(`${gx + dx},${gz + dz}`);
+        if (!bucket) continue;
+        for (const p of bucket) {
+          const ex = x - p.x;
+          const ez = z - p.z;
+          if (ex * ex + ez * ez < minSpacingSq) return false;
+        }
+      }
+    }
+    return true;
+  };
+  const registerCell = (x: number, z: number): void => {
+    const key = `${Math.floor(x / cellSize)},${Math.floor(z / cellSize)}`;
+    const b = grid.get(key) ?? [];
+    b.push({ x, z });
+    grid.set(key, b);
+  };
+
+  let visibleLotCount = 0;
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number }> = [];
+  bp.lots.forEach((lot, idx) => {
+    if (isPlayerView && lot.gmOnly === true) return;
+    const id = makeCityBlueprintBuildingId(place.slug, lot.id);
+    const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
+    if (ov?.deleted === true) return;
+    visibleLotCount += 1;
+    const p = toWorld(lot.x, lot.y, bp, anchorX, anchorZ, worldDiameter);
+    const wx = ov?.x !== undefined ? ov.x : p.wx;
+    const wz = ov?.z !== undefined ? ov.z : p.wz;
+    const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
+    const bw = Math.max(0.24, lot.w * unitPerCu);
+    const bd = Math.max(0.24, lot.d * unitPerCu);
+    const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lot.rot * DEG2RAD;
+    const scale = ov?.scale !== undefined ? ov.scale : 1;
+    const targetScale = Math.max(0.58, Math.min(1.55, Math.max(bw, bd) * 1.05 + (lot.floors || 2) * 0.06)) * scale;
+    const item = buildItemWithMeta({
+      id,
+      assetId,
+      landmark: false,
+      kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
+      ...(place.tier === 'capital' ? {} : { siteName: place.name }),
+      customName: ov?.customName ?? lot.name ?? `${lot.district} · ${lot.id}`,
+      ...(isPlayerView ? {} : ov?.gmNote || lot.note ? { gmNote: ov?.gmNote ?? lot.note } : {}),
+      worldX: wx,
+      worldZ: wz,
+      localX: wx - anchorX,
+      localZ: wz - anchorZ,
+      rotationRad: rotRad,
+      scale,
+      footprintRadius: Math.max(bw, bd) * 0.65,
+      isCustom: lot.manual === true,
+      hasOverride: Boolean(ov),
+      capital: place.capitalName,
+      realm: place.realmName,
+      ...(isPlayerView ? {} : lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
+      ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
+      ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
+      ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
+      ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
+      ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
+      ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
+    });
+    allItems.push(item);
+    const lx = wx - anchorX;
+    const lz = wz - anchorZ;
+    candidateLots.push({ item, distSq: lx * lx + lz * lz, idx, styleZone: lot.styleZone, role: lot.role, targetScale });
+  });
+
+  // Always mount overridden/manual lots first, then spread across the full silhouette deterministically
+  const forcedLots = candidateLots.filter((c) => c.item.hasOverride || c.item.isCustom);
+  const restLots = candidateLots.filter((c) => !c.item.hasOverride && !c.item.isCustom);
+  const stride = Math.max(1, Math.floor(restLots.length / Math.max(1, lotCap * 3)));
+  const orderedLots = [...forcedLots];
+  for (let offset = 0; offset < stride; offset += 1) {
+    for (let i = offset; i < restLots.length; i += stride) {
+      orderedLots.push(restLots[i]!);
+    }
+  }
+
+  let gameUsed = 0;
+  for (const c of orderedLots) {
+    if (mountedLots.length >= lotCap && !c.item.hasOverride && !c.item.isCustom) break;
+    if (!c.item.hasOverride && !c.item.isCustom && !canPlace(c.item.worldX, c.item.worldZ)) continue;
+    registerCell(c.item.worldX, c.item.worldZ);
+    const useGame = c.item.hasOverride || c.item.isCustom || (gameUsed < gameLotCap && c.distSq <= worldDiameter * worldDiameter * 0.14);
+    const lod: 'game' | 'lod1' = useGame ? 'game' : 'lod1';
+    if (useGame) gameUsed += 1;
+    mountedLots.push({
+      item: c.item,
+      lod,
+      tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.idx),
+      castShadow: false,
+      targetScale: c.targetScale,
+    });
+    addPair(c.item.assetId, lod);
+  }
+
+  // Bridges, Gates & Canal Quays as real Meshy GLBs
+  const bridges = bp.bridges.slice(0, 18).map((br) => {
+    const p = toWorld(br.x, br.y, bp, anchorX, anchorZ, worldDiameter);
+    addPair(infra.bridgeAssetId, 'lod1');
+    return {
+      assetId: infra.bridgeAssetId,
+      wx: p.wx,
+      wz: p.wz,
+      rotRad: -br.rot * DEG2RAD,
+      scale: Math.max(0.55, Math.min(1.45, br.len * unitPerCu * 0.34)),
+    };
+  });
+
+  const gates: CityBlueprintMeshyPlan['gates'] = [];
+  for (const wall of bp.walls) {
+    for (const gt of wall.gates ?? []) {
+      const p = toWorld(gt.x, gt.y, bp, anchorX, anchorZ, worldDiameter);
+      const rotRad = -((gt.rot ?? 0) * DEG2RAD);
+      addPair(infra.gateAssetId, 'game');
+      gates.push({ assetId: infra.gateAssetId, wx: p.wx, wz: p.wz, rotRad, scale: 0.92 });
+    }
+  }
+
+  const quays: CityBlueprintMeshyPlan['quays'] = [];
+  for (const canal of bp.water.canals.slice(0, 3)) {
+    const step = Math.max(1, Math.floor(canal.points.length / 4));
+    for (let i = 0; i < canal.points.length - 1 && quays.length < 14; i += step) {
+      const a = toWorld(canal.points[i]![0], canal.points[i]![1], bp, anchorX, anchorZ, worldDiameter);
+      const b = toWorld(canal.points[i + 1]![0], canal.points[i + 1]![1], bp, anchorX, anchorZ, worldDiameter);
+      const tx = b.wx - a.wx;
+      const tz = b.wz - a.wz;
+      const len = Math.hypot(tx, tz) || 1;
+      const nx = -tz / len;
+      const nz = tx / len;
+      const offset = Math.max(0.8, canal.width * unitPerCu * 0.62);
+      addPair(infra.quayAssetId, 'lod1');
+      quays.push({
+        assetId: infra.quayAssetId,
+        wx: a.wx + nx * offset,
+        wz: a.wz + nz * offset,
+        rotRad: Math.atan2(tz, tx),
+        scale: 0.62,
+      });
+    }
+  }
+
+  return {
+    realm,
+    allItems,
+    visibleLotCount,
+    visibleLandmarkCount: visibleLandmarks.length,
+    mountedLandmarks,
+    mountedLots,
+    bridges,
+    gates,
+    quays,
+    preloadPairs,
+  };
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:398
+
+```ts
+export function mountCityBlueprintMeshyDetail(args: {
+  readonly group: THREE.Group;
+  readonly plan: CityBlueprintMeshyPlan;
+  readonly bp: CityBlueprintV1;
+  readonly place: TerraConaBlueprintPlace;
+  readonly anchorX: number;
+  readonly anchorZ: number;
+  readonly worldDiameter: number;
+  readonly sampleY: (wx: number, wz: number) => number;
+  readonly materials: AtlasThreeCityBlueprintMaterialKit;
+  readonly glbProvider: CityBlueprintGlbProvider;
+}): { readonly pickableMeshes: THREE.InstancedMesh[]; readonly mountedInstances: number; readonly treeCount: number } {
+  const { group, plan, bp, place, anchorX, anchorZ, worldDiameter, sampleY, materials, glbProvider } = args;
+  const pickableMeshes: THREE.InstancedMesh[] = [];
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  const shadowMatrices: THREE.Matrix4[] = [];
+  let mountedInstances = 0;
+
+  const mountEntries = (entries: readonly RenderEntry[], tag: string): void => {
+    const dryEntries = entries.filter((e) => e.item.hasOverride || e.item.isCustom || sampleY(e.item.worldX, e.item.worldZ) > DRY_LAND_MIN_Y);
+    const grouped = new Map<string, RenderEntry[]>();
+    for (const e of dryEntries) {
+      const k = `${e.item.assetId}:${e.lod}:${e.castShadow ? 's' : 'n'}`;
+      const list = grouped.get(k) ?? [];
+      list.push(e);
+      grouped.set(k, list);
+    }
+    for (const [, list] of grouped) {
+      const first = list[0]!;
+      const loaded = glbProvider.getCachedAsset(first.item.assetId, first.lod);
+      if (!loaded) continue;
+      for (const part of loaded.parts) {
+        const inst = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+        inst.castShadow = first.castShadow;
+        inst.receiveShadow = true;
+        inst.frustumCulled = true;
+        inst.name = `atlas3:city-bp-meshy:${place.slug}:${tag}:${first.lod}:${first.item.assetId}`;
+        inst.userData.terraConaAssetId = first.item.assetId;
+        inst.userData.terraConaCacheKey = `${first.item.assetId}:${first.lod}`;
+        inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
+        inst.userData.terraConaInstances = list.map((e) => e.item);
+        list.forEach((entry, idx) => {
+          const lx = entry.item.worldX - anchorX;
+          const lz = entry.item.worldZ - anchorZ;
+          const gy = groundBuildingY(entry.item.worldX, entry.item.worldZ, entry.item.footprintRadius, sampleY);
+          dummy.position.set(lx, gy, lz);
+          dummy.rotation.set(0, entry.item.rotationRad, 0);
+          dummy.scale.setScalar(entry.targetScale);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+          color.setHex(entry.tintHex);
+          inst.setColorAt(idx, color);
+          if (part === loaded.parts[0]) {
+            const sd = new THREE.Matrix4();
+            const sr = Math.max(1.2, loaded.maxHorizRadius * entry.targetScale * 2.1);
+            dummy.position.set(lx, gy + 0.04, lz);
+            dummy.rotation.set(0, entry.item.rotationRad, 0);
+            dummy.scale.set(sr, 1, sr);
+            dummy.updateMatrix();
+            sd.copy(dummy.matrix);
+            shadowMatrices.push(sd);
+          }
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        inst.computeBoundingSphere();
+        group.add(inst);
+        pickableMeshes.push(inst);
+      }
+      mountedInstances += list.length;
+    }
+  };
+
+  mountEntries(plan.mountedLandmarks, 'lm');
+  mountEntries(plan.mountedLots, 'lot');
+
+  // Infra GLBs (bridges, gates, quays)
+  const mountInfra = (items: ReadonlyArray<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>, lod: 'game' | 'lod1', tag: string): void => {
+    const byAsset = new Map<string, typeof items[number][]>();
+    for (const it of items) {
+      const l = byAsset.get(it.assetId) ?? [];
+      l.push(it);
+      byAsset.set(it.assetId, l);
+    }
+    for (const [assetId, list] of byAsset) {
+      const loaded = glbProvider.getCachedAsset(assetId, lod);
+      if (!loaded) continue;
+      for (const part of loaded.parts) {
+        const inst = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+        inst.castShadow = tag === 'gate';
+        inst.receiveShadow = true;
+        inst.name = `atlas3:city-bp-infra:${place.slug}:${tag}:${assetId}`;
+        inst.userData.terraConaAssetId = assetId;
+        inst.userData.terraConaCacheKey = `${assetId}:${lod}`;
+        list.forEach((it, idx) => {
+          const gy = sampleY(it.wx, it.wz) + (tag === 'bridge' ? 0.08 : 0.02);
+          dummy.position.set(it.wx - anchorX, gy, it.wz - anchorZ);
+          dummy.rotation.set(0, it.rotRad, 0);
+          dummy.scale.setScalar(it.scale);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        inst.computeBoundingSphere();
+        group.add(inst);
+      }
+      mountedInstances += list.length;
+    }
+  };
+
+  mountInfra(plan.bridges, 'lod1', 'bridge');
+  mountInfra(plan.gates, 'game', 'gate');
+  mountInfra(plan.quays, 'lod1', 'quay');
+
+  // Soft instanced contact shadows (#1429 #4)
+  if (shadowMatrices.length > 0) {
+    const shadows = new THREE.InstancedMesh(materials.contactShadowGeo, materials.contactShadowMat, shadowMatrices.length);
+    shadows.userData.isBlueprintSharedGeo = true;
+    shadows.renderOrder = 1;
+    shadows.name = `atlas3:city-bp-contact-shadows:${place.slug}`;
+    shadowMatrices.forEach((mat, i) => shadows.setMatrixAt(i, mat));
+    shadows.instanceMatrix.needsUpdate = true;
+    shadows.computeBoundingSphere();
+    group.add(shadows);
+  }
+
+  // Biome-matched alpha-foliage park trees (cherry in Shima Bay, autumn+pine in Dornell, palms in Al-Dakar, etc.)
+  const treesByKind = new Map<TerraConaTreeKind, Array<{ x: number; y: number; z: number; s: number; rot: number }>>();
+  let treeCount = 0;
+  for (const park of bp.parks) {
+    if (treeCount >= MAX_PARK_TREES_MESHY || park.points.length < 3) break;
+    let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity;
+    for (const [px, py] of park.points) {
+      if (px < minX) minX = px; if (px > maxX) maxX = px;
+      if (py < minY) minY = py; if (py > maxY) maxY = py;
+    }
+    const step = Math.max(20, (maxX - minX) * 0.14);
+    for (let gx = minX; gx <= maxX && treeCount < MAX_PARK_TREES_MESHY; gx += step) {
+      for (let gy = minY; gy <= maxY && treeCount < MAX_PARK_TREES_MESHY; gy += step) {
+        if (!pointInPoly(gx, gy, park.points)) continue;
+        const p = toWorld(gx, gy, bp, anchorX, anchorZ, worldDiameter);
+        const py = sampleY(p.wx, p.wz);
+        if (py <= DRY_LAND_MIN_Y) continue;
+        const kind = resolveBlueprintParkTreeKind(plan.realm, treeCount);
+        const list = treesByKind.get(kind) ?? [];
+        list.push({ x: p.wx - anchorX, y: py, z: p.wz - anchorZ, s: 0.78 + ((Math.round(gx + gy) % 5) * 0.1), rot: (gx * 0.37 + gy * 0.19) % (Math.PI * 2) });
+        treesByKind.set(kind, list);
+        treeCount += 1;
+      }
+    }
+  }
+  for (const [kind, list] of treesByKind) {
+    const res = glbProvider.ensureTreeResources(kind);
+    const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, list.length);
+    const crowns = new THREE.InstancedMesh(res.crownGeo, res.crownMat, list.length);
+    trunks.userData.isBlueprintSharedGeo = true;
+    crowns.userData.isBlueprintSharedGeo = true;
+    trunks.receiveShadow = true;
+    crowns.receiveShadow = true;
+    trunks.name = `atlas3:city-bp-trunks:${place.slug}:${kind}`;
+    crowns.name = `atlas3:city-bp-crowns:${place.slug}:${kind}`;
+    list.forEach((tr, i) => {
+      dummy.position.set(tr.x, tr.y - 0.06, tr.z);
+      dummy.rotation.set(0, tr.rot, 0);
+      dummy.scale.setScalar(tr.s);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+      crowns.setMatrixAt(i, dummy.matrix);
+    });
+    trunks.instanceMatrix.needsUpdate = true;
+    crowns.instanceMatrix.needsUpdate = true;
+    trunks.computeBoundingSphere();
+    crowns.computeBoundingSphere();
+    group.add(trunks, crowns);
+  }
+
+  return { pickableMeshes, mountedInstances, treeCount };
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:582
+
+```ts
+export async function buildWorldMeshySettlementsGroup(args: {
+  readonly cameraX: number;
+  readonly cameraZ: number;
+  readonly span: number;
+  readonly sampleY: (wx: number, wz: number) => number;
+  readonly materials: AtlasThreeCityBlueprintMaterialKit;
+  readonly glbProvider: CityBlueprintGlbProvider;
+  readonly excludeSlug?: string | null;
+}): Promise<{ readonly group: THREE.Group; readonly pickableMeshes: THREE.InstancedMesh[]; readonly instanceCount: number }> {
+  const { cameraX, cameraZ, span, sampleY, materials, glbProvider, excludeSlug } = args;
+  const reach = Math.max(125, span * 1.45);
+  const reachSq = reach * reach;
+  const visible = listTerraConaBlueprintPlaces().filter((p) => {
+    if (p.slug === excludeSlug) return false;
+    const dx = p.x - cameraX;
+    const dz = p.z - cameraZ;
+    return dx * dx + dz * dz <= reachSq;
+  });
+
+  const group = new THREE.Group();
+  group.name = 'atlas3:city-bp-world-settlements';
+  if (visible.length === 0) return { group, pickableMeshes: [], instanceCount: 0 };
+
+  type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number };
+  const byAsset = new Map<string, ClusterEntry[]>();
+  const neededAssets = new Set<string>();
+  const shadowMatrices: THREE.Matrix4[] = [];
+  const dummy = new THREE.Object3D();
+
+  for (const place of visible) {
+    const realm = realmForPlace(place);
+    const isCap = place.tier === 'capital';
+    const assets = isCap
+      ? [...realm.landmarkIds.slice(0, 1), ...resolveSettlementClusterAssets(realm, 'medium')]
+      : resolveSettlementClusterAssets(realm, place.tier as 'medium' | 'small');
+    const count = isCap ? 7 : place.tier === 'medium' ? 4 : 2;
+    for (let i = 0; i < count; i += 1) {
+      const assetId = assets[i % assets.length]!;
+      neededAssets.add(assetId);
+      const angle = (i / count) * Math.PI * 2 + (place.realmId * 0.45);
+      const dist = i === 0 ? 0 : isCap ? 5.2 + (i % 2) * 2.8 : place.tier === 'medium' ? 2.4 : 1.7;
+      const rawWx = place.x + Math.cos(angle) * dist;
+      const rawWz = place.z + Math.sin(angle) * dist;
+      const dryOffset = sampleY(rawWx, rawWz) > DRY_LAND_MIN_Y;
+      const wx = dryOffset ? rawWx : place.x;
+      const wz = dryOffset ? rawWz : place.z;
+      const scale = i === 0 && isCap ? 1.55 : isCap ? 0.92 : i === 0 && place.tier === 'medium' ? 0.85 : 0.62;
+      const id = makeCityBlueprintBuildingId(place.slug, i === 0 ? 'center' : `b-${i}`);
+      const item = buildItemWithMeta({
+        id,
+        assetId,
+        landmark: i === 0 && (isCap || place.tier === 'medium'),
+        kind: isCap ? 'capital_building' : 'secondary_town',
+        siteName: place.name,
+        customName: i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`,
+        worldX: wx,
+        worldZ: wz,
+        localX: wx,
+        localZ: wz,
+        rotationRad: angle + Math.PI * 0.5,
+        scale,
+        footprintRadius: 1.8 * scale,
+        isCustom: false,
+        hasOverride: false,
+        capital: place.capitalName,
+        realm: place.realmName,
+      });
+      const list = byAsset.get(assetId) ?? [];
+      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i) });
+      byAsset.set(assetId, list);
+    }
+  }
+
+  await Promise.all([...neededAssets].map((id) => glbProvider.loadAsset(id, 'lod1')));
+
+  const pickableMeshes: THREE.InstancedMesh[] = [];
+  const color = new THREE.Color();
+  let instanceCount = 0;
+  for (const [assetId, list] of byAsset) {
+    const loaded = glbProvider.getCachedAsset(assetId, 'lod1');
+    if (!loaded) continue;
+    for (const part of loaded.parts) {
+      const inst = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+      inst.castShadow = false;
+      inst.receiveShadow = true;
+      inst.name = `atlas3:city-bp-settlement-meshy:${assetId}`;
+      inst.userData.terraConaAssetId = assetId;
+      inst.userData.terraConaCacheKey = `${assetId}:lod1`;
+      inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
+      inst.userData.terraConaInstances = list.map((e) => e.item);
+      list.forEach((e, idx) => {
+        const gy = groundBuildingY(e.item.worldX, e.item.worldZ, e.item.footprintRadius, sampleY);
+        dummy.position.set(e.item.worldX, gy, e.item.worldZ);
+        dummy.rotation.set(0, e.item.rotationRad, 0);
+        dummy.scale.setScalar(e.scale);
+        dummy.updateMatrix();
+        inst.setMatrixAt(idx, dummy.matrix);
+        color.setHex(e.tintHex);
+        inst.setColorAt(idx, color);
+        if (part === loaded.parts[0]) {
+          const sr = Math.max(1.1, loaded.maxHorizRadius * e.scale * 2.1);
+          dummy.position.set(e.item.worldX, gy + 0.04, e.item.worldZ);
+          dummy.scale.set(sr, 1, sr);
+          dummy.updateMatrix();
+          shadowMatrices.push(dummy.matrix.clone());
+        }
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      inst.computeBoundingSphere();
+      group.add(inst);
+      pickableMeshes.push(inst);
+    }
+    instanceCount += list.length;
+  }
+
+  if (shadowMatrices.length > 0) {
+    const shadows = new THREE.InstancedMesh(materials.contactShadowGeo, materials.contactShadowMat, shadowMatrices.length);
+    shadows.userData.isBlueprintSharedGeo = true;
+    shadows.renderOrder = 1;
+    shadows.name = 'atlas3:city-bp-settlement-shadows';
+    shadowMatrices.forEach((m, i) => shadows.setMatrixAt(i, m));
+    shadows.instanceMatrix.needsUpdate = true;
+    shadows.computeBoundingSphere();
+    group.add(shadows);
+  }
+
+  group.updateMatrixWorld(true);
+  return { group, pickableMeshes, instanceCount };
 }
 ```
 
@@ -14930,7 +15477,7 @@ export function syncTerraConaRegionalForests(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:25
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:26
 
 ```ts
 export type TerraConaSettlementTransform = {
@@ -14943,7 +15490,7 @@ export type TerraConaSettlementTransform = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:34
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:35
 
 ```ts
 export type TerraConaPickingContext = {
@@ -14975,7 +15522,7 @@ export type TerraConaPickingContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:62
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:63
 
 ```ts
 export function ensureTerraConaHighlightRings(ctx: TerraConaPickingContext): void {
@@ -15021,7 +15568,7 @@ export function ensureTerraConaHighlightRings(ctx: TerraConaPickingContext): voi
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:104
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:105
 
 ```ts
 export function disposeTerraConaHighlightRings(ctx: TerraConaPickingContext): void {
@@ -15058,7 +15605,7 @@ export function disposeTerraConaHighlightRings(ctx: TerraConaPickingContext): vo
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:137
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:138
 
 ```ts
 export function findTerraConaInstanceWorldTransform(ctx: TerraConaPickingContext,
@@ -15091,7 +15638,7 @@ export function findTerraConaInstanceWorldTransform(ctx: TerraConaPickingContext
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:166
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:167
 
 ```ts
 export function getTerraConaCanvasRingPosForId(ctx: TerraConaPickingContext,
@@ -15102,7 +15649,7 @@ export function getTerraConaCanvasRingPosForId(ctx: TerraConaPickingContext,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:173
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:174
 
 ```ts
 export function setTerraConaHoveredBuilding(ctx: TerraConaPickingContext,hit: TerraConaBuildingPickHit | null): void {
@@ -15145,7 +15692,7 @@ export function setTerraConaHoveredBuilding(ctx: TerraConaPickingContext,hit: Te
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:213
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:214
 
 ```ts
 export function terraConaCanvasPointToWorld(ctx: TerraConaPickingContext,canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
@@ -15158,7 +15705,7 @@ export function terraConaCanvasPointToWorld(ctx: TerraConaPickingContext,canvasX
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:222
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:223
 
 ```ts
 export function setTerraConaSelectedBuilding(ctx: TerraConaPickingContext,hit: TerraConaBuildingPickHit | null): void {
@@ -15201,7 +15748,7 @@ export function setTerraConaSelectedBuilding(ctx: TerraConaPickingContext,hit: T
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:261
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:262
 
 ```ts
 export function toTerraConaPickHit(ctx: TerraConaPickingContext,
@@ -15224,6 +15771,7 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
     const worldScale = Math.max(ctx.tmpScale.x, ctx.tmpScale.z);
     const radiusWu = Math.max(1.6, assetRadius * worldScale);
     const worldPos = ctx.tmpPos.clone();
+    const meta = getTerraConaAssetPhysicalMeta(item.assetId);
     return {
       capital: item.capital,
       realm: item.realm,
@@ -15248,11 +15796,17 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
       worldY: worldPos.y,
       worldZ: item.worldZ,
       radiusWu,
+      widthM: item.widthM ?? meta.widthM,
+      depthM: item.depthM ?? meta.depthM,
+      heightM: item.heightM ?? meta.heightM,
+      archetype: item.archetype ?? meta.archetype,
+      roofStyle: item.roofStyle ?? meta.roofStyle,
+      defaultBasement: item.defaultBasement ?? meta.defaultBasement,
     };
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:309
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:317
 
 ```ts
 export function pickTerraConaBuildingWithDistance(
@@ -15272,7 +15826,7 @@ export function pickTerraConaBuildingWithDistance(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:326
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:334
 
 ```ts
 export function pickTerraConaBuilding(ctx: TerraConaPickingContext,raycaster: THREE.Raycaster): TerraConaBuildingPickHit | null {
@@ -15280,7 +15834,7 @@ export function pickTerraConaBuilding(ctx: TerraConaPickingContext,raycaster: TH
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:331
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:339
 
 ```ts
 export function listTerraConaRenderedBuildings(ctx: TerraConaPickingContext,capital?: string): TerraConaBuildingPickHit[] {
@@ -15304,7 +15858,7 @@ export function listTerraConaRenderedBuildings(ctx: TerraConaPickingContext,capi
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:351
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:359
 
 ```ts
 export function getTerraConaBuildingHitById(ctx: TerraConaPickingContext,buildingId: string): TerraConaBuildingPickHit | null {
@@ -15320,7 +15874,7 @@ export function getTerraConaBuildingHitById(ctx: TerraConaPickingContext,buildin
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:364
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:372
 
 ```ts
 export function getTerraConaBuildingCanvasTransform(ctx: TerraConaPickingContext,
@@ -15335,7 +15889,7 @@ export function getTerraConaBuildingCanvasTransform(ctx: TerraConaPickingContext
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:376
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:384
 
 ```ts
 export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: TerraConaBuildingEditsState | null | undefined): void {
@@ -15383,7 +15937,7 @@ export function syncTerraConaPickMetadata(ctx: TerraConaPickingContext,edits: Te
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:420
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:428
 
 ```ts
 export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): void {
@@ -15401,7 +15955,7 @@ export function rebuildTerraConaPickableMeshes(ctx: TerraConaPickingContext): vo
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:434
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:442
 
 ```ts
 export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,
@@ -15460,7 +16014,7 @@ export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:489
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:497
 
 ```ts
 export function refreshTerraConaSelectedRing(ctx: TerraConaPickingContext): void {
@@ -15476,7 +16030,7 @@ export function refreshTerraConaSelectedRing(ctx: TerraConaPickingContext): void
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:501
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts:509
 
 ```ts
 export function refreshTerraConaHoveredRing(ctx: TerraConaPickingContext): void {
@@ -15492,7 +16046,7 @@ export function refreshTerraConaHoveredRing(ctx: TerraConaPickingContext): void 
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:36
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:38
 
 ```ts
 export type TerraConaCityHubInfo = {
@@ -15503,7 +16057,7 @@ export type TerraConaCityHubInfo = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:43
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:45
 
 ```ts
 export type TerraConaBuildingPickHit = {
@@ -15524,10 +16078,16 @@ export type TerraConaBuildingPickHit = {
   readonly worldY: number;
   readonly worldZ: number;
   readonly radiusWu: number;
+  readonly widthM?: number;
+  readonly depthM?: number;
+  readonly heightM?: number;
+  readonly archetype?: TerraConaBuildingArchetype;
+  readonly roofStyle?: TerraConaRoofStyle;
+  readonly defaultBasement?: boolean;
 } & TerraConaInteriorOptionsFields;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:84
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:98
 
 ```ts
 export type AtlasThreeTerraConaStats = {
@@ -15555,7 +16115,7 @@ export type AtlasThreeTerraConaStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:108
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:122
 
 ```ts
 export type AtlasThreeTerraConaDirtyBounds = {
@@ -15568,7 +16128,7 @@ export type AtlasThreeTerraConaDirtyBounds = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:117
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:131
 
 ```ts
 export type AtlasThreeTerraConaSyncInput = {
@@ -15590,7 +16150,7 @@ export type AtlasThreeTerraConaSyncInput = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:302
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:316
 
 ```ts
 export function findNearestTerraConaCityHub(
@@ -15626,7 +16186,27 @@ export function findNearestTerraConaCityHub(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:334
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:348
+
+```ts
+export function dequantizeGeometryToFloat32(geometry: THREE.BufferGeometry): void {
+  for (const key of Object.keys(geometry.attributes)) {
+    const attr = geometry.getAttribute(key);
+    if (!attr || !('array' in attr) || (attr.array instanceof Float32Array && !attr.normalized)) continue;
+    const { count, itemSize } = attr;
+    const out = new Float32Array(count * itemSize);
+    for (let i = 0; i < count; i += 1) {
+      if (itemSize >= 1) out[i * itemSize] = attr.getX(i);
+      if (itemSize >= 2) out[i * itemSize + 1] = attr.getY(i);
+      if (itemSize >= 3) out[i * itemSize + 2] = attr.getZ(i);
+      if (itemSize >= 4) out[i * itemSize + 3] = attr.getW(i);
+    }
+    geometry.setAttribute(key, new THREE.BufferAttribute(out, itemSize, false));
+  }
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:364
 
 ```ts
 export function disposeRawGltfScene(scene: THREE.Object3D): void {
@@ -15644,7 +16224,7 @@ export function disposeRawGltfScene(scene: THREE.Object3D): void {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:348
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:378
 
 ```ts
 export function normalizeMergedAssetParts(
@@ -15674,7 +16254,7 @@ export function normalizeMergedAssetParts(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:374
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:404
 
 ```ts
 export function resolveVisibleTerraConaRealms(input: AtlasThreeTerraConaSyncInput): TerraConaRealm[] {
@@ -15690,7 +16270,7 @@ export function resolveVisibleTerraConaRealms(input: AtlasThreeTerraConaSyncInpu
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:386
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts:416
 
 ```ts
 export function evictUnusedTerraConaAssets(
@@ -15699,6 +16279,7 @@ export function evictUnusedTerraConaAssets(
   siteGroups: ReadonlyMap<string, THREE.Group>,
   customGroup: THREE.Group | null,
   maxCachedAssets: number,
+  extraGroup?: THREE.Group | null,
 ): void {
     if (cache.size <= maxCachedAssets) return;
     const inUse = new Set<string>();
@@ -15712,6 +16293,7 @@ export function evictUnusedTerraConaAssets(
     for (const city of cityGroups.values()) collect(city);
     for (const site of siteGroups.values()) collect(site);
     if (customGroup) collect(customGroup);
+    if (extraGroup) collect(extraGroup);
 
     const keys = [...cache.keys()];
     for (const cacheKey of keys) {
@@ -15730,13 +16312,13 @@ export function evictUnusedTerraConaAssets(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:75
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts:60
 
 ```ts
 export class AtlasThreeTerraConaLayer {
   private static readonly MAX_CACHED_ASSETS = 28;
   readonly group = new THREE.Group();
-  private readonly cityBlueprint = new AtlasThreeCityBlueprintLayer();
+  private readonly cityBlueprint: AtlasThreeCityBlueprintLayer;
   private loader: GLTFLoader | null = null;
   private loaderLoad: Promise<GLTFLoader> | null = null;
   private readonly cache = new Map<string, LoadedAsset>();
@@ -15789,7 +16371,13 @@ export class AtlasThreeTerraConaLayer {
   private syncing = false;
   private pendingSync: AtlasThreeTerraConaSyncInput | null = null;
   private readonly hubScratch: { x: number; z: number; radius: number; active: boolean } = { x: 0, z: 0, radius: 0, active: false };
-  constructor() { this.group.name = 'atlas3:terra-cona'; this.group.add(this.cityBlueprint.group); }
+  constructor() {
+    this.group.name = 'atlas3:terra-cona';
+    this.cityBlueprint = new AtlasThreeCityBlueprintLayer(undefined, {
+      loadAsset: (id, lod) => this.loadAsset(id, lod), getCachedAsset: (id, lod) => this.cache.get(`${id}:${lod}`) ?? null, ensureTreeResources: (k) => this.ensureTreeResources(k),
+    }, this.pbrMapCache);
+    this.group.add(this.cityBlueprint.group);
+  }
 
 
   private pickingCtx() {
@@ -15847,8 +16435,18 @@ export class AtlasThreeTerraConaLayer {
     if (bp && tc) return bp.distance <= tc.distance ? bp.hit : tc.hit;
     return bp?.hit ?? tc?.hit ?? null;
   }
-  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return [...listTerraConaRenderedBuildings(this.pickingCtx(), capital), ...this.cityBlueprint.listRenderedBuildings(capital)]; }
-  getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null { return this.cityBlueprint.getBuildingHitById(buildingId) ?? getTerraConaBuildingHitById(this.pickingCtx(), buildingId); }
+  listRenderedBuildings(capital?: string): TerraConaBuildingPickHit[] { return [...this.cityBlueprint.listRenderedBuildings(capital), ...listTerraConaRenderedBuildings(this.pickingCtx(), capital)]; }
+  getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
+    const direct = this.cityBlueprint.getBuildingHitById(buildingId) ?? getTerraConaBuildingHitById(this.pickingCtx(), buildingId);
+    if (direct) return direct;
+    const match = /^(.+):(\d+)$/.exec(buildingId);
+    if (!match) return null;
+    const bpList = this.cityBlueprint.listRenderedBuildings(match[1]!);
+    if (bpList.length === 0) return null;
+    const landmarks = bpList.filter((h) => h.landmark);
+    const ordered = landmarks.length > 0 ? [...landmarks, ...bpList.filter((h) => !h.landmark)] : bpList;
+    return ordered[Number(match[2]!) % ordered.length] ?? null;
+  }
   getBuildingCanvasTransform(buildingId: string) { return getTerraConaBuildingCanvasTransform(this.pickingCtx(), buildingId); }
   private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void { syncTerraConaPickMetadata(this.pickingCtx(), edits); }
   private rebuildPickableMeshes(): void { rebuildTerraConaPickableMeshes(this.pickingCtx()); }
@@ -15900,18 +16498,10 @@ export class AtlasThreeTerraConaLayer {
 
   getStats(): AtlasThreeTerraConaStats {
     return {
-      enabled: this.enabled,
-      lod: this.lastLod,
-      visibleCities: this.lastVisibleCities,
-      visibleSites: this.lastVisibleSites,
-      customBuildingCount: this.lastCustomBuildingCount,
-      instanceCount: this.lastInstanceCount,
-      roadCount: this.lastRoadCount,
-      treeCount: this.lastTreeCount,
-      loadedAssets: this.cache.size,
-      mapReady: this.lastMapReady,
-      highlightDisposedCount: this.highlightDisposedCount,
-      cityBlueprint: this.cityBlueprint.getStats(),
+      enabled: this.enabled, lod: this.lastLod, visibleCities: this.lastVisibleCities, visibleSites: this.lastVisibleSites,
+      customBuildingCount: this.lastCustomBuildingCount, instanceCount: this.lastInstanceCount, roadCount: this.lastRoadCount,
+      treeCount: this.lastTreeCount, loadedAssets: this.cache.size, mapReady: this.lastMapReady,
+      highlightDisposedCount: this.highlightDisposedCount, cityBlueprint: this.cityBlueprint.getStats(),
     };
   }
 
@@ -16007,12 +16597,13 @@ export class AtlasThreeTerraConaLayer {
     }
 
     const overrides = input.buildingEdits?.overrides ?? {};
+    const activeBpCapital = this.cityBlueprint.getActiveCapitalName();
     const cities = this.resolveVisibleRealms(input);
     const needed = new Set<string>();
     const neededSites = new Set<string>();
-    let instanceCount = 0;
-    let roadCount = 0;
-    let treeCount = 0;
+    let instanceCount = this.cityBlueprint.getMountedInstanceCount();
+    let roadCount = this.cityBlueprint.getMountedRoadCount();
+    let treeCount = this.cityBlueprint.getMountedTreeCount();
     let anyFailed = false;
     this.activeSettlementTransform = null;
 
@@ -16038,6 +16629,14 @@ export class AtlasThreeTerraConaLayer {
     }
 
     for (const realm of cities) {
+      if (input.mapScale === 'world' || realm.capital === activeBpCapital) {
+        const stale = this.cityGroups.get(realm.capital);
+        if (stale) this.disposeCity(realm.capital, stale, false);
+        const bpAnchor = realm.capital === activeBpCapital ? this.cityBlueprint.getActiveAnchor() : null;
+        if (bpAnchor) this.cityAnchors.set(realm.capital, { x: bpAnchor.x, z: bpAnchor.z, radius: bpAnchor.radius });
+        else if (input.mapScale === 'world') this.cityAnchors.set(realm.capital, { x: realm.capitalX, z: realm.capitalY, radius: terraConaCityWorldRadius(realm) });
+        continue;
+      }
       needed.add(realm.capital);
       const isFocused = realm.capital === focusedCapital;
       const isSettlement = input.mapScale === 'settlement';
@@ -16104,6 +16703,7 @@ export class AtlasThreeTerraConaLayer {
       const reach = Math.max(105, input.span * 1.45);
       const reachSq = reach * reach;
       const visibleSites = listTerraConaWorldSites().filter((site) => {
+        if (site.kind === 'secondary_town') return false; // Unified via CityBlueprintV1 Meshy settlements
         const dx = site.x - input.cameraX;
         const dz = site.z - input.cameraZ;
         return dx * dx + dz * dz <= reachSq;
@@ -16166,7 +16766,7 @@ export class AtlasThreeTerraConaLayer {
     this.lastLod = lod;
     // Do NOT latch syncKey if any city/site/custom group failed to mount (allows automatic retry).
     this.lastSyncKey = anyFailed ? '' : syncKey;
-    this.lastVisibleCities = this.cityGroups.size;
+    this.lastVisibleCities = this.cityGroups.size + (activeBpCapital ? 1 : 0);
     this.lastVisibleSites = this.siteGroups.size;
     this.lastCustomBuildingCount = mountedCustomCount ?? 0;
     this.lastInstanceCount = instanceCount;
@@ -16481,7 +17081,7 @@ export class AtlasThreeTerraConaLayer {
   }
 
   private evictUnusedCachedAssets(): void {
-    evictUnusedTerraConaAssets(this.cache, this.cityGroups, this.siteGroups, this.customGroup, AtlasThreeTerraConaLayer.MAX_CACHED_ASSETS);
+    evictUnusedTerraConaAssets(this.cache, this.cityGroups, this.siteGroups, this.customGroup, AtlasThreeTerraConaLayer.MAX_CACHED_ASSETS, this.cityBlueprint.group);
   }
 
   private async loadAsset(assetId: string, lod: 'game' | 'lod1'): Promise<LoadedAsset | null> {
@@ -16563,27 +17163,13 @@ export class AtlasThreeTerraConaLayer {
 
   private disposeCity(capital: string, group: THREE.Group, rebuild = true): void {
     group.traverse((obj) => {
-      if (obj instanceof THREE.InstancedMesh) {
-        obj.dispose();
-      } else if (
-        obj instanceof THREE.Mesh &&
-        (obj.name.includes('-plaza:') ||
-          obj.name.includes('-road:') ||
-          obj.name.includes('-apron:') ||
-          obj.name.includes('-canal:') ||
-          obj.name.includes('-wall:'))
-      ) {
-        obj.geometry.dispose();
-      }
+      if (obj instanceof THREE.InstancedMesh) obj.dispose();
+      else if (obj instanceof THREE.Mesh && /-(plaza|road|apron|canal|wall):/.test(obj.name)) obj.geometry.dispose();
     });
     this.group.remove(group);
     this.cityGroups.delete(capital);
     this.cityAnchors.delete(capital);
-    if (rebuild) {
-      this.rebuildPickableMeshes();
-      this.refreshHoveredRing();
-      this.refreshSelectedRing();
-    }
+    if (rebuild) { this.rebuildPickableMeshes(); this.refreshHoveredRing(); this.refreshSelectedRing(); }
   }
 
   private disposeForests(): void {
@@ -20099,17 +20685,19 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/party-map-projection.ts` | `10242aa0f83f19b6e86223b84ccc3cb6610b6e46b5e4f15ff2b661ebe011987b` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
-| `src/domains/world/atlas/terra-cona-building-edits.ts` | `d1ce1180ee2584f18fade89aa8a9b2fa6a2506009273709336e6106c5bce3cb9` |
+| `src/domains/world/atlas/terra-cona-building-edits.ts` | `59aed4b74fd87b9262ded66e541a14ec6706d0c48322df96c9956c7063903899` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `f0b2d142ce159cfb4661cdb46c02f828cd1e407b89a767eccc2afbe7b985a063` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/auenwelt/constants.ts` | `d26255b4bbc71a587562cb7401f2b6b3e1c08d108b605a9f8c97eebdfc56eb07` |
 | `src/domains/world/auenwelt/hierarchy-plan.ts` | `0a5e69f24c06c2ff8a450b9e186a9a139282f1a9a0afd05dba59d5cffb9c88d8` |
-| `src/domains/world/auenwelt/index.ts` | `3d94f78367e2c8d4d7d39bbee7568fac590a3a7bcc1206b78cfdfba802e3e784` |
+| `src/domains/world/auenwelt/index.ts` | `581a5d3eb1a34b11fd0a13d26686b2a0596791e2c2d32c97f704d30004b51403` |
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
-| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `f0800afa097ccd09add13d194feaeee77d09897d303a626343354ca003a7b4b5` |
-| `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `0effb8e91acd517b056c7fbbab9f9195606c6010a4d7a0af3961bb6b2ce78b76` |
+| `src/domains/world/auenwelt/terra-cona-asset-metadata.ts` | `8e64f511978f4d6f1b738dcc395e8e3576bf52a9f80d3a89b8647caddd01e015` |
+| `src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts` | `206fa9538dd7c9a40c31fa6a0f0f6f7f2d7d87009e38eb1cf6dfcd52e78180dd` |
+| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `f006259359d8ade438499b2530b5b89a593901971fb7560d10c820b99175207e` |
+| `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `42187eda090c579a57e565fd10d39525207724bf22bda13a8d13a506a981d109` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts` | `8af75283525521613d968fae99c85be17529fac7ef0c96f8784ec54b489e2a22` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts` | `34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be` |
@@ -20179,9 +20767,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `eaae542ff69e3f3c298badd04bb1a0765f6f5d647386e8863e889211f63954b7` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `b594b0ab752f0ca3cf12854000d0d568763acbd2a5d2a1c61d2363a3b64b3cfb` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `e6c2be859e0b48ba68617cec19be95e2128df5cf61d076ff48400f78595b8e17` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `e8863fbc25ebe2d2b60db464001d6e056c31ea2ad7e711eafc0584372fb7daa5` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `05bafecaca1770dfc1e51c38fe99a9a4e867c1fbc3044a4bcd830f5db332957c` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `2d3447be262db8244e1ec2748e447268426abb0f8ca75f1b1f7f9f8f33b99eac` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `72c9026643934317228a3b199c4db93fd006cb6ae60272edfbe0291d20c92cd6` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `50e70e133b933715c1daf7a280187d4dda6faec2f2785517c64bf7c85b457b5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `eed101ee58dda1d088f5a31c704b72dd480753368a30870c8f276636aa071767` |
@@ -20218,9 +20807,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `9a11a79625ce23fa8499938f1c5b408a0e04dc332c33a5c8d72baba4ac44c55e` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `f57f20f8bbcd18df05d7f5071ed3176bd976ae2a0602360c8e8a1401cac30d3d` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `c5908926fa4763a1b6c4853dc27e7436396d68d911981242b395040a75ad5241` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `9025eb063ac35d2a0618a7474d8b927258780895889138b167eac7e1d5e7196a` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `a3bba6f1e3f10e0041b674adb09a56310c97af79fd358cf7f0c3abf783afb295` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `1f61b7d5fe3fff2c51ad1947267628db1754fa89033f8a4e932aa38713a99612` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `01aeeaa34cf4ddbe316c93817797f7b5bb8ca7ba274768626a23957917531b62` |

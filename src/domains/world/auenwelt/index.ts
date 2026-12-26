@@ -242,3 +242,24 @@ export {
   type TerraConaBlueprintPlace,
   type TerraConaBlueprintPlaceTier,
 } from './terra-cona-city-blueprint-places';
+
+export {
+  TERRA_CONA_ASSET_PHYSICAL_META,
+  deriveUpperFloorsFromPhysicalMeta,
+  getTerraConaAssetPhysicalMeta,
+  type TerraConaAssetPhysicalMeta,
+  type TerraConaBuildingArchetype,
+  type TerraConaRoofStyle,
+} from './terra-cona-asset-metadata';
+
+export {
+  getRealmAllowedMeshyAssetIds,
+  resolveBlueprintInfraAssets,
+  resolveBlueprintInstanceTintHex,
+  resolveBlueprintLandmarkAssetId,
+  resolveBlueprintLotAssetId,
+  resolveBlueprintParkTreeKind,
+  resolveSettlementClusterAssets,
+  type BlueprintInfraAssets,
+  type BlueprintWallStyle,
+} from './terra-cona-blueprint-asset-mapper';
