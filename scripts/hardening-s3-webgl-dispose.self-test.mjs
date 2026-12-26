@@ -22,10 +22,10 @@ const root = process.cwd();
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
 // 1. AtlasThreeRuntime
-const atlasRuntime = (read('src/infrastructure/world/atlas-three/atlas-three-runtime.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts'));
+const atlasRuntime = (read('src/infrastructure/world/atlas-three/atlas-three-runtime.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-ibl.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts'));
 assert.match(atlasRuntime, /dispose\(\):\s*void\s*\{\s*if\s*\(this\.disposed\)\s*return;/, 'AtlasThreeRuntime.dispose() is idempotent');
 assert.ok(atlasRuntime.includes('this.worldSources.clear();'), 'AtlasThreeRuntime clears worldSources');
-assert.ok(atlasRuntime.includes('this.scene.environment = null;'), 'AtlasThreeRuntime clears scene.environment');
+assert.ok(atlasRuntime.includes('scene.environment = null;'), 'AtlasThreeRuntime clears scene.environment');
 assert.ok(atlasRuntime.includes('this.sun.shadow.map.dispose();'), 'AtlasThreeRuntime disposes sun shadow map');
 assert.ok(atlasRuntime.includes('this.renderer.forceContextLoss();'), 'AtlasThreeRuntime calls forceContextLoss()');
 assert.ok(atlasRuntime.includes('this.multiMap.releaseSceneResources();'), 'AtlasThreeRuntime uses releaseSceneResources() on mode switch');

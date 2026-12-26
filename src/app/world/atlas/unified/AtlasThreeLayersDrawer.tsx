@@ -249,7 +249,7 @@ export function AtlasThreeLayersDrawer(props: {
                   buildingEdits={props.doc.terraConaEdits ?? null}
                   isPlayerView={props.isPlayerView || !props.canEdit}
                   activeLabel={zoomLayerState.activeLabelDe}
-                  onFocusWorld={() => props.runtimeRef.current?.setView({ x: 500, z: 500, span: 1380 }, true)}
+                  onFocusWorld={() => props.runtimeRef.current?.setView({ x: 775, z: 775, span: 1650 }, true)}
                   onFocusRealm={(realm: TerraConaHierarchyRealmNode) => props.runtimeRef.current?.setView({ x: realm.realmX, z: realm.realmY, span: 240 }, true)}
                   onFocusCapital={(realm: TerraConaHierarchyRealmNode) => props.runtimeRef.current?.setView({ x: realm.capital.x, z: realm.capital.z, span: 85 }, true)}
                   onFocusBuilding={(building: TerraConaHierarchyBuildingNode) => {

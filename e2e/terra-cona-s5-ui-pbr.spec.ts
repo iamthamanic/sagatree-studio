@@ -105,7 +105,7 @@ test('Terra Cona S5: Radix graphics Select, smooth 1024px Karte, PBR mountains/r
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 500, z: 500, span: 680, mode: 'ortho-topdown', yawRad: 0, pitchRad: Math.PI / 2 },
+      { x: 775, z: 775, span: 1060, mode: 'ortho-topdown', yawRad: 0, pitchRad: Math.PI / 2 },
       false,
     );
   });
@@ -119,7 +119,7 @@ test('Terra Cona S5: Radix graphics Select, smooth 1024px Karte, PBR mountains/r
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     b?.setView(
-      { x: 398, z: 185, span: 190, mode: 'diorama-oblique', yawRad: 0.42, pitchRad: 0.62 },
+      { x: 617, z: 287, span: 295, mode: 'diorama-oblique', yawRad: 0.42, pitchRad: 0.62 },
       false,
     );
   });
@@ -138,7 +138,7 @@ test('Terra Cona S5: Radix graphics Select, smooth 1024px Karte, PBR mountains/r
     await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       b?.setView(
-        { x: 245, z: 225, span: 230, mode: 'diorama-oblique', yawRad: -0.35, pitchRad: 0.56 },
+        { x: 380, z: 349, span: 357, mode: 'diorama-oblique', yawRad: -0.35, pitchRad: 0.56 },
         false,
       );
     });
@@ -146,7 +146,7 @@ test('Terra Cona S5: Radix graphics Select, smooth 1024px Karte, PBR mountains/r
     await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       b?.setView(
-        { x: 730, z: 370, span: 210, mode: 'diorama-oblique', yawRad: 0.35, pitchRad: 0.56 },
+        { x: 1132, z: 574, span: 326, mode: 'diorama-oblique', yawRad: 0.35, pitchRad: 0.56 },
         false,
       );
     });

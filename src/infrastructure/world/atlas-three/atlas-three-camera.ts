@@ -77,11 +77,11 @@ export function autoAtlasThreePitchForSpan(
   span: number,
 ): number {
   if (mode === 'ortho-topdown') return Math.PI / 2;
-  const safeSpan = clamp(span, 0.08, 3600);
+  const safeSpan = clamp(span, 0.08, 5200);
   const logSpan = Math.log(safeSpan);
 
-  // Broad macro curve: settlement (~4 wu) -> world (~800 wu)
-  const macroT = smoothstep(Math.log(3.2), Math.log(780), logSpan);
+  // Broad macro curve: settlement (~4 wu) -> scaled Terra Cona world (~1200 wu)
+  const macroT = smoothstep(Math.log(3.2), Math.log(1200), logSpan);
   // Interior readability lift: building/room (~1.6 wu -> 0.14 wu) gently raises camera angle
   const interiorT = 1 - smoothstep(Math.log(0.16), Math.log(2.2), logSpan);
 
@@ -114,7 +114,7 @@ export function computeVisibleGroundSpanWu(
   },
   aspect = 16 / 10,
 ): number {
-  const safeSpan = clamp(Number.isFinite(view.span) ? view.span : 430, 0.05, 3600);
+  const safeSpan = clamp(Number.isFinite(view.span) ? view.span : 660, 0.05, 5200);
   const pitch = clampAtlasThreePitch(view.mode, Number.isFinite(view.pitchRad) ? view.pitchRad : autoAtlasThreePitchForSpan(view.mode, safeSpan));
   if (view.mode === 'ortho-topdown') {
     return safeSpan * 2;

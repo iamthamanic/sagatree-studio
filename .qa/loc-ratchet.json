@@ -62,7 +62,6 @@
     "src/infrastructure/world/atlas-three/atlas-three-material-kit.ts": 942,
     "src/infrastructure/world/atlas-three/atlas-three-runtime.ts": 941,
     "src/infrastructure/world/atlas-three/atlas-three-scene.ts": 972,
-    "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts": 976,
-    "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts": 987
+    "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts": 976
   }
 }

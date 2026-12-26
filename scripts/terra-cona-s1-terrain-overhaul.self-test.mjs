@@ -72,20 +72,20 @@ execFileSync(
 
 const mod = await import(bundleOut);
 
-// 2. Verify expanded 3400x3400 world bounds & relief dynamic range
+// 2. Verify expanded 4450x4450 world bounds & 1550x1550 scaled relief dynamic range
 assert.deepEqual(mod.TERRA_CONA_WORLD_BOUNDS, {
-  minX: -1200,
-  minZ: -1200,
-  maxX: 2200,
-  maxZ: 2200,
+  minX: -1450,
+  minZ: -1450,
+  maxX: 3000,
+  maxZ: 3000,
 });
-assert.equal(mod.TERRA_CONA_WORLD_SPAN_EXTENT, 3400);
+assert.equal(mod.TERRA_CONA_WORLD_SPAN_EXTENT, 4450);
 assert.equal(mod.TERRA_CONA_DEFAULT_OCEAN_ELEVATION, -10);
 
 let maxPeak = -Infinity;
 let minFloor = Infinity;
-for (let x = 0; x <= 1000; x += 12) {
-  for (let z = 0; z <= 1000; z += 12) {
+for (let x = 0; x <= 1550; x += 18) {
+  for (let z = 0; z <= 1550; z += 18) {
     const h = mod.sampleTerraConaBaseElevation(x, z);
     if (h > maxPeak) maxPeak = h;
     if (h < minFloor) minFloor = h;
@@ -100,15 +100,15 @@ assert.ok(
   'Expanded west ocean must start submerged',
 );
 assert.ok(
-  mod.sampleTerraConaBaseElevation(1600, 500) <= -9.5,
+  mod.sampleTerraConaBaseElevation(2200, 775) <= -9.5,
   'Expanded east ocean must start submerged',
 );
 
 // 3. Delta heightfield round-trip / parse / fingerprint
 const emptyDelta = mod.emptyTerraConaDeltaHeightfield();
 assert.equal(emptyDelta.deltaMode, true);
-assert.equal(emptyDelta.originX, -1200);
-assert.equal(emptyDelta.originZ, -1200);
+assert.equal(emptyDelta.originX, -1450);
+assert.equal(emptyDelta.originZ, -1450);
 assert.equal(emptyDelta.cols, 128);
 assert.equal(emptyDelta.rows, 128);
 
@@ -250,17 +250,17 @@ for (let i = 0; i < 6; i += 1) {
   });
 }
 assert.equal(legacyDoc.heightfield.deltaMode, true, 'Legacy heightfield must auto-upgrade to deltaMode');
-assert.equal(legacyDoc.heightfield.originX, -1200, 'Upgraded heightfield must cover expanded world');
+assert.equal(legacyDoc.heightfield.originX, -1450, 'Upgraded heightfield must cover expanded world');
 assert.ok(
   mod.sampleTerraConaCombinedElevation(legacyDoc.heightfield, -350, 480) > 5,
   'Sculpting over legacy heightfield must raise ocean island > +5 WU',
 );
 
-// 6. Verify all 23 capitals anchor cleanly on dry land + all 6 stylized tree species exist
+// 6. Verify all 23 capitals anchor cleanly on dry land + all 7 stylized tree species exist
 assert.equal(mod.TERRA_CONA_REALMS.length, 23);
 const seenTrees = new Set();
 for (const realm of mod.TERRA_CONA_REALMS) {
-  const anchor = mod.findNearestTerraConaDryLand(realm.capitalX, realm.capitalY, 48, 0.25, 0);
+  const anchor = mod.findNearestTerraConaDryLand(realm.capitalX, realm.capitalY, 75, 0.25, 0);
   assert.ok(
     mod.isTerraConaLand(anchor.x, anchor.z, 0.25, 0),
     `Capital ${realm.capital} dry-land anchor (${anchor.x}, ${anchor.z}) must be above water`,
@@ -274,7 +274,7 @@ for (const realm of mod.TERRA_CONA_REALMS) {
   assert.ok(bp && bp.instances.length > 0, `Blueprint missing for ${realm.capital}`);
   for (const t of bp.trees) seenTrees.add(t.kind);
 }
-for (const kind of ['broadleaf', 'autumn', 'pine', 'palm', 'cherry', 'cypress']) {
+for (const kind of ['broadleaf', 'autumn', 'pine', 'palm', 'cherry', 'cypress', 'volcanic']) {
   assert.ok(seenTrees.has(kind), `Expected stylized tree kind "${kind}" across 23 realms`);
 }
 assert.ok(!seenTrees.has('oak'), 'Legacy tree kind "oak" must not appear in Terra Cona blueprints');

@@ -37,8 +37,14 @@ export type TerraConaCanonicalRiver = {
   readonly points: readonly (readonly [number, number])[];
 };
 
+/** Canonical linear world expansion factor (`1.55² = 2.4025×` continent area). */
+export const TERRA_CONA_WORLD_SCALE = 1.55 as const;
+const S = TERRA_CONA_WORLD_SCALE;
+const scCoord = (v: number): number => Math.round(v * S * 100) / 100;
+const scRiverW = (v: number): number => Math.round(v * 1.25 * 100) / 100;
+
 /** 3 canonical inland lakes (Edal See & Sinobellen Seenplatte include central sanctuary islands). */
-export const TERRA_CONA_CANONICAL_LAKES: readonly TerraConaCanonicalLake[] = [
+const RAW_TERRA_CONA_CANONICAL_LAKES: readonly TerraConaCanonicalLake[] = [
   {
     id: 'geo-edal-see',
     name: 'Der Edal See',
@@ -71,8 +77,25 @@ export const TERRA_CONA_CANONICAL_LAKES: readonly TerraConaCanonicalLake[] = [
   },
 ];
 
+export const TERRA_CONA_CANONICAL_LAKES: readonly TerraConaCanonicalLake[] =
+  RAW_TERRA_CONA_CANONICAL_LAKES.map((l) => ({
+    ...l,
+    cx: scCoord(l.cx),
+    cz: scCoord(l.cz),
+    rx: scCoord(l.rx),
+    rz: scCoord(l.rz),
+    island: l.island
+      ? {
+          ...l.island,
+          cx: scCoord(l.island.cx),
+          cz: scCoord(l.island.cz),
+          radius: scCoord(l.island.radius),
+        }
+      : null,
+  }));
+
 /** 6 canonical rivers routed with safe clearance around all 23 capital centers. */
-export const TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
+const RAW_TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
   {
     id: 'geo-astrom',
     name: 'Der Astrom',
@@ -107,7 +130,7 @@ export const TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
     halfWidthWu: 3.2,
     bankWidthWu: 6.8,
     maxDepth: 2.8,
-    // Curves gracefully east of Durgai (363.1, 437.1) so the capital stays solidly dry.
+    // Curves gracefully east of Durgai so the capital stays solidly dry.
     points: [
       [400, 186],
       [400, 250],
@@ -158,6 +181,14 @@ export const TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
     ],
   },
 ];
+
+export const TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] =
+  RAW_TERRA_CONA_CANONICAL_RIVERS.map((rv) => ({
+    ...rv,
+    halfWidthWu: scRiverW(rv.halfWidthWu),
+    bankWidthWu: scRiverW(rv.bankWidthWu),
+    points: rv.points.map(([px, pz]) => [scCoord(px), scCoord(pz)] as const),
+  }));
 
 // Generous AABBs (factor 1.50 covers max shoreWobble ±0.14 with nd < 1.32).
 const LAKE_AABBS = TERRA_CONA_CANONICAL_LAKES.map((l) => ({
@@ -248,7 +279,9 @@ export function findTerraConaLakeIslandOwner(x: number, z: number): number | nul
 }
 
 function shoreWobble(x: number, z: number): number {
-  return Math.sin(x * 0.17 + z * 0.11) * 0.08 + Math.cos(x * 0.09 - z * 0.19) * 0.06;
+  const sx = x / S;
+  const sz = z / S;
+  return Math.sin(sx * 0.17 + sz * 0.11) * 0.08 + Math.cos(sx * 0.09 - sz * 0.19) * 0.06;
 }
 
 /**
@@ -260,7 +293,7 @@ export function applyTerraConaHydrologyElevation(
   x: number,
   z: number,
 ): number {
-  if (x < 160 || x > 875 || z < 65 || z > 880) return baseElev;
+  if (x < 160 * S || x > 875 * S || z < 65 * S || z > 880 * S) return baseElev;
 
   let out = baseElev;
 
@@ -334,7 +367,7 @@ export function sampleTerraConaHydrologyMask(
   z: number,
   aaWu: number,
 ): { readonly waterBlend: number; readonly bankBlend: number } {
-  if (x < 150 || x > 885 || z < 55 || z > 890) {
+  if (x < 150 * S || x > 885 * S || z < 55 * S || z > 890 * S) {
     return { waterBlend: 0, bankBlend: 0 };
   }
   const safeAa = Math.max(0.25, aaWu);

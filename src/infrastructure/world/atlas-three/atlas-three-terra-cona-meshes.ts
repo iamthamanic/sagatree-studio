@@ -12,6 +12,7 @@ import type {
   TerraConaRoadSegment,
   TerraConaTreeKind,
 } from '../../../domains/world/auenwelt';
+import { buildFoliageCardCrown } from './atlas-three-nature-kit';
 
 function buildTerrainConformingPlaza(
   blueprint: TerraConaCityBlueprint,
@@ -456,17 +457,19 @@ function buildTerrainConformingRingGeometry(
 function crownColorForTree(kind: TerraConaTreeKind): number {
   switch (kind) {
     case 'pine':
-      return 0x2b5531;
+      return 0x5c8b5e;
     case 'cypress':
-      return 0x2f5e36;
+      return 0x58825a;
     case 'palm':
-      return 0x4f8434;
+      return 0x78a852;
     case 'autumn':
-      return 0xc67428;
+      return 0xd48540;
     case 'cherry':
-      return 0xe69eb9;
+      return 0xf4c2d4;
+    case 'volcanic':
+      return 0x7a7168;
     default:
-      return 0x427539;
+      return 0x729f5e;
   }
 }
 
@@ -484,7 +487,6 @@ function applyCrownVerticalShading(geo: THREE.BufferGeometry): void {
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i += 1) {
     const t = Math.max(0, Math.min(1, (pos.getY(i) - minY) / span));
-    // Gentle canopy shading (0.86 base → 1.06 sunlit top) so dark conifers stay rich green, never black
     const shade = 0.86 + t * 0.20;
     const o = i * 3;
     colors[o] = shade;
@@ -495,85 +497,7 @@ function applyCrownVerticalShading(geo: THREE.BufferGeometry): void {
 }
 
 function buildStylizedTreeCrown(kind: TerraConaTreeKind): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  if (kind === 'pine') {
-    // 5 stacked flared spruce tiers with slight rotational offsets for soft conifer silhouette
-    const tiers: readonly (readonly [number, number, number, number])[] = [
-      [0.94, 0.88, 0.84, 0.0],
-      [0.80, 0.90, 1.28, 0.48],
-      [0.64, 0.86, 1.72, 0.95],
-      [0.46, 0.84, 2.16, 1.41],
-      [0.28, 0.78, 2.58, 1.92],
-    ];
-    for (const [r, h, y, rot] of tiers) {
-      const cone = new THREE.ConeGeometry(r, h, 8);
-      cone.rotateY(rot);
-      cone.translate(0, y, 0);
-      parts.push(cone);
-    }
-  } else if (kind === 'cypress') {
-    const t1 = new THREE.ConeGeometry(0.44, 1.35, 8);
-    t1.translate(0, 1.22, 0);
-    const t2 = new THREE.ConeGeometry(0.38, 1.40, 8);
-    t2.rotateY(0.5);
-    t2.translate(0, 1.94, 0);
-    const t3 = new THREE.ConeGeometry(0.24, 1.08, 7);
-    t3.translate(0, 2.66, 0);
-    parts.push(t1, t2, t3);
-  } else if (kind === 'palm') {
-    // 7 arching tapered radiating palm fronds
-    const frondCount = 7;
-    for (let i = 0; i < frondCount; i += 1) {
-      const angle = (i / frondCount) * Math.PI * 2 + (i % 2) * 0.14;
-      const frond = new THREE.ConeGeometry(0.22, 1.55, 4);
-      frond.scale(1.0, 1.0, 0.24);
-      frond.translate(0, 0.72, 0);
-      frond.rotateZ(-(1.05 + (i % 3) * 0.16));
-      frond.rotateY(angle);
-      frond.translate(0.14, 1.58, 0);
-      parts.push(frond);
-    }
-  } else if (kind === 'cherry') {
-    // Airy spreading sakura blossom clusters
-    const clusters: readonly (readonly [number, number, number, number, number])[] = [
-      [0.0, 1.55, 0.0, 0.62, 0.56],
-      [0.44, 1.38, 0.22, 0.50, 0.45],
-      [-0.42, 1.42, 0.26, 0.48, 0.44],
-      [0.18, 1.34, -0.45, 0.46, 0.42],
-      [-0.30, 1.62, -0.26, 0.44, 0.40],
-      [0.36, 1.68, -0.10, 0.36, 0.34],
-    ];
-    for (const [x, y, z, rx, ry] of clusters) {
-      const lobe = new THREE.IcosahedronGeometry(rx, 1);
-      lobe.scale(1.08, ry / rx, 1.04);
-      lobe.translate(x, y, z);
-      parts.push(lobe);
-    }
-  } else {
-    // Sculpted 7-lobe organic oak/beech/maple cluster
-    const lobes: readonly (readonly [number, number, number, number])[] = [
-      [0.0, 1.62, 0.0, 0.60],
-      [0.44, 1.34, 0.26, 0.46],
-      [-0.40, 1.38, -0.20, 0.48],
-      [-0.26, 1.42, 0.40, 0.44],
-      [0.32, 1.48, -0.36, 0.42],
-      [0.16, 1.88, 0.14, 0.38],
-      [-0.18, 1.80, -0.16, 0.36],
-    ];
-    for (const [x, y, z, r] of lobes) {
-      const lobe = new THREE.IcosahedronGeometry(r, 1);
-      lobe.scale(1.04, 0.88, 1.02);
-      lobe.translate(x, y, z);
-      parts.push(lobe);
-    }
-  }
-  const merged = mergeGeometries(parts, false) ?? parts[0]!;
-  for (const p of parts) {
-    if (p !== merged) p.dispose();
-  }
-  merged.computeVertexNormals();
-  applyCrownVerticalShading(merged);
-  return merged;
+  return buildFoliageCardCrown(kind);
 }
 
 export {

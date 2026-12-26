@@ -106,7 +106,7 @@ test('Terra Cona 3D overhaul visual verification screenshots', async ({ page }) 
   // 1) World overview (~1400 wu visible span) — ONE continuous 3D ocean, ZERO poster edge
   await shoot(
     '01-world-overview-1400wu.png',
-    { x: 500, z: 500, span: 520, yawRad: 0, pitchRad: 0.92, mode: 'diorama-oblique' },
+    { x: 775, z: 775, span: 806, yawRad: 0, pitchRad: 0.92, mode: 'diorama-oblique' },
     2200,
     false,
   );
@@ -114,7 +114,7 @@ test('Terra Cona 3D overhaul visual verification screenshots', async ({ page }) 
   // 2) Region / mid-zoom (~400 wu visible span, eastern volcano & Ledir area) — unified 3D relief
   await shoot(
     '02-region-ledir-volcano-400wu.png',
-    { x: 660, z: 380, span: 155, yawRad: 0.18, pitchRad: 0.72, mode: 'diorama-oblique' },
+    { x: 1023, z: 589, span: 240, yawRad: 0.18, pitchRad: 0.72, mode: 'diorama-oblique' },
     1800,
     false,
   );
@@ -122,7 +122,7 @@ test('Terra Cona 3D overhaul visual verification screenshots', async ({ page }) 
   // 3a) City overview (~90 wu visible span, Dornell) — plaza, streets, trees, dry land
   await shoot(
     '03a-city-dornell-90wu.png',
-    { x: 422, z: 156, span: 44, yawRad: 0.25, pitchRad: 0.78, mode: 'diorama-oblique' },
+    { x: 654, z: 242, span: 52, yawRad: 0.25, pitchRad: 0.78, mode: 'diorama-oblique' },
     2600,
     true,
   );
@@ -130,7 +130,7 @@ test('Terra Cona 3D overhaul visual verification screenshots', async ({ page }) 
   // 3b) City overview (~90 wu visible span, Deburis)
   await shoot(
     '03b-city-deburis-90wu.png',
-    { x: 546, z: 490, span: 44, yawRad: -0.22, pitchRad: 0.78, mode: 'diorama-oblique' },
+    { x: 846, z: 760, span: 52, yawRad: -0.22, pitchRad: 0.78, mode: 'diorama-oblique' },
     2600,
     true,
   );
@@ -138,7 +138,7 @@ test('Terra Cona 3D overhaul visual verification screenshots', async ({ page }) 
   // 4a) Street close-up (~30 wu visible span, Dornell) — sharp PBR ground + cobblestone + clean GLBs
   await shoot(
     '04a-street-dornell-30wu.png',
-    { x: 422, z: 156, span: 16, yawRad: 0.35, pitchRad: 0.62, mode: 'diorama-oblique' },
+    { x: 654, z: 242, span: 19, yawRad: 0.35, pitchRad: 0.62, mode: 'diorama-oblique' },
     2400,
     true,
   );
@@ -146,7 +146,7 @@ test('Terra Cona 3D overhaul visual verification screenshots', async ({ page }) 
   // 4b) Street close-up (~30 wu visible span, Deburis)
   await shoot(
     '04b-street-deburis-30wu.png',
-    { x: 546, z: 490, span: 16, yawRad: -0.35, pitchRad: 0.62, mode: 'diorama-oblique' },
+    { x: 846, z: 760, span: 19, yawRad: -0.35, pitchRad: 0.62, mode: 'diorama-oblique' },
     2400,
     true,
   );

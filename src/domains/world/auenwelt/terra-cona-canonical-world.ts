@@ -7,7 +7,12 @@
  * on `terra-cona-world-map-final-labeled.jpg` (same UV as the unlabeled v8 surface).
  */
 
+import { TERRA_CONA_WORLD_SCALE } from './terra-cona-hydrology';
+
 export const TERRA_CONA_BASEMAP_URL = '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg' as const;
+export const TERRA_CONA_WORLD_CENTER = Math.round(500 * TERRA_CONA_WORLD_SCALE);
+const scW = (v: number): number => Math.round(v * TERRA_CONA_WORLD_SCALE * 10) / 10;
+const scCityR = (v: number): number => Math.round(v * 1.18 * 10) / 10;
 export const TERRA_CONA_BASEMAP_FALLBACK_URL = '/terra-cona/terra-cona-basemap.png' as const;
 export const TERRA_CONA_LABELED_MAP_URL = '/terra-cona/terra-cona-world-map-final-labeled.jpg' as const;
 export const TERRA_CONA_GAME_GLB_ROOT = '/terra-cona/terra-cona-3d/game' as const;
@@ -188,7 +193,7 @@ export function resolveTerraConaAssetLabel(assetId: string): string {
   return formatted || 'Unbekanntes Gebäude';
 }
 
-export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
+const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
   {
     id: 1, name: 'Turia', capital: 'Al-Dakar', size: 'mittel', geoType: 'festland',
     refCountry: 'Saudi-Arabien', refCity: 'Dubai',
@@ -536,7 +541,16 @@ export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
   },
 ];
 
-export const TERRA_CONA_GEOGRAPHY: readonly TerraConaGeographyFeature[] = [
+export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = RAW_TERRA_CONA_REALMS.map((r) => ({
+  ...r,
+  capitalX: scW(r.capitalX),
+  capitalY: scW(r.capitalY),
+  realmX: scW(r.realmX),
+  realmY: scW(r.realmY),
+  cityRadiusWu: scCityR(r.cityRadiusWu),
+}));
+
+const RAW_TERRA_CONA_GEOGRAPHY: readonly TerraConaGeographyFeature[] = [
   { id: 'geo-edal-see', name: 'Der Edal See', kind: 'See', region: 'Valyr', description: 'Großer nördlicher Binnensee bei Dornell; speist Glastar und Silvesse.', x: 400, y: 175 },
   { id: 'geo-sinobellen', name: 'Die Sinobellen Seenplatte', kind: 'See', region: 'Sinor', description: 'Nordische Seenplatte im Nadelwald direkt bei Trapolis.', x: 340, y: 400 },
   { id: 'geo-mora-see', name: 'Der Mora See', kind: 'See', region: 'Fontana', description: 'Zentrales Sumpf- und Marschbecken rund um Kapontano.', x: 400, y: 640 },
@@ -553,6 +567,13 @@ export const TERRA_CONA_GEOGRAPHY: readonly TerraConaGeographyFeature[] = [
   { id: 'geo-fusai', name: 'Der Fusai Vulkan', kind: 'Vulkan', region: 'Marosan', description: 'Vulkanischer Gipfel im Norden der langgezogenen Insel Marosan.', x: 900, y: 370 },
   { id: 'geo-nordgrat', name: 'Der Nordgrat', kind: 'Gebirge', region: 'Valyr / Glastard', description: 'Nördliches Küsten- und Hochlandgebirge entlang des Nordrands von Valyr und Glastard.', x: 470, y: 42 },
 ];
+
+export const TERRA_CONA_GEOGRAPHY: readonly TerraConaGeographyFeature[] =
+  RAW_TERRA_CONA_GEOGRAPHY.map((g) => ({
+    ...g,
+    x: scW(g.x),
+    y: scW(g.y),
+  }));
 
 export const TERRA_CONA_CAPITAL_NAMES: ReadonlySet<string> = new Set(
   TERRA_CONA_REALMS.map((realm) => realm.capital),
