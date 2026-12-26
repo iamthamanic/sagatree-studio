@@ -763,7 +763,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-heightfield-migration.ts",
-      "sha256": "1a994e9141fb771563c6788ff358b97bf9394981aed821195f5038353882faf3"
+      "sha256": "dd19db2822db0542c49c3568dd1f9a018b87a73aae58400078c852ae16ef8ef3"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a381c3ce4fc1bc3f86972c2f27e8169559da06c6c5219dae46a4a1b16365a04a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a9cc570d4e6a2dfac6dc87487e63986d2b6aaa1b73dae4d8927ca806bbd5c888`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -20113,7 +20113,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts` | `8af75283525521613d968fae99c85be17529fac7ef0c96f8784ec54b489e2a22` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts` | `34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be` |
-| `src/domains/world/auenwelt/terra-cona-heightfield-migration.ts` | `1a994e9141fb771563c6788ff358b97bf9394981aed821195f5038353882faf3` |
+| `src/domains/world/auenwelt/terra-cona-heightfield-migration.ts` | `dd19db2822db0542c49c3568dd1f9a018b87a73aae58400078c852ae16ef8ef3` |
 | `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `6c252543678f07e004aed5911755a435a0d83720d36b86fa10a82ae11f72b95f` |
 | `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `e18fbf2d9bc3fd4a7405c2d522d0900a224cf2cadc84bbbeb49eeaa26159468e` |
 | `src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts` | `4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc` |

@@ -82,7 +82,7 @@ export function migrateLegacyTerraConaHeightfield(
       const wz = oldZ * scale;
       const tr = Math.max(
         0,
-        Math.min(targetTemplate.rows - 1, Math.round((wz - targetTemplate.originZ) / targetTemplate.cellSize)),
+        Math.min(targetTemplate.rows - 1, Math.floor((wz - targetTemplate.originZ) / targetTemplate.cellSize)),
       );
       for (let oc = 0; oc < hf.cols; oc += 1) {
         const oIdx = heightfieldIndex(hf.cols, oc, or);
@@ -94,7 +94,7 @@ export function migrateLegacyTerraConaHeightfield(
         const wx = oldX * scale;
         const tc = Math.max(
           0,
-          Math.min(targetTemplate.cols - 1, Math.round((wx - targetTemplate.originX) / targetTemplate.cellSize)),
+          Math.min(targetTemplate.cols - 1, Math.floor((wx - targetTemplate.originX) / targetTemplate.cellSize)),
         );
         const tIdx = heightfieldIndex(targetTemplate.cols, tc, tr);
         if (weight >= (nextWeights[tIdx] ?? 0)) {

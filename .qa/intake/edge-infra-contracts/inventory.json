@@ -39774,7 +39774,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-heightfield-migration.ts",
-            "sha256": "1a994e9141fb771563c6788ff358b97bf9394981aed821195f5038353882faf3"
+            "sha256": "dd19db2822db0542c49c3568dd1f9a018b87a73aae58400078c852ae16ef8ef3"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
@@ -40286,7 +40286,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "a381c3ce4fc1bc3f86972c2f27e8169559da06c6c5219dae46a4a1b16365a04a",
+      "sourceContractSha256": "a9cc570d4e6a2dfac6dc87487e63986d2b6aaa1b73dae4d8927ca806bbd5c888",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

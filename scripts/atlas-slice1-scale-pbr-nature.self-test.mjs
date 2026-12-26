@@ -172,12 +172,12 @@ assert.ok(combinedAtNew > mod.sampleTerraConaBaseElevation(795, 795) + 9);
 assert.equal(mod.isLegacyTerraConaHeightfield(migrated), false);
 assert.equal(mod.migrateLegacyTerraConaHeightfield(migrated, mod.emptyTerraConaDeltaHeightfield()), migrated);
 
-// Small radius-12 stroke on legacy seeded [0..1000] biome grid must survive forward-splatting
+// Small stroke on legacy seeded [0..1000] biome grid must survive forward-splatting at the cell-centered location
 const seededCell = 1000 / 127;
 const seededMask = new Array(128 * 128).fill(0);
 const seededWeights = new Array(128 * 128).fill(0);
-const sC = Math.round(490 / seededCell);
-const sR = Math.round(504 / seededCell);
+const sC = Math.floor(500 / seededCell);
+const sR = Math.floor(500 / seededCell);
 seededMask[mod.heightfieldIndex(128, sC, sR)] = 5;
 seededWeights[mod.heightfieldIndex(128, sC, sR)] = 90;
 const legacySeeded = {
@@ -186,9 +186,15 @@ const legacySeeded = {
   biomeWeights: seededWeights,
 };
 assert.equal(mod.isLegacyTerraConaHeightfield(legacySeeded), true);
-const migratedSeeded = mod.migrateLegacyTerraConaHeightfield(legacySeeded, mod.emptyTerraConaDeltaHeightfield());
+const targetTmpl = mod.emptyTerraConaDeltaHeightfield();
+const migratedSeeded = mod.migrateLegacyTerraConaHeightfield(legacySeeded, targetTmpl);
 const nonZeroSeeded = (migratedSeeded?.biomeMask ?? []).filter((v) => v === 5).length;
 assert.ok(nonZeroSeeded >= 1, `small legacy biome stroke must survive forward-splat, got ${nonZeroSeeded}`);
+const expX = (sC + 0.5) * seededCell * 1.55;
+const expZ = (sR + 0.5) * seededCell * 1.55;
+const expTC = Math.floor((expX - targetTmpl.originX) / targetTmpl.cellSize);
+const expTR = Math.floor((expZ - targetTmpl.originZ) / targetTmpl.cellSize);
+assert.equal(migratedSeeded?.biomeMask?.[mod.heightfieldIndex(128, expTC, expTR)], 5, `biome splat lands at exact cell-centered index (${expTC},${expTR})`);
 
 rmSync(cacheDir, { recursive: true, force: true });
 console.log('atlas-slice1-scale-pbr-nature.self-test: PASS');
