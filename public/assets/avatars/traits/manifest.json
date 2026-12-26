@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 141,
-  "totalBytes": 28608216,
+  "totalBytes": 28206560,
   "assets": [
     {
       "id": "robe",
@@ -11,7 +11,7 @@
       "variant": "masculine",
       "label": "Magierrobe",
       "path": "/assets/avatars/wearables/outfits/robe/masculine.glb",
-      "bytes": 643020,
+      "bytes": 636720,
       "verts": 3053,
       "shapeKeys": 22,
       "hideRegions": [
@@ -33,7 +33,7 @@
       "variant": "masculine",
       "label": "Plattenrüstung",
       "path": "/assets/avatars/wearables/outfits/armor/masculine.glb",
-      "bytes": 658456,
+      "bytes": 663560,
       "verts": 3109,
       "shapeKeys": 22,
       "hideRegions": [
@@ -57,7 +57,7 @@
       "variant": "masculine",
       "label": "Lederwams",
       "path": "/assets/avatars/wearables/outfits/leather/masculine.glb",
-      "bytes": 566212,
+      "bytes": 554848,
       "verts": 2823,
       "shapeKeys": 22,
       "hideRegions": [
@@ -81,7 +81,7 @@
       "variant": "masculine",
       "label": "Adelsgewand",
       "path": "/assets/avatars/wearables/outfits/noble/masculine.glb",
-      "bytes": 618232,
+      "bytes": 624060,
       "verts": 3043,
       "shapeKeys": 22,
       "hideRegions": [
@@ -105,7 +105,7 @@
       "variant": "masculine",
       "label": "Waldläufer",
       "path": "/assets/avatars/wearables/outfits/ranger-cloak/masculine.glb",
-      "bytes": 355908,
+      "bytes": 348612,
       "verts": 1977,
       "shapeKeys": 22,
       "hideRegions": [
@@ -127,7 +127,7 @@
       "variant": "masculine",
       "label": "Mönchsbinden",
       "path": "/assets/avatars/wearables/outfits/monk-wraps/masculine.glb",
-      "bytes": 612192,
+      "bytes": 607964,
       "verts": 2845,
       "shapeKeys": 22,
       "hideRegions": [
@@ -149,7 +149,7 @@
       "variant": "masculine",
       "label": "Alltag",
       "path": "/assets/avatars/wearables/outfits/casual/masculine.glb",
-      "bytes": 556860,
+      "bytes": 549416,
       "verts": 2840,
       "shapeKeys": 22,
       "hideRegions": [
@@ -173,7 +173,7 @@
       "variant": "masculine",
       "label": "Fluganzug",
       "path": "/assets/avatars/wearables/outfits/flight-suit/masculine.glb",
-      "bytes": 562568,
+      "bytes": 546616,
       "verts": 2979,
       "shapeKeys": 22,
       "hideRegions": [
@@ -198,7 +198,7 @@
       "variant": "masculine",
       "label": "Corpo-Anzug",
       "path": "/assets/avatars/wearables/outfits/corpo-suit/masculine.glb",
-      "bytes": 623992,
+      "bytes": 634348,
       "verts": 2987,
       "shapeKeys": 22,
       "hideRegions": [
@@ -223,7 +223,7 @@
       "variant": "masculine",
       "label": "Street Synth",
       "path": "/assets/avatars/wearables/outfits/street-synth/masculine.glb",
-      "bytes": 607860,
+      "bytes": 605032,
       "verts": 3220,
       "shapeKeys": 22,
       "hideRegions": [
@@ -248,7 +248,7 @@
       "variant": "masculine",
       "label": "Marine-Panzer",
       "path": "/assets/avatars/wearables/outfits/marine-armor/masculine.glb",
-      "bytes": 534692,
+      "bytes": 517684,
       "verts": 2902,
       "shapeKeys": 22,
       "hideRegions": [
@@ -272,7 +272,7 @@
       "variant": "masculine",
       "label": "Laborkittel",
       "path": "/assets/avatars/wearables/outfits/lab-coat/masculine.glb",
-      "bytes": 579436,
+      "bytes": 570092,
       "verts": 2888,
       "shapeKeys": 22,
       "hideRegions": [
@@ -296,7 +296,7 @@
       "variant": "masculine",
       "label": "Void-Mantel",
       "path": "/assets/avatars/wearables/outfits/void-cloak/masculine.glb",
-      "bytes": 637512,
+      "bytes": 648464,
       "verts": 2961,
       "shapeKeys": 22,
       "hideRegions": [
@@ -320,9 +320,9 @@
       "variant": "masculine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/masculine.glb",
-      "bytes": 96664,
+      "bytes": 93700,
       "verts": 2022,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short01/short01.mhclo"
       ],
@@ -337,9 +337,9 @@
       "variant": "masculine",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/masculine.glb",
-      "bytes": 120084,
+      "bytes": 118164,
       "verts": 1846,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/long01/long01.mhclo"
       ],
@@ -354,9 +354,9 @@
       "variant": "masculine",
       "label": "Geflochten",
       "path": "/assets/avatars/traits/hair/braided/masculine.glb",
-      "bytes": 124560,
+      "bytes": 120808,
       "verts": 2116,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/braid01/braid01.mhclo"
       ],
@@ -371,9 +371,9 @@
       "variant": "masculine",
       "label": "Wild",
       "path": "/assets/avatars/traits/hair/wild/masculine.glb",
-      "bytes": 51028,
+      "bytes": 49776,
       "verts": 613,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo"
       ],
@@ -388,9 +388,9 @@
       "variant": "masculine",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/masculine.glb",
-      "bytes": 119256,
+      "bytes": 116112,
       "verts": 1957,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/ponytail01/ponytail01.mhclo"
       ],
@@ -405,9 +405,9 @@
       "variant": "masculine",
       "label": "Silberkaskade",
       "path": "/assets/avatars/traits/hair/silver-cascade/masculine.glb",
-      "bytes": 48880,
+      "bytes": 47656,
       "verts": 541,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/faydaen_hair_1/faydaen_hair_1.mhclo"
       ],
@@ -422,9 +422,9 @@
       "variant": "masculine",
       "label": "Kriegs-Iro",
       "path": "/assets/avatars/traits/hair/warrior-mohawk/masculine.glb",
-      "bytes": 56224,
+      "bytes": 54940,
       "verts": 678,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short04/short04.mhclo"
       ],
@@ -439,9 +439,9 @@
       "variant": "masculine",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
-      "bytes": 81128,
+      "bytes": 79508,
       "verts": 1219,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/bob02/bob02.mhclo"
       ],
@@ -456,9 +456,9 @@
       "variant": "masculine",
       "label": "Magierfrisur",
       "path": "/assets/avatars/traits/hair/mage-hood-hair/masculine.glb",
-      "bytes": 87220,
+      "bytes": 84500,
       "verts": 1525,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo"
       ],
@@ -473,9 +473,9 @@
       "variant": "masculine",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/masculine.glb",
-      "bytes": 46076,
+      "bytes": 44900,
       "verts": 568,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo"
       ],
@@ -490,9 +490,9 @@
       "variant": "masculine",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/masculine.glb",
-      "bytes": 67180,
+      "bytes": 65368,
       "verts": 931,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short03/short03.mhclo"
       ],
@@ -507,9 +507,9 @@
       "variant": "masculine",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/masculine.glb",
-      "bytes": 108956,
+      "bytes": 106044,
       "verts": 1727,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short02/short02.mhclo"
       ],
@@ -524,9 +524,9 @@
       "variant": "masculine",
       "label": "Zero-G",
       "path": "/assets/avatars/traits/hair/zero-g-float/masculine.glb",
-      "bytes": 45960,
+      "bytes": 44960,
       "verts": 479,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo"
       ],
@@ -541,9 +541,9 @@
       "variant": "masculine",
       "label": "Crew Cut",
       "path": "/assets/avatars/traits/hair/crew-cut/masculine.glb",
-      "bytes": 86172,
+      "bytes": 84408,
       "verts": 1333,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short02/short02.mhclo"
       ],
@@ -558,9 +558,9 @@
       "variant": "masculine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
-      "bytes": 108524,
+      "bytes": 105692,
       "verts": 1805,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo"
       ],
@@ -575,9 +575,9 @@
       "variant": "masculine",
       "label": "Kurzer Bart",
       "path": "/assets/avatars/traits/beard/beard-short/masculine.glb",
-      "bytes": 78912,
+      "bytes": 76964,
       "verts": 1001,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
       ],
@@ -592,9 +592,9 @@
       "variant": "masculine",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/masculine.glb",
-      "bytes": 92620,
+      "bytes": 90904,
       "verts": 2546,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
       ],
@@ -609,9 +609,9 @@
       "variant": "masculine",
       "label": "Flechtbart",
       "path": "/assets/avatars/traits/beard/beard-braided/masculine.glb",
-      "bytes": 103184,
+      "bytes": 101000,
       "verts": 2738,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
       ],
@@ -626,9 +626,9 @@
       "variant": "masculine",
       "label": "Kinnbart",
       "path": "/assets/avatars/traits/beard/goatee/masculine.glb",
-      "bytes": 78912,
+      "bytes": 76964,
       "verts": 1001,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
       ],
@@ -643,9 +643,9 @@
       "variant": "masculine",
       "label": "Cyber-Stoppel",
       "path": "/assets/avatars/traits/beard/stubble-cyber/masculine.glb",
-      "bytes": 62344,
+      "bytes": 60652,
       "verts": 1116,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
       ],
@@ -660,9 +660,9 @@
       "variant": "masculine",
       "label": "Schnurrbart",
       "path": "/assets/avatars/traits/beard/mustache-thin/masculine.glb",
-      "bytes": 57788,
+      "bytes": 56412,
       "verts": 1108,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
       ],
@@ -847,7 +847,7 @@
       "variant": "masculine",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/masculine.glb",
-      "bytes": 28768,
+      "bytes": 28816,
       "verts": 264,
       "shapeKeys": 0,
       "sources": [
@@ -898,7 +898,7 @@
       "variant": "feminine",
       "label": "Magierrobe",
       "path": "/assets/avatars/wearables/outfits/robe/feminine.glb",
-      "bytes": 644552,
+      "bytes": 630352,
       "verts": 3066,
       "shapeKeys": 22,
       "hideRegions": [
@@ -920,7 +920,7 @@
       "variant": "feminine",
       "label": "Plattenrüstung",
       "path": "/assets/avatars/wearables/outfits/armor/feminine.glb",
-      "bytes": 661176,
+      "bytes": 665152,
       "verts": 3109,
       "shapeKeys": 22,
       "hideRegions": [
@@ -944,7 +944,7 @@
       "variant": "feminine",
       "label": "Lederwams",
       "path": "/assets/avatars/wearables/outfits/leather/feminine.glb",
-      "bytes": 555316,
+      "bytes": 534648,
       "verts": 2832,
       "shapeKeys": 22,
       "hideRegions": [
@@ -968,7 +968,7 @@
       "variant": "feminine",
       "label": "Adelsgewand",
       "path": "/assets/avatars/wearables/outfits/noble/feminine.glb",
-      "bytes": 557532,
+      "bytes": 534044,
       "verts": 3020,
       "shapeKeys": 22,
       "hideRegions": [
@@ -991,7 +991,7 @@
       "variant": "feminine",
       "label": "Waldläufer",
       "path": "/assets/avatars/wearables/outfits/ranger-cloak/feminine.glb",
-      "bytes": 348460,
+      "bytes": 341288,
       "verts": 1977,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1013,7 +1013,7 @@
       "variant": "feminine",
       "label": "Mönchsbinden",
       "path": "/assets/avatars/wearables/outfits/monk-wraps/feminine.glb",
-      "bytes": 608576,
+      "bytes": 596696,
       "verts": 2858,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1035,12 +1035,11 @@
       "variant": "feminine",
       "label": "Alltag",
       "path": "/assets/avatars/wearables/outfits/casual/feminine.glb",
-      "bytes": 487740,
+      "bytes": 457832,
       "verts": 2503,
       "shapeKeys": 22,
       "hideRegions": [
         "torso",
-        "arms",
         "legs",
         "feet"
       ],
@@ -1059,7 +1058,7 @@
       "variant": "feminine",
       "label": "Fluganzug",
       "path": "/assets/avatars/wearables/outfits/flight-suit/feminine.glb",
-      "bytes": 574048,
+      "bytes": 559436,
       "verts": 2980,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1084,7 +1083,7 @@
       "variant": "feminine",
       "label": "Corpo-Anzug",
       "path": "/assets/avatars/wearables/outfits/corpo-suit/feminine.glb",
-      "bytes": 658408,
+      "bytes": 669380,
       "verts": 3074,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1109,7 +1108,7 @@
       "variant": "feminine",
       "label": "Street Synth",
       "path": "/assets/avatars/wearables/outfits/street-synth/feminine.glb",
-      "bytes": 610840,
+      "bytes": 609100,
       "verts": 3222,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1134,7 +1133,7 @@
       "variant": "feminine",
       "label": "Marine-Panzer",
       "path": "/assets/avatars/wearables/outfits/marine-armor/feminine.glb",
-      "bytes": 538492,
+      "bytes": 519628,
       "verts": 2902,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1158,7 +1157,7 @@
       "variant": "feminine",
       "label": "Laborkittel",
       "path": "/assets/avatars/wearables/outfits/lab-coat/feminine.glb",
-      "bytes": 579084,
+      "bytes": 569360,
       "verts": 2892,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1182,7 +1181,7 @@
       "variant": "feminine",
       "label": "Void-Mantel",
       "path": "/assets/avatars/wearables/outfits/void-cloak/feminine.glb",
-      "bytes": 641576,
+      "bytes": 650772,
       "verts": 2961,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1206,7 +1205,7 @@
       "variant": "feminine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/feminine.glb",
-      "bytes": 92432,
+      "bytes": 91108,
       "verts": 2013,
       "shapeKeys": 8,
       "sources": [
@@ -1223,7 +1222,7 @@
       "variant": "feminine",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/feminine.glb",
-      "bytes": 118572,
+      "bytes": 115212,
       "verts": 1846,
       "shapeKeys": 8,
       "sources": [
@@ -1240,7 +1239,7 @@
       "variant": "feminine",
       "label": "Geflochten",
       "path": "/assets/avatars/traits/hair/braided/feminine.glb",
-      "bytes": 118448,
+      "bytes": 116952,
       "verts": 2099,
       "shapeKeys": 8,
       "sources": [
@@ -1257,7 +1256,7 @@
       "variant": "feminine",
       "label": "Wild",
       "path": "/assets/avatars/traits/hair/wild/feminine.glb",
-      "bytes": 49052,
+      "bytes": 48592,
       "verts": 614,
       "shapeKeys": 8,
       "sources": [
@@ -1274,7 +1273,7 @@
       "variant": "feminine",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/feminine.glb",
-      "bytes": 113484,
+      "bytes": 112036,
       "verts": 1947,
       "shapeKeys": 8,
       "sources": [
@@ -1291,7 +1290,7 @@
       "variant": "feminine",
       "label": "Silberkaskade",
       "path": "/assets/avatars/traits/hair/silver-cascade/feminine.glb",
-      "bytes": 47796,
+      "bytes": 47192,
       "verts": 541,
       "shapeKeys": 8,
       "sources": [
@@ -1308,7 +1307,7 @@
       "variant": "feminine",
       "label": "Kriegs-Iro",
       "path": "/assets/avatars/traits/hair/warrior-mohawk/feminine.glb",
-      "bytes": 54052,
+      "bytes": 53228,
       "verts": 681,
       "shapeKeys": 8,
       "sources": [
@@ -1325,7 +1324,7 @@
       "variant": "feminine",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
-      "bytes": 78092,
+      "bytes": 76940,
       "verts": 1215,
       "shapeKeys": 8,
       "sources": [
@@ -1342,7 +1341,7 @@
       "variant": "feminine",
       "label": "Magierfrisur",
       "path": "/assets/avatars/traits/hair/mage-hood-hair/feminine.glb",
-      "bytes": 81936,
+      "bytes": 81040,
       "verts": 1524,
       "shapeKeys": 8,
       "sources": [
@@ -1359,7 +1358,7 @@
       "variant": "feminine",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/feminine.glb",
-      "bytes": 44144,
+      "bytes": 43840,
       "verts": 563,
       "shapeKeys": 8,
       "sources": [
@@ -1376,7 +1375,7 @@
       "variant": "feminine",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/feminine.glb",
-      "bytes": 65264,
+      "bytes": 64444,
       "verts": 931,
       "shapeKeys": 8,
       "sources": [
@@ -1393,7 +1392,7 @@
       "variant": "feminine",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/feminine.glb",
-      "bytes": 106708,
+      "bytes": 104876,
       "verts": 1727,
       "shapeKeys": 8,
       "sources": [
@@ -1410,7 +1409,7 @@
       "variant": "feminine",
       "label": "Zero-G",
       "path": "/assets/avatars/traits/hair/zero-g-float/feminine.glb",
-      "bytes": 44796,
+      "bytes": 44368,
       "verts": 479,
       "shapeKeys": 8,
       "sources": [
@@ -1427,7 +1426,7 @@
       "variant": "feminine",
       "label": "Crew Cut",
       "path": "/assets/avatars/traits/hair/crew-cut/feminine.glb",
-      "bytes": 83588,
+      "bytes": 82572,
       "verts": 1334,
       "shapeKeys": 8,
       "sources": [
@@ -1444,7 +1443,7 @@
       "variant": "feminine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
-      "bytes": 105016,
+      "bytes": 103920,
       "verts": 1805,
       "shapeKeys": 8,
       "sources": [
@@ -1461,7 +1460,7 @@
       "variant": "feminine",
       "label": "Kurzer Bart",
       "path": "/assets/avatars/traits/beard/beard-short/feminine.glb",
-      "bytes": 75316,
+      "bytes": 75348,
       "verts": 1001,
       "shapeKeys": 8,
       "sources": [
@@ -1478,7 +1477,7 @@
       "variant": "feminine",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/feminine.glb",
-      "bytes": 91180,
+      "bytes": 90556,
       "verts": 2530,
       "shapeKeys": 8,
       "sources": [
@@ -1495,7 +1494,7 @@
       "variant": "feminine",
       "label": "Flechtbart",
       "path": "/assets/avatars/traits/beard/beard-braided/feminine.glb",
-      "bytes": 101904,
+      "bytes": 101072,
       "verts": 2722,
       "shapeKeys": 8,
       "sources": [
@@ -1512,7 +1511,7 @@
       "variant": "feminine",
       "label": "Kinnbart",
       "path": "/assets/avatars/traits/beard/goatee/feminine.glb",
-      "bytes": 75316,
+      "bytes": 75348,
       "verts": 1001,
       "shapeKeys": 8,
       "sources": [
@@ -1529,7 +1528,7 @@
       "variant": "feminine",
       "label": "Cyber-Stoppel",
       "path": "/assets/avatars/traits/beard/stubble-cyber/feminine.glb",
-      "bytes": 61504,
+      "bytes": 60436,
       "verts": 1118,
       "shapeKeys": 8,
       "sources": [
@@ -1546,7 +1545,7 @@
       "variant": "feminine",
       "label": "Schnurrbart",
       "path": "/assets/avatars/traits/beard/mustache-thin/feminine.glb",
-      "bytes": 56952,
+      "bytes": 56152,
       "verts": 1110,
       "shapeKeys": 8,
       "sources": [
@@ -1631,7 +1630,7 @@
       "variant": "feminine",
       "label": "Augenklappe",
       "path": "/assets/avatars/traits/head-props/eyepatch/feminine.glb",
-      "bytes": 27868,
+      "bytes": 27880,
       "verts": 336,
       "shapeKeys": 0,
       "sources": [
@@ -1733,7 +1732,7 @@
       "variant": "feminine",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/feminine.glb",
-      "bytes": 28672,
+      "bytes": 28688,
       "verts": 264,
       "shapeKeys": 0,
       "sources": [
@@ -1784,7 +1783,7 @@
       "variant": "neutral",
       "label": "Magierrobe",
       "path": "/assets/avatars/wearables/outfits/robe/neutral.glb",
-      "bytes": 636748,
+      "bytes": 624000,
       "verts": 3055,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1806,7 +1805,7 @@
       "variant": "neutral",
       "label": "Plattenrüstung",
       "path": "/assets/avatars/wearables/outfits/armor/neutral.glb",
-      "bytes": 664220,
+      "bytes": 675732,
       "verts": 3109,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1830,7 +1829,7 @@
       "variant": "neutral",
       "label": "Lederwams",
       "path": "/assets/avatars/wearables/outfits/leather/neutral.glb",
-      "bytes": 561756,
+      "bytes": 546636,
       "verts": 2827,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1854,7 +1853,7 @@
       "variant": "neutral",
       "label": "Adelsgewand",
       "path": "/assets/avatars/wearables/outfits/noble/neutral.glb",
-      "bytes": 551920,
+      "bytes": 528944,
       "verts": 3020,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1877,7 +1876,7 @@
       "variant": "neutral",
       "label": "Waldläufer",
       "path": "/assets/avatars/wearables/outfits/ranger-cloak/neutral.glb",
-      "bytes": 352276,
+      "bytes": 344852,
       "verts": 1977,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1899,7 +1898,7 @@
       "variant": "neutral",
       "label": "Mönchsbinden",
       "path": "/assets/avatars/wearables/outfits/monk-wraps/neutral.glb",
-      "bytes": 606056,
+      "bytes": 595556,
       "verts": 2847,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1921,12 +1920,11 @@
       "variant": "neutral",
       "label": "Alltag",
       "path": "/assets/avatars/wearables/outfits/casual/neutral.glb",
-      "bytes": 484484,
+      "bytes": 454920,
       "verts": 2503,
       "shapeKeys": 21,
       "hideRegions": [
         "torso",
-        "arms",
         "legs",
         "feet"
       ],
@@ -1945,7 +1943,7 @@
       "variant": "neutral",
       "label": "Fluganzug",
       "path": "/assets/avatars/wearables/outfits/flight-suit/neutral.glb",
-      "bytes": 565364,
+      "bytes": 548984,
       "verts": 2979,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1970,7 +1968,7 @@
       "variant": "neutral",
       "label": "Corpo-Anzug",
       "path": "/assets/avatars/wearables/outfits/corpo-suit/neutral.glb",
-      "bytes": 664756,
+      "bytes": 677284,
       "verts": 3082,
       "shapeKeys": 22,
       "hideRegions": [
@@ -1995,7 +1993,7 @@
       "variant": "neutral",
       "label": "Street Synth",
       "path": "/assets/avatars/wearables/outfits/street-synth/neutral.glb",
-      "bytes": 606900,
+      "bytes": 604440,
       "verts": 3221,
       "shapeKeys": 22,
       "hideRegions": [
@@ -2020,7 +2018,7 @@
       "variant": "neutral",
       "label": "Marine-Panzer",
       "path": "/assets/avatars/wearables/outfits/marine-armor/neutral.glb",
-      "bytes": 541608,
+      "bytes": 532748,
       "verts": 2902,
       "shapeKeys": 22,
       "hideRegions": [
@@ -2044,7 +2042,7 @@
       "variant": "neutral",
       "label": "Laborkittel",
       "path": "/assets/avatars/wearables/outfits/lab-coat/neutral.glb",
-      "bytes": 578632,
+      "bytes": 569904,
       "verts": 2894,
       "shapeKeys": 22,
       "hideRegions": [
@@ -2068,7 +2066,7 @@
       "variant": "neutral",
       "label": "Void-Mantel",
       "path": "/assets/avatars/wearables/outfits/void-cloak/neutral.glb",
-      "bytes": 640824,
+      "bytes": 653404,
       "verts": 2961,
       "shapeKeys": 22,
       "hideRegions": [
@@ -2092,9 +2090,9 @@
       "variant": "neutral",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/neutral.glb",
-      "bytes": 97256,
+      "bytes": 93464,
       "verts": 2020,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short01/short01.mhclo"
       ],
@@ -2109,9 +2107,9 @@
       "variant": "neutral",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/neutral.glb",
-      "bytes": 121372,
+      "bytes": 116952,
       "verts": 1834,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/long01/long01.mhclo"
       ],
@@ -2126,9 +2124,9 @@
       "variant": "neutral",
       "label": "Geflochten",
       "path": "/assets/avatars/traits/hair/braided/neutral.glb",
-      "bytes": 125932,
+      "bytes": 120544,
       "verts": 2105,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/braid01/braid01.mhclo"
       ],
@@ -2143,9 +2141,9 @@
       "variant": "neutral",
       "label": "Wild",
       "path": "/assets/avatars/traits/hair/wild/neutral.glb",
-      "bytes": 50216,
+      "bytes": 48384,
       "verts": 612,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo"
       ],
@@ -2160,9 +2158,9 @@
       "variant": "neutral",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/neutral.glb",
-      "bytes": 119508,
+      "bytes": 114524,
       "verts": 1956,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/ponytail01/ponytail01.mhclo"
       ],
@@ -2177,9 +2175,9 @@
       "variant": "neutral",
       "label": "Silberkaskade",
       "path": "/assets/avatars/traits/hair/silver-cascade/neutral.glb",
-      "bytes": 48620,
+      "bytes": 46944,
       "verts": 541,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/faydaen_hair_1/faydaen_hair_1.mhclo"
       ],
@@ -2194,9 +2192,9 @@
       "variant": "neutral",
       "label": "Kriegs-Iro",
       "path": "/assets/avatars/traits/hair/warrior-mohawk/neutral.glb",
-      "bytes": 55340,
+      "bytes": 53640,
       "verts": 680,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short04/short04.mhclo"
       ],
@@ -2211,9 +2209,9 @@
       "variant": "neutral",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
-      "bytes": 80568,
+      "bytes": 77404,
       "verts": 1213,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/bob02/bob02.mhclo"
       ],
@@ -2228,9 +2226,9 @@
       "variant": "neutral",
       "label": "Magierfrisur",
       "path": "/assets/avatars/traits/hair/mage-hood-hair/neutral.glb",
-      "bytes": 86300,
+      "bytes": 83768,
       "verts": 1524,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo"
       ],
@@ -2245,9 +2243,9 @@
       "variant": "neutral",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/neutral.glb",
-      "bytes": 45616,
+      "bytes": 43960,
       "verts": 566,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo"
       ],
@@ -2262,9 +2260,9 @@
       "variant": "neutral",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/neutral.glb",
-      "bytes": 66400,
+      "bytes": 64084,
       "verts": 930,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short03/short03.mhclo"
       ],
@@ -2279,9 +2277,9 @@
       "variant": "neutral",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/neutral.glb",
-      "bytes": 108060,
+      "bytes": 103924,
       "verts": 1726,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short02/short02.mhclo"
       ],
@@ -2296,9 +2294,9 @@
       "variant": "neutral",
       "label": "Zero-G",
       "path": "/assets/avatars/traits/hair/zero-g-float/neutral.glb",
-      "bytes": 45680,
+      "bytes": 44228,
       "verts": 479,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo"
       ],
@@ -2313,9 +2311,9 @@
       "variant": "neutral",
       "label": "Crew Cut",
       "path": "/assets/avatars/traits/hair/crew-cut/neutral.glb",
-      "bytes": 85424,
+      "bytes": 82748,
       "verts": 1333,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/short02/short02.mhclo"
       ],
@@ -2330,9 +2328,9 @@
       "variant": "neutral",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
-      "bytes": 109028,
+      "bytes": 104620,
       "verts": 1805,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo"
       ],
@@ -2347,9 +2345,9 @@
       "variant": "neutral",
       "label": "Kurzer Bart",
       "path": "/assets/avatars/traits/beard/beard-short/neutral.glb",
-      "bytes": 79660,
+      "bytes": 75952,
       "verts": 1001,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
       ],
@@ -2364,9 +2362,9 @@
       "variant": "neutral",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/neutral.glb",
-      "bytes": 93876,
+      "bytes": 91084,
       "verts": 2531,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
       ],
@@ -2381,9 +2379,9 @@
       "variant": "neutral",
       "label": "Flechtbart",
       "path": "/assets/avatars/traits/beard/beard-braided/neutral.glb",
-      "bytes": 104432,
+      "bytes": 101020,
       "verts": 2723,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
       ],
@@ -2398,9 +2396,9 @@
       "variant": "neutral",
       "label": "Kinnbart",
       "path": "/assets/avatars/traits/beard/goatee/neutral.glb",
-      "bytes": 79660,
+      "bytes": 75952,
       "verts": 1001,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
       ],
@@ -2415,9 +2413,9 @@
       "variant": "neutral",
       "label": "Cyber-Stoppel",
       "path": "/assets/avatars/traits/beard/stubble-cyber/neutral.glb",
-      "bytes": 62064,
+      "bytes": 59964,
       "verts": 1116,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
       ],
@@ -2432,9 +2430,9 @@
       "variant": "neutral",
       "label": "Schnurrbart",
       "path": "/assets/avatars/traits/beard/mustache-thin/neutral.glb",
-      "bytes": 57520,
+      "bytes": 55988,
       "verts": 1108,
-      "shapeKeys": 8,
+      "shapeKeys": 7,
       "sources": [
         "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
       ],
@@ -2568,7 +2566,7 @@
       "variant": "neutral",
       "label": "Amulett",
       "path": "/assets/avatars/traits/head-props/amulet/neutral.glb",
-      "bytes": 29408,
+      "bytes": 29416,
       "verts": 318,
       "shapeKeys": 0,
       "sources": [
@@ -2619,7 +2617,7 @@
       "variant": "neutral",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/neutral.glb",
-      "bytes": 28376,
+      "bytes": 28356,
       "verts": 264,
       "shapeKeys": 0,
       "sources": [

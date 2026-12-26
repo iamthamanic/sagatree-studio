@@ -499,7 +499,10 @@ const surfaceUi = read('src/app/character/avatar/AvatarSurfaceViewer.tsx');
 const animUi = read('src/app/character/avatar/AvatarAnimationPreviewControls.tsx');
 
 check(/max-w-7xl/.test(editor), 'desktop max width');
-check(/md:p-8|md:space-y-6|md:grid-cols-2/.test(editor), 'tablet/desktop breakpoints');
+check(
+  /md:p-8|md:space-y-6|md:grid-cols-2|@\[768px\]\/editor:grid-cols-/.test(editor),
+  'tablet/desktop breakpoints',
+);
 check(/grid-cols-1/.test(editor) || /grid-cols-1/.test(picker), 'mobile single column');
 check(/overflow-x-hidden/.test(picker), 'no horizontal overflow picker');
 check(/min-h-11/.test(morphUi), 'touch targets morph');

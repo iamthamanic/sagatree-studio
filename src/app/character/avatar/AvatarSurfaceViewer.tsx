@@ -359,7 +359,7 @@ export function AvatarSurfaceViewer({
           />
           {isEditorSurface && !previewExpandOpen ? (
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 z-20 aspect-[4/5] w-full"
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 aspect-[4/5] max-h-[min(60vh,560px)] w-full"
               data-avatar-viewport-chrome="true"
             >
               <div className="pointer-events-none relative h-full w-full">

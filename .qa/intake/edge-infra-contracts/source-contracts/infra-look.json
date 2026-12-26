@@ -51,7 +51,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/mtoon-profile.ts",
-      "sha256": "7730e0f460a572df8d5b65ec90eb20b238649c68219099d8107fddfa68cd3da8"
+      "sha256": "0e2009afdf71dfa78d1629063a544f8bf3a106fb70be69ce9e9f3d4da9a0e5f1"
     },
     {
       "path": "src/domains/look/advanced-adaption.ts",

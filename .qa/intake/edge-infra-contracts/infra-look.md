@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-look.json](source-contracts/infra-look.json) (SHA-256 `5f373604e589f3267f84a3fcb67d97a734d057df8f5f8e8a9a95c17e6606c92a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-look.json](source-contracts/infra-look.json) (SHA-256 `d538113041c4229a8f4edfe41efd6d4c5d4fb1048d9024154eb22a6cd8dcf2dc`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -943,7 +943,7 @@ async function invokeHostLookReferenceAnalysis(
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/character/avatar/mtoon-profile.ts` | `7730e0f460a572df8d5b65ec90eb20b238649c68219099d8107fddfa68cd3da8` |
+| `src/domains/character/avatar/mtoon-profile.ts` | `0e2009afdf71dfa78d1629063a544f8bf3a106fb70be69ce9e9f3d4da9a0e5f1` |
 | `src/domains/look/advanced-adaption.ts` | `c90df8e1dea1b4f641677cab0beec580b0904c3bdb272e7f6fa4cf42730770d5` |
 | `src/domains/look/advanced-look-capability-status.ts` | `8812db0fc1121ffec2e1985650d4968e0c82e201d2db20363e6e248c1ea1c9dd` |
 | `src/domains/look/advanced-look-provider-registry.ts` | `915dc569d7dac9a4fa0e79a8b5a5e4738e6a7ac90db9d41f4c9d6bd344277529` |

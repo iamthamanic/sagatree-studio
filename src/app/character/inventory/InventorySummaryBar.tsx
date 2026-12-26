@@ -46,7 +46,7 @@ export function InventorySummaryBar({
 
   return (
     <div
-      className="sticky top-0 z-10 space-y-3 rounded-lg border border-border bg-background/95 p-4 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+      className="space-y-3 rounded-lg border border-border bg-background/95 p-4 backdrop-blur supports-[backdrop-filter]:bg-background/80"
       data-inventory-summary-bar
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

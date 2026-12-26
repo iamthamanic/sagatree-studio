@@ -1307,9 +1307,10 @@ export function CharacterEditor() {
   const totalStartSkillPoints = freeSkillPointsUsed + backgroundPointsUsed + (archetypeTrainingSkill ? 1 : 0);
 
   return (
-    <div className="h-full w-full overflow-y-auto">
-      <div className="mx-auto max-w-7xl space-y-4 p-4 md:space-y-6 md:p-8">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div className="@container/editor h-full w-full">
+      <div className="flex min-h-full w-full flex-col @[768px]/editor:h-full @[768px]/editor:overflow-hidden">
+      <div className="mx-auto flex w-full max-w-7xl shrink-0 flex-col gap-2 px-4 pb-2 pt-3 @[768px]/editor:px-5">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div><h1 className="text-xl md:text-2xl">{t('editors.character.title')}</h1></div>
           <div className="flex flex-wrap items-center gap-2">
             <Select value={ruleset} onValueChange={handleRulesetChange}>
@@ -1329,7 +1330,7 @@ export function CharacterEditor() {
 
         {npcPromotionPlan && npcPromotionPlan.unresolvedChoices.length > 0 ? (
           <div
-            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
+            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm @[768px]/editor:max-h-36 @[768px]/editor:overflow-y-auto"
             role="status"
             data-npc-promotion-unresolved
           >
@@ -1351,10 +1352,17 @@ export function CharacterEditor() {
             </ul>
           </div>
         ) : null}
+      </div>
 
-        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3">
-          <Card className="lg:sticky lg:top-4 lg:col-span-1 lg:self-start">
-            <CardHeader className="space-y-3 pb-3">
+      <div
+        className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 px-4 pb-6 @[768px]/editor:min-h-0 @[768px]/editor:grid-cols-[minmax(0,56fr)_minmax(0,44fr)] @[768px]/editor:gap-5 @[768px]/editor:overflow-hidden @[768px]/editor:px-5 @[768px]/editor:pb-4"
+        data-character-editor-split="true"
+      >
+        <Card
+          className="flex min-w-0 flex-col @[768px]/editor:h-full @[768px]/editor:min-h-0 @[768px]/editor:overflow-y-auto"
+          data-character-editor-stage="true"
+        >
+          <CardHeader className="space-y-2 pb-2 pt-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <p className="text-xs text-muted-foreground">{rulesetLabel}</p>
@@ -1378,7 +1386,7 @@ export function CharacterEditor() {
             </CardHeader>
             <CardContent className="space-y-4">
               {meshyUi?.job && isMeshyAvatarJobBusy(meshyUi.job.status) ? (
-                <div className="relative aspect-[4/5] overflow-hidden rounded-lg border border-border bg-[#0B1220] shadow-inner">
+                <div className="relative aspect-[4/5] max-h-[min(60vh,560px)] overflow-hidden rounded-lg border border-border bg-[#0B1220] shadow-inner">
                   <AvatarMeshyGeneratingOverlay
                     fillHost
                     progress={meshyUi.displayProgress}
@@ -1562,10 +1570,17 @@ export function CharacterEditor() {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-2">
-            <CardContent className="pt-6">
+          <Card
+            className="flex min-w-0 flex-col @[768px]/editor:h-full @[768px]/editor:min-h-0 @[768px]/editor:overflow-hidden"
+            data-character-editor-controls="true"
+          >
+            <CardContent
+              className="@container/controls flex min-h-0 flex-1 flex-col scroll-pt-28 pt-0 @[560px]/controls:scroll-pt-16 @[768px]/editor:overflow-y-auto"
+              data-character-editor-controls-scroll="true"
+            >
               <Tabs value={activeTab} onValueChange={handleTabChange}>
-                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-5">
+                <div className="sticky top-0 z-20 -mx-6 mb-4 border-b border-border bg-card px-6 pb-2 pt-4">
+                  <TabsList className="grid h-auto w-full grid-cols-2 gap-1 @[340px]/controls:grid-cols-3 @[560px]/controls:grid-cols-5">
                   <TabsTrigger value="info" className={cn('px-1 py-2 text-xs md:px-2 md:text-sm', tabGapClass('info'))}>
                     <span className="inline-flex items-center gap-1.5">
                       {t('editors.character.tabs.info')}
@@ -1606,7 +1621,8 @@ export function CharacterEditor() {
                       ) : null}
                     </span>
                   </TabsTrigger>
-                </TabsList>
+                  </TabsList>
+                </div>
 
                 <TabsContent value="info" className="space-y-6">
                   <div className="space-y-2"><Label id="species-label">Spezies</Label><SpeciesCarousel selectedRace={characterRace} onSelect={applyRacePreset} labelledBy="species-label" /></div>
@@ -1615,7 +1631,7 @@ export function CharacterEditor() {
 
                 <TabsContent value="values" className="space-y-6">
                   <Tabs value={activeValuesSubTab} onValueChange={handleValuesSubTabChange}>
-                    <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-5">
+                    <TabsList className="grid h-auto w-full grid-cols-2 gap-1 @[340px]/controls:grid-cols-3 @[560px]/controls:grid-cols-5">
                       <TabsTrigger value="archetype" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('archetype'))}>
                         <span className="inline-flex items-center gap-1.5">
                           Archetype
@@ -1898,7 +1914,7 @@ export function CharacterEditor() {
               </Tabs>
             </CardContent>
           </Card>
-        </div>
+      </div>
       </div>
     </div>
   );

@@ -545,69 +545,91 @@ SPECIES_SPECS: Dict[str, List[Tuple[str, float]]] = {
         ("cheek/r-cheek-bones-incr", 0.65),
         ("eyes/l-eye-corner2-up", 0.45),
         ("eyes/r-eye-corner2-up", 0.45),
-        ("legs/upperlegs-height-incr", 0.3),
         ("torso/torso-scale-horiz-decr", 0.25),
     ],
     "dwarf": [
-        ("legs/upperlegs-height-decr", 0.9),
-        ("legs/lowerlegs-height-decr", 0.9),
-        ("torso/torso-scale-horiz-incr", 0.7),
-        ("torso/torso-scale-depth-incr", 0.55),
-        ("torso/measure-shoulder-dist-incr", 0.75),
-        ("torso/torso-muscle-dorsi-incr", 0.75),
-        ("torso/torso-muscle-pectoral-incr", 0.7),
-        ("arms/l-upperarm-muscle-incr", 0.75),
-        ("arms/r-upperarm-muscle-incr", 0.75),
-        ("arms/l-lowerarm-muscle-incr", 0.65),
-        ("arms/r-lowerarm-muscle-incr", 0.65),
-        ("head/head-scale-horiz-incr", 0.25),
-        ("head/head-scale-depth-incr", 0.2),
-        ("chin/chin-width-incr", 0.65),
-        ("nose/nose-scale-horiz-incr", 0.55),
-        ("nose/nose-volume-incr", 0.5),
-        ("eyebrows/eyebrows-trans-down", 0.45),
+        # Pivot-safe anatomical dwarf: stocky cross-section, strong muscle, isotropic +14% head.
+        # Uniform stature scale (0.78x) lives on modelContainer in Three.js so bone pivots stay
+        # 100% locked (ZERO arm/shoulder tearing through the ribcage!).
+        ("torso/torso-scale-horiz-incr", 0.65),
+        ("torso/torso-scale-depth-incr", 0.50),
+        ("torso/measure-shoulder-dist-incr", 0.52),
+        ("torso/measure-waist-circ-incr", 0.72),
+        ("torso/measure-hips-circ-incr", 0.58),
+        ("torso/torso-muscle-dorsi-incr", 0.68),
+        ("torso/torso-muscle-pectoral-incr", 0.58),
+        ("arms/l-upperarm-muscle-incr", 0.68),
+        ("arms/r-upperarm-muscle-incr", 0.68),
+        ("arms/l-lowerarm-muscle-incr", 0.58),
+        ("arms/r-lowerarm-muscle-incr", 0.58),
+        ("legs/l-upperleg-muscle-incr", 0.68),
+        ("legs/r-upperleg-muscle-incr", 0.68),
+        ("legs/l-lowerleg-muscle-incr", 0.58),
+        ("legs/r-lowerleg-muscle-incr", 0.58),
+        ("neck/neck-scale-horiz-incr", 0.45),
+        ("head/head-scale-horiz-incr", 0.14),
+        ("head/head-scale-vert-incr", 0.14),
+        ("head/head-scale-depth-incr", 0.14),
+        ("chin/chin-width-incr", 0.48),
+        ("nose/nose-scale-horiz-incr", 0.42),
+        ("nose/nose-volume-incr", 0.35),
+        ("eyebrows/eyebrows-trans-down", 0.35),
     ],
     "halfling": [
-        ("legs/upperlegs-height-decr", 1.0),
-        ("legs/lowerlegs-height-decr", 1.0),
-        ("torso/torso-scale-vert-decr", 0.85),
-        ("arms/measure-upperarm-length-decr", 0.65),
-        ("arms/measure-lowerarm-length-decr", 0.65),
-        ("head/head-scale-horiz-incr", 0.22),
-        ("head/head-scale-vert-incr", 0.2),
-        ("head/head-scale-depth-incr", 0.22),
-        ("cheek/l-cheek-volume-incr", 0.4),
-        ("cheek/r-cheek-volume-incr", 0.4),
+        # Pivot-safe anatomical halfling: slim compact frame, friendly face, isotropic +12% head.
+        # Uniform stature scale (0.68x) lives on modelContainer in Three.js so bone pivots stay
+        # 100% locked (ZERO arm/chest folding!).
+        ("torso/torso-scale-horiz-decr", 0.35),
+        ("torso/torso-scale-depth-decr", 0.25),
+        ("torso/measure-shoulder-dist-decr", 0.38),
+        ("hip/hip-scale-horiz-decr", 0.25),
+        ("arms/l-upperarm-scale-horiz-decr", 0.25),
+        ("arms/r-upperarm-scale-horiz-decr", 0.25),
+        ("legs/l-upperleg-scale-horiz-decr", 0.22),
+        ("legs/r-upperleg-scale-horiz-decr", 0.22),
+        ("head/head-scale-horiz-incr", 0.12),
+        ("head/head-scale-vert-incr", 0.12),
+        ("head/head-scale-depth-incr", 0.12),
+        ("cheek/l-cheek-volume-incr", 0.24),
+        ("cheek/r-cheek-volume-incr", 0.24),
         ("ears/l-ear-shape-pointed", 0.28),
         ("ears/r-ear-shape-pointed", 0.28),
-        ("eyes/l-eye-scale-incr", 0.35),
-        ("eyes/r-eye-scale-incr", 0.35),
+        ("eyes/l-eye-scale-incr", 0.20),
+        ("eyes/r-eye-scale-incr", 0.20),
     ],
     "orc": [
-        ("torso/torso-scale-horiz-incr", 0.65),
-        ("torso/torso-scale-depth-incr", 0.5),
-        ("torso/measure-shoulder-dist-incr", 0.9),
-        ("torso/torso-vshape-incr", 0.65),
-        ("torso/torso-muscle-dorsi-incr", 1.0),
-        ("torso/torso-muscle-pectoral-incr", 1.0),
-        ("arms/l-upperarm-muscle-incr", 1.0),
-        ("arms/r-upperarm-muscle-incr", 1.0),
-        ("arms/l-lowerarm-muscle-incr", 0.9),
-        ("arms/r-lowerarm-muscle-incr", 0.9),
-        ("arms/l-upperarm-shoulder-muscle-incr", 0.95),
-        ("arms/r-upperarm-shoulder-muscle-incr", 0.95),
-        ("legs/l-upperleg-muscle-incr", 0.85),
-        ("legs/r-upperleg-muscle-incr", 0.85),
-        ("chin/chin-width-incr", 0.95),
-        ("chin/chin-bones-incr", 0.9),
-        ("chin/chin-prognathism-incr", 0.95),
-        ("chin/chin-height-incr", 0.55),
-        ("eyebrows/eyebrows-trans-down", 0.7),
-        ("eyebrows/eyebrows-angle-down", 0.45),
+        # Heavy heroic orc: NO torso-vshape-incr (avoids Barbie wasp waist!).
+        # Broad shoulders balanced with thick waist, strong hips & thick neck.
+        ("torso/torso-scale-horiz-incr", 0.52),
+        ("torso/torso-scale-depth-incr", 0.45),
+        ("torso/measure-shoulder-dist-incr", 0.72),
+        ("torso/measure-waist-circ-incr", 0.78),
+        ("torso/measure-hips-circ-incr", 0.68),
+        ("hip/hip-scale-horiz-incr", 0.52),
+        ("hip/hip-scale-depth-incr", 0.35),
+        ("neck/neck-scale-horiz-incr", 0.68),
+        ("neck/neck-scale-depth-incr", 0.52),
+        ("neck/measure-neck-circ-incr", 0.58),
+        ("torso/torso-muscle-dorsi-incr", 0.85),
+        ("torso/torso-muscle-pectoral-incr", 0.82),
+        ("arms/l-upperarm-muscle-incr", 0.85),
+        ("arms/r-upperarm-muscle-incr", 0.85),
+        ("arms/l-lowerarm-muscle-incr", 0.78),
+        ("arms/r-lowerarm-muscle-incr", 0.78),
+        ("arms/l-upperarm-shoulder-muscle-incr", 0.82),
+        ("arms/r-upperarm-shoulder-muscle-incr", 0.82),
+        ("legs/l-upperleg-muscle-incr", 0.78),
+        ("legs/r-upperleg-muscle-incr", 0.78),
+        ("chin/chin-width-incr", 0.78),
+        ("chin/chin-bones-incr", 0.72),
+        ("chin/chin-prognathism-incr", 0.62),
+        ("chin/chin-height-incr", 0.38),
+        ("eyebrows/eyebrows-trans-down", 0.58),
+        ("eyebrows/eyebrows-angle-down", 0.38),
         ("ears/l-ear-shape-pointed", 0.65),
         ("ears/r-ear-shape-pointed", 0.65),
-        ("nose/nose-scale-horiz-incr", 0.65),
-        ("nose/nose-nostrils-width-incr", 0.6),
+        ("nose/nose-scale-horiz-incr", 0.52),
+        ("nose/nose-nostrils-width-incr", 0.45),
     ],
     "cyborg": [
         ("head/head-square", 0.45),
@@ -621,26 +643,27 @@ SPECIES_SPECS: Dict[str, List[Tuple[str, float]]] = {
         ("eyes/r-eye-corner2-up", 0.25),
     ],
     "alien": [
-        ("head/head-invertedtriangular", 0.65),
-        ("head/head-scale-vert-incr", 0.4),
-        ("head/head-back-scale-depth-incr", 0.55),
-        ("forehead/forehead-scale-vert-incr", 0.55),
-        ("eyes/l-eye-scale-incr", 0.95),
-        ("eyes/r-eye-scale-incr", 0.95),
-        ("eyes/l-eye-corner2-up", 0.75),
-        ("eyes/r-eye-corner2-up", 0.75),
-        ("eyes/l-eye-trans-out", 0.3),
-        ("eyes/r-eye-trans-out", 0.3),
-        ("nose/nose-scale-horiz-decr", 0.6),
-        ("nose/nose-scale-depth-decr", 0.65),
-        ("nose/nose-flaring-decr", 0.5),
-        ("chin/chin-width-decr", 0.55),
-        ("ears/l-ear-scale-decr", 0.6),
-        ("ears/r-ear-scale-decr", 0.6),
-        ("neck/neck-scale-vert-incr", 0.45),
-        ("neck/neck-scale-horiz-decr", 0.35),
-        ("torso/torso-scale-horiz-decr", 0.35),
-        ("legs/upperlegs-height-incr", 0.35),
+        # Sleek sculpted alien: pivot-safe (no vertical leg/neck shift), no egghead inflation.
+        ("head/head-invertedtriangular", 0.26),
+        ("head/head-scale-horiz-decr", 0.10),
+        ("head/head-back-scale-depth-incr", 0.16),
+        ("forehead/forehead-scale-vert-incr", 0.14),
+        ("cheek/l-cheek-bones-incr", 0.72),
+        ("cheek/r-cheek-bones-incr", 0.72),
+        ("eyes/l-eye-scale-incr", 0.52),
+        ("eyes/r-eye-scale-incr", 0.52),
+        ("eyes/l-eye-corner2-up", 0.42),
+        ("eyes/r-eye-corner2-up", 0.42),
+        ("eyes/l-eye-trans-out", 0.16),
+        ("eyes/r-eye-trans-out", 0.16),
+        ("nose/nose-scale-horiz-decr", 0.45),
+        ("nose/nose-scale-depth-decr", 0.38),
+        ("nose/nose-flaring-decr", 0.35),
+        ("chin/chin-width-decr", 0.28),
+        ("ears/l-ear-scale-decr", 0.45),
+        ("ears/r-ear-scale-decr", 0.45),
+        ("neck/neck-scale-horiz-decr", 0.18),
+        ("torso/torso-scale-horiz-decr", 0.25),
     ],
 }
 
@@ -687,7 +710,7 @@ def enhance_species_shape_key(
                 sign_x = 1.0 if b.x >= 0 else -1.0
                 sk.data[i].co = cur + Vector((sign_x * 0.028 * factor, 0.058 * factor, 0.032 * factor))
     elif species == "orc":
-        # Stronger pointed orc ear flare + unmistakable heavy jaw & brow
+        # Stronger pointed orc ear flare only — uniform stature scale (1.05x) lives on modelContainer.
         if ear_idxs:
             for i in ear_idxs:
                 b = basis.data[i].co
@@ -695,44 +718,29 @@ def enhance_species_shape_key(
                 out_amt = max(0.0, (abs(b.x) - 0.088) / 0.025)
                 if out_amt > 0.08:
                     sign_x = 1.0 if b.x >= 0 else -1.0
-                    sk.data[i].co = cur + Vector((sign_x * 0.016 * out_amt, 0.028 * out_amt, 0.016 * out_amt))
-        if lip_idxs:
-            for i in lip_idxs:
-                cur = sk.data[i].co
-                b = basis.data[i].co
-                if cur.z < 1.50 and 0.012 < abs(b.x) < 0.028 and b.y < -0.10:
-                    sk.data[i].co = cur + Vector((0.0, -0.004, 0.002))
-        # Subtle hero-scale orc stature boost (1.06x)
-        for i in range(n_verts):
-            p = sk.data[i].co
-            sk.data[i].co = Vector((p.x * 1.05, p.y * 1.05, p.z * 1.06))
-        min_z = min(sk.data[i].co.z for i in range(n_verts))
-        for i in range(n_verts):
-            sk.data[i].co.z -= min_z
-    elif species == "dwarf":
-        # Classic sturdy dwarf stature (~0.78 height, broader width/depth)
-        for i in range(n_verts):
-            p = sk.data[i].co
-            sk.data[i].co = Vector((p.x * 1.04, p.y * 1.04, p.z * 0.78))
-        min_z = min(sk.data[i].co.z for i in range(n_verts))
-        for i in range(n_verts):
-            sk.data[i].co.z -= min_z
-    elif species == "halfling":
-        # Classic compact halfling stature (~0.64 height, friendly proportions)
-        for i in range(n_verts):
-            p = sk.data[i].co
-            sk.data[i].co = Vector((p.x * 0.74, p.y * 0.74, p.z * 0.64))
-        min_z = min(sk.data[i].co.z for i in range(n_verts))
-        for i in range(n_verts):
-            sk.data[i].co.z -= min_z
-    elif species == "alien":
-        # Subtle tall sleek alien stature (1.07x height)
-        for i in range(n_verts):
-            p = sk.data[i].co
-            sk.data[i].co = Vector((p.x * 0.96, p.y * 0.96, p.z * 1.07))
-        min_z = min(sk.data[i].co.z for i in range(n_verts))
-        for i in range(n_verts):
-            sk.data[i].co.z -= min_z
+                    sk.data[i].co = cur + Vector((sign_x * 0.015 * out_amt, 0.024 * out_amt, 0.014 * out_amt))
+    elif species in ("dwarf", "halfling", "alien"):
+        # 100% pivot-safe: NO vertex scaling here! Uniform species stature scale is applied on
+        # `modelContainer.scale` in Three.js so mesh, skeleton bones, and CC-03 wearables scale together.
+        pass
+
+    # Log quantitative height & head aspect ratio check (unsquashed head invariant).
+    body_idxs = get_vertex_group_indices(obj, "body") or set(range(n_verts))
+    b_zs = [basis.data[i].co.z for i in body_idxs]
+    s_zs = [sk.data[i].co.z for i in body_idxs]
+    b_h = max(b_zs) - min(b_zs)
+    s_h = max(s_zs) - min(s_zs)
+    b_min_z = min(b_zs)
+    s_min_z = min(s_zs)
+    b_head = [basis.data[i].co for i in body_idxs if basis.data[i].co.z >= b_min_z + 0.86 * b_h]
+    s_head = [sk.data[i].co for i in body_idxs if basis.data[i].co.z >= b_min_z + 0.86 * b_h]
+    def head_ratio(pts):
+        if len(pts) < 10:
+            return 1.0
+        hw = max(p.x for p in pts) - min(p.x for p in pts)
+        hh = max(p.z for p in pts) - min(p.z for p in pts)
+        return hh / max(hw, 1e-4)
+    print(f"  [species] {species}: height={s_h:.3f}m (basis={b_h:.3f}m), head_h/w={head_ratio(s_head):.3f} (basis={head_ratio(b_head):.3f})")
 
 
 # ---------------------------------------------------------------------------
@@ -982,15 +990,13 @@ def create_eye_iris_image(name: str, iris_rgb=(65, 130, 175)) -> bpy.types.Image
 def bake_smooth_underwear_rgba(
     obj: bpy.types.Object,
     variant: str,
-    size: int = 512,
+    size: int = 1024,
 ) -> bpy.types.Image:
     """
-    Rasterize a smooth, razor-clean athletic underwear garment RGBA texture in UV space
-    using each polygon's 3D body coordinates (shorts + sports top on feminine/neutral).
-    Includes subtle dark slate weave + thin Cyan waist/hem trim accent (Palworld x Overwatch style).
+    Rasterize a smooth, matte gray athletic underwear garment RGBA texture in UV space
+    matching the Golden Reference sheets (human-male-style-ref.png / human-female-style-ref.png).
     """
     img = bpy.data.images.new(name=f"SagaTree_Underwear_{variant}", width=size, height=size, alpha=True)
-    # Use a 2D array via flat RGBA list initialized transparent
     pixels = [0.0] * (size * size * 4)
     uv_layer = obj.data.uv_layers.active
     body_v = get_vertex_group_indices(obj, "body")
@@ -998,7 +1004,6 @@ def bake_smooth_underwear_rgba(
         img.pack()
         return img
 
-    # Compute exact torso/hip height thresholds from the body's Basis coordinates
     basis = obj.data.shape_keys.key_blocks["Basis"] if obj.data.shape_keys else None
     def vco(vi: int) -> Vector:
         return basis.data[vi].co if basis else obj.data.vertices[vi].co
@@ -1008,36 +1013,63 @@ def bake_smooth_underwear_rgba(
     z0 = min(body_zs) if body_zs else 0.0
 
     # Normalized body height fractions (0 = floor, 1 = crown)
-    shorts_lo = z0 + 0.405 * h
-    shorts_hi = z0 + 0.545 * h
-    shorts_max_x = 0.22
-    top_lo = z0 + 0.675 * h
-    top_hi = z0 + 0.775 * h
-    top_max_x = 0.145
-    strap_lo = z0 + 0.765 * h
-    strap_hi = z0 + 0.848 * h
     include_top = variant in ("feminine", "neutral")
+    if include_top:
+        shorts_lo = z0 + 0.435 * h
+        shorts_hi = z0 + 0.540 * h
+        shorts_base = (0.255, 0.280, 0.325, 1.0)  # Matte cool medium-gray briefs (#8B919C)
+        shorts_trim = (0.190, 0.210, 0.250, 1.0)  # Subtle darker waistband/seam
+        bra_base = (0.360, 0.390, 0.440, 1.0)     # Matte light cool-gray sports bra (#A2A8B2)
+        bra_trim = (0.270, 0.295, 0.340, 1.0)     # Subtle underband/hem
+    else:
+        shorts_lo = z0 + 0.415 * h
+        shorts_hi = z0 + 0.540 * h
+        shorts_base = (0.340, 0.360, 0.400, 1.0)  # Matte medium-gray boxer briefs (ACES/MToon calibrated)
+        shorts_trim = (0.220, 0.240, 0.280, 1.0)  # Subtle darker elastic waistband
+        bra_base = shorts_base
+        bra_trim = shorts_trim
+    shorts_max_x = 0.22
+    top_lo = z0 + 0.678 * h
+    top_hi = z0 + 0.778 * h
+    top_max_x = 0.152
+    strap_hi = z0 + 0.848 * h
 
     def garment_sample(px: float, py: float, pz: float) -> Tuple[float, float, float, float]:
         ax = abs(px)
-        # Athletic shorts (strictly torso/thigh width so arms never pick up cyan trim)
+        # Boxer briefs / briefs with subtle darker waistband and hem
         if shorts_lo <= pz <= shorts_hi and ax <= shorts_max_x:
-            edge = min(pz - shorts_lo, shorts_hi - pz)
-            if edge < 0.0085:
-                return (0.04, 0.60, 0.74, 1.0)  # Subtle SagaTree Cyan trim band
-            return (0.08, 0.10, 0.15, 1.0)
-        # Athletic sports top + shoulder straps (feminine & neutral)
+            if pz >= shorts_hi - 0.020 or pz <= shorts_lo + 0.008:
+                return shorts_trim
+            return shorts_base
         if include_top:
-            if top_lo <= pz <= top_hi and ax <= top_max_x:
-                edge = min(pz - top_lo, top_hi - pz)
-                if edge < 0.0075:
-                    return (0.04, 0.60, 0.74, 1.0)
-                return (0.08, 0.10, 0.15, 1.0)
-            if strap_lo <= pz <= strap_hi and 0.052 <= ax <= 0.086:
-                edge_x = min(ax - 0.052, 0.086 - ax)
-                if edge_x < 0.0045:
-                    return (0.04, 0.60, 0.74, 1.0)
-                return (0.08, 0.10, 0.15, 1.0)
+            # Smooth athletic scoop sports bra whose curved armholes flow directly into the straps
+            strap_base_center = 0.072
+            strap_base_half_w = 0.017
+            strap_base_outer = strap_base_center + strap_base_half_w
+            if top_lo <= pz <= strap_hi and ax <= top_max_x:
+                if pz <= top_hi:
+                    t_y = (pz - top_lo) / max(top_hi - top_lo, 1e-4)
+                    # Smooth curve directly from outer chest (top_max_x) into strap outer edge (0.089)
+                    max_ax = top_max_x + (strap_base_outer - top_max_x) * (t_y ** 1.35)
+                    if ax > max_ax:
+                        return (0.0, 0.0, 0.0, 0.0)
+                    # Curved scoop neckline aligned flush with inner strap edge (no horizontal step!)
+                    neck_w = strap_base_center - strap_base_half_w if py < -0.01 else 0.055
+                    neck_d = 0.056 if py < -0.01 else 0.032
+                    if ax < neck_w:
+                        scoop_z = top_hi - neck_d * (1.0 - (ax / neck_w) ** 2)
+                        if pz > scoop_z:
+                            return (0.0, 0.0, 0.0, 0.0)
+                    if pz <= top_lo + 0.014:
+                        return bra_trim
+                    return bra_base
+                else:
+                    # Seamless tapered shoulder straps matching top_hi outer edge (no step!)
+                    t_s = (pz - top_hi) / max(strap_hi - top_hi, 1e-4)
+                    center_ax = strap_base_center + 0.005 * t_s
+                    half_w = strap_base_half_w - 0.002 * t_s
+                    if abs(ax - center_ax) <= half_w:
+                        return bra_base
         return (0.0, 0.0, 0.0, 0.0)
 
     def fill_tri_uv(uv0, uv1, uv2, c0, c1, c2):
@@ -1086,6 +1118,24 @@ def bake_smooth_underwear_rgba(
         for k in range(1, len(vs) - 1):
             fill_tri_uv(uvs[0], uvs[k], uvs[k + 1], cos[0], cos[k], cos[k + 1])
 
+    # Smooth alpha edge margin in UV triangle rasterization avoids sawtooth fringes on alphaMode:MASK
+    for py_i in range(size):
+        row = py_i * size
+        for px_i in range(size):
+            if pixels[(row + px_i) * 4 + 3] > 0.0:
+                continue
+            # Check immediate 4-neighbors to bleed garment RGB into transparent gutter pixels
+            # (prevents dark/jagged bilinear fringes on underwear hems).
+            for nx, ny in ((px_i - 1, py_i), (px_i + 1, py_i), (px_i, py_i - 1), (px_i, py_i + 1)):
+                if 0 <= nx < size and 0 <= ny < size:
+                    nidx = (ny * size + nx) * 4
+                    if pixels[nidx + 3] > 0.5:
+                        idx = (row + px_i) * 4
+                        pixels[idx] = pixels[nidx]
+                        pixels[idx + 1] = pixels[nidx + 1]
+                        pixels[idx + 2] = pixels[nidx + 2]
+                        break
+
     img.pixels.foreach_set(pixels)
     img.pack()
     return img
@@ -1132,7 +1182,7 @@ def build_underwear_shell(
     keep_indices = {i for i in range(len(uw.data.vertices)) if keep_vert(i)}
 
     # Bake smooth RGBA mask BEFORE deleting verts so UV matches 1:1
-    uw_img = bake_smooth_underwear_rgba(uw, variant, size=512)
+    uw_img = bake_smooth_underwear_rgba(uw, variant, size=1024)
 
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.object.select_all(action="DESELECT")
@@ -1149,7 +1199,7 @@ def build_underwear_shell(
     # Push Basis + all shape keys slightly outward along vertex normals to eliminate Z-fighting
     uw.data.update()
     normals = [v.normal.copy() for v in uw.data.vertices]
-    offset = 0.0055
+    offset = 0.0038
     if uw.data.shape_keys:
         for kb in uw.data.shape_keys.key_blocks:
             for i, n in enumerate(normals):
@@ -1160,14 +1210,14 @@ def build_underwear_shell(
 
     mat_uw = bpy.data.materials.new(name="Underwear_Garment")
     mat_uw.use_nodes = True
-    mat_uw.diffuse_color = (0.12, 0.15, 0.21, 1.0)
+    mat_uw.diffuse_color = (0.32, 0.35, 0.40, 1.0) if include_top else (0.34, 0.36, 0.40, 1.0)
     nt = mat_uw.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = uw_img
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
-    bsdf.inputs["Roughness"].default_value = 0.72
+    bsdf.inputs["Roughness"].default_value = 0.86
     mat_uw.blend_method = "CLIP" if hasattr(mat_uw, "blend_method") else "OPAQUE"
     if hasattr(mat_uw, "alpha_threshold"):
         mat_uw.alpha_threshold = 0.5
@@ -1227,9 +1277,9 @@ def build_orc_tusks(
         best_score = -1e9
         for i in cand_list:
             p = basis.data[i].co
-            if sign_x * p.x <= 0.004:
+            if sign_x * p.x <= 0.004 or p.z > mean_z:
                 continue
-            # Prefer forward (-Y), ~0.014-0.022m off midline, near lower tooth height
+            # Prefer lower-lip forward (-Y), ~0.014-0.022m off midline
             dx = abs(abs(p.x) - 0.018)
             dz = abs(p.z - (mean_z - 0.002))
             score = -dx * 2.5 - dz * 1.5 - (p.y - mean_y) * 1.2
@@ -1245,6 +1295,7 @@ def build_orc_tusks(
     lip_list = list(lip_idxs) if lip_idxs else cand_list
     lip_orc_min_y = min(orc_sk.data[i].co.y for i in lip_list)
     lip_orc_mid_z = sum(orc_sk.data[i].co.z for i in lip_list) / len(lip_list)
+    print(f"  [orc_tusks] lip_orc_min_y={lip_orc_min_y:.4f}, lip_orc_mid_z={lip_orc_mid_z:.4f}")
 
     # Build two curved tapered tusks (6 rings x 10 sides each = tiny compact mesh)
     bm = bmesh.new()
@@ -1252,28 +1303,30 @@ def build_orc_tusks(
     vert_orc_offset: list[Vector] = []
     rings = 6
     sides = 10
-    length = 0.032
-    base_radius = 0.0068
+    length = 0.024
+    base_radius = 0.0048
 
     for sign_x, anchor_i in ((1.0, anchor_l), (-1.0, anchor_r)):
         p0 = basis.data[anchor_i].co.copy()
         p0_orc = orc_sk.data[anchor_i].co.copy()
         # Tucked cleanly inside mouth behind closed lips on Basis
         tuck_base = p0 + Vector((0.0, 0.018, -0.006))
-        # On sd_species_orc, root sits right at the lower-lip corner front edge (clearing jaw!)
+        # On sd_species_orc, root seats INSIDE the mouth seam between lower/upper lip so tusks
+        # NEVER pierce the chin skin below the lower lip — curving cleanly forward & up past the upper lip.
+        orc_root_x = sign_x * max(0.016, min(0.026, abs(p0_orc.x) + 0.003))
         orc_root = Vector((
-            sign_x * 0.022,
-            lip_orc_min_y + 0.004,
-            lip_orc_mid_z - 0.012,
+            orc_root_x,
+            lip_orc_min_y + 0.005,
+            lip_orc_mid_z + 0.001,
         ))
         ring_verts = []
         for r in range(rings):
             t = r / (rings - 1)
-            rad = max(0.0008, base_radius * (1.0 - 0.85 * (t ** 1.25)))
+            rad = max(0.0008, base_radius * (1.0 - 0.84 * (t ** 1.25)))
             orc_center = orc_root + Vector((
-                sign_x * 0.006 * (t ** 1.3),
-                -0.014 * math.sin(t * math.pi * 0.65),
-                length * t,
+                sign_x * 0.003 * (t ** 1.3),
+                -0.014 * (t ** 0.72),
+                length * (t ** 1.15),
             ))
             basis_center = tuck_base + Vector((0.0, 0.0, 0.006 * t))
             row = []
@@ -1337,7 +1390,7 @@ def build_orc_tusks(
                 delta = delta + vert_orc_offset[v_idx]
             new_kb.data[v_idx].co = tusks.data.shape_keys.key_blocks["Basis"].data[v_idx].co + delta
 
-    mat_tusks = make_principled_material("Tusks", (0.93, 0.89, 0.78, 1.0), roughness=0.30)
+    mat_tusks = make_principled_material("Tusks", (0.84, 0.79, 0.66, 1.0), roughness=0.38)
     tusks.data.materials.clear()
     tusks.data.materials.append(mat_tusks)
     for p in tusks.data.polygons:
@@ -1402,9 +1455,9 @@ def assign_materials_and_strip_unused_helpers(obj: bpy.types.Object) -> None:
         bmesh.update_edit_mesh(obj.data)
         bpy.ops.object.mode_set(mode="OBJECT")
 
-    # Create stylized material slots (Skin is 100% pure tintable skin — proper linear RGB!)
-    mat_skin = make_principled_material("Skin", (0.76, 0.50, 0.34, 1.0), roughness=0.58, subsurface=0.06)
-    mat_lips = make_principled_material("Lips", (0.48, 0.18, 0.17, 1.0), roughness=0.42)
+    # Create stylized material slots (Skin is warm soft-real, lips natural skin-close matte nude)
+    mat_skin = make_principled_material("Skin", (0.76, 0.54, 0.40, 1.0), roughness=0.78, subsurface=0.04)
+    mat_lips = make_principled_material("Lips", (0.62, 0.39, 0.33, 1.0), roughness=0.66)
     mat_nails = make_principled_material("Nails", (0.74, 0.50, 0.40, 1.0), roughness=0.35)
     mat_eye_l = make_principled_material("Eye_Left", (1.0, 1.0, 1.0, 1.0), roughness=0.08)
     mat_eye_r = make_principled_material("Eye_Right", (1.0, 1.0, 1.0, 1.0), roughness=0.08)

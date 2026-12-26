@@ -296,7 +296,7 @@ async function assertAvatarModelResponseIsNotHtml(
 export class CharacterStudioRuntime {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
   private readonly controls: OrbitControls;
   private readonly loader = new GLTFLoader();
   private readonly modelContainer = new THREE.Group();
@@ -313,21 +313,43 @@ export class CharacterStudioRuntime {
     face: Readonly<Record<string, number>>;
     age?: number;
   } | null = null;
-  private getSpeciesCameraScale(speciesId: string | null): number {
+  private getSpeciesStatureScale(speciesId: string | null): number {
     switch (speciesId) {
       case 'dwarf':
-        return 0.82;
+        return 0.78;
       case 'halfling':
-        return 0.72;
+        return 0.68;
       case 'elf':
-        return 1.03;
+        return 1.02;
       case 'orc':
-        return 1.12;
+        return 1.05;
       case 'alien':
-        return 1.14;
+        return 1.05;
       default:
         return 1.0;
     }
+  }
+
+  private loadedModelIsFirstPartyMaster = false;
+
+  private syncModelContainerScale(): void {
+    const avatar = this.currentAvatar;
+    const manifest = this.currentManifest;
+    if (!avatar || !manifest) return;
+    // Skip legacy container stretching only when the model has sculpted morphs AND morph state is active.
+    const hasMorphState = Boolean(avatar.morph);
+    const widthScale = this.hasNativeBuildMorph && hasMorphState ? 1 : 0.88 + avatar.body.size * 0.0024;
+    const heightScale = this.hasNativeHeightMorph && hasMorphState ? 1 : 0.88 + avatar.body.height * 0.0024;
+    // For first-party master VRMs, uniform species stature is the single source of truth
+    // (ignore manifest.modelScale so non-human presets never double-scale).
+    const baseScale = this.loadedModelIsFirstPartyMaster
+      ? this.getSpeciesStatureScale(this.currentSpeciesId)
+      : manifest.modelScale;
+    this.modelContainer.scale.set(
+      baseScale * widthScale,
+      baseScale * heightScale,
+      baseScale * widthScale,
+    );
   }
 
   private lastFramedSpeciesId: string | null = null;
@@ -643,7 +665,12 @@ export class CharacterStudioRuntime {
         return;
       }
 
+      // Preserve morphs/species queued during async fetch before clearing outgoing model state.
+      const queuedPendingMorph = this.pendingMorph;
+      const queuedSpeciesId = this.currentSpeciesId;
       this.removeCurrentModel();
+      this.pendingMorph = queuedPendingMorph;
+      this.currentSpeciesId = queuedSpeciesId;
       this.isModelLoading = false;
       this.currentRoot = root;
       this.currentVrm = vrm;
@@ -656,13 +683,29 @@ export class CharacterStudioRuntime {
       const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
       this.hasNativeHeightMorph = morphSet.has('sd_body_height');
       this.hasNativeBuildMorph = morphSet.has('sd_body_build');
-      this.creatorShaderRuntime.bind(root, vrm);
-      this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);
       const isMasterVrm = isFirstPartyMasterModelUrl(safeUrl);
+      this.loadedModelIsFirstPartyMaster = isMasterVrm;
       if (isMasterVrm) {
+        this.creatorShaderRuntime.bind(root, vrm);
         this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));
       } else {
+        this.creatorShaderRuntime.unbind();
         this.modularTraitsRuntime.unbind();
+      }
+      // Capture true neutral rest bone quaternions BEFORE applying the default relaxed idle pose!
+      this.bindHumanoidBones(vrm, this.lastRigAnalysis);
+      this.rebuildLiveActAvatarOutput();
+      this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);
+      const faceDriveActive =
+        typeof performance !== 'undefined' && performance.now() - this.lastFaceTrackingDriveAt < 1500;
+      const shouldYieldIdle =
+        this.liveActDriveSuspendReason ||
+        this.faceMappingSuspendReason ||
+        this.faceMappingAuthoringActive ||
+        faceDriveActive;
+      if (!shouldYieldIdle) {
+        this.idlePoseRuntime.applyImmediate();
+        this.currentVrm?.update(0);
       }
       const morphToApply = this.pendingMorph ?? this.currentAvatar?.morph ?? { body: {}, face: {}, age: 0 };
       const avatarWithAge = this.currentAvatar ?? avatar;
@@ -679,8 +722,6 @@ export class CharacterStudioRuntime {
       this.onRigAnalysis?.(this.lastRigAnalysis);
       this.animationRuntime.bind(root, this.lastRigAnalysis);
       this.facialRuntime.bind(vrm);
-      this.bindHumanoidBones(vrm, this.lastRigAnalysis);
-      this.rebuildLiveActAvatarOutput();
       this.liveActRigDebug.bindModelRoot(root);
       this.liveActCharacterFaceDebug.bindModelRoot(root);
       this.faceAnchorsModelUrl = safeUrl;
@@ -785,7 +826,7 @@ export class CharacterStudioRuntime {
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
-      enabled: isFirstPartyMasterModelUrl(this.currentAvatar.model_url),
+      enabled: this.loadedModelIsFirstPartyMaster,
     });
   }
 
@@ -828,7 +869,7 @@ export class CharacterStudioRuntime {
       return empty;
     }
     const clothingColor = clothingTint(this.currentAvatar.traits.clothing);
-    const isFirstPartyMaster = isFirstPartyMasterModelUrl(this.currentAvatar.model_url);
+    const isFirstPartyMaster = this.loadedModelIsFirstPartyMaster;
     const isImportModel = Boolean(this.currentAvatar.model_url) && !isFirstPartyMaster;
     const result = this.lookRuntime.applyLookProfile(
       version,
@@ -944,8 +985,10 @@ export class CharacterStudioRuntime {
       this.styleLights.key.position.set(2.4, 3.1, 2.2);
       this.styleLights.fill.color.set('#8A5A3A');
       this.styleLights.fill.intensity = 0.72;
+      this.styleLights.fill.position.set(-2.4, 2.1, 2.2);
       this.styleLights.rim.color.set('#F59E0B');
       this.styleLights.rim.intensity = 1.4;
+      this.styleLights.rim.position.set(-2.2, 2.6, -3.2);
       this.floorMaterial?.color.set('#1F150E');
       this.floorRingMaterial?.color.set('#DBA038');
       this.renderer.toneMappingExposure = 1.06;
@@ -961,28 +1004,32 @@ export class CharacterStudioRuntime {
       this.styleLights.key.position.set(-2.6, 2.8, 2.5);
       this.styleLights.fill.color.set('#F43F5E');
       this.styleLights.fill.intensity = 1.15;
+      this.styleLights.fill.position.set(2.4, 2.1, 2.2);
       this.styleLights.rim.color.set('#E879F9');
       this.styleLights.rim.intensity = 2.1;
+      this.styleLights.rim.position.set(2.2, 2.6, -3.2);
       this.floorMaterial?.color.set('#0B0A1F');
       this.floorRingMaterial?.color.set('#22D3EE');
       this.renderer.toneMappingExposure = 1.14;
       return;
     }
-    // Default: daylight crisp studio 3-point lighting (reusing scratch Color/Fog)
-    applyBgAndFog('#0B1424', 8, 24);
-    this.styleLights.hemisphere.color.set('#D8E6F7');
-    this.styleLights.hemisphere.groundColor.set('#1E293B');
-    this.styleLights.hemisphere.intensity = 0.92;
-    this.styleLights.key.color.set('#FFF6E8');
-    this.styleLights.key.intensity = 1.9;
-    this.styleLights.key.position.set(2.2, 3.6, 2.8);
-    this.styleLights.fill.color.set('#7FB5E8');
+    // Default: daylight crisp portrait 3-point studio lighting (reusing scratch Color/Fog)
+    applyBgAndFog('#0B1322', 8, 24);
+    this.styleLights.hemisphere.color.set('#E8F0FA');
+    this.styleLights.hemisphere.groundColor.set('#222A38');
+    this.styleLights.hemisphere.intensity = 0.82;
+    this.styleLights.key.color.set('#FFF7EC');
+    this.styleLights.key.intensity = 2.05;
+    this.styleLights.key.position.set(2.1, 3.3, 3.1);
+    this.styleLights.fill.color.set('#B8CCE4');
     this.styleLights.fill.intensity = 0.85;
-    this.styleLights.rim.color.set('#09A8C2');
-    this.styleLights.rim.intensity = 1.25;
+    this.styleLights.fill.position.set(-2.4, 2.1, 2.2);
+    this.styleLights.rim.color.set('#7EC8E3');
+    this.styleLights.rim.intensity = 1.3;
+    this.styleLights.rim.position.set(-2.2, 2.6, -3.2);
     this.floorMaterial?.color.set('#111C2E');
     this.floorRingMaterial?.color.set('#097D92');
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.04;
   }
 
   /** CC-02: Switch procedural idle stance (`Entspannt` | `Stolz` | `Kampfbereit` | `Schleichend` | `Arkan`). */
@@ -1028,7 +1075,7 @@ export class CharacterStudioRuntime {
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
-      enabled: isFirstPartyMasterModelUrl(this.currentAvatar.model_url),
+      enabled: this.loadedModelIsFirstPartyMaster,
     });
   }
 
@@ -1660,7 +1707,9 @@ export class CharacterStudioRuntime {
     const prevPosition = this.camera.position.clone();
     const prevNear = this.camera.near;
     const prevFar = this.camera.far;
+    const prevMinDistance = this.controls.minDistance;
     try {
+      this.controls.minDistance = 0.2;
       this.fitPortraitCamera();
       return this.liveActCharacterFaceDebug.runWithoutSampling(() =>
         this.liveActRigDebug.runWithoutHelper(() => {
@@ -1669,6 +1718,7 @@ export class CharacterStudioRuntime {
         }),
       );
     } finally {
+      this.controls.minDistance = prevMinDistance;
       this.controls.target.copy(prevTarget);
       this.camera.position.copy(prevPosition);
       this.camera.near = prevNear;
@@ -1699,15 +1749,7 @@ export class CharacterStudioRuntime {
     const hairHidden =
       effective.hiddenGroups.includes('hair') || effective.traits.hair === 'bald';
 
-    // Skip legacy container stretching only when the model has sculpted morphs AND morph state is active.
-    const hasMorphState = Boolean(avatar.morph);
-    const widthScale = this.hasNativeBuildMorph && hasMorphState ? 1 : 0.88 + avatar.body.size * 0.0024;
-    const heightScale = this.hasNativeHeightMorph && hasMorphState ? 1 : 0.88 + avatar.body.height * 0.0024;
-    this.modelContainer.scale.set(
-      manifest.modelScale * widthScale,
-      manifest.modelScale * heightScale,
-      manifest.modelScale * widthScale,
-    );
+    this.syncModelContainerScale();
 
     const clothingColor = clothingTint(effective.traits.clothing ?? avatar.traits.clothing);
     root.traverse((object) => {
@@ -1724,7 +1766,7 @@ export class CharacterStudioRuntime {
       restoreMaterialStyleSnapshots(allSnapshots);
     }
 
-    const isFirstPartyMaster = isFirstPartyMasterModelUrl(avatar.model_url);
+    const isFirstPartyMaster = this.loadedModelIsFirstPartyMaster;
     const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;
     if (this.mtoonStyleEnabled) {
       applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
@@ -1893,6 +1935,7 @@ export class CharacterStudioRuntime {
     });
 
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
+    this.syncModelContainerScale();
 
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
       this.lastFramedSpeciesId = this.currentSpeciesId;
@@ -1909,13 +1952,11 @@ export class CharacterStudioRuntime {
 
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
-    const speciesScale = this.getSpeciesCameraScale(this.currentSpeciesId);
-    const scaledHeight = size.y * speciesScale;
-    const scaledCenterY = bounds.min.y + scaledHeight * 0.5;
+    // modelContainer already applies uniform species stature scale, so bounds.size.y is exact!
     const verticalFov = THREE.MathUtils.degToRad(this.camera.fov);
-    const distance = Math.max(1.6, (scaledHeight * 0.6) / Math.tan(verticalFov / 2));
-    this.controls.target.set(center.x, scaledCenterY * 0.96, center.z);
-    this.camera.position.set(center.x, scaledCenterY * 0.98, center.z + distance * 1.1);
+    const distance = Math.max(1.4, (size.y * 0.62) / Math.tan(verticalFov / 2));
+    this.controls.target.set(center.x, center.y * 0.96, center.z);
+    this.camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.1);
     this.camera.near = Math.max(0.01, distance / 100);
     this.camera.far = Math.max(30, distance * 8);
     this.camera.updateProjectionMatrix();
@@ -2129,6 +2170,7 @@ export class CharacterStudioRuntime {
     this.cc03MaterialSnapshots.clear();
     this.hasNativeHeightMorph = false;
     this.hasNativeBuildMorph = false;
+    this.loadedModelIsFirstPartyMaster = false;
     this.pendingMorph = null;
     this.currentSpeciesId = null;
     this.lastFramedSpeciesId = null;
