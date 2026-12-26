@@ -585,7 +585,7 @@ export class AvatarCreatorShaderRuntime {
     }
 
     // 2. Natural skin-derived lips + vertical micro-crease normal + subtle moisture clearcoat
-    const lipLayers = style.skinLayers.filter((l) => l.kind === 'makeup_lips');
+    const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
     const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
       this.lastLipsKey = lipsKey;

@@ -30305,11 +30305,11 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-            "sha256": "a3d24d230ad253a8f7594944f89e7c73fad138fb3f467fe5681e851cd884436e"
+            "sha256": "482f568467057106def3aeb3a8fb4d849cf4cd1218fd7352df0e18a6f4074f28"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-            "sha256": "cefba4fed12403cadae773379560ba240fb6ad75cb88bb69b53ced5b8b3e2963"
+            "sha256": "d414961ef1bf8403d91cc47e719d3bcf1d37bd5a934b0071158346f700262007"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
@@ -30757,7 +30757,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "bcf29f1dad48d594ff7a61433951831e43347c140a58ea9d242fbc0cb4268a2d",
+      "sourceContractSha256": "d0ff6f7b3ea9a30f5b51650ca9b3697bc7598d302a713134af5c5d09e8b7edfe",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31447,25 +31447,25 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
           "line": 379,
-          "endLine": 421,
+          "endLine": 422,
           "name": "applyLipPbrToMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 423,
-          "endLine": 454,
+          "line": 424,
+          "endLine": 455,
           "name": "applyEyePbrToMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 456,
-          "endLine": 464,
+          "line": 457,
+          "endLine": 465,
           "name": "isCanvasImageSource"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 466,
-          "endLine": 485,
+          "line": 467,
+          "endLine": 486,
           "name": "applyNailPbrToMaterials"
         },
         {

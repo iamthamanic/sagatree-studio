@@ -256,7 +256,44 @@ try {
     assert.ok(maxEm >= 3.0, `${asset.path} HDR emissiveStrength=${maxEm} < 3.0`);
   }
   console.log('✓ 18/18 void-cloak & cyberware GLBs carry HDR KHR_materials_emissive_strength >= 3.0');
-  console.log('PASS: cc-04-character-effects-check.self-test (5/5)');
+
+  // 6. Disabled makeup_lips layers must not tint or gloss lip materials (Codex P2 regression)
+  const pbrMod = await bundleAndLoad(
+    'src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts',
+    'avatar-creator-shader-pbr-maps.mjs',
+  );
+  const lipNatural = new THREE.MeshPhysicalMaterial({ color: '#FFFFFF' });
+  const lipDisabled = new THREE.MeshPhysicalMaterial({ color: '#FFFFFF' });
+  const lipEnabled = new THREE.MeshPhysicalMaterial({ color: '#FFFFFF' });
+  const sampleLip = {
+    id: 'lips-1',
+    kind: 'makeup_lips',
+    enabled: false,
+    color: '#FF0066',
+    opacity: 0.9,
+    offsetX: 0,
+    offsetY: 0,
+    scale: 1,
+    rotationDeg: 0,
+  };
+  pbrMod.applyLipPbrToMaterials([lipNatural], [229, 194, 163], [], null, true);
+  pbrMod.applyLipPbrToMaterials([lipDisabled], [229, 194, 163], [sampleLip], null, true);
+  pbrMod.applyLipPbrToMaterials([lipEnabled], [229, 194, 163], [{ ...sampleLip, enabled: true }], null, true);
+  assert.equal(lipDisabled.color.getHexString(), lipNatural.color.getHexString(), 'disabled lip layer matches natural color');
+  assert.equal(lipDisabled.roughness, lipNatural.roughness, 'disabled lip layer matches natural roughness');
+  assert.equal(lipDisabled.clearcoat, lipNatural.clearcoat, 'disabled lip layer matches natural clearcoat');
+  assert.notEqual(lipEnabled.color.getHexString(), lipNatural.color.getHexString(), 'enabled lip layer tints lips');
+  const runtimeSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts'),
+    'utf8',
+  );
+  assert.match(runtimeSrc, /filter\(\(l\)\s*=>\s*l\.enabled\s*&&\s*l\.kind\s*===\s*'makeup_lips'\)/, 'runtime filters enabled makeup_lips');
+  lipNatural.dispose();
+  lipDisabled.dispose();
+  lipEnabled.dispose();
+  console.log('✓ disabled makeup_lips layers excluded from lip PBR compositing');
+
+  console.log('PASS: cc-04-character-effects-check.self-test (6/6)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

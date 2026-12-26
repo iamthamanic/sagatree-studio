@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `bcf29f1dad48d594ff7a61433951831e43347c140a58ea9d242fbc0cb4268a2d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `d0ff6f7b3ea9a30f5b51650ca9b3697bc7598d302a713134af5c5d09e8b7edfe`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2191,15 +2191,16 @@ export function applyLipPbrToMaterials(
     naturalRgb[2] / 255,
     THREE.SRGBColorSpace,
   );
+  const activeLipLayers = lipLayers.filter((layer) => layer.enabled);
   for (const mat of lipMaterials) {
     const m = mat as MutableMat;
     if (!m.color) continue;
     const defineChanged = setMatTextures(m, { normalMap: lipNormalTex });
     if (m.normalScale) m.normalScale.set(0.32, 0.32);
-    if (lipLayers.length > 0) {
+    if (activeLipLayers.length > 0) {
       const composite = naturalColor.clone();
       let maxOpacity = 0;
-      for (const layer of lipLayers) {
+      for (const layer of activeLipLayers) {
         const op = Math.max(0, Math.min(1, layer.opacity));
         composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), op);
         if (op > maxOpacity) maxOpacity = op;
@@ -2216,13 +2217,13 @@ export function applyLipPbrToMaterials(
       if ('clearcoat' in m) m.clearcoat = isPbrMode ? 0.08 : 0.05;
       if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.36;
     }
-    if ('envMapIntensity' in m) m.envMapIntensity = lipLayers.length > 0 ? 0.92 : 0.72;
+    if ('envMapIntensity' in m) m.envMapIntensity = activeLipLayers.length > 0 ? 0.92 : 0.72;
     if (defineChanged) mat.needsUpdate = true;
   }
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:423
+### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:424
 
 ```ts
 export function applyEyePbrToMaterials(
@@ -2259,7 +2260,7 @@ export function applyEyePbrToMaterials(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:456
+### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:457
 
 ```ts
 export function isCanvasImageSource(value: unknown): value is CanvasImageSource {
@@ -2273,7 +2274,7 @@ export function isCanvasImageSource(value: unknown): value is CanvasImageSource 
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:466
+### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:467
 
 ```ts
 export function applyNailPbrToMaterials(
@@ -2817,7 +2818,7 @@ export class AvatarCreatorShaderRuntime {
     }
 
     // 2. Natural skin-derived lips + vertical micro-crease normal + subtle moisture clearcoat
-    const lipLayers = style.skinLayers.filter((l) => l.kind === 'makeup_lips');
+    const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
     const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
       this.lastLipsKey = lipsKey;
@@ -15453,8 +15454,8 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `3d30e7463eaa2e6a855fea9f9579deae6d9877e2655922c504c29ca363cd8c43` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `ecae8a3705c024b4a9d9c05266d2409ef55b4b78e04dd835dea0a0f0e3463cb0` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `a3d24d230ad253a8f7594944f89e7c73fad138fb3f467fe5681e851cd884436e` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `cefba4fed12403cadae773379560ba240fb6ad75cb88bb69b53ced5b8b3e2963` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `482f568467057106def3aeb3a8fb4d849cf4cd1218fd7352df0e18a6f4074f28` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `d414961ef1bf8403d91cc47e719d3bcf1d37bd5a934b0071158346f700262007` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-sss.ts` | `d91bf97b6c5336af013327908741f9c5c45b7af39a7264924d66e5bd74b9c257` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |

@@ -390,15 +390,16 @@ export function applyLipPbrToMaterials(
     naturalRgb[2] / 255,
     THREE.SRGBColorSpace,
   );
+  const activeLipLayers = lipLayers.filter((layer) => layer.enabled);
   for (const mat of lipMaterials) {
     const m = mat as MutableMat;
     if (!m.color) continue;
     const defineChanged = setMatTextures(m, { normalMap: lipNormalTex });
     if (m.normalScale) m.normalScale.set(0.32, 0.32);
-    if (lipLayers.length > 0) {
+    if (activeLipLayers.length > 0) {
       const composite = naturalColor.clone();
       let maxOpacity = 0;
-      for (const layer of lipLayers) {
+      for (const layer of activeLipLayers) {
         const op = Math.max(0, Math.min(1, layer.opacity));
         composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), op);
         if (op > maxOpacity) maxOpacity = op;
@@ -415,7 +416,7 @@ export function applyLipPbrToMaterials(
       if ('clearcoat' in m) m.clearcoat = isPbrMode ? 0.08 : 0.05;
       if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.36;
     }
-    if ('envMapIntensity' in m) m.envMapIntensity = lipLayers.length > 0 ? 0.92 : 0.72;
+    if ('envMapIntensity' in m) m.envMapIntensity = activeLipLayers.length > 0 ? 0.92 : 0.72;
     if (defineChanged) mat.needsUpdate = true;
   }
 }
