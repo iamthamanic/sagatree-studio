@@ -2,8 +2,8 @@
 
 - **License:** `CC0-1.0` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** `0`
-- **Generator script:** `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `141` GLBs (`26.90 MB` total after `EXT_meshopt_compression`)
+- **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
+- **Total assets:** `141` GLBs (`39.50 MiB` / `41415876 B` total after `EXT_meshopt_compression`)
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
 - `makehuman_system_assets_cc0.zip` (MakeHuman Community)
@@ -17,50 +17,50 @@
 
 | Category | ID | Label | Source | Author(s) | License | Avg GLB |
 |---|---|---|---|---|---|---:|
-| `beard` | `beard-braided` | Flechtbart | clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo | Rehman Polanski | CC0-1.0 | ~99 KB |
-| `beard` | `beard-full` | Vollbart | clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo | Rehman Polanski | CC0-1.0 | ~89 KB |
-| `beard` | `beard-short` | Kurzer Bart | clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo | culturalibre | CC0-1.0 | ~74 KB |
-| `beard` | `goatee` | Kinnbart | clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo | culturalibre | CC0-1.0 | ~74 KB |
-| `beard` | `mustache-thin` | Schnurrbart | clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo | Rehman Polanski | CC0-1.0 | ~55 KB |
-| `beard` | `stubble-cyber` | Cyber-Stoppel | clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo | Rehman Polanski | CC0-1.0 | ~59 KB |
-| `cyberware` | `cranial-ports` | Schädelports | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~28 KB |
-| `cyberware` | `hud-lens` | HUD-Linse | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~21 KB |
-| `cyberware` | `jaw-plate` | Kieferplatte | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~23 KB |
-| `cyberware` | `neural-lace` | Neural Lace | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~25 KB |
-| `cyberware` | `optic-implant` | Optik-Implantat | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~24 KB |
-| `hair` | `braided` | Geflochten | hair/braid01/braid01.mhclo | MakeHuman Community | CC0-1.0 | ~117 KB |
-| `hair` | `buzz-undercut` | Undercut | hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo | MakeHuman Community | CC0-1.0 | ~43 KB |
-| `hair` | `crew-cut` | Crew Cut | hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~81 KB |
-| `hair` | `data-cables` | Datenkabel | hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~102 KB |
-| `hair` | `dwarf-braids` | Zwergenzöpfe | hair/bob02/bob02.mhclo | MakeHuman Community | CC0-1.0 | ~76 KB |
-| `hair` | `long` | Lang | hair/long01/long01.mhclo | MakeHuman Community | CC0-1.0 | ~114 KB |
-| `hair` | `mage-hood-hair` | Magierfrisur | hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo | MRT | CC0-1.0 | ~81 KB |
-| `hair` | `neon-spikes` | Neon-Spikes | hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~63 KB |
-| `hair` | `ponytail-tech` | Tech-Pferdeschwanz | hair/culturalibre_hair_05/culturalibre_hair_05.mhclo | culturalibre | CC0-1.0 | ~102 KB |
-| `hair` | `short` | Kurz | hair/short01/short01.mhclo | MakeHuman Community | CC0-1.0 | ~91 KB |
-| `hair` | `silver-cascade` | Silberkaskade | hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~46 KB |
-| `hair` | `topknot` | Topknot | hair/ponytail01/ponytail01.mhclo | MakeHuman Community | CC0-1.0 | ~112 KB |
-| `hair` | `warrior-mohawk` | Kriegs-Iro | hair/short04/short04.mhclo | MakeHuman Community | CC0-1.0 | ~53 KB |
-| `hair` | `wild` | Wild | hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo | MakeHuman Community | CC0-1.0 | ~48 KB |
-| `hair` | `zero-g-float` | Zero-G | hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo | MakeHuman Community | CC0-1.0 | ~43 KB |
-| `head-props` | `amulet` | Amulett | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~29 KB |
-| `head-props` | `antennae` | Antennen | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~27 KB |
-| `head-props` | `earring` | Ohrring | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~24 KB |
-| `head-props` | `eyepatch` | Augenklappe | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~27 KB |
-| `head-props` | `goggles` | Schutzbrille | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~29 KB |
-| `head-props` | `horns-curved` | Gebogene Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~23 KB |
-| `head-props` | `horns-small` | Kleine Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~22 KB |
-| `head-props` | `tiara` | Diadem | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~29 KB |
-| `outfit` | `armor` | Plattenrüstung | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/matcreator_mc-scifi-armor_helios/matcreator_mc-scifi-armor_helios.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~652 KB |
-| `outfit` | `casual` | Alltag | clothes/female_casualsuit01/female_casualsuit01.mhclo, clothes/male_casualsuit01/male_casualsuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~476 KB |
-| `outfit` | `corpo-suit` | Corpo-Anzug | clothes/shoes01/shoes01.mhclo, clothes/shoes03/shoes03.mhclo, clothes/toigo_female_suit/toigo_female_suit.mhclo, clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo | MRT, MakeHuman Community | CC0-1.0 | ~645 KB |
-| `outfit` | `flight-suit` | Fluganzug | clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~539 KB |
-| `outfit` | `lab-coat` | Laborkittel | clothes/male_worksuit01/male_worksuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~556 KB |
-| `outfit` | `leather` | Lederwams | clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo, clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo, clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo | Rehman Polanski | CC0-1.0 | ~533 KB |
-| `outfit` | `marine-armor` | Marine-Panzer | clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo, clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo | MatCreator, culturalibre | CC0-1.0 | ~511 KB |
-| `outfit` | `monk-wraps` | Mönchsbinden | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~586 KB |
-| `outfit` | `noble` | Adelsgewand | clothes/female_elegantsuit01/female_elegantsuit01.mhclo, clothes/male_elegantsuit01/male_elegantsuit01.mhclo, clothes/shoes01/shoes01.mhclo, clothes/shoes03/shoes03.mhclo | MakeHuman Community | CC0-1.0 | ~549 KB |
-| `outfit` | `ranger-cloak` | Waldläufer | clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo | Donitz | CC0-1.0 | ~337 KB |
-| `outfit` | `robe` | Magierrobe | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~616 KB |
-| `outfit` | `street-synth` | Street Synth | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~592 KB |
-| `outfit` | `void-cloak` | Void-Mantel | clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo, clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo | MatCreator, culturalibre | CC0-1.0 | ~636 KB |
+| `beard` | `beard-braided` | Flechtbart | clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo | Rehman Polanski | CC0-1.0 | ~477 KiB |
+| `beard` | `beard-full` | Vollbart | clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo | Rehman Polanski | CC0-1.0 | ~456 KiB |
+| `beard` | `beard-short` | Kurzer Bart | clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo | culturalibre | CC0-1.0 | ~222 KiB |
+| `beard` | `goatee` | Kinnbart | clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo | culturalibre | CC0-1.0 | ~222 KiB |
+| `beard` | `mustache-thin` | Schnurrbart | clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo | Rehman Polanski | CC0-1.0 | ~193 KiB |
+| `beard` | `stubble-cyber` | Cyber-Stoppel | clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo | Rehman Polanski | CC0-1.0 | ~193 KiB |
+| `cyberware` | `cranial-ports` | Schädelports | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~50 KiB |
+| `cyberware` | `hud-lens` | HUD-Linse | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~29 KiB |
+| `cyberware` | `jaw-plate` | Kieferplatte | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~36 KiB |
+| `cyberware` | `neural-lace` | Neural Lace | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~44 KiB |
+| `cyberware` | `optic-implant` | Optik-Implantat | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~40 KiB |
+| `hair` | `braided` | Geflochten | hair/braid01/braid01.mhclo | MakeHuman Community | CC0-1.0 | ~347 KiB |
+| `hair` | `buzz-undercut` | Undercut | hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo | MakeHuman Community | CC0-1.0 | ~350 KiB |
+| `hair` | `crew-cut` | Crew Cut | hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~428 KiB |
+| `hair` | `data-cables` | Datenkabel | hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~477 KiB |
+| `hair` | `dwarf-braids` | Zwergenzöpfe | hair/bob02/bob02.mhclo | MakeHuman Community | CC0-1.0 | ~350 KiB |
+| `hair` | `long` | Lang | hair/long01/long01.mhclo | MakeHuman Community | CC0-1.0 | ~440 KiB |
+| `hair` | `mage-hood-hair` | Magierfrisur | hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo | MRT | CC0-1.0 | ~437 KiB |
+| `hair` | `neon-spikes` | Neon-Spikes | hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~296 KiB |
+| `hair` | `ponytail-tech` | Tech-Pferdeschwanz | hair/culturalibre_hair_05/culturalibre_hair_05.mhclo | culturalibre | CC0-1.0 | ~218 KiB |
+| `hair` | `short` | Kurz | hair/short01/short01.mhclo | MakeHuman Community | CC0-1.0 | ~562 KiB |
+| `hair` | `silver-cascade` | Silberkaskade | hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~152 KiB |
+| `hair` | `topknot` | Topknot | hair/ponytail01/ponytail01.mhclo | MakeHuman Community | CC0-1.0 | ~529 KiB |
+| `hair` | `warrior-mohawk` | Kriegs-Iro | hair/short04/short04.mhclo | MakeHuman Community | CC0-1.0 | ~372 KiB |
+| `hair` | `wild` | Wild | hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo | MakeHuman Community | CC0-1.0 | ~297 KiB |
+| `hair` | `zero-g-float` | Zero-G | hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo | MakeHuman Community | CC0-1.0 | ~414 KiB |
+| `head-props` | `amulet` | Amulett | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~75 KiB |
+| `head-props` | `antennae` | Antennen | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~48 KiB |
+| `head-props` | `earring` | Ohrring | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~40 KiB |
+| `head-props` | `eyepatch` | Augenklappe | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~50 KiB |
+| `head-props` | `goggles` | Schutzbrille | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~58 KiB |
+| `head-props` | `horns-curved` | Gebogene Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~37 KiB |
+| `head-props` | `horns-small` | Kleine Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~34 KiB |
+| `head-props` | `tiara` | Diadem | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~57 KiB |
+| `outfit` | `armor` | Plattenrüstung | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/matcreator_mc-scifi-armor_helios/matcreator_mc-scifi-armor_helios.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~670 KiB |
+| `outfit` | `casual` | Alltag | clothes/female_casualsuit01/female_casualsuit01.mhclo, clothes/male_casualsuit01/male_casualsuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~350 KiB |
+| `outfit` | `corpo-suit` | Corpo-Anzug | clothes/shoes01/shoes01.mhclo, clothes/shoes03/shoes03.mhclo, clothes/toigo_female_suit/toigo_female_suit.mhclo, clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo | MRT, MakeHuman Community | CC0-1.0 | ~384 KiB |
+| `outfit` | `flight-suit` | Fluganzug | clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~335 KiB |
+| `outfit` | `lab-coat` | Laborkittel | clothes/male_worksuit01/male_worksuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~371 KiB |
+| `outfit` | `leather` | Lederwams | clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo, clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo, clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo | Rehman Polanski | CC0-1.0 | ~405 KiB |
+| `outfit` | `marine-armor` | Marine-Panzer | clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo, clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo | MatCreator, culturalibre | CC0-1.0 | ~427 KiB |
+| `outfit` | `monk-wraps` | Mönchsbinden | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~450 KiB |
+| `outfit` | `noble` | Adelsgewand | clothes/female_elegantsuit01/female_elegantsuit01.mhclo, clothes/male_elegantsuit01/male_elegantsuit01.mhclo, clothes/shoes01/shoes01.mhclo, clothes/shoes03/shoes03.mhclo | MakeHuman Community | CC0-1.0 | ~382 KiB |
+| `outfit` | `ranger-cloak` | Waldläufer | clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo | Donitz | CC0-1.0 | ~321 KiB |
+| `outfit` | `robe` | Magierrobe | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~470 KiB |
+| `outfit` | `street-synth` | Street Synth | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~377 KiB |
+| `outfit` | `void-cloak` | Void-Mantel | clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo, clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo | MatCreator, culturalibre | CC0-1.0 | ~507 KiB |

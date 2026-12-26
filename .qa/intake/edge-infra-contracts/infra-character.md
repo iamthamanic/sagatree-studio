@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `25bb90a2fa0892313411df2d7392fe6706c15f50d3a0298b34f22b30f5088386`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `0288c7130f31f2e82726337309a46026471b34a304f7e9d4a87197f14c0b13e8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -559,7 +559,7 @@ export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | unde
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:825
+### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:892
 
 ```ts
 export class AvatarCreatorShaderRuntime {
@@ -615,8 +615,7 @@ export class AvatarCreatorShaderRuntime {
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       for (const mat of materialsOf(obj)) {
-        const lower = (mat.name ?? '').toLowerCase();
-        if (lower.includes('eyebrow') || lower.includes('beard')) {
+        if (isFacialHairMaterialName(mat.name ?? '')) {
           if (!this.facialHairMaterials.includes(mat)) {
             this.facialHairMaterials.push(mat);
             addedFacialHair = true;
@@ -624,7 +623,7 @@ export class AvatarCreatorShaderRuntime {
           if (!this.baselineMap.has(mat)) {
             this.baselineMap.set(mat, captureBaseline(mat));
           }
-        } else if (lower.includes('hair')) {
+        } else if (isHairMaterialName(mat.name ?? '')) {
           if (!this.hairMaterials.includes(mat)) {
             this.hairMaterials.push(mat);
             addedHairTex = true;
@@ -643,6 +642,7 @@ export class AvatarCreatorShaderRuntime {
 
   /** Remove material references belonging to an unmounted modular hair/beard root (CC-03). */
   unregisterAdditionalRoot(root: THREE.Object3D): void {
+    if (this.disposed) return;
     const mats = new Set<THREE.Material>();
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
@@ -664,37 +664,93 @@ export class AvatarCreatorShaderRuntime {
     const safeHairHex = sanitizeColorHex(hairColorHex, '#231D1A');
     const hairBase = sanitizeColorHex(style.hair.baseColor || safeHairHex, safeHairHex);
     const hairHi = sanitizeColorHex(style.hair.highlightColor, '#6C5442');
-    const hairKey = `${hairBase}|${hairHi}|${style.hair.highlightStrength}|${style.hair.graying}`;
-    if (this.hairMaterials.length > 0 && hairKey !== this.lastHairKey) {
+    const hiStrength = Number.isFinite(style.hair.highlightStrength)
+      ? Math.max(0, Math.min(1, style.hair.highlightStrength))
+      : 0;
+    const graying = Number.isFinite(style.hair.graying)
+      ? Math.max(0, Math.min(1, style.hair.graying))
+      : 0;
+
+    // Live sRGB-converted tint for textured hair/beard maps (preserves alpha cutouts & strand shading)
+    const blendedHair = mixRgb(
+      mixRgb(hexToRgb(hairBase), hexToRgb(hairHi), hiStrength * 0.42),
+      [208, 212, 218],
+      graying * 0.78,
+    );
+    const hairTint = new THREE.Color().setRGB(
+      blendedHair[0] / 255,
+      blendedHair[1] / 255,
+      blendedHair[2] / 255,
+      THREE.SRGBColorSpace,
+    );
+    const hairShadeTint = hairTint.clone().multiplyScalar(0.68);
+
+    const untexturedHairMats: THREE.Material[] = [];
+    for (const mat of this.hairMaterials) {
+      const baseline = this.baselineMap.get(mat);
+      const m = mat as MutableMat;
+      if (baseline?.originalMap) {
+        // Never overwrite authored strand/alpha texture with opaque gradient CanvasTexture.
+        let defineChanged = setMatTextures(m, {
+          map: baseline.originalMap,
+          shadeMultiplyTexture: baseline.originalMap,
+        });
+        if (applyAlphaCutoutFlags(m, baseline)) defineChanged = true;
+        m.color?.copy(hairTint);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShadeTint);
+        if (defineChanged) mat.needsUpdate = true;
+      } else {
+        untexturedHairMats.push(mat);
+      }
+    }
+
+    const hairKey = `${hairBase}|${hairHi}|${hiStrength}|${graying}`;
+    if (untexturedHairMats.length > 0 && hairKey !== this.lastHairKey) {
       this.lastHairKey = hairKey;
       const hCanvas = this.ensureCanvas('hair', HAIR_SIZE);
       const ctx = hCanvas?.getContext('2d');
       if (hCanvas && ctx) {
-        drawHairGradient(ctx, hairBase, hairHi, style.hair.highlightStrength, style.hair.graying);
+        drawHairGradient(ctx, hairBase, hairHi, hiStrength, graying);
         this.hairTex = this.ensureTexture('hair', hCanvas);
         this.hairTex.needsUpdate = true;
       }
     }
-    if (this.hairMaterials.length > 0 && this.hairTex) {
-      const hairShade = new THREE.Color(hairBase).multiplyScalar(0.72);
-      for (const mat of this.hairMaterials) {
+    if (untexturedHairMats.length > 0 && this.hairTex) {
+      for (const mat of untexturedHairMats) {
         const m = mat as MutableMat;
         const defineChanged = setMatTextures(m, {
           map: this.hairTex,
           shadeMultiplyTexture: this.hairTex,
         });
         m.color?.set('#ffffff');
-        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShade);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(hairShadeTint);
         if (defineChanged) mat.needsUpdate = true;
       }
     }
+
     if (this.facialHairMaterials.length > 0) {
-      const effectiveFacial = mixRgb(hexToRgb(hairBase), [208, 212, 218], style.hair.graying * 0.78);
-      const tint = new THREE.Color(effectiveFacial[0] / 255, effectiveFacial[1] / 255, effectiveFacial[2] / 255);
+      const effectiveFacial = mixRgb(hexToRgb(hairBase), [208, 212, 218], graying * 0.78);
+      const facialTint = new THREE.Color().setRGB(
+        effectiveFacial[0] / 255,
+        effectiveFacial[1] / 255,
+        effectiveFacial[2] / 255,
+        THREE.SRGBColorSpace,
+      );
+      const facialShade = facialTint.clone().multiplyScalar(0.68);
       for (const mat of this.facialHairMaterials) {
+        const baseline = this.baselineMap.get(mat);
         const m = mat as MutableMat;
-        m.color?.copy(tint);
-        if (m.shadeColorFactor) m.shadeColorFactor.copy(tint).multiplyScalar(0.72);
+        let defineChanged = false;
+        if (baseline?.originalMap) {
+          defineChanged = setMatTextures(m, {
+            map: baseline.originalMap,
+            shadeMultiplyTexture: baseline.originalMap,
+          });
+          if (applyAlphaCutoutFlags(m, baseline)) defineChanged = true;
+        }
+        m.color?.copy(facialTint);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(facialShade);
+        if (defineChanged) mat.needsUpdate = true;
       }
     }
   }
@@ -726,10 +782,10 @@ export class AvatarCreatorShaderRuntime {
         } else if (lower === 'eye_right' || lower.includes('eye_right')) {
           if (!this.eyeRightMaterials.includes(mat)) this.eyeRightMaterials.push(mat);
           registerBaseline(mat);
-        } else if (lower.includes('eyebrow') || lower.includes('beard')) {
+        } else if (isFacialHairMaterialName(mat.name ?? '')) {
           if (!this.facialHairMaterials.includes(mat)) this.facialHairMaterials.push(mat);
           registerBaseline(mat);
-        } else if (lower.includes('hair')) {
+        } else if (isHairMaterialName(mat.name ?? '')) {
           if (!this.hairMaterials.includes(mat)) this.hairMaterials.push(mat);
           registerBaseline(mat);
         }
@@ -12632,7 +12688,7 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `2f10a4976588ac2224a57422b6088cc2c827bcd4828fcbd489d89ad29b8072e9` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `58f75e179a9eb0fab4408a3c0666bf17d7891f8191ed8488bf93e6eeeed65592` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `567566395991b292dad2cbf383762d43f0ddd05cb67f23530800ba418be75604` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `95aec9589229c8edbf02fdd6f4c4dab14d6f6c9ab37fad975496e6908e02cea9` |
