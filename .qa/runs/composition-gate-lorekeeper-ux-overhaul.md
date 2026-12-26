@@ -1,7 +1,7 @@
 # Composition Gate — lorekeeper-ux-overhaul
 
 - Feature slug: `lorekeeper-ux-overhaul`
-- HEAD_SHA: a865cdb88baca9049c9178b7fb0c4038d86ac5bd
+- HEAD_SHA: 0c79df77959c323e12b2951777a036ecb178734c
 - BASE_SHA: 34c6d2b1b7a6f14f3855a39a54230238f5d455c0
 - Date: 2026-12-26
 - Verdict: CLEAR
@@ -42,4 +42,5 @@ A saga GM or player uses the overhauled Lorekeeper workspace (`/sagas/:sagaPubli
 | Security: client `nodeId` oracle, unbounded `meta`/`strokeColor`/`coords`, raw `BEGIN` | Medium/Low | api/store | Fixed | `lk-node-`/`lk-edge-` validation, `sanitizeCanvasMeta`, finite bounds, `SAVEPOINT` |
 | Arch: undo/redo edge loss, negative-year sort, `Cmd/Ctrl` hijack, pointer cancel | Critical/High | app | Fixed | Edge restore w/ ID, offset sort codec, modifier guard, `onStagePointerCancel` |
 | UX/A11y: Warmes Papier `#020617` stage mix, dark petrol text contrast, `<44px` hit targets, edge delete trap | Critical/High | app/css | Fixed | `var(--muted)` stage, `dark:text-cyan-300`, `min-h-11`/`min-w-11` targets, separated edge label/delete |
+| Codex P2: read-only shared notes, `selected_players` canvas grants, logical undo/redo history, selectable drawing strokes | P2 | store/app | Fixed (`0c79df779`) | Read-only `LoreNoteModal`, `checkArticleAccess` helper, combined `historyRef` + `syncGenRef` sync, SVG stroke hit-targets + E2E/self-test |
 | Residual Low/Info follow-ups | Low/Info | app | Deferred | `LoreRelationshipsPane` & `StatusChip` full i18n, viewport persistence, wiki primitive dedup |
