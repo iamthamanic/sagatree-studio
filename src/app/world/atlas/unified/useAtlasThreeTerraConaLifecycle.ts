@@ -116,7 +116,7 @@ export function useAtlasThreeTerraConaLifecycle(deps: {
         return;
       }
       attempts += 1;
-      if (attempts < 40) {
+      if (attempts < 150) {
         timerId = window.setTimeout(tryRestore, 100);
       } else {
         deps.onRestoreTerraConaBuildingConsumedRef.current?.();

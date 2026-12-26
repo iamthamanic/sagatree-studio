@@ -51,4 +51,4 @@ sources:
 - **Self-test:** `scripts/loc-ratchet.self-test.mjs` (8/8 PASS).
 - **Known CI timing flakes (Low/Medium tech-debt):**
   - `e2e/mp-u02-dice-ui.spec.ts:260` checks that `hintText` does not contain `'47'` (roll modifier `+47`), which collides with wall-clock timestamps like `03:47:54`.
-  - `e2e/terra-cona-city-interiors.spec.ts:297` can fail under heavy SwiftShader load if `useAtlasThreeTerraConaLifecycle.ts:119` (`40 × 100ms = 4s` poll) expires before Dornell finishes re-hydrating or if `mapKey`/`terraConaSettlementCapital` clears the restored selection.
+  - `e2e/terra-cona-city-interiors.spec.ts:297` previously failed under heavy SwiftShader load because `WorldAtlasWorkbench.tsx:801` omitted the `editor.map?.id === pendingBuildingRestore.mapId` guard and `useAtlasThreeTerraConaLifecycle.ts:119` expired after `40 × 100ms = 4s` before Dornell re-mounted. Fixed in PR `#1451` (`editor.map?.id` guard + `150 × 100ms = 15s` poll budget).

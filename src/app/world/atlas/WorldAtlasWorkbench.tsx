@@ -798,7 +798,7 @@ export function WorldAtlasWorkbench({
                 terraConaInteriorPersisted={isPersistedBuildingActive}
                 restoreTerraConaBuildingId={
                   pendingBuildingRestore &&
-                  editor.activeMapId === pendingBuildingRestore.mapId &&
+                  editor.activeMapId === pendingBuildingRestore.mapId && editor.map?.id === pendingBuildingRestore.mapId &&
                   !virtualBuilding &&
                   terraConaActive
                     ? pendingBuildingRestore.buildingId
