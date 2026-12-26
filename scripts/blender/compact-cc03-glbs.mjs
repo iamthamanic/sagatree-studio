@@ -297,9 +297,9 @@ function compactGlb(filePath) {
   // Put real data in buffer 0; define virtual fallback buffer 1 per EXT_meshopt_compression spec.
   writeGlb(filePath, gltf, rawChunks);
   const { gltf: checkGltf, rawBuf: checkBuf, jsonLen: checkJsonLen } = readGlb(filePath);
-  const totalUncomp = align4(
-    views.filter((v) => v.buffer === 1).reduce((sum, v) => sum + v.byteLength, 0),
-  );
+  const totalUncomp = views
+    .filter((v) => v.buffer === 1)
+    .reduce((sum, v) => sum + align4(v.byteLength), 0);
   checkGltf.buffers.push({
     byteLength: totalUncomp,
     extensions: { EXT_meshopt_compression: { fallback: true } },

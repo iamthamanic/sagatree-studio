@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T06:33:55.150Z",
+  "generated_at": "2026-12-26T19:10:59.760Z",
   "rules_version": 1,
   "count": 793,
   "assets": [
@@ -3190,7 +3190,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-feminine-v1.vrm",
-      "sha256": "4c4a66d26e9149860401d105bae98ada400ee914891ec6cf5aa55ec29ccffe98",
+      "sha256": "c0f03b185b484ac0c9045970acf7e293f6a37839ddba4b31edf0dc3be0eb04fa",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3203,7 +3203,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-masculine-v1.vrm",
-      "sha256": "c7a9455e3cf8846b17f96f875d374d018a43335d28aa36d8c7180088e90a689a",
+      "sha256": "516efb16b87b86a0c178ecbcdcc98d3c6903dca358036c74580e054facddb936",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3216,7 +3216,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-neutral-v1.vrm",
-      "sha256": "e57e5740bf49c59a60b1f7583d8bbce9027d23590ae31483f80ec0f5829be21a",
+      "sha256": "d8b50f530964ba3c5662809b0e969c55a0fdc23d5a2c74f761729d0c21a93dd8",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3229,7 +3229,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-braided/feminine.glb",
-      "sha256": "8a50e6be92a3f42743debff25945ca058168277a7c5eae5a10f5c6637f5c8b43",
+      "sha256": "178c8294a3767da9e9a68d765f7ac4d6686e3c2c1bc84d8d77aafbe869bbbccc",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3242,7 +3242,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-braided/masculine.glb",
-      "sha256": "d6dcea2ae33018c723cada0ae50182df1361e4ba4cdbabee5fc2463ef555f20d",
+      "sha256": "9a7cf207f41ba8973fb5832e9e590da02d0d3aae70d9648ec134ddeabbe73500",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3255,7 +3255,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-braided/neutral.glb",
-      "sha256": "d96bcb8de4df540269a4f184b213bd864a6db0b6022aebf4012cd467f0f563de",
+      "sha256": "4c69d73cc9e48c8b69555d4b64468c9cc6239497c2025d16d6dc404201a8a255",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3268,7 +3268,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-full/feminine.glb",
-      "sha256": "26560c8e6e1bfbce18c95d1761feea98fb69980cc5d772d230098374f1fff9b7",
+      "sha256": "193f9ca81e617184e37059ce958dc534bc00047e459509a7bf6271d855491e30",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3281,7 +3281,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-full/masculine.glb",
-      "sha256": "a1742275e50d078f249a073b931ce9ba5dd97810b1aa26cbd580c70f36b0a294",
+      "sha256": "7176de875dc059d3913505c0b37131965c01f4bc13383652d8871624cb6f3126",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3294,7 +3294,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-full/neutral.glb",
-      "sha256": "2bf676d7f75a99ea477299d090329a7da1fd073598003612e2ee9cf8d2f61727",
+      "sha256": "95ff84c4842cc4fac1e29d8743aa45c536c41d9cb7dcf0069ca7da9d879301b7",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3307,7 +3307,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-short/feminine.glb",
-      "sha256": "9d75390d3051b56f67bf70183c5ce0bff0bd787f8bd29de9e7524b6044582e58",
+      "sha256": "82e05cbb9bd5080c58bce4b629343087cdf4182604f14914bfcaa45a8e2a629c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3320,7 +3320,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-short/masculine.glb",
-      "sha256": "ca3a8acacf9794c7d3efe46a3baa77e715efe3c775c061f135c504fa5cafcdd7",
+      "sha256": "2382bc66431b9cfc044dab7376f80dd14011f33ed44d225e210642e1d3c11ace",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3333,7 +3333,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-short/neutral.glb",
-      "sha256": "fa9b343a39f7cde63aeb3b0ee164bb5d6546744757ea706fe40b4b277782e78e",
+      "sha256": "0ed755ca7fa56821e614340d2225afb450b6bbf26b8ef5df811fd2b50101d16a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3346,7 +3346,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/goatee/feminine.glb",
-      "sha256": "0c431620c00cdd3099f89a8fc23f2aa0143629449db8a9803424c21ba8cfdcc8",
+      "sha256": "d97e3deae2efd9f407d2193569748086bd55f0407f8583a70d8bb84c601437a0",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3359,7 +3359,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/goatee/masculine.glb",
-      "sha256": "8282360fa498e867923de8f432d1d5d4d51a2fc8aa5c6be8db19cb78b0de5fd1",
+      "sha256": "e8370b814a5433cefd7921c8d05e441a3d75281e9bdea415f191add4c4a31734",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3372,7 +3372,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/goatee/neutral.glb",
-      "sha256": "4c4cc7f1f285631f3863471a55b6a15f5415ae719aa6d56998c246a76dbbfb3c",
+      "sha256": "057ce94df98bea6a32bf56c067d8d7f288c1e922c34532ddd25b590978ea8aa8",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3385,7 +3385,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/mustache-thin/feminine.glb",
-      "sha256": "d9706e7b2cc3589eaa8787bb1c108514b31773fddeb6b6e840d3811c95aa683b",
+      "sha256": "7e2a7cb43698eefd679c07acf13bc84aa569014104cad5663f63f8c881878261",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3398,7 +3398,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/mustache-thin/masculine.glb",
-      "sha256": "4fdf6c960e287de1a5f602e381f887970a6d8e49ad696544161b05a65c43e36e",
+      "sha256": "e0909246c4a38681c0250e2240fea30dcef90656045303982905f09f43a48521",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3411,7 +3411,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/mustache-thin/neutral.glb",
-      "sha256": "1c073ecf033c237a008514c88381a1edc74c04c1245aeaf0cd175ebecc5635a8",
+      "sha256": "e4c3aece131ca7a87d137eac1b95aa797898b288e8a25bcf4e3fa4beeffe753d",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3424,7 +3424,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/stubble-cyber/feminine.glb",
-      "sha256": "826a3836c38c6bcf028be95b961eb245a409091e8d0e93b8c9880c34c9ac88cc",
+      "sha256": "bfd4694f347054e4097693ce876ad19f40df3d667ea6d6648c5d86822647f0cd",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3437,7 +3437,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/stubble-cyber/masculine.glb",
-      "sha256": "486922992f0cba30cbf34e1e3c9b38651a1250f976b5ddbddb7a07666c334754",
+      "sha256": "c60ce823f0d037472a0885181ff6622298618c11e714b8087209cc27010ea7fa",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3450,7 +3450,7 @@
     },
     {
       "path": "public/assets/avatars/traits/beard/stubble-cyber/neutral.glb",
-      "sha256": "39d927ee9611cd46be8194cc2020420f1568307bb862d97fe1058e3477d1e7eb",
+      "sha256": "ffe6d01dc141d2b31081b2150bbd660a67fecaad459f49a1bc4a2aa4715d3a15",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3463,7 +3463,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/cranial-ports/feminine.glb",
-      "sha256": "f7c2d3865d9ea1f78619edb25c2b6fa2e8ec2eb1cd65742fce222545d8e763f4",
+      "sha256": "c77fd73ef092b1a7648b4001bec87870f174f48514a614210c7cdc16ed8f728a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3476,7 +3476,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/cranial-ports/masculine.glb",
-      "sha256": "565d70b557d4883bc7df9f57ee28b9542f9997e403a1b3458ef044c981144d92",
+      "sha256": "3ce5dd4d347a3b51a5c99691958f64074bfbcb4f923adcf265724500a58aecef",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3489,7 +3489,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/cranial-ports/neutral.glb",
-      "sha256": "ba099f48a68ccbc1c93d5456a6b838c203f3f7961a72d41e6f2839b5e8e1cdcb",
+      "sha256": "24aa48548bb6bc1c9f63af92fc50e2b2118481e97ffc698c4afacada3d2c851f",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3502,7 +3502,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/hud-lens/feminine.glb",
-      "sha256": "bade7ed6057c0f1ff8ceb0f8698e59772a4f5401380a35c42771b0f39ab1dc8a",
+      "sha256": "cc63365dd9ed5f8e6ecd30ba2cdcabcc88e44ad754a66a9abffbaef5b10e7881",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3515,7 +3515,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/hud-lens/masculine.glb",
-      "sha256": "a6a43e5f5da6ebca9aeb2de86f0d1398ed6ff063b640d3e10d7b810823fb0885",
+      "sha256": "af22454359be94d76d4824d8555846d291fffff4b9557d27f22740e80c3a95ce",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3528,7 +3528,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/hud-lens/neutral.glb",
-      "sha256": "aa86d05c556b451546afb7a07400c7eda969c824b168fd2efd14ca47ea305d3c",
+      "sha256": "95a5b4092aa8c0b89a8ac0d997597665dd121d53b810085e8a7c4ea7624897cc",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3541,7 +3541,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/jaw-plate/feminine.glb",
-      "sha256": "b024bf938b1d095b87b4f51b88a80f5ec1ec6b3e244f3593c71372537f2d4e5a",
+      "sha256": "98cda36a1f69c137572628bd9aae22ee7d758dad1250bfd3054bd5a6ff6e3b44",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3554,7 +3554,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/jaw-plate/masculine.glb",
-      "sha256": "1f088545fd20cae316c131ba2f351cecdd1b8845372d2fa6c852b09de1fec237",
+      "sha256": "6eafe248d0dfdd6d207d9756f9c957f97e570c986f2a2986ab0785ad64fd75a1",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3567,7 +3567,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/jaw-plate/neutral.glb",
-      "sha256": "2f2d35950acb56ba83f3400e191593bb168c7670183637231ecb3f3f986edbc5",
+      "sha256": "e57ffb2eb6a4faf0af999f488391be5e3aa5c2155617532bd21b5c4f65c39c25",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3580,7 +3580,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/neural-lace/feminine.glb",
-      "sha256": "78c68e1c2a0194b2ad69135ca07b850e2c0440103c6663a1a6e390316f1a5264",
+      "sha256": "a123fc35563d6dced53d7252b7f43ab67e28653cc4a8461eb68c3165df87b378",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3593,7 +3593,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/neural-lace/masculine.glb",
-      "sha256": "b1698928a8584a90abb4e970964cf451b015e629f0ab0377ca2b92d9f88aec88",
+      "sha256": "552bfa42c6de516dec11b149fda10d1fdef9dbc029163e8f8109768359c0ae53",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3606,7 +3606,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/neural-lace/neutral.glb",
-      "sha256": "00244e125f0797de05f99404ac1bde163668cca09ac7dadbd3cca2c1af410400",
+      "sha256": "65b374f14d60285eb99860a10136001633a967ce0bfa9cdbd5a5236b1d6da834",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3619,7 +3619,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/optic-implant/feminine.glb",
-      "sha256": "79dde43fd47c73f4fe1535c9195020d43eb05c740deab3c21848fabdbd2c5244",
+      "sha256": "c8f96dbc7a3c0d3432f7b4f329773fdfb21c64511a5177f49eed947ff75b9f44",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3632,7 +3632,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/optic-implant/masculine.glb",
-      "sha256": "7de7f6d4e9976b2feedab5f2bb0144dce842316d2f2e96050531d6936405c415",
+      "sha256": "6032cd7ce73cf7009a6aa610c05865678ec54b065dd02e8693cc6df885621055",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3645,7 +3645,7 @@
     },
     {
       "path": "public/assets/avatars/traits/cyberware/optic-implant/neutral.glb",
-      "sha256": "ff4566781113864472a29fac5ffb627285c1a79ced37fba878036d9c6852d44e",
+      "sha256": "f84ae065ee8cf6a57dc9daa77488a0560bcf43870f5bf6f0a6aa05b0349d057d",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3658,7 +3658,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/braided/feminine.glb",
-      "sha256": "606901f274f7589a7d501e66f64960c036fa3736724c8f5d18bcfca24d1bb037",
+      "sha256": "2af20e232b7fa17a41e65d3bdb42df1a7b7946475563ea0b93c7fc700be52143",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3671,7 +3671,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/braided/masculine.glb",
-      "sha256": "ad684ff73b482bd4f1f74eebcbc4a4c349992748f43b7dd469d06c9acc6d3e0f",
+      "sha256": "b94d658aa2217de6c51e9973917f23dac331c5b772a66bd193754a9189bbbc05",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3684,7 +3684,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/braided/neutral.glb",
-      "sha256": "aeb01a596a984cd59c52521da02bf3827782371fee146e8017edb7ce56c3f59a",
+      "sha256": "58cfe7c37c4b4ae15472d2de02f2cc2b6a412b70fd25d78b06345973fa4145ac",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3697,7 +3697,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/buzz-undercut/feminine.glb",
-      "sha256": "9281770b23f46f030843569179281c7b1b7944a97650b5a85abb7d18b2f5300d",
+      "sha256": "9f127eb40b62612a79c9eb0cd2c64bfcbccf789393ff7f5b625ca316f32dabec",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3710,7 +3710,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/buzz-undercut/masculine.glb",
-      "sha256": "e83773babe85a247e174f9461669862631379746100ca125dec13ca8de9b1d7b",
+      "sha256": "30e40f6fcf39a2dc6d41c89e274ba4a370dbba8df4eaa2de385881e216a84ec5",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3723,7 +3723,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/buzz-undercut/neutral.glb",
-      "sha256": "f15552e51d55e20ada535f457ab5afba332235f5c3d27e55e07f60963fcbce8f",
+      "sha256": "7768305253033952ca7e3bdadd07dbf26038e57acc44fc4851009c017e1c0164",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3736,7 +3736,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/crew-cut/feminine.glb",
-      "sha256": "5ec8c9bdcdf4695176af0d3300b4f439a153d0aa1c817149e4d3adb6b5d42239",
+      "sha256": "cb02847bd21427230a5fe25bfb96ea57af49bb0b9e9ca6f20681650c7ed8a363",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3749,7 +3749,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/crew-cut/masculine.glb",
-      "sha256": "2e8398a478690ebac249a1426334e12842530d2c416fb90106d6ef6236fbf7f3",
+      "sha256": "0d9da8ea0d985421ccf12d80ce9059f2a8767627d860ce8a1d87a4a0866fb439",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3762,7 +3762,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/crew-cut/neutral.glb",
-      "sha256": "56e1f8b089ffb88e32cfc4295e6400ba176a7dcddca05ecd8ecd75e596f10e7d",
+      "sha256": "44e98152526fafdee06c5cd96421ff23b5334855103ec00d9e42ad8d83649009",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3775,7 +3775,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/data-cables/feminine.glb",
-      "sha256": "97954fad17929a3690e967b6d4662db9d065ad93a8f6dcbd980447f03954a6e7",
+      "sha256": "dc6f0bed51c3483a7418d64d3f82d49ae61fdfde91c939b30ce4fe5610b7e9cf",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3788,7 +3788,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/data-cables/masculine.glb",
-      "sha256": "b197b0c97f075378482253e228a0fbb34daca6fed7fe3f9e52b9760bf044f661",
+      "sha256": "b35920222486e651feb419e2a18eaf18fea601dabb2f4902c8f15625b2ac6f5c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3801,7 +3801,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/data-cables/neutral.glb",
-      "sha256": "a9e225de50519b236d22ef8fb53b8c3020b00d47a4cfefb15852c6948da92084",
+      "sha256": "6a0e9b8770e91f3b7736f644615eea04822e0a5baef3a1b4cf19374ee37d27c5",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3814,7 +3814,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
-      "sha256": "b3d33d8d94fc740ef5435d5b669d2648898897f5cb0f3a04c267f15081479e32",
+      "sha256": "1be62420108d70fc1ae3d81e063bde50a7299a7064698a1593fef7bfd4be6636",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3827,7 +3827,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
-      "sha256": "0c3c08199170a6f8638f417bd1770fb6fee7e8c1a4ad6ab4afaf641a1f83047f",
+      "sha256": "a55e10819607b456a9331d2ae265167ee716988660eb2fca2e22f3a492e0ba27",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3840,7 +3840,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
-      "sha256": "df1f71309d2c96b10a6799f69cb0038de971e6eb1891b0431c1dec48de0ca683",
+      "sha256": "c26957249227fc6a1f03298a12db04b69a83865d372aabef94b2b6e43441d818",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3853,7 +3853,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/long/feminine.glb",
-      "sha256": "c1145d16e1e4e4a72ce465f0ddf848da93c808a7f0f0ef5479f1ef64454a2f49",
+      "sha256": "c7b089d972550679f39dc8d52e68289ffd49786cb4ec9b56d6fc7c41e844875c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3866,7 +3866,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/long/masculine.glb",
-      "sha256": "b816ae42ac7949e221ac91021fd53e0d1b58fd5d93c011c15ef651cd5d4b5993",
+      "sha256": "7b4d076913d8b67d527822eb62634be20cde8ddd0d7107c5eee80f31e4a2a7a4",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3879,7 +3879,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/long/neutral.glb",
-      "sha256": "d75ba627dde2212778ef33806e96c837a5c7ee2f74b6c75612e5f97651b1dc9a",
+      "sha256": "7ee4e99d64dfe9d096fcddc9b8e79c350429db9fcdd67b5dfabe65cb9ab459d4",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3892,7 +3892,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/mage-hood-hair/feminine.glb",
-      "sha256": "ff95f02069a68232ca9e7b249a83bf3b00dac9d21106e04b18379a6a6cfcfa8a",
+      "sha256": "3787763a833cff0c192d741be5a141a5ae4743c283c4f1f07c76d0d3960578aa",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3905,7 +3905,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/mage-hood-hair/masculine.glb",
-      "sha256": "70f4072c71e3d1656bf1fe71bf3346dbe709367bd54b7406cf0030cde609edd7",
+      "sha256": "5366cbe93e548af5bb6e69933da8934ddb9b5c4b09a5cc0228a3d88ec701b602",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3918,7 +3918,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/mage-hood-hair/neutral.glb",
-      "sha256": "5d02060aaa128454fa4082577f784835609fa6ae84e921151cf67f6f1818c3eb",
+      "sha256": "f5575e7c35765e2e7aca151bde957cb694314b3590b39ab6db1374c27475e631",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3931,7 +3931,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/neon-spikes/feminine.glb",
-      "sha256": "68ac7287f6fc6f2b363b699a38571c8dcdfe15c57f9fd50bb07935002728c0c9",
+      "sha256": "42ec205b3dd0db88f00920dde8d8a1e4814bb0bc55fd4b34517d40f48dc284c4",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3944,7 +3944,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/neon-spikes/masculine.glb",
-      "sha256": "d62cb2ffbbe146518dfabd76a0f3ccf0102ae9ddcd86952f19a34a658925b1f5",
+      "sha256": "7592e5c6371c7ec145d4b5b19f980f0ba4da5aca03ddbdda858d890eab3e919e",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3957,7 +3957,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/neon-spikes/neutral.glb",
-      "sha256": "82bbfca96709ca82a4e55382badeab8ec7bd3a746273c1fe5885e298e23f02df",
+      "sha256": "9f5b64ab90a5e3cf584d2daa400ab2ddf2910bd17e60614ce10cf7cc68a99d37",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3970,7 +3970,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
-      "sha256": "27d190f7a9af6e786f35577ac13a69f31aa4ce869dd6eedc485052a4c0a13fe2",
+      "sha256": "25db3eb6e418fc121a67b871cd19310799aa1875eb1794a0f93da43c4725f5bb",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3983,7 +3983,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
-      "sha256": "9d40c83f6891dfd56d2f39ca40422b180f0da36b86b2861e082771bb80ffceb1",
+      "sha256": "20922da0a2013fd4e216efdb0100e34c8a0f087c2e9e8cea0f2b5436ff98952a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3996,7 +3996,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
-      "sha256": "6d5c7da965809271de6c71bbdcbb1eb8c00f763d4211494e3f58d86b2547012f",
+      "sha256": "36c0c2c967d19898c433de3f92ed0dac965aafd97057acc855fc3ac41f1334aa",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4009,7 +4009,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/short/feminine.glb",
-      "sha256": "49b7c4617f178ddaf52c58dad00a4498193ae60ab464a105ba5af4ca4f6e088c",
+      "sha256": "7eaf75cbd16c7f8ef3604a429182e6ae7a16a2ff97424a03c8dc1fe191313025",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4022,7 +4022,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/short/masculine.glb",
-      "sha256": "ce7f1a53ccef5f3053688ea6e3aab6cc65b87203a3d82efee642df89b9235cab",
+      "sha256": "30a6b87f3fc27a77c21df7482164e304376a505c593712d0f34cd95eca944e31",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4035,7 +4035,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/short/neutral.glb",
-      "sha256": "b029062b523bd63c4602911070fad0a7d27df82a6751d2820ef61e50cfd14018",
+      "sha256": "6e7571c43c1c38875631d98d34ac8ef0d42e7708a771d223d9d025ff90391d13",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4048,7 +4048,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/silver-cascade/feminine.glb",
-      "sha256": "462c66409692064eb8d84a92674f54da17d685f45cd0c84420f59e695517f1cb",
+      "sha256": "d5caed25e0b08f51afbdf3aabb193bb8b4d586c075200996acd7dbe138e4a171",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4061,7 +4061,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/silver-cascade/masculine.glb",
-      "sha256": "2b1423cad7a585d7da9a94f1ef2c5340c0391f78c313efb0aa81f23d0dc9f2d0",
+      "sha256": "e4da2c2e3e32c6f87491512ad2ca18e1bbb54cc224ec3d668f05f6077d79d98d",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4074,7 +4074,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/silver-cascade/neutral.glb",
-      "sha256": "da9495f033fc3ace23bdee93d7fd12974e86a470ca22cd695e7df57bda7d99dc",
+      "sha256": "590723e3f36f85dcf49eba60a25f437eaf3fae21a12869ee8f5042bb3dc91819",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4087,7 +4087,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/topknot/feminine.glb",
-      "sha256": "b7b0e4238a8d4a2cac6dda0efc79d870165aa48966d508ba948dc5883e9d25ac",
+      "sha256": "99d5b25cb2e6c7d3bdb2b218093d8c9fe51a8870c10bed4325b0fb9824db3f57",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4100,7 +4100,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/topknot/masculine.glb",
-      "sha256": "b51a1795b46e2096d1d49681fc29f2bf048aaa20e7382a3ee9fa8bfda99f04c9",
+      "sha256": "18f9bac40c3ef75d98cd0027a33f21fd9bc86c7040a3f6192dc419250eb26e92",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4113,7 +4113,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/topknot/neutral.glb",
-      "sha256": "ee4100456e139fd7de74d1a0e58a1a80fb4c1b32fb9a3a6b6c01b32c8a7aee5c",
+      "sha256": "003b9b0f83c9774c04ebcba2cf9e386a7aeb8d7fd5d07cf99d16dcf9137434fb",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4126,7 +4126,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/warrior-mohawk/feminine.glb",
-      "sha256": "65d8b0e4a805ae2c3c79531757a7dc98c7a4d4834f6914902d617f146f859ac1",
+      "sha256": "80214b583e6a30973a415dd297e6e3eb2901a1065ac5a2cca5a9315e9028c6dd",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4139,7 +4139,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/warrior-mohawk/masculine.glb",
-      "sha256": "d709a7cb1c22ba79695327e804e253e812d61352596df188f02287ef879cfbc3",
+      "sha256": "2dac29b3ea960516379828af90e029fd58fb46ba85bd5a96ce80f77c37ceca62",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4152,7 +4152,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/warrior-mohawk/neutral.glb",
-      "sha256": "dcc200219c22d2c9ca3fa748f0d85787529038c377ec8575464fcc29922abd01",
+      "sha256": "90ebf99e62473e669fc7fc70320085f7d05789493be940917b837e24370035e0",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4165,7 +4165,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/wild/feminine.glb",
-      "sha256": "05e3be3583ea6a67cc4c980f336cd47e0cc810bf37f919aa245e934fd3e1ef29",
+      "sha256": "fa973c57864692c454a8e7504156e1747a967df5871c1f3698cc2622c2e2c781",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4178,7 +4178,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/wild/masculine.glb",
-      "sha256": "1742870f313467bea9ce1d089b4036104abe0ffae9f1fd70ccebdfb6df079c37",
+      "sha256": "2387712a6feaaf6f5a46d958b6ba9ea2dfcc6e4e4f655df901e29cb4470f5b46",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4191,7 +4191,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/wild/neutral.glb",
-      "sha256": "049a817df198c2af2ffba5d8e3cf7068ab7dc1816efe46c8b1dd14081db33a90",
+      "sha256": "7cabf831eba19cf07b9de3236e7a6b5f264b15af38d3d9b6b5ce1d632382a5f2",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4204,7 +4204,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/zero-g-float/feminine.glb",
-      "sha256": "8c1980f5ee3317631612c2457fe079b61514b2b322b33b5f1011d1d45b7a142e",
+      "sha256": "09f755c5816cccbe384bbde2cf551e06889cdf51c00db069088d35294224a6fe",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4217,7 +4217,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/zero-g-float/masculine.glb",
-      "sha256": "8ed372244c2da19bb1a9f315bcccd0eb3c6c2f5755eba66ff1f1eb5cc416dc0c",
+      "sha256": "a8f22fad8b64b245d57bc1b5225ffcfeba9e0c7e1c45e00f227f8843180dbca9",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4230,7 +4230,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/zero-g-float/neutral.glb",
-      "sha256": "026ce1003b78cd26288b526d7b1f6212727bda19090d128f64d40834cc251b10",
+      "sha256": "c1f54d1ea40b959385a9849532c8c3979546f8e73c0f8b9297aad95c3882d8f3",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4243,7 +4243,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/amulet/feminine.glb",
-      "sha256": "0b0c00cfe52c3b1e07decc5a6086f98bd1abc92d33fef062ba0e437b45341b05",
+      "sha256": "26814c81fdce0d39b6c97d9635dd900b33149de94502566f47a2da668440983d",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4256,7 +4256,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/amulet/masculine.glb",
-      "sha256": "99a343adde7fe83ca639e6fd738d8f84063fe8d75e4cfef95073c17f7a43e2ed",
+      "sha256": "e1f8c7a6d995f14429a17a3ad53af346e6a64b1a70f1b56341b2b975bc986d54",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4269,7 +4269,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/amulet/neutral.glb",
-      "sha256": "bab6b24edaba5f0e69ca959307380c31cf195c7a79242ad4f56e265b7ea406db",
+      "sha256": "fa40e514de32431200e85a86cdf31f34a284ab169d2c69fae41da404dc20ea09",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4282,7 +4282,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/antennae/feminine.glb",
-      "sha256": "c6619e14e3dff1008bd566dd05d2944a802e97c8ecb07d645e0614a562eac966",
+      "sha256": "b5d0c1c202c0e236127aeeacf853b4b119dde7716f91f5a3244ddd8cde1f0362",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4295,7 +4295,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/antennae/masculine.glb",
-      "sha256": "10b9ab39493fe9f81eedd17640d8de9abae7fe5bb74f7b566f20e657dfe2ec6a",
+      "sha256": "716a58a03c465d07c4494102c998265dff922fcd6de1716b85fe576769b7e61a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4308,7 +4308,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/antennae/neutral.glb",
-      "sha256": "959e3f16c2208495cd00b53e5b659279822a208d96c0e85ea549e5666ca08f61",
+      "sha256": "51f497100d8b59fcfecaee182c06e714ffe12a631a608815dec0f67888a791b2",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4321,7 +4321,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/earring/feminine.glb",
-      "sha256": "a85fcba3884fdf43703ede0c77a991c9f6a2fcb3baedab8c90b868bc70d61c42",
+      "sha256": "1f403e12e00069e0b5f1fc877dce25b046fea30ef1c63f17f5a32bd7308a11e5",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4334,7 +4334,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/earring/masculine.glb",
-      "sha256": "c58e2bfb4ee8b76ef4e5b55822afa794b6b9609696e38cff4490a1be95a3ee54",
+      "sha256": "04e3a082f78f2789a5fa8af025a251eb6bafdecccd8aad1481c5b4208aefaa47",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4347,7 +4347,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/earring/neutral.glb",
-      "sha256": "c3e6691deeeb77dd16d6c106850b4f597f02565e27ffff8aa591db766a6763ce",
+      "sha256": "6c9244589cbb2e9061e972898a991eefb9b1a9858fd9b9c39534b0b148fa55c7",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4360,7 +4360,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/eyepatch/feminine.glb",
-      "sha256": "0d786c1233ba8de938a8029e2440251eaf7603bb943bea1bb7149fd75ecb25d1",
+      "sha256": "ceab091c273241e9e6088e2655877edfbb0cd3685e8ea6faf46eb1a820425f05",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4373,7 +4373,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/eyepatch/masculine.glb",
-      "sha256": "52885000a11506af7aa2abccd45278c70f4a739b7548d2b6e5c90dfc498f6a68",
+      "sha256": "251ba0a9f3b85ba5333c2a491374a2bb6c0db8e3fd5047cac974779eb6706534",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4386,7 +4386,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/eyepatch/neutral.glb",
-      "sha256": "6b5e7330e84c79820e9316d94ae52ceec658955528017c8de2e9bad5903d4000",
+      "sha256": "cc36a14b7c78bd4077d690084280a78d7ed20857bbae0bdeb17fd9cb49f271fc",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4399,7 +4399,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/goggles/feminine.glb",
-      "sha256": "f44825fa7ebcf05cf147dd88f90443f3bbfe84ca3207b5cedde9c7f57a085ea7",
+      "sha256": "335296adc2046a26c83a328c07250c1c32cd439f63a7df6972be9ac9040a6c6f",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4412,7 +4412,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/goggles/masculine.glb",
-      "sha256": "d4693582ee99654d07494a6d70264e3c78e825cf1fd1aef8b8c4aa0a7357e162",
+      "sha256": "991eaeb4ec332fd0b48c6932f3dbc504be6bf9e53f30bda6d888fb89ff55f29b",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4425,7 +4425,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/goggles/neutral.glb",
-      "sha256": "bc01416c3f13614c1ad9f4ec741de97271a514aa280ecfe81884c57cf0234db5",
+      "sha256": "46e8425d9ee834d2622011e329ce63d5043710ee2e75d42e3b05c0943612c24e",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4438,7 +4438,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-curved/feminine.glb",
-      "sha256": "241262a38478b06a654feca95ae9273bae7d457983a25260d481e6e6994aeeaa",
+      "sha256": "f4f67f8b4d3e6e395acbb15b0dcea35e012b9b4ab8d4ba83defbb575e2ad0b15",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4451,7 +4451,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-curved/masculine.glb",
-      "sha256": "bcbc8cc9dc1ca4ab3c56ec222d98530cff3da82429d2306bf8e60c2b4f4ab3e4",
+      "sha256": "afce52f276c142f80504642ca3c92e526d30b71c367d658910d017bb24b78114",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4464,7 +4464,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-curved/neutral.glb",
-      "sha256": "cd534c118fac8e791eef889ed69aad31371fee89254d32cca47af0016c6bd97f",
+      "sha256": "5c59fffa255010ea89850d121ea47ea3475eeea96d200112bab8d3bf0432b1cd",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4477,7 +4477,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-small/feminine.glb",
-      "sha256": "999479190e744fc92b60b1530da4f5712cefa4d881c6f284231064949b6fe689",
+      "sha256": "ca6e483bcafbc8b9a00b223fa8403427c91be2d8a01ec633b2bb4b53fdd327e9",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4490,7 +4490,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-small/masculine.glb",
-      "sha256": "d206f77610d600ad2a15b73edbdc08e94d37850143e3e50617dc304f1a3f6cec",
+      "sha256": "a9ca6b422fe251926f329df6e81fac8988550bbdd306d080603d1f1c115d7d46",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4503,7 +4503,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-small/neutral.glb",
-      "sha256": "806567f390da585115f358b7d1f2308c62e09c2c7e2584fdb5724f747a553656",
+      "sha256": "a3ad24feeddf5a9d5db180acb9be3c5adad985326be88dac1574b51373288666",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4516,7 +4516,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/tiara/feminine.glb",
-      "sha256": "78cb561f22d64032dd55b482e0c39e53032fa6957fc389b8e72dbd662e994144",
+      "sha256": "e1896d4bf7218d82d1af9e29d7138bd3ca792ccd64c03bcb401cfb841cd12108",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4529,7 +4529,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/tiara/masculine.glb",
-      "sha256": "e9efa87acd0e9673ee2e4c99b304736dffd59365b6a62da09a62db1dfd95f114",
+      "sha256": "4669e08138deb646092a83990b3d3b106b14b17740e46e3a775ea9b94e7a798e",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4542,7 +4542,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/tiara/neutral.glb",
-      "sha256": "7f99f28c55bdd153a6bc6fd6bdfffaaa0b5cd2b2c3bce4ccaea6f7be13faa1f3",
+      "sha256": "b16035958ceb6db44faba0241379ed9f697474f606d7726dd767848c7dc0fcc2",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4555,7 +4555,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/armor/feminine.glb",
-      "sha256": "bbfd4afa092c415ba780f362c4fe698c4f7d6088eac18d037d8d97d2c81403db",
+      "sha256": "a8f782d9b76910a8a0ee0b3711781a3ff06c255eb48db5eeddfd4f8233fb2e62",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4568,7 +4568,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/armor/masculine.glb",
-      "sha256": "c673fa8aa5607aee75622723a4f68c54650362c23457dc163d9526cfe8faf1b7",
+      "sha256": "1da497e3034a68e57229a5fe587bc1b2d2de5f8b96700ba3e5eaf032b6cb60e6",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4581,7 +4581,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/armor/neutral.glb",
-      "sha256": "45c0b0eef2abe760cdf85cfe2093f64e5d5276b0c70aa6500b518641afe5f7d2",
+      "sha256": "2c5795343869149bc960b5a1e6e415f181cb338fc0f4106d461e5f8c8e8134c7",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4594,7 +4594,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/casual/feminine.glb",
-      "sha256": "4e09e68deb2d41b2144534eba4e2a4181b98a7d68e6a6a542465f6720bcb5242",
+      "sha256": "d6c3c81e82679c0ef89eb57d913f02f6e6eb55f9971c821d79db931de832d782",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4607,7 +4607,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/casual/masculine.glb",
-      "sha256": "a84ae15710928c37bca44f64264d5a7f12bb86ff259a480cab3f7f1b16d6b405",
+      "sha256": "c4bd557824b7029774371c92c9a40842c845ca762d30aa47ec236b6a1aef3520",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4620,7 +4620,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/casual/neutral.glb",
-      "sha256": "262961ee2770b9551a544462cf2482a8f14994e7636c81205156655b3ff98cd0",
+      "sha256": "b5310107e1d49c3fcc3e0d0f355602c321b175727fe66bcd497ef4e3a53fad3f",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4633,7 +4633,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/corpo-suit/feminine.glb",
-      "sha256": "d271df227d906f834ccbf2e8d5f2981e13144c6fd70143bff3453d808a027f2e",
+      "sha256": "d16ed5f3269e55d0ae5c64cae517bca7685550f62e70cf4886adbad31a15333d",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4646,7 +4646,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/corpo-suit/masculine.glb",
-      "sha256": "4707e8ec3f94b36e5b28ec14f6204c9c2c53eced8c6a8f1afee9ca297787b639",
+      "sha256": "fb5685e58941bca8c8f2e454982d72e77a414583c6278b9c837d66d4d3160747",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4659,7 +4659,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/corpo-suit/neutral.glb",
-      "sha256": "7ee360fcd7968c892f8c2879f0fac74a3c113bb6bfb97d0740e3a0cd784e242e",
+      "sha256": "4964bbe5cf5e26dafce5ee394ae908f23c1b32ed63adff7fbcb52ad1c7bd416e",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4672,7 +4672,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/flight-suit/feminine.glb",
-      "sha256": "b109b5edaa7b50a879a096e511f80ecd72f93019d3269f1e08907922d061f9d6",
+      "sha256": "90026ca7337b4a6d7146c5ad2949a389158b5acdc07d25c0a093675fa23e6b3a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4685,7 +4685,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/flight-suit/masculine.glb",
-      "sha256": "e60ade1931709c0d74f3e01a177e8ff5e9d34e03f16358109f744c66f94e129f",
+      "sha256": "a8320c2f61311467715457a54a86e219845fb12cacd7683721f9227c166245ea",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4698,7 +4698,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/flight-suit/neutral.glb",
-      "sha256": "179a196e1e399b693385c0183f8e3093fea570b73676639571d3d5a9f316233d",
+      "sha256": "21758d415385e55769d21fa3451bb3aff4c033b4b0fdbc3715ffbc4410bbb840",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4711,7 +4711,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/lab-coat/feminine.glb",
-      "sha256": "438001453566d7cecd6a658a57eafa52517cc3464f576483ffcca2aaf31dd92a",
+      "sha256": "38723d8fbba9800fcec2753227d58234772f6294be2e1cfea8d669c08ab49c93",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4724,7 +4724,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/lab-coat/masculine.glb",
-      "sha256": "ed3b669a9c9a69c0e2c8cae65e2b3ddb3f530df00be2d4228013d5cd63adabaf",
+      "sha256": "356b861ced756c30a3845f8fdf2804ddc3b0f110c861213851464852a8a0025c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4737,7 +4737,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/lab-coat/neutral.glb",
-      "sha256": "9e0957cdfed4cd2d9931aa2b2433730050f2e8579fd73262ac0f70eabb133585",
+      "sha256": "2b0b5bbbdada0f3b0f5b743e2c362589693006729e0fdd26bf66ad37cb7b8c8a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4750,7 +4750,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/leather/feminine.glb",
-      "sha256": "f29fa7c7e959658f540195efd359a0e9b65b65031069608c2f03d40827e21362",
+      "sha256": "d22e8df84c2d7e93913bd39dc7a498f45b55e0c913e2612ca953f8aaa7252583",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4763,7 +4763,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/leather/masculine.glb",
-      "sha256": "0fdc0137ddde3ca834f18ab600e9aec528e3e345a014fd7bc2d2734159044907",
+      "sha256": "4cdfd4e686c4d905f7001544ceaa135e01e4637be41572ab870db141fb1a930b",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4776,7 +4776,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/leather/neutral.glb",
-      "sha256": "e45315506952afd743ac2929154e5c5259efc6dfbb29a1466bd6a1c8e569126d",
+      "sha256": "f21ead9e37c87b230a0744c23d2fa919194310e36ef3a8c2a22ec331a6b0e3be",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4789,7 +4789,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/marine-armor/feminine.glb",
-      "sha256": "5b674064d65f3abb64a2f30ec09de9c76295d62fec50c1252f240726e816ce90",
+      "sha256": "09165f9575a6d68539dc766e35b4943efbcf68880a78084211ead419fb86684c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4802,7 +4802,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/marine-armor/masculine.glb",
-      "sha256": "a9b71d82992215cda3f91bd8c2b70703ae45243faae060a658e6e400ab081b9c",
+      "sha256": "cc79b1482301e5abcccc60ba407bf8717790d87ee72bd08ec4d83d4ea0c4dcad",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4815,7 +4815,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/marine-armor/neutral.glb",
-      "sha256": "377a4df89a475db21d628ad1dc4690a01a7f1a56a3d1325b3f2e6cc641b161d7",
+      "sha256": "b5e23544c64f13663e58f3bd9df8b7291c386cef7fc8fdce4994f25e7b014278",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4828,7 +4828,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/monk-wraps/feminine.glb",
-      "sha256": "1df6fa80166a6840bd479990731ade59f5607db2965ec9634d101e6aa84a198c",
+      "sha256": "db47d429d919917534acdddf53a245f9c5eba46074c2af392566e5ff2bd01b8a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4841,7 +4841,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/monk-wraps/masculine.glb",
-      "sha256": "196f6a413d40d7b4c59c1c20699ec4fd2a9f832f22fd59b1a3322c59294cfc4b",
+      "sha256": "02dac23a70c09ea5e2d6f6744dc365a2718f7b0014ca03cd53846758c6148d89",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4854,7 +4854,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/monk-wraps/neutral.glb",
-      "sha256": "66343ec10904bea3252139ff607038c2f7dd4d7659d8985e5fa8665360fb124f",
+      "sha256": "27d0ffcc98497f92f090d5b1f4e907852e17ad03dbf7bb3a3920f5f03d7ccfaa",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4867,7 +4867,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/noble/feminine.glb",
-      "sha256": "ff1ffbf117c12727fece42bf9aa55af8fccda31cd99b23aed0882c5166387832",
+      "sha256": "9bbeb1f3a05944705c623d7008ffc1855dfc512d6fe2382ad9c2e9af78a26852",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4880,7 +4880,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/noble/masculine.glb",
-      "sha256": "ef93473013807cbf88fb46a2b877149d96615cb990cdcbc5e4fbcb5bd2598b15",
+      "sha256": "f736009678106779f7e8c8189e94b1524678002d1cecd3e698947c9bd008e1fd",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4893,7 +4893,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/noble/neutral.glb",
-      "sha256": "d07784df03b67489c9227bea098d39b60baf6effc8c02a2b61a58bd3f6663074",
+      "sha256": "b0284b3a84b720d495d3c3bd34a95e16d1890c05c87be4f9b1a1bcbc4fe5cf2c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4906,7 +4906,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/ranger-cloak/feminine.glb",
-      "sha256": "44b40c56af45d6c70596265c2ea3cfe24d3475e04e48b9e8c3979f4526dba16f",
+      "sha256": "31c869d90e3b5e701343c747c292843d9daa6f20696887b57a9ae69209871553",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4919,7 +4919,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/ranger-cloak/masculine.glb",
-      "sha256": "7b668e3bc2782556e3847eb47a285300d4f8aab89b81e2aa5fe626de2b15b388",
+      "sha256": "2ad83a45ce086b1ac437e590335fcdaafaa43ea85b9e947dd26bb7ce861de67d",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4932,7 +4932,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/ranger-cloak/neutral.glb",
-      "sha256": "14f80510e3dd36b674201a19c5917db2354c6e5089bcf9c6ef5687cd9ca43332",
+      "sha256": "ed8d16deb743fab1beb1bee020d4d8505eb70266137739e2b7b0e94a0841175f",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4945,7 +4945,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/robe/feminine.glb",
-      "sha256": "9240c8690114aac248a9717d9cdb0213eb1ad903ee87f9a00246fd1418cf4d3c",
+      "sha256": "f93bb7f93fee4af7f2ddbaf550283741bea127bf8663ec1db1c76e2078bad563",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4958,7 +4958,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/robe/masculine.glb",
-      "sha256": "da029bbac8408ca9d07455d6a465e12253cae6cc3af977b077106b7e045d8a6c",
+      "sha256": "d4cf1e77ec68b5b53a22fb99874dcc41fc3a841948fae82074d98c4ce67a1b81",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4971,7 +4971,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/robe/neutral.glb",
-      "sha256": "bb758086a81b2b5b213658c32b1128e28b509fd9a5cd8dec259387f0e4ddcc1f",
+      "sha256": "04e91e54ccc19206994e26a8b1d0f80ac1e7d5006c581b13098f6b656cb58096",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4984,7 +4984,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/street-synth/feminine.glb",
-      "sha256": "c6aaac36ddc97f787e5ff99738b290edfa0ac2dfe1d53c539d9dd2cba12203fd",
+      "sha256": "50bc24dd65f8ed7d844dcffa315832d399a3bf3f81da16c6ebc1326342e82d53",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4997,7 +4997,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/street-synth/masculine.glb",
-      "sha256": "34111323d230729e43b11d42bfbe18f13331b2fb6a03193f86126cd58642ea6d",
+      "sha256": "f4f47426a1b887eec9201ab368b1202019cc6d175bc20f508e11c9bc2a7ea372",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -5010,7 +5010,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/street-synth/neutral.glb",
-      "sha256": "c6213f0d4acbcaed36371edbeb7bb291a87732e1c1ea8e9e6679cc748a0bb163",
+      "sha256": "6bc72c7750c9e9da51e7d54234e3ea9be5545f22973de3c46aee29b47b3f00d3",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -5023,7 +5023,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/void-cloak/feminine.glb",
-      "sha256": "c07c3d24dec440aa66f110527e63c5e7e163f037d0fcdeab2d063d37e9ee917e",
+      "sha256": "04a200397c9bba23935a14935f4ac3d8567a91d39051acd8ccddc69c372b3f73",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -5036,7 +5036,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/void-cloak/masculine.glb",
-      "sha256": "d13c8c51fe67be021d15b6eb756ee4be8e7c0f7558d023d4007de5036da5ef5c",
+      "sha256": "4f69683a424e95433f1712b7a94569ca641a4714eaca7e2193121bcc3fcb510c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -5049,7 +5049,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/void-cloak/neutral.glb",
-      "sha256": "04934712073e04e0b74cdd5bc15f15ac43c26902c8727141e05d1082907323eb",
+      "sha256": "a558fb1bbfb1b66e2364c5427ecfbc17f29f6b2fe3659f349901db87e44c169a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",

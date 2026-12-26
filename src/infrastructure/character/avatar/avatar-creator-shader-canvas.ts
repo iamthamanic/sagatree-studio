@@ -10,7 +10,6 @@ import { hexToRgb, mixRgb, rgbCss, smoothstep01 } from './avatar-creator-shader-
 export const SKIN_SIZE = 1024;
 export const FACE_SIZE = 768;
 export const EYE_SIZE = 512;
-export const LIP_NORMAL_SIZE = 256;
 export const HAIR_SIZE = 256;
 
 // Blender UV centers measured on `sagatree-master-*-v1.blend` (flipY = false -> vGl = 1 - vBlender).
@@ -36,11 +35,16 @@ export function drawSoftRealFaceShading(
   // Mid zone: vascular blush (deep burgundy-rose on dark skins, soft peach-rose on light skins).
   const vascularTarget = mixRgb([138, 42, 46], [218, 108, 96], smoothstep01((lum - 0.14) / 0.54));
   const midWarm = mixRgb(baseRgb, vascularTarget, 0.34);
-  // Lower zone: cooler desaturated jaw/under-chin/eye-socket shadow.
+  // Lower zone: cooler desaturated jaw/under-chin/eye-socket shadow (scaled by lum so dark skin never lifts lighter).
+  const coolTarget: [number, number, number] = [
+    Math.round(54 * Math.max(0.18, lumFactor)),
+    Math.round(62 * Math.max(0.18, lumFactor)),
+    Math.round(78 * Math.max(0.18, lumFactor)),
+  ];
   const coolShadow = mixRgb(
     [Math.round(baseRgb[0] * 0.62), Math.round(baseRgb[1] * 0.60), Math.round(baseRgb[2] * 0.64)],
-    [54, 62, 78],
-    0.26,
+    coolTarget,
+    0.26 * Math.max(0.2, lumFactor),
   );
   const highlight = mixRgb(baseRgb, [255, 248, 238], 0.22 + 0.12 * lumFactor);
 
@@ -595,8 +599,8 @@ export function drawEyeTexture(
   // Iris base gradient with deep limbal ring & inner optical warmth
   const blindMix = pupilType === 'blind' ? 0.68 : 0;
   const limbalColor = mixRgb(irisRgb, [10, 12, 18], 0.80);
-  const outerIris = mixRgb(irisRgb, [18, 24, 34], 0.42);
   const midIris = mixRgb(irisRgb, [228, 236, 244], blindMix);
+  const outerIris = mixRgb(midIris, [18, 24, 34], pupilType === 'blind' ? 0.28 : 0.42);
   const collaretteRgb = mixRgb(midIris, [225, 198, 138], 0.28 + emissiveGlow * 0.18);
   const innerIris = mixRgb(midIris, [255, 255, 255], 0.18 + emissiveGlow * 0.28);
 
@@ -745,10 +749,12 @@ export function drawEyeTexture(
 
   // Soft upper-eyelid ambient occlusion shadow across top ~34% of the eyeball
   // (flipY = false -> Blender +Z top maps to smaller canvas y).
-  const lidGrad = ctx.createLinearGradient(0, cy - irisR * 1.45, 0, cy + irisR * 0.05);
-  lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0.56)');
-  lidGrad.addColorStop(0.42, 'rgba(10, 8, 12, 0.28)');
+  const lidTop = Math.max(0, cy - irisR * 1.65);
+  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.05);
+  lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
+  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.54)');
+  lidGrad.addColorStop(0.58, 'rgba(10, 8, 12, 0.26)');
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
-  ctx.fillRect(0, Math.max(0, cy - irisR * 2.2), EYE_SIZE, irisR * 2.4);
+  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.05 - lidTop);
 }

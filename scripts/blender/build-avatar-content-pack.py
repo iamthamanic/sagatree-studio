@@ -289,6 +289,59 @@ def load_packed_image(path_str: str, colorspace: str = "sRGB") -> bpy.types.Imag
     return img
 
 
+def get_or_create_gltf_output_group() -> bpy.types.NodeTree:
+    ng = bpy.data.node_groups.get("glTF Material Output")
+    if ng is None:
+        ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    return ng
+
+
+def wire_orm_and_normal(
+    mat: bpy.types.Material,
+    *,
+    orm_path: Optional[str] = None,
+    normal_path: Optional[str] = None,
+    normal_strength: float = 0.65,
+    sheen_weight: float = 0.0,
+    sheen_roughness: float = 0.72,
+) -> None:
+    """Wire packed glTF ORM (R=AO, G=Roughness, B=Metallic) via SeparateColor + NormalMap."""
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return
+    if orm_path:
+        otex = nodes.new("ShaderNodeTexImage")
+        otex.image = load_packed_image(orm_path, "Non-Color")
+        sep = nodes.new("ShaderNodeSeparateColor")
+        links.new(otex.outputs["Color"], sep.inputs["Color"])
+        links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+        links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+        gltf_out = nodes.new("ShaderNodeGroup")
+        gltf_out.node_tree = get_or_create_gltf_output_group()
+        links.new(sep.outputs["Red"], gltf_out.inputs["Occlusion"])
+    if normal_path:
+        ntex = nodes.new("ShaderNodeTexImage")
+        ntex.image = load_packed_image(normal_path, "Non-Color")
+        nmap = nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = normal_strength
+        links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    if sheen_weight > 0.0 and "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = sheen_weight
+        if "Sheen Tint" in bsdf.inputs:
+            # Blender 5.0 glTF exports Sheen Tint unscaled by Sheen Weight; scale color directly.
+            st = bsdf.inputs["Sheen Tint"]
+            if len(st.default_value) == 4:
+                st.default_value = (sheen_weight, sheen_weight, sheen_weight, 1.0)
+            else:
+                st.default_value = sheen_weight
+        if "Sheen Roughness" in bsdf.inputs:
+            bsdf.inputs["Sheen Roughness"].default_value = sheen_roughness
+
+
 def make_hair_material(
     name: str = "Hair",
     base: Tuple[float, float, float] = (0.28, 0.21, 0.16),
@@ -297,7 +350,7 @@ def make_hair_material(
 ) -> bpy.types.Material:
     """Named 'Hair' or 'Beard' so CC-02 AvatarCreatorShaderRuntime tints it live!"""
     has_alpha = bool(tex_entry and tex_entry.get("hasAlpha"))
-    mat = make_mat(name, base, roughness=0.58, metallic=0.04, double_sided=True)
+    mat = make_mat(name, base, roughness=0.76, metallic=0.0, double_sided=True)
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
     bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
@@ -315,13 +368,13 @@ def make_hair_material(
                 mat.alpha_threshold = 0.42
             if hasattr(mat, "surface_render_method"):
                 mat.surface_render_method = "DITHERED"
-    if tex_entry and tex_entry.get("normal"):
-        norm_tex = nodes.new("ShaderNodeTexImage")
-        norm_tex.image = load_packed_image(str(tex_entry["normal"]), "Non-Color")
-        nmap = nodes.new("ShaderNodeNormalMap")
-        nmap.inputs["Strength"].default_value = 0.45
-        links.new(norm_tex.outputs["Color"], nmap.inputs["Color"])
-        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    wire_orm_and_normal(
+        mat,
+        orm_path=str(tex_entry["orm"]) if (tex_entry and tex_entry.get("orm")) else None,
+        normal_path=str(tex_entry["normal"]) if (tex_entry and tex_entry.get("normal")) else None,
+        normal_strength=0.22,
+        sheen_weight=0.0,
+    )
     return mat
 
 
@@ -330,10 +383,12 @@ def make_garment_pbr_material(
     *,
     diffuse_path: Optional[str] = None,
     normal_path: Optional[str] = None,
+    orm_path: Optional[str] = None,
     fallback_color: Tuple[float, float, float] = (0.35, 0.35, 0.38),
     roughness: float = 0.72,
     metallic: float = 0.06,
     normal_strength: float = 0.65,
+    sheen_weight: float = 0.0,
     double_sided: bool = True,
 ) -> bpy.types.Material:
     mat = make_mat(name, fallback_color, roughness=roughness, metallic=metallic, double_sided=double_sided)
@@ -344,13 +399,13 @@ def make_garment_pbr_material(
         dtex = nodes.new("ShaderNodeTexImage")
         dtex.image = load_packed_image(diffuse_path, "sRGB")
         links.new(dtex.outputs["Color"], bsdf.inputs["Base Color"])
-    if normal_path:
-        ntex = nodes.new("ShaderNodeTexImage")
-        ntex.image = load_packed_image(normal_path, "Non-Color")
-        nmap = nodes.new("ShaderNodeNormalMap")
-        nmap.inputs["Strength"].default_value = normal_strength
-        links.new(ntex.outputs["Color"], nmap.inputs["Color"])
-        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    wire_orm_and_normal(
+        mat,
+        orm_path=orm_path,
+        normal_path=normal_path,
+        normal_strength=normal_strength,
+        sheen_weight=sheen_weight,
+    )
     return mat
 
 
@@ -364,6 +419,7 @@ def resolve_piece_material_params(
     garments = (tex_index or {}).get("garments", {})
     graded = (tex_index or {}).get("graded", {})
     proc_norms = (tex_index or {}).get("procNormals", {})
+    proc_orms = (tex_index or {}).get("procOrms", {})
     g_entry = garments.get(mrel, {})
     mlow = mrel.lower()
 
@@ -374,6 +430,8 @@ def resolve_piece_material_params(
 
     diff = g_entry.get("diffuse")
     norm = g_entry.get("normal")
+    orm = g_entry.get("orm") or proc_orms.get("metal" if is_plate else ("leather" if is_shoe else "cloth"))
+    sheen_weight = 0.0
 
     roughness = spec.get("roughness", 0.72)
     metallic = spec.get("metallic", 0.06)
@@ -381,56 +439,84 @@ def resolve_piece_material_params(
 
     if outfit_id == "robe" and "donitz_monk_robe" in mlow:
         diff = graded.get("robe", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.10
         roughness, metallic, zone_tag = 0.78, 0.04, "robe"
     elif outfit_id == "ranger-cloak" and "donitz_monk_robe" in mlow:
         diff = graded.get("ranger-cloak", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.10
         roughness, metallic, zone_tag = 0.82, 0.02, "cloak"
     elif outfit_id == "monk-wraps" and "donitz_monk_robe" in mlow:
         diff = graded.get("monk-wraps", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.08
         roughness, metallic, zone_tag = 0.84, 0.02, "wraps"
     elif outfit_id == "noble" and "elegantsuit" in mlow:
         diff = graded.get("noble-fem" if "female_" in mlow else "noble-masc", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.62, 0.12, "noble"
     elif outfit_id == "corpo-suit" and "toigo_" in mlow:
         diff = graded.get("corpo-fem" if "female_" in mlow else "corpo-masc", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.44, 0.18, "corpo"
     elif outfit_id == "flight-suit" and is_hero_underlay:
         diff = graded.get("flight-base", diff)
+        orm = proc_orms.get("leather", orm)
         roughness, metallic, zone_tag = 0.50, 0.22, "flight"
     elif outfit_id == "void-cloak" and is_hero_underlay:
         diff = graded.get("void-base", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.58, 0.18, "void_under"
     elif outfit_id == "street-synth" and is_hero_underlay:
         diff = graded.get("street-base", diff)
-        roughness, metallic, zone_tag = 0.46, 0.30, "synth"
+        orm = proc_orms.get("leather", orm)
+        roughness, metallic, zone_tag = 0.56, 0.0, "synth"
     elif outfit_id == "leather":
         if "tunic" in mlow:
+            orm = proc_orms.get("leather", orm)
             roughness, metallic, zone_tag = 0.56, 0.08, "tunic"
         elif is_pants:
+            orm = proc_orms.get("cloth", orm)
+            sheen_weight = 0.06
             roughness, metallic, zone_tag = 0.84, 0.02, "pants"
         elif is_shoe:
+            orm = proc_orms.get("leather", orm)
             roughness, metallic, zone_tag = 0.48, 0.10, "boots"
     elif is_plate:
-        roughness, metallic, zone_tag = 0.28, 0.84, "plate"
+        orm = proc_orms.get("metal", orm)
+        roughness, metallic, zone_tag = 0.36, 0.84, "plate"
         norm = norm or proc_norms.get("metal")
     elif outfit_id == "armor" and is_hero_underlay:
         diff = graded.get("street-base", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.78, 0.08, "gambeson"
         norm = proc_norms.get("cloth", norm)
     elif outfit_id == "marine-armor" and is_hero_underlay:
         diff = graded.get("flight-base", diff)
+        orm = proc_orms.get("leather", orm)
         roughness, metallic, zone_tag = 0.62, 0.24, "underarmor"
     elif is_shoe:
+        orm = proc_orms.get("leather", orm)
         roughness, metallic, zone_tag = 0.48, 0.10, "boots"
+    elif not is_plate and not is_shoe:
+        orm = orm or proc_orms.get("cloth")
+        sheen_weight = 0.06
 
     return make_garment_pbr_material(
         f"Outfit_{outfit_id}_{zone_tag}",
         diffuse_path=diff,
         normal_path=norm,
+        orm_path=orm,
         fallback_color=spec["color"],
         roughness=roughness,
         metallic=metallic,
-        normal_strength=0.60 if is_plate else 0.70,
+        normal_strength=0.35 if is_plate else 0.42,
+        sheen_weight=sheen_weight,
         double_sided=True,
     )
 
@@ -1525,7 +1611,7 @@ def build_for_variant(
         macro_detail_dict=macro,
     )
     human.name = "Body_Base"
-    bake_master_shape_keys_before_strip(human, targets_root)
+    bake_master_shape_keys_before_strip(human, targets_root, variant)
     rig = hs.add_builtin_rig(human, "game_engine", import_weights=True)
     rig.name = "SagaTree_Master_Rig"
     rename_rig_to_vrm_and_add_eyes(rig, human)
@@ -1780,6 +1866,7 @@ def main() -> None:
                 k: {
                     "diffuse": resolve_cached_texture(tex_cache, v.get("diffuse")),
                     "normal": resolve_cached_texture(tex_cache, v.get("normal")),
+                    "orm": resolve_cached_texture(tex_cache, v.get("orm")),
                     "hasAlpha": bool(v.get("hasAlpha")),
                 }
                 for k, v in raw_index.get("hair", {}).items()
@@ -1788,6 +1875,7 @@ def main() -> None:
                 k: {
                     "diffuse": resolve_cached_texture(tex_cache, v.get("diffuse")),
                     "normal": resolve_cached_texture(tex_cache, v.get("normal")),
+                    "orm": resolve_cached_texture(tex_cache, v.get("orm")),
                 }
                 for k, v in raw_index.get("garments", {}).items()
             },
@@ -1798,6 +1886,10 @@ def main() -> None:
             "procNormals": {
                 k: resolve_cached_texture(tex_cache, v)
                 for k, v in raw_index.get("procNormals", {}).items()
+            },
+            "procOrms": {
+                k: resolve_cached_texture(tex_cache, v)
+                for k, v in raw_index.get("procOrms", {}).items()
             },
         }
         print(f"Loaded texture cache: {idx_file}")

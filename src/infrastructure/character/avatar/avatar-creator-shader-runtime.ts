@@ -298,6 +298,7 @@ export class AvatarCreatorShaderRuntime {
   }
 
   bind(root: THREE.Object3D, vrm?: VRM): void {
+    if (this.disposed) return;
     this.unbind();
 
     const skinMeshes: THREE.Mesh[] = [];
@@ -429,14 +430,15 @@ export class AvatarCreatorShaderRuntime {
 
     const key = `${Boolean(bakedNormal)}|${wBucket}`;
     if (key !== this.lastSkinWrinkleNormalKey || !this.skinNormalTex) {
+      let bakedSrc: CanvasImageSource | null = null;
+      if (bakedNormal) {
+        if (!isCanvasImageSource(bakedNormal.image)) return bakedNormal;
+        bakedSrc = bakedNormal.image;
+      }
       this.lastSkinWrinkleNormalKey = key;
       const c = this.ensureCanvas('skinNormal', SKIN_SIZE);
       const ctx = c?.getContext('2d');
       if (c && ctx) {
-        let bakedSrc: CanvasImageSource | null = null;
-        if (bakedNormal && isCanvasImageSource(bakedNormal.image)) {
-          bakedSrc = bakedNormal.image;
-        }
         try {
           drawSkinNormalMap(
             ctx,
@@ -550,6 +552,8 @@ export class AvatarCreatorShaderRuntime {
             } else {
               seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
             }
+          } else {
+            seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
           }
 
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);

@@ -139,29 +139,33 @@ export class StudioEnvironmentIblManager {
   private readonly targets = new Map<AvatarLightingModeId, THREE.WebGLRenderTarget>();
   private activeMode: AvatarLightingModeId | null = null;
   private failed = false;
+  private disposed = false;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {}
 
   apply(scene: THREE.Scene, mode: AvatarLightingModeId, intensityOverride?: number): void {
+    if (this.disposed || this.failed) return;
     const palette = STUDIO_IBL_PALETTES[mode];
     const intensity = typeof intensityOverride === 'number' ? intensityOverride : palette.envIntensity;
-    if (this.failed) return;
 
     let target = this.targets.get(mode);
     if (!target) {
       try {
         if (!this.pmremGenerator) {
           this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-          this.pmremGenerator.compileEquirectangularShader?.();
         }
         const envScene = buildStudioIblEnvScene(palette);
         try {
-          target = this.pmremGenerator.fromScene(envScene, 0.04);
+          target = this.pmremGenerator.fromScene(envScene, 0.04, 0.1, 100, {
+            position: new THREE.Vector3(0, 1.3, 0),
+          });
           this.targets.set(mode, target);
         } finally {
           disposeTempEnvScene(envScene);
         }
       } catch {
+        this.pmremGenerator?.dispose();
+        this.pmremGenerator = null;
         this.failed = true;
         scene.environment = null;
         return;
@@ -177,7 +181,13 @@ export class StudioEnvironmentIblManager {
     }
   }
 
-  dispose(scene?: THREE.Scene): void {
+  resetForContextRestore(scene?: THREE.Scene): void {
+    if (this.disposed) return;
+    this.releaseResources(scene);
+    this.failed = false;
+  }
+
+  private releaseResources(scene?: THREE.Scene): void {
     if (scene) {
       scene.environment = null;
     }
@@ -188,6 +198,12 @@ export class StudioEnvironmentIblManager {
     this.pmremGenerator?.dispose();
     this.pmremGenerator = null;
     this.activeMode = null;
+  }
+
+  dispose(scene?: THREE.Scene): void {
+    this.disposed = true;
+    this.releaseResources(scene);
+    this.failed = false;
   }
 }
 

@@ -189,6 +189,14 @@ async function main() {
         mat.alphaCutoff = 0.5;
         patchedMaterials = true;
       }
+      if (mat?.name === 'Eyelashes' && mat.pbrMetallicRoughness?.baseColorTexture) {
+        if (mat.alphaMode !== 'MASK' || mat.alphaCutoff !== 0.35 || mat.doubleSided !== true) {
+          mat.alphaMode = 'MASK';
+          mat.alphaCutoff = 0.35;
+          mat.doubleSided = true;
+          patchedMaterials = true;
+        }
+      }
     }
     const preparedGlb = patchedMaterials
       ? join(args.workDir, `sagatree-master-${variant}-v1.prepared.glb`)

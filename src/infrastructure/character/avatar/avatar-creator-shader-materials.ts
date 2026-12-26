@@ -15,6 +15,7 @@ export interface MaterialBaseline {
   originalNormalMap: THREE.Texture | null;
   originalNormalScale: THREE.Vector2 | null;
   originalRoughnessMap: THREE.Texture | null;
+  originalMetalnessMap: THREE.Texture | null;
   originalAoMap: THREE.Texture | null;
   originalAoMapIntensity: number;
   originalEnvMapIntensity: number;
@@ -43,6 +44,7 @@ export type MutableMat = THREE.Material & {
   normalMap?: THREE.Texture | null;
   normalScale?: THREE.Vector2;
   roughnessMap?: THREE.Texture | null;
+  metalnessMap?: THREE.Texture | null;
   aoMap?: THREE.Texture | null;
   aoMapIntensity?: number;
   envMapIntensity?: number;
@@ -98,9 +100,11 @@ export function upgradeStandardToPhysicalMaterial(
     color: mat.color.clone(),
     map: mat.map,
     normalMap: mat.normalMap,
+    normalMapType: mat.normalMapType,
     normalScale: mat.normalScale.clone(),
     roughnessMap: mat.roughnessMap,
     metalnessMap: mat.metalnessMap,
+    alphaMap: mat.alphaMap,
     aoMap: mat.aoMap,
     aoMapIntensity: mat.aoMapIntensity,
     emissive: mat.emissive.clone(),
@@ -108,13 +112,18 @@ export function upgradeStandardToPhysicalMaterial(
     emissiveIntensity: mat.emissiveIntensity,
     roughness: mat.roughness,
     metalness: mat.metalness,
+    opacity: mat.opacity,
     envMapIntensity: mat.envMapIntensity,
     side: mat.side,
     alphaTest: mat.alphaTest,
     transparent: mat.transparent,
     depthWrite: mat.depthWrite,
     vertexColors: mat.vertexColors,
+    toneMapped: mat.toneMapped,
+    flatShading: mat.flatShading,
     fog: mat.fog,
+    visible: mat.visible,
+    userData: { ...mat.userData },
   });
   return physical;
 }
@@ -129,6 +138,7 @@ export function captureBaseline(material: THREE.Material): MaterialBaseline {
     originalNormalMap: m.normalMap ?? null,
     originalNormalScale: m.normalScale ? m.normalScale.clone() : null,
     originalRoughnessMap: m.roughnessMap ?? null,
+    originalMetalnessMap: m.metalnessMap ?? null,
     originalAoMap: m.aoMap ?? null,
     originalAoMapIntensity: typeof m.aoMapIntensity === 'number' ? m.aoMapIntensity : 1,
     originalEnvMapIntensity: typeof m.envMapIntensity === 'number' ? m.envMapIntensity : 1,
@@ -179,6 +189,10 @@ export function restoreBaseline(b: MaterialBaseline): void {
   if ('roughnessMap' in m) {
     if (Boolean(m.roughnessMap) !== Boolean(b.originalRoughnessMap)) defineChanged = true;
     m.roughnessMap = b.originalRoughnessMap;
+  }
+  if ('metalnessMap' in m) {
+    if (Boolean(m.metalnessMap) !== Boolean(b.originalMetalnessMap)) defineChanged = true;
+    m.metalnessMap = b.originalMetalnessMap;
   }
   if ('aoMap' in m) {
     if (Boolean(m.aoMap) !== Boolean(b.originalAoMap)) defineChanged = true;
@@ -271,6 +285,7 @@ export function setMatTextures(
     shadeMultiplyTexture?: THREE.Texture | null;
     normalMap?: THREE.Texture | null;
     roughnessMap?: THREE.Texture | null;
+    metalnessMap?: THREE.Texture | null;
     aoMap?: THREE.Texture | null;
   },
 ): boolean {
@@ -296,6 +311,10 @@ export function setMatTextures(
   if ('roughnessMap' in next && 'roughnessMap' in m) {
     if (Boolean(m.roughnessMap) !== Boolean(next.roughnessMap)) defineChanged = true;
     m.roughnessMap = next.roughnessMap ?? null;
+  }
+  if ('metalnessMap' in next && 'metalnessMap' in m) {
+    if (Boolean(m.metalnessMap) !== Boolean(next.metalnessMap)) defineChanged = true;
+    m.metalnessMap = next.metalnessMap ?? null;
   }
   if ('aoMap' in next && 'aoMap' in m) {
     if (Boolean(m.aoMap) !== Boolean(next.aoMap)) defineChanged = true;

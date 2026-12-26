@@ -1,6 +1,6 @@
 {
   "contractVersion": "SagaTreeAvatarVrmPackV1",
-  "packedAt": "2026-12-25T22:42:23.767Z",
+  "packedAt": "2026-12-26T19:09:45.058Z",
   "inputGlbPath": "sagatree-master-feminine-v1.prepared.glb",
   "inventoryPath": "sagatree-master-feminine-v1.inventory.json",
   "rigPath": null,
@@ -13,8 +13,8 @@
   "humanoidBoneCount": 21,
   "expressionPresetCount": 2,
   "expressionCustomCount": 44,
-  "inputSha256": "f336ac8e195c2662e4dee5b30c4abb1a5861673c6dd65dd7bba699c19f109c20",
-  "outputSha256": "4c4a66d26e9149860401d105bae98ada400ee914891ec6cf5aa55ec29ccffe98",
-  "outputBytes": 5448716,
+  "inputSha256": "bd34a5ac44a2d03a2753399fc03c0d608ff86c211caa7f749ba260f52bbb130e",
+  "outputSha256": "c0f03b185b484ac0c9045970acf7e293f6a37839ddba4b31edf0dc3be0eb04fa",
+  "outputBytes": 5822236,
   "inventoryProfile": "full-v1"
 }

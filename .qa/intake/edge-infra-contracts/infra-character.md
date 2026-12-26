@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `6bab51e34f4dd5ac109f831015ae842602414cd4d64819644c7011f2c4cbb2fb`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `83f78838030364036bcb9d292bc95abb46a0c36fbd015c817ed44891f4e289ae`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -582,28 +582,22 @@ export const EYE_SIZE = 512;
 ### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:13
 
 ```ts
-export const LIP_NORMAL_SIZE = 256;
-```
-
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:14
-
-```ts
 export const HAIR_SIZE = 256;
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:17
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:16
 
 ```ts
 export const EYE_LEFT_UV_CENTER = { u: 0.5126, v: 1 - 0.5405 };
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:18
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:17
 
 ```ts
 export const EYE_RIGHT_UV_CENTER = { u: 0.4874, v: 1 - 0.5405 };
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:25
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:24
 
 ```ts
 export function drawSoftRealFaceShading(
@@ -620,11 +614,16 @@ export function drawSoftRealFaceShading(
   // Mid zone: vascular blush (deep burgundy-rose on dark skins, soft peach-rose on light skins).
   const vascularTarget = mixRgb([138, 42, 46], [218, 108, 96], smoothstep01((lum - 0.14) / 0.54));
   const midWarm = mixRgb(baseRgb, vascularTarget, 0.34);
-  // Lower zone: cooler desaturated jaw/under-chin/eye-socket shadow.
+  // Lower zone: cooler desaturated jaw/under-chin/eye-socket shadow (scaled by lum so dark skin never lifts lighter).
+  const coolTarget: [number, number, number] = [
+    Math.round(54 * Math.max(0.18, lumFactor)),
+    Math.round(62 * Math.max(0.18, lumFactor)),
+    Math.round(78 * Math.max(0.18, lumFactor)),
+  ];
   const coolShadow = mixRgb(
     [Math.round(baseRgb[0] * 0.62), Math.round(baseRgb[1] * 0.60), Math.round(baseRgb[2] * 0.64)],
-    [54, 62, 78],
-    0.26,
+    coolTarget,
+    0.26 * Math.max(0.2, lumFactor),
   );
   const highlight = mixRgb(baseRgb, [255, 248, 238], 0.22 + 0.12 * lumFactor);
 
@@ -742,7 +741,7 @@ export function drawSoftRealFaceShading(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:165
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:169
 
 ```ts
 export function buildFaceUvLut(
@@ -878,7 +877,7 @@ export function buildFaceUvLut(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:297
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:301
 
 ```ts
 export function drawWrinkles(
@@ -930,7 +929,7 @@ export function drawWrinkles(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:345
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:349
 
 ```ts
 export function drawSkinLayerOnFace(
@@ -1128,7 +1127,7 @@ export function drawSkinLayerOnFace(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:539
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:543
 
 ```ts
 export function drawEyeTexture(
@@ -1190,8 +1189,8 @@ export function drawEyeTexture(
   // Iris base gradient with deep limbal ring & inner optical warmth
   const blindMix = pupilType === 'blind' ? 0.68 : 0;
   const limbalColor = mixRgb(irisRgb, [10, 12, 18], 0.80);
-  const outerIris = mixRgb(irisRgb, [18, 24, 34], 0.42);
   const midIris = mixRgb(irisRgb, [228, 236, 244], blindMix);
+  const outerIris = mixRgb(midIris, [18, 24, 34], pupilType === 'blind' ? 0.28 : 0.42);
   const collaretteRgb = mixRgb(midIris, [225, 198, 138], 0.28 + emissiveGlow * 0.18);
   const innerIris = mixRgb(midIris, [255, 255, 255], 0.18 + emissiveGlow * 0.28);
 
@@ -1340,12 +1339,14 @@ export function drawEyeTexture(
 
   // Soft upper-eyelid ambient occlusion shadow across top ~34% of the eyeball
   // (flipY = false -> Blender +Z top maps to smaller canvas y).
-  const lidGrad = ctx.createLinearGradient(0, cy - irisR * 1.45, 0, cy + irisR * 0.05);
-  lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0.56)');
-  lidGrad.addColorStop(0.42, 'rgba(10, 8, 12, 0.28)');
+  const lidTop = Math.max(0, cy - irisR * 1.65);
+  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.05);
+  lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
+  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.54)');
+  lidGrad.addColorStop(0.58, 'rgba(10, 8, 12, 0.26)');
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
-  ctx.fillRect(0, Math.max(0, cy - irisR * 2.2), EYE_SIZE, irisR * 2.4);
+  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.05 - lidTop);
 }
 ```
 
@@ -1360,6 +1361,7 @@ export interface MaterialBaseline {
   originalNormalMap: THREE.Texture | null;
   originalNormalScale: THREE.Vector2 | null;
   originalRoughnessMap: THREE.Texture | null;
+  originalMetalnessMap: THREE.Texture | null;
   originalAoMap: THREE.Texture | null;
   originalAoMapIntensity: number;
   originalEnvMapIntensity: number;
@@ -1382,7 +1384,7 @@ export interface MaterialBaseline {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:39
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:40
 
 ```ts
 export type MutableMat = THREE.Material & {
@@ -1392,6 +1394,7 @@ export type MutableMat = THREE.Material & {
   normalMap?: THREE.Texture | null;
   normalScale?: THREE.Vector2;
   roughnessMap?: THREE.Texture | null;
+  metalnessMap?: THREE.Texture | null;
   aoMap?: THREE.Texture | null;
   aoMapIntensity?: number;
   envMapIntensity?: number;
@@ -1414,7 +1417,7 @@ export type MutableMat = THREE.Material & {
 };
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:67
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:69
 
 ```ts
 export function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
@@ -1422,7 +1425,7 @@ export function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:71
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:73
 
 ```ts
 export function isMtoonMaterialLike(material: THREE.Material): boolean {
@@ -1439,7 +1442,7 @@ export function isMtoonMaterialLike(material: THREE.Material): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:89
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:91
 
 ```ts
 export function upgradeStandardToPhysicalMaterial(
@@ -1454,9 +1457,11 @@ export function upgradeStandardToPhysicalMaterial(
     color: mat.color.clone(),
     map: mat.map,
     normalMap: mat.normalMap,
+    normalMapType: mat.normalMapType,
     normalScale: mat.normalScale.clone(),
     roughnessMap: mat.roughnessMap,
     metalnessMap: mat.metalnessMap,
+    alphaMap: mat.alphaMap,
     aoMap: mat.aoMap,
     aoMapIntensity: mat.aoMapIntensity,
     emissive: mat.emissive.clone(),
@@ -1464,19 +1469,24 @@ export function upgradeStandardToPhysicalMaterial(
     emissiveIntensity: mat.emissiveIntensity,
     roughness: mat.roughness,
     metalness: mat.metalness,
+    opacity: mat.opacity,
     envMapIntensity: mat.envMapIntensity,
     side: mat.side,
     alphaTest: mat.alphaTest,
     transparent: mat.transparent,
     depthWrite: mat.depthWrite,
     vertexColors: mat.vertexColors,
+    toneMapped: mat.toneMapped,
+    flatShading: mat.flatShading,
     fog: mat.fog,
+    visible: mat.visible,
+    userData: { ...mat.userData },
   });
   return physical;
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:122
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:131
 
 ```ts
 export function captureBaseline(material: THREE.Material): MaterialBaseline {
@@ -1489,6 +1499,7 @@ export function captureBaseline(material: THREE.Material): MaterialBaseline {
     originalNormalMap: m.normalMap ?? null,
     originalNormalScale: m.normalScale ? m.normalScale.clone() : null,
     originalRoughnessMap: m.roughnessMap ?? null,
+    originalMetalnessMap: m.metalnessMap ?? null,
     originalAoMap: m.aoMap ?? null,
     originalAoMapIntensity: typeof m.aoMapIntensity === 'number' ? m.aoMapIntensity : 1,
     originalEnvMapIntensity: typeof m.envMapIntensity === 'number' ? m.envMapIntensity : 1,
@@ -1513,7 +1524,7 @@ export function captureBaseline(material: THREE.Material): MaterialBaseline {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:155
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:165
 
 ```ts
 export function restoreBaseline(b: MaterialBaseline): void {
@@ -1543,6 +1554,10 @@ export function restoreBaseline(b: MaterialBaseline): void {
   if ('roughnessMap' in m) {
     if (Boolean(m.roughnessMap) !== Boolean(b.originalRoughnessMap)) defineChanged = true;
     m.roughnessMap = b.originalRoughnessMap;
+  }
+  if ('metalnessMap' in m) {
+    if (Boolean(m.metalnessMap) !== Boolean(b.originalMetalnessMap)) defineChanged = true;
+    m.metalnessMap = b.originalMetalnessMap;
   }
   if ('aoMap' in m) {
     if (Boolean(m.aoMap) !== Boolean(b.originalAoMap)) defineChanged = true;
@@ -1583,7 +1598,7 @@ export function restoreBaseline(b: MaterialBaseline): void {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:225
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:239
 
 ```ts
 export function isHairMaterialName(name: string): boolean {
@@ -1595,7 +1610,7 @@ export function isHairMaterialName(name: string): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:233
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:247
 
 ```ts
 export function isFacialHairMaterialName(name: string): boolean {
@@ -1607,7 +1622,7 @@ export function isFacialHairMaterialName(name: string): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:241
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:255
 
 ```ts
 export function applyAlphaCutoutFlags(
@@ -1636,7 +1651,7 @@ export function applyAlphaCutoutFlags(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:266
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:280
 
 ```ts
 export function setMatTextures(
@@ -1647,6 +1662,7 @@ export function setMatTextures(
     shadeMultiplyTexture?: THREE.Texture | null;
     normalMap?: THREE.Texture | null;
     roughnessMap?: THREE.Texture | null;
+    metalnessMap?: THREE.Texture | null;
     aoMap?: THREE.Texture | null;
   },
 ): boolean {
@@ -1673,6 +1689,10 @@ export function setMatTextures(
     if (Boolean(m.roughnessMap) !== Boolean(next.roughnessMap)) defineChanged = true;
     m.roughnessMap = next.roughnessMap ?? null;
   }
+  if ('metalnessMap' in next && 'metalnessMap' in m) {
+    if (Boolean(m.metalnessMap) !== Boolean(next.metalnessMap)) defineChanged = true;
+    m.metalnessMap = next.metalnessMap ?? null;
+  }
   if ('aoMap' in next && 'aoMap' in m) {
     if (Boolean(m.aoMap) !== Boolean(next.aoMap)) defineChanged = true;
     m.aoMap = next.aoMap ?? null;
@@ -1681,7 +1701,7 @@ export function setMatTextures(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:307
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:326
 
 ```ts
 export function createOffscreenCanvas(size: number): HTMLCanvasElement | null {
@@ -1693,7 +1713,7 @@ export function createOffscreenCanvas(size: number): HTMLCanvasElement | null {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:315
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:334
 
 ```ts
 export function sanitizeColorHex(hex: string | undefined, fallback: string): string {
@@ -1703,7 +1723,7 @@ export function sanitizeColorHex(hex: string | undefined, fallback: string): str
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:321
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:340
 
 ```ts
 export function hexToRgb(hex: string): [number, number, number] {
@@ -1713,7 +1733,7 @@ export function hexToRgb(hex: string): [number, number, number] {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:327
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:346
 
 ```ts
 export function mixRgb(
@@ -1730,7 +1750,7 @@ export function mixRgb(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:340
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:359
 
 ```ts
 export function rgbCss(rgb: [number, number, number], alpha = 1): string {
@@ -1738,7 +1758,7 @@ export function rgbCss(rgb: [number, number, number], alpha = 1): string {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:344
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:363
 
 ```ts
 export function smoothstep01(t: number): number {
@@ -1747,7 +1767,7 @@ export function smoothstep01(t: number): number {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:354
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:373
 
 ```ts
 export function computeNaturalLipRgb(skinRgb: [number, number, number]): [number, number, number] {
@@ -1769,7 +1789,7 @@ export function computeNaturalLipRgb(skinRgb: [number, number, number]): [number
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:373
+### src/infrastructure/character/avatar/avatar-creator-shader-materials.ts:392
 
 ```ts
 export function computeNaturalNailRgb(skinRgb: [number, number, number]): [number, number, number] {
@@ -1818,8 +1838,8 @@ export function drawSkinRoughnessMap(
   const img = ctx.createImageData(PBR_SKIN_SIZE, PBR_SKIN_SIZE);
   const d = img.data;
   for (let i = 0; i < PBR_SKIN_SIZE * PBR_SKIN_SIZE; i += 1) {
-    const px = i & (PBR_SKIN_SIZE - 1);
-    const py = i >> 10;
+    const px = i % PBR_SKIN_SIZE;
+    const py = Math.floor(i / PBR_SKIN_SIZE);
     const grain = (hash2D(px * 0.5, py * 0.5) - 0.5) * 0.04;
     const v = Math.max(0, Math.min(255, Math.round((0.63 + grain) * 255)));
     const p = i * 4;
@@ -1983,7 +2003,7 @@ export function drawSkinNormalMap(
         const nFx = 0.5 + side * (0.065 + (fy - 0.54) * 0.52);
         if (fy > 0.53 && fy < 0.72) {
           const dist = Math.abs(fx - nFx);
-          if (dist < 0.024) wx += Math.sign(fx - nFx) * Math.sin((dist / 0.024) * Math.PI) * side * wAmp * 1.1;
+          if (dist < 0.024) wx += Math.sign(fx - nFx) * Math.sin((dist / 0.024) * Math.PI) * wAmp * 1.1;
         }
         const cdx = (fx - (0.5 + side * 0.24)) / 0.065;
         const cdy = (fy - 0.44) / 0.055;
@@ -2104,7 +2124,7 @@ export function applySkinPbrToMaterials(args: {
     const m = mat as MutableMat;
     const aoTex = baseline?.originalAoMap ?? args.fallbackAoTex;
     const roughTex = baseline?.originalRoughnessMap ?? args.fallbackRoughTex;
-    if (aoTex) aoTex.channel = 0;
+    const metalTex = metallic > 0.01 ? null : (baseline?.originalMetalnessMap ?? null);
 
     const defineChanged = setMatTextures(m, {
       map: args.skinAlbedoTex,
@@ -2112,14 +2132,16 @@ export function applySkinPbrToMaterials(args: {
       emissiveMap: args.hasEmissive ? args.skinEmissiveTex : null,
       normalMap: args.activeNormal,
       roughnessMap: roughTex,
+      metalnessMap: metalTex,
       aoMap: aoTex,
     });
     if (m.color) m.color.set('#ffffff');
     if (m.shadeColorFactor) m.shadeColorFactor.copy(shadeTint);
     if ('metalness' in m) m.metalness = metallic;
     if ('roughness' in m) {
+      // Keep minimum effective cheek/eye roughness above mirror-plastic floor when metallic rises.
       m.roughness = roughTex
-        ? Math.max(0.24, 1.0 - metallic * 0.65)
+        ? Math.max(0.55, 1.0 - metallic * 0.45)
         : Math.max(0.24, 0.68 - metallic * 0.44);
     }
     if (m.normalScale && args.activeNormal) {
@@ -2150,7 +2172,7 @@ export function applySkinPbrToMaterials(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:374
+### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:376
 
 ```ts
 export function applyLipPbrToMaterials(
@@ -2176,8 +2198,9 @@ export function applyLipPbrToMaterials(
       const composite = naturalColor.clone();
       let maxOpacity = 0;
       for (const layer of lipLayers) {
-        composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), layer.opacity);
-        if (layer.opacity > maxOpacity) maxOpacity = layer.opacity;
+        const op = Math.max(0, Math.min(1, layer.opacity));
+        composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), op);
+        if (op > maxOpacity) maxOpacity = op;
       }
       m.color.copy(composite);
       if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.78);
@@ -2197,7 +2220,7 @@ export function applyLipPbrToMaterials(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:417
+### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:420
 
 ```ts
 export function applyEyePbrToMaterials(
@@ -2234,7 +2257,7 @@ export function applyEyePbrToMaterials(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:450
+### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:453
 
 ```ts
 export function isCanvasImageSource(value: unknown): value is CanvasImageSource {
@@ -2248,7 +2271,7 @@ export function isCanvasImageSource(value: unknown): value is CanvasImageSource 
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:460
+### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:463
 
 ```ts
 export function applyNailPbrToMaterials(
@@ -2505,6 +2528,7 @@ export class AvatarCreatorShaderRuntime {
   }
 
   bind(root: THREE.Object3D, vrm?: VRM): void {
+    if (this.disposed) return;
     this.unbind();
 
     const skinMeshes: THREE.Mesh[] = [];
@@ -2636,14 +2660,15 @@ export class AvatarCreatorShaderRuntime {
 
     const key = `${Boolean(bakedNormal)}|${wBucket}`;
     if (key !== this.lastSkinWrinkleNormalKey || !this.skinNormalTex) {
+      let bakedSrc: CanvasImageSource | null = null;
+      if (bakedNormal) {
+        if (!isCanvasImageSource(bakedNormal.image)) return bakedNormal;
+        bakedSrc = bakedNormal.image;
+      }
       this.lastSkinWrinkleNormalKey = key;
       const c = this.ensureCanvas('skinNormal', SKIN_SIZE);
       const ctx = c?.getContext('2d');
       if (c && ctx) {
-        let bakedSrc: CanvasImageSource | null = null;
-        if (bakedNormal && isCanvasImageSource(bakedNormal.image)) {
-          bakedSrc = bakedNormal.image;
-        }
         try {
           drawSkinNormalMap(
             ctx,
@@ -2757,6 +2782,8 @@ export class AvatarCreatorShaderRuntime {
             } else {
               seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
             }
+          } else {
+            seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
           }
 
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
@@ -6581,29 +6608,33 @@ export class StudioEnvironmentIblManager {
   private readonly targets = new Map<AvatarLightingModeId, THREE.WebGLRenderTarget>();
   private activeMode: AvatarLightingModeId | null = null;
   private failed = false;
+  private disposed = false;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {}
 
   apply(scene: THREE.Scene, mode: AvatarLightingModeId, intensityOverride?: number): void {
+    if (this.disposed || this.failed) return;
     const palette = STUDIO_IBL_PALETTES[mode];
     const intensity = typeof intensityOverride === 'number' ? intensityOverride : palette.envIntensity;
-    if (this.failed) return;
 
     let target = this.targets.get(mode);
     if (!target) {
       try {
         if (!this.pmremGenerator) {
           this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-          this.pmremGenerator.compileEquirectangularShader?.();
         }
         const envScene = buildStudioIblEnvScene(palette);
         try {
-          target = this.pmremGenerator.fromScene(envScene, 0.04);
+          target = this.pmremGenerator.fromScene(envScene, 0.04, 0.1, 100, {
+            position: new THREE.Vector3(0, 1.3, 0),
+          });
           this.targets.set(mode, target);
         } finally {
           disposeTempEnvScene(envScene);
         }
       } catch {
+        this.pmremGenerator?.dispose();
+        this.pmremGenerator = null;
         this.failed = true;
         scene.environment = null;
         return;
@@ -6619,7 +6650,13 @@ export class StudioEnvironmentIblManager {
     }
   }
 
-  dispose(scene?: THREE.Scene): void {
+  resetForContextRestore(scene?: THREE.Scene): void {
+    if (this.disposed) return;
+    this.releaseResources(scene);
+    this.failed = false;
+  }
+
+  private releaseResources(scene?: THREE.Scene): void {
     if (scene) {
       scene.environment = null;
     }
@@ -6631,10 +6668,16 @@ export class StudioEnvironmentIblManager {
     this.pmremGenerator = null;
     this.activeMode = null;
   }
+
+  dispose(scene?: THREE.Scene): void {
+    this.disposed = true;
+    this.releaseResources(scene);
+    this.failed = false;
+  }
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-lighting.ts:229
+### src/infrastructure/character/avatar/character-studio-lighting.ts:245
 
 ```ts
 export function createStudioFloorAndRing(scene: THREE.Scene): {
@@ -6685,7 +6728,7 @@ export function createStudioFloorAndRing(scene: THREE.Scene): {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-lighting.ts:276
+### src/infrastructure/character/avatar/character-studio-lighting.ts:292
 
 ```ts
 export function applyStudioLightingRig(args: {
@@ -14842,10 +14885,10 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `48f5bef714976ee88e114c8d1acb5e5fc3a63142165908932e7a8c45210d6da7` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `4b9ce3fb05342c61a06ebb279db42b8a3598b9df7c7a264f68ca93175f40a66f` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `a6ba93cff37eb5e917f7e755792754c8ca3f7092cc3099155e6c2b80e5a2cc6d` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `3ab463b338bfff43d6f8f7c024e3d718fb6f6733e0feeddea9c7a1e403a0a5ce` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `3d30e7463eaa2e6a855fea9f9579deae6d9877e2655922c504c29ca363cd8c43` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `ecae8a3705c024b4a9d9c05266d2409ef55b4b78e04dd835dea0a0f0e3463cb0` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `73f497d2d9e5bcebac1b4ff4fab526dfa22415bbec10a61f06f7c79ec285c1ad` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `cefba4fed12403cadae773379560ba240fb6ad75cb88bb69b53ced5b8b3e2963` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `95aec9589229c8edbf02fdd6f4c4dab14d6f6c9ab37fad975496e6908e02cea9` |
@@ -14861,7 +14904,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-camera.ts` | `e7edae8a47f0b3e294ba8f3a114b0b2c747820cc5179efa894ee2df7b8c1384e` |
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
-| `src/infrastructure/character/avatar/character-studio-lighting.ts` | `aa73f74977c0fe013f57fff5d40c9fbf302bf5698f07aef31e5a754760cdb7ab` |
+| `src/infrastructure/character/avatar/character-studio-lighting.ts` | `a1e795962df1b490ed9078cd621c9204eda784a5d590c3bd5dc7c98e5035b10d` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `44d6ac86e625726389cfc8bcd61f4f6184e6cd4ca6c7f590a054a960bb1b0e09` |
 | `src/infrastructure/character/avatar/character-studio-runtime.ts` | `a3d0c79e02a054bece38241d8b6231fee5bd55fb0504a50a332ed89a369d01f5` |

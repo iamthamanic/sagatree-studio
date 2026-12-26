@@ -57,8 +57,8 @@ export function drawSkinRoughnessMap(
   const img = ctx.createImageData(PBR_SKIN_SIZE, PBR_SKIN_SIZE);
   const d = img.data;
   for (let i = 0; i < PBR_SKIN_SIZE * PBR_SKIN_SIZE; i += 1) {
-    const px = i & (PBR_SKIN_SIZE - 1);
-    const py = i >> 10;
+    const px = i % PBR_SKIN_SIZE;
+    const py = Math.floor(i / PBR_SKIN_SIZE);
     const grain = (hash2D(px * 0.5, py * 0.5) - 0.5) * 0.04;
     const v = Math.max(0, Math.min(255, Math.round((0.63 + grain) * 255)));
     const p = i * 4;
@@ -216,7 +216,7 @@ export function drawSkinNormalMap(
         const nFx = 0.5 + side * (0.065 + (fy - 0.54) * 0.52);
         if (fy > 0.53 && fy < 0.72) {
           const dist = Math.abs(fx - nFx);
-          if (dist < 0.024) wx += Math.sign(fx - nFx) * Math.sin((dist / 0.024) * Math.PI) * side * wAmp * 1.1;
+          if (dist < 0.024) wx += Math.sign(fx - nFx) * Math.sin((dist / 0.024) * Math.PI) * wAmp * 1.1;
         }
         const cdx = (fx - (0.5 + side * 0.24)) / 0.065;
         const cdy = (fy - 0.44) / 0.055;
@@ -326,7 +326,7 @@ export function applySkinPbrToMaterials(args: {
     const m = mat as MutableMat;
     const aoTex = baseline?.originalAoMap ?? args.fallbackAoTex;
     const roughTex = baseline?.originalRoughnessMap ?? args.fallbackRoughTex;
-    if (aoTex) aoTex.channel = 0;
+    const metalTex = metallic > 0.01 ? null : (baseline?.originalMetalnessMap ?? null);
 
     const defineChanged = setMatTextures(m, {
       map: args.skinAlbedoTex,
@@ -334,14 +334,16 @@ export function applySkinPbrToMaterials(args: {
       emissiveMap: args.hasEmissive ? args.skinEmissiveTex : null,
       normalMap: args.activeNormal,
       roughnessMap: roughTex,
+      metalnessMap: metalTex,
       aoMap: aoTex,
     });
     if (m.color) m.color.set('#ffffff');
     if (m.shadeColorFactor) m.shadeColorFactor.copy(shadeTint);
     if ('metalness' in m) m.metalness = metallic;
     if ('roughness' in m) {
+      // Keep minimum effective cheek/eye roughness above mirror-plastic floor when metallic rises.
       m.roughness = roughTex
-        ? Math.max(0.24, 1.0 - metallic * 0.65)
+        ? Math.max(0.55, 1.0 - metallic * 0.45)
         : Math.max(0.24, 0.68 - metallic * 0.44);
     }
     if (m.normalScale && args.activeNormal) {
@@ -394,8 +396,9 @@ export function applyLipPbrToMaterials(
       const composite = naturalColor.clone();
       let maxOpacity = 0;
       for (const layer of lipLayers) {
-        composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), layer.opacity);
-        if (layer.opacity > maxOpacity) maxOpacity = layer.opacity;
+        const op = Math.max(0, Math.min(1, layer.opacity));
+        composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), op);
+        if (op > maxOpacity) maxOpacity = op;
       }
       m.color.copy(composite);
       if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.78);
