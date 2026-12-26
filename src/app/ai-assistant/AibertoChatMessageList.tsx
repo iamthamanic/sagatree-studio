@@ -2,7 +2,7 @@
  * AibertoChatMessageList — Scrollable chat log with empty-state starters, attachments,
  * safe markdown rendering, dynamic widgets, and citations.
  */
-import { lazy, Suspense, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
 import { ScrollArea } from '../../shared/ui/scroll-area';
@@ -11,6 +11,8 @@ import {
   type AibertoTier,
 } from '../../domains/ai-providers/aiberto-tiers';
 import type { useLocale } from '../../lib/i18n';
+import { readAibertoPrefs } from './aiberto-prefs';
+import { prefersReducedMotion } from './aiberto-novice-stream';
 import { AibertoModeBadge } from './AibertoTierHeader';
 import type { ChatMessage } from './aiberto-chat-helpers';
 
@@ -39,12 +41,68 @@ export function AibertoChatMessageList({
   readonly onNavigate: (path: string) => void;
   readonly onSelectTier: (tier: AibertoTier) => void;
 }) {
+  const scrollWrapRef = useRef<HTMLDivElement | null>(null);
+  const nearBottomRef = useRef(true);
+  const lastCountRef = useRef(messages.length);
+
+  useEffect(() => {
+    const viewport = scrollWrapRef.current?.querySelector<HTMLElement>(
+      '[data-radix-scroll-area-viewport], [data-slot="scroll-area-viewport"]',
+    );
+    if (!viewport) return;
+    const updateNearBottom = () => {
+      const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+      nearBottomRef.current = distance <= 56;
+    };
+    updateNearBottom();
+    viewport.addEventListener('scroll', updateNearBottom, { passive: true });
+    return () => viewport.removeEventListener('scroll', updateNearBottom);
+  }, []);
+
+  const lastMessage = messages[messages.length - 1];
+  const lastTextLen = lastMessage?.text.length ?? 0;
+  const isStreaming = Boolean(lastMessage?.streaming);
+
+  useEffect(() => {
+    const prevCount = lastCountRef.current;
+    const countChanged = messages.length !== prevCount;
+    lastCountRef.current = messages.length;
+    const addedMessages = messages.length > prevCount ? messages.slice(prevCount) : [];
+    const hasNewUserMessage = addedMessages.some((m) => m.role === 'user');
+    if (!hasNewUserMessage && !nearBottomRef.current) return;
+    if (hasNewUserMessage) nearBottomRef.current = true;
+    const viewport = scrollWrapRef.current?.querySelector<HTMLElement>(
+      '[data-radix-scroll-area-viewport], [data-slot="scroll-area-viewport"]',
+    );
+    if (viewport) {
+      viewport.scrollTop = viewport.scrollHeight;
+      return;
+    }
+    const reduce = prefersReducedMotion(readAibertoPrefs().reduceMotion);
+    bottomRef.current?.scrollIntoView({
+      behavior: reduce || isStreaming ? 'auto' : 'smooth',
+      block: 'end',
+    });
+  }, [bottomRef, isStreaming, lastTextLen, messages]);
+
+  const reduceMotion = prefersReducedMotion(readAibertoPrefs().reduceMotion);
+  const srAnnouncement = isStreaming
+    ? t('aiberto.composer.answering')
+    : lastMessage && lastMessage.role !== 'user' && lastMessage.text.trim()
+      ? lastMessage.text.trim().slice(0, 800)
+      : '';
+
   return (
+    <div ref={scrollWrapRef} className="flex min-h-0 flex-1 flex-col">
+    <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {srAnnouncement}
+    </p>
     <ScrollArea className="min-h-0 flex-1 overflow-hidden rounded-xl bg-muted/20">
       <ul
         className="flex flex-col gap-2 p-3"
         role="log"
-        aria-live="polite"
+        aria-live="off"
+        aria-busy={isStreaming}
         data-aiberto-chat-messages
       >
         {messages.length === 0 ? (
@@ -141,22 +199,20 @@ export function AibertoChatMessageList({
                     <>
                       {!hasLeadingMarkdownBlock && (streamSafe.displayText || message.streaming) ? (
                         <div data-aiberto-safe-markdown className="space-y-1.5">
-                          {renderMarkdown(
-                            streamSafe.displayText || (message.streaming ? '…' : ''),
-                          )}
+                          {streamSafe.displayText ? renderMarkdown(streamSafe.displayText) : null}
                           {message.streaming ? (
                             <span
                               aria-hidden
-                              className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-primary align-middle motion-reduce:animate-none"
+                              data-aiberto-streaming-cursor
+                              className={`ml-0.5 inline-block h-3.5 w-1.5 rounded-xs bg-primary align-middle ${
+                                reduceMotion ? '' : 'animate-pulse motion-reduce:animate-none'
+                              }`}
                             />
                           ) : null}
                         </div>
                       ) : null}
                       {streamSafe.pendingWidget ? (
-                        <p
-                          role="status"
-                          className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] font-medium text-cyan-800 dark:text-primary"
-                        >
+                        <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] font-medium text-cyan-800 dark:text-cyan-300">
                           {t('aiberto.widgets.buildingWidget')}
                         </p>
                       ) : null}
@@ -209,5 +265,6 @@ export function AibertoChatMessageList({
         <li aria-hidden="true" ref={bottomRef} className="list-none" />
       </ul>
     </ScrollArea>
+    </div>
   );
 }

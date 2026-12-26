@@ -53,6 +53,7 @@ export type AibertoOrchestratorInput = {
   readonly locale: AibertoTierLocale;
   readonly index: RulebookIndex;
   readonly character?: NoviceCharacterContext | null;
+  readonly history?: readonly { readonly role: 'user' | 'assistant'; readonly content: string }[];
   readonly recentPhraseIds?: readonly string[];
   readonly tableContext?: NoviceTableContext | null;
   readonly chatAiEnabled: boolean;
@@ -260,6 +261,7 @@ export async function runAibertoOrchestrator(
         locale: input.locale,
         index: input.index,
         character: input.character,
+        history: input.history,
         signal: input.signal,
         onToken: input.onToken,
       });
@@ -276,7 +278,7 @@ export async function runAibertoOrchestrator(
     }
 
     if (hybrid.status === 'ok') {
-      const blocks: AibertoReplyBlock[] = [{ type: 'markdown', text: hybrid.text }, ...hybrid.blocks];
+      const blocks = hybrid.blocks;
       return {
         status: 'ok',
         text: hybrid.text,
@@ -425,6 +427,7 @@ export async function runAibertoOrchestrator(
         text: stripStreamingWidgetFences(streamed).displayText,
         blocks: [],
         citations: [],
+        modeBadge: { kind: 'sage' },
       };
     }
     const errMsg =
@@ -444,6 +447,7 @@ export async function runAibertoOrchestrator(
       text: stripStreamingWidgetFences(streamed).displayText,
       blocks: [],
       citations: [],
+      modeBadge: { kind: 'sage' },
     };
   }
 

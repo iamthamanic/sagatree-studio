@@ -169,7 +169,7 @@ export function AibertoHatchStep3Content({
           </div>
 
           {scholarSupported && hardwareReport ? (
-            <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+            <div className="flex flex-wrap items-center gap-2">
               {scholarReady ? (
                 <div
                   role="status"
