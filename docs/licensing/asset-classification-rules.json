@@ -28,7 +28,37 @@
     ".ttf",
     ".otf"
   ],
+  "scoped_roots": [
+    {
+      "root": "public/assets/city-blueprints",
+      "extensions": [".json"]
+    }
+  ],
   "rules": [
+    {
+      "id": "city-blueprint-v1-presets",
+      "match": "^public/assets/city-blueprints/(capitals|settlements)/.*\\.json$",
+      "source": "OpenStreetMap contributors (Overpass extracts) + SagaTree 60/40 hybrid CityBlueprintV1",
+      "creator": "OpenStreetMap contributors / iamthamanic",
+      "license": "ODbL-1.0 + SagaTree-Original",
+      "evidence": "public/assets/city-blueprints/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": true,
+      "runtime_required": true,
+      "status": "cleared"
+    },
+    {
+      "id": "city-blueprint-v1-indexes",
+      "match": "^public/assets/city-blueprints/(index|settlements-index)\\.json$",
+      "source": "SagaTree CityBlueprintV1 catalog index (OSM-derived metadata)",
+      "creator": "OpenStreetMap contributors / iamthamanic",
+      "license": "ODbL-1.0 + SagaTree-Original",
+      "evidence": "public/assets/city-blueprints/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": true,
+      "runtime_required": true,
+      "status": "cleared"
+    },
     {
       "id": "liveact-reference-vrm-attribution",
       "match": "^public/assets/avatars/reference/",

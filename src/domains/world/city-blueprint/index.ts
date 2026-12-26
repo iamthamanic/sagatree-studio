@@ -1,0 +1,10 @@
+/**
+ * CityBlueprintV1 — Public domain barrel.
+ * Uses explicit `.ts` relative exports for Node `--experimental-strip-types` compatibility.
+ * Location: src/domains/world/city-blueprint/index.ts
+ */
+
+export * from './types.ts';
+export * from './codec.ts';
+export * from './projection.ts';
+export * from './auto-layout.ts';

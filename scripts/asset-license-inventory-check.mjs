@@ -47,7 +47,7 @@ function matchRule(rules, rel) {
 }
 
 function listTrackedMedia(rules) {
-  const out = [];
+  const seen = new Set();
   for (const dir of rules.roots) {
     let listed = '';
     try {
@@ -59,10 +59,25 @@ function listTrackedMedia(rules) {
     for (const rel of listed.split('\0').filter(Boolean)) {
       const ext = path.extname(rel).toLowerCase();
       if (!rules.extensions.includes(ext)) continue;
-      out.push(rel.replace(/\\/g, '/'));
+      seen.add(rel.replace(/\\/g, '/'));
     }
   }
-  return out.sort();
+  for (const scoped of rules.scoped_roots ?? []) {
+    if (!scoped?.root || !Array.isArray(scoped.extensions)) continue;
+    let listed = '';
+    try {
+      listed = git(['ls-files', '-z', '--', scoped.root]);
+    } catch {
+      continue;
+    }
+    if (!listed) continue;
+    for (const rel of listed.split('\0').filter(Boolean)) {
+      const ext = path.extname(rel).toLowerCase();
+      if (!scoped.extensions.includes(ext)) continue;
+      seen.add(rel.replace(/\\/g, '/'));
+    }
+  }
+  return [...seen].sort();
 }
 
 function buildInventory(rules, paths) {
