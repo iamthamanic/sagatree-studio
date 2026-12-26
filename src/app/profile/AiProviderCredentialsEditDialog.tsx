@@ -19,6 +19,7 @@ import {
   type AiProviderCredentialView,
 } from '../../domains/ai-providers';
 import { aiProviderCredentialsService } from '../../infrastructure/ai/ai-provider-credentials-service';
+import { useLocale } from '../../lib/i18n';
 import { toast } from 'sonner';
 import { CircleNotch, ArrowsClockwise, FloppyDisk, Trash } from '@phosphor-icons/react';
 
@@ -29,12 +30,15 @@ export interface AiProviderCredentialsEditDialogProps {
   onSaved: (provider: AiProviderCredentialView) => void;
 }
 
+/** Edit/replace/remove BYOK credentials (DE metadata row copy: "Hinzugefügt: {date}"). */
 export function AiProviderCredentialsEditDialog({
   open,
   onOpenChange,
   provider,
   onSaved,
 }: AiProviderCredentialsEditDialogProps) {
+  const { locale, t } = useLocale();
+  const numberLocale = locale === 'de' ? 'de-DE' : 'en-US';
   const [draftKey, setDraftKey] = useState('');
   const [busy, setBusy] = useState<'save' | 'refresh' | 'delete' | null>(null);
   const mounted = useRef(true);
@@ -54,16 +58,16 @@ export function AiProviderCredentialsEditDialog({
 
   if (!provider) return null;
 
-  const addedLabel = formatProviderAddedAt(provider.addedAt);
+  const addedLabel = formatProviderAddedAt(provider.addedAt, numberLocale);
   const creditsLabel =
     typeof provider.meta.credits === 'number'
-      ? provider.meta.credits.toLocaleString('de-DE')
+      ? provider.meta.credits.toLocaleString(numberLocale)
       : null;
 
   async function handleSave() {
     const apiKey = draftKey.trim();
     if (!apiKey) {
-      toast.error('Bitte einen API-Key eingeben.');
+      toast.error(t('workspace.provider.apiKeyMissing'));
       return;
     }
     setBusy('save');
@@ -74,12 +78,14 @@ export function AiProviderCredentialsEditDialog({
       setDraftKey('');
       toast.success(
         provider.configured
-          ? `${updated.displayName}-Key ersetzt.`
-          : `${updated.displayName} verbunden.`,
+          ? t('shellHub.providerEdit.keyReplaced', { name: updated.displayName })
+          : t('workspace.provider.connected', { name: updated.displayName }),
       );
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.');
+      toast.error(
+        error instanceof Error ? error.message : t('shellHub.providerEdit.saveFailed'),
+      );
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -91,9 +97,11 @@ export function AiProviderCredentialsEditDialog({
       const updated = await aiProviderCredentialsService.refresh(provider.providerId);
       if (!mounted.current) return;
       onSaved(updated);
-      toast.success('Credits aktualisiert.');
+      toast.success(t('shellHub.providerEdit.creditsRefreshed'));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Aktualisieren fehlgeschlagen.');
+      toast.error(
+        error instanceof Error ? error.message : t('shellHub.providerEdit.refreshFailed'),
+      );
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -113,10 +121,12 @@ export function AiProviderCredentialsEditDialog({
         lastValidatedAt: null,
         meta: {},
       });
-      toast.success(`${provider.displayName}-Key entfernt.`);
+      toast.success(t('shellHub.providerEdit.keyRemoved', { name: provider.displayName }));
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Entfernen fehlgeschlagen.');
+      toast.error(
+        error instanceof Error ? error.message : t('shellHub.providerEdit.deleteFailed'),
+      );
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -129,8 +139,8 @@ export function AiProviderCredentialsEditDialog({
           <DialogTitle>{provider.displayName}</DialogTitle>
           <DialogDescription>
             {provider.configured
-              ? 'API-Key ersetzen, Credits prüfen oder Key entfernen.'
-              : 'API-Key hinterlegen (serverseitig geprüft und verschlüsselt).'}
+              ? t('shellHub.providerEdit.descriptionConfigured')
+              : t('shellHub.providerEdit.descriptionUnconfigured')}
           </DialogDescription>
         </DialogHeader>
 
@@ -142,21 +152,23 @@ export function AiProviderCredentialsEditDialog({
               rel="noreferrer"
               className="inline-flex text-sm text-primary underline-offset-2 hover:underline"
             >
-              Dokumentation öffnen
+              {t('shellHub.providerEdit.openDocs')}
             </a>
           ) : null}
 
           {provider.configured ? (
             <div className="space-y-2 rounded-lg border border-foreground/10 bg-muted/20 p-3 text-sm">
               <p className="text-muted-foreground">
-                Key:{' '}
+                {t('shellHub.providerEdit.keyLabel')}{' '}
                 <span className="text-foreground">{provider.keyHint ?? '••••'}</span>
               </p>
               {addedLabel ? (
-                <p className="text-muted-foreground">Hinzugefügt: {addedLabel}</p>
+                <p className="text-muted-foreground">
+                  {t('shellHub.providerEdit.addedAt', { date: addedLabel })}
+                </p>
               ) : null}
               <p className="text-muted-foreground">
-                Credits:{' '}
+                {t('shellHub.providerEdit.creditsRow')}{' '}
                 <span className="text-foreground">{creditsLabel ?? '—'}</span>
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
@@ -171,7 +183,7 @@ export function AiProviderCredentialsEditDialog({
                     className={`size-4 ${busy === 'refresh' ? 'animate-spin' : ''}`}
                     aria-hidden="true"
                   />
-                  Credits aktualisieren
+                  {t('shellHub.providerEdit.refreshCredits')}
                 </Button>
                 <Button
                   type="button"
@@ -185,7 +197,7 @@ export function AiProviderCredentialsEditDialog({
                   ) : (
                     <Trash className="size-4" aria-hidden="true" />
                   )}
-                  Key entfernen
+                  {t('shellHub.providerEdit.removeKey')}
                 </Button>
               </div>
             </div>
@@ -193,14 +205,20 @@ export function AiProviderCredentialsEditDialog({
 
           <div className="space-y-2">
             <Label htmlFor={`ai-key-${provider.providerId}`}>
-              {provider.configured ? 'Neuen API-Key' : 'API-Key'}
+              {provider.configured
+                ? t('shellHub.providerEdit.newApiKeyLabel')
+                : t('shellHub.providers.apiKeyLabel')}
             </Label>
             <Input
               id={`ai-key-${provider.providerId}`}
               type="password"
               autoComplete="off"
               spellCheck={false}
-              placeholder={provider.configured ? 'Neuen Key einfügen…' : 'msy_…'}
+              placeholder={
+                provider.configured
+                  ? t('shellHub.providerEdit.newApiKeyPlaceholder')
+                  : 'msy_…'
+              }
               value={draftKey}
               onChange={(event) => setDraftKey(event.target.value)}
               disabled={busy !== null}
@@ -219,7 +237,9 @@ export function AiProviderCredentialsEditDialog({
             ) : (
               <FloppyDisk className="size-4" aria-hidden="true" />
             )}
-            {provider.configured ? 'Ersetzen & prüfen' : 'Speichern & prüfen'}
+            {provider.configured
+              ? t('shellHub.providerEdit.replaceAndVerify')
+              : t('shellHub.providerEdit.saveAndVerify')}
           </Button>
         </div>
       </DialogContent>

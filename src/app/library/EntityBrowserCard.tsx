@@ -16,6 +16,7 @@ import {
   useImageLightbox,
 } from '../../shared/ui';
 import { cn } from '../../shared/ui/utils';
+import { useLocale } from '../../lib/i18n';
 
 /** Tone for status/origin chips (Native gold, Aktiv green, …). */
 export type EntityBrowserChipTone = 'default' | 'native' | 'success' | 'muted';
@@ -156,6 +157,7 @@ function EntityThumbnail({
   enlargeable?: boolean;
   onEnlarge?: () => void;
 }) {
+  const { t } = useLocale();
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(imageUrl) && !imageFailed;
   const canEnlarge = enlargeable && showImage && Boolean(onEnlarge);
@@ -176,7 +178,7 @@ function EntityThumbnail({
       )}
       role={canEnlarge ? 'button' : undefined}
       tabIndex={canEnlarge ? 0 : undefined}
-      aria-label={canEnlarge ? `${imageAlt} vergrößern` : undefined}
+      aria-label={canEnlarge ? t('libraryItems.common.enlargeImage', { alt: imageAlt }) : undefined}
       data-entity-thumbnail-enlarge={canEnlarge ? true : undefined}
       onClick={canEnlarge ? handleThumbClick : undefined}
       onKeyDown={
@@ -228,6 +230,7 @@ function EntityPortraitStage({
   enlargeable?: boolean;
   onEnlarge?: () => void;
 }) {
+  const { t } = useLocale();
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(imageUrl) && !imageFailed;
   const canEnlarge = enlargeable && showImage && Boolean(onEnlarge);
@@ -248,7 +251,7 @@ function EntityPortraitStage({
       )}
       role={canEnlarge ? 'button' : undefined}
       tabIndex={canEnlarge ? 0 : undefined}
-      aria-label={canEnlarge ? `${imageAlt} vergrößern` : undefined}
+      aria-label={canEnlarge ? t('libraryItems.common.enlargeImage', { alt: imageAlt }) : undefined}
       data-entity-portrait-stage
       onClick={canEnlarge ? handleClick : undefined}
       onKeyDown={

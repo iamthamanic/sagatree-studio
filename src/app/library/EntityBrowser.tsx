@@ -24,6 +24,7 @@ import {
   type EmblaLoopSlidePack,
 } from '../../shared/carousel';
 import { cn } from '../../shared/ui/utils';
+import { useLocale } from '../../lib/i18n';
 import { LibraryViewModeToggle } from './LibraryViewModeToggle';
 import {
   useLibraryViewMode,
@@ -72,6 +73,7 @@ export function EntityBrowser<T extends { id: string }>({
   toolbarRight,
   emptyState,
 }: EntityBrowserProps<T>) {
+  const { t } = useLocale();
   const { viewMode, setViewMode } = useLibraryViewMode(storageKey);
 
   const useLoopExpand = items.length >= LOOP_EXPAND_MIN_ITEMS;
@@ -198,7 +200,7 @@ export function EntityBrowser<T extends { id: string }>({
                   navButtonClass,
                   'left-1 top-[42%] h-10 w-10 -translate-y-1/2 rounded-full border-2 bg-background/95 shadow-xl backdrop-blur-sm transition-transform hover:scale-110 md:left-4 md:h-12 md:w-12',
                 )}
-                aria-label="Vorheriges Element"
+                aria-label={t('libraryItems.library.browser.prevItem')}
                 onClick={scrollPrev}
               >
                 <CaretLeft className="size-5 md:size-6" />
@@ -211,7 +213,7 @@ export function EntityBrowser<T extends { id: string }>({
                   navButtonClass,
                   'right-1 top-[42%] h-10 w-10 -translate-y-1/2 rounded-full border-2 bg-background/95 shadow-xl backdrop-blur-sm transition-transform hover:scale-110 md:right-4 md:h-12 md:w-12',
                 )}
-                aria-label="Nächstes Element"
+                aria-label={t('libraryItems.library.browser.nextItem')}
                 onClick={scrollNext}
               >
                 <CaretRight className="size-5 md:size-6" />
@@ -225,7 +227,9 @@ export function EntityBrowser<T extends { id: string }>({
                 <button
                   key={getId(item)}
                   type="button"
-                  aria-label={`Zu Element ${sourceIndex + 1} springen`}
+                  aria-label={t('libraryItems.library.browser.jumpToItem', {
+                    index: sourceIndex + 1,
+                  })}
                   className={cn(dotClass, sourceIndex === sourceCurrent && 'active')}
                   onClick={() => scrollToSource(sourceIndex)}
                 />

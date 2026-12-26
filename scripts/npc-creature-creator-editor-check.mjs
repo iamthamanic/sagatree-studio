@@ -29,6 +29,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'library', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -71,17 +92,19 @@ section('3 · UX contract strings / a11y hooks');
   const editor = read('src/app/npc-creature/NpcCreatureEditorScreen.tsx');
   const browser = read('src/app/library/npc-creatures/NpcCreatureLibraryBrowser.tsx');
 
-  check(/Was möchtest du erstellen/.test(create), 'step 1 copy');
-  check(/Schnell erstellen/.test(create) && /Vollständiger Charakter/.test(create), 'step 2 modes');
+  const createDe = withDe(create);
+  const editorDe = withDe(editor);
+  check(/Was möchtest du erstellen/.test(createDe), 'step 1 copy');
+  check(/Schnell erstellen/.test(createDe) && /Vollständiger Charakter/.test(createDe), 'step 2 modes');
   check(/data-npc-create-kind/.test(create), 'kind data hooks');
   check(/data-npc-quick-create/.test(create), 'quick create hook');
-  check(/Machtgrad/.test(create), 'derived Machtgrad shown');
-  check(/Nichtkämpferisch/.test(create) || /noncombat/.test(create), 'noncombat profile available');
+  check(/Machtgrad/.test(createDe), 'derived Machtgrad shown');
+  check(/Nichtkämpferisch/.test(createDe) || /noncombat/.test(create), 'noncombat profile available');
   check(/clearCharacterEditorBootstrap/.test(create), 'full path uses CharacterEditor bootstrap clear');
 
-  check(/Grundlagen/.test(editor) && /Werte/.test(editor) && /Kampf/.test(editor) && /Details/.test(editor), 'editor tabs');
-  check(/Werte manuell anpassen/.test(editor), 'advanced values CTA');
-  check(/Vorschau/.test(editor), 'mobile preview tab');
+  check(/Grundlagen/.test(editorDe) && /Werte/.test(editorDe) && /Kampf/.test(editorDe) && /Details/.test(editorDe), 'editor tabs');
+  check(/Werte manuell anpassen/.test(editorDe), 'advanced values CTA');
+  check(/Vorschau/.test(editorDe), 'mobile preview tab');
   check(/data-npc-editor-preview/.test(editor), 'live preview hook');
   check(/min-h-11/.test(editor) && /min-h-11/.test(create), 'touch targets ≥44px');
   check(/setNavigationBlocker/.test(read('src/app/npc-creature/useNpcCreatureEditor.ts')), 'unsaved navigation blocker');

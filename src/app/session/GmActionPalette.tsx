@@ -6,6 +6,7 @@
  */
 import { useId, useRef, useState } from 'react';
 import { Eye } from '@phosphor-icons/react';
+import { useLocale } from '../../lib/i18n';
 import type { NpcCreatureInstance } from '../../domains/npc-creature';
 import type { SessionPresenceEntry } from '../../domains/session/contracts/session-runtime';
 import { Button } from '../../shared/ui/button';
@@ -19,6 +20,7 @@ import {
   isExecutableGmRuntimeKind,
   listGmActions,
   resolveGmActionCommand,
+  type GmActionGroup,
   type GmActionId,
 } from '../../domains/session/contracts/generic-gm-actions';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
@@ -44,6 +46,7 @@ export function GmActionPalette({
   npcInstances = [],
   onExecute,
 }: GmActionPaletteProps) {
+  const { t } = useLocale();
   const idPrefix = useId();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<GmActionId | null>('request-check');
@@ -62,8 +65,70 @@ export function GmActionPalette({
   const errorDetailRef = useRef(errorDetail);
   errorDetailRef.current = errorDetail;
 
-  const actions = listGmActions(query);
+  const gmActionLabel = (id: GmActionId, fallback?: string): string => {
+    switch (id) {
+      case 'request-check': return t('sagaSession.gmActions.request-check');
+      case 'apply-damage': return t('sagaSession.gmActions.apply-damage');
+      case 'apply-heal': return t('sagaSession.gmActions.apply-heal');
+      case 'apply-condition': return t('sagaSession.gmActions.apply-condition');
+      case 'reveal-knowledge': return t('sagaSession.gmActions.reveal-knowledge');
+      case 'give-item': return t('sagaSession.gmActions.give-item');
+      case 'remove-item': return t('sagaSession.gmActions.remove-item');
+      case 'change-scene': return t('sagaSession.gmActions.change-scene');
+      case 'switch-program': return t('sagaSession.gmActions.switch-program');
+      case 'start-encounter': return t('sagaSession.gmActions.start-encounter');
+      case 'end-encounter': return t('sagaSession.gmActions.end-encounter');
+      case 'set-adventure-flag': return t('sagaSession.gmActions.set-adventure-flag');
+      case 'trigger-cue': return t('sagaSession.gmActions.trigger-cue');
+      default: return fallback ?? id;
+    }
+  };
+  const gmActionDescription = (id: GmActionId, fallback: string): string => {
+    switch (id) {
+      case 'request-check': return t('sagaSession.gmActionsDesc.request-check');
+      case 'apply-damage': return t('sagaSession.gmActionsDesc.apply-damage');
+      case 'apply-heal': return t('sagaSession.gmActionsDesc.apply-heal');
+      case 'apply-condition': return t('sagaSession.gmActionsDesc.apply-condition');
+      case 'reveal-knowledge': return t('sagaSession.gmActionsDesc.reveal-knowledge');
+      case 'give-item': return t('sagaSession.gmActionsDesc.give-item');
+      case 'remove-item': return t('sagaSession.gmActionsDesc.remove-item');
+      case 'change-scene': return t('sagaSession.gmActionsDesc.change-scene');
+      case 'switch-program': return t('sagaSession.gmActionsDesc.switch-program');
+      case 'start-encounter': return t('sagaSession.gmActionsDesc.start-encounter');
+      case 'end-encounter': return t('sagaSession.gmActionsDesc.end-encounter');
+      case 'set-adventure-flag': return t('sagaSession.gmActionsDesc.set-adventure-flag');
+      case 'trigger-cue': return t('sagaSession.gmActionsDesc.trigger-cue');
+      default: return fallback;
+    }
+  };
+  const gmActionGroupLabel = (group: GmActionGroup): string => {
+    switch (group) {
+      case 'checks': return t('sagaSession.gmActionsGroup.checks');
+      case 'effects': return t('sagaSession.gmActionsGroup.effects');
+      case 'knowledge': return t('sagaSession.gmActionsGroup.knowledge');
+      case 'inventory': return t('sagaSession.gmActionsGroup.inventory');
+      case 'presentation': return t('sagaSession.gmActionsGroup.presentation');
+      case 'encounter': return t('sagaSession.gmActionsGroup.encounter');
+      case 'adventure': return t('sagaSession.gmActionsGroup.adventure');
+      default: return group;
+    }
+  };
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const actions = trimmedQuery
+    ? listGmActions('').filter(
+        (a) =>
+          a.label.toLowerCase().includes(trimmedQuery) ||
+          a.description.toLowerCase().includes(trimmedQuery) ||
+          gmActionLabel(a.id, a.label).toLowerCase().includes(trimmedQuery) ||
+          gmActionDescription(a.id, a.description).toLowerCase().includes(trimmedQuery) ||
+          gmActionGroupLabel(a.group).toLowerCase().includes(trimmedQuery) ||
+          a.group.includes(trimmedQuery) ||
+          a.id.includes(trimmedQuery),
+      )
+    : listGmActions('');
   const selected = selectedId ? getGmAction(selectedId) : null;
+  const selectedLabel = selected ? gmActionLabel(selected.id, selected.label) : '';
   const isStartEncounter = selected?.id === 'start-encounter';
   const busy = isBusy || isSubmitting;
 
@@ -91,7 +156,7 @@ export function GmActionPalette({
       assertGmActionAllowed(access, selected);
       if (isStartEncounter && pickedParticipants.length === 0) {
         setMessageIsError(true);
-        setMessage('Wähle mindestens einen PC oder NPC für den Encounter-Start.');
+        setMessage(t('sagaSession.gm.actions.pickAtLeastOne'));
         return;
       }
       const needsAmount = selected.id === 'apply-damage' || selected.id === 'apply-heal';
@@ -100,7 +165,7 @@ export function GmActionPalette({
         const trimmedAmount = amount.trim();
         if (!/^\d+$/.test(trimmedAmount)) {
           setMessageIsError(true);
-          setMessage('Bitte eine ganze Zahl zwischen 0 und 9999 eingeben.');
+          setMessage(t('sagaSession.gm.actions.invalidAmount'));
           return;
         }
         parsedAmount = Number.parseInt(trimmedAmount, 10);
@@ -115,14 +180,17 @@ export function GmActionPalette({
       if (!isExecutableGmRuntimeKind(resolved.kind)) {
         setMessageIsError(false);
         setMessage(
-          `${selected.label} ist katalogisiert; Runtime-Kind „${resolved.kind}“ folgt in späterem Slice.`,
+          t('sagaSession.gm.actions.catalogedLaterSlice', {
+            label: selectedLabel,
+            kind: resolved.kind,
+          }),
         );
         return;
       }
       if (resolved.requiresConfirm) {
         const ok =
           typeof window === 'undefined' ||
-          window.confirm(`„${selected.label}“ wirklich ausführen?`);
+          window.confirm(t('sagaSession.gm.actions.confirmExecute', { label: selectedLabel }));
         if (!ok) return;
       }
       const success = await onExecute({
@@ -132,7 +200,7 @@ export function GmActionPalette({
       });
       if (success) {
         setMessageIsError(false);
-        setMessage(`${selected.label} gesendet.`);
+        setMessage(t('sagaSession.gm.actions.sent', { label: selectedLabel }));
         setRecent((prev) => [selected.id, ...prev.filter((id) => id !== selected.id)].slice(0, 5));
         if (isStartEncounter) {
           setSelectedPcs({});
@@ -141,11 +209,11 @@ export function GmActionPalette({
         }
       } else {
         setMessageIsError(true);
-        setMessage(errorDetailRef.current || `${selected.label} fehlgeschlagen.`);
+        setMessage(errorDetailRef.current || t('sagaSession.gm.actions.failedNamed', { label: selectedLabel }));
       }
     } catch (err) {
       setMessageIsError(true);
-      setMessage(err instanceof Error ? err.message : 'Action fehlgeschlagen');
+      setMessage(err instanceof Error ? err.message : t('sagaSession.gm.actions.failed'));
     } finally {
       inFlightRef.current = false;
       setIsSubmitting(false);
@@ -171,12 +239,12 @@ export function GmActionPalette({
     <div className="w-full min-w-0 space-y-3" data-gm-action-palette="v1">
       <div className="space-y-1">
         <Label htmlFor={`${idPrefix}-search`} className="text-xs">
-          GM Actions
+          {t('sagaSession.gm.actions.searchLabel')}
         </Label>
         <Input
           id={`${idPrefix}-search`}
           className="min-h-11"
-          placeholder="Suchen… z.B. Schaden, Reveal, Szene"
+          placeholder={t('sagaSession.gm.actions.searchPlaceholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           data-gm-action-search
@@ -185,13 +253,13 @@ export function GmActionPalette({
 
       <div className="space-y-1">
         <Label htmlFor={`${idPrefix}-beat`} className="text-xs">
-          Unerwarteter Spieler-Moment
+          {t('sagaSession.gm.actions.beatLabel')}
         </Label>
         <div className="flex gap-2">
           <Input
             id={`${idPrefix}-beat`}
             className="min-h-11 flex-1"
-            placeholder="z.B. Spieler klettert über das Dach"
+            placeholder={t('sagaSession.gm.actions.beatPlaceholder')}
             value={beat}
             onChange={(e) => setBeat(e.target.value)}
           />
@@ -205,12 +273,14 @@ export function GmActionPalette({
               setMessageIsError(false);
               setMessage(
                 ids.length
-                  ? `Vorschlag: ${ids.map((id) => getGmAction(id)?.label ?? id).join(' → ')}`
-                  : 'Kein Vorschlag',
+                  ? t('sagaSession.gm.actions.suggestion', {
+                      items: ids.map((id) => gmActionLabel(id, getGmAction(id)?.label)).join(' → '),
+                    })
+                  : t('sagaSession.gm.actions.noSuggestion'),
               );
             }}
           >
-            Vorschlagen
+            {t('sagaSession.gm.actions.suggestButton')}
           </Button>
         </div>
       </div>
@@ -227,8 +297,8 @@ export function GmActionPalette({
               onClick={() => setSelectedId(action.id)}
               data-gm-action-id={action.id}
             >
-              <span className="font-medium">{action.label}</span>
-              <span className="text-muted-foreground">{action.group} · {action.runtimeKind}</span>
+              <span className="font-medium">{gmActionLabel(action.id, action.label)}</span>
+              <span className="text-muted-foreground">{gmActionGroupLabel(action.group)} · {action.runtimeKind}</span>
             </button>
           </li>
         ))}
@@ -236,23 +306,23 @@ export function GmActionPalette({
 
       {selected ? (
         <div className="space-y-2 rounded-md border border-border p-2" data-gm-action-preview>
-          <p className="text-xs text-muted-foreground">{selected.description}</p>
+          <p className="text-xs text-muted-foreground">{gmActionDescription(selected.id, selected.description)}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor={`${idPrefix}-target`} className="text-xs">
-                Target ID
+                {t('sagaSession.gm.actions.targetIdLabel')}
               </Label>
               <Input
                 id={`${idPrefix}-target`}
                 className="min-h-11"
                 value={targetId}
                 onChange={(e) => setTargetId(e.target.value)}
-                placeholder="character / participant / scene"
+                placeholder={t('sagaSession.gm.actions.targetIdPlaceholder')}
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor={`${idPrefix}-amount`} className="text-xs">
-                Betrag
+                {t('sagaSession.gm.actions.amountLabel')}
               </Label>
               <Input
                 id={`${idPrefix}-amount`}
@@ -267,22 +337,22 @@ export function GmActionPalette({
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${idPrefix}-note`} className="text-xs">
-              Notiz
+              {t('sagaSession.gm.actions.noteLabel')}
             </Label>
             <Input
               id={`${idPrefix}-note`}
               className="min-h-11"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="optional"
+              placeholder={t('sagaSession.gm.actions.notePlaceholder')}
             />
           </div>
           {isStartEncounter ? (
             <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2" data-gm-action-start-picker="v1">
-              <p className="text-xs font-medium text-foreground">Teilnehmer wählen</p>
+              <p className="text-xs font-medium text-foreground">{t('sagaSession.combat.encounter.pickParticipants')}</p>
               {roster.filter((r) => Boolean(r.characterId)).length === 0 && npcInstances.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Keine Charaktere oder NPC-Instanzen verfügbar.
+                  {t('sagaSession.gm.actions.noParticipantsAvailable')}
                 </p>
               ) : (
                 <div className="space-y-1">
@@ -306,7 +376,7 @@ export function GmActionPalette({
                             }
                             data-gm-action-pick-pc={charId}
                           />
-                          <span className="truncate">PC {charId.slice(0, 8)}</span>
+                          <span className="truncate">{t('sagaSession.live.pcLabel', { id: charId.slice(0, 8) })}</span>
                         </Label>
                       );
                     })}
@@ -327,7 +397,11 @@ export function GmActionPalette({
                             data-gm-action-pick-npc={inst.id}
                           />
                           <span className="truncate">
-                            {inst.displayName} ({inst.runtime.currentHp}/{inst.snapshot.maxHealth} TP)
+                            {t('sagaSession.combat.encounter.npcHpOption', {
+                              name: inst.displayName,
+                              current: inst.runtime.currentHp,
+                              max: inst.snapshot.maxHealth,
+                            })}
                           </span>
                         </Label>
                         <Label
@@ -344,7 +418,7 @@ export function GmActionPalette({
                             data-gm-action-hide-npc={inst.id}
                           />
                           <Eye className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-                          <span>Verdeckt</span>
+                          <span>{t('sagaSession.combat.encounter.hiddenLabel')}</span>
                         </Label>
                       </div>
                     );
@@ -363,7 +437,9 @@ export function GmActionPalette({
             }}
             data-gm-action-execute
           >
-            {busy ? 'Senden…' : `${selected.label} ausführen`}
+            {busy
+              ? t('sagaSession.gm.actions.sending')
+              : t('sagaSession.gm.actions.executeNamed', { label: selectedLabel })}
           </Button>
         </div>
       ) : null}
@@ -384,7 +460,9 @@ export function GmActionPalette({
 
       {recent.length > 0 ? (
         <div className="text-xs text-muted-foreground" data-gm-action-recent>
-          Zuletzt: {recent.map((id) => getGmAction(id)?.label ?? id).join(' · ')}
+          {t('sagaSession.gm.actions.recent', {
+            items: recent.map((id) => gmActionLabel(id, getGmAction(id)?.label)).join(' · '),
+          })}
         </div>
       ) : null}
     </div>

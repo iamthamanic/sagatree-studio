@@ -11,10 +11,13 @@ import {
   type TerraConaBuildingOverride,
 } from '../../../domains/world/atlas';
 import {
+  TERRA_CONA_REALMS,
+  buildTerraConaCityBlueprint,
   getTerraConaAssetPhysicalMeta,
   listTerraConaBlueprintPlaces,
   terraConaBlueprintPlaceBySlug,
   terraConaCapitalBlueprintByCapitalName,
+  terraConaCityWorldRadius,
   type TerraConaBlueprintPlace,
   type TerraConaBlueprintPlaceTier,
 } from '../../../domains/world/auenwelt';
@@ -319,6 +322,27 @@ export class AtlasThreeCityBlueprintLayer {
       const overrides: Readonly<Record<string, TerraConaBuildingOverride>> | undefined =
         input.buildingEdits?.overrides;
 
+      const settlementTransform = isSettlementMode
+        ? (() => {
+            const realm = TERRA_CONA_REALMS.find((r) => r.id === target.realmId);
+            const refBp =
+              target.tier === 'capital' && realm
+                ? buildTerraConaCityBlueprint({
+                    capital: target.capitalName,
+                    radius: terraConaCityWorldRadius(realm),
+                    maxInstances: 16,
+                  })
+                : null;
+            return {
+              worldAnchorX: refBp?.anchorX ?? target.x,
+              worldAnchorZ: refBp?.anchorZ ?? target.z,
+              canvasAnchorX: 500,
+              canvasAnchorZ: 500,
+              cityScale: 4.5,
+            };
+          })()
+        : null;
+
       const prebuiltPlan = planCityBlueprintMeshyAssets({
         bp,
         place: target,
@@ -328,6 +352,7 @@ export class AtlasThreeCityBlueprintLayer {
         presetId: input.presetId,
         overrides,
         isPlayerView,
+        settlementTransform,
       });
 
       let hadMissingAsset = false;
@@ -386,10 +411,18 @@ export class AtlasThreeCityBlueprintLayer {
     if (!this.disposed) this.materials.handleContextRestored();
   }
 
+  private sampleItemGroundY(item: ResolvedRenderItem, isDetailItem: boolean, fallbackY: number): number {
+    if (!this.lastSampleGroundY) return fallbackY;
+    const sx = isDetailItem && this.activeAnchor ? this.activeAnchor.x + item.localX : item.worldX;
+    const sz = isDetailItem && this.activeAnchor ? this.activeAnchor.z + item.localZ : item.worldZ;
+    return this.lastSampleGroundY(sx, sz);
+  }
+
   pickBuildingWithDistance(
     raycaster: THREE.Raycaster,
   ): { readonly hit: TerraConaBuildingPickHit; readonly distance: number } | null {
     if (this.disposed) return null;
+    const detailSet = new Set<THREE.Object3D>(this.detailPickMeshes);
     const meshes = [...this.detailPickMeshes, ...this.worldPickMeshes];
     if (meshes.length === 0) return null;
     const hits = raycaster.intersectObjects(meshes, false);
@@ -399,7 +432,7 @@ export class AtlasThreeCityBlueprintLayer {
       const meta = obj.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       const item = meta?.[hit.instanceId];
       if (!item) continue;
-      const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : hit.point.y;
+      const y = this.sampleItemGroundY(item, detailSet.has(obj), hit.point.y);
       return { hit: toPickHit(item, y), distance: hit.distance };
     }
     return null;
@@ -420,7 +453,7 @@ export class AtlasThreeCityBlueprintLayer {
         if (capital && item.capital !== capital) continue;
         if (seen.has(item.id)) continue;
         seen.add(item.id);
-        const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
+        const y = this.sampleItemGroundY(item, true, 1);
         out.push(toPickHit(item, y));
       }
     }
@@ -430,20 +463,27 @@ export class AtlasThreeCityBlueprintLayer {
   getBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed) return null;
     // Check live mounted meshes FIRST so syncTerraConaPickMetadata() updates are reflected immediately.
-    for (const mesh of [...this.detailPickMeshes, ...this.worldPickMeshes]) {
+    for (const mesh of this.detailPickMeshes) {
       const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
       if (!meta) continue;
       for (const item of meta) {
         if (item.id === buildingId) {
-          const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
-          return toPickHit(item, y);
+          return toPickHit(item, this.sampleItemGroundY(item, true, 1));
+        }
+      }
+    }
+    for (const mesh of this.worldPickMeshes) {
+      const meta = mesh.userData.terraConaInstances as ResolvedRenderItem[] | undefined;
+      if (!meta) continue;
+      for (const item of meta) {
+        if (item.id === buildingId) {
+          return toPickHit(item, this.sampleItemGroundY(item, false, 1));
         }
       }
     }
     for (const item of this.allDetailItems) {
       if (item.id === buildingId) {
-        const y = this.lastSampleGroundY ? this.lastSampleGroundY(item.worldX, item.worldZ) : 1;
-        return toPickHit(item, y);
+        return toPickHit(item, this.sampleItemGroundY(item, true, 1));
       }
     }
     return null;

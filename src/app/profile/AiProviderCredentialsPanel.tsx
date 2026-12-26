@@ -19,6 +19,7 @@ import {
 } from './AiProviderListUx';
 import { AiProviderCredentialsEditDialog } from './AiProviderCredentialsEditDialog';
 import { useProviderListSearch } from './useProviderListSearch';
+import { useLocale } from '../../lib/i18n';
 import { toast } from 'sonner';
 
 type AiSubTab = 'bild' | '3d' | 'video' | 'audio';
@@ -36,25 +37,30 @@ interface CredentialListRow {
   provider: AiProviderCredentialView;
 }
 
-function buildCredentialRow(provider: AiProviderCredentialView): CredentialListRow {
+/** Build row metadata (API-Key, Credits, Seit) using active locale. */
+function buildCredentialRow(
+  provider: AiProviderCredentialView,
+  t: ReturnType<typeof useLocale>['t'],
+  numberLocale: string,
+): CredentialListRow {
   const credits =
     typeof provider.meta.credits === 'number'
-      ? provider.meta.credits.toLocaleString('de-DE')
+      ? provider.meta.credits.toLocaleString(numberLocale)
       : null;
-  const added = formatProviderAddedAt(provider.addedAt);
+  const added = formatProviderAddedAt(provider.addedAt, numberLocale);
   const meta: ProviderListCardMeta[] = [
     {
-      label: 'API-Key',
+      label: t('shellHub.providers.apiKeyLabel'),
       value: provider.keyHint,
-      empty: 'Nicht hinterlegt',
+      empty: t('shellHub.providers.notSet'),
     },
     {
-      label: 'Credits',
+      label: t('shellHub.providers.creditsLabel'),
       value: credits,
       empty: '—',
     },
     {
-      label: 'Seit',
+      label: t('shellHub.providers.sinceLabel'),
       value: added,
       empty: '—',
     },
@@ -70,7 +76,9 @@ function buildCredentialRow(provider: AiProviderCredentialView): CredentialListR
       provider.keyHint ?? '',
       credits ?? '',
       added ?? '',
-      provider.configured ? 'verbunden' : 'nicht konfiguriert',
+      provider.configured
+        ? t('shellHub.providers.searchConnected')
+        : t('shellHub.providers.searchNotConfigured'),
       provider.status ?? '',
       ...provider.modalities,
     ]
@@ -81,6 +89,10 @@ function buildCredentialRow(provider: AiProviderCredentialView): CredentialListR
 }
 
 export function AiProviderCredentialsPanel({ tab }: AiProviderCredentialsPanelProps) {
+  const { locale, t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const numberLocale = locale === 'de' ? 'de-DE' : 'en-US';
   const modality = settingsAiTabToModality(tab);
   const [providers, setProviders] = useState<AiProviderCredentialView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +116,7 @@ export function AiProviderCredentialsPanel({ tab }: AiProviderCredentialsPanelPr
       } catch (error) {
         if (!cancelled) {
           toast.error(
-            error instanceof Error ? error.message : 'Provider konnten nicht geladen werden.',
+            error instanceof Error ? error.message : tRef.current('shellHub.providers.loadError'),
           );
           if (mounted.current) setProviders([]);
         }
@@ -117,7 +129,10 @@ export function AiProviderCredentialsPanel({ tab }: AiProviderCredentialsPanelPr
     };
   }, [modality]);
 
-  const rows = useMemo(() => providers.map(buildCredentialRow), [providers]);
+  const rows = useMemo(
+    () => providers.map((provider) => buildCredentialRow(provider, t, numberLocale)),
+    [providers, t, numberLocale],
+  );
   const { query, setQuery, filtered } = useProviderListSearch(rows);
   const editProvider = providers.find((p) => p.providerId === editProviderId) ?? null;
 
@@ -128,7 +143,7 @@ export function AiProviderCredentialsPanel({ tab }: AiProviderCredentialsPanelPr
   if (providers.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-ai-providers-empty>
-        Noch keine Provider für diesen Bereich. Später hier verbindbar.
+        {t('shellHub.providers.emptyModality')}
       </p>
     );
   }

@@ -1,5 +1,5 @@
 /**
- * avatar-creator-shader-materials — Material baseline capture/restore and color helpers for CC-02.
+ * avatar-creator-shader-materials — Material baseline capture/restore, physical upgrade & color helpers for CC-02/CC-04.
  * Location: src/infrastructure/character/avatar/avatar-creator-shader-materials.ts
  */
 
@@ -12,6 +12,19 @@ export interface MaterialBaseline {
   originalMap: THREE.Texture | null;
   originalEmissiveMap: THREE.Texture | null;
   originalShadeMultiplyTexture: THREE.Texture | null;
+  originalNormalMap: THREE.Texture | null;
+  originalNormalScale: THREE.Vector2 | null;
+  originalRoughnessMap: THREE.Texture | null;
+  originalMetalnessMap: THREE.Texture | null;
+  originalAoMap: THREE.Texture | null;
+  originalAoMapIntensity: number;
+  originalEnvMapIntensity: number;
+  originalSheen: number;
+  originalSheenRoughness: number;
+  originalSheenColor: THREE.Color | null;
+  originalClearcoat: number;
+  originalClearcoatRoughness: number;
+  originalIor: number;
   originalShadeColorFactor: THREE.Color | null;
   originalColor: THREE.Color | null;
   originalEmissive: THREE.Color | null;
@@ -28,6 +41,19 @@ export type MutableMat = THREE.Material & {
   map?: THREE.Texture | null;
   emissiveMap?: THREE.Texture | null;
   shadeMultiplyTexture?: THREE.Texture | null;
+  normalMap?: THREE.Texture | null;
+  normalScale?: THREE.Vector2;
+  roughnessMap?: THREE.Texture | null;
+  metalnessMap?: THREE.Texture | null;
+  aoMap?: THREE.Texture | null;
+  aoMapIntensity?: number;
+  envMapIntensity?: number;
+  sheen?: number;
+  sheenRoughness?: number;
+  sheenColor?: THREE.Color;
+  clearcoat?: number;
+  clearcoatRoughness?: number;
+  ior?: number;
   shadeColorFactor?: THREE.Color;
   color?: THREE.Color;
   emissive?: THREE.Color;
@@ -44,6 +70,64 @@ export function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
   return Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 }
 
+export function isMtoonMaterialLike(material: THREE.Material): boolean {
+  const rec = material as THREE.Material & {
+    isMToonMaterial?: boolean;
+    shadeColorFactor?: unknown;
+    shadingToonyFactor?: unknown;
+  };
+  return (
+    rec.isMToonMaterial === true ||
+    material.type === 'MToonMaterial' ||
+    ('shadeColorFactor' in rec && 'shadingToonyFactor' in rec)
+  );
+}
+
+/**
+ * Upgrade a non-MToon `MeshStandardMaterial` to `MeshPhysicalMaterial` so skin sheen,
+ * wet cornea clearcoat, and calibrated IBL reflections work in real time.
+ * Caller owns the returned material and MUST dispose it + restore the original in `unbind()`.
+ */
+export function upgradeStandardToPhysicalMaterial(
+  mat: THREE.Material,
+): THREE.MeshPhysicalMaterial | null {
+  if (isMtoonMaterialLike(mat)) return null;
+  if (mat instanceof THREE.MeshPhysicalMaterial) return null;
+  if (!(mat instanceof THREE.MeshStandardMaterial)) return null;
+
+  const physical = new THREE.MeshPhysicalMaterial({
+    name: mat.name,
+    color: mat.color.clone(),
+    map: mat.map,
+    normalMap: mat.normalMap,
+    normalMapType: mat.normalMapType,
+    normalScale: mat.normalScale.clone(),
+    roughnessMap: mat.roughnessMap,
+    metalnessMap: mat.metalnessMap,
+    alphaMap: mat.alphaMap,
+    aoMap: mat.aoMap,
+    aoMapIntensity: mat.aoMapIntensity,
+    emissive: mat.emissive.clone(),
+    emissiveMap: mat.emissiveMap,
+    emissiveIntensity: mat.emissiveIntensity,
+    roughness: mat.roughness,
+    metalness: mat.metalness,
+    opacity: mat.opacity,
+    envMapIntensity: mat.envMapIntensity,
+    side: mat.side,
+    alphaTest: mat.alphaTest,
+    transparent: mat.transparent,
+    depthWrite: mat.depthWrite,
+    vertexColors: mat.vertexColors,
+    toneMapped: mat.toneMapped,
+    flatShading: mat.flatShading,
+    fog: mat.fog,
+    visible: mat.visible,
+    userData: { ...mat.userData },
+  });
+  return physical;
+}
+
 export function captureBaseline(material: THREE.Material): MaterialBaseline {
   const m = material as MutableMat;
   return {
@@ -51,6 +135,20 @@ export function captureBaseline(material: THREE.Material): MaterialBaseline {
     originalMap: m.map ?? null,
     originalEmissiveMap: m.emissiveMap ?? null,
     originalShadeMultiplyTexture: m.shadeMultiplyTexture ?? null,
+    originalNormalMap: m.normalMap ?? null,
+    originalNormalScale: m.normalScale ? m.normalScale.clone() : null,
+    originalRoughnessMap: m.roughnessMap ?? null,
+    originalMetalnessMap: m.metalnessMap ?? null,
+    originalAoMap: m.aoMap ?? null,
+    originalAoMapIntensity: typeof m.aoMapIntensity === 'number' ? m.aoMapIntensity : 1,
+    originalEnvMapIntensity: typeof m.envMapIntensity === 'number' ? m.envMapIntensity : 1,
+    originalSheen: typeof m.sheen === 'number' ? m.sheen : 0,
+    originalSheenRoughness: typeof m.sheenRoughness === 'number' ? m.sheenRoughness : 0.5,
+    originalSheenColor: m.sheenColor ? m.sheenColor.clone() : null,
+    originalClearcoat: typeof m.clearcoat === 'number' ? m.clearcoat : 0,
+    originalClearcoatRoughness:
+      typeof m.clearcoatRoughness === 'number' ? m.clearcoatRoughness : 0,
+    originalIor: typeof m.ior === 'number' ? m.ior : 1.5,
     originalShadeColorFactor: m.shadeColorFactor ? m.shadeColorFactor.clone() : null,
     originalColor: m.color ? m.color.clone() : null,
     originalEmissive: m.emissive ? m.emissive.clone() : null,
@@ -81,6 +179,33 @@ export function restoreBaseline(b: MaterialBaseline): void {
     }
     m.shadeMultiplyTexture = b.originalShadeMultiplyTexture;
   }
+  if ('normalMap' in m) {
+    if (Boolean(m.normalMap) !== Boolean(b.originalNormalMap)) defineChanged = true;
+    m.normalMap = b.originalNormalMap;
+  }
+  if (m.normalScale && b.originalNormalScale) {
+    m.normalScale.copy(b.originalNormalScale);
+  }
+  if ('roughnessMap' in m) {
+    if (Boolean(m.roughnessMap) !== Boolean(b.originalRoughnessMap)) defineChanged = true;
+    m.roughnessMap = b.originalRoughnessMap;
+  }
+  if ('metalnessMap' in m) {
+    if (Boolean(m.metalnessMap) !== Boolean(b.originalMetalnessMap)) defineChanged = true;
+    m.metalnessMap = b.originalMetalnessMap;
+  }
+  if ('aoMap' in m) {
+    if (Boolean(m.aoMap) !== Boolean(b.originalAoMap)) defineChanged = true;
+    m.aoMap = b.originalAoMap;
+  }
+  if ('aoMapIntensity' in m) m.aoMapIntensity = b.originalAoMapIntensity;
+  if ('envMapIntensity' in m) m.envMapIntensity = b.originalEnvMapIntensity;
+  if ('sheen' in m) m.sheen = b.originalSheen;
+  if ('sheenRoughness' in m) m.sheenRoughness = b.originalSheenRoughness;
+  if (m.sheenColor && b.originalSheenColor) m.sheenColor.copy(b.originalSheenColor);
+  if ('clearcoat' in m) m.clearcoat = b.originalClearcoat;
+  if ('clearcoatRoughness' in m) m.clearcoatRoughness = b.originalClearcoatRoughness;
+  if ('ior' in m) m.ior = b.originalIor;
   if (m.shadeColorFactor && b.originalShadeColorFactor) {
     m.shadeColorFactor.copy(b.originalShadeColorFactor);
   }
@@ -158,6 +283,10 @@ export function setMatTextures(
     map?: THREE.Texture | null;
     emissiveMap?: THREE.Texture | null;
     shadeMultiplyTexture?: THREE.Texture | null;
+    normalMap?: THREE.Texture | null;
+    roughnessMap?: THREE.Texture | null;
+    metalnessMap?: THREE.Texture | null;
+    aoMap?: THREE.Texture | null;
   },
 ): boolean {
   let defineChanged = false;
@@ -174,6 +303,22 @@ export function setMatTextures(
       defineChanged = true;
     }
     m.shadeMultiplyTexture = next.shadeMultiplyTexture ?? null;
+  }
+  if ('normalMap' in next && 'normalMap' in m) {
+    if (Boolean(m.normalMap) !== Boolean(next.normalMap)) defineChanged = true;
+    m.normalMap = next.normalMap ?? null;
+  }
+  if ('roughnessMap' in next && 'roughnessMap' in m) {
+    if (Boolean(m.roughnessMap) !== Boolean(next.roughnessMap)) defineChanged = true;
+    m.roughnessMap = next.roughnessMap ?? null;
+  }
+  if ('metalnessMap' in next && 'metalnessMap' in m) {
+    if (Boolean(m.metalnessMap) !== Boolean(next.metalnessMap)) defineChanged = true;
+    m.metalnessMap = next.metalnessMap ?? null;
+  }
+  if ('aoMap' in next && 'aoMap' in m) {
+    if (Boolean(m.aoMap) !== Boolean(next.aoMap)) defineChanged = true;
+    m.aoMap = next.aoMap ?? null;
   }
   return defineChanged;
 }
@@ -241,4 +386,14 @@ export function computeNaturalLipRgb(skinRgb: [number, number, number]): [number
   ];
   const target = mixRgb(coolTarget, warmTarget, w);
   return mixRgb(skinRgb, target, 0.72);
+}
+
+/** Derive natural translucent fingernail/toenail tint harmonious with any skin tone. */
+export function computeNaturalNailRgb(skinRgb: [number, number, number]): [number, number, number] {
+  const [r, g, b] = skinRgb;
+  const warmth = r - (g + b) * 0.5;
+  const w = smoothstep01((warmth - 6) / 22);
+  const warmPlate = mixRgb(skinRgb, [238, 214, 202], 0.34);
+  const coolPlate = mixRgb(skinRgb, [215, 220, 228], 0.24);
+  return mixRgb(coolPlate, warmPlate, w);
 }

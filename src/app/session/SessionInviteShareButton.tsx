@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Button } from '../../shared/ui/button';
+import { useLocale } from '../../lib/i18n';
 import { buildSessionInviteAbsoluteUrl } from '../../domains/session/contracts/session-invite';
 import { sessionService } from '../../infrastructure/session/session-service';
 
@@ -36,14 +37,16 @@ async function copyText(text: string): Promise<void> {
 export function SessionInviteShareButton({
   sessionId,
   className,
-  label = 'Einladung kopieren',
+  label,
 }: SessionInviteShareButtonProps) {
+  const { t } = useLocale();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const effectiveLabel = label ?? t('sagaSession.session.invite.copyButton');
 
   const handleCopy = async () => {
     if (!sessionId.trim()) {
-      toast.error('Session fehlt');
+      toast.error(t('sagaSession.session.invite.missingSession'));
       return;
     }
     setBusy(true);
@@ -54,17 +57,17 @@ export function SessionInviteShareButton({
           ? window.location.origin
           : '';
       if (!origin) {
-        throw new Error('Origin nicht verfügbar');
+        throw new Error(t('sagaSession.session.invite.originUnavailable'));
       }
       const url = buildSessionInviteAbsoluteUrl(invite.token, origin);
       await copyText(url);
       setCopied(true);
-      toast.success('Einladungslink kopiert', {
-        description: 'Spieler öffnen den Link und landen im Session-Beitritt.',
+      toast.success(t('sagaSession.session.invite.copiedTitle'), {
+        description: t('sagaSession.session.invite.copiedDescription'),
       });
       setTimeout(() => setCopied(false), 2500);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Kopieren fehlgeschlagen');
+      toast.error(err instanceof Error ? err.message : t('sagaSession.session.invite.copyFailed'));
     } finally {
       setBusy(false);
     }
@@ -80,7 +83,7 @@ export function SessionInviteShareButton({
       data-session-invite-copy
     >
       {copied ? <Check className="mr-2 size-4" /> : <Link className="mr-2 size-4" />}
-      {busy ? 'Erzeuge Link…' : label}
+      {busy ? t('sagaSession.session.invite.generating') : effectiveLabel}
     </Button>
   );
 }

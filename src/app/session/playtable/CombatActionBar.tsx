@@ -30,6 +30,7 @@ import {
 } from '../../../domains/session/contracts/combat-encounter';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 
 export interface CombatActionBarProps {
   readonly encounter: EncounterState | null;
@@ -83,6 +84,7 @@ export function CombatActionBar({
   onAttackRoll,
   onDamageRoll,
 }: CombatActionBarProps) {
+  const { t } = useLocale();
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [feedbackIsError, setFeedbackIsError] = React.useState(false);
@@ -149,37 +151,46 @@ export function CombatActionBar({
 
   return (
     <section
-      aria-label="Kampf-Aktionsleiste"
+      aria-label={t('sagaSession.playtable.combat.barAria')}
       data-combat-action-bar="v1"
       data-combat-my-turn={isMyTurn ? 'true' : 'false'}
       className="w-full min-w-0 space-y-2.5 rounded-xl border border-border bg-card p-2.5 text-card-foreground"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-foreground">Kampf-Aktionen</span>
+          <span className="text-xs font-semibold text-foreground">
+            {t('sagaSession.playtable.combat.title')}
+          </span>
           <Badge
             variant={unconscious ? 'destructive' : isMyTurn ? 'default' : 'outline'}
             className="text-xs"
             data-combat-turn-badge="true"
           >
             {unconscious
-              ? 'Bewusstlos / Kampfunfähig'
+              ? t('sagaSession.playtable.combat.statusUnconscious')
               : isMyTurn
-                ? 'Dein Zug'
+                ? t('sagaSession.playtable.combat.statusYourTurn')
                 : isHiddenTurn
-                  ? 'Warte (Verdeckter Zug)'
-                  : 'Warte auf deinen Zug'}
+                  ? t('sagaSession.playtable.combat.statusWaitHidden')
+                  : t('sagaSession.playtable.combat.statusWaitTurn')}
           </Badge>
         </div>
         {participant.kind === 'pc' && !participant.hpRedacted ? (
           <Badge variant="outline" className="font-mono text-xs tabular-nums">
-            TP {participant.hpCurrent}/{participant.hpMax}
+            {t('sagaSession.playtable.combat.hpBadge', {
+              current: participant.hpCurrent,
+              max: participant.hpMax,
+            })}
           </Badge>
         ) : null}
       </div>
 
       {/* Ruleset Action Economy Slots */}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Aktions-Slots">
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="group"
+        aria-label={t('sagaSession.playtable.combat.slotsAria')}
+      >
         {actionSlots.map((slot) => {
           if (!isEncounterActionSlot(slot.id, resolvedRulesetKey)) return null;
           const slotId: EncounterActionSlot = slot.id;
@@ -206,22 +217,22 @@ export function CombatActionBar({
               data-combat-action-remaining={String(remaining)}
               title={
                 unconscious
-                  ? 'Kampfunfähig — keine Aktion möglich'
+                  ? t('sagaSession.playtable.combat.slotTitleUnconscious')
                   : blocked
-                    ? 'Aktion derzeit gesperrt'
+                    ? t('sagaSession.playtable.combat.slotTitleBlocked')
                     : !isReaction && !isMyTurn
-                      ? 'Nur während deines Zugs verfügbar'
+                      ? t('sagaSession.playtable.combat.slotTitleNotYourTurn')
                       : remaining < 1
-                        ? 'Bereits verbraucht'
-                        : `${slot.label} einsetzen`
+                        ? t('sagaSession.playtable.combat.slotTitleSpent')
+                        : t('sagaSession.playtable.combat.slotTitleUse', { label: slot.label })
               }
               className="min-h-11 min-w-11 flex-1 basis-[7.5rem] gap-1.5 px-2.5 text-xs"
               onClick={() => {
                 void runAction(
                   `slot:${slot.id}`,
                   async () => ({ ok: await onSpendAction(participant.id, slotId) }),
-                  `${slot.label} eingesetzt.`,
-                  `${slot.label} konnte nicht eingesetzt werden.`,
+                  t('sagaSession.playtable.combat.slotUsed', { label: slot.label }),
+                  t('sagaSession.playtable.combat.slotFailed', { label: slot.label }),
                 );
               }}
             >
@@ -246,7 +257,7 @@ export function CombatActionBar({
         <div
           className="flex flex-wrap gap-1.5 border-t border-border pt-2"
           role="group"
-          aria-label="Schnellangriffe"
+          aria-label={t('sagaSession.playtable.combat.quickAttacksAria')}
         >
           {showFullAttack && onAttackRoll && onDamageRoll ? (
             <Button
@@ -256,7 +267,7 @@ export function CombatActionBar({
               disabled={!canActThisTurn || !hasMainAction}
               aria-busy={busyKey === 'full-attack' || undefined}
               data-combat-roll-action="full"
-              title="Verbraucht Hauptaktion, würfelt Angriff & Schaden auf dem Host"
+              title={t('sagaSession.playtable.combat.fullAttackTitle')}
               className="min-h-11 flex-1 basis-[7.5rem] gap-1.5 px-2.5 text-xs"
               onClick={() => {
                 void runAction(
@@ -264,26 +275,29 @@ export function CombatActionBar({
                   async () => {
                     const spent = await onSpendAction(participant.id, 'main');
                     if (!spent) {
-                      return { ok: false, error: 'Hauptaktion konnte nicht verbraucht werden.' };
+                      return { ok: false, error: t('sagaSession.playtable.combat.mainSpendError') };
                     }
                     const atk = await onAttackRoll(attackSkill);
                     if (!atk) {
                       return {
                         ok: false,
-                        error: 'Hauptaktion verbraucht, aber Angriffswurf fehlgeschlagen — bitte manuell nachwürfeln.',
+                        error: t('sagaSession.playtable.combat.fullAttackAtkError'),
                       };
                     }
-                    const dmg = await onDamageRoll(damageFormula, 'Schaden');
+                    const dmg = await onDamageRoll(
+                      damageFormula,
+                      t('sagaSession.playtable.dice.damage'),
+                    );
                     if (!dmg) {
                       return {
                         ok: false,
-                        error: 'Angriff gewürfelt, aber Schadenswurf fehlgeschlagen — bitte manuell nachwürfeln.',
+                        error: t('sagaSession.playtable.combat.attackDmgError'),
                       };
                     }
                     return { ok: true };
                   },
-                  'Komplett-Wurf auf dem Host aufgelöst.',
-                  'Komplett-Wurf fehlgeschlagen.',
+                  t('sagaSession.playtable.combat.fullAttackSuccess'),
+                  t('sagaSession.playtable.combat.fullAttackFailed'),
                 );
               }}
             >
@@ -292,7 +306,7 @@ export function CombatActionBar({
               ) : (
                 <Sword className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
               )}
-              <span>Komplett-Wurf</span>
+              <span>{t('sagaSession.playtable.combat.fullAttack')}</span>
             </Button>
           ) : null}
 
@@ -304,14 +318,14 @@ export function CombatActionBar({
               disabled={!canActThisTurn}
               aria-busy={busyKey === 'attack-only' || undefined}
               data-combat-roll-action="attack"
-              title="Angriffswurf auf dem Host (verbraucht keinen Aktions-Slot)"
+              title={t('sagaSession.playtable.combat.attackOnlyTitle')}
               className="min-h-11 flex-1 basis-[6.5rem] gap-1.5 px-2.5 text-xs"
               onClick={() => {
                 void runAction(
                   'attack-only',
                   async () => ({ ok: await onAttackRoll(attackSkill) }),
-                  'Angriffswurf auf dem Host aufgelöst.',
-                  'Angriffswurf fehlgeschlagen.',
+                  t('sagaSession.playtable.combat.attackSuccess'),
+                  t('sagaSession.playtable.combat.attackFailed'),
                 );
               }}
             >
@@ -320,7 +334,7 @@ export function CombatActionBar({
               ) : (
                 <Crosshair className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
               )}
-              <span>Nur Angriff</span>
+              <span>{t('sagaSession.playtable.combat.attackOnly')}</span>
             </Button>
           ) : null}
 
@@ -333,14 +347,16 @@ export function CombatActionBar({
                 disabled={!canActThisTurn}
                 aria-busy={busyKey === 'damage' || undefined}
                 data-combat-roll-action="damage"
-                title={`Schadenswurf ${damageFormula} (verbraucht keinen Aktions-Slot)`}
+                title={t('sagaSession.playtable.combat.damageTitle', { formula: damageFormula })}
                 className="min-h-11 flex-1 basis-[6rem] gap-1.5 px-2.5 text-xs"
                 onClick={() => {
                   void runAction(
                     'damage',
-                    async () => ({ ok: await onDamageRoll(damageFormula, 'Schaden') }),
-                    `Schaden (${damageFormula}) gewürfelt.`,
-                    'Schadenswurf fehlgeschlagen.',
+                    async () => ({
+                      ok: await onDamageRoll(damageFormula, t('sagaSession.playtable.dice.damage')),
+                    }),
+                    t('sagaSession.playtable.combat.damageSuccess', { formula: damageFormula }),
+                    t('sagaSession.playtable.combat.damageFailed'),
                   );
                 }}
               >
@@ -349,7 +365,7 @@ export function CombatActionBar({
                 ) : (
                   <Sword className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
                 )}
-                <span>Schaden</span>
+                <span>{t('sagaSession.playtable.dice.damage')}</span>
               </Button>
               <Button
                 type="button"
@@ -358,14 +374,23 @@ export function CombatActionBar({
                 disabled={!canActThisTurn}
                 aria-busy={busyKey === 'crit-damage' || undefined}
                 data-combat-roll-action="crit-damage"
-                title={`Kritischer Schadenswurf ${critDamageFormula} (verbraucht keinen Aktions-Slot)`}
+                title={t('sagaSession.playtable.combat.critDamageTitle', {
+                  formula: critDamageFormula,
+                })}
                 className="min-h-11 flex-1 basis-[6.5rem] gap-1.5 px-2.5 text-xs"
                 onClick={() => {
                   void runAction(
                     'crit-damage',
-                    async () => ({ ok: await onDamageRoll(critDamageFormula, 'Krit-Schaden') }),
-                    `Krit-Schaden (${critDamageFormula}) gewürfelt.`,
-                    'Krit-Schadenswurf fehlgeschlagen.',
+                    async () => ({
+                      ok: await onDamageRoll(
+                        critDamageFormula,
+                        t('sagaSession.playtable.combat.critDamage'),
+                      ),
+                    }),
+                    t('sagaSession.playtable.combat.critDamageSuccess', {
+                      formula: critDamageFormula,
+                    }),
+                    t('sagaSession.playtable.combat.critDamageFailed'),
                   );
                 }}
               >
@@ -374,7 +399,7 @@ export function CombatActionBar({
                 ) : (
                   <Flame className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
                 )}
-                <span>Krit-Schaden</span>
+                <span>{t('sagaSession.playtable.combat.critDamage')}</span>
               </Button>
             </>
           ) : null}

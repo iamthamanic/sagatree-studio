@@ -5,7 +5,7 @@
  * Same WorldAtlasWorkbench as Library / Welt→Karte (no legacy tile editor).
  * Orte/Lore bindings stay in a side Sheet for reveal control.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CircleNotch,
   MapTrifold as MapIcon,
@@ -23,7 +23,7 @@ import { WorldAtlasWorkbench } from '../world';
 import { pathForLibraryTab } from '../shell';
 import {
   hasSagaPermission,
-  revealLabelDe,
+  type SagaRevealStatus,
 } from '../../domains/saga/permissions';
 import {
   sagaPermissionService,
@@ -31,6 +31,7 @@ import {
   type SagaMyPermissionsVm,
 } from '../../infrastructure/project/saga-permission-service';
 import { projectService } from '../../infrastructure/project/project-service';
+import { useLocale } from '../../lib/i18n';
 import { SagaBindingRevealControl } from './SagaBindingRevealControl';
 import { useSagaOverview } from './hooks/useSagaOverview';
 
@@ -39,12 +40,24 @@ export type SagaWorldAtlasPanelProps = {
   onNavigate?: (path: string) => void;
 };
 
+function revealLabelKey(reveal: SagaRevealStatus) {
+  switch (reveal) {
+    case 'gm_only':
+      return 'sagaSession.project.reveal.gmOnly' as const;
+    case 'party':
+      return 'sagaSession.project.reveal.party' as const;
+    case 'unlisted':
+      return 'sagaSession.project.reveal.unlisted' as const;
+  }
+}
+
 function LocationRows(props: {
   rows: SagaAssetBindingVm[];
   projectId: string | null;
   canReveal: boolean;
   empty: string;
 }) {
+  const { t } = useLocale();
   if (props.rows.length === 0) {
     return <p className="text-sm text-muted-foreground">{props.empty}</p>;
   }
@@ -59,7 +72,7 @@ function LocationRows(props: {
             <p className="truncate text-sm font-medium text-foreground">
               {b.label || b.assetId}
             </p>
-            <p className="text-xs text-muted-foreground">{revealLabelDe(b.reveal)}</p>
+            <p className="text-xs text-muted-foreground">{t(revealLabelKey(b.reveal))}</p>
           </div>
           {props.canReveal && props.projectId ? (
             <SagaBindingRevealControl
@@ -78,6 +91,9 @@ export function SagaWorldAtlasPanel({
   sagaPublicId,
   onNavigate,
 }: SagaWorldAtlasPanelProps) {
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { model, isLoading, error } = useSagaOverview({ sagaPublicId });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [locations, setLocations] = useState<SagaAssetBindingVm[]>([]);
@@ -141,7 +157,7 @@ export function SagaWorldAtlasPanel({
       } catch (err) {
         if (!cancelled) {
           setDrawerError(
-            err instanceof Error ? err.message : 'Orte konnten nicht geladen werden',
+            err instanceof Error ? err.message : tRef.current('sagaSession.project.worldAtlas.locationsLoadFailed'),
           );
         }
       }
@@ -164,7 +180,7 @@ export function SagaWorldAtlasPanel({
         aria-busy="true"
       >
         <CircleNotch className="size-4 animate-spin" aria-hidden />
-        Weltkarte wird geladen…
+        {t('sagaSession.project.worldAtlas.loading')}
       </div>
     );
   }
@@ -198,11 +214,10 @@ export function SagaWorldAtlasPanel({
               id="saga-world-atlas-empty-title"
               className="text-sm font-semibold text-foreground"
             >
-              Noch keine Weltkarte verknüpft
+              {t('sagaSession.project.worldAtlas.emptyTitle')}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Dornhain und andere Starter-Sagas sollten automatisch ein Weltprofil
-              haben. Fehlt es, verknüpfe eine Welt in der Bibliothek.
+              {t('sagaSession.project.worldAtlas.emptyDescription')}
             </p>
           </div>
         </div>
@@ -214,7 +229,7 @@ export function SagaWorldAtlasPanel({
             data-saga-world-atlas-library
             onClick={() => onNavigate(pathForLibraryTab('worlds'))}
           >
-            Zur Bibliothek · Welten
+            {t('sagaSession.project.worldAtlas.toLibraryWorlds')}
           </Button>
         ) : null}
       </section>
@@ -237,11 +252,11 @@ export function SagaWorldAtlasPanel({
           onClick={() => setDrawerOpen(true)}
         >
           <MapPin className="size-4" aria-hidden />
-          Orte & Lore
+          {t('sagaSession.project.worldAtlas.placesAndLore')}
         </Button>
         {isGm ? (
           <p className="text-xs text-muted-foreground" data-saga-world-atlas-gm-hint>
-            Als GM kannst du die Unified-Atlas-Karte direkt bearbeiten und speichern.
+            {t('sagaSession.project.worldAtlas.gmHint')}
           </p>
         ) : null}
       </div>
@@ -255,7 +270,7 @@ export function SagaWorldAtlasPanel({
           canEdit={isGm}
           playerView={!isGm}
           sagaPublicId={sagaPublicId}
-          title="Welt → Orte"
+          title={t('sagaSession.project.worldAtlas.workbenchTitle')}
         />
       </div>
 
@@ -266,9 +281,9 @@ export function SagaWorldAtlasPanel({
           data-saga-world-atlas-drawer
         >
           <SheetHeader className="border-b border-border pb-4 pr-10">
-            <SheetTitle>Orte & Lore</SheetTitle>
+            <SheetTitle>{t('sagaSession.project.worldAtlas.placesAndLore')}</SheetTitle>
             <SheetDescription>
-              Sichtbarkeit steuert, was die Party auf der Karte und in Listen sieht.
+              {t('sagaSession.project.worldAtlas.drawerDescription')}
             </SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-6 p-4">
@@ -278,21 +293,21 @@ export function SagaWorldAtlasPanel({
               </p>
             ) : null}
             <div className="space-y-2" data-saga-world-group="locations">
-              <h3 className="text-sm font-semibold text-foreground">Orte</h3>
+              <h3 className="text-sm font-semibold text-foreground">{t('sagaSession.project.worldCatalog.locationsTitle')}</h3>
               <LocationRows
                 rows={locations}
                 projectId={drawerProjectId}
                 canReveal={canReveal}
-                empty="Noch keine Orte gebunden."
+                empty={t('sagaSession.project.worldCatalog.locationsEmpty')}
               />
             </div>
             <div className="space-y-2" data-saga-world-group="lore">
-              <h3 className="text-sm font-semibold text-foreground">Lore (Welt)</h3>
+              <h3 className="text-sm font-semibold text-foreground">{t('sagaSession.project.worldCatalog.loreTitle')}</h3>
               <LocationRows
                 rows={lore}
                 projectId={drawerProjectId}
                 canReveal={canReveal}
-                empty="Noch keine Lore-Einträge gebunden."
+                empty={t('sagaSession.project.worldCatalog.loreEmpty')}
               />
             </div>
           </div>

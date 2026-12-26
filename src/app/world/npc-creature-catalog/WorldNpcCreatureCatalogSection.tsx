@@ -4,7 +4,8 @@
  * template. Definitions are referenced by the catalog module, never embedded.
  * Location: src/app/world/npc-creature-catalog/WorldNpcCreatureCatalogSection.tsx
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   Archive,
   Plus,
@@ -43,11 +44,6 @@ import {
   loadWorldProfileNpcCreatureCatalog,
   restoreNpcCreatureDefinition,
 } from '../../../infrastructure/npc-creature/npc-creature-service';
-import {
-  NPC_CREATURE_CATEGORY_LABELS,
-  NPC_CREATURE_KIND_LABELS,
-  formatNpcLevelMachtgradLine,
-} from '../../library';
 import { WorldNpcCreatureFormDialog } from './WorldNpcCreatureFormDialog';
 
 export interface WorldNpcCreatureCatalogSectionProps {
@@ -59,6 +55,9 @@ export function WorldNpcCreatureCatalogSection({
   worldProfileId,
   onCatalogChanged,
 }: WorldNpcCreatureCatalogSectionProps) {
+  const { locale, t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [records, setRecords] = useState<NpcCreatureCatalogRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -87,7 +86,7 @@ export function WorldNpcCreatureCatalogSection({
           setError(
             err instanceof Error
               ? err.message
-              : 'Welt-NPCs/-Kreaturen konnten nicht geladen werden.',
+              : tRef.current('worldTools.npcCatalog.loadError'),
           );
         }
       })
@@ -116,7 +115,7 @@ export function WorldNpcCreatureCatalogSection({
     })
     .sort((a, b) => {
       if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
-      return a.definition.name.localeCompare(b.definition.name, 'de');
+      return a.definition.name.localeCompare(b.definition.name, locale);
     });
 
   const coreDefinitions = listCoreNpcCreatureDefinitions().filter((definition) => {
@@ -157,7 +156,7 @@ export function WorldNpcCreatureCatalogSection({
       refresh();
     } catch (err: unknown) {
       console.error('[worlds] world npc-creature archive failed', err);
-      setError(err instanceof Error ? err.message : 'Archivieren fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('worldTools.common.archiveFailed'));
     } finally {
       setBusyId(null);
     }
@@ -171,7 +170,7 @@ export function WorldNpcCreatureCatalogSection({
       refresh();
     } catch (err: unknown) {
       console.error('[worlds] world npc-creature restore failed', err);
-      setError(err instanceof Error ? err.message : 'Wiederherstellen fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('worldTools.common.restoreFailed'));
     } finally {
       setBusyId(null);
     }
@@ -185,10 +184,9 @@ export function WorldNpcCreatureCatalogSection({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="font-semibold">Welt-eigene NPCs & Kreaturen</h3>
+          <h3 className="font-semibold">{t('worldTools.npcCatalog.section.title')}</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Figuren und Vorlagen, die zu diesem Weltprofil gehören. Packs bleiben separat —
-            hier legst du welt-spezifische Definitionen an.
+            {t('worldTools.npcCatalog.section.description')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -198,22 +196,22 @@ export function WorldNpcCreatureCatalogSection({
             className="min-h-11"
             onClick={() => setCorePickerOpen(true)}
           >
-            Core als Vorlage
+            {t('worldTools.npcCatalog.section.coreTemplateButton')}
           </Button>
           <Button type="button" className="min-h-11" onClick={openCreate}>
             <Plus className="mr-2 h-4 w-4" />
-            Figur erstellen
+            {t('worldTools.npcCatalog.section.createButton')}
           </Button>
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="world-npc-search">Suche</Label>
+        <Label htmlFor="world-npc-search">{t('worldTools.common.searchLabel')}</Label>
         <Input
           id="world-npc-search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Name oder Beschreibung"
+          placeholder={t('worldTools.common.searchPlaceholder')}
           className="min-h-11"
         />
       </div>
@@ -223,7 +221,7 @@ export function WorldNpcCreatureCatalogSection({
           checked={showArchived}
           onCheckedChange={(checked) => setShowArchived(checked === true)}
         />
-        Archivierte anzeigen
+        {t('worldTools.common.showArchived')}
       </label>
 
       {error && (
@@ -233,11 +231,10 @@ export function WorldNpcCreatureCatalogSection({
       )}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Lade Welt-Figuren…</p>
+        <p className="text-sm text-muted-foreground">{t('worldTools.npcCatalog.section.loading')}</p>
       ) : filtered.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border bg-muted/10 px-4 py-6 text-sm text-muted-foreground">
-          Noch keine welt-eigenen Figuren. Aktiviere Packs oben oder lege hier weltspezifische
-          NPCs und Kreaturen an.
+          {t('worldTools.npcCatalog.section.empty')}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -253,15 +250,18 @@ export function WorldNpcCreatureCatalogSection({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{definition.name}</p>
-                    {status === 'archived' && <Badge variant="secondary">Archiviert</Badge>}
+                    {status === 'archived' && <Badge variant="secondary">{t('worldTools.common.archivedBadge')}</Badge>}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
-                    <Badge variant="outline">{NPC_CREATURE_KIND_LABELS[definition.kind]}</Badge>
+                    <Badge variant="outline">{t(`libraryItems.npcs.kind.${definition.kind}`)}</Badge>
                     <Badge variant="outline">
-                      {NPC_CREATURE_CATEGORY_LABELS[definition.category]}
+                      {t(`libraryItems.npcs.category.${definition.category}`)}
                     </Badge>
                     <Badge variant="secondary">
-                      {formatNpcLevelMachtgradLine(definition.level, derived.machtgradLabel)}
+                      {t('libraryItems.npcs.levelMachtgrad', {
+                        level: definition.level,
+                        machtgrad: t(`libraryItems.npcs.machtgrad.${derived.machtgrad}`),
+                      })}
                     </Badge>
                   </div>
                 </div>
@@ -274,7 +274,7 @@ export function WorldNpcCreatureCatalogSection({
                     disabled={busy}
                     onClick={() => openEdit(record)}
                   >
-                    Bearbeiten
+                    {t('library.actions.edit')}
                   </Button>
                   {status === 'active' ? (
                     <Button
@@ -286,7 +286,7 @@ export function WorldNpcCreatureCatalogSection({
                       onClick={() => setArchiveTarget(record)}
                     >
                       <Archive className="mr-1 h-3.5 w-3.5" />
-                      Archivieren
+                      {t('worldTools.common.archive')}
                     </Button>
                   ) : (
                     <Button
@@ -298,7 +298,7 @@ export function WorldNpcCreatureCatalogSection({
                       onClick={() => void handleRestore(record)}
                     >
                       <ArrowCounterClockwise className="mr-1 h-3.5 w-3.5" />
-                      Wieder aktivieren
+                      {t('worldTools.common.restore')}
                     </Button>
                   )}
                 </div>
@@ -326,18 +326,17 @@ export function WorldNpcCreatureCatalogSection({
       <Dialog open={corePickerOpen} onOpenChange={setCorePickerOpen}>
         <DialogContent className="max-h-[85vh] max-w-lg overflow-hidden sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Core-Figur als Vorlage</DialogTitle>
+            <DialogTitle>{t('worldTools.npcCatalog.section.corePickerTitle')}</DialogTitle>
             <DialogDescription>
-              Wähle eine Core-Figur. Es entsteht eine neue Welt-Definition mit eigener ID — Core
-              bleibt unverändert.
+              {t('worldTools.npcCatalog.section.corePickerDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <Input
               value={coreSearch}
               onChange={(event) => setCoreSearch(event.target.value)}
-              placeholder="Core durchsuchen…"
-              aria-label="Core-Figuren suchen"
+              placeholder={t('worldTools.common.coreSearchPlaceholder')}
+              aria-label={t('worldTools.npcCatalog.section.coreSearchAria')}
               className="min-h-11"
             />
             <ul className="max-h-[50vh] space-y-2 overflow-y-auto pr-1">
@@ -350,9 +349,9 @@ export function WorldNpcCreatureCatalogSection({
                   >
                     <span className="font-medium">{definition.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {NPC_CREATURE_KIND_LABELS[definition.kind]} ·{' '}
-                      {NPC_CREATURE_CATEGORY_LABELS[definition.category]} · Stufe{' '}
-                      {definition.level}
+                      {t(`libraryItems.npcs.kind.${definition.kind}`)} ·{' '}
+                      {t(`libraryItems.npcs.category.${definition.category}`)} ·{' '}
+                      {t('worldTools.npcCatalog.section.coreMetaLevel', { level: definition.level })}
                     </span>
                   </button>
                 </li>
@@ -368,16 +367,15 @@ export function WorldNpcCreatureCatalogSection({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Figur archivieren?</AlertDialogTitle>
+            <AlertDialogTitle>{t('worldTools.npcCatalog.section.archiveTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Diese Welt-Definition wird für neue Katalog-Angebote ausgeblendet. Die Definition
-              bleibt auflösbar und kann wieder aktiviert werden.
+              {t('worldTools.npcCatalog.section.archiveDescription')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={() => void handleArchiveConfirm()}>
-              Archivieren
+              {t('worldTools.common.archive')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

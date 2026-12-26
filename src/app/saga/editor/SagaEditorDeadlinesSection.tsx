@@ -5,6 +5,7 @@
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type {
   SagaDefinitionDraft,
   SagaDefinitionSimulationSlice,
@@ -23,6 +24,7 @@ function newId(): string {
 }
 
 export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props) {
+  const { t } = useLocale();
   const deadlines = draft.simulation.deadlines;
   const setDeadlines = (next: Deadline[]) => {
     onChange({ ...draft.simulation, deadlines: next });
@@ -34,7 +36,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
   return (
     <section className="flex flex-col gap-4" data-saga-editor-section="deadlines">
       <p className="text-sm text-muted-foreground">
-        Frist-Vorlagen — fällig an Welt-Tag, mit spoilerfreien Spielertexten.
+        {t('sagaSession.saga.editor.deadlines.description')}
       </p>
       <ul className="flex flex-col gap-4">
         {deadlines.map((d, index) => (
@@ -45,7 +47,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
           >
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor={`dl-label-${d.id}`}>Name</Label>
+                <Label htmlFor={`dl-label-${d.id}`}>{t('sagaSession.saga.editor.deadlines.nameLabel')}</Label>
                 <Input
                   id={`dl-label-${d.id}`}
                   className="min-h-11"
@@ -55,7 +57,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`dl-due-${d.id}`}>Fällig Tag</Label>
+                <Label htmlFor={`dl-due-${d.id}`}>{t('sagaSession.saga.editor.deadlines.dueDayLabel')}</Label>
                 <Input
                   id={`dl-due-${d.id}`}
                   type="number"
@@ -71,7 +73,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor={`dl-sp-${d.id}`}>Text Spieler</Label>
+                <Label htmlFor={`dl-sp-${d.id}`}>{t('sagaSession.saga.editor.deadlines.summaryPlayerLabel')}</Label>
                 <Input
                   id={`dl-sp-${d.id}`}
                   className="min-h-11"
@@ -81,7 +83,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor={`dl-sg-${d.id}`}>Text SL</Label>
+                <Label htmlFor={`dl-sg-${d.id}`}>{t('sagaSession.saga.editor.deadlines.summaryGmLabel')}</Label>
                 <Input
                   id={`dl-sg-${d.id}`}
                   className="min-h-11"
@@ -98,7 +100,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
                 className="min-h-11"
                 onClick={() => setDeadlines(deadlines.filter((_, i) => i !== index))}
               >
-                Entfernen
+                {t('common.lore.relations.delete')}
               </Button>
             ) : null}
           </li>
@@ -115,7 +117,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
               ...deadlines,
               {
                 id: newId(),
-                label: 'Neue Frist',
+                label: t('sagaSession.saga.editor.deadlines.defaultLabel'),
                 dueDay: 3,
                 visibility: 'public',
                 summaryPlayer: '',
@@ -124,7 +126,7 @@ export function SagaEditorDeadlinesSection({ draft, readOnly, onChange }: Props)
             ])
           }
         >
-          Frist hinzufügen
+          {t('sagaSession.saga.editor.deadlines.add')}
         </Button>
       ) : null}
     </section>

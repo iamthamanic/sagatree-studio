@@ -6,6 +6,7 @@
  */
 import type { SagaWorldStateSummaryVm } from '../../../domains/project/contracts/saga-overview';
 import { partyLocationDisplayLabel } from '../../../domains/session/contracts/party-location';
+import { useLocale } from '../../../lib/i18n';
 import { WorldMapPlayerView } from '../../world';
 
 export type SagaWorldStatePanelProps = {
@@ -17,6 +18,7 @@ export function SagaWorldStatePanel({
   summary,
   worldProfileId = null,
 }: SagaWorldStatePanelProps) {
+  const { t } = useLocale();
   const hasClocks = summary.clocks.length > 0;
   const hasCons = summary.consequences.length > 0;
   const hasDeadlines = summary.openDeadlines.length > 0;
@@ -27,11 +29,12 @@ export function SagaWorldStatePanel({
     <section className="space-y-3" data-saga-overview-world aria-labelledby="saga-overview-world-title">
       <div className="space-y-1">
         <h3 id="saga-overview-world-title" className="text-lg font-semibold text-foreground">
-          Weltzustand
+          {t('sagaSession.project.worldState.title')}
         </h3>
         <p className="text-sm text-muted-foreground">
-          Öffentliche Uhren, Fristen und was bisher geschah
-          {summary.flagCount > 0 ? ` · ${summary.flagCount} Marken` : ''}
+          {summary.flagCount > 0
+            ? t('sagaSession.project.worldState.subtitleWithFlags', { count: summary.flagCount })
+            : t('sagaSession.project.worldState.subtitle')}
         </p>
       </div>
 
@@ -40,7 +43,7 @@ export function SagaWorldStatePanel({
           className="text-sm font-medium text-cyan-700 dark:text-cyan-300"
           data-saga-overview-party-location
         >
-          Ihr seid hier: {partyLabel}
+          {t('sagaSession.project.worldState.partyLocation', { location: partyLabel ?? '' })}
         </p>
       ) : null}
 
@@ -56,13 +59,13 @@ export function SagaWorldStatePanel({
 
       {!hasClocks && !hasCons && !hasDeadlines && !hasParty ? (
         <p className="text-sm text-muted-foreground" data-saga-overview-world-empty>
-          Noch keine öffentlichen Welt-Ereignisse.
+          {t('sagaSession.project.worldState.empty')}
         </p>
       ) : null}
 
       {hasDeadlines ? (
         <div className="space-y-2" data-saga-overview-open-deadlines>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Offene Fristen</p>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('sagaSession.project.worldState.openDeadlines')}</p>
           <ul className="space-y-1.5">
             {summary.openDeadlines.map((d) => (
               <li
@@ -71,7 +74,7 @@ export function SagaWorldStatePanel({
                 data-saga-overview-deadline={d.id}
               >
                 <span className="font-medium text-foreground">{d.label}</span>
-                <span className="text-muted-foreground">fällig Tag {d.dueDay}</span>
+                <span className="text-muted-foreground">{t('sagaSession.project.worldState.dueDay', { day: d.dueDay })}</span>
               </li>
             ))}
           </ul>
@@ -109,7 +112,7 @@ export function SagaWorldStatePanel({
 
       {hasCons ? (
         <div className="space-y-2" data-saga-overview-consequences>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Bisher geschah</p>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('sagaSession.project.worldState.previously')}</p>
           <ul className="space-y-1.5">
             {summary.consequences.map((c) => (
               <li key={c.id} className="text-sm text-foreground" data-saga-overview-consequence={c.id}>

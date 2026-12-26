@@ -170,11 +170,14 @@ def normalize_hair_diffuse(
     out_im = Image.new("RGBA" if has_alpha else "RGB", (size, size))
     opx = out_im.load()
     for y in range(size):
+        # Subtle root-to-tip luminance gradient (darker roots -> luminous mid-shaft -> soft tips)
+        v = y / float(max(1, size - 1))
+        root_ao = 0.72 + 0.28 * min(1.0, v / 0.35) - 0.12 * max(0.0, (v - 0.78) / 0.22)
         for x in range(size):
             r, g, b, a = px[x, y]
             lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
             norm = max(0.0, min(1.0, (lum - lo) / span))
-            shade = min(255, int(round((0.52 + 0.48 * norm) * 255.0)))
+            shade = min(255, int(round((0.50 + 0.50 * norm) * root_ao * 255.0)))
             if has_alpha:
                 na = int(round(min(255.0, a * alpha_scale)))
                 if na < 32:
@@ -208,7 +211,8 @@ def make_normal_from_height(height_img: Image.Image, strength: float = 2.0) -> I
             xp = (x + 1) % w
             dx = (g[xp, y] - g[xm, y]) * (strength / 255.0)
             dy = (g[x, yp] - g[x, ym]) * (strength / 255.0)
-            nx, ny, nz = -dx, -dy, 1.0
+            # OpenGL/glTF +Y up (Pillow row index y increases downward): ny = +dy
+            nx, ny, nz = -dx, dy, 1.0
             inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
             opx[x, y] = (
                 int(max(0, min(255, (nx * inv * 0.5 + 0.5) * 255))),
@@ -218,31 +222,130 @@ def make_normal_from_height(height_img: Image.Image, strength: float = 2.0) -> I
     return out
 
 
+def _hash01(ix: int, iy: int, seed: int) -> float:
+    """Deterministic integer hash mapped to [0, 1]."""
+    n = (ix * 374761393 + iy * 668265263 + seed * 1442695041) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFFFF) / float(0xFFFFFF)
+
+
+def _periodic_value_noise(
+    x: int, y: int, size: int, cells_x: int, seed: int, cells_y: Optional[int] = None
+) -> float:
+    """Smooth tileable 2D value noise in [0, 1] over a periodic size x size grid with anisotropic cells."""
+    cy = cells_x if cells_y is None else cells_y
+    fx = (x / float(size)) * cells_x
+    fy = (y / float(size)) * cy
+    x0 = int(math.floor(fx)) % cells_x
+    y0 = int(math.floor(fy)) % cy
+    x1 = (x0 + 1) % cells_x
+    y1 = (y0 + 1) % cy
+    tx = fx - math.floor(fx)
+    ty = fy - math.floor(fy)
+    ux = tx * tx * (3.0 - 2.0 * tx)
+    uy = ty * ty * (3.0 - 2.0 * ty)
+    c00 = _hash01(x0, y0, seed)
+    c10 = _hash01(x1, y0, seed)
+    c01 = _hash01(x0, y1, seed)
+    c11 = _hash01(x1, y1, seed)
+    nx0 = c00 + (c10 - c00) * ux
+    nx1 = c01 + (c11 - c01) * ux
+    return nx0 + (nx1 - nx0) * uy
+
+
 def make_procedural_normal(kind: str, out_dir: Path, size: int = 256) -> Path:
-    """Subtle seamless normal map fallback ONLY for CC0 garments lacking a normal map."""
+    """Seamless CC0 procedural tangent-space normal map per material class (cloth/leather/metal/hair)."""
     out_path = out_dir / f"_proc_norm_{kind}_{size}.jpg"
-    if out_path.exists():
-        return out_path
     h_im = Image.new("L", (size, size))
     px = h_im.load()
     for y in range(size):
         for x in range(size):
             if kind == "cloth":
-                val = 128 + 26 * math.sin(x * math.pi * 0.5) * math.cos(y * math.pi * 0.5)
-                val += 10 * (((x // 2) + (y // 2)) % 2)
+                # Crisp fine plain-weave threads with subtle fiber variance
+                tx = x & 3
+                ty = y & 3
+                checker = ((x >> 2) + (y >> 2)) & 1
+                thread = math.sin(tx * math.pi * 0.5) if checker == 0 else math.sin(ty * math.pi * 0.5)
+                grain = _periodic_value_noise(x, y, size, 32, 11) - 0.5
+                val = 128 + 24 * thread + 14 * grain
             elif kind == "leather":
-                n = math.sin(x * 0.37 + y * 0.19) + math.cos(x * 0.23 - y * 0.41)
-                n2 = math.sin(x * 0.89 + y * 0.71) * 0.45
-                val = 128 + 24 * n + 14 * n2
+                # Isotropic pebbled leather micro-grain (no diagonal sine waves)
+                n1 = _periodic_value_noise(x, y, size, 48, 23)
+                n2 = _periodic_value_noise(x, y, size, 96, 37)
+                n3 = _periodic_value_noise(x, y, size, 16, 41)
+                pebble = (1.0 - abs(n1 * 2.0 - 1.0)) ** 0.7
+                val = 128 + 46 * (pebble - 0.5) + 18 * (n2 - 0.5) + 14 * (n3 - 0.5)
             elif kind == "metal":
-                n = math.sin(y * 1.45) * 0.55 + math.sin(x * 0.13 + y * 0.92) * 0.25
-                val = 128 + 18 * n
+                # Tileable horizontal brushed streaks + subtle micro-scratches (anisotropic cells, zero wrap seam)
+                streak = _periodic_value_noise(x, y, size, 8, 53) * 0.35 + _periodic_value_noise(
+                    x, y, size, 16, 59, cells_y=64
+                ) * 0.65
+                micro = _periodic_value_noise(x, y, size, 96, 61)
+                val = 128 + 22 * (streak - 0.5) + 10 * (micro - 0.5)
+            elif kind == "hair":
+                # Tileable vertical micro-strands (anisotropic cells, zero wrap seam or stair-step banding)
+                s_fine = _periodic_value_noise(x, y, size, 96, 71, cells_y=12)
+                s_mid = _periodic_value_noise(x, y, size, 48, 79, cells_y=6)
+                s_soft = _periodic_value_noise(x, y, size, 24, 83, cells_y=3)
+                val = 128 + 24 * (s_fine - 0.5) + 18 * (s_mid - 0.5) + 10 * (s_soft - 0.5)
             else:
                 val = 128
             px[x, y] = int(max(0, min(255, val)))
-    h_im = h_im.filter(ImageFilter.GaussianBlur(radius=0.6))
-    n_im = make_normal_from_height(h_im, strength=1.8 if kind == "metal" else 2.2)
-    n_im.save(out_path, format="JPEG", quality=80, optimize=True)
+    blur_r = 0.45 if kind == "leather" else (0.35 if kind == "hair" else 0.5)
+    h_im = h_im.filter(ImageFilter.GaussianBlur(radius=blur_r))
+    strength = {"cloth": 1.35, "leather": 1.5, "metal": 1.05, "hair": 0.9}.get(kind, 1.3)
+    n_im = make_normal_from_height(h_im, strength=strength)
+    n_im.save(out_path, format="JPEG", quality=82, optimize=True)
+    return out_path
+
+
+def make_procedural_orm(kind: str, out_dir: Path, size: int = 256) -> Path:
+    """Seamless CC0 packed ORM texture (R=AO, G=Roughness, B=Metallic) per material class."""
+    out_path = out_dir / f"_proc_orm_{kind}_{size}.jpg"
+    ao_im = Image.new("L", (size, size))
+    r_im = Image.new("L", (size, size))
+    m_im = Image.new("L", (size, size))
+    apx, rpx, mpx = ao_im.load(), r_im.load(), m_im.load()
+    for y in range(size):
+        v = y / float(max(1, size - 1))
+        for x in range(size):
+            if kind == "cloth":
+                tx = x & 3
+                ty = y & 3
+                checker = ((x >> 2) + (y >> 2)) & 1
+                weave = 0.5 + 0.5 * (math.sin(tx * math.pi * 0.5) if checker == 0 else math.sin(ty * math.pi * 0.5))
+                n = _periodic_value_noise(x, y, size, 24, 17)
+                ao = 0.86 + 0.14 * weave
+                rough = 0.82 + 0.10 * (1.0 - weave) + 0.04 * (n - 0.5)
+                metal = 0.0
+            elif kind == "leather":
+                n1 = _periodic_value_noise(x, y, size, 48, 23)
+                n2 = _periodic_value_noise(x, y, size, 16, 41)
+                pebble = (1.0 - abs(n1 * 2.0 - 1.0)) ** 0.7
+                ao = 0.84 + 0.16 * pebble
+                rough = 0.48 + 0.16 * (1.0 - pebble) + 0.06 * (n2 - 0.5)
+                metal = 0.0
+            elif kind == "metal":
+                streak = _periodic_value_noise(x, y, size, 16, 59, cells_y=64)
+                patch = _periodic_value_noise(x, y, size, 12, 67)
+                ao = 0.84 + 0.16 * (0.6 * streak + 0.4 * patch)
+                rough = 0.32 + 0.14 * (1.0 - streak) + 0.06 * (patch - 0.5)
+                metal = 0.86
+            elif kind == "hair":
+                # Matte-silky dielectric hair (no white sheen or metal reflection)
+                strand = _periodic_value_noise(x, y, size, 64, 71, cells_y=8)
+                root_ao = 0.68 + 0.32 * min(1.0, v / 0.32) - 0.08 * max(0.0, (v - 0.84) / 0.16)
+                ao = max(0.60, min(1.0, root_ao * (0.88 + 0.12 * strand)))
+                rough = 0.70 + 0.14 * (1.0 - strand)
+                metal = 0.0
+            else:
+                ao, rough, metal = 1.0, 0.70, 0.0
+            apx[x, y] = int(max(0, min(255, round(ao * 255.0))))
+            rpx[x, y] = int(max(0, min(255, round(rough * 255.0))))
+            mpx[x, y] = int(max(0, min(255, round(metal * 255.0))))
+    Image.merge("RGB", (ao_im, r_im, m_im)).save(
+        out_path, format="JPEG", quality=80, subsampling=0, optimize=True
+    )
     return out_path
 
 
@@ -346,6 +449,19 @@ def main() -> None:
         "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo": 256,
     }
 
+    proc_norms = {
+        "cloth": make_procedural_normal("cloth", out_dir, 256).name,
+        "leather": make_procedural_normal("leather", out_dir, 256).name,
+        "metal": make_procedural_normal("metal", out_dir, 256).name,
+        "hair": make_procedural_normal("hair", out_dir, 256).name,
+    }
+    proc_orms = {
+        "cloth": make_procedural_orm("cloth", out_dir, 256).name,
+        "leather": make_procedural_orm("leather", out_dir, 256).name,
+        "metal": make_procedural_orm("metal", out_dir, 256).name,
+        "hair": make_procedural_orm("hair", out_dir, 256).name,
+    }
+
     hair_index: Dict[str, dict] = {}
     for rel, sz in hair_entries.items():
         mhclo = safe_under_dir(assets_dir, rel)
@@ -357,25 +473,19 @@ def main() -> None:
         diff = safe_under_dir(mhclo.parent, meta["diffusetexture"]) if meta.get("diffusetexture") else None
         norm = safe_under_dir(mhclo.parent, meta["normalmaptexture"]) if meta.get("normalmaptexture") else None
         stem = mhclo.stem.replace(" ", "_")
-        entry: Dict[str, object] = {"diffuse": None, "normal": None, "hasAlpha": False}
+        entry: Dict[str, object] = {"diffuse": None, "normal": proc_norms["hair"], "orm": proc_orms["hair"], "hasAlpha": False}
         if diff:
             out_p, has_alpha = normalize_hair_diffuse(diff, out_dir, stem, size=sz)
             entry["diffuse"] = out_p.name
             entry["hasAlpha"] = has_alpha
         if norm:
             if "objnorm" in norm.name.lower() or not is_tangent_space_normal_map(norm):
-                print(f"  [skip-norm] {rel}: non-tangent-space normal rejected ({norm.name})")
+                print(f"  [fallback-norm] {rel}: non-tangent-space normal replaced with flow-normal ({norm.name})")
             else:
                 entry["normal"] = process_normal_map(norm, out_dir, f"{stem}_h", size=256).name
         hair_index[rel] = entry
         diff_kb = (out_dir / str(entry["diffuse"])).stat().st_size // 1024 if entry["diffuse"] else 0
-        print(f"  [hair-tex] {rel}: alpha={entry['hasAlpha']} diff={diff_kb}KB norm={bool(entry['normal'])}")
-
-    proc_norms = {
-        "cloth": make_procedural_normal("cloth", out_dir, 256).name,
-        "leather": make_procedural_normal("leather", out_dir, 256).name,
-        "metal": make_procedural_normal("metal", out_dir, 256).name,
-    }
+        print(f"  [hair-tex] {rel}: alpha={entry['hasAlpha']} diff={diff_kb}KB norm={entry['normal']} orm=hair")
 
     garment_sources = [
         ("clothes/donitz_monk_robe/donitz_monk_robe.mhclo", "cloth"),
@@ -422,7 +532,13 @@ def main() -> None:
                     raise RuntimeError(f"bump escapes assets_dir: {cand}")
                 bump = cand
         stem = mhclo.stem.replace(" ", "_")
-        entry: Dict[str, Optional[str]] = {"diffuse": None, "normal": None, "normalSource": "procedural"}
+        entry: Dict[str, Optional[str]] = {
+            "diffuse": None,
+            "normal": None,
+            "orm": proc_orms[fallback_kind],
+            "normalSource": "procedural",
+            "matClass": fallback_kind,
+        }
         if diff:
             entry["diffuse"] = process_outfit_diffuse(diff, out_dir, stem, ao_path=ao, size=384).name
         if norm and is_tangent_space_normal_map(norm):
@@ -472,6 +588,7 @@ def main() -> None:
                 "garments": garment_index,
                 "graded": graded_index,
                 "procNormals": proc_norms,
+                "procOrms": proc_orms,
             },
             indent=2,
         )

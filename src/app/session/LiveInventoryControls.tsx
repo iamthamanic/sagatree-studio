@@ -5,6 +5,7 @@
  * Buttons only (no drag-required). Uses Inventory V2 via useLiveInventory.
  */
 import { useState } from 'react';
+import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
@@ -25,6 +26,7 @@ export function LiveInventoryControls({
   boundCharacterId,
   characterId,
 }: LiveInventoryControlsProps) {
+  const { t } = useLocale();
   const inventory = useLiveInventory({ sessionId, access, boundCharacterId });
   const [instanceId, setInstanceId] = useState('');
   const [slot, setSlot] = useState<EquipmentSlot>('mainHand');
@@ -33,7 +35,7 @@ export function LiveInventoryControls({
   if (!characterId) {
     return (
       <p className="text-xs text-muted-foreground" data-live-inventory-controls="empty">
-        Kein Charakter für Inventory-Aktionen.
+        {t('sagaSession.combat.inventory.noCharacter')}
       </p>
     );
   }
@@ -41,18 +43,18 @@ export function LiveInventoryControls({
   return (
     <div className="space-y-2" data-live-inventory-controls="v1">
       <p className="text-xs text-muted-foreground">
-        Live Inventory (V2) — Equip / Consume / Unequip ohne Drag-and-Drop.
+        {t('sagaSession.combat.inventory.description')}
       </p>
       <div className="space-y-1">
         <Label htmlFor="live-inv-instance" className="text-xs">
-          Instance ID
+          {t('sagaSession.combat.inventory.instanceIdLabel')}
         </Label>
         <Input
           id="live-inv-instance"
           className="min-h-11"
           value={instanceId}
           onChange={(e) => setInstanceId(e.target.value)}
-          placeholder="item instance id"
+          placeholder={t('sagaSession.combat.inventory.instanceIdPlaceholder')}
         />
       </div>
       <div className="flex flex-wrap gap-2">
@@ -68,11 +70,11 @@ export function LiveInventoryControls({
                 instanceId,
                 equipmentSlot: slot,
               });
-              setMessage(ok ? 'Ausgerüstet' : inventory.error);
+              setMessage(ok ? t('sagaSession.combat.inventory.equipped') : inventory.error);
             })();
           }}
         >
-          Equip
+          {t('sagaSession.combat.inventory.equipButton')}
         </Button>
         <Button
           type="button"
@@ -86,11 +88,11 @@ export function LiveInventoryControls({
                 characterId,
                 equipmentSlot: slot,
               });
-              setMessage(ok ? 'Abgelegt' : inventory.error);
+              setMessage(ok ? t('sagaSession.combat.inventory.unequipped') : inventory.error);
             })();
           }}
         >
-          Unequip
+          {t('sagaSession.combat.inventory.unequipButton')}
         </Button>
         <Button
           type="button"
@@ -104,16 +106,16 @@ export function LiveInventoryControls({
                 characterId,
                 instanceId,
               });
-              setMessage(ok ? 'Verbraucht' : inventory.error);
+              setMessage(ok ? t('sagaSession.combat.inventory.consumed') : inventory.error);
             })();
           }}
         >
-          Consume
+          {t('sagaSession.combat.inventory.consumeButton')}
         </Button>
       </div>
       <div className="space-y-1">
         <Label htmlFor="live-inv-slot" className="text-xs">
-          Slot
+          {t('sagaSession.combat.inventory.slotLabel')}
         </Label>
         <select
           id="live-inv-slot"

@@ -3,6 +3,7 @@
  * Location: src/app/world/profile-editor/WorldProfileEditorDialog.tsx
  */
 import { useEffect, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   PuzzlePiece
 } from '@phosphor-icons/react';
@@ -47,6 +48,7 @@ export function WorldProfileEditorDialog({
   onOpenChange,
   onSave,
 }: WorldProfileEditorDialogProps) {
+  const { t } = useLocale();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [modules, setModules] = useState<WorldModuleConfigMap>({});
@@ -76,7 +78,7 @@ export function WorldProfileEditorDialog({
       if (success) {
         onOpenChange(false);
       } else {
-        setSaveError('Die Welt konnte nicht gespeichert werden. Bitte versuche es erneut.');
+        setSaveError(t('worldTools.profileEditor.saveError'));
       }
     } finally {
       setIsSaving(false);
@@ -87,37 +89,39 @@ export function WorldProfileEditorDialog({
     <Dialog open={open} onOpenChange={(nextOpen) => !isSaving && onOpenChange(nextOpen)}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{world ? 'Welt bearbeiten' : 'Neue Welt'}</DialogTitle>
+          <DialogTitle>
+            {world ? t('worldTools.profileEditor.editTitle') : t('library.actions.newWorld')}
+          </DialogTitle>
           <DialogDescription>
-            Eine Welt bündelt Setting-Regeln und Module. Abenteuer- und Charakterzuordnung folgt in einem separaten Schritt.
+            {t('worldTools.profileEditor.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 py-2">
           <div className="space-y-2">
-            <Label htmlFor="world-name">Name *</Label>
+            <Label htmlFor="world-name">{t('worldTools.common.nameRequiredLabel')}</Label>
             <Input
               id="world-name"
               value={name}
               maxLength={255}
               onChange={(event) => setName(event.target.value)}
-              placeholder="z. B. Die zerbrochenen Reiche"
+              placeholder={t('worldTools.profileEditor.namePlaceholder')}
               aria-invalid={validationAttempted && !name.trim()}
               className={validationAttempted && !name.trim() ? 'border-destructive' : undefined}
             />
             {validationAttempted && !name.trim() && (
-              <p className="text-xs text-destructive">Bitte gib der Welt einen Namen.</p>
+              <p className="text-xs text-destructive">{t('worldTools.profileEditor.nameRequired')}</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="world-description">Beschreibung</Label>
+            <Label htmlFor="world-description">{t('worldTools.common.descriptionLabel')}</Label>
             <Textarea
               id="world-description"
               value={description}
               rows={3}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Kurzbeschreibung von Setting, Ton und Besonderheiten"
+              placeholder={t('worldTools.profileEditor.descriptionPlaceholder')}
             />
           </div>
 
@@ -125,10 +129,10 @@ export function WorldProfileEditorDialog({
             <div>
               <div className="flex items-center gap-2">
                 <PuzzlePiece className="h-4 w-4 text-primary" />
-                <h3 className="font-semibold">Module</h3>
+                <h3 className="font-semibold">{t('worldTools.profileEditor.modulesTitle')}</h3>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Module steuern optionale oder weltabhängige Core-Regeln. Fehlende Einstellungen verwenden immer den Core-Default.
+                {t('worldTools.profileEditor.modulesDescription')}
               </p>
             </div>
 
@@ -140,7 +144,9 @@ export function WorldProfileEditorDialog({
                       <CardTitle className="text-base">{module.label}</CardTitle>
                       <CardDescription className="mt-1">{module.description}</CardDescription>
                     </div>
-                    <Badge variant="outline" className="w-fit">Core-Modul</Badge>
+                    <Badge variant="outline" className="w-fit">
+                      {t('worldTools.profileEditor.coreModuleBadge')}
+                    </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -207,8 +213,7 @@ export function WorldProfileEditorDialog({
                 data-world-map-module-section
               >
                 <p className="text-sm text-muted-foreground">
-                  Vollständiger Atlas (2D/3D, Hierarchie) unter Bibliothek → Welten → Karte.
-                  Hier bleibt der Legacy-Kachel-Editor für bestehende Karten.
+                  {t('worldTools.profileEditor.atlasHint')}
                 </p>
                 {world.publicId ? (
                   <Button
@@ -228,7 +233,7 @@ export function WorldProfileEditorDialog({
                     }}
                     data-world-atlas-open-full
                   >
-                    Atlas öffnen
+                    {t('worldTools.profileEditor.openAtlas')}
                   </Button>
                 ) : null}
                 <WorldMapEditorScreen worldProfileId={world.id} />
@@ -236,8 +241,7 @@ export function WorldProfileEditorDialog({
             </>
           ) : (
             <p className="border-t border-border pt-5 text-sm text-muted-foreground">
-              Speichere die Welt zuerst, bevor du Ausrüstung & Gegenstände, NPCs & Kreaturen
-              oder die Weltkarte für dieses Weltprofil anlegst.
+              {t('worldTools.profileEditor.saveFirstHint')}
             </p>
           )}
 
@@ -250,10 +254,14 @@ export function WorldProfileEditorDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" disabled={isSaving} onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {t('common.actions.cancel')}
           </Button>
           <Button type="button" disabled={isSaving} onClick={() => void handleSave()}>
-            {isSaving ? 'Speichert…' : world ? 'Änderungen speichern' : 'Welt erstellen'}
+            {isSaving
+              ? t('workspace.saga.saving')
+              : world
+                ? t('worldTools.profileEditor.saveChanges')
+                : t('worldTools.profileEditor.createWorld')}
           </Button>
         </DialogFooter>
       </DialogContent>

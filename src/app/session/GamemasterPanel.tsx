@@ -11,6 +11,7 @@ import {
   SpeakerHigh
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import { useProjectSummaries } from '../project';
 import { AdventureNpcCreatureInstancesPanel } from './AdventureNpcCreatureInstancesPanel';
 import { SessionAvatarStrip } from './SessionAvatarStrip';
@@ -36,6 +37,7 @@ export function GamemasterPanel({
   sagaPublicId = null,
   sessionPublicId = null,
 }: GamemasterPanelProps) {
+  const { t } = useLocale();
   const { user } = useAuth();
   const { projects } = useProjectSummaries({ enabled: true });
   const gmProjects = projects.filter(
@@ -77,7 +79,7 @@ export function GamemasterPanel({
     : null;
   const sessionDemoRef = {
     characterId: 'dev-session-player-preview',
-    displayName: 'DEV · Avatar-Vorschau',
+    displayName: t('sagaSession.gm.panel.devAvatarTitle'),
   };
 
   const rosterCharacters = combat.roster
@@ -86,34 +88,51 @@ export function GamemasterPanel({
     .map((r) => ({
       characterId: r.characterId ?? r.userId,
       displayName: r.characterId
-        ? `PC ${r.characterId.slice(0, 8)}`
-        : `User ${r.userId.slice(0, 8)}`,
+        ? t('sagaSession.live.pcLabel', { id: r.characterId.slice(0, 8) })
+        : t('sagaSession.live.userLabel', { id: r.userId.slice(0, 8) }),
     }));
+
+  const objectTemplates = [
+    { id: 'Lagerfeuer', label: t('sagaSession.gm.panel.objects.campfire') },
+    { id: 'Schwert', label: t('sagaSession.gm.panel.objects.sword') },
+    { id: 'Altar', label: t('sagaSession.gm.panel.objects.altar') },
+    { id: 'Truhe', label: t('sagaSession.gm.panel.objects.chest') },
+    { id: 'Portal', label: t('sagaSession.gm.panel.objects.portal') },
+    { id: 'Schatz', label: t('sagaSession.gm.panel.objects.treasure') },
+  ] as const;
+
+  const soundscapes = [
+    { id: 'Wald', label: t('sagaSession.gm.panel.soundscapes.forest') },
+    { id: 'Kampf', label: t('sagaSession.gm.panel.soundscapes.combat') },
+    { id: 'Mystisch', label: t('sagaSession.gm.panel.soundscapes.mystic') },
+    { id: 'Taverne', label: t('sagaSession.gm.panel.soundscapes.tavern') },
+    { id: 'Gewitter', label: t('sagaSession.gm.panel.soundscapes.thunderstorm') },
+    { id: 'Episch', label: t('sagaSession.gm.panel.soundscapes.epic') },
+  ] as const;
 
   return (
     <div className="w-full h-full overflow-y-auto" data-gm-panel="v2" data-au-surface="gamemaster-panel">
       <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-4 md:space-y-6">
         <div>
-          <h1 className="text-xl md:text-2xl">Gamemaster Panel</h1>
+          <h1 className="text-xl md:text-2xl">{t('sagaSession.gm.panel.title')}</h1>
           <p className="text-muted-foreground text-sm md:text-base">
-            Steuere dein Abenteuer über Live-Session-Routen
+            {t('sagaSession.gm.panel.subtitle')}
           </p>
         </div>
 
         <Card data-gm-storytelling-deferred>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base md:text-lg">Erzählung & KI-Visualisierung</CardTitle>
+            <CardTitle className="text-base md:text-lg">{t('sagaSession.gm.panel.storytellingTitle')}</CardTitle>
             <CardDescription className="text-xs md:text-sm">
               {GM_DEFERRED_CONTROL_HINT_DE}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Gemeinsame Szene, Program Output und Knowledge steuerst du im Tab „Szenen“,
-              sobald eine Live-Session über die Saga-Route geöffnet ist.
+              {t('sagaSession.gm.panel.storytellingHint')}
             </p>
             <Button type="button" disabled title={GM_DEFERRED_CONTROL_HINT_DE} data-gm-scene-generate-deferred>
-              Szene generieren (nicht verfügbar)
+              {t('sagaSession.gm.panel.generateSceneDeferred')}
             </Button>
           </CardContent>
         </Card>
@@ -121,9 +140,9 @@ export function GamemasterPanel({
         {showDevAvatarPreview && sessionDemoAvatar ? (
           <Card data-gm-dev-avatar-preview>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base md:text-lg">DEV · Avatar-Vorschau</CardTitle>
+              <CardTitle className="text-base md:text-lg">{t('sagaSession.gm.panel.devAvatarTitle')}</CardTitle>
               <CardDescription className="text-xs md:text-sm">
-                Nur im Development-Build sichtbar — kein Produktions-Roster.
+                {t('sagaSession.gm.panel.devAvatarHint')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -137,22 +156,22 @@ export function GamemasterPanel({
             <Tabs defaultValue="npcs">
               <TabsList className="grid w-full grid-cols-4 h-auto">
                 <TabsTrigger value="npcs" className="text-xs md:text-sm py-2" data-gm-tab-npcs>
-                  NPCs
+                  {t('sagaSession.live.tabs.npcs')}
                 </TabsTrigger>
                 <TabsTrigger value="combat" className="text-xs md:text-sm py-2" data-gm-tab-combat>
-                  Kampf
+                  {t('sagaSession.gm.panel.tabs.combat')}
                 </TabsTrigger>
                 <TabsTrigger value="scenes" className="text-xs md:text-sm py-2" data-gm-tab-scenes>
-                  Szenen
+                  {t('sagaSession.live.tabs.scenes')}
                 </TabsTrigger>
                 <TabsTrigger value="characters" className="text-xs md:text-sm py-2" data-gm-tab-characters>
-                  Chars
+                  {t('sagaSession.gm.panel.tabs.characters')}
                 </TabsTrigger>
               </TabsList>
 
               <TabsContent value="npcs" className="space-y-3 md:space-y-4">
                 <div>
-                  <h4 className="mb-3 text-sm md:text-base">NPCs & Kreaturen im Abenteuer</h4>
+                  <h4 className="mb-3 text-sm md:text-base">{t('sagaSession.gm.panel.npcsHeading')}</h4>
                   <AdventureNpcCreatureInstancesPanel gmProjects={gmProjects} />
                 </div>
               </TabsContent>
@@ -185,7 +204,7 @@ export function GamemasterPanel({
                   />
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    Öffne die Live-Session über die Saga-Route, um den Kampf zu steuern.
+                    {t('sagaSession.gm.panel.combatRequiresLiveSession')}
                   </p>
                 )}
               </TabsContent>
@@ -208,16 +227,15 @@ export function GamemasterPanel({
                       onReveal={knowledge.reveal}
                     />
                     <div className="space-y-2">
-                      <h4 className="text-sm font-medium">Knowledge (GM)</h4>
+                      <h4 className="text-sm font-medium">{t('sagaSession.gm.panel.knowledgeGmHeading')}</h4>
                       <KnowledgeFeed projection={knowledge.projection} />
                     </div>
                   </>
                 ) : (
                   <div>
-                    <h4 className="mb-3 text-sm md:text-base">Szenen-Steuerung</h4>
+                    <h4 className="mb-3 text-sm md:text-base">{t('sagaSession.gm.panel.scenesHeading')}</h4>
                     <p className="text-sm text-muted-foreground">
-                      Öffne die Live-Session über die Saga-Route, um die gemeinsame Szene zu
-                      steuern.
+                      {t('sagaSession.gm.panel.scenesRequiresLiveSession')}
                     </p>
                   </div>
                 )}
@@ -225,13 +243,12 @@ export function GamemasterPanel({
 
               <TabsContent value="characters" className="space-y-3 md:space-y-4">
                 <div data-gm-characters-roster>
-                  <h4 className="mb-3 text-sm md:text-base">Spieler-Charaktere</h4>
+                  <h4 className="mb-3 text-sm md:text-base">{t('sagaSession.gm.panel.charactersHeading')}</h4>
                   {rosterCharacters.length > 0 ? (
                     <SessionAvatarStrip characters={rosterCharacters} />
                   ) : (
                     <p className="text-sm text-muted-foreground" data-gm-characters-empty>
-                      Keine Spieler-Charaktere geladen. Öffne eine Live-Session mit Roster —
-                      Demo-Charaktere werden nicht angezeigt.
+                      {t('sagaSession.gm.panel.charactersEmpty')}
                     </p>
                   )}
                 </div>
@@ -242,47 +259,47 @@ export function GamemasterPanel({
 
         <Card data-gm-objects-sound-deferred>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base md:text-lg">Objekte & Soundscapes</CardTitle>
+            <CardTitle className="text-base md:text-lg">{t('sagaSession.gm.panel.objectsSoundTitle')}</CardTitle>
             <CardDescription className="text-xs md:text-sm">
               {GM_DEFERRED_CONTROL_HINT_DE}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <h4 className="mb-2 text-sm font-medium">Objekt-Templates</h4>
+              <h4 className="mb-2 text-sm font-medium">{t('sagaSession.gm.panel.objectTemplatesHeading')}</h4>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
-                {['Lagerfeuer', 'Schwert', 'Altar', 'Truhe', 'Portal', 'Schatz'].map((obj) => (
+                {objectTemplates.map((obj) => (
                   <Button
-                    key={obj}
+                    key={obj.id}
                     type="button"
                     variant="outline"
                     className="h-16 md:h-20 text-xs md:text-sm"
                     size="sm"
                     disabled
                     title={GM_DEFERRED_CONTROL_HINT_DE}
-                    data-gm-object-deferred={obj}
+                    data-gm-object-deferred={obj.id}
                   >
-                    {obj}
+                    {obj.label}
                   </Button>
                 ))}
               </div>
             </div>
             <div>
-              <h4 className="mb-2 text-sm font-medium">Soundscapes</h4>
+              <h4 className="mb-2 text-sm font-medium">{t('sagaSession.gm.panel.soundscapesHeading')}</h4>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
-                {['Wald', 'Kampf', 'Mystisch', 'Taverne', 'Gewitter', 'Episch'].map((sound) => (
+                {soundscapes.map((sound) => (
                   <Button
-                    key={sound}
+                    key={sound.id}
                     type="button"
                     variant="outline"
                     className="h-14 md:h-16 flex-col gap-1 md:flex-row md:gap-2"
                     size="sm"
                     disabled
                     title={GM_DEFERRED_CONTROL_HINT_DE}
-                    data-gm-sound-deferred={sound}
+                    data-gm-sound-deferred={sound.id}
                   >
                     <SpeakerHigh className="w-4 h-4" />
-                    <span className="text-xs md:text-sm">{sound}</span>
+                    <span className="text-xs md:text-sm">{sound.label}</span>
                   </Button>
                 ))}
               </div>

@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import type { ItemDefinition } from '../../../domains/character/inventory-v2';
 import type { ItemKindKey } from '../../../domains/items';
 import type { WorldProfileVm } from '../../../domains/world/contracts/world.types';
@@ -59,6 +60,7 @@ export function ItemWorkbenchEditor({
   onModel3dChange,
   ensureDraftId,
 }: ItemWorkbenchEditorProps) {
+  const { t } = useLocale();
   const playAnim = animateExpand && !prefersReducedMotion();
   const hasModel3d = Boolean(definition?.model3d);
   const [fitDraft, setFitDraft] = useState<ItemAvatarFitDraft>(() =>
@@ -126,8 +128,7 @@ export function ItemWorkbenchEditor({
               role="status"
               data-item-workbench-readonly-banner
             >
-              Diese Definition ist schreibgeschützt (Core/Standard). Du kannst sie als eigenes Item
-              verwenden.
+              {t('libraryItems.itemWorkbench.editor.readOnlyBanner')}
             </p>
           )}
 
@@ -161,7 +162,7 @@ export function ItemWorkbenchEditor({
                   onClick={onRestore}
                   data-item-workbench-restore
                 >
-                  Wiederherstellen
+                  {t('libraryItems.itemWorkbench.editor.restore')}
                 </Button>
               ) : (
                 <Button
@@ -171,7 +172,7 @@ export function ItemWorkbenchEditor({
                   onClick={onArchive}
                   data-item-workbench-archive-open
                 >
-                  Archivieren
+                  {t('libraryItems.itemWorkbench.archive.submit')}
                 </Button>
               )}
             </div>

@@ -29,6 +29,27 @@ function read(relPath) {
   return readFileSync(join(root, relPath), 'utf8');
 }
 
+const deMessages = new Map();
+for (const ns of ['common', 'library', 'libraryItems']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
 function mustExist(relPath) {
   check(existsSync(join(root, relPath)), `missing ${relPath}`);
 }
@@ -103,9 +124,10 @@ section('5 · UI contract / read-only gating');
 {
   const browser = read('src/app/library/looks/LookLibraryBrowser.tsx');
   const card = read('src/app/library/looks/LookLibraryCard.tsx');
-  check(/Look erstellen/.test(browser), 'primary CTA copy');
-  check(/Looks suchen/.test(browser), 'search placeholder/label');
-  check(/Noch keine Looks/.test(browser), 'empty copy');
+  const browserDe = withDe(browser);
+  check(/Look erstellen/.test(browserDe), 'primary CTA copy');
+  check(/Looks suchen/.test(browserDe), 'search placeholder/label');
+  check(/Noch keine Looks/.test(browserDe), 'empty copy');
   check(/data-look-library-browser/.test(browser), 'browser data hook');
   check(/data-look-library-search/.test(browser), 'search data hook');
   check(/data-look-library-loading/.test(browser), 'loading data hook');

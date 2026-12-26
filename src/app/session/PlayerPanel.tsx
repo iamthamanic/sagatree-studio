@@ -11,6 +11,7 @@ import { playerPanelCheckSkillOptions } from '../../domains/session/contracts/pl
 import type { RollMode } from '../../domains/session/contracts/shared-rolls';
 import { Button } from '../../shared/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../shared/ui/select';
+import { useLocale, type TranslationKey } from '../../lib/i18n';
 import { usePlayerPanel, type UsePlayerPanelResult } from './hooks/usePlayerPanel';
 import { PlayerPanelStatusBanner } from './PlayerPanelStatusBanner';
 import { SharedScenePresentationView } from './SharedScenePresentationView';
@@ -30,17 +31,17 @@ type PlayerPanelProps = {
   hideGroupCheckBanner?: boolean;
 };
 
-function gradeLabelDe(grade: ProbeGrade): string {
-  if (grade === 'crit-success') return 'Kritischer Erfolg';
-  if (grade === 'success') return 'Erfolg';
-  if (grade === 'failure') return 'Misserfolg';
-  return 'Kritischer Misserfolg';
+function gradeLabelKey(grade: ProbeGrade): TranslationKey {
+  if (grade === 'crit-success') return 'sagaSession.session.playerPanel.gradeCritSuccess';
+  if (grade === 'success') return 'sagaSession.session.playerPanel.gradeSuccess';
+  if (grade === 'failure') return 'sagaSession.session.playerPanel.gradeFailure';
+  return 'sagaSession.session.playerPanel.gradeCritFailure';
 }
 
-function modeLabelDe(mode: RollMode): string {
-  if (mode === 'advantage') return 'Vorteil';
-  if (mode === 'disadvantage') return 'Nachteil';
-  return 'Normal';
+function modeLabelKey(mode: RollMode): TranslationKey {
+  if (mode === 'advantage') return 'common.liveTools.player.toggles.advantage';
+  if (mode === 'disadvantage') return 'common.liveTools.player.toggles.disadvantage';
+  return 'sagaSession.session.playerPanel.modeNormal';
 }
 
 export function PlayerPanel({
@@ -52,6 +53,7 @@ export function PlayerPanel({
   externalPanel,
   hideGroupCheckBanner = false,
 }: PlayerPanelProps) {
+  const { t } = useLocale();
   const internalPanel = usePlayerPanel({
     sagaPublicId,
     sessionPublicId,
@@ -112,8 +114,8 @@ export function PlayerPanel({
       });
       setCheckMessage(
         ok
-          ? 'Check aufgelöst — gemeinsames Ergebnis in der Session.'
-          : 'Check konnte nicht gesendet werden.',
+          ? t('sagaSession.session.playerPanel.checkResolved')
+          : t('sagaSession.session.playerPanel.checkSendFailed'),
       );
       if (ok) setUseDrive(false);
     } finally {
@@ -129,10 +131,16 @@ export function PlayerPanel({
     >
       {!isRail ? (
         <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
-          Live Spieler · {sagaPublicId} / {sessionPublicId}
-          {characterPublicId ? ` · ${characterPublicId}` : ''}
-          {' '}
-          — URL gewährt keine Rechte
+          {characterPublicId
+            ? t('sagaSession.session.playerPanel.headerMetaWithCharacter', {
+                sagaId: sagaPublicId,
+                sessionId: sessionPublicId,
+                characterId: characterPublicId,
+              })
+            : t('sagaSession.session.playerPanel.headerMeta', {
+                sagaId: sagaPublicId,
+                sessionId: sessionPublicId,
+              })}
         </div>
       ) : null}
 
@@ -166,67 +174,110 @@ export function PlayerPanel({
               {model.portraitUrl ? (
                 <img
                   src={model.portraitUrl}
-                  alt={`Portrait von ${model.characterName}`}
+                  alt={t('sagaSession.session.playerPanel.portraitAlt', {
+                    name: model.characterName,
+                  })}
                   className="h-full w-full object-cover"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-                  Portrait
+                  {t('sagaSession.session.playerPanel.portraitPlaceholder')}
                 </div>
               )}
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <h1 className="text-2xl font-semibold text-foreground">{model.characterName}</h1>
               <p className="text-sm text-muted-foreground">
-                Stufe {model.level} · {model.classLabel} · {model.raceLabel}
+                {t('sagaSession.session.playerPanel.characterSubtitle', {
+                  level: model.level,
+                  classLabel: model.classLabel,
+                  raceLabel: model.raceLabel,
+                })}
               </p>
               <p className="text-xs text-muted-foreground">
-                Szene: {model.sceneId ?? '—'}
-                {model.combatActive ? ' · Kampf aktiv' : ''}
+                {t('sagaSession.session.playerPanel.scenePrefix', {
+                  scene: model.sceneId ?? '—',
+                })}
+                {model.combatActive ? ` · ${t('sagaSession.session.playerPanel.combatActive')}` : ''}
                 {model.encounterRound !== null
-                  ? ` · Runde ${model.encounterRound}`
+                  ? ` · ${t('sagaSession.session.playerPanel.roundLabel', {
+                      round: model.encounterRound,
+                    })}`
                   : ''}
                 {model.encounterCurrentName
-                  ? ` · Zug: ${model.encounterCurrentName}`
+                  ? ` · ${t('sagaSession.session.playerPanel.turnLabel', {
+                      name: model.encounterCurrentName,
+                    })}`
                   : ''}
-                {model.encounterIsMyTurn ? ' · Dein Zug' : ''}
-                {model.checkTarget !== null ? ` · Zielwert ${model.checkTarget}` : ''}
+                {model.encounterIsMyTurn ? ` · ${t('sagaSession.session.playerPanel.yourTurn')}` : ''}
+                {model.checkTarget !== null
+                  ? ` · ${t('sagaSession.session.playerPanel.targetValue', {
+                      target: model.checkTarget,
+                    })}`
+                  : ''}
               </p>
             </div>
           </header>
 
-          <section aria-label="Kampfwerte" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatChip label="TP" value={`${model.hpCurrent}/${model.hpMax}`} />
-            <StatChip label="Verteidigung" value={String(model.defense)} />
-            <StatChip label="Drive" value={String(model.drive)} />
+          <section
+            aria-label={t('sagaSession.session.playerPanel.combatStatsAria')}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+          >
             <StatChip
-              label={model.momentumShared ? 'Momentum (geteilt)' : 'Momentum'}
+              label={t('sagaSession.session.playerPanel.hpShort')}
+              value={`${model.hpCurrent}/${model.hpMax}`}
+            />
+            <StatChip
+              label={t('editors.character.stats.defense')}
+              value={String(model.defense)}
+            />
+            <StatChip
+              label={t('sagaSession.session.playerPanel.driveLabel')}
+              value={String(model.drive)}
+            />
+            <StatChip
+              label={
+                model.momentumShared
+                  ? t('sagaSession.session.playerPanel.momentumShared')
+                  : t('sagaSession.session.playerPanel.momentumLabel')
+              }
               value={String(model.momentum)}
             />
           </section>
 
           <section
-            aria-label="Lebensstatus"
+            aria-label={t('sagaSession.session.playerPanel.lifeStatusTitle')}
             className="space-y-1"
             data-death-lifecycle-player="v1"
             data-life-status={model.lifeStatus}
           >
-            <h2 className="text-sm font-medium text-foreground">Lebensstatus</h2>
+            <h2 className="text-sm font-medium text-foreground">
+              {t('sagaSession.session.playerPanel.lifeStatusTitle')}
+            </h2>
             <p className="text-sm tabular-nums" data-death-lifecycle-player-label>
               {model.lifeLabel}
               {model.life && model.life.status === 'downed'
-                ? ` · Sterbend ${model.life.dyingLevel}`
+                ? ` · ${t('sagaSession.session.playerPanel.dyingLevel', {
+                    level: model.life.dyingLevel,
+                  })}`
                 : ''}
               {model.lifeStatus === 'dead'
-                ? ' — keine Spielaktionen möglich'
+                ? ` — ${t('sagaSession.session.playerPanel.deadHint')}`
                 : ''}
             </p>
           </section>
 
-          <section aria-label="Widerstände" className="space-y-2">
-            <h2 className="text-sm font-medium text-foreground">Widerstände</h2>
+          <section
+            aria-label={t('sagaSession.session.playerPanel.resistancesTitle')}
+            className="space-y-2"
+          >
+            <h2 className="text-sm font-medium text-foreground">
+              {t('sagaSession.session.playerPanel.resistancesTitle')}
+            </h2>
             {model.resistances.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Keine Widerstände verfügbar.</p>
+              <p className="text-sm text-muted-foreground">
+                {t('sagaSession.session.playerPanel.noResistances')}
+              </p>
             ) : (
               <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {model.resistances.map((line) => (
@@ -242,8 +293,13 @@ export function PlayerPanel({
             )}
           </section>
 
-          <section aria-label="Attribute" className="space-y-2">
-            <h2 className="text-sm font-medium text-foreground">Attribute</h2>
+          <section
+            aria-label={t('sagaSession.session.playerPanel.attributesTitle')}
+            className="space-y-2"
+          >
+            <h2 className="text-sm font-medium text-foreground">
+              {t('sagaSession.session.playerPanel.attributesTitle')}
+            </h2>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
               {model.attributes.map((attr) => (
                 <li
@@ -260,10 +316,17 @@ export function PlayerPanel({
             </ul>
           </section>
 
-          <section aria-label="Fertigkeiten" className="space-y-2">
-            <h2 className="text-sm font-medium text-foreground">Fertigkeiten</h2>
+          <section
+            aria-label={t('sagaSession.session.playerPanel.skillsTitle')}
+            className="space-y-2"
+          >
+            <h2 className="text-sm font-medium text-foreground">
+              {t('sagaSession.session.playerPanel.skillsTitle')}
+            </h2>
             {model.skills.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Keine trainierten Fertigkeiten.</p>
+              <p className="text-sm text-muted-foreground">
+                {t('sagaSession.session.playerPanel.noSkills')}
+              </p>
             ) : (
               <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {model.skills.map((skill) => (
@@ -279,16 +342,21 @@ export function PlayerPanel({
             )}
           </section>
 
-          <section aria-label="Check" className="space-y-2 rounded-md border border-border p-3" data-shared-rolls="v1">
-            <h2 className="text-sm font-medium text-foreground">Würfel / Check</h2>
+          <section
+            aria-label={t('sagaSession.session.playerPanel.checkSectionAria')}
+            className="space-y-2 rounded-md border border-border p-3"
+            data-shared-rolls="v1"
+          >
+            <h2 className="text-sm font-medium text-foreground">
+              {t('sagaSession.session.playerPanel.checkTitle')}
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Autoritative Auflösung auf dem Server (Rules Kernel). Endwerte vom Client werden
-              verworfen.
+              {t('sagaSession.session.playerPanel.checkHint')}
             </p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[10rem] flex-1 space-y-1">
                 <label className="text-xs text-muted-foreground" htmlFor="player-panel-skill">
-                  Fertigkeit
+                  {t('sagaSession.session.playerPanel.skillLabel')}
                 </label>
                 <Select
                   value={effectiveSkill}
@@ -296,7 +364,9 @@ export function PlayerPanel({
                   disabled={!model.canAttemptCheck || skillOptions.length === 0}
                 >
                   <SelectTrigger id="player-panel-skill">
-                    <SelectValue placeholder="Fertigkeit wählen" />
+                    <SelectValue
+                      placeholder={t('sagaSession.session.playerPanel.skillPlaceholder')}
+                    />
                   </SelectTrigger>
                   <SelectContent>
                     {skillOptions.map((skill) => (
@@ -309,7 +379,7 @@ export function PlayerPanel({
               </div>
               <div className="min-w-[8rem] space-y-1">
                 <label className="text-xs text-muted-foreground" htmlFor="player-panel-mode">
-                  Modus
+                  {t('sagaSession.session.playerPanel.modeLabel')}
                 </label>
                 <Select
                   value={selectedMode}
@@ -320,9 +390,15 @@ export function PlayerPanel({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="normal">Normal</SelectItem>
-                    <SelectItem value="advantage">Vorteil</SelectItem>
-                    <SelectItem value="disadvantage">Nachteil</SelectItem>
+                    <SelectItem value="normal">
+                      {t('sagaSession.session.playerPanel.modeNormal')}
+                    </SelectItem>
+                    <SelectItem value="advantage">
+                      {t('common.liveTools.player.toggles.advantage')}
+                    </SelectItem>
+                    <SelectItem value="disadvantage">
+                      {t('common.liveTools.player.toggles.disadvantage')}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -333,7 +409,7 @@ export function PlayerPanel({
                   disabled={!model.canAttemptCheck || model.drive < 1}
                   onChange={(event) => setUseDrive(event.target.checked)}
                 />
-                Drive-Reroll
+                {t('sagaSession.session.playerPanel.driveReroll')}
               </label>
               <Button
                 type="button"
@@ -344,7 +420,9 @@ export function PlayerPanel({
                 }}
                 data-player-check-roll
               >
-                {checkBusy ? 'Senden…' : 'Check würfeln'}
+                {checkBusy
+                  ? t('sagaSession.session.playerPanel.sending')
+                  : t('sagaSession.session.playerPanel.rollCheck')}
               </Button>
             </div>
             {checkMessage ? (
@@ -359,14 +437,29 @@ export function PlayerPanel({
                 role="status"
               >
                 <p className="font-medium text-foreground">
-                  Letzter gemeinsamer Wurf: {gradeLabelDe(model.lastRoll.grade)}
+                  {t('sagaSession.session.playerPanel.lastRollTitle', {
+                    grade: t(gradeLabelKey(model.lastRoll.grade)),
+                  })}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {model.lastRoll.skill} · {modeLabelDe(model.lastRoll.mode)} · Summe{' '}
-                  {model.lastRoll.total}
-                  {!hideLastRollTarget ? ` gegen ${model.lastRoll.target}` : ''}
-                  {model.lastRoll.natural !== null ? ` · W20 ${model.lastRoll.natural}` : ''}
-                  {model.lastRoll.driveSpent > 0 ? ' · Drive ausgegeben' : ''}
+                  {t('sagaSession.session.playerPanel.lastRollSummary', {
+                    skill: model.lastRoll.skill,
+                    mode: t(modeLabelKey(model.lastRoll.mode)),
+                    total: model.lastRoll.total,
+                  })}
+                  {!hideLastRollTarget
+                    ? ` ${t('sagaSession.session.playerPanel.lastRollTarget', {
+                        target: model.lastRoll.target,
+                      })}`
+                    : ''}
+                  {model.lastRoll.natural !== null
+                    ? ` · ${t('sagaSession.session.playerPanel.lastRollDie', {
+                        natural: model.lastRoll.natural,
+                      })}`
+                    : ''}
+                  {model.lastRoll.driveSpent > 0
+                    ? ` · ${t('sagaSession.session.playerPanel.lastRollDriveSpent')}`
+                    : ''}
                 </p>
               </div>
             ) : null}
@@ -404,16 +497,23 @@ export function PlayerPanel({
               rollFormula({
                 formula: dmgFormula,
                 mode: 'normal',
-                label: 'Schaden',
+                label: t('sagaSession.session.playerPanel.damageLabel'),
                 followUpToRollId: rollId,
               })
             }
           />
 
-          <section aria-label="Zustände" className="space-y-2">
-            <h2 className="text-sm font-medium text-foreground">Zustände</h2>
+          <section
+            aria-label={t('sagaSession.session.playerPanel.conditionsTitle')}
+            className="space-y-2"
+          >
+            <h2 className="text-sm font-medium text-foreground">
+              {t('sagaSession.session.playerPanel.conditionsTitle')}
+            </h2>
             {model.conditions.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Keine aktiven Zustände.</p>
+              <p className="text-sm text-muted-foreground">
+                {t('sagaSession.session.playerPanel.noConditions')}
+              </p>
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {model.conditions.map((condition) => (
@@ -429,13 +529,17 @@ export function PlayerPanel({
           </section>
 
           <section
-            aria-label="Inventar"
+            aria-label={t('editors.character.tabs.inventory')}
             className="space-y-2"
             data-live-inventory-slot="v1"
           >
-            <h2 className="text-sm font-medium text-foreground">Inventar</h2>
+            <h2 className="text-sm font-medium text-foreground">
+              {t('editors.character.tabs.inventory')}
+            </h2>
             {model.inventory.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Kein Inventar geladen.</p>
+              <p className="text-sm text-muted-foreground">
+                {t('sagaSession.session.playerPanel.noInventory')}
+              </p>
             ) : (
               <ul className="space-y-1 text-sm">
                 {model.inventory.map((line) => (
@@ -460,20 +564,29 @@ export function PlayerPanel({
             ) : null}
           </section>
 
-          <section aria-label="Roster" className="space-y-2">
-            <h2 className="text-sm font-medium text-foreground">Mitspieler</h2>
+          <section
+            aria-label={t('sagaSession.session.playerPanel.rosterAria')}
+            className="space-y-2"
+          >
+            <h2 className="text-sm font-medium text-foreground">
+              {t('sagaSession.session.playerPanel.rosterTitle')}
+            </h2>
             {model.roster.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Noch keine Mitspieler.</p>
+              <p className="text-sm text-muted-foreground">
+                {t('sagaSession.session.common.noTeammates')}
+              </p>
             ) : (
               <ul className="space-y-1 text-sm">
                 {model.roster.map((entry) => (
                   <li key={entry.userId} className="flex items-center justify-between gap-2">
                     <span>
-                      {entry.isSelf ? 'Du' : entry.userId.slice(0, 8)}
+                      {entry.isSelf ? t('sagaSession.session.common.you') : entry.userId.slice(0, 8)}
                       {entry.characterId ? ` · ${entry.characterId.slice(0, 8)}` : ''}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {entry.isOnline ? 'online' : 'offline'}
+                      {entry.isOnline
+                        ? t('sagaSession.session.common.onlineLower')
+                        : t('sagaSession.session.common.offlineLower')}
                     </span>
                   </li>
                 ))}
@@ -483,7 +596,7 @@ export function PlayerPanel({
 
           <div className="pb-4">
             <Button type="button" variant="outline" onClick={onNavigateHome}>
-              Zurück
+              {t('workspace.saga.back')}
             </Button>
           </div>
         </div>

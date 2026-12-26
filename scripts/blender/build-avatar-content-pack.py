@@ -289,6 +289,59 @@ def load_packed_image(path_str: str, colorspace: str = "sRGB") -> bpy.types.Imag
     return img
 
 
+def get_or_create_gltf_output_group() -> bpy.types.NodeTree:
+    ng = bpy.data.node_groups.get("glTF Material Output")
+    if ng is None:
+        ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    return ng
+
+
+def wire_orm_and_normal(
+    mat: bpy.types.Material,
+    *,
+    orm_path: Optional[str] = None,
+    normal_path: Optional[str] = None,
+    normal_strength: float = 0.65,
+    sheen_weight: float = 0.0,
+    sheen_roughness: float = 0.72,
+) -> None:
+    """Wire packed glTF ORM (R=AO, G=Roughness, B=Metallic) via SeparateColor + NormalMap."""
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return
+    if orm_path:
+        otex = nodes.new("ShaderNodeTexImage")
+        otex.image = load_packed_image(orm_path, "Non-Color")
+        sep = nodes.new("ShaderNodeSeparateColor")
+        links.new(otex.outputs["Color"], sep.inputs["Color"])
+        links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+        links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+        gltf_out = nodes.new("ShaderNodeGroup")
+        gltf_out.node_tree = get_or_create_gltf_output_group()
+        links.new(sep.outputs["Red"], gltf_out.inputs["Occlusion"])
+    if normal_path:
+        ntex = nodes.new("ShaderNodeTexImage")
+        ntex.image = load_packed_image(normal_path, "Non-Color")
+        nmap = nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = normal_strength
+        links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    if sheen_weight > 0.0 and "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = sheen_weight
+        if "Sheen Tint" in bsdf.inputs:
+            # Blender 5.0 glTF exports Sheen Tint unscaled by Sheen Weight; scale color directly.
+            st = bsdf.inputs["Sheen Tint"]
+            if len(st.default_value) == 4:
+                st.default_value = (sheen_weight, sheen_weight, sheen_weight, 1.0)
+            else:
+                st.default_value = sheen_weight
+        if "Sheen Roughness" in bsdf.inputs:
+            bsdf.inputs["Sheen Roughness"].default_value = sheen_roughness
+
+
 def make_hair_material(
     name: str = "Hair",
     base: Tuple[float, float, float] = (0.28, 0.21, 0.16),
@@ -297,7 +350,7 @@ def make_hair_material(
 ) -> bpy.types.Material:
     """Named 'Hair' or 'Beard' so CC-02 AvatarCreatorShaderRuntime tints it live!"""
     has_alpha = bool(tex_entry and tex_entry.get("hasAlpha"))
-    mat = make_mat(name, base, roughness=0.58, metallic=0.04, double_sided=True)
+    mat = make_mat(name, base, roughness=0.76, metallic=0.0, double_sided=True)
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
     bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
@@ -315,13 +368,13 @@ def make_hair_material(
                 mat.alpha_threshold = 0.42
             if hasattr(mat, "surface_render_method"):
                 mat.surface_render_method = "DITHERED"
-    if tex_entry and tex_entry.get("normal"):
-        norm_tex = nodes.new("ShaderNodeTexImage")
-        norm_tex.image = load_packed_image(str(tex_entry["normal"]), "Non-Color")
-        nmap = nodes.new("ShaderNodeNormalMap")
-        nmap.inputs["Strength"].default_value = 0.45
-        links.new(norm_tex.outputs["Color"], nmap.inputs["Color"])
-        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    wire_orm_and_normal(
+        mat,
+        orm_path=str(tex_entry["orm"]) if (tex_entry and tex_entry.get("orm")) else None,
+        normal_path=str(tex_entry["normal"]) if (tex_entry and tex_entry.get("normal")) else None,
+        normal_strength=0.22,
+        sheen_weight=0.0,
+    )
     return mat
 
 
@@ -330,10 +383,12 @@ def make_garment_pbr_material(
     *,
     diffuse_path: Optional[str] = None,
     normal_path: Optional[str] = None,
+    orm_path: Optional[str] = None,
     fallback_color: Tuple[float, float, float] = (0.35, 0.35, 0.38),
     roughness: float = 0.72,
     metallic: float = 0.06,
     normal_strength: float = 0.65,
+    sheen_weight: float = 0.0,
     double_sided: bool = True,
 ) -> bpy.types.Material:
     mat = make_mat(name, fallback_color, roughness=roughness, metallic=metallic, double_sided=double_sided)
@@ -344,13 +399,13 @@ def make_garment_pbr_material(
         dtex = nodes.new("ShaderNodeTexImage")
         dtex.image = load_packed_image(diffuse_path, "sRGB")
         links.new(dtex.outputs["Color"], bsdf.inputs["Base Color"])
-    if normal_path:
-        ntex = nodes.new("ShaderNodeTexImage")
-        ntex.image = load_packed_image(normal_path, "Non-Color")
-        nmap = nodes.new("ShaderNodeNormalMap")
-        nmap.inputs["Strength"].default_value = normal_strength
-        links.new(ntex.outputs["Color"], nmap.inputs["Color"])
-        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    wire_orm_and_normal(
+        mat,
+        orm_path=orm_path,
+        normal_path=normal_path,
+        normal_strength=normal_strength,
+        sheen_weight=sheen_weight,
+    )
     return mat
 
 
@@ -364,6 +419,7 @@ def resolve_piece_material_params(
     garments = (tex_index or {}).get("garments", {})
     graded = (tex_index or {}).get("graded", {})
     proc_norms = (tex_index or {}).get("procNormals", {})
+    proc_orms = (tex_index or {}).get("procOrms", {})
     g_entry = garments.get(mrel, {})
     mlow = mrel.lower()
 
@@ -374,6 +430,8 @@ def resolve_piece_material_params(
 
     diff = g_entry.get("diffuse")
     norm = g_entry.get("normal")
+    orm = g_entry.get("orm") or proc_orms.get("metal" if is_plate else ("leather" if is_shoe else "cloth"))
+    sheen_weight = 0.0
 
     roughness = spec.get("roughness", 0.72)
     metallic = spec.get("metallic", 0.06)
@@ -381,56 +439,84 @@ def resolve_piece_material_params(
 
     if outfit_id == "robe" and "donitz_monk_robe" in mlow:
         diff = graded.get("robe", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.10
         roughness, metallic, zone_tag = 0.78, 0.04, "robe"
     elif outfit_id == "ranger-cloak" and "donitz_monk_robe" in mlow:
         diff = graded.get("ranger-cloak", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.10
         roughness, metallic, zone_tag = 0.82, 0.02, "cloak"
     elif outfit_id == "monk-wraps" and "donitz_monk_robe" in mlow:
         diff = graded.get("monk-wraps", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.08
         roughness, metallic, zone_tag = 0.84, 0.02, "wraps"
     elif outfit_id == "noble" and "elegantsuit" in mlow:
         diff = graded.get("noble-fem" if "female_" in mlow else "noble-masc", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.62, 0.12, "noble"
     elif outfit_id == "corpo-suit" and "toigo_" in mlow:
         diff = graded.get("corpo-fem" if "female_" in mlow else "corpo-masc", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.44, 0.18, "corpo"
     elif outfit_id == "flight-suit" and is_hero_underlay:
         diff = graded.get("flight-base", diff)
+        orm = proc_orms.get("leather", orm)
         roughness, metallic, zone_tag = 0.50, 0.22, "flight"
     elif outfit_id == "void-cloak" and is_hero_underlay:
         diff = graded.get("void-base", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.58, 0.18, "void_under"
     elif outfit_id == "street-synth" and is_hero_underlay:
         diff = graded.get("street-base", diff)
-        roughness, metallic, zone_tag = 0.46, 0.30, "synth"
+        orm = proc_orms.get("leather", orm)
+        roughness, metallic, zone_tag = 0.56, 0.0, "synth"
     elif outfit_id == "leather":
         if "tunic" in mlow:
+            orm = proc_orms.get("leather", orm)
             roughness, metallic, zone_tag = 0.56, 0.08, "tunic"
         elif is_pants:
+            orm = proc_orms.get("cloth", orm)
+            sheen_weight = 0.06
             roughness, metallic, zone_tag = 0.84, 0.02, "pants"
         elif is_shoe:
+            orm = proc_orms.get("leather", orm)
             roughness, metallic, zone_tag = 0.48, 0.10, "boots"
     elif is_plate:
-        roughness, metallic, zone_tag = 0.28, 0.84, "plate"
+        orm = proc_orms.get("metal", orm)
+        roughness, metallic, zone_tag = 0.36, 0.84, "plate"
         norm = norm or proc_norms.get("metal")
     elif outfit_id == "armor" and is_hero_underlay:
         diff = graded.get("street-base", diff)
+        orm = proc_orms.get("cloth", orm)
+        sheen_weight = 0.06
         roughness, metallic, zone_tag = 0.78, 0.08, "gambeson"
         norm = proc_norms.get("cloth", norm)
     elif outfit_id == "marine-armor" and is_hero_underlay:
         diff = graded.get("flight-base", diff)
+        orm = proc_orms.get("leather", orm)
         roughness, metallic, zone_tag = 0.62, 0.24, "underarmor"
     elif is_shoe:
+        orm = proc_orms.get("leather", orm)
         roughness, metallic, zone_tag = 0.48, 0.10, "boots"
+    elif not is_plate and not is_shoe:
+        orm = orm or proc_orms.get("cloth")
+        sheen_weight = 0.06
 
     return make_garment_pbr_material(
         f"Outfit_{outfit_id}_{zone_tag}",
         diffuse_path=diff,
         normal_path=norm,
+        orm_path=orm,
         fallback_color=spec["color"],
         roughness=roughness,
         metallic=metallic,
-        normal_strength=0.60 if is_plate else 0.70,
+        normal_strength=0.35 if is_plate else 0.42,
+        sheen_weight=sheen_weight,
         double_sided=True,
     )
 
@@ -1015,7 +1101,13 @@ def add_torus_ring(
         bm.faces.new(rings[-1])
 
 
-def add_outfit_detail_parts(rig: bpy.types.Object, outfit_id: str, spec: dict, lm: Dict[str, Vector]) -> List[bpy.types.Object]:
+def add_outfit_detail_parts(
+    rig: bpy.types.Object,
+    outfit_id: str,
+    spec: dict,
+    lm: Dict[str, Vector],
+    garment_obj: Optional[bpy.types.Object] = None,
+) -> List[bpy.types.Object]:
     detail = spec.get("detail")
     if not detail:
         return []
@@ -1069,15 +1161,52 @@ def add_outfit_detail_parts(rig: bpy.types.Object, outfit_id: str, spec: dict, l
         mat_core = make_mat("Marine_Cyan_Core", accent, roughness=0.15, emission=accent, emission_strength=3.8)
         parts.append(make_bmesh_object(f"{outfit_id}_core", bm_core, mat_core, "upperChest", rig))
 
-    elif detail in ("noble_trim", "cyber_collar", "void_trim", "corpo_accent"):
+    elif detail == "void_trim":
+        # Fitted collar trim + sleek arcane HDR glowing seams snapped to fitted garment surface (#1429 #26)
+        bm = bmesh.new()
+        add_torus_ring(bm, neck_c + Vector((0, 0.008, -0.012)), 0.078, 0.078, 0.0065, tilt_x=0.22, segments=22)
+        mat_b = make_mat(f"{outfit_id}_Accent", accent, roughness=0.26, metallic=0.68)
+        parts.append(make_bmesh_object(f"{outfit_id}_accent", bm, mat_b, "chest", rig))
+
+        g_kd: Optional[KDTree] = None
+        if garment_obj is not None and len(garment_obj.data.vertices) > 0:
+            mw = garment_obj.matrix_world
+            g_kd = KDTree(len(garment_obj.data.vertices))
+            for gi, gv in enumerate(garment_obj.data.vertices):
+                g_kd.insert(mw @ gv.co, gi)
+            g_kd.balance()
+
+        def snap_to_cloth(pt: Vector, offset_mm: float = 0.0022) -> Vector:
+            if g_kd is None:
+                return pt
+            co, _idx, _dist = g_kd.find(pt)
+            out_dir = Vector((pt.x, pt.y - chest_c.y, 0.0))
+            if out_dir.length < 1e-4:
+                out_dir = Vector((0.0, -1.0, 0.0))
+            out_dir.normalize()
+            return co + out_dir * offset_mm
+
+        bm_seam = bmesh.new()
+        for side in (-1.0, 1.0):
+            s_pts = [
+                snap_to_cloth(neck_c + Vector((side * 0.062, -0.042, -0.022))),
+                snap_to_cloth(chest_c + Vector((side * 0.088, -(chest_ry + 0.012), 0.055))),
+                snap_to_cloth(chest_c + Vector((side * 0.062, -(chest_ry + 0.014), -0.010))),
+                snap_to_cloth(chest_c + Vector((side * 0.048, -(chest_ry + 0.016), -0.075))),
+            ]
+            make_curved_tube(bm_seam, s_pts, [0.0028, 0.0032, 0.0030, 0.0024], segs=6)
+        mat_seam = make_mat("Void_Seam_HDR", (0.74, 0.36, 1.0), roughness=0.14, emission=(0.74, 0.36, 1.0), emission_strength=4.2)
+        parts.append(make_bmesh_object(f"{outfit_id}_seam_hdr", bm_seam, mat_seam, "upperChest", rig))
+
+    elif detail in ("noble_trim", "cyber_collar", "corpo_accent"):
         # Fitted collar/tie trims only — zero detached floating waist torus rings
         bm = bmesh.new()
-        if detail in ("noble_trim", "cyber_collar", "void_trim"):
+        if detail in ("noble_trim", "cyber_collar"):
             add_torus_ring(bm, neck_c + Vector((0, 0.008, -0.012)), 0.078, 0.078, 0.0065, tilt_x=0.22, segments=22)
         if detail == "corpo_accent":
             m = Matrix.Translation(chest_c + Vector((0, -(chest_ry + 0.022), 0.02)))
             bmesh.ops.create_cube(bm, size=1.0, matrix=m @ Matrix.Diagonal((0.028, 0.009, 0.19, 1.0)))
-        em = accent if is_scifi and detail in ("corpo_accent", "void_trim") else None
+        em = accent if is_scifi and detail == "corpo_accent" else None
         mat_b = make_mat(f"{outfit_id}_Accent", accent, roughness=0.32 if not em else 0.22, metallic=0.68 if not em else 0.2, emission=em, emission_strength=2.2 if em else 0.0)
         parts.append(make_bmesh_object(f"{outfit_id}_accent", bm, mat_b, "chest", rig))
 
@@ -1091,12 +1220,17 @@ def add_outfit_detail_parts(rig: bpy.types.Object, outfit_id: str, spec: dict, l
 
 def measure_landmarks(body: bpy.types.Object, rig: bpy.types.Object) -> Dict[str, Vector]:
     bpy.context.view_layer.update()
-    # Read vertices belonging to 'body' vertex group (before helper strip) or all skin polys
+    # Evaluate depsgraph so variant-specific morph/modifier deformations determine real head/crown height.
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    eval_body = body.evaluated_get(depsgraph)
+    eval_mesh = eval_body.to_mesh()
+    mw = eval_body.matrix_world
     body_vg = body.vertex_groups.get("body")
     if body_vg:
-        pts = [v.co for v in body.data.vertices if any(g.group == body_vg.index and g.weight > 0.5 for g in v.groups)]
+        pts = [mw @ v.co for v in eval_mesh.vertices if any(g.group == body_vg.index and g.weight > 0.5 for g in v.groups)]
     else:
-        pts = [v.co for v in body.data.vertices]
+        pts = [mw @ v.co for v in eval_mesh.vertices]
+    eval_body.to_mesh_clear()
     max_z = max(p.z for p in pts)
     min_z = min(p.z for p in pts)
     height = max_z - min_z
@@ -1352,10 +1486,12 @@ def build_procedural_prop(
         m = Matrix.Translation(op) @ Euler((math.pi / 2, 0, 0)).to_matrix().to_4x4()
         bmesh.ops.create_cone(bm_h, cap_ends=True, segments=18, radius1=0.023, radius2=0.019, depth=0.020, matrix=m)
         bmesh.ops.create_cone(bm_l, cap_ends=True, segments=16, radius1=0.011, radius2=0.011, depth=0.023, matrix=m)
+        # Rim glow seam around optic housing (#1429 #26)
+        add_torus_ring(bm_l, op + Vector((0.0, -0.008, 0.0)), 0.0205, 0.0205, 0.0022, tilt_x=math.pi / 2, segments=18)
         # Temple housing arm
         make_curved_tube(bm_h, [op + Vector((-0.018, 0.005, 0.004)), Vector((-hr * 1.03, eye_r.y + 0.015, eye_r.z + 0.008)), Vector((-hr * 0.98, hc.y + 0.055, eye_r.z + 0.018))], [0.009, 0.008, 0.006], segs=8)
         parts.append(make_bmesh_object("optic_housing", bm_h, make_mat("Cyber_Chrome", (0.30, 0.34, 0.40), roughness=0.22, metallic=0.92), bone, rig))
-        parts.append(make_bmesh_object("optic_lens", bm_l, make_mat("Cyber_Optic_Cyan", (0.10, 0.92, 1.0), roughness=0.06, emission=(0.10, 0.92, 1.0), emission_strength=4.2), bone, rig))
+        parts.append(make_bmesh_object("optic_lens", bm_l, make_mat("Cyber_Optic_Cyan", (0.10, 0.92, 1.0), roughness=0.06, emission=(0.10, 0.92, 1.0), emission_strength=4.8), bone, rig))
 
     elif prop_id == "jaw-plate":
         category = "cyberware"
@@ -1370,9 +1506,11 @@ def build_procedural_prop(
         ]
         make_curved_tube(bm, pts, [0.013, 0.016, 0.019, 0.016, 0.013], segs=10)
         parts.append(make_bmesh_object("jaw_plate_chrome", bm, make_mat("Cyber_Jaw_Steel", (0.28, 0.31, 0.36), roughness=0.25, metallic=0.90), bone, rig))
+        # Offset both LED seams cleanly outside the 0.019m steel tube surface (#1429 #26)
         bm_s = bmesh.new()
-        make_curved_tube(bm_s, [p + Vector((0, -0.014, 0.004)) for p in pts[1:4]], [0.003, 0.0035, 0.003], segs=6)
-        parts.append(make_bmesh_object("jaw_plate_led", bm_s, make_mat("Cyber_Jaw_LED", (0.13, 0.85, 0.96), roughness=0.15, emission=(0.13, 0.85, 0.96), emission_strength=3.2), bone, rig))
+        make_curved_tube(bm_s, [p + Vector((0, -0.0205, 0.0075)) for p in pts[1:4]], [0.0028, 0.0032, 0.0028], segs=6)
+        make_curved_tube(bm_s, [p + Vector((0, -0.0205, -0.0055)) for p in pts[1:4]], [0.0024, 0.0028, 0.0024], segs=6)
+        parts.append(make_bmesh_object("jaw_plate_led", bm_s, make_mat("Cyber_Jaw_LED", (0.13, 0.85, 0.96), roughness=0.14, emission=(0.13, 0.85, 0.96), emission_strength=3.8), bone, rig))
 
     elif prop_id == "cranial-ports":
         category = "cyberware"
@@ -1385,8 +1523,16 @@ def build_procedural_prop(
                 m = Matrix.Translation(base) @ Euler((0, math.pi / 2, 0)).to_matrix().to_4x4()
                 bmesh.ops.create_cone(bm_p, cap_ends=True, segments=12, radius1=0.012, radius2=0.009, depth=0.022, matrix=m)
                 bmesh.ops.create_uvsphere(bm_l, u_segments=8, v_segments=6, radius=0.0045, matrix=Matrix.Translation(base + Vector((side * 0.012, 0, 0))))
+                # Closed manifold socket glow ring (no single-sided backface culling) (#1429 #26)
+                bm_r = bmesh.new()
+                add_torus_ring(bm_r, Vector((0, 0, 0)), 0.0125, 0.0125, 0.0018, tilt_x=0.0, segments=14, tube_segs=6)
+                bmesh.ops.transform(bm_r, matrix=Matrix.Translation(base + Vector((side * 0.005, 0, 0))) @ Euler((0, math.pi / 2, 0)).to_matrix().to_4x4(), verts=bm_r.verts)
+                vmap = {v: bm_l.verts.new(v.co) for v in bm_r.verts}
+                for f in bm_r.faces:
+                    bm_l.faces.new([vmap[v] for v in f.verts])
+                bm_r.free()
         parts.append(make_bmesh_object("cranial_ports_metal", bm_p, make_mat("Cyber_Port_Steel", (0.34, 0.37, 0.42), roughness=0.20, metallic=0.94), bone, rig))
-        parts.append(make_bmesh_object("cranial_ports_led", bm_l, make_mat("Cyber_Port_LED", (0.12, 0.90, 0.98), roughness=0.12, emission=(0.12, 0.90, 0.98), emission_strength=3.8), bone, rig))
+        parts.append(make_bmesh_object("cranial_ports_led", bm_l, make_mat("Cyber_Port_LED", (0.12, 0.90, 0.98), roughness=0.12, emission=(0.12, 0.90, 0.98), emission_strength=4.2), bone, rig))
 
     elif prop_id == "hud-lens":
         category = "cyberware"
@@ -1399,12 +1545,13 @@ def build_procedural_prop(
         # Side frame strut
         make_curved_tube(bm_f, [visor_p + Vector((0.048, 0.002, 0)), Vector((hr * 1.02, eye_l.y + 0.012, eye_l.z + 0.006)), Vector((hr * 1.00, hc.y + 0.048, eye_l.z + 0.016))], [0.005, 0.0045, 0.004], segs=6)
         parts.append(make_bmesh_object("hud_frame", bm_f, make_mat("HUD_Frame", (0.20, 0.24, 0.28), roughness=0.25, metallic=0.90), bone, rig))
-        parts.append(make_bmesh_object("hud_glass", bm_v, make_mat("HUD_Holo_Cyan", (0.12, 0.88, 0.98), roughness=0.05, emission=(0.12, 0.88, 0.98), emission_strength=2.4, alpha=0.58, double_sided=True), bone, rig))
+        parts.append(make_bmesh_object("hud_glass", bm_v, make_mat("HUD_Holo_Cyan", (0.12, 0.88, 0.98), roughness=0.05, emission=(0.12, 0.88, 0.98), emission_strength=3.2, alpha=0.58, double_sided=True), bone, rig))
 
     elif prop_id == "neural-lace":
         category = "cyberware"
         label = "Neural Lace"
         bm = bmesh.new()
+        bm_seam = bmesh.new()
         add_torus_ring(bm, Vector((0, hc.y + 0.008, eye_l.z + 0.048)), hr * 1.03, (hb - hy) * 0.51, 0.0038, tilt_x=0.14, segments=28)
         for side in (-1.0, 1.0):
             pts = [
@@ -1413,7 +1560,9 @@ def build_procedural_prop(
                 Vector((side * hr * 0.35, hc.y + 0.06, cz - 0.015)),
             ]
             make_curved_tube(bm, pts, [0.0035, 0.0032, 0.0028], segs=8)
-        parts.append(make_bmesh_object("neural_lace_gold", bm, make_mat("Neural_Gold_Cyan", (0.86, 0.68, 0.24), roughness=0.20, metallic=0.92, emission=(0.13, 0.83, 0.93), emission_strength=1.2), bone, rig))
+            make_curved_tube(bm_seam, [p + Vector((side * 0.0018, -0.0018, 0.0015)) for p in pts], [0.0018, 0.0016, 0.0015], segs=6)
+        parts.append(make_bmesh_object("neural_lace_gold", bm, make_mat("Neural_Gold_Cyan", (0.86, 0.68, 0.24), roughness=0.20, metallic=0.92), bone, rig))
+        parts.append(make_bmesh_object("neural_lace_seam", bm_seam, make_mat("Neural_Synapse_HDR", (0.12, 0.90, 1.0), roughness=0.12, emission=(0.12, 0.90, 1.0), emission_strength=3.8), bone, rig))
 
     else:
         raise ValueError(f"Unknown procedural prop: {prop_id}")
@@ -1525,7 +1674,7 @@ def build_for_variant(
         macro_detail_dict=macro,
     )
     human.name = "Body_Base"
-    bake_master_shape_keys_before_strip(human, targets_root)
+    bake_master_shape_keys_before_strip(human, targets_root, variant)
     rig = hs.add_builtin_rig(human, "game_engine", import_weights=True)
     rig.name = "SagaTree_Master_Rig"
     rename_rig_to_vrm_and_add_eyes(rig, human)
@@ -1580,7 +1729,7 @@ def build_for_variant(
                 authors.append(lic["author"])
             joined = join_meshes(parts, f"Outfit_{oid}")
             # Attach custom Blender-authored collar/pauldron/LED details (no floating waist torus rings)
-            detail_objs = add_outfit_detail_parts(rig, oid, spec, lm)
+            detail_objs = add_outfit_detail_parts(rig, oid, spec, lm, garment_obj=joined)
             if detail_objs:
                 joined = join_meshes([joined] + detail_objs, f"Outfit_{oid}")
             n_sk = transfer_shape_keys_knn(
@@ -1780,6 +1929,7 @@ def main() -> None:
                 k: {
                     "diffuse": resolve_cached_texture(tex_cache, v.get("diffuse")),
                     "normal": resolve_cached_texture(tex_cache, v.get("normal")),
+                    "orm": resolve_cached_texture(tex_cache, v.get("orm")),
                     "hasAlpha": bool(v.get("hasAlpha")),
                 }
                 for k, v in raw_index.get("hair", {}).items()
@@ -1788,6 +1938,7 @@ def main() -> None:
                 k: {
                     "diffuse": resolve_cached_texture(tex_cache, v.get("diffuse")),
                     "normal": resolve_cached_texture(tex_cache, v.get("normal")),
+                    "orm": resolve_cached_texture(tex_cache, v.get("orm")),
                 }
                 for k, v in raw_index.get("garments", {}).items()
             },
@@ -1798,6 +1949,10 @@ def main() -> None:
             "procNormals": {
                 k: resolve_cached_texture(tex_cache, v)
                 for k, v in raw_index.get("procNormals", {}).items()
+            },
+            "procOrms": {
+                k: resolve_cached_texture(tex_cache, v)
+                for k, v in raw_index.get("procOrms", {}).items()
             },
         }
         print(f"Loaded texture cache: {idx_file}")

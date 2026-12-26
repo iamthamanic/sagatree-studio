@@ -19,6 +19,7 @@ import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Switch } from '../../../shared/ui/switch';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 
 type PlaytableGmOverlayControlsProps = {
   readonly automaticMode: boolean;
@@ -39,6 +40,16 @@ export function PlaytableGmOverlayControls({
   stageOverride,
   onStageOverrideChange,
 }: PlaytableGmOverlayControlsProps) {
+  const { t } = useLocale();
+  const overlayLabel = (id: GmOverlayOption, fallback: string) =>
+    id === 'map'
+      ? t('sagaSession.playtable.overlay.optionMap')
+      : id === 'live'
+        ? t('sagaSession.playtable.overlay.optionLive')
+        : id === 'character'
+          ? t('sagaSession.playtable.overlay.optionCharacter')
+          : fallback;
+
   return (
     <div className="space-y-2.5" data-gm-overlay-controls="v1">
       {/* Row 1: Automatic Mode + Countdown */}
@@ -54,7 +65,9 @@ export function PlaytableGmOverlayControls({
             htmlFor="gm-automatic-mode"
             className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-foreground"
           >
-            Automatic Mode {automaticMode ? 'ON' : 'OFF'}
+            {automaticMode
+              ? t('sagaSession.playtable.overlay.autoModeOn')
+              : t('sagaSession.playtable.overlay.autoModeOff')}
           </Label>
         </div>
         <Badge
@@ -63,14 +76,21 @@ export function PlaytableGmOverlayControls({
           data-gm-overlay-countdown="true"
         >
           <ClockCountdown className="h-3.5 w-3.5 text-primary" weight="regular" aria-hidden="true" />
-          <span>Countdown: {countdownSeconds}s</span>
+          <span>{t('sagaSession.playtable.overlay.countdown', { seconds: countdownSeconds })}</span>
         </Badge>
       </div>
 
       {/* Row 2: Einblendungsoptionen (Karte | LIVE | Charakter) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5" data-gm-overlay-options="v1" role="group" aria-label="Einblendungsoptionen">
-          <span className="mr-1 text-[11px] font-medium text-muted-foreground">Einblendung:</span>
+        <div
+          className="flex items-center gap-1.5"
+          data-gm-overlay-options="v1"
+          role="group"
+          aria-label={t('sagaSession.playtable.overlay.optionsAria')}
+        >
+          <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+            {t('sagaSession.playtable.overlay.label')}
+          </span>
           {GM_OVERLAY_OPTIONS.map((option) => {
             const active = activeOverlay === option.id;
             const Icon =
@@ -91,20 +111,25 @@ export function PlaytableGmOverlayControls({
                 onClick={() => onOverlayChange(option.id)}
               >
                 <Icon className="h-4 w-4" weight="regular" aria-hidden="true" />
-                <span>{option.label}</span>
+                <span>{overlayLabel(option.id, option.label)}</span>
               </Button>
             );
           })}
         </div>
 
         {/* Stage slot preview mode (Auto / 2D-Brett / Atlas-Platzhalter) */}
-        <div className="flex items-center gap-1" data-gm-stage-slot-selector="v1" role="group" aria-label="Bühnen-Modus">
+        <div
+          className="flex items-center gap-1"
+          data-gm-stage-slot-selector="v1"
+          role="group"
+          aria-label={t('sagaSession.playtable.overlay.stageModeAria')}
+        >
           <SlidersHorizontal className="h-4 w-4 text-muted-foreground" weight="regular" aria-hidden="true" />
           {(
             [
-              ['auto', 'Szene'],
-              ['board-2d', '2D-Brett'],
-              ['atlas-placeholder', 'Atlas'],
+              ['auto', t('sagaSession.playtable.overlay.stageScene')],
+              ['board-2d', t('sagaSession.playtable.overlay.stageBoard2d')],
+              ['atlas-placeholder', t('sagaSession.playtable.overlay.stageAtlas')],
             ] as const
           ).map(([id, label]) => (
             <Button

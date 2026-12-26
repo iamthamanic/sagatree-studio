@@ -3,6 +3,7 @@
  * Location: src/app/look/editor/inspectors/CharacterLookInspector.tsx
  */
 import { Label } from '../../../../shared/ui/label';
+import { useLocale } from '../../../../lib/i18n';
 import type { LookEditorUiDraft } from '../look-editor-draft';
 
 type Props = {
@@ -12,13 +13,14 @@ type Props = {
 };
 
 export function CharacterLookInspector({ draft, disabled, onChange }: Props) {
+  const { t } = useLocale();
   return (
     <div className="space-y-4" data-look-inspector="character">
       <p className="text-xs text-muted-foreground">
-        Charakterstil in SagaTree-Begriffen — keine Provider-Rohparameter.
+        {t('libraryItems.looks.inspectors.character.description')}
       </p>
       <div className="space-y-2">
-        <Label htmlFor="look-char-style">Stylisierung</Label>
+        <Label htmlFor="look-char-style">{t('libraryItems.looks.inspectors.character.stylization')}</Label>
         <input
           id="look-char-style"
           type="range"
@@ -31,7 +33,7 @@ export function CharacterLookInspector({ draft, disabled, onChange }: Props) {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="look-char-outline">Kontur-Betonung</Label>
+        <Label htmlFor="look-char-outline">{t('libraryItems.looks.inspectors.character.outline')}</Label>
         <input
           id="look-char-outline"
           type="range"

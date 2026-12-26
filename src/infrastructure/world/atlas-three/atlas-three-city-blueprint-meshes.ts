@@ -444,7 +444,9 @@ export function buildCityBlueprintDetailGroup(args: {
   plan.allItems.forEach((item, idx) => {
     const r = Math.max(0.25, item.footprintRadius);
     const h = item.landmark ? 1.8 : 0.7;
-    dummy.position.set(item.worldX - anchorX, sampleY(item.worldX, item.worldZ) + h * 0.5, item.worldZ - anchorZ);
+    const gx = anchorX + item.localX;
+    const gz = anchorZ + item.localZ;
+    dummy.position.set(item.localX, sampleY(gx, gz) + h * 0.5, item.localZ);
     dummy.rotation.set(0, item.rotationRad, 0);
     dummy.scale.set(r, h, r);
     dummy.updateMatrix();

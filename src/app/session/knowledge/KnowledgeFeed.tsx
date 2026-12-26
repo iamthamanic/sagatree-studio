@@ -3,6 +3,7 @@
  * Location: src/app/session/knowledge/KnowledgeFeed.tsx
  */
 import type { KnowledgeProjection } from '../../../domains/session/knowledge';
+import { useLocale } from '../../../lib/i18n';
 
 type KnowledgeFeedProps = {
   projection: KnowledgeProjection | null;
@@ -11,12 +12,15 @@ type KnowledgeFeedProps = {
 
 export function KnowledgeFeed({
   projection,
-  emptyLabel = 'Keine freigegebenen Informationen',
+  emptyLabel,
 }: KnowledgeFeedProps) {
+  const { t } = useLocale();
+  const effectiveEmptyLabel = emptyLabel ?? t('sagaSession.knowledge.feed.empty');
+
   if (!projection || projection.facts.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-knowledge-feed="empty">
-        {emptyLabel}
+        {effectiveEmptyLabel}
       </p>
     );
   }
@@ -34,7 +38,9 @@ export function KnowledgeFeed({
           {fact.body ? (
             <p className="mt-1 text-sm text-foreground/90 whitespace-pre-wrap">{fact.body}</p>
           ) : (
-            <p className="mt-1 text-xs text-muted-foreground">Inhalt nicht freigegeben</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t('sagaSession.knowledge.feed.bodyRedacted')}
+            </p>
           )}
         </li>
       ))}

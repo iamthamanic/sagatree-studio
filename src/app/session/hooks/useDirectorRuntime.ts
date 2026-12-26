@@ -5,6 +5,7 @@
  * Full Control Room UI lands in #376; this is the authoritative hook surface.
  */
 import { useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { LiveSessionAccess } from '../../../domains/session/contracts/live-session-access';
 import {
   assertDirectorCueAccess,
@@ -19,6 +20,7 @@ export function useDirectorRuntime(input: {
   sessionId: string | null;
   access: LiveSessionAccess | null;
 }) {
+  const { t } = useLocale();
   const runtime = useSessionRuntime(input.sessionId);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,11 +31,11 @@ export function useDirectorRuntime(input: {
 
   const run = async (raw: DirectorCueCommand | Record<string, unknown>): Promise<boolean> => {
     if (!input.access) {
-      setError('Kein Session-Access');
+      setError(t('sagaSession.hooks.noSessionAccess'));
       return false;
     }
     if (!input.sessionId) {
-      setError('Keine Session');
+      setError(t('sagaSession.hooks.noSession'));
       return false;
     }
     setIsBusy(true);
@@ -49,7 +51,9 @@ export function useDirectorRuntime(input: {
       });
       return next !== null;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cue fehlgeschlagen');
+      setError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.director.cueFailed'),
+      );
       return false;
     } finally {
       setIsBusy(false);

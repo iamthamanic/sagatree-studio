@@ -5,6 +5,7 @@
  * Hooks: useState / useEffect / useRef only.
  */
 import { useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import type { LiveSessionAccess } from '../../../domains/session/contracts/live-session-access';
 import {
   assertAdventureRuntimeAccess,
@@ -26,6 +27,7 @@ export function useSagaSimulation(input: {
   sessionId: string | null;
   access: LiveSessionAccess | null;
 }) {
+  const { t } = useLocale();
   const adventure = useAdventureRuntime({
     sessionId: input.sessionId,
     access: input.access,
@@ -43,15 +45,13 @@ export function useSagaSimulation(input: {
     setError(null);
     const n = Math.max(0, Math.min(SOFT_MAX_DAYS, Math.floor(days)));
     if (input.access?.role !== 'gamemaster') {
-      const err = new Error('Nur Spielleiter darf Zeit vorstellen');
+      const err = new Error(t('sagaSession.hooks.sim.gmOnlyError'));
       setError(err.message);
       throw err;
     }
     const definition = resolveSagaSimulationDefinition(stateV2.definitionRef);
     if (!definition) {
-      const err = new Error(
-        'Keine Simulationsdefinition für diese Adventure-Ref. Setze z.B. fixture:mini-saga.',
-      );
+      const err = new Error(t('sagaSession.hooks.sim.missingDefinition'));
       setError(err.message);
       throw err;
     }
@@ -74,17 +74,17 @@ export function useSagaSimulation(input: {
 
   const commitPreview = async (preview: SimulationPreview): Promise<boolean> => {
     if (!input.access || !input.sessionId) {
-      setError('Keine Session');
+      setError(t('sagaSession.hooks.noSession'));
       return false;
     }
     try {
       assertAdventureRuntimeAccess(input.access, { op: 'apply_simulation_batch' });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Keine Rechte');
+      setError(err instanceof Error ? err.message : t('sagaSession.hooks.sim.noPermission'));
       return false;
     }
     if (pendingPreview && pendingPreview.batchId !== preview.batchId) {
-      setError('Vorschau veraltet — bitte neu erzeugen.');
+      setError(t('sagaSession.hooks.sim.stalePreview'));
       return false;
     }
     const key = `simulation:${preview.batchId}`;
@@ -112,7 +112,7 @@ export function useSagaSimulation(input: {
       setPendingPreview(null);
       setError(null);
     } else {
-      setError(adventure.error ?? 'Freigabe fehlgeschlagen');
+      setError(adventure.error ?? t('sagaSession.hooks.sim.commitFailed'));
       idempotencyKey.current = null;
     }
     return ok;

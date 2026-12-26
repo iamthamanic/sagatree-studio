@@ -16,11 +16,18 @@ import type { GroupCheckPrompt, RollMode } from '../../../domains/session/contra
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Checkbox } from '../../../shared/ui/checkbox';
+import { useLocale } from '../../../lib/i18n';
 
-const MODE_OPTIONS: ReadonlyArray<{ readonly value: RollMode; readonly label: string }> = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'advantage', label: 'Vorteil' },
-  { value: 'disadvantage', label: 'Nachteil' },
+const MODE_OPTIONS: ReadonlyArray<{
+  readonly value: RollMode;
+  readonly labelKey:
+    | 'sagaSession.playtable.dice.modeNormal'
+    | 'common.liveTools.player.toggles.advantage'
+    | 'common.liveTools.player.toggles.disadvantage';
+}> = [
+  { value: 'normal', labelKey: 'sagaSession.playtable.dice.modeNormal' },
+  { value: 'advantage', labelKey: 'common.liveTools.player.toggles.advantage' },
+  { value: 'disadvantage', labelKey: 'common.liveTools.player.toggles.disadvantage' },
 ] as const;
 
 function findOwnResponse(
@@ -69,6 +76,7 @@ export function GroupCheckBanner({
   errorDetail = null,
   onAnswerGroupCheck,
 }: GroupCheckBannerProps) {
+  const { t } = useLocale();
   const [useDrive, setUseDrive] = React.useState(false);
   const [isBusy, setIsBusy] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -105,14 +113,14 @@ export function GroupCheckBanner({
       });
       if (activePromptIdRef.current !== submittedPromptId) return;
       if (!ok) {
-        setErrorMessage(errorDetail || 'Probe konnte nicht gesendet werden.');
+        setErrorMessage(errorDetail || t('sagaSession.playtable.groupCheck.sendError'));
       } else {
         setUseDrive(false);
       }
     } catch (err) {
       if (activePromptIdRef.current !== submittedPromptId) return;
       setErrorMessage(
-        err instanceof Error ? err.message : 'Probe konnte nicht gesendet werden.',
+        err instanceof Error ? err.message : t('sagaSession.playtable.groupCheck.sendError'),
       );
     } finally {
       if (activePromptIdRef.current === submittedPromptId) {
@@ -124,7 +132,7 @@ export function GroupCheckBanner({
 
   return (
     <section
-      aria-label="Aktive Gruppenprobe"
+      aria-label={t('sagaSession.playtable.groupCheck.activeAria')}
       data-group-check-banner="v1"
       data-group-check-prompt-id={prompt.id}
       className="w-full min-w-0 space-y-2.5 rounded-xl border border-primary/50 bg-primary/10 p-3 text-foreground"
@@ -134,7 +142,7 @@ export function GroupCheckBanner({
           <div className="flex items-center gap-1.5">
             <Flag className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
             <p className="text-sm font-semibold text-foreground">
-              Probe gefordert: {prompt.skillLabel}
+              {t('sagaSession.playtable.groupCheck.requested', { skill: prompt.skillLabel })}
             </p>
           </div>
           {prompt.note ? (
@@ -142,7 +150,9 @@ export function GroupCheckBanner({
           ) : null}
         </div>
         <Badge variant="outline" className="shrink-0 text-xs tabular-nums">
-          {Object.keys(prompt.responses).length} gewürfelt
+          {t('sagaSession.playtable.groupCheck.rolledCount', {
+            count: Object.keys(prompt.responses).length,
+          })}
         </Badge>
       </div>
 
@@ -150,11 +160,12 @@ export function GroupCheckBanner({
       <div
         className="flex flex-wrap items-center gap-1.5"
         role="group"
-        aria-label="Geforderter Probenmodus"
+        aria-label={t('sagaSession.playtable.groupCheck.modeAria')}
         data-group-check-modes="v1"
       >
         {MODE_OPTIONS.map((opt) => {
           const isSelected = prompt.mode === opt.value;
+          const label = t(opt.labelKey);
           return (
             <Badge
               key={opt.value}
@@ -163,12 +174,14 @@ export function GroupCheckBanner({
               data-group-check-mode={opt.value}
               data-active={isSelected ? 'true' : 'false'}
             >
-              {isSelected ? `Aktiv: ${opt.label}` : opt.label}
+              {isSelected
+                ? t('sagaSession.playtable.groupCheck.activeMode', { mode: label })
+                : label}
             </Badge>
           );
         })}
         <span className="text-xs text-muted-foreground">
-          (von der Spielleitung festgelegt)
+          {t('sagaSession.playtable.groupCheck.setByGm')}
         </span>
       </div>
 
@@ -180,7 +193,7 @@ export function GroupCheckBanner({
         >
           <CheckCircle className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
           <span className="tabular-nums">
-            Gewürfelt: Ergebnis {existingResponse.total}
+            {t('sagaSession.playtable.groupCheck.rolledResult', { total: existingResponse.total })}
           </span>
         </div>
       ) : (
@@ -196,7 +209,9 @@ export function GroupCheckBanner({
               onCheckedChange={(checked) => setUseDrive(checked === true)}
               data-group-check-drive="true"
             />
-            <span>Drive-Reroll ({driveAvailable} verfügbar)</span>
+            <span>
+              {t('sagaSession.playtable.groupCheck.driveReroll', { count: driveAvailable })}
+            </span>
           </label>
           <Button
             type="button"
@@ -213,7 +228,11 @@ export function GroupCheckBanner({
             ) : (
               <DiceSix className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
             )}
-            <span>{isBusy ? 'Würfelt…' : 'Probe würfeln'}</span>
+            <span>
+              {isBusy
+                ? t('sagaSession.playtable.dice.rolling')
+                : t('sagaSession.playtable.groupCheck.rollCta')}
+            </span>
           </Button>
         </div>
       )}

@@ -14,6 +14,7 @@ import { EntityBrowser } from '../EntityBrowser';
 import { LookLibraryCard } from './LookLibraryCard';
 import { useLookLibrary } from './useLookLibrary';
 import { toast } from 'sonner';
+import { useLocale } from '../../../lib/i18n';
 
 const LOOK_LIBRARY_VIEW_MODE_STORAGE_KEY = 'sagatree_library_looks_view_mode';
 
@@ -31,19 +32,20 @@ export function LookLibraryBrowser({
   onCreateLook,
   onEditLook,
 }: LookLibraryBrowserProps) {
+  const { t } = useLocale();
   const library = useLookLibrary({ enabled, canMutate });
 
   const handleDuplicate = async (profileId: string) => {
     const ok = await library.duplicateLook(profileId);
-    if (ok) toast.success('Look dupliziert');
-    else toast.error('Duplizieren fehlgeschlagen');
+    if (ok) toast.success(t('libraryItems.looks.browser.duplicated'));
+    else toast.error(t('libraryItems.common.duplicateFailed'));
   };
 
   const handleArchive = async (profileId: string) => {
-    if (!confirm('Diesen Look archivieren?')) return;
+    if (!confirm(t('libraryItems.looks.browser.archiveConfirm'))) return;
     const ok = await library.archiveLook(profileId);
-    if (ok) toast.success('Look archiviert');
-    else toast.error('Archivieren fehlgeschlagen');
+    if (ok) toast.success(t('libraryItems.looks.browser.archived'));
+    else toast.error(t('libraryItems.common.archiveFailed'));
   };
 
   const showResults =
@@ -59,18 +61,18 @@ export function LookLibraryBrowser({
           />
           <Input
             type="search"
-            placeholder="Looks suchen…"
+            placeholder={t('libraryItems.looks.browser.searchPlaceholder')}
             value={library.searchQuery}
             onChange={(event) => library.setSearchQuery(event.target.value)}
             className="h-11 min-h-11 pl-10"
-            aria-label="Looks suchen"
+            aria-label={t('libraryItems.looks.browser.searchAria')}
             data-look-library-search
           />
         </div>
         {canMutate && !showResults ? (
           <Button type="button" onClick={onCreateLook} data-look-create>
             <Plus className="mr-2 size-4" />
-            Look erstellen
+            {t('libraryItems.looks.browser.createButton')}
           </Button>
         ) : null}
       </div>
@@ -79,14 +81,14 @@ export function LookLibraryBrowser({
         <div className="rounded-lg border border-destructive bg-destructive/10 p-3" role="alert">
           <p className="text-sm text-destructive">{library.error}</p>
           <Button type="button" size="sm" variant="outline" className="mt-2" onClick={library.refresh}>
-            Erneut versuchen
+            {t('common.actions.retry')}
           </Button>
         </div>
       ) : null}
 
       {library.isLoading ? (
         <div className="flex items-center justify-center py-12" data-look-library-loading>
-          <CircleNotch className="size-8 animate-spin text-muted-foreground" aria-label="Lädt" />
+          <CircleNotch className="size-8 animate-spin text-muted-foreground" aria-label={t('libraryItems.common.loadingShort')} />
         </div>
       ) : null}
 
@@ -95,15 +97,14 @@ export function LookLibraryBrowser({
           className="rounded-lg border border-dashed border-border p-8 text-center"
           data-look-library-empty
         >
-          <p className="text-muted-foreground">Noch keine Looks.</p>
+          <p className="text-muted-foreground">{t('libraryItems.looks.browser.emptyNone')}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Erstelle einen visuellen Stil, den du für Charaktere, Welten und Sessions
-            wiederverwenden kannst.
+            {t('libraryItems.looks.browser.emptyHint')}
           </p>
           {canMutate ? (
             <Button type="button" className="mt-4" onClick={onCreateLook}>
               <Plus className="mr-2 size-4" />
-              Ersten Look erstellen
+              {t('libraryItems.looks.browser.emptyCta')}
             </Button>
           ) : null}
         </div>
@@ -111,9 +112,9 @@ export function LookLibraryBrowser({
 
       {!library.isLoading && library.looks.length > 0 && library.filteredLooks.length === 0 ? (
         <div className="rounded-lg border border-border p-6 text-center" data-look-library-filtered-empty>
-          <p className="text-muted-foreground">Keine Looks für diese Suche.</p>
+          <p className="text-muted-foreground">{t('libraryItems.looks.browser.emptySearch')}</p>
           <Button type="button" size="sm" variant="outline" className="mt-3" onClick={library.resetFilters}>
-            Filter zurücksetzen
+            {t('libraryItems.common.resetFilters')}
           </Button>
         </div>
       ) : null}
@@ -128,12 +129,16 @@ export function LookLibraryBrowser({
             }))}
             getId={(look) => look.profile.id}
             onOpenItem={(look) => onEditLook(look.profile.id)}
-            toolbarLeft={`${library.filteredLooks.length} Look${library.filteredLooks.length === 1 ? '' : 's'}`}
+            toolbarLeft={
+              library.filteredLooks.length === 1
+                ? t('libraryItems.looks.browser.countOne', { count: library.filteredLooks.length })
+                : t('libraryItems.looks.browser.countMany', { count: library.filteredLooks.length })
+            }
             toolbarRight={
               canMutate ? (
                 <Button type="button" size="sm" className="h-8" onClick={onCreateLook} data-look-create>
                   <Plus className="mr-1 size-3.5" />
-                  Neu
+                  {t('library.actions.newShort')}
                 </Button>
               ) : null
             }

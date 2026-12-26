@@ -25,6 +25,7 @@ import {
   type EntityBrowserCornerMenuAnchor,
 } from '../EntityBrowserCornerMenu';
 import { copyLibraryField } from '../copyLibraryField';
+import { useLocale } from '../../../lib/i18n';
 
 export interface LookLibraryCardProps {
   look: LookProfileRecord;
@@ -41,6 +42,7 @@ export function LookLibraryCard({
   onDuplicate,
   onArchive,
 }: LookLibraryCardProps) {
+  const { t } = useLocale();
   const preview = lookPreviewUri(look);
   const isArchived = look.status === 'archived';
   const publicId = look.profile.publicId;
@@ -66,7 +68,7 @@ export function LookLibraryCard({
       <div className="absolute right-3 top-3 z-10">
         <EntityBrowserCornerMenuTrigger
           compact
-          label={`Aktionen für ${look.current.displayName}`}
+          label={t('libraryItems.common.actionsFor', { name: look.current.displayName })}
           menuKey={menuKey}
           open={menuAnchor?.menuKey === menuKey}
           onToggle={toggleMenu}
@@ -78,7 +80,7 @@ export function LookLibraryCard({
         {preview && /^https?:\/\//i.test(preview) ? (
           <img
             src={preview}
-            alt={`Vorschau ${look.current.displayName}`}
+            alt={t('libraryItems.looks.card.previewAlt', { name: look.current.displayName })}
             width={320}
             height={112}
             loading="lazy"
@@ -90,7 +92,7 @@ export function LookLibraryCard({
         ) : (
           <div className="flex flex-col items-center gap-1 text-muted-foreground">
             <Palette className="size-8" aria-hidden="true" />
-            <span className="text-xs">Keine Vorschau</span>
+            <span className="text-xs">{t('libraryItems.looks.card.noPreview')}</span>
           </div>
         )}
       </div>
@@ -114,7 +116,7 @@ export function LookLibraryCard({
           data-look-action="edit"
         >
           <PencilSimple className="mr-1.5 size-4" />
-          Bearbeiten
+          {t('library.actions.edit')}
         </Button>
       ) : null}
 
@@ -127,16 +129,16 @@ export function LookLibraryCard({
           items={[
             {
               id: 'copy-id',
-              label: copyPublicIdMenuLabel('Look-ID', publicId),
+              label: copyPublicIdMenuLabel(t('libraryItems.looks.idLabel'), publicId),
               icon: <Copy className="size-4 shrink-0" aria-hidden="true" />,
               disabled: !publicId,
-              onSelect: () => void copyLibraryField('Look-ID', publicId ?? ''),
+              onSelect: () => void copyLibraryField(t('libraryItems.looks.idLabel'), publicId ?? '', t),
             },
             ...(canMutate
               ? [
                   {
                     id: 'duplicate',
-                    label: 'Look duplizieren',
+                    label: t('libraryItems.looks.card.duplicate'),
                     icon: <CopySimple className="size-4 shrink-0" aria-hidden="true" />,
                     onSelect: () => onDuplicate(look.profile.id),
                   },
@@ -144,7 +146,7 @@ export function LookLibraryCard({
                     ? [
                         {
                           id: 'archive',
-                          label: 'Look archivieren',
+                          label: t('libraryItems.looks.card.archive'),
                           icon: <Archive className="size-4 shrink-0" aria-hidden="true" />,
                           destructive: true,
                           separatorBefore: true,

@@ -13,10 +13,10 @@ import {
   ensembleMemberSearchHaystack,
   type EnsembleCharacterIdentityVm,
 } from '../../../domains/character/use-cases/ensemble-character-identity';
-import { GM_DEFAULT_CHARACTER_ROLE_LABEL } from '../../../domains/character/use-cases/sagatree-native-gm-presence';
 import {
   initialsFromDisplayName,
 } from '../../../domains/user-profile';
+import { useLocale } from '../../../lib/i18n';
 import { Avatar, AvatarFallback, AvatarImage } from '../../../shared/ui/avatar';
 import { Input } from '../../../shared/ui/input';
 import { cn } from '../../../shared/ui/utils';
@@ -31,10 +31,10 @@ export type SagaEnsembleStripProps = {
   gmWorldPortraitUrl?: string | null;
 };
 
-function roleLabel(role: string): string {
-  if (role === 'gamemaster' || role === 'gm') return 'Gamemaster';
-  if (role === 'viewer' || role === 'observer') return 'Beobachter';
-  return 'Spieler';
+function roleLabelKey(role: string) {
+  if (role === 'gamemaster' || role === 'gm') return 'sagaSession.project.roles.gamemaster' as const;
+  if (role === 'viewer' || role === 'observer') return 'sagaSession.project.roles.viewer' as const;
+  return 'sagaSession.project.roles.player' as const;
 }
 
 /**
@@ -42,6 +42,7 @@ function roleLabel(role: string): string {
  * Each facet keeps its own color + micro-label so the row does not read as one mushy chip string.
  */
 function IdentityStatPills({ identity }: { identity: EnsembleCharacterIdentityVm }) {
+  const { t } = useLocale();
   const facets: {
     key: string;
     category: string;
@@ -53,7 +54,7 @@ function IdentityStatPills({ identity }: { identity: EnsembleCharacterIdentityVm
   if (identity.level != null) {
     facets.push({
       key: 'level',
-      category: 'Level',
+      category: t('sagaSession.project.ensemble.statLevel'),
       value: String(identity.level),
       className:
         'border-primary/40 bg-primary/15 text-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_18%,transparent)]',
@@ -62,7 +63,7 @@ function IdentityStatPills({ identity }: { identity: EnsembleCharacterIdentityVm
   if (identity.speciesLabel) {
     facets.push({
       key: 'species',
-      category: 'Spezies',
+      category: t('sagaSession.project.ensemble.statSpecies'),
       value: identity.speciesLabel,
       className:
         'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -72,7 +73,7 @@ function IdentityStatPills({ identity }: { identity: EnsembleCharacterIdentityVm
   if (identity.archetypeLabel) {
     facets.push({
       key: 'archetype',
-      category: 'Archetyp',
+      category: t('sagaSession.project.ensemble.statArchetype'),
       value: identity.archetypeLabel,
       className:
         'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200',
@@ -84,7 +85,7 @@ function IdentityStatPills({ identity }: { identity: EnsembleCharacterIdentityVm
   if (identity.essenceLabel) {
     facets.push({
       key: 'essence',
-      category: 'Essenz',
+      category: t('sagaSession.project.ensemble.statEssence'),
       value: identity.essenceLabel,
       className:
         'border-violet-500/35 bg-violet-500/10 text-violet-800 dark:text-violet-200',
@@ -99,7 +100,7 @@ function IdentityStatPills({ identity }: { identity: EnsembleCharacterIdentityVm
     <ul
       className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5"
       data-saga-hub-ensemble-identity
-      aria-label="Charakter-Identität"
+      aria-label={t('sagaSession.project.ensemble.identityAria')}
     >
       {facets.map((facet) => (
         <li
@@ -227,6 +228,7 @@ export function SagaEnsembleStrip({
   onManageCharacters,
   gmWorldPortraitUrl = null,
 }: SagaEnsembleStripProps) {
+  const { t } = useLocale();
   // Live account avatar for self — same store as shell sidebar (#682).
   // Ensemble batch fetch alone stays stale after upload (blob/signed URL).
   const { avatarUrl: selfAccountAvatarUrl } = useAccountAvatar();
@@ -236,7 +238,7 @@ export function SagaEnsembleStrip({
     const needle = searchQuery.trim().toLowerCase();
     if (!needle) return ensemble;
     return ensemble.filter((member) => {
-      const role = roleLabel(String(member.role));
+      const role = t(roleLabelKey(String(member.role)));
       const haystack = ensembleMemberSearchHaystack({
         accountDisplayName: member.accountDisplayName,
         characterName: member.characterName,
@@ -245,7 +247,7 @@ export function SagaEnsembleStrip({
       });
       return haystack.includes(needle);
     });
-  }, [ensemble, searchQuery]);
+  }, [ensemble, searchQuery, t]);
 
   return (
     <section
@@ -257,14 +259,17 @@ export function SagaEnsembleStrip({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="min-w-0 space-y-0.5">
             <h3 id="saga-overview-ensemble-title" className="text-[1.05rem] font-bold text-foreground">
-              Spieler-Charakter Ensemble
+              {t('sagaSession.project.ensemble.title')}
             </h3>
             <p className="text-[13px] text-muted-foreground">
               {ensemble.length === 0
-                ? 'Noch keine aktiven Mitglieder.'
+                ? t('sagaSession.project.ensemble.emptySubtitle')
                 : searchQuery.trim()
-                  ? `${filtered.length} von ${ensemble.length} aktiv`
-                  : `${ensemble.length} aktiv`}
+                  ? t('sagaSession.project.ensemble.filteredCount', {
+                      filtered: filtered.length,
+                      total: ensemble.length,
+                    })
+                  : t('sagaSession.project.ensemble.activeCount', { count: ensemble.length })}
             </p>
           </div>
         </div>
@@ -277,9 +282,9 @@ export function SagaEnsembleStrip({
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Ensemble durchsuchen…"
+            placeholder={t('sagaSession.project.ensemble.searchPlaceholder')}
             className="pl-10"
-            aria-label="Spieler-Charakter Ensemble durchsuchen"
+            aria-label={t('sagaSession.project.ensemble.searchAria')}
             data-saga-hub-ensemble-search
           />
         </div>
@@ -287,14 +292,14 @@ export function SagaEnsembleStrip({
 
       {ensemble.length === 0 ? (
         <p className="px-4 pb-4 text-sm text-muted-foreground">
-          Lade Spieler ein, sobald die Saga läuft.
+          {t('sagaSession.project.ensemble.emptyBody')}
         </p>
       ) : filtered.length === 0 ? (
         <p
           className="px-4 pb-4 text-sm text-muted-foreground"
           data-saga-hub-ensemble-search-empty
         >
-          Keine Treffer für „{searchQuery.trim()}“.
+          {t('sagaSession.project.common.noMatches', { query: searchQuery.trim() })}
         </p>
       ) : (
         <ul
@@ -305,9 +310,11 @@ export function SagaEnsembleStrip({
             const isGm = member.role === 'gamemaster' || member.role === 'gm';
             const characterLabel =
               member.characterName?.trim() ||
-              (isGm ? GM_DEFAULT_CHARACTER_ROLE_LABEL : 'Keine Figur gewählt');
+              (isGm
+                ? t('sagaSession.project.ensemble.gmPresenceRole')
+                : t('sagaSession.project.ensemble.noCharacterSelected'));
             const displayName = member.isSelf
-              ? `${member.accountDisplayName} · du`
+              ? t('sagaSession.project.ensemble.selfSuffix', { name: member.accountDisplayName })
               : member.accountDisplayName;
 
             return (
@@ -338,7 +345,7 @@ export function SagaEnsembleStrip({
                     {displayName}
                   </p>
                   <p className="truncate text-sm text-muted-foreground">
-                    {roleLabel(String(member.role))}
+                    {t(roleLabelKey(String(member.role)))}
                     {' · '}
                     <span data-saga-hub-ensemble-character>{characterLabel}</span>
                   </p>
@@ -358,7 +365,7 @@ export function SagaEnsembleStrip({
             data-saga-hub-characters
             onClick={onManageCharacters}
           >
-            Spieler-Charaktere verwalten
+            {t('sagaSession.project.ensemble.manageCharacters')}
           </button>
         </div>
       ) : null}

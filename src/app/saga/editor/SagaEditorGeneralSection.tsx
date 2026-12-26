@@ -5,6 +5,7 @@
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { Textarea } from '../../../shared/ui/textarea';
+import { useLocale } from '../../../lib/i18n';
 import type { SagaDefinitionDraft, SagaDefinitionFieldErrors } from '../../../domains/saga/contracts/saga-definition';
 
 type Props = {
@@ -18,10 +19,11 @@ type Props = {
 };
 
 export function SagaEditorGeneralSection({ draft, readOnly, fieldErrors, onChange }: Props) {
+  const { t } = useLocale();
   return (
     <section className="flex flex-col gap-4" data-saga-editor-section="general">
       <div className="space-y-2">
-        <Label htmlFor="saga-editor-title">Titel</Label>
+        <Label htmlFor="saga-editor-title">{t('workspace.saga.titleLabel')}</Label>
         <Input
           id="saga-editor-title"
           value={draft.title}
@@ -37,7 +39,7 @@ export function SagaEditorGeneralSection({ draft, readOnly, fieldErrors, onChang
         ) : null}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="saga-editor-blurb">Klappentext (spielersicher)</Label>
+        <Label htmlFor="saga-editor-blurb">{t('sagaSession.saga.editor.general.blurbLabel')}</Label>
         <Textarea
           id="saga-editor-blurb"
           value={draft.blurb}
@@ -47,7 +49,7 @@ export function SagaEditorGeneralSection({ draft, readOnly, fieldErrors, onChang
           data-saga-editor-field="blurb"
         />
         <p className="text-xs text-muted-foreground">
-          Sichtbar für Spieler. Keine Geheimnisse hier ablegen.
+          {t('sagaSession.saga.editor.general.blurbHint')}
         </p>
       </div>
     </section>

@@ -6,13 +6,15 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
+import { useLocale } from '../../lib/i18n';
 import { CircleNotch, PencilSimple, MagnifyingGlass } from '@phosphor-icons/react';
 
-export function ProviderListLoading({ label = 'Provider werden geladen…' }: { label?: string }) {
+export function ProviderListLoading({ label }: { label?: string }) {
+  const { t } = useLocale();
   return (
     <div className="flex items-center gap-2 text-sm text-muted-foreground" data-ai-providers-loading>
       <CircleNotch className="size-4 animate-spin" aria-hidden="true" />
-      {label}
+      {label ?? t('shellHub.providers.loading')}
     </div>
   );
 }
@@ -28,6 +30,7 @@ export function ProviderListSearch({
   onChange: (value: string) => void;
   'data-testid'?: string;
 }) {
+  const { t } = useLocale();
   return (
     <div className="relative">
       <MagnifyingGlass
@@ -40,11 +43,11 @@ export function ProviderListSearch({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Provider suchen…"
+        placeholder={t('shellHub.providers.searchPlaceholder')}
         autoComplete="off"
         spellCheck={false}
         className="min-h-11 pl-10"
-        aria-label="Provider volltextsuche"
+        aria-label={t('shellHub.providers.searchAria')}
         data-ai-provider-search
         data-testid={dataTestId}
       />
@@ -73,6 +76,7 @@ export function ProviderMetaRow({
 }
 
 export function ProviderStatusBadge({ configured }: { configured: boolean }) {
+  const { t } = useLocale();
   return (
     <span
       className={
@@ -82,7 +86,9 @@ export function ProviderStatusBadge({ configured }: { configured: boolean }) {
       }
       data-ai-provider-status={configured ? 'connected' : 'empty'}
     >
-      {configured ? 'Verbunden' : 'Nicht konfiguriert'}
+      {configured
+        ? t('shellHub.providers.statusConnected')
+        : t('shellHub.providers.statusNotConfigured')}
     </span>
   );
 }
@@ -116,6 +122,7 @@ export function ProviderListCard({
   meta: ProviderListCardMeta[];
   onEdit: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <li
       className="rounded-lg border border-foreground/10 bg-muted/20 p-3 sm:p-4"
@@ -146,10 +153,10 @@ export function ProviderListCard({
           className="min-h-11 shrink-0 gap-1.5 px-3"
           onClick={onEdit}
           data-ai-provider-edit={id}
-          aria-label={`${displayName} bearbeiten`}
+          aria-label={t('shellHub.providers.editAria', { name: displayName })}
         >
           <PencilSimple className="size-4" aria-hidden="true" />
-          Bearbeiten
+          {t('library.actions.edit')}
         </Button>
       </div>
     </li>
@@ -159,7 +166,7 @@ export function ProviderListCard({
 export function ProviderListShell({
   children,
   empty,
-  emptyMessage = 'Kein Provider passt zur Suche.',
+  emptyMessage,
   listTestId,
 }: {
   children: ReactNode;
@@ -167,10 +174,11 @@ export function ProviderListShell({
   emptyMessage?: string;
   listTestId?: string;
 }) {
+  const { t } = useLocale();
   if (empty) {
     return (
       <p className="text-sm text-muted-foreground" data-ai-provider-empty>
-        {emptyMessage}
+        {emptyMessage ?? t('shellHub.providers.emptySearch')}
       </p>
     );
   }

@@ -46,7 +46,7 @@ test('library items tab lists catalog with search, filters, and create navigatio
   await ensureLoggedIn(page);
   await openItemsTab(page);
 
-  await expect(page.getByText(/\d+ Gegenstand/).first()).toBeVisible();
+  await expect(page.getByText(/\d+ Gegenst(?:and|ände)/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Neues Item erstellen' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Listenansicht' })).toHaveAttribute(
     'aria-pressed',

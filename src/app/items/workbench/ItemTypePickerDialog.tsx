@@ -11,6 +11,7 @@ import {
 } from '../../../shared/ui/dialog';
 import { WORKBENCH_TYPE_ENTRIES } from './workbenchLabels';
 import type { WorkbenchTypeEntry } from './workbenchForm';
+import { useLocale } from '../../../lib/i18n';
 
 export interface ItemTypePickerDialogProps {
   open: boolean;
@@ -19,6 +20,7 @@ export interface ItemTypePickerDialogProps {
 }
 
 export function ItemTypePickerDialog({ open, onOpenChange, onSelect }: ItemTypePickerDialogProps) {
+  const { t } = useLocale();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -27,9 +29,9 @@ export function ItemTypePickerDialog({ open, onOpenChange, onSelect }: ItemTypeP
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>Item-Typ wählen</DialogTitle>
+          <DialogTitle>{t('libraryItems.itemWorkbench.typePicker.title')}</DialogTitle>
           <DialogDescription>
-            Die Auswahl setzt sinnvolle Defaults. Alle Werte bleiben danach editierbar.
+            {t('libraryItems.itemWorkbench.typePicker.description')}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -44,8 +46,8 @@ export function ItemTypePickerDialog({ open, onOpenChange, onSelect }: ItemTypeP
               }}
               data-item-workbench-type-option={entry.id}
             >
-              <span className="font-medium">{entry.label}</span>
-              <span className="text-xs text-muted-foreground">{entry.description}</span>
+              <span className="font-medium">{t(`libraryItems.itemWorkbench.typeEntry.${entry.id}.label`)}</span>
+              <span className="text-xs text-muted-foreground">{t(`libraryItems.itemWorkbench.typeEntry.${entry.id}.desc`)}</span>
             </button>
           ))}
         </div>

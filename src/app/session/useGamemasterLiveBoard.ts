@@ -2,6 +2,7 @@
  * useGamemasterLiveBoard — 2D board command state, stage override, and overlay controls.
  */
 import { useMemo, useRef, useState } from 'react';
+import { useLocale } from '../../lib/i18n';
 import { readBoard2DState } from '../../domains/session/contracts/board-2d';
 import type {
   GmOverlayOption,
@@ -36,6 +37,7 @@ export function useGamemasterLiveBoard({
   readonly setActiveOverlay: (option: GmOverlayOption) => void;
   readonly setCountdownSeconds: (seconds: number) => void;
 }) {
+  const { t } = useLocale();
   const [stageOverride, setStageOverride] = useState<StageSlotOverride>('auto');
   const [boardBusy, setBoardBusy] = useState(false);
   const boardInFlightRef = useRef(false);
@@ -63,14 +65,14 @@ export function useGamemasterLiveBoard({
   };
 
   const handleGmInitBoard = async (): Promise<boolean> => {
-    const initialTokens = buildGmInitialBoardTokens(gmSheets, roster);
+    const initialTokens = buildGmInitialBoardTokens(gmSheets, roster, t);
     return runBoardCommand(
       {
         boardAction: 'initBoard',
         enabled: true,
         cols: 8,
         rows: 6,
-        gridLabel: 'Taktisches 2D-Brett',
+        gridLabel: t('sagaSession.live.tacticalBoard2dLabel'),
         ...(initialTokens.length > 0 ? { tokens: initialTokens } : {}),
       },
       'init',

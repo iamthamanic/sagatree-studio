@@ -4,13 +4,14 @@
  *
  * GM picks default Look + player override flag. Links to Look Editor; no authoring knobs.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../lib/auth-context';
+import { useLocale } from '../../lib/i18n';
 import {
   SYSTEM_DEFAULT_LOOK_PROFILE_ID,
   lookPreviewUri,
-  lookStatusLabel,
   type LookProfileRecord,
+  type LookProfileStatus,
 } from '../../domains/look';
 import { projectService } from '../../infrastructure/project/project-service';
 import { listLookProfiles, getLookProfile } from '../../infrastructure/look';
@@ -33,11 +34,20 @@ export type SagaVisualStyleSettingsProps = {
   onNavigate?: (path: string) => void;
 };
 
+function lookStatusKey(status: LookProfileStatus) {
+  return status === 'active'
+    ? ('sagaSession.project.look.statusActive' as const)
+    : ('sagaSession.project.look.statusArchived' as const);
+}
+
 export function SagaVisualStyleSettings({
   sagaPublicId,
   onNavigate,
 }: SagaVisualStyleSettingsProps) {
   const { user } = useAuth();
+  const { t } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,18 +96,18 @@ export function SagaVisualStyleSettings({
             setPreviewRecord(null);
             if (maybeArchived?.status === 'archived') {
               setArchivedNotice(
-                `Gespeicherter Look „${maybeArchived.current.displayName}“ ist archiviert — bitte neu wählen oder System-Default behalten.`,
+                tRef.current('sagaSession.project.visualStyle.archivedLookNotice', {
+                  name: maybeArchived.current.displayName,
+                }),
               );
             } else {
-              setArchivedNotice(
-                'Gespeicherter Default-Look ist nicht sichtbar — Fallback auf System-Default.',
-              );
+              setArchivedNotice(tRef.current('sagaSession.project.visualStyle.missingLookNotice'));
             }
           }
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Saga-Einstellungen konnten nicht geladen werden.');
+          setError(err instanceof Error ? err.message : tRef.current('sagaSession.project.visualStyle.loadFailed'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -127,7 +137,7 @@ export function SagaVisualStyleSettings({
       if (nextId) {
         const owned = looks.some((row) => row.profile.id === nextId && row.status === 'active');
         if (!owned) {
-          throw new Error('Look nicht sichtbar oder nicht aktiv — Auswahl abgelehnt.');
+          throw new Error(t('sagaSession.project.visualStyle.lookRejected'));
         }
       }
       await projectService.updateProjectLookSettings(projectId, {
@@ -135,9 +145,9 @@ export function SagaVisualStyleSettings({
         allowPlayerCharacterLookOverride: allowOverride,
       });
       setArchivedNotice(null);
-      setStatusMessage('Visueller Stil gespeichert.');
+      setStatusMessage(t('sagaSession.project.visualStyle.saved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.');
+      setError(err instanceof Error ? err.message : t('sagaSession.project.visualStyle.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -160,7 +170,7 @@ export function SagaVisualStyleSettings({
   if (loading) {
     return (
       <div className="space-y-2" data-saga-visual-style="loading">
-        <p className="text-sm text-muted-foreground">Visueller Stil wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{t('sagaSession.project.visualStyle.loading')}</p>
       </div>
     );
   }
@@ -168,12 +178,11 @@ export function SagaVisualStyleSettings({
   return (
     <section className="space-y-4" data-saga-visual-style="v1">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Visueller Stil</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t('sagaSession.project.visualStyle.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Saga-Default-Look und ob Spieler einen eigenen Charakter-Look verwenden dürfen.
-          Ohne Auswahl gilt der System-Default (
+          {t('sagaSession.project.visualStyle.descriptionPrefix')}{' '}
           <code className="rounded bg-muted px-1 text-xs">{SYSTEM_DEFAULT_LOOK_PROFILE_ID}</code>
-          ).
+          {t('sagaSession.project.visualStyle.descriptionSuffix')}
         </p>
       </div>
 
@@ -195,27 +204,27 @@ export function SagaVisualStyleSettings({
 
       {!isGm ? (
         <p className="text-sm text-muted-foreground" data-saga-visual-style-readonly>
-          Nur der Gamemaster kann diese Einstellungen ändern.
+          {t('sagaSession.project.visualStyle.gmOnlyNotice')}
         </p>
       ) : null}
 
       <div className="space-y-2">
-        <Label htmlFor="saga-default-look">Standard-Look</Label>
+        <Label htmlFor="saga-default-look">{t('sagaSession.project.visualStyle.defaultLookLabel')}</Label>
         <Select
           value={selectedLookId}
           onValueChange={setSelectedLookId}
           disabled={!isGm || saving}
         >
           <SelectTrigger id="saga-default-look" className="min-h-11" data-saga-default-look>
-            <SelectValue placeholder="System-Default" />
+            <SelectValue placeholder={t('sagaSession.project.visualStyle.systemDefaultPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={SYSTEM_SENTINEL}>System-Default (kein Saga-Look)</SelectItem>
+            <SelectItem value={SYSTEM_SENTINEL}>{t('sagaSession.project.visualStyle.systemDefaultOption')}</SelectItem>
             {looks.map((row) => (
               <SelectItem key={row.profile.id} value={row.profile.id}>
                 {row.current.displayName}
                 {' · '}
-                {lookStatusLabel(row.status)}
+                {t(lookStatusKey(row.status))}
               </SelectItem>
             ))}
           </SelectContent>
@@ -227,7 +236,7 @@ export function SagaVisualStyleSettings({
         data-saga-look-override
       >
         <Label htmlFor="saga-look-override" className="text-sm font-normal">
-          Spieler dürfen einen eigenen Charakter-Look verwenden
+          {t('sagaSession.project.visualStyle.allowOverrideLabel')}
         </Label>
         <Switch
           id="saga-look-override"
@@ -241,12 +250,15 @@ export function SagaVisualStyleSettings({
         className="rounded-md border border-border p-3"
         data-saga-look-preview
       >
-        <p className="text-sm font-medium">Vorschau</p>
+        <p className="text-sm font-medium">{t('editors.character.preview')}</p>
         {previewRecord ? (
           <div className="mt-2 space-y-2">
             <p className="text-sm">{previewRecord.current.displayName}</p>
             <p className="text-xs text-muted-foreground">
-              Version {previewRecord.profile.currentVersion} · {lookStatusLabel(previewRecord.status)}
+              {t('sagaSession.project.visualStyle.versionStatus', {
+                version: previewRecord.profile.currentVersion,
+                status: t(lookStatusKey(previewRecord.status)),
+              })}
             </p>
             {previewUri ? (
               <img
@@ -255,7 +267,7 @@ export function SagaVisualStyleSettings({
                 className="max-h-32 rounded-md object-cover"
               />
             ) : (
-              <p className="text-xs text-muted-foreground">Kein Vorschaubild hinterlegt.</p>
+              <p className="text-xs text-muted-foreground">{t('sagaSession.project.visualStyle.noPreviewImage')}</p>
             )}
             <Button
               type="button"
@@ -264,12 +276,12 @@ export function SagaVisualStyleSettings({
               onClick={() => openLookEditor(previewRecord.profile.id)}
               data-saga-look-editor-link
             >
-              Im Look Editor öffnen
+              {t('sagaSession.project.visualStyle.openInLookEditor')}
             </Button>
           </div>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">
-            System-Default — kein Saga-Look gewählt. Looks bearbeiten in der Bibliothek.
+            {t('sagaSession.project.visualStyle.systemDefaultHint')}
           </p>
         )}
       </div>
@@ -281,7 +293,7 @@ export function SagaVisualStyleSettings({
         onClick={() => void save()}
         data-saga-visual-style-save
       >
-        {saving ? 'Speichert…' : 'Speichern'}
+        {saving ? t('editors.character.saving') : t('common.actions.save')}
       </Button>
     </section>
   );

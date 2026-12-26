@@ -5,6 +5,7 @@
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type {
   SagaDefinitionDraft,
   SagaDefinitionFactionTemplate,
@@ -22,6 +23,7 @@ function newId(): string {
 }
 
 export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) {
+  const { t } = useLocale();
   const factions = draft.simulation.factions;
   const setFactions = (next: SagaDefinitionFactionTemplate[]) => {
     onChange({ ...draft.simulation, factions: next });
@@ -33,7 +35,7 @@ export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) 
   return (
     <section className="flex flex-col gap-4" data-saga-editor-section="factions">
       <p className="text-sm text-muted-foreground">
-        Fraktionen mit Uhr und Beziehungs-Label — Daten für den Simulationskern.
+        {t('sagaSession.saga.editor.factions.description')}
       </p>
       <ul className="flex flex-col gap-4">
         {factions.map((f, index) => (
@@ -44,7 +46,7 @@ export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) 
           >
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor={`fac-label-${f.id}`}>Fraktion</Label>
+                <Label htmlFor={`fac-label-${f.id}`}>{t('sagaSession.saga.editor.factions.nameLabel')}</Label>
                 <Input
                   id={`fac-label-${f.id}`}
                   className="min-h-11"
@@ -54,7 +56,7 @@ export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) 
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`fac-clock-${f.id}`}>Uhr-Label</Label>
+                <Label htmlFor={`fac-clock-${f.id}`}>{t('sagaSession.saga.editor.factions.clockLabel')}</Label>
                 <Input
                   id={`fac-clock-${f.id}`}
                   className="min-h-11"
@@ -64,7 +66,7 @@ export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) 
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`fac-max-${f.id}`}>Uhr max</Label>
+                <Label htmlFor={`fac-max-${f.id}`}>{t('sagaSession.saga.editor.factions.clockMaxLabel')}</Label>
                 <Input
                   id={`fac-max-${f.id}`}
                   type="number"
@@ -80,7 +82,7 @@ export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) 
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`fac-rel-${f.id}`}>Beziehung</Label>
+                <Label htmlFor={`fac-rel-${f.id}`}>{t('sagaSession.saga.editor.factions.relationshipLabel')}</Label>
                 <Input
                   id={`fac-rel-${f.id}`}
                   className="min-h-11"
@@ -97,7 +99,7 @@ export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) 
                 className="min-h-11"
                 onClick={() => setFactions(factions.filter((_, i) => i !== index))}
               >
-                Entfernen
+                {t('common.lore.relations.delete')}
               </Button>
             ) : null}
           </li>
@@ -114,16 +116,16 @@ export function SagaEditorFactionsSection({ draft, readOnly, onChange }: Props) 
               ...factions,
               {
                 id: newId(),
-                label: 'Neue Fraktion',
-                clockLabel: 'Spannung',
+                label: t('sagaSession.saga.editor.factions.defaultLabel'),
+                clockLabel: t('sagaSession.saga.editor.factions.defaultClockLabel'),
                 clockMax: 4,
-                relationshipLabel: 'Vertrauen',
+                relationshipLabel: t('sagaSession.saga.editor.factions.defaultRelationshipLabel'),
                 visibility: 'shared',
               },
             ])
           }
         >
-          Fraktion hinzufügen
+          {t('sagaSession.saga.editor.factions.add')}
         </Button>
       ) : null}
     </section>

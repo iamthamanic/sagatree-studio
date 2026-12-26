@@ -5,6 +5,7 @@
  * Typed flags/clocks/consequences — not raw world_state JSON dump.
  */
 import { useState } from 'react';
+import { useLocale } from '../../lib/i18n';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
@@ -20,6 +21,7 @@ export function AdventureRuntimeControls({
   sessionId,
   access,
 }: AdventureRuntimeControlsProps) {
+  const { t } = useLocale();
   const { state, run, isBusy, error } = useAdventureRuntime({ sessionId, access });
   const [flagKey, setFlagKey] = useState('relic_recovered');
   const [flagValue, setFlagValue] = useState('true');
@@ -45,15 +47,15 @@ export function AdventureRuntimeControls({
       data-adventure-runtime-controls="v1"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground">Adventure Runtime</h3>
+        <h3 className="text-sm font-medium text-foreground">{t('sagaSession.adventure.runtime.title')}</h3>
         <p className="text-xs text-muted-foreground" data-adventure-runtime-rev>
-          Rev {state.sliceRevision}
+          {t('sagaSession.adventure.runtime.revision', { rev: state.sliceRevision })}
           {state.definitionRef ? ` · ${state.definitionRef}` : ''}
         </p>
       </div>
 
       <div className="space-y-1">
-        <Label className="text-xs">Definition-Ref (kein Definition-Body)</Label>
+        <Label className="text-xs">{t('sagaSession.adventure.runtime.definitionRefLabel')}</Label>
         <div className="flex flex-wrap gap-2">
           <Input
             className="min-h-11"
@@ -70,18 +72,18 @@ export function AdventureRuntimeControls({
             data-adventure-runtime-set-ref
             onClick={() =>
               void run({ op: 'set_definition_ref', definitionRef }).then((ok) =>
-                setMessage(ok ? 'Definition-Ref gesetzt.' : null),
+                setMessage(ok ? t('sagaSession.adventure.runtime.definitionRefSet') : null),
               )
             }
           >
-            Setzen
+            {t('sagaSession.adventure.runtime.setButton')}
           </Button>
         </div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="space-y-1">
-          <Label className="text-xs">Flag-Key</Label>
+          <Label className="text-xs">{t('sagaSession.adventure.runtime.flagKeyLabel')}</Label>
           <Input
             className="min-h-11"
             value={flagKey}
@@ -91,7 +93,7 @@ export function AdventureRuntimeControls({
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Wert</Label>
+          <Label className="text-xs">{t('sagaSession.adventure.runtime.flagValueLabel')}</Label>
           <Input
             className="min-h-11"
             value={flagValue}
@@ -113,15 +115,15 @@ export function AdventureRuntimeControls({
             key: flagKey.trim(),
             value: parseValue(flagValue),
             visibility: 'shared',
-          }).then((ok) => setMessage(ok ? 'Flag gesetzt.' : null))
+          }).then((ok) => setMessage(ok ? t('sagaSession.adventure.runtime.flagSet') : null))
         }
       >
-        Flag setzen
+        {t('sagaSession.adventure.runtime.setFlagButton')}
       </Button>
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[8rem] flex-1 space-y-1">
-          <Label className="text-xs">Escalation Clock</Label>
+          <Label className="text-xs">{t('sagaSession.adventure.runtime.clockLabel')}</Label>
           <Input
             className="min-h-11"
             value={clockId}
@@ -142,20 +144,20 @@ export function AdventureRuntimeControls({
               clockId: clockId.trim() || 'danger',
               clockDelta: 1,
               visibility: 'shared',
-            }).then((ok) => setMessage(ok ? 'Clock +1.' : null))
+            }).then((ok) => setMessage(ok ? t('sagaSession.adventure.runtime.clockTicked') : null))
           }
         >
-          Clock +1
+          {t('sagaSession.adventure.runtime.clockTickButton')}
         </Button>
       </div>
 
       <div className="space-y-1">
-        <Label className="text-xs">Consequence</Label>
+        <Label className="text-xs">{t('sagaSession.adventure.runtime.consequenceLabel')}</Label>
         <Input
           className="min-h-11"
           value={consequence}
           disabled={disabled}
-          placeholder="z. B. Relikt gestohlen"
+          placeholder={t('sagaSession.adventure.runtime.consequencePlaceholder')}
           data-adventure-runtime-consequence
           onChange={(e) => setConsequence(e.target.value)}
         />
@@ -172,12 +174,12 @@ export function AdventureRuntimeControls({
               consequenceKind: 'story',
               visibility: 'shared',
             }).then((ok) => {
-              setMessage(ok ? 'Consequence hinzugefügt.' : null);
+              setMessage(ok ? t('sagaSession.adventure.runtime.consequenceAdded') : null);
               if (ok) setConsequence('');
             })
           }
         >
-          Consequence speichern
+          {t('sagaSession.adventure.runtime.saveConsequenceButton')}
         </Button>
       </div>
 
@@ -191,11 +193,11 @@ export function AdventureRuntimeControls({
           data-adventure-runtime-hydrate
           onClick={() =>
             void run({ op: 'hydrate_from_project' }).then((ok) =>
-              setMessage(ok ? 'Aus Saga geladen.' : null),
+              setMessage(ok ? t('sagaSession.adventure.runtime.hydrated') : null),
             )
           }
         >
-          Aus Saga laden
+          {t('sagaSession.adventure.runtime.hydrateButton')}
         </Button>
         <Button
           type="button"
@@ -206,18 +208,18 @@ export function AdventureRuntimeControls({
           data-adventure-runtime-persist
           onClick={() =>
             void run({ op: 'persist_to_project' }).then((ok) =>
-              setMessage(ok ? 'In Saga persistiert.' : null),
+              setMessage(ok ? t('sagaSession.adventure.runtime.persisted') : null),
             )
           }
         >
-          In Saga speichern
+          {t('sagaSession.adventure.runtime.persistButton')}
         </Button>
       </div>
 
-      <section aria-label="Aktueller World State" className="space-y-1 text-xs">
-        <p className="font-medium text-foreground">Flags</p>
+      <section aria-label={t('sagaSession.adventure.runtime.worldStateAria')} className="space-y-1 text-xs">
+        <p className="font-medium text-foreground">{t('sagaSession.adventure.runtime.flagsHeading')}</p>
         {Object.keys(state.flags).length === 0 ? (
-          <p className="text-muted-foreground">Keine Flags.</p>
+          <p className="text-muted-foreground">{t('sagaSession.adventure.runtime.flagsEmpty')}</p>
         ) : (
           <ul data-adventure-runtime-flags>
             {Object.values(state.flags).map((f) => (
@@ -227,9 +229,9 @@ export function AdventureRuntimeControls({
             ))}
           </ul>
         )}
-        <p className="font-medium text-foreground">Clocks</p>
+        <p className="font-medium text-foreground">{t('sagaSession.adventure.runtime.clocksHeading')}</p>
         {Object.keys(state.clocks).length === 0 ? (
-          <p className="text-muted-foreground">Keine Clocks.</p>
+          <p className="text-muted-foreground">{t('sagaSession.adventure.runtime.clocksEmpty')}</p>
         ) : (
           <ul data-adventure-runtime-clocks>
             {Object.values(state.clocks).map((c) => (
@@ -239,9 +241,9 @@ export function AdventureRuntimeControls({
             ))}
           </ul>
         )}
-        <p className="font-medium text-foreground">Consequences</p>
+        <p className="font-medium text-foreground">{t('sagaSession.adventure.runtime.consequencesHeading')}</p>
         {state.consequences.length === 0 ? (
-          <p className="text-muted-foreground">Keine Consequences.</p>
+          <p className="text-muted-foreground">{t('sagaSession.adventure.runtime.consequencesEmpty')}</p>
         ) : (
           <ul data-adventure-runtime-consequences>
             {state.consequences.map((c) => (

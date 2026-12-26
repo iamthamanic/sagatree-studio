@@ -3,6 +3,7 @@
  * Location: src/app/world/map/WorldMapSidebar.tsx
  */
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { PIN_COLOR_CYAN, type WorldMapData } from '../../../domains/world/map';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function WorldMapSidebar({ data, onSelectPin, onRemovePin, readOnly }: Props) {
+  const { t } = useLocale();
   const painted = Object.keys(data.tiles).length;
   return (
     <aside
@@ -20,14 +22,14 @@ export function WorldMapSidebar({ data, onSelectPin, onRemovePin, readOnly }: Pr
       data-world-map-sidebar
     >
       <div className="text-sm text-muted-foreground">
-        {data.size}×{data.size} · {painted} bemalte Felder · {data.pins.length} Pins
+        {t('worldTools.map.sidebar.stats', { size: data.size, painted, pins: data.pins.length })}
       </div>
       <p className="text-xs text-muted-foreground">
-        Pins in Markenfarben (Cyan/Gold). Rot nur für Löschen.
+        {t('worldTools.map.sidebar.colorHint')}
       </p>
       <ul className="max-h-64 space-y-2 overflow-y-auto">
         {data.pins.length === 0 ? (
-          <li className="text-sm text-muted-foreground">Noch keine Pins.</li>
+          <li className="text-sm text-muted-foreground">{t('worldTools.map.sidebar.emptyPins')}</li>
         ) : (
           data.pins.map((pin) => (
             <li
@@ -53,7 +55,7 @@ export function WorldMapSidebar({ data, onSelectPin, onRemovePin, readOnly }: Pr
                   className="min-h-11"
                   onClick={() => onRemovePin(pin.id)}
                 >
-                  Löschen
+                  {t('worldTools.map.sidebar.deletePin')}
                 </Button>
               ) : null}
             </li>

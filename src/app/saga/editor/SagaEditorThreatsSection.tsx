@@ -5,6 +5,7 @@
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import { useLocale } from '../../../lib/i18n';
 import type {
   SagaDefinitionDraft,
   SagaDefinitionSimulationSlice,
@@ -23,46 +24,47 @@ function newId(): string {
 }
 
 export function SagaEditorThreatsSection({ draft, readOnly, onChange }: Props) {
+  const { t } = useLocale();
   const threats = draft.simulation.threats;
   const setThreats = (next: Threat[]) => {
     onChange({ ...draft.simulation, threats: next });
   };
   const updateAt = (index: number, patch: Partial<Threat>) => {
-    setThreats(threats.map((t, i) => (i === index ? { ...t, ...patch } : t)));
+    setThreats(threats.map((th, i) => (i === index ? { ...th, ...patch } : th)));
   };
 
   return (
     <section className="flex flex-col gap-4" data-saga-editor-section="threats">
       <p className="text-sm text-muted-foreground">
-        Bedrohungen mit Stufen (0…max) und Doom-Texten für Spieler und Gamemaster.
+        {t('sagaSession.saga.editor.threats.description')}
       </p>
       <ul className="flex flex-col gap-4">
-        {threats.map((t, index) => (
+        {threats.map((th, index) => (
           <li
-            key={t.id}
+            key={th.id}
             className="flex flex-col gap-2 rounded-md border border-border/50 p-3"
-            data-saga-editor-threat={t.id}
+            data-saga-editor-threat={th.id}
           >
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor={`threat-label-${t.id}`}>Name</Label>
+                <Label htmlFor={`threat-label-${th.id}`}>{t('sagaSession.saga.editor.threats.nameLabel')}</Label>
                 <Input
-                  id={`threat-label-${t.id}`}
+                  id={`threat-label-${th.id}`}
                   className="min-h-11"
-                  value={t.label}
+                  value={th.label}
                   disabled={readOnly}
                   onChange={(e) => updateAt(index, { label: e.target.value })}
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`threat-max-${t.id}`}>Max. Stufe</Label>
+                <Label htmlFor={`threat-max-${th.id}`}>{t('sagaSession.saga.editor.threats.maxLabel')}</Label>
                 <Input
-                  id={`threat-max-${t.id}`}
+                  id={`threat-max-${th.id}`}
                   type="number"
                   min={1}
                   max={20}
                   className="min-h-11"
-                  value={t.max}
+                  value={th.max}
                   disabled={readOnly}
                   onChange={(e) =>
                     updateAt(index, {
@@ -72,14 +74,14 @@ export function SagaEditorThreatsSection({ draft, readOnly, onChange }: Props) {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`threat-tick-${t.id}`}>Tick / Tag</Label>
+                <Label htmlFor={`threat-tick-${th.id}`}>{t('sagaSession.saga.editor.threats.tickLabel')}</Label>
                 <Input
-                  id={`threat-tick-${t.id}`}
+                  id={`threat-tick-${th.id}`}
                   type="number"
                   min={0}
                   max={10}
                   className="min-h-11"
-                  value={t.tickPerDay}
+                  value={th.tickPerDay}
                   disabled={readOnly}
                   onChange={(e) =>
                     updateAt(index, {
@@ -89,11 +91,11 @@ export function SagaEditorThreatsSection({ draft, readOnly, onChange }: Props) {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor={`threat-vis-${t.id}`}>Sichtbarkeit</Label>
+                <Label htmlFor={`threat-vis-${th.id}`}>{t('sagaSession.saga.editor.threats.visibilityLabel')}</Label>
                 <select
-                  id={`threat-vis-${t.id}`}
+                  id={`threat-vis-${th.id}`}
                   className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  value={t.visibility}
+                  value={th.visibility}
                   disabled={readOnly}
                   onChange={(e) => updateAt(index, { visibility: e.target.value })}
                 >
@@ -103,21 +105,21 @@ export function SagaEditorThreatsSection({ draft, readOnly, onChange }: Props) {
                 </select>
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor={`threat-doom-p-${t.id}`}>Doom (Spieler)</Label>
+                <Label htmlFor={`threat-doom-p-${th.id}`}>{t('sagaSession.saga.editor.threats.doomPlayerLabel')}</Label>
                 <Input
-                  id={`threat-doom-p-${t.id}`}
+                  id={`threat-doom-p-${th.id}`}
                   className="min-h-11"
-                  value={t.doomSummaryPlayer}
+                  value={th.doomSummaryPlayer}
                   disabled={readOnly}
                   onChange={(e) => updateAt(index, { doomSummaryPlayer: e.target.value })}
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor={`threat-doom-g-${t.id}`}>Doom (SL)</Label>
+                <Label htmlFor={`threat-doom-g-${th.id}`}>{t('sagaSession.saga.editor.threats.doomGmLabel')}</Label>
                 <Input
-                  id={`threat-doom-g-${t.id}`}
+                  id={`threat-doom-g-${th.id}`}
                   className="min-h-11"
-                  value={t.doomSummaryGm}
+                  value={th.doomSummaryGm}
                   disabled={readOnly}
                   onChange={(e) => updateAt(index, { doomSummaryGm: e.target.value })}
                 />
@@ -130,7 +132,7 @@ export function SagaEditorThreatsSection({ draft, readOnly, onChange }: Props) {
                 className="min-h-11 w-full sm:w-auto"
                 onClick={() => setThreats(threats.filter((_, i) => i !== index))}
               >
-                Entfernen
+                {t('common.lore.relations.delete')}
               </Button>
             ) : null}
           </li>
@@ -147,7 +149,7 @@ export function SagaEditorThreatsSection({ draft, readOnly, onChange }: Props) {
               ...threats,
               {
                 id: newId(),
-                label: 'Neue Bedrohung',
+                label: t('sagaSession.saga.editor.threats.defaultLabel'),
                 max: 4,
                 tickPerDay: 1,
                 visibility: 'shared',
@@ -157,7 +159,7 @@ export function SagaEditorThreatsSection({ draft, readOnly, onChange }: Props) {
             ])
           }
         >
-          Bedrohung hinzufügen
+          {t('sagaSession.saga.editor.threats.add')}
         </Button>
       ) : null}
     </section>

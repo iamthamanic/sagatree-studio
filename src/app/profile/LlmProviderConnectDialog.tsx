@@ -23,12 +23,32 @@ import {
 import type {
   AibertoLlmAuthMethod,
   AibertoLlmProviderDefinition,
+  AibertoLlmProviderId,
   AiProviderCredentialView,
 } from '../../domains/ai-providers';
 import { aiProviderCredentialsService } from '../../infrastructure/ai/ai-provider-credentials-service';
 import { useLocale } from '../../lib/i18n';
 import { toast } from 'sonner';
 import { CircleNotch, FloppyDisk, MagnifyingGlass } from '@phosphor-icons/react';
+
+type T = ReturnType<typeof useLocale>['t'];
+
+function localizedProviderBlurb(id: AibertoLlmProviderId, t: T): string {
+  switch (id) {
+    case 'openai':
+      return t('shellHub.providers.blurb.openai');
+    case 'anthropic':
+      return t('shellHub.providers.blurb.anthropic');
+    case 'gemini':
+      return t('shellHub.providers.blurb.gemini');
+    case 'grok':
+      return t('shellHub.providers.blurb.grok');
+    case 'openai-compatible':
+      return t('shellHub.providers.blurb.openaiCompatible');
+    case 'ollama':
+      return t('shellHub.providers.blurb.ollama');
+  }
+}
 
 export type LlmProviderConnectDialogProps = {
   open: boolean;
@@ -78,6 +98,11 @@ export function LlmProviderConnectDialog({
   if (!definition) return null;
 
   const method = resolveMethod(definition);
+  const displayName =
+    definition.id === 'openai-compatible'
+      ? t('shellHub.providers.customApiName')
+      : definition.displayName;
+  const blurb = localizedProviderBlurb(definition.id, t);
   const needsUrl = definition.needsBaseUrl || method === 'openai_compatible';
   const canProbeModels =
     Boolean(secret.trim()) && (!needsUrl || Boolean(baseUrl.trim()));
@@ -103,8 +128,8 @@ export function LlmProviderConnectDialog({
       onSaved(updated);
       toast.success(
         existing?.configured
-          ? t('workspace.provider.updated', { name: definition.displayName })
-          : t('workspace.provider.connected', { name: definition.displayName }),
+          ? t('workspace.provider.updated', { name: displayName })
+          : t('workspace.provider.connected', { name: displayName }),
       );
       onOpenChange(false);
     } catch (error) {
@@ -157,8 +182,8 @@ export function LlmProviderConnectDialog({
         data-provider={definition.id}
       >
         <DialogHeader>
-          <DialogTitle>{t('workspace.provider.title', { name: definition.displayName })}</DialogTitle>
-          <DialogDescription>{definition.blurbDe}</DialogDescription>
+          <DialogTitle>{t('workspace.provider.title', { name: displayName })}</DialogTitle>
+          <DialogDescription>{blurb}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -200,7 +225,7 @@ export function LlmProviderConnectDialog({
                 rel="noreferrer"
                 className="text-xs text-primary underline-offset-2 hover:underline"
               >
-                {t('workspace.provider.createKeyLink', { name: definition.displayName })}
+                {t('workspace.provider.createKeyLink', { name: displayName })}
               </a>
             ) : null}
           </div>

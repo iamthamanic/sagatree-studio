@@ -17,6 +17,7 @@ import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { Switch } from '../../../shared/ui/switch';
 import { useNpcCreatureWorldAvailability } from './useNpcCreatureWorldAvailability';
+import { useLocale } from '../../../lib/i18n';
 import type { WorldModuleConfigMap } from '../../../domains/world/contracts/world.types';
 
 export interface WorldNpcCreatureCatalogModuleSectionProps {
@@ -36,6 +37,7 @@ export function WorldNpcCreatureCatalogModuleSection({
   worldProfileId,
   catalogRevision,
 }: WorldNpcCreatureCatalogModuleSectionProps) {
+  const { t } = useLocale();
   const {
     basePacks,
     contextPacks,
@@ -69,21 +71,20 @@ export function WorldNpcCreatureCatalogModuleSection({
           <div>
             <div className="flex items-center gap-2">
               <PawPrint className="h-4 w-4 text-primary" />
-              <CardTitle className="text-base">NPCs & Kreaturen</CardTitle>
+              <CardTitle className="text-base">{t('library.tabs.npcs')}</CardTitle>
             </div>
             <CardDescription className="mt-1">
-              Basis- und Kontext-Packs sowie einzelne Ausnahmen für diese Welt. Core-Archetypen
-              bleiben immer verfügbar. Definitionen werden referenziert, nicht kopiert.
+              {t('worldTools.npcCatalog.module.description')}
             </CardDescription>
           </div>
           <Badge variant="outline" className="w-fit">
-            {effectiveCount} Figuren in dieser Welt verfügbar
+            {t('worldTools.npcCatalog.module.effectiveCount', { count: effectiveCount })}
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {worldDefsLoading && (
-          <p className="text-sm text-muted-foreground">Welt-Figuren werden geladen…</p>
+          <p className="text-sm text-muted-foreground">{t('worldTools.npcCatalog.module.loading')}</p>
         )}
         {worldDefsError && (
           <p className="text-sm text-destructive">{worldDefsError}</p>
@@ -94,13 +95,12 @@ export function WorldNpcCreatureCatalogModuleSection({
           contextPacks.every((pack) => !pack.enabled) &&
           includes.length === 0 && (
           <p className="rounded-lg border border-dashed border-border bg-muted/10 px-4 py-3 text-sm text-muted-foreground">
-            Noch keine Packs aktiv. Aktiviere z. B. Fantasy Basics oder Tiere, oder füge einzelne
-            Figuren hinzu. Core-Archetypen bleiben immer verfügbar.
+            {t('worldTools.npcCatalog.module.emptyPacks')}
           </p>
         )}
 
         <div className="space-y-3">
-          <h4 className="text-sm font-medium">Basis-Packs</h4>
+          <h4 className="text-sm font-medium">{t('worldTools.common.basePacks')}</h4>
           <div className="grid gap-2 sm:grid-cols-2">
             {basePacks.map((pack) => (
               <label
@@ -124,7 +124,7 @@ export function WorldNpcCreatureCatalogModuleSection({
         </div>
 
         <div className="space-y-3">
-          <h4 className="text-sm font-medium">Kontext-Packs</h4>
+          <h4 className="text-sm font-medium">{t('worldTools.common.contextPacks')}</h4>
           <div className="grid gap-2 sm:grid-cols-2">
             {contextPacks.map((pack) => (
               <label
@@ -143,7 +143,7 @@ export function WorldNpcCreatureCatalogModuleSection({
                     {pack.label}
                     {pack.unknown ? (
                       <Badge variant="secondary" className="ml-2">
-                        Unbekannt
+                        {t('worldTools.common.unknownBadge')}
                       </Badge>
                     ) : null}
                   </span>
@@ -155,13 +155,13 @@ export function WorldNpcCreatureCatalogModuleSection({
         </div>
 
         <div className="space-y-3">
-          <Label htmlFor="npc-creature-catalog-search">Einzelne Figur hinzufügen</Label>
+          <Label htmlFor="npc-creature-catalog-search">{t('worldTools.npcCatalog.module.addSingleLabel')}</Label>
           <Input
             id="npc-creature-catalog-search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Name suchen, z. B. Wolf"
-            aria-label="Figur suchen zum Hinzufügen oder Ausschließen"
+            placeholder={t('worldTools.npcCatalog.module.addSinglePlaceholder')}
+            aria-label={t('worldTools.npcCatalog.module.addSingleAria')}
           />
           {searchResults.length > 0 && (
             <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2">
@@ -183,7 +183,7 @@ export function WorldNpcCreatureCatalogModuleSection({
                       onClick={() => addInclude(definition.id)}
                     >
                       <Plus className="mr-1 h-3.5 w-3.5" />
-                      Hinzufügen
+                      {t('worldTools.common.add')}
                     </Button>
                     <Button
                       type="button"
@@ -192,7 +192,7 @@ export function WorldNpcCreatureCatalogModuleSection({
                       className="min-h-9"
                       onClick={() => addExclude(definition.id)}
                     >
-                      Ausschließen
+                      {t('worldTools.common.exclude')}
                     </Button>
                   </span>
                 </li>
@@ -200,15 +200,15 @@ export function WorldNpcCreatureCatalogModuleSection({
             </ul>
           )}
           {searchQuery.trim().length > 0 && searchResults.length === 0 && (
-            <p className="text-sm text-muted-foreground">Keine Treffer.</p>
+            <p className="text-sm text-muted-foreground">{t('workspace.rulebook.noHits')}</p>
           )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <h4 className="text-sm font-medium">Explizit hinzugefügt</h4>
+            <h4 className="text-sm font-medium">{t('worldTools.common.explicitlyAdded')}</h4>
             {includes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Keine einzelnen Includes.</p>
+              <p className="text-sm text-muted-foreground">{t('worldTools.common.noIncludes')}</p>
             ) : (
               <ul className="space-y-1">
                 {includes.map((entry) => (
@@ -220,7 +220,7 @@ export function WorldNpcCreatureCatalogModuleSection({
                       {entry.label}
                       {entry.unknown ? (
                         <Badge variant="secondary" className="ml-2">
-                          Unbekannt
+                          {t('worldTools.common.unknownBadge')}
                         </Badge>
                       ) : null}
                     </span>
@@ -228,7 +228,7 @@ export function WorldNpcCreatureCatalogModuleSection({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`${entry.label} entfernen`}
+                      aria-label={t('worldTools.common.removeAria', { label: entry.label })}
                       onClick={() => removeInclude(entry.id)}
                     >
                       <X className="h-4 w-4" />
@@ -239,9 +239,9 @@ export function WorldNpcCreatureCatalogModuleSection({
             )}
           </div>
           <div className="space-y-2">
-            <h4 className="text-sm font-medium">Explizit ausgeschlossen</h4>
+            <h4 className="text-sm font-medium">{t('worldTools.common.explicitlyExcluded')}</h4>
             {excludes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Keine einzelnen Excludes.</p>
+              <p className="text-sm text-muted-foreground">{t('worldTools.common.noExcludes')}</p>
             ) : (
               <ul className="space-y-1">
                 {excludes.map((entry) => (
@@ -253,7 +253,7 @@ export function WorldNpcCreatureCatalogModuleSection({
                       {entry.label}
                       {entry.unknown ? (
                         <Badge variant="secondary" className="ml-2">
-                          Unbekannt
+                          {t('worldTools.common.unknownBadge')}
                         </Badge>
                       ) : null}
                     </span>
@@ -261,7 +261,7 @@ export function WorldNpcCreatureCatalogModuleSection({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Ausschluss ${entry.label} entfernen`}
+                      aria-label={t('worldTools.common.removeExcludeAria', { label: entry.label })}
                       onClick={() => removeExclude(entry.id)}
                     >
                       <X className="h-4 w-4" />
@@ -276,10 +276,10 @@ export function WorldNpcCreatureCatalogModuleSection({
         <div className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
           <div>
             <Label htmlFor="npc-creature-catalog-allow-personal" className="text-sm font-medium">
-              Eigene Figuren der Spieler erlauben
+              {t('worldTools.npcCatalog.module.allowPersonalLabel')}
             </Label>
             <p className="text-xs text-muted-foreground">
-              Steuert nur neue Katalog-Angebote — bestehende Definitionen bleiben erhalten.
+              {t('worldTools.npcCatalog.module.allowPersonalHint')}
             </p>
           </div>
           <Switch
@@ -293,7 +293,7 @@ export function WorldNpcCreatureCatalogModuleSection({
           diagnosis.unknownIncludedDefinitionIds.length > 0 ||
           diagnosis.unknownExcludedDefinitionIds.length > 0) && (
           <p className="text-xs text-muted-foreground">
-            Unbekannte IDs bleiben gespeichert (Abwärtskompatibilität).
+            {t('worldTools.common.unknownIdsPreserved')}
           </p>
         )}
       </CardContent>

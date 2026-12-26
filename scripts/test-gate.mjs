@@ -3960,6 +3960,14 @@ function checkI18n02ParityDrift() {
   });
 }
 
+function checkI18nParityAndAudit() {
+  console.log('I18N full-app parity & hardcoded German UI audit...');
+  execFileSync(process.execPath, ['scripts/i18n-parity-and-audit-check.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAibertoAib08McpFacade() {
   console.log('Aiberto AIB-08 MCP facade (#1131 / T-009): Bearer tokens + scope + revocation + proposal-only...');
   execFileSync(process.execPath, ['scripts/aiberto-aib-08-mcp-facade.self-test.mjs'], {
@@ -4700,6 +4708,7 @@ checkAibertoAib08McpFacade();
 checkAibertoMcpAtlasTools();
 checkI18n01CoreFoundation();
 checkI18n02ParityDrift();
+checkI18nParityAndAudit();
 checkAibertoT1TiersNovice();
 checkAibertoUxColorpickerHatch();
 checkAibertoNovicePhrases();
@@ -4836,6 +4845,18 @@ function checkLore01LorekeeperUpgrade() {
   );
 }
 
+function checkLorekeeperUxOverhaul() {
+  console.log('Lorekeeper UX Overhaul: PATCH/DELETE events & canvas, archived guard, zero native selects & LOC caps...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/lorekeeper-ux-overhaul.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkTool01LiveTools() {
   console.log('TOOL-01: world-agnostic zero-AI live-tools domain, host tools & MCP scopes...');
   execFileSync(
@@ -4865,6 +4886,18 @@ function checkCc03ModularAssets() {
   execFileSync(
     process.execPath,
     ['scripts/cc-03-modular-assets-check.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkCc04CharacterEffects() {
+  console.log('CC-04 (#1429): PostFX bloom bypass, Look adapter postFx, SSS, secondary motion & HDR seams...');
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-04-character-effects-check.self-test.mjs'],
     {
       cwd: root,
       stdio: 'inherit',
@@ -4951,6 +4984,7 @@ checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkCc02CreatorStyle();
 checkCc03ModularAssets();
+checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkCityBlueprintV1();
@@ -4958,6 +4992,7 @@ checkCityBlueprintAtlas3d();
 checkAtlasSlice2ZeroBoxes();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
+checkLorekeeperUxOverhaul();
 checkTool01LiveTools();
 checkTool02LiveUi();
 checkSwsSharedWorldSpace();

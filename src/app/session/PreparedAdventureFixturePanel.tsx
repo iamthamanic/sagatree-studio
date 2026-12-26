@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { Button } from '../../shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../shared/ui/card';
 import { Label } from '../../shared/ui/label';
+import { useLocale } from '../../lib/i18n';
 import {
   assertPreparedAdventureFixtureIntegrity,
   getPreparedAdventureFixture,
@@ -37,6 +38,7 @@ export function PreparedAdventureFixturePanel({
   initialProjectId = null,
   onNavigateToCharacterEditor,
 }: PreparedAdventureFixturePanelProps) {
+  const { t } = useLocale();
   const fixture = getPreparedAdventureFixture();
   const pregens = listPreparedAdventurePregens();
   const npcPlan = listPreparedAdventureNpcSpawnPlan();
@@ -62,13 +64,18 @@ export function PreparedAdventureFixturePanel({
       level: pregen.level,
       classLabel: pregen.classLabel,
     });
-    toast.success(`${pregen.displayName} (Stufe ${pregen.level}) — Editor öffnen.`);
+    toast.success(
+      t('sagaSession.session.fixture.pregenOpenedToast', {
+        name: pregen.displayName,
+        level: pregen.level,
+      }),
+    );
     onNavigateToCharacterEditor?.();
   };
 
   const handlePrepare = async () => {
     if (!projectId) {
-      toast.error('Bitte wähle ein Abenteuer (Projekt) aus.');
+      toast.error(t('sagaSession.session.fixture.selectProjectError'));
       return;
     }
     setPreparing(true);
@@ -79,13 +86,15 @@ export function PreparedAdventureFixturePanel({
       if (!project.worldProfileId) {
         const fallbackWorld = worlds[0] ?? null;
         if (!fallbackWorld) {
-          toast.error(
-            'Kein Weltprofil gefunden. Lege zuerst ein Weltprofil an und binde es beim Projekterstellen.',
-          );
+          toast.error(t('sagaSession.session.fixture.noWorldProfileError'));
           return;
         }
         project = await projectService.updateProjectWorldProfile(projectId, fallbackWorld.id);
-        toast.message(`Weltprofil „${fallbackWorld.name}“ an Abenteuer gebunden.`);
+        toast.message(
+          t('sagaSession.session.fixture.worldProfileBoundToast', {
+            name: fallbackWorld.name,
+          }),
+        );
       }
 
       const activeMemberUserIds = project.members
@@ -105,12 +114,15 @@ export function PreparedAdventureFixturePanel({
       }
 
       toast.success(
-        `Player-Test-Abenteuer vorbereitet: ${spawned} NPC-Instanzen für „${project.name}“.`,
+        t('sagaSession.session.fixture.preparedSuccessToast', {
+          count: spawned,
+          name: project.name,
+        }),
       );
     } catch (err) {
       console.error('Prepare fixture failed:', err);
       toast.error(
-        err instanceof Error ? err.message : 'Abenteuer konnte nicht vorbereitet werden.',
+        err instanceof Error ? err.message : t('sagaSession.session.fixture.prepareError'),
       );
     } finally {
       setPreparing(false);
@@ -125,16 +137,11 @@ export function PreparedAdventureFixturePanel({
           DEV · {fixture.adventureName}
         </CardTitle>
         <CardDescription className="text-xs md:text-sm">
-          Expliziter Developer-/Player-Test-Kontext — nicht Teil der normalen Session-Erstellung.{' '}
-          {fixture.adventureDescription}
-          {' '}
-          Pack:
-          {' '}
-          {fixture.worldModulePackId}
-          {' '}
-          · Stufe
-          {' '}
-          {fixture.level}
+          {t('sagaSession.session.fixture.description', {
+            adventureDescription: fixture.adventureDescription,
+            packId: fixture.worldModulePackId,
+            level: fixture.level,
+          })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -143,7 +150,9 @@ export function PreparedAdventureFixturePanel({
         </p>
 
         <div className="space-y-2">
-          <Label htmlFor="fixture-project">Abenteuer für Vorbereitung</Label>
+          <Label htmlFor="fixture-project">
+            {t('sagaSession.session.fixture.projectLabel')}
+          </Label>
           <select
             id="fixture-project"
             value={projectId}
@@ -152,25 +161,31 @@ export function PreparedAdventureFixturePanel({
             disabled={preparing}
             data-fixture-project-select
           >
-            <option value="">Projekt wählen</option>
+            <option value="">{t('sagaSession.session.fixture.projectPlaceholder')}</option>
             {gmProjects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}
-                {project.worldProfileId ? '' : ' (ohne Weltprofil)'}
+                {project.worldProfileId
+                  ? ''
+                  : ` ${t('sagaSession.session.fixture.noWorldProfileSuffix')}`}
               </option>
             ))}
           </select>
           {selectedProject?.worldProfileId ? (
-            <p className="text-xs text-muted-foreground">Weltprofil gebunden.</p>
+            <p className="text-xs text-muted-foreground">
+              {t('sagaSession.session.fixture.worldProfileBound')}
+            </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Ohne Weltprofil wird beim Vorbereiten dein erstes Weltprofil gebunden (falls vorhanden).
+              {t('sagaSession.session.fixture.worldProfileFallbackHint')}
             </p>
           )}
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Pregens ({pregens.length})</h3>
+          <h3 className="text-sm font-medium">
+            {t('sagaSession.session.fixture.pregensHeading', { count: pregens.length })}
+          </h3>
           <ul className="space-y-2" data-fixture-pregens>
             {pregens.map((pregen) => (
               <li
@@ -180,11 +195,10 @@ export function PreparedAdventureFixturePanel({
                 <div>
                   <p className="text-sm font-medium">{pregen.displayName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {pregen.classLabel}
-                    {' '}
-                    · Stufe
-                    {' '}
-                    {pregen.level}
+                    {t('sagaSession.session.fixture.pregenMeta', {
+                      classLabel: pregen.classLabel,
+                      level: pregen.level,
+                    })}
                   </p>
                 </div>
                 <Button
@@ -196,7 +210,7 @@ export function PreparedAdventureFixturePanel({
                   data-fixture-adopt-pregen={pregen.id}
                 >
                   <UserPlus className="mr-2 size-4" aria-hidden="true" />
-                  Als Charakter übernehmen
+                  {t('sagaSession.session.fixture.adoptPregen')}
                 </Button>
               </li>
             ))}
@@ -204,7 +218,9 @@ export function PreparedAdventureFixturePanel({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">NPC-Plan ({npcPlan.length})</h3>
+          <h3 className="text-sm font-medium">
+            {t('sagaSession.session.fixture.npcPlanHeading', { count: npcPlan.length })}
+          </h3>
           <ul className="list-inside list-disc text-xs text-muted-foreground" data-fixture-npc-plan>
             {npcPlan.map((entry) => (
               <li key={entry.id}>
@@ -222,7 +238,9 @@ export function PreparedAdventureFixturePanel({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Beats ({fixture.beats.length})</h3>
+          <h3 className="text-sm font-medium">
+            {t('sagaSession.session.fixture.beatsHeading', { count: fixture.beats.length })}
+          </h3>
           <ol className="list-inside list-decimal text-xs text-muted-foreground" data-fixture-beats>
             {fixture.beats.map((beat) => (
               <li key={beat.id}>
@@ -247,10 +265,10 @@ export function PreparedAdventureFixturePanel({
           {preparing ? (
             <>
               <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden="true" />
-              Bereite vor…
+              {t('sagaSession.session.fixture.preparing')}
             </>
           ) : (
-            'Player-Test-Abenteuer vorbereiten'
+            t('sagaSession.session.fixture.prepareButton')
           )}
         </Button>
       </CardContent>

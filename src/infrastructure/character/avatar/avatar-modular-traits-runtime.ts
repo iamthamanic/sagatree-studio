@@ -206,7 +206,7 @@ type SlotLoadEntry =
 export interface ModularTraitsRuntimeCallbacks {
   onHairRootMounted?: (root: THREE.Object3D) => void;
   onHairRootUnmounted?: (root: THREE.Object3D) => void;
-  onSlotMounted?: (root: THREE.Object3D, layerKind: ModularAssetLayerKind) => void;
+  onSlotMounted?: (root: THREE.Object3D, layerKind: ModularAssetLayerKind, assetUrl?: string) => void;
   onSlotUnmounted?: (root: THREE.Object3D, layerKind: ModularAssetLayerKind) => void;
   onSlotLoadStateChange?: (event: ModularTraitLoadStateEvent) => void;
   onToggleableOutfitsChanged?: (hasOutfits: boolean) => void;
@@ -611,7 +611,7 @@ export class AvatarModularTraitsRuntime {
           this.mounted.set(item.slotKey, slot);
           this.applyMorphToRoot(clone, this.lastMorph, this.lastSpeciesId);
           // Snapshot pristine material state BEFORE hair shader / MToon mutates it.
-          this.callbacks.onSlotMounted?.(clone, item.spec.layerKind);
+          this.callbacks.onSlotMounted?.(clone, item.spec.layerKind, item.url);
           if (item.spec.layerKind === 'hair' || item.spec.layerKind === 'beard') {
             this.callbacks.onHairRootMounted?.(clone);
           }

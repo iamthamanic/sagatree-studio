@@ -1,6 +1,6 @@
 # Asset license inventory summary
 
-Generated: 2026-12-26T19:12:59.845Z
+Generated: 2026-12-26T21:38:31.153Z
 
 | Status | Count |
 | --- | ---: |

@@ -17,19 +17,25 @@ import {
   type SagaIconProps,
 } from '../../shared/ui';
 import { Tabs, TabsList, TabsTrigger } from '../../shared/ui/tabs';
+import { useLocale } from '../../lib/i18n';
 import type { SagaSectionId } from '../shell';
 import { pathForSagaSection } from '../shell';
 
 const WORLD_TABS: readonly {
   id: SagaWorldSubId;
-  label: string;
+  labelKey:
+    | 'sagaSession.project.worldNav.map'
+    | 'sagaSession.project.worldNav.npcCreatures'
+    | 'sagaSession.project.worldNav.items'
+    | 'sagaSession.project.worldNav.quests'
+    | 'sagaSession.project.worldNav.lore';
   icon: ComponentType<SagaIconProps>;
 }[] = [
-  { id: 'map', label: 'Karte', icon: SagaAtlasIcon },
-  { id: 'npc-creatures', label: 'NPCs / Kreaturen', icon: SagaNpcCreatureIcon },
-  { id: 'items', label: 'Gegenstände', icon: SagaInventoryIcon },
-  { id: 'quests', label: 'Quests', icon: SagaQuestIcon },
-  { id: 'lore', label: 'Lorekeeper', icon: SagaLorekeeperIcon },
+  { id: 'map', labelKey: 'sagaSession.project.worldNav.map', icon: SagaAtlasIcon },
+  { id: 'npc-creatures', labelKey: 'sagaSession.project.worldNav.npcCreatures', icon: SagaNpcCreatureIcon },
+  { id: 'items', labelKey: 'sagaSession.project.worldNav.items', icon: SagaInventoryIcon },
+  { id: 'quests', labelKey: 'sagaSession.project.worldNav.quests', icon: SagaQuestIcon },
+  { id: 'lore', labelKey: 'sagaSession.project.worldNav.lore', icon: SagaLorekeeperIcon },
 ];
 
 export type SagaWorldSubNavProps = {
@@ -43,6 +49,7 @@ export function SagaWorldSubNav({
   active,
   onNavigate,
 }: SagaWorldSubNavProps) {
+  const { t } = useLocale();
   const sub = resolveSagaWorldSub(active) ?? 'map';
 
   return (
@@ -69,7 +76,7 @@ export function SagaWorldSubNav({
               }}
             >
               <Icon className="size-4 shrink-0" aria-hidden />
-              <span className="truncate">{tab.label}</span>
+              <span className="truncate">{t(tab.labelKey)}</span>
             </TabsTrigger>
           );
         })}

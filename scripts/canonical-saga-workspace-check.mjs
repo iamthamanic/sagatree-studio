@@ -3,7 +3,7 @@
  * canonical-saga-workspace-check — #489 Saga product surfaces + terminology.
  * Location: scripts/canonical-saga-workspace-check.mjs
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
@@ -13,8 +13,30 @@ function read(rel) {
   return readFileSync(join(root, rel), 'utf8');
 }
 
-function mustInclude(file, needles, label) {
-  const text = read(file);
+const deMessages = new Map();
+for (const ns of ['common', 'sagaSession', 'shell', 'library']) {
+  const file = join(root, `src/lib/i18n/locales/de/${ns}.ts`);
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  const re = /(?:^|\n)\s*(?:"([^"]+)"|'([^']+)')\s*:\s*(?:\r?\n\s*)?(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*,?/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    deMessages.set(`${ns}.${m[1] ?? m[2]}`, (m[3] ?? m[4]).replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+}
+
+function withDe(src) {
+  const values = [];
+  for (const m of src.matchAll(/\bt\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g)) {
+    const v = deMessages.get(m[1]);
+    if (v !== undefined) values.push(v);
+  }
+  return `${src}\n${values.join('\n')}`;
+}
+
+function mustInclude(file, needles, label, resolveDe = false) {
+  const raw = read(file);
+  const text = resolveDe ? withDe(raw) : raw;
   for (const needle of needles) {
     if (!text.includes(needle)) {
       throw new Error(`${label}: missing ${JSON.stringify(needle)} in ${file}`);
@@ -35,12 +57,14 @@ mustInclude(
   'src/app/project/SagaCreateForm.tsx',
   ['createProject', 'onCreated', 'data-saga-create-form', 'Saga erstellen'],
   'Saga create form',
+  true,
 );
 
 mustInclude(
   'src/app/project/SagaListPanel.tsx',
   ['useProjectSummaries', 'pathForSagaSection', 'data-saga-list', 'Saga erstellen'],
   'Saga list panel',
+  true,
 );
 
 mustInclude(
@@ -108,6 +132,7 @@ mustInclude(
     'Saga beitreten',
   ],
   'ProjectJoin join-only',
+  true,
 );
 
 mustNotInclude(
@@ -120,6 +145,7 @@ mustInclude(
   'src/app/session/SessionJoin.tsx',
   ['Saga *', 'Saga wählen', 'Bitte wähle eine Saga aus'],
   'SessionJoin Saga terminology',
+  true,
 );
 
 mustNotInclude(

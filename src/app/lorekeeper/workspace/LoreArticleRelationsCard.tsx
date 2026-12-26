@@ -8,6 +8,13 @@ import { toast } from 'sonner';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
 import { useLocale } from '../../../lib/i18n';
 import {
   LORE_CORE_RELATION_TYPES,
@@ -356,38 +363,49 @@ export function LoreArticleRelationsCard({
 
       {isGm && targetOptions.length > 0 ? (
         <div className="space-y-2 rounded-md border border-border/70 p-2">
-          <select
-            value={targetId}
-            className="min-h-11 w-full rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={t('common.lore.relations.add')}
-            data-testid="lore-quick-rel-target"
-            onChange={(e) => setTargetId(e.target.value)}
+          <Select
+            value={targetId || '__none__'}
+            onValueChange={(v) => setTargetId(v === '__none__' ? '' : v)}
           >
-            <option value="">—</option>
-            {targetOptions.map((a) => (
-              <option key={a.id} value={a.id}>
-                /{a.title}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              className="min-h-11 w-full"
+              aria-label={t('common.lore.relations.add')}
+              data-testid="lore-quick-rel-target"
+            >
+              <SelectValue placeholder={t('workspace.lore.common.none')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">{t('workspace.lore.common.none')}</SelectItem>
+              {targetOptions.map((a) => (
+                <SelectItem key={a.id} value={a.id}>
+                  /{a.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <div className="grid grid-cols-1 gap-2 @[24rem]:grid-cols-2">
-            <select
+            <Select
               value={relationType}
-              aria-label={t('common.lore.relations.title')}
-              className="min-h-11 rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              data-testid="lore-quick-rel-type"
-              onChange={(e) => {
-                const next = e.target.value;
+              onValueChange={(next) => {
                 setRelationType(next);
                 if (next === 'secret_link') setGmOnly(true);
               }}
             >
-              {LORE_CORE_RELATION_TYPES.map((rt) => (
-                <option key={rt} value={rt}>
-                  {relationLabel(rt, relTypeLabels)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                className="min-h-11 w-full"
+                aria-label={t('common.lore.relations.title')}
+                data-testid="lore-quick-rel-type"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LORE_CORE_RELATION_TYPES.map((rt) => (
+                  <SelectItem key={rt} value={rt}>
+                    {relationLabel(rt, relTypeLabels)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input
               value={label}
               aria-label={t('common.lore.relations.labelPlaceholder')}

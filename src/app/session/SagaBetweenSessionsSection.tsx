@@ -6,6 +6,7 @@
  */
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import type { OpenDeadlineLine } from '../../domains/session/contracts/bote-lines';
+import { useLocale } from '../../lib/i18n';
 import { SagaPartyLocationGmPanel } from './SagaPartyLocationGmPanel';
 import { SagaSimulationGmPanel } from './SagaSimulationGmPanel';
 
@@ -28,6 +29,8 @@ export function SagaBetweenSessionsSection({
   worldDay,
   openDeadlines,
 }: SagaBetweenSessionsSectionProps) {
+  const { t } = useLocale();
+
   return (
     <section
       className="space-y-3"
@@ -37,12 +40,20 @@ export function SagaBetweenSessionsSection({
     >
       <div className="space-y-1">
         <h2 id="saga-between-sessions-title" className="text-sm font-medium text-foreground">
-          Zwischen den Sessions
+          {t('sagaSession.session.between.title')}
         </h2>
         <p className="text-xs text-muted-foreground">
-          Weltzeit Tag {worldDay}
+          {t('sagaSession.session.between.worldDay', { day: worldDay })}
           {openDeadlines.length > 0
-            ? ` · ${openDeadlines.length} offene Frist${openDeadlines.length === 1 ? '' : 'en'}`
+            ? ` · ${
+                openDeadlines.length === 1
+                  ? t('sagaSession.session.between.openDeadlineOne', {
+                      count: openDeadlines.length,
+                    })
+                  : t('sagaSession.session.between.openDeadlineMany', {
+                      count: openDeadlines.length,
+                    })
+              }`
             : ''}
         </p>
       </div>
@@ -53,7 +64,7 @@ export function SagaBetweenSessionsSection({
           data-saga-open-deadlines
         >
           <li className="text-xs uppercase tracking-wide text-muted-foreground">
-            Offene Fristen
+            {t('sagaSession.session.between.openDeadlinesTitle')}
           </li>
           {openDeadlines.map((d) => (
             <li
@@ -62,7 +73,9 @@ export function SagaBetweenSessionsSection({
               data-saga-open-deadline={d.id}
             >
               <span className="font-medium text-foreground">{d.label}</span>
-              <span className="text-muted-foreground">fällig Tag {d.dueDay}</span>
+              <span className="text-muted-foreground">
+                {t('sagaSession.session.between.dueDay', { day: d.dueDay })}
+              </span>
             </li>
           ))}
         </ul>
