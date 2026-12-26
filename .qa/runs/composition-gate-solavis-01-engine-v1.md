@@ -1,6 +1,6 @@
 # Composition Gate — solavis-01-engine-v1
 
-- HEAD_SHA: 92e36f8c4e235a7d7fc3103fd36c264cd9e145f1
+- HEAD_SHA: 698d7ef133f6b57b78a54111d0815abef67145ad
 - BASE_SHA: f471d57ce908436930ce633f16267b754dc1e64b
 - Date: 2026-12-26
 - Verdict: CLEAR
@@ -25,12 +25,13 @@ A user opens Atlas 3D, Character Studio (`PBR` or `MToon`), Item Model Preview, 
 |-----|----------|------|----------------------------|-----|
 | test-gate: literal renderer regex | flag | `character-studio-runtime.ts` → `scripts/avatar-runtime-regression-check.mjs` | Script asserted literal `new THREE.WebGLRenderer(` and `this.renderer.forceContextLoss()` in consumer file after ownership moved into `solavis-engine/engine.ts`. | done: updated `avatar-runtime-regression-check.mjs` to assert delegation in `character-studio-runtime.ts` and native ownership in `solavis-engine/engine.ts`; wired `solavis-01-engine.self-test.mjs` into `scripts/test-gate.mjs`. |
 | contracts: legacy edge inventory mapping | flag | `src/infrastructure/solavis-engine/` → `scripts/stack-migration-edge-*.mjs` | Contract generator expected every `src/infrastructure/<area>` to map to a legacy Supabase Edge domain. | done: excluded `solavis-engine` alongside `host` in `stack-migration-edge-source-contracts.mjs` and `stack-migration-edge-contracts.mjs`, regenerated contracts, and refreshed `.qa/evidence/stack-migration-prep/completion/mig-002.json` SHA-256 (`stack-migration-prep-check` PASS 42/42 + 6/6). |
+| context-restore: Atlas PostFX & Item Preview IBL | flag | `atlas-three-postfx.ts` / `atlas-three-runtime-fx.ts` & `solavis-engine/ibl.ts` / `ItemModelPreviewRuntime.ts` | PR #1468 Codex P2 review caught that `AtlasThreePostFx` did not forward `handleContextRestored()` and `createSolavisNeutralStudioIbl` returned only a dispose callback without regenerating `scene.environment` on restore. | done (`698d7ef13`): forwarded `handleContextRestored()` through both Atlas adapters; returned `SolavisNeutralStudioIblHandle` and wired `onContextLost`/`onContextRestored` in `ItemModelPreviewRuntime`; added regression assertions in `solavis-01-engine.self-test.mjs`. |
 
 ## Skip reason
 n/a
 
 ## Notes
-- Verified locally on `92e36f8c4e235a7d7fc3103fd36c264cd9e145f1`:
+- Verified locally on `698d7ef133f6b57b78a54111d0815abef67145ad`:
   - `node scripts/solavis-01-engine.self-test.mjs` — PASS
   - `node scripts/avatar-runtime-regression-check.mjs` — PASS
   - `npm run test-gate` — PASS (`Test Gate passed.`, `uncleared=0`, `critical=0`, `high=0`)
