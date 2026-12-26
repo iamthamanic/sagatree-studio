@@ -27,6 +27,7 @@ export {
   createSolavisHdriIblController,
   createSolavisNeutralStudioIbl,
   type SolavisHdriIblController,
+  type SolavisNeutralStudioIblHandle,
 } from './ibl';
 
 export {

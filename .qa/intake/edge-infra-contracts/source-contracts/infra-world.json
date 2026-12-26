@@ -105,7 +105,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-      "sha256": "35e90b8875bbae3fceece8099dcaa612c855c22a1f2c8fbf2f479c85d77e4d63"
+      "sha256": "73da6e50a10d8e0747bfe3fe6f9eb59857af8633537d137ff0f4aab62d218dfa"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
@@ -117,7 +117,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-      "sha256": "b2553b94eb440e230dffb2ed4fa6757382caf5086aa077c3b2d139e0fb962899"
+      "sha256": "4838bb3b7704c0edf075a1c5e886da927ebc3e2d2c11a15a87e69bea70d5f407"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
@@ -1003,11 +1003,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
-      "sha256": "f45e8fb9f41137dd035f019e5a11da8ae9686e7bd305787a0f726aa4378463c8"
+      "sha256": "d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb"
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "f3ff77199315aa10dfddce16f445d0dc8c2b608ba3bd426257f0709081584f9d"
+      "sha256": "e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac"
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -6348,6 +6348,14 @@
       "text": "export interface SolavisHdriIblController {\n  loadHdri: (\n    renderer: THREE.WebGLRenderer,\n    scene: THREE.Scene,\n    onReady?: () => void,\n  ) => void;\n  isHdriLoaded: () => boolean;\n  setIntensity: (scene: THREE.Scene, intensity: number) => void;\n  dispose: (scene?: THREE.Scene) => void;\n}"
     },
     {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisNeutralStudioIblHandle",
+      "path": "src/infrastructure/solavis-engine/ibl.ts",
+      "line": 259,
+      "endLine": 263,
+      "text": "export type SolavisNeutralStudioIblHandle = {\n  handleContextLost(): void;\n  handleContextRestored(): void;\n  dispose(): void;\n};"
+    },
+    {
       "kind": "InterfaceDeclaration",
       "name": "SolavisMaterialSnapshot",
       "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -9792,8 +9800,8 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
       "line": 38,
-      "endLine": 82,
-      "text": "export class AtlasThreePostFx {\n  private readonly pipeline: SolavisPostFxPipeline;\n\n  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {\n    this.pipeline = new SolavisPostFxPipeline(renderer, scene, {\n      preserveRendererInfo: true,\n      defaultBloom: { strength: 0.24, radius: 0.42, threshold: 0.94 },\n    });\n  }\n\n  isEnabled(): boolean {\n    return this.pipeline.isActive();\n  }\n\n  sync(params: {\n    readonly presetId: AtlasGraphicsPresetId;\n    readonly lightingMode: AtlasThreeLightingMode;\n    readonly indoor: boolean;\n    readonly political: boolean;\n    readonly camera: THREE.Camera;\n    readonly width: number;\n    readonly height: number;\n  }): void {\n    const enabled = isPostFxEnabledForPreset(params.presetId) && !params.political;\n    this.pipeline.sync({\n      enabled,\n      camera: params.camera,\n      width: params.width,\n      height: params.height,\n      bloom: resolveAtlasBloomParams(params),\n    });\n  }\n\n  render(): boolean {\n    return this.pipeline.render();\n  }\n\n  handleContextLost(): void {\n    this.pipeline.handleContextLost();\n  }\n\n  dispose(): void {\n    this.pipeline.dispose();\n  }\n}"
+      "endLine": 86,
+      "text": "export class AtlasThreePostFx {\n  private readonly pipeline: SolavisPostFxPipeline;\n\n  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {\n    this.pipeline = new SolavisPostFxPipeline(renderer, scene, {\n      preserveRendererInfo: true,\n      defaultBloom: { strength: 0.24, radius: 0.42, threshold: 0.94 },\n    });\n  }\n\n  isEnabled(): boolean {\n    return this.pipeline.isActive();\n  }\n\n  sync(params: {\n    readonly presetId: AtlasGraphicsPresetId;\n    readonly lightingMode: AtlasThreeLightingMode;\n    readonly indoor: boolean;\n    readonly political: boolean;\n    readonly camera: THREE.Camera;\n    readonly width: number;\n    readonly height: number;\n  }): void {\n    const enabled = isPostFxEnabledForPreset(params.presetId) && !params.political;\n    this.pipeline.sync({\n      enabled,\n      camera: params.camera,\n      width: params.width,\n      height: params.height,\n      bloom: resolveAtlasBloomParams(params),\n    });\n  }\n\n  render(): boolean {\n    return this.pipeline.render();\n  }\n\n  handleContextLost(): void {\n    this.pipeline.handleContextLost();\n  }\n\n  handleContextRestored(): void {\n    this.pipeline.handleContextRestored();\n  }\n\n  dispose(): void {\n    this.pipeline.dispose();\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
@@ -9828,8 +9836,8 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
       "line": 31,
-      "endLine": 130,
-      "text": "export class AtlasThreeRuntimeFx {\n  private ibl: AtlasThreeIblController;\n  private readonly postFx: AtlasThreePostFx;\n  private readonly mistLayer: AtlasThreeMistLayer;\n  private readonly nightLights: AtlasThreeNightLightsLayer;\n  private disposed = false;\n\n  constructor(\n    private readonly renderer: THREE.WebGLRenderer,\n    private readonly scene: THREE.Scene,\n    private readonly envRig: AtlasThreeEnvironmentRig,\n    onReady: () => void,\n  ) {\n    const fallback = createProceduralWarmEnvMap(renderer);\n    scene.environment = fallback;\n    scene.environmentIntensity = 1.05;\n    this.ibl = createAtlasThreeIblController(fallback);\n    this.ibl.loadHdri(renderer, scene, onReady);\n\n    this.postFx = new AtlasThreePostFx(renderer, scene);\n    this.mistLayer = new AtlasThreeMistLayer();\n    this.nightLights = new AtlasThreeNightLightsLayer();\n    this.mistLayer.group.visible = false;\n    this.nightLights.group.visible = false;\n    scene.add(this.mistLayer.group, this.nightLights.group);\n  }\n\n  private setPostFxShaderFlag(active: boolean): void {\n    const val = active ? 1.0 : 0.0;\n    if (this.envRig.skyMat.uniforms.uPostFxActive) {\n      this.envRig.skyMat.uniforms.uPostFxActive.value = val;\n    }\n    if (this.envRig.waterMat.uniforms.uPostFxActive) {\n      this.envRig.waterMat.uniforms.uPostFxActive.value = val;\n    }\n    if (this.envRig.meadowMat.uniforms.uPostFxActive) {\n      this.envRig.meadowMat.uniforms.uPostFxActive.value = val;\n    }\n  }\n\n  syncAndRender(params: AtlasThreeRuntimeFxSyncParams): void {\n    if (this.disposed) return;\n    const isWorldTc = params.terraConaEnabled && params.mapScale === 'world';\n    this.ibl.syncLightingMode(this.scene, params.lightingMode, params.indoor);\n    this.mistLayer.sync({\n      enabled: isWorldTc && !params.indoor,\n      political: params.political,\n      topDown: params.topDown,\n      presetId: params.presetId,\n      lightingMode: params.lightingMode,\n      elapsedSec: params.elapsedSec,\n    });\n    this.nightLights.sync({\n      enabled: isWorldTc && !params.indoor,\n      political: params.political,\n      presetId: params.presetId,\n      lightingMode: params.lightingMode,\n      elapsedSec: params.elapsedSec,\n    });\n    this.postFx.sync({\n      presetId: params.presetId,\n      lightingMode: params.lightingMode,\n      indoor: params.indoor,\n      political: params.political,\n      camera: params.camera,\n      width: params.width,\n      height: params.height,\n    });\n    const usePostFx = this.postFx.isEnabled();\n    this.setPostFxShaderFlag(usePostFx);\n    if (usePostFx && this.postFx.render()) {\n      return;\n    }\n    this.setPostFxShaderFlag(false);\n    this.renderer.render(this.scene, params.camera);\n  }\n\n  handleContextLost(): void {\n    this.postFx.handleContextLost();\n  }\n\n  handleContextRestored(onReady: () => void): void {\n    if (this.disposed) return;\n    this.ibl.dispose(this.scene);\n    const fallback = createProceduralWarmEnvMap(this.renderer);\n    this.scene.environment = fallback;\n    this.ibl = createAtlasThreeIblController(fallback);\n    this.ibl.loadHdri(this.renderer, this.scene, onReady);\n  }\n\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.postFx.dispose();\n    this.scene.remove(this.mistLayer.group, this.nightLights.group);\n    this.mistLayer.dispose();\n    this.nightLights.dispose();\n    this.ibl.dispose(this.scene);\n  }\n}"
+      "endLine": 131,
+      "text": "export class AtlasThreeRuntimeFx {\n  private ibl: AtlasThreeIblController;\n  private readonly postFx: AtlasThreePostFx;\n  private readonly mistLayer: AtlasThreeMistLayer;\n  private readonly nightLights: AtlasThreeNightLightsLayer;\n  private disposed = false;\n\n  constructor(\n    private readonly renderer: THREE.WebGLRenderer,\n    private readonly scene: THREE.Scene,\n    private readonly envRig: AtlasThreeEnvironmentRig,\n    onReady: () => void,\n  ) {\n    const fallback = createProceduralWarmEnvMap(renderer);\n    scene.environment = fallback;\n    scene.environmentIntensity = 1.05;\n    this.ibl = createAtlasThreeIblController(fallback);\n    this.ibl.loadHdri(renderer, scene, onReady);\n\n    this.postFx = new AtlasThreePostFx(renderer, scene);\n    this.mistLayer = new AtlasThreeMistLayer();\n    this.nightLights = new AtlasThreeNightLightsLayer();\n    this.mistLayer.group.visible = false;\n    this.nightLights.group.visible = false;\n    scene.add(this.mistLayer.group, this.nightLights.group);\n  }\n\n  private setPostFxShaderFlag(active: boolean): void {\n    const val = active ? 1.0 : 0.0;\n    if (this.envRig.skyMat.uniforms.uPostFxActive) {\n      this.envRig.skyMat.uniforms.uPostFxActive.value = val;\n    }\n    if (this.envRig.waterMat.uniforms.uPostFxActive) {\n      this.envRig.waterMat.uniforms.uPostFxActive.value = val;\n    }\n    if (this.envRig.meadowMat.uniforms.uPostFxActive) {\n      this.envRig.meadowMat.uniforms.uPostFxActive.value = val;\n    }\n  }\n\n  syncAndRender(params: AtlasThreeRuntimeFxSyncParams): void {\n    if (this.disposed) return;\n    const isWorldTc = params.terraConaEnabled && params.mapScale === 'world';\n    this.ibl.syncLightingMode(this.scene, params.lightingMode, params.indoor);\n    this.mistLayer.sync({\n      enabled: isWorldTc && !params.indoor,\n      political: params.political,\n      topDown: params.topDown,\n      presetId: params.presetId,\n      lightingMode: params.lightingMode,\n      elapsedSec: params.elapsedSec,\n    });\n    this.nightLights.sync({\n      enabled: isWorldTc && !params.indoor,\n      political: params.political,\n      presetId: params.presetId,\n      lightingMode: params.lightingMode,\n      elapsedSec: params.elapsedSec,\n    });\n    this.postFx.sync({\n      presetId: params.presetId,\n      lightingMode: params.lightingMode,\n      indoor: params.indoor,\n      political: params.political,\n      camera: params.camera,\n      width: params.width,\n      height: params.height,\n    });\n    const usePostFx = this.postFx.isEnabled();\n    this.setPostFxShaderFlag(usePostFx);\n    if (usePostFx && this.postFx.render()) {\n      return;\n    }\n    this.setPostFxShaderFlag(false);\n    this.renderer.render(this.scene, params.camera);\n  }\n\n  handleContextLost(): void {\n    this.postFx.handleContextLost();\n  }\n\n  handleContextRestored(onReady: () => void): void {\n    if (this.disposed) return;\n    this.postFx.handleContextRestored();\n    this.ibl.dispose(this.scene);\n    const fallback = createProceduralWarmEnvMap(this.renderer);\n    this.scene.environment = fallback;\n    this.ibl = createAtlasThreeIblController(fallback);\n    this.ibl.loadHdri(this.renderer, this.scene, onReady);\n  }\n\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.postFx.dispose();\n    this.scene.remove(this.mistLayer.group, this.nightLights.group);\n    this.mistLayer.dispose();\n    this.nightLights.dispose();\n    this.ibl.dispose(this.scene);\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
@@ -13515,6 +13523,13 @@
       "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
       "line": 79,
       "endLine": 81,
+      "name": "handleContextRestored",
+      "text": "handleContextRestored(): void {\n    this.pipeline.handleContextRestored();\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
+      "line": 83,
+      "endLine": 85,
       "name": "dispose",
       "text": "dispose(): void {\n    this.pipeline.dispose();\n  }"
     },
@@ -13682,14 +13697,14 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
       "line": 112,
-      "endLine": 119,
+      "endLine": 120,
       "name": "handleContextRestored",
-      "text": "handleContextRestored(onReady: () => void): void {\n    if (this.disposed) return;\n    this.ibl.dispose(this.scene);\n    const fallback = createProceduralWarmEnvMap(this.renderer);\n    this.scene.environment = fallback;\n    this.ibl = createAtlasThreeIblController(fallback);\n    this.ibl.loadHdri(this.renderer, this.scene, onReady);\n  }"
+      "text": "handleContextRestored(onReady: () => void): void {\n    if (this.disposed) return;\n    this.postFx.handleContextRestored();\n    this.ibl.dispose(this.scene);\n    const fallback = createProceduralWarmEnvMap(this.renderer);\n    this.scene.environment = fallback;\n    this.ibl = createAtlasThreeIblController(fallback);\n    this.ibl.loadHdri(this.renderer, this.scene, onReady);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-      "line": 121,
-      "endLine": 129,
+      "line": 122,
+      "endLine": 130,
       "name": "dispose",
       "text": "dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.postFx.dispose();\n    this.scene.remove(this.mistLayer.group, this.nightLights.group);\n    this.mistLayer.dispose();\n    this.nightLights.dispose();\n    this.ibl.dispose(this.scene);\n  }"
     },

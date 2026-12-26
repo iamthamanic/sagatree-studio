@@ -30737,11 +30737,11 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/ibl.ts",
-            "sha256": "f45e8fb9f41137dd035f019e5a11da8ae9686e7bd305787a0f726aa4378463c8"
+            "sha256": "d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb"
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "f3ff77199315aa10dfddce16f445d0dc8c2b608ba3bd426257f0709081584f9d"
+            "sha256": "e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac"
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -30781,7 +30781,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "34eace589a85c1163ce63e7a0d2c7822a0de6be0a825a999362d14b2b63ec85c",
+      "sourceContractSha256": "8a10df736d3d5ec55e1eaa0c6d9cc09faccb80c9342a5a266015a323d4de4667",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40347,11 +40347,11 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/ibl.ts",
-            "sha256": "f45e8fb9f41137dd035f019e5a11da8ae9686e7bd305787a0f726aa4378463c8"
+            "sha256": "d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb"
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "f3ff77199315aa10dfddce16f445d0dc8c2b608ba3bd426257f0709081584f9d"
+            "sha256": "e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac"
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -40467,7 +40467,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-            "sha256": "35e90b8875bbae3fceece8099dcaa612c855c22a1f2c8fbf2f479c85d77e4d63"
+            "sha256": "73da6e50a10d8e0747bfe3fe6f9eb59857af8633537d137ff0f4aab62d218dfa"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
@@ -40479,7 +40479,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-            "sha256": "b2553b94eb440e230dffb2ed4fa6757382caf5086aa077c3b2d139e0fb962899"
+            "sha256": "4838bb3b7704c0edf075a1c5e886da927ebc3e2d2c11a15a87e69bea70d5f407"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
@@ -40643,7 +40643,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "09b948c3463368601461478e3734b86185ff1779a4bb65b0cf37e34180fb1791",
+      "sourceContractSha256": "fab59022ef13a34f01e7303f6d087e84dd98c37abb84a0b69fc672c51c493efd",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42107,6 +42107,12 @@
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
           "line": 79,
           "endLine": 81,
+          "name": "handleContextRestored"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
+          "line": 83,
+          "endLine": 85,
           "name": "dispose"
         },
         {
@@ -42232,13 +42238,13 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
           "line": 112,
-          "endLine": 119,
+          "endLine": 120,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 121,
-          "endLine": 129,
+          "line": 122,
+          "endLine": 130,
           "name": "dispose"
         },
         {

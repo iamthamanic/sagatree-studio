@@ -1267,11 +1267,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
-      "sha256": "f45e8fb9f41137dd035f019e5a11da8ae9686e7bd305787a0f726aa4378463c8"
+      "sha256": "d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb"
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "f3ff77199315aa10dfddce16f445d0dc8c2b608ba3bd426257f0709081584f9d"
+      "sha256": "e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac"
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -8354,6 +8354,14 @@
       "line": 28,
       "endLine": 37,
       "text": "export interface SolavisHdriIblController {\n  loadHdri: (\n    renderer: THREE.WebGLRenderer,\n    scene: THREE.Scene,\n    onReady?: () => void,\n  ) => void;\n  isHdriLoaded: () => boolean;\n  setIntensity: (scene: THREE.Scene, intensity: number) => void;\n  dispose: (scene?: THREE.Scene) => void;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisNeutralStudioIblHandle",
+      "path": "src/infrastructure/solavis-engine/ibl.ts",
+      "line": 259,
+      "endLine": 263,
+      "text": "export type SolavisNeutralStudioIblHandle = {\n  handleContextLost(): void;\n  handleContextRestored(): void;\n  dispose(): void;\n};"
     },
     {
       "kind": "InterfaceDeclaration",

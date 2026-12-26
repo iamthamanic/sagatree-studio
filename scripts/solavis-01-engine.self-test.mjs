@@ -167,6 +167,41 @@ try {
   }
   console.log('✓ synthetic violations rejected fail-closed');
 
+  // 8. WebGL context-restoration forwarding across Atlas PostFX & Item Preview IBL (PR #1468)
+  const atlasPostFxSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-postfx.ts'),
+    'utf8',
+  );
+  const atlasRuntimeFxSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts'),
+    'utf8',
+  );
+  const itemPreviewSrc = fs.readFileSync(
+    path.join(root, 'src/app/items/workbench/ItemModelPreviewRuntime.ts'),
+    'utf8',
+  );
+  assert.match(
+    atlasPostFxSrc,
+    /handleContextRestored\(\):\s*void\s*\{\s*this\.pipeline\.handleContextRestored\(\);\s*\}/,
+    'AtlasThreePostFx must forward handleContextRestored() to SolavisPostFxPipeline',
+  );
+  assert.match(
+    atlasRuntimeFxSrc,
+    /handleContextRestored\(onReady: \(\) => void\):\s*void\s*\{[\s\S]*?this\.postFx\.handleContextRestored\(\);/,
+    'AtlasThreeRuntimeFx.handleContextRestored() must call this.postFx.handleContextRestored()',
+  );
+  assert.match(
+    itemPreviewSrc,
+    /onContextLost:\s*\(\)\s*=>[\s\S]*?this\.studioIbl\?\.handleContextLost\(\)/,
+    'ItemModelPreviewRuntime must forward onContextLost to studioIbl.handleContextLost()',
+  );
+  assert.match(
+    itemPreviewSrc,
+    /onContextRestored:\s*\(\)\s*=>[\s\S]*?this\.studioIbl\?\.handleContextRestored\(\)/,
+    'ItemModelPreviewRuntime must forward onContextRestored to studioIbl.handleContextRestored()',
+  );
+  console.log('✓ context-restoration forwarded to Atlas PostFX and Item Preview IBL');
+
   console.log('PASS: solavis-01-engine.self-test');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

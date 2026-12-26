@@ -256,18 +256,31 @@ function buildNeutralStudioScene(): THREE.Scene {
   return envScene;
 }
 
+export type SolavisNeutralStudioIblHandle = {
+  handleContextLost(): void;
+  handleContextRestored(): void;
+  dispose(): void;
+};
+
 /**
  * Convenience offline studio IBL for standalone 3D previews (e.g. Workbench Item preview).
- * Returns a cleanup callback that clears `scene.environment` and disposes the PMREM target.
+ * Returns lifecycle callbacks for context loss/restoration and disposal.
  */
 export function createSolavisNeutralStudioIbl(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   intensity = 0.85,
-): () => void {
+): SolavisNeutralStudioIblHandle {
   const cache = new SolavisSceneIblCache<'neutral'>(renderer, () => buildNeutralStudioScene(), {
     sigma: 0.04,
   });
   cache.apply(scene, 'neutral', intensity);
-  return () => cache.dispose(scene);
+  return {
+    handleContextLost: () => cache.handleContextLost(scene),
+    handleContextRestored: () => {
+      cache.handleContextRestored(scene);
+      cache.apply(scene, 'neutral', intensity);
+    },
+    dispose: () => cache.dispose(scene),
+  };
 }

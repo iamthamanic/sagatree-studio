@@ -76,6 +76,10 @@ export class AtlasThreePostFx {
     this.pipeline.handleContextLost();
   }
 
+  handleContextRestored(): void {
+    this.pipeline.handleContextRestored();
+  }
+
   dispose(): void {
     this.pipeline.dispose();
   }

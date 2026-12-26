@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `34eace589a85c1163ce63e7a0d2c7822a0de6be0a825a999362d14b2b63ec85c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8a10df736d3d5ec55e1eaa0c6d9cc09faccb80c9342a5a266015a323d4de4667`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -15410,8 +15410,8 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/session/media/memory-media-plane-bus.ts` | `1616d229067f513a12c67319aec28649e3a0afdf77779f9071b595dc024ff193` |
 | `src/infrastructure/session/media/session-media-plane.ts` | `ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225` |
 | `src/infrastructure/solavis-engine/engine.ts` | `0423688b80b4b47ff5609c168af22d6d01020fc6d994ddba9b7e5f5395c6ca64` |
-| `src/infrastructure/solavis-engine/ibl.ts` | `f45e8fb9f41137dd035f019e5a11da8ae9686e7bd305787a0f726aa4378463c8` |
-| `src/infrastructure/solavis-engine/index.ts` | `f3ff77199315aa10dfddce16f445d0dc8c2b608ba3bd426257f0709081584f9d` |
+| `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
+| `src/infrastructure/solavis-engine/index.ts` | `e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |

@@ -12,6 +12,7 @@ import {
   createSolavisRenderer,
   disposeSolavisObject3DGpuResources,
   type SolavisEngine,
+  type SolavisNeutralStudioIblHandle,
 } from '../../../infrastructure/solavis-engine';
 
 export type ItemModelPreviewState =
@@ -65,7 +66,7 @@ const DEFAULT_MESSAGES: ItemModelPreviewMessages = {
 export class ItemModelPreviewRuntime {
   private readonly solavisEngine: SolavisEngine;
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly disposeIbl: () => void;
+  private readonly studioIbl: SolavisNeutralStudioIblHandle;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
   private readonly controls: OrbitControls;
@@ -94,9 +95,15 @@ export class ItemModelPreviewRuntime {
       preserveDrawingBuffer: true,
       toneMappingExposure: 1,
       maxPixelRatio: 2,
+      onContextLost: () => {
+        if (!this.disposed) this.studioIbl?.handleContextLost();
+      },
+      onContextRestored: () => {
+        if (!this.disposed) this.studioIbl?.handleContextRestored();
+      },
     });
     this.renderer = this.solavisEngine.renderer;
-    this.disposeIbl = createSolavisNeutralStudioIbl(this.renderer, this.scene, 0.85);
+    this.studioIbl = createSolavisNeutralStudioIbl(this.renderer, this.scene, 0.85);
 
     this.scene.background = null;
     this.scene.add(this.modelContainer);
@@ -254,7 +261,7 @@ export class ItemModelPreviewRuntime {
     this.renderer.setAnimationLoop(null);
     this.controls.dispose();
     this.removeCurrentModel();
-    this.disposeIbl();
+    this.studioIbl.dispose();
     disposeSolavisObject3DGpuResources(this.scene);
     this.solavisEngine.dispose({ forceContextLoss: true });
   }

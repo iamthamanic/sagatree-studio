@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `09b948c3463368601461478e3734b86185ff1779a4bb65b0cf37e34180fb1791`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `fab59022ef13a34f01e7303f6d087e84dd98c37abb84a0b69fc672c51c493efd`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7773,6 +7773,10 @@ export class AtlasThreePostFx {
     this.pipeline.handleContextLost();
   }
 
+  handleContextRestored(): void {
+    this.pipeline.handleContextRestored();
+  }
+
   dispose(): void {
     this.pipeline.dispose();
   }
@@ -8716,6 +8720,7 @@ export class AtlasThreeRuntimeFx {
 
   handleContextRestored(onReady: () => void): void {
     if (this.disposed) return;
+    this.postFx.handleContextRestored();
     this.ibl.dispose(this.scene);
     const fallback = createProceduralWarmEnvMap(this.renderer);
     this.scene.environment = fallback;
@@ -20011,8 +20016,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/media/optimizer/index.ts` | `c1b162af47239195707de742a8991bea14d85f2238108968613c3bad3d91cf02` |
 | `src/infrastructure/media/optimizer/media-optimizer.ts` | `7d58424f12b7855ccb3c0153270628850e03afc15c285b1fc2b47218918255d9` |
 | `src/infrastructure/solavis-engine/engine.ts` | `0423688b80b4b47ff5609c168af22d6d01020fc6d994ddba9b7e5f5395c6ca64` |
-| `src/infrastructure/solavis-engine/ibl.ts` | `f45e8fb9f41137dd035f019e5a11da8ae9686e7bd305787a0f726aa4378463c8` |
-| `src/infrastructure/solavis-engine/index.ts` | `f3ff77199315aa10dfddce16f445d0dc8c2b608ba3bd426257f0709081584f9d` |
+| `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
+| `src/infrastructure/solavis-engine/index.ts` | `e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
@@ -20041,10 +20046,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `3ba09b6c60037ffda7d039f55d5d0b1994f543905cf7ba236249854ffb60577c` |
 | `src/infrastructure/world/atlas-three/atlas-three-picking.ts` | `b92a893073bc412e020b62ddfac106c559f10304ef85829c908b58a5111b0618` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
-| `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `35e90b8875bbae3fceece8099dcaa612c855c22a1f2c8fbf2f479c85d77e4d63` |
+| `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `73da6e50a10d8e0747bfe3fe6f9eb59857af8633537d137ff0f4aab62d218dfa` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `b2553b94eb440e230dffb2ed4fa6757382caf5086aa077c3b2d139e0fb962899` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `4838bb3b7704c0edf075a1c5e886da927ebc3e2d2c11a15a87e69bea70d5f407` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `e2d673d89f44e333974eaecbaaeefd87891cef76814524cd49b2547bf0af2987` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `93a4ab83fbf1eab0f15d71a106a3054ef15f5276e7012d7c92fcea20cb9088fd` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `29200d016ae5da0e4460e9283979ea47b87b07f1b32e9eb91bed20018baae3e1` |
