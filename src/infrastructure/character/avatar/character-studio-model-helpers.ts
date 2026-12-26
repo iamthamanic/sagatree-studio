@@ -317,16 +317,19 @@ export function applyMorphStateToRoot(args: {
   speciesId: string | null;
   earsTraitId?: string | null;
   faceTriangle: AvatarFaceTriangleStateV1 | undefined;
+  suppressBodyHeight?: boolean;
 }): void {
   const bipolar = new Map<string, number>();
-  const hasExplicitHeightMeters =
-    typeof args.morph.heightMeters === 'number' && Number.isFinite(args.morph.heightMeters);
+  const suppressHeightMorph =
+    Boolean(args.suppressBodyHeight) &&
+    typeof args.morph.heightMeters === 'number' &&
+    Number.isFinite(args.morph.heightMeters);
   for (const [key, value] of Object.entries(args.morph.body)) {
     if (typeof value === 'number' && Number.isFinite(value)) {
-      // Avoid double scaling when uniform stature heightMeters is applied on modelContainer.scale.
+      // Avoid double scaling only when uniform stature heightMeters replaces sd_body_height on modelContainer.scale.
       bipolar.set(
         `sd_body_${key}`,
-        key === 'height' && hasExplicitHeightMeters ? 0 : Math.max(-1, Math.min(1, value)),
+        key === 'height' && suppressHeightMorph ? 0 : Math.max(-1, Math.min(1, value)),
       );
     }
   }

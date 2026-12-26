@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8b08c1b0e258d347a51bbd25ae5c690067976ac6789bbd00c981c8a7b9631a27`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `0d34b0c7de6643f0f994cdf57b67908ad596fcf03ad6866ccf77d9d1ece35d8d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4692,10 +4692,10 @@ export class AvatarModularTraitsRuntime {
     morph: MorphSnapshot,
     speciesId: string | null,
   ): void {
-    const bipolar = new Map<string, number>();
+    const bipolar = new Map<string, number>(); const noH = typeof morph.heightMeters === 'number' && Number.isFinite(morph.heightMeters);
     for (const [key, value] of Object.entries(morph.body)) {
       if (typeof value === 'number' && Number.isFinite(value)) {
-        bipolar.set(`sd_body_${key}`, Math.max(-1, Math.min(1, value)));
+        bipolar.set(`sd_body_${key}`, key === 'height' && noH ? 0 : Math.max(-1, Math.min(1, value)));
       }
     }
     for (const [key, value] of Object.entries(morph.face)) {
@@ -7551,16 +7551,19 @@ export function applyMorphStateToRoot(args: {
   speciesId: string | null;
   earsTraitId?: string | null;
   faceTriangle: AvatarFaceTriangleStateV1 | undefined;
+  suppressBodyHeight?: boolean;
 }): void {
   const bipolar = new Map<string, number>();
-  const hasExplicitHeightMeters =
-    typeof args.morph.heightMeters === 'number' && Number.isFinite(args.morph.heightMeters);
+  const suppressHeightMorph =
+    Boolean(args.suppressBodyHeight) &&
+    typeof args.morph.heightMeters === 'number' &&
+    Number.isFinite(args.morph.heightMeters);
   for (const [key, value] of Object.entries(args.morph.body)) {
     if (typeof value === 'number' && Number.isFinite(value)) {
-      // Avoid double scaling when uniform stature heightMeters is applied on modelContainer.scale.
+      // Avoid double scaling only when uniform stature heightMeters replaces sd_body_height on modelContainer.scale.
       bipolar.set(
         `sd_body_${key}`,
-        key === 'height' && hasExplicitHeightMeters ? 0 : Math.max(-1, Math.min(1, value)),
+        key === 'height' && suppressHeightMorph ? 0 : Math.max(-1, Math.min(1, value)),
       );
     }
   }
@@ -7649,7 +7652,7 @@ export function applyMorphStateToRoot(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:417
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:420
 
 ```ts
 export function applyViewportOutfitVisibilityToRoot(
@@ -7687,7 +7690,7 @@ export function applyViewportOutfitVisibilityToRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:451
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:454
 
 ```ts
 export function resolveHumanoidBones(
@@ -7720,7 +7723,7 @@ export function resolveHumanoidBones(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:480
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:483
 
 ```ts
 export function applyStudioLookProfileHelper(args: {
@@ -8702,7 +8705,7 @@ export class CharacterStudioRuntime {
     else this.creatorShaderRuntime.unbind();
     void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
     if (isFirstPartyMaster) {
-      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });
+      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true });
     }
     this.applyViewportOutfitVisibility();
   }
@@ -8722,7 +8725,7 @@ export class CharacterStudioRuntime {
     if (this.isModelLoading || !this.currentRoot) return;
     const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;
     const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
-    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });
+    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle, suppressBodyHeight: this.loadedModelIsFirstPartyMaster });
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
     this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
@@ -15520,7 +15523,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `95aec9589229c8edbf02fdd6f4c4dab14d6f6c9ab37fad975496e6908e02cea9` |
-| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `661c430ef9f7e7e3ff07d777295a9356bad6614f975e2b5cee162a5b6fe6fb2b` |
+| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `c20ee75311c1efbe033d61062fab38cb0f5e616400f6e492a06a47354f5c1569` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `8ac353045013c15319835fe5416cec578b26135116038da0cd02723bba89cf23` |
 | `src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts` | `7e5afb11b23b4ba327d1c7eb5769b24e98ec9cc4184dd2926a1a0a3b9f6da279` |
 | `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `c8d73799025eb41c19deb58a717945068070783d3a0f43d11c2d6b4e985ee156` |
@@ -15535,9 +15538,9 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
 | `src/infrastructure/character/avatar/character-studio-lighting.ts` | `a1e795962df1b490ed9078cd621c9204eda784a5d590c3bd5dc7c98e5035b10d` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `2a2c5bfbd7c69b4ed860160543b1a2968fc800d80638b59373f994abd6bfcc7a` |
+| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `bddfe1494f9cb5caa2d4669063abe3bb64328cbf4a9a32e451d508ade2f33cf9` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `5de974b5138b9d9bf0777fb4d784d2089d8ecfbb785ade2b866c0d55458960ee` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `6e00b012eaa2e3077b438bf39d25d3b3738c6501939727f203130b8a689a6f88` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `195b9cfa294b030883bb9ef0a306f58eb863b7e899887aeb8ffde2989aa70a23` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |

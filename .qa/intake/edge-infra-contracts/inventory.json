@@ -30333,7 +30333,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "sha256": "661c430ef9f7e7e3ff07d777295a9356bad6614f975e2b5cee162a5b6fe6fb2b"
+            "sha256": "c20ee75311c1efbe033d61062fab38cb0f5e616400f6e492a06a47354f5c1569"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
@@ -30393,7 +30393,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-            "sha256": "2a2c5bfbd7c69b4ed860160543b1a2968fc800d80638b59373f994abd6bfcc7a"
+            "sha256": "bddfe1494f9cb5caa2d4669063abe3bb64328cbf4a9a32e451d508ade2f33cf9"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
@@ -30401,7 +30401,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "6e00b012eaa2e3077b438bf39d25d3b3738c6501939727f203130b8a689a6f88"
+            "sha256": "195b9cfa294b030883bb9ef0a306f58eb863b7e899887aeb8ffde2989aa70a23"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
@@ -30761,7 +30761,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "8b08c1b0e258d347a51bbd25ae5c690067976ac6789bbd00c981c8a7b9631a27",
+      "sourceContractSha256": "0d34b0c7de6643f0f994cdf57b67908ad596fcf03ad6866ccf77d9d1ece35d8d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -32591,31 +32591,31 @@
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
           "line": 308,
-          "endLine": 415,
+          "endLine": 418,
           "name": "applyMorphStateToRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 417,
-          "endLine": 449,
+          "line": 420,
+          "endLine": 452,
           "name": "applyViewportOutfitVisibilityToRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 451,
-          "endLine": 478,
+          "line": 454,
+          "endLine": 481,
           "name": "resolveHumanoidBones"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 467,
-          "endLine": 468,
+          "line": 470,
+          "endLine": 471,
           "name": "pick"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 480,
-          "endLine": 511,
+          "line": 483,
+          "endLine": 514,
           "name": "applyStudioLookProfileHelper"
         },
         {
