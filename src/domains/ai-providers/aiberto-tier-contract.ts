@@ -236,3 +236,30 @@ export function classifyAibertoIntent(
   }
   return buildResult('rulebook_lookup', 'rulebook.lookup', activeTier);
 }
+
+const STRONG_RULE_TERM_RE =
+  /(?:^|[\s,.;:!?()'"-])(?:regel(?:n|buch|erk[aä]rung)?|rule(?:s|book)?|§\s*\d+|w20|d20|w[uü]rfl(?:e|n|el)|w[uü]rfel(?:n|probe|wurf)?|probe|proben|schleich(?:en|e)?|stealth|heimlichkeit|initiative|kritisch(?:e[rn]?)?|crit(?:ical)?|nat\s*20|nat\s*1|erfolgsgrad(?:e)?|degrees?\s+of\s+success|vorteil|nachteil|advantage|disadvantage|momentum|schaden|damage|traglast|encumbrance|inventar|inventory|attribut(?:e|werte)?|attributes?|fertigkeit(?:en)?|bonuses?|modifikator|modifier|sg\s*\d+|dc\s*\d+|gelegenheit(?:sangriff)?|opportunity\s+attack|charakterbogen|character\s+sheet|erfahrungsbonus|experience\s+bonus|xp|ep|hp|leben(?:spunkte)?|ausdauer|stamina|hit\s*points|carry\s+weight|schwierigkeit(?:en)?|difficulty|basischeck|base\s+check)(?=$|[\s,.;:!?()'"-])/i;
+
+/**
+ * Selective RAG gate for Scholar: attach SagaTree rulebook excerpts and deterministic widgets
+ * only when the prompt genuinely asks about rules, rolls/checks, character sheet, or navigation.
+ */
+export function shouldAttachRulebookRag(
+  prompt: string,
+  locale: AibertoTierLocale = 'de',
+): boolean {
+  const trimmed = prompt.trim().slice(0, MAX_CLASSIFY_PROMPT_CHARS);
+  if (!trimmed) return false;
+  const classification = classifyAibertoIntent(trimmed, 'scholar', locale);
+  if (
+    classification.intent === 'write_action' ||
+    classification.intent === 'story_longform' ||
+    classification.intent === 'brainstorm_or_explain'
+  ) {
+    return false;
+  }
+  if (classification.intent === 'app_navigate') return true;
+  if (classification.intent === 'sheet_inspect') return true;
+  if (STRONG_RULE_TERM_RE.test(trimmed)) return true;
+  return false;
+}

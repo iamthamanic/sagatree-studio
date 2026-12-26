@@ -15,6 +15,7 @@ export {
   getAibertoTierLabel,
   parseAibertoTier,
   requiredTierForCapability,
+  shouldAttachRulebookRag,
   tierHasCapability,
   type AibertoCapability,
   type AibertoIntentClassification,

@@ -7,6 +7,7 @@
  */
 import {
   runAibertoNoviceEngine,
+  shouldAttachRulebookRag,
   type AibertoReplyBlock,
   type AibertoTierLocale,
   type NoviceCharacterContext,
@@ -15,9 +16,13 @@ import {
 import type { RulebookIndex } from '../../domains/rulebook';
 import type { AibertoScholarModelRecommendation } from './aiberto-hardware-probe';
 import type {
+  ScholarHistoryTurn,
   ScholarWorkerCommand,
   ScholarWorkerEvent,
 } from './aiberto-scholar-webgpu.worker';
+
+export { shouldAttachRulebookRag };
+export type { ScholarHistoryTurn };
 
 export type ScholarRuntimeStatus =
   | 'idle'
@@ -36,6 +41,7 @@ export type ScholarProgressSnapshot = {
   readonly totalMb: number;
   readonly modelId: string | null;
   readonly errorMessage: string | null;
+  readonly detailText: string | null;
 };
 
 export type ScholarWorkerLike = {
@@ -56,9 +62,16 @@ export type ScholarHybridAskInput = {
   readonly locale: AibertoTierLocale;
   readonly index: RulebookIndex;
   readonly character?: NoviceCharacterContext | null;
+  readonly history?: readonly ScholarHistoryTurn[];
   readonly onToken?: (text: string) => void;
   readonly signal?: AbortSignal;
 };
+
+const MAX_PROMPT_CHARS = 4_000;
+const MAX_RULE_FACTS_CHARS = 16_000;
+const MAX_ACCUMULATED_CHARS = 32_000;
+const MAX_MODEL_ID_CHARS = 128;
+const MAX_ERROR_CHARS = 300;
 
 export type ScholarHybridAskResult =
   | {
@@ -100,7 +113,13 @@ function isValidWorkerLike(value: unknown): value is ScholarWorkerLike {
 }
 
 function defaultWorkerFactory(): ScholarWorkerLike {
+  const allowGlobalStub = Boolean(
+    typeof import.meta !== 'undefined' &&
+      import.meta.env &&
+      (import.meta.env.DEV || import.meta.env.MODE === 'test'),
+  );
   if (
+    allowGlobalStub &&
     typeof window !== 'undefined' &&
     window.__SAGATREE_AIBERTO_SCHOLAR_STUB__ &&
     typeof window.__SAGATREE_AIBERTO_SCHOLAR_STUB__.createWorker === 'function'
@@ -142,7 +161,7 @@ export function createAibertoScholarRuntime(
   options: ScholarRuntimeOptions = {},
 ): AibertoScholarRuntime {
   const workerFactory = options.workerFactory ?? defaultWorkerFactory;
-  const clearCacheTimeoutMs = options.clearCacheTimeoutMs ?? 1_500;
+  const clearCacheTimeoutMs = options.clearCacheTimeoutMs ?? 5_000;
   let worker: ScholarWorkerLike | null = null;
   let currentInitId: string | null = null;
   let currentRequestId: string | null = null;
@@ -167,6 +186,7 @@ export function createAibertoScholarRuntime(
     totalMb: 0,
     modelId: null,
     errorMessage: null,
+    detailText: null,
   };
 
   const listeners = new Set<(snap: ScholarProgressSnapshot) => void>();
@@ -233,8 +253,7 @@ export function createAibertoScholarRuntime(
     if (typeof msg.type !== 'string') return;
 
     if (msg.type === 'progress') {
-      if (!pendingInitResolve) return;
-      if (msg.initId !== undefined && msg.initId !== currentInitId) return;
+      if (!pendingInitResolve || msg.initId !== currentInitId) return;
       const pct =
         typeof msg.percent === 'number' && Number.isFinite(msg.percent)
           ? Math.max(0, Math.min(100, Math.round(msg.percent)))
@@ -248,16 +267,19 @@ export function createAibertoScholarRuntime(
           ? Math.max(0, Math.round(msg.totalMb))
           : snapshot.totalMb;
       const phase = isValidPhase(msg.phase) ? msg.phase : 'downloading';
-      emit({ status: 'downloading', percent: pct, phase, loadedMb, totalMb });
+      const detailText =
+        typeof msg.detailText === 'string' && msg.detailText.trim()
+          ? msg.detailText.trim().slice(0, 200)
+          : null;
+      emit({ status: 'downloading', percent: pct, phase, loadedMb, totalMb, detailText });
       return;
     }
 
     if (msg.type === 'ready') {
-      if (!pendingInitResolve) return;
-      if (msg.initId !== undefined && msg.initId !== currentInitId) return;
+      if (!pendingInitResolve || msg.initId !== currentInitId) return;
       const modelId =
         typeof msg.modelId === 'string' && msg.modelId.trim()
-          ? msg.modelId.trim()
+          ? msg.modelId.trim().slice(0, MAX_MODEL_ID_CHARS)
           : snapshot.modelId ?? 'WebGPU';
       emit({
         status: 'ready',
@@ -265,6 +287,7 @@ export function createAibertoScholarRuntime(
         phase: null,
         modelId,
         errorMessage: null,
+        detailText: null,
       });
       settlePendingInit(true);
       return;
@@ -281,6 +304,7 @@ export function createAibertoScholarRuntime(
         totalMb: 0,
         modelId: null,
         errorMessage: null,
+        detailText: null,
       });
       resolve?.();
       return;
@@ -296,8 +320,11 @@ export function createAibertoScholarRuntime(
       ) {
         return;
       }
-      activeAskMeta.accumulated += msg.text;
-      activeAskMeta.onToken?.(msg.text);
+      const remaining = MAX_ACCUMULATED_CHARS - activeAskMeta.accumulated.length;
+      if (remaining <= 0) return;
+      const clipped = msg.text.length > remaining ? msg.text.slice(0, remaining) : msg.text;
+      activeAskMeta.accumulated += clipped;
+      activeAskMeta.onToken?.(clipped);
       return;
     }
 
@@ -311,10 +338,11 @@ export function createAibertoScholarRuntime(
         return;
       }
       const meta = activeAskMeta;
-      const text = typeof msg.text === 'string' && msg.text ? msg.text : meta.accumulated;
+      const rawText = typeof msg.text === 'string' && msg.text ? msg.text : meta.accumulated;
+      const text = rawText.slice(0, MAX_ACCUMULATED_CHARS);
       const modelName =
         typeof msg.modelId === 'string' && msg.modelId.trim()
-          ? msg.modelId.trim()
+          ? msg.modelId.trim().slice(0, MAX_MODEL_ID_CHARS)
           : meta.modelName;
       emit({ status: 'ready', errorMessage: null });
       settlePendingAsk({
@@ -329,8 +357,11 @@ export function createAibertoScholarRuntime(
 
     if (msg.type === 'error') {
       const code = typeof msg.code === 'string' ? msg.code : 'WORKER_ERROR';
-      const errMsg = typeof msg.message === 'string' ? msg.message : 'Worker error.';
-      if (pendingInitResolve && (!msg.initId || msg.initId === currentInitId)) {
+      const errMsg =
+        typeof msg.message === 'string' && msg.message.trim()
+          ? msg.message.trim().slice(0, MAX_ERROR_CHARS)
+          : 'Worker error.';
+      if (pendingInitResolve && msg.initId === currentInitId) {
         emit({
           status: code === 'ABORTED' ? 'awaiting-consent' : 'error',
           phase: null,
@@ -339,7 +370,7 @@ export function createAibertoScholarRuntime(
         settlePendingInit(false);
         return;
       }
-      if (pendingAskResolve && (!msg.requestId || msg.requestId === currentRequestId)) {
+      if (pendingAskResolve && msg.requestId === currentRequestId) {
         const meta = activeAskMeta;
         emit({
           status: 'ready',
@@ -422,10 +453,17 @@ export function createAibertoScholarRuntime(
     },
     confirmDownload: (model) => {
       if (pendingInitResolve) {
-        worker?.postMessage({ type: 'abort' });
+        worker?.postMessage({ type: 'abort', initId: currentInitId ?? undefined });
         settlePendingInit(false);
       }
-      const w = ensureWorker();
+      let w: ScholarWorkerLike;
+      try {
+        w = ensureWorker();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to start WebGPU worker.';
+        emit({ status: 'error', phase: null, errorMessage: msg.slice(0, MAX_ERROR_CHARS) });
+        return Promise.resolve(false);
+      }
       const initId = newCorrelationId('init');
       currentInitId = initId;
       emit({
@@ -436,18 +474,26 @@ export function createAibertoScholarRuntime(
         loadedMb: 0,
         phase: 'checking',
         errorMessage: null,
+        detailText: null,
       });
       return new Promise<boolean>((resolve) => {
         pendingInitResolve = resolve;
-        w.postMessage({ type: 'init', initId, modelId: model.modelId, sizeMb: model.sizeMb });
+        try {
+          w.postMessage({ type: 'init', initId, modelId: model.modelId, sizeMb: model.sizeMb });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Failed to initialize WebGPU worker.';
+          emit({ status: 'error', phase: null, errorMessage: msg.slice(0, MAX_ERROR_CHARS) });
+          settlePendingInit(false);
+        }
       });
     },
     cancelDownload: () => {
       if (worker && pendingInitResolve) {
-        worker.postMessage({ type: 'abort' });
+        worker.postMessage({ type: 'abort', initId: currentInitId ?? undefined });
+        disposeWorker();
       }
       if (pendingInitResolve) {
-        emit({ status: 'awaiting-consent', phase: null, errorMessage: null });
+        emit({ status: 'awaiting-consent', phase: null, errorMessage: null, detailText: null });
         settlePendingInit(false);
       }
     },
@@ -499,24 +545,43 @@ export function createAibertoScholarRuntime(
         totalMb: 0,
         modelId: null,
         errorMessage: null,
+        detailText: null,
       });
     },
     askScholarHybrid: async (input) => {
-      const noviceResult = runAibertoNoviceEngine({
-        prompt: input.prompt,
-        locale: input.locale,
-        index: input.index,
-        character: input.character,
-        activeTier: 'scholar',
-      });
-      const attachedWidgets = noviceResult.blocks.filter((b) => b.type !== 'markdown');
+      const safePrompt = input.prompt.trim().slice(0, MAX_PROMPT_CHARS);
+      const useRag = shouldAttachRulebookRag(safePrompt, input.locale);
+      const noviceResult = useRag
+        ? runAibertoNoviceEngine({
+            prompt: safePrompt,
+            locale: input.locale,
+            index: input.index,
+            character: input.character,
+            activeTier: 'scholar',
+          })
+        : null;
+      const hasGroundedEvidence = Boolean(
+        noviceResult &&
+          (noviceResult.citations.length > 0 ||
+            noviceResult.blocks.some((b) => b.type !== 'markdown')),
+      );
+      const attachedWidgets =
+        noviceResult && hasGroundedEvidence
+          ? noviceResult.blocks.filter((b) => b.type !== 'markdown')
+          : [];
+      const ragCitations = noviceResult && hasGroundedEvidence ? noviceResult.citations : [];
+      const ruleFacts =
+        noviceResult && hasGroundedEvidence
+          ? noviceResult.ruleFactsForRag.slice(0, MAX_RULE_FACTS_CHARS)
+          : '';
+      const fallbackBlocks = noviceResult ? noviceResult.blocks : [];
 
       if (input.signal?.aborted) {
         return {
           status: 'aborted',
           message: input.locale === 'en' ? 'Generation stopped.' : 'Antwort gestoppt.',
-          fallbackBlocks: noviceResult.blocks,
-          citations: noviceResult.citations,
+          fallbackBlocks,
+          citations: ragCitations,
         };
       }
 
@@ -527,8 +592,8 @@ export function createAibertoScholarRuntime(
             input.locale === 'en'
               ? 'Local Scholar model is not loaded yet.'
               : 'Das lokale Gelehrter-Modell ist noch nicht geladen.',
-          fallbackBlocks: noviceResult.blocks,
-          citations: noviceResult.citations,
+          fallbackBlocks,
+          citations: ragCitations,
         };
       }
 
@@ -551,15 +616,29 @@ export function createAibertoScholarRuntime(
         activeAskMeta = {
           onToken: input.onToken,
           noviceBlocks: attachedWidgets,
-          fullFallbackBlocks: noviceResult.blocks,
-          citations: noviceResult.citations,
+          fullFallbackBlocks: fallbackBlocks,
+          citations: ragCitations,
           modelName: snapshot.modelId ?? 'WebGPU',
           accumulated: '',
         };
 
         if (input.signal) {
           const onAbort = () => {
-            worker?.postMessage({ type: 'abort', requestId });
+            try {
+              worker?.postMessage({ type: 'abort', requestId });
+            } catch {
+              // ignore
+            }
+            if (currentRequestId === requestId && pendingAskResolve) {
+              const meta = activeAskMeta;
+              emit({ status: worker ? 'ready' : 'idle', errorMessage: null });
+              settlePendingAsk({
+                status: 'aborted',
+                message: input.locale === 'en' ? 'Generation stopped.' : 'Antwort gestoppt.',
+                fallbackBlocks: meta?.fullFallbackBlocks ?? [],
+                citations: meta?.citations ?? [],
+              });
+            }
           };
           input.signal.addEventListener('abort', onAbort, { once: true });
           activeAbortCleanup = () => {
@@ -567,13 +646,25 @@ export function createAibertoScholarRuntime(
           };
         }
 
-        worker?.postMessage({
-          type: 'generate',
-          requestId,
-          prompt: input.prompt,
-          locale: input.locale,
-          ruleFacts: noviceResult.ruleFactsForRag,
-        });
+        try {
+          worker?.postMessage({
+            type: 'generate',
+            requestId,
+            prompt: safePrompt,
+            locale: input.locale,
+            ruleFacts,
+            history: input.history,
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Worker postMessage failed.';
+          emit({ status: 'error', errorMessage: msg.slice(0, MAX_ERROR_CHARS) });
+          settlePendingAsk({
+            status: 'error',
+            message: msg.slice(0, MAX_ERROR_CHARS),
+            fallbackBlocks,
+            citations: ragCitations,
+          });
+        }
       });
     },
     dispose: () => {
