@@ -12,6 +12,7 @@ import { seedAibertoHatched } from './helpers/aiberto-prefs';
 const SCREENSHOT_DIR =
   process.env.SAGATREE_SWARM_I18N_SHOT_DIR ||
   path.join(process.cwd(), '.qa', 'test-results', 'i18n-swarm-en-audit');
+const CAPTURE_SCREENSHOTS = Boolean(process.env.SAGATREE_SWARM_I18N_SHOT_DIR || !process.env.CI);
 
 const GERMAN_UI_TERMS: readonly { readonly pattern: RegExp; readonly label: string }[] = [
   { pattern: /\bEinstellungen\b/i, label: 'Einstellungen' },
@@ -268,12 +269,14 @@ async function scanAndCapture(
 ) {
   await waitForSettle(page, 900);
   const filePath = path.join(SCREENSHOT_DIR, filename);
-  await page.screenshot({
-    path: filePath,
-    fullPage: false,
-    animations: 'disabled',
-    timeout: 60_000,
-  });
+  if (CAPTURE_SCREENSHOTS) {
+    await page.screenshot({
+      path: filePath,
+      fullPage: false,
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+  }
 
   const snapshot = await page.evaluate(() => {
     const bodyText = document.body?.innerText ?? '';
