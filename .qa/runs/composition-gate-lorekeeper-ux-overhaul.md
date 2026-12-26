@@ -1,8 +1,8 @@
 # Composition Gate — lorekeeper-ux-overhaul
 
 - Feature slug: `lorekeeper-ux-overhaul`
-- HEAD_SHA: 0c79df77959c323e12b2951777a036ecb178734c
-- BASE_SHA: 34c6d2b1b7a6f14f3855a39a54230238f5d455c0
+- HEAD_SHA: 680087027c54fee9a58419ceab2dc9955e8e9b12
+- BASE_SHA: f9a6e54a896d8013a6cd6716b1b0025a6d96e460
 - Date: 2026-12-26
 - Verdict: CLEAR
 - Acceptance tier: `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run build` (PASS in 10.00s), `npm run test-gate` (PASS — incl. `lorekeeper-ux-overhaul.self-test.mjs`, `lore-01-lorekeeper-upgrade.self-test.mjs`, `lorekeeper-foundation.self-test.mjs`, `i18n-02-parity-drift-check` 835/835 DE/EN keys, `architecture-boundary-check`), `npm run check:stack-migration-prep` (PASS — `42/42` + `6/6`, 0 stale), `e2e/lore-01-lorekeeper-upgrade.spec.ts` + `e2e/lorekeeper-ux-overhaul.spec.ts` (PASS — 2/2 in 22.8s), screenshots visually verified on DE & EN.
