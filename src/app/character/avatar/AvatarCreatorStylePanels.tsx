@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Eye, EyeSlash, Info, Plus, Sparkle, Trash } from '@phosphor-icons/react';
+import { Cpu, Eye, EyeSlash, Info, Plus, Sparkle, Trash } from '@phosphor-icons/react';
 import {
   EYE_IRIS_PRESETS,
   EYE_PUPIL_LABELS_DE,
@@ -264,7 +264,7 @@ export function AvatarCreatorStylePanels({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <Label htmlFor="skin-metallic">Metallisch (Cyborg)</Label>
+              <Label htmlFor="skin-metallic" className="inline-flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />Metallisch (Cyborg)</Label>
               <output className="font-mono">{Math.round(style.skin.metallic * 100)}%</output>
             </div>
             <Slider
@@ -287,7 +287,7 @@ export function AvatarCreatorStylePanels({
           </div>
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <Label htmlFor="skin-wrinkles">Falten / Hautalter</Label>
+              <Label htmlFor="skin-wrinkles" className="inline-flex items-center gap-1.5"><Sparkle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />Falten / Hautalter</Label>
               <output className="font-mono">{Math.round(style.skin.wrinkleIntensity * 100)}%</output>
             </div>
             <Slider

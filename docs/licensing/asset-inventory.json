@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T21:38:31.153Z",
+  "generated_at": "2026-12-26T22:38:51.476Z",
   "rules_version": 1,
-  "count": 802,
+  "count": 810,
   "assets": [
     {
       "path": "assets/item-icon-style-refs/style-ref-potion.png",
@@ -3307,7 +3307,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-feminine-v1.vrm",
-      "sha256": "c0f03b185b484ac0c9045970acf7e293f6a37839ddba4b31edf0dc3be0eb04fa",
+      "sha256": "0e194a971728d476566030159224b6ae074b8a95bd41d4aa2af821a095595067",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3320,7 +3320,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-masculine-v1.vrm",
-      "sha256": "516efb16b87b86a0c178ecbcdcc98d3c6903dca358036c74580e054facddb936",
+      "sha256": "01eb0d8625076f2dc8ba79095f1c3ec84e8d33d16be0c5befdebaef80b09720c",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3333,7 +3333,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-neutral-v1.vrm",
-      "sha256": "d8b50f530964ba3c5662809b0e969c55a0fdc23d5a2c74f761729d0c21a93dd8",
+      "sha256": "745f994ffef1fccecf76d0cfc95bea8192f959433401a46a69180bd8d78dd4c0",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3343,6 +3343,110 @@
       "runtime_required": true,
       "status": "cleared",
       "rule_id": "species-master-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/cyber.webp",
+      "sha256": "79a9d9df958d14ba10d488dc9e23371b26fd475b62317a3a8adbb48b56c38764",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/elven.webp",
+      "sha256": "dfa67ebc08db7dbaa284f6b771b9a60e5d4ebac0943a56d94cb0ce50cc641747",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/heroic.webp",
+      "sha256": "3e11c852e6d764505bebf415792262369bfcae108c4f0762f6fd494d62fcef78",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/mystic.webp",
+      "sha256": "8db771c75bd2c263d30c0d7dd481621fb08938f1cf45a5fcea972dc8717cbb7f",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/noble.webp",
+      "sha256": "9a59028a82640326dcbdc88027e52de50cf52f68c44cb87f28a80a3cfd2f98ae",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/rugged.webp",
+      "sha256": "42b7f6a14216e0e83635b6f0af007abf86fbecd658263275de7a33e7f80b0a4e",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/soft.webp",
+      "sha256": "c8497deda3a19bc40d6f3a6bf5f7643807c9b6dbefe8f47b889c1159a25cd38b",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/face-presets/stern.webp",
+      "sha256": "133ae5b74547e7ba16f4d4c5175a5aa8487bb8ef0b9da13afe98d7dbc2f77220",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-braided/feminine.glb",

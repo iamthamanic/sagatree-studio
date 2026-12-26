@@ -77,8 +77,8 @@ import {
   assertAvatarModelResponseIsNotHtml,
   AvatarModelPrecheckError,
   clothingTint,
+  computeAvatarStatureScale,
   fetchAndPrepareAvatarModel,
-  getSpeciesStatureScale,
   includesHint,
   isAbortError,
   isFirstPartyMasterModelUrl,
@@ -118,7 +118,7 @@ type RuntimeStateListener = (state: AvatarRuntimeState) => void;
 type RigAnalysisListener = (analysis: AvatarRigAnalysisResult | null) => void;
 type AnimationStateListener = (state: AvatarAnimationRuntimeState) => void;
 type FacialStateListener = (state: AvatarFacialRuntimeState) => void;
-type MorphInput = { body: Readonly<Record<string, number>>; face: Readonly<Record<string, number>>; age?: number };
+type MorphInput = { body: Readonly<Record<string, number>>; face: Readonly<Record<string, number>>; age?: number; ageYears?: number; heightMeters?: number };
 type OuterBindings = {
   readonly leftOuterBinding?: SagaTreeFaceAnchorTriangleBinding | null;
   readonly rightOuterBinding?: SagaTreeFaceAnchorTriangleBinding | null;
@@ -141,7 +141,7 @@ export class CharacterStudioRuntime {
   private currentSpeciesId: string | null = null;
   private pendingMorph: MorphInput | null = null;
   private loadedModelIsFirstPartyMaster = false;
-  private lastFramedSpeciesId: string | null = null;
+  private lastFramedSpeciesId: string | null = null; private lastFramedScaleY = 1; private loadedModelBaseHeight = 1.75;
   private hasNativeHeightMorph = false;
   private hasNativeBuildMorph = false;
   private runtimeOverlays: RuntimeTraitOverlay[] = [];
@@ -315,16 +315,17 @@ export class CharacterStudioRuntime {
   }
 
   private syncModelContainerScale(): void {
-    const avatar = this.currentAvatar;
-    const manifest = this.currentManifest;
+    const avatar = this.currentAvatar; const manifest = this.currentManifest;
     if (!avatar || !manifest) return;
-    const hasMorphState = Boolean(avatar.morph);
-    const widthScale = this.hasNativeBuildMorph && hasMorphState ? 1 : 0.88 + avatar.body.size * 0.0024;
-    const heightScale = this.hasNativeHeightMorph && hasMorphState ? 1 : 0.88 + avatar.body.height * 0.0024;
-    const baseScale = this.loadedModelIsFirstPartyMaster
-      ? getSpeciesStatureScale(this.currentSpeciesId)
-      : manifest.modelScale;
-    this.modelContainer.scale.set(baseScale * widthScale, baseScale * heightScale, baseScale * widthScale);
+    const s = computeAvatarStatureScale({
+      heightMeters: this.pendingMorph?.heightMeters ?? avatar.morph?.heightMeters, referenceHeightMeters: this.loadedModelBaseHeight, speciesId: this.currentSpeciesId,
+      hasNativeHeightMorph: this.hasNativeHeightMorph, hasNativeBuildMorph: this.hasNativeBuildMorph,
+      hasMorphState: Boolean(avatar.morph), legacyHeightSlider: avatar.body.height,
+      legacySizeSlider: avatar.body.size, isFirstPartyMaster: this.loadedModelIsFirstPartyMaster,
+      manifestScale: manifest.modelScale,
+    });
+    this.modelContainer.scale.set(s.scaleX, s.scaleY, s.scaleZ); this.modelContainer.updateMatrixWorld(true);
+    if (this.currentRoot && Math.abs(s.scaleY - this.lastFramedScaleY) > 0.06) this.applyCameraFrame(this.lastCameraFrame);
   }
 
   async loadModel(url: string, avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): Promise<void> {
@@ -334,6 +335,7 @@ export class CharacterStudioRuntime {
     const abortController = new AbortController();
     this.loadAbortController = abortController;
     this.isModelLoading = true;
+    this.lastCameraFrame = 'full';
     this.currentAvatar = avatar;
     this.currentManifest = manifest;
     this.faceAnchorsModelUrl = null;
@@ -390,7 +392,7 @@ export class CharacterStudioRuntime {
     this.currentRoot = root;
     this.currentVrm = vrm;
     hideOrcTusksIfNonOrc(root, this.currentSpeciesId);
-    this.modelContainer.add(root);
+    this.modelContainer.scale.set(1, 1, 1); this.modelContainer.add(root); this.modelContainer.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(root.getObjectByName('Body_Base') ?? root); this.loadedModelBaseHeight = bb.max.y - bb.min.y > 0.2 ? bb.max.y - bb.min.y : 1.75;
     this.mtoonStyleEnabled = Boolean(vrm);
     this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });
     const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);
@@ -743,9 +745,10 @@ export class CharacterStudioRuntime {
     this.controls.update();
   }
 
+  private lastCameraFrame: AvatarCameraFrameId = 'full';
   applyCameraFrame(frame: AvatarCameraFrameId): void {
     if (this.disposed || !this.currentRoot) return;
-    this.cameraTween = null;
+    this.lastCameraFrame = frame; this.lastFramedScaleY = this.modelContainer.scale.y; this.cameraTween = null;
     if (frame === 'face' || frame === 'feet' || frame === 'portrait') this.setInspectMode(true);
     this.onCameraFrameChange?.(frame, this.inspectMode);
     applyStudioCameraFrameHelper({
@@ -763,7 +766,7 @@ export class CharacterStudioRuntime {
 
   resetCamera(): void {
     if (this.disposed) return;
-    this.cameraTween = null;
+    this.lastCameraFrame = 'full'; this.cameraTween = null;
     this.setInspectMode(false);
     this.onCameraFrameChange?.('full', false);
     this.fitCamera();
@@ -838,7 +841,7 @@ export class CharacterStudioRuntime {
     else this.creatorShaderRuntime.unbind();
     void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
     if (isFirstPartyMaster) {
-      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });
+      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true });
     }
     this.applyViewportOutfitVisibility();
   }
@@ -858,18 +861,18 @@ export class CharacterStudioRuntime {
     if (this.isModelLoading || !this.currentRoot) return;
     const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;
     const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
-    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });
+    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle, suppressBodyHeight: this.loadedModelIsFirstPartyMaster });
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
     this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
-      this.lastFramedSpeciesId = this.currentSpeciesId;
+      this.lastFramedSpeciesId = this.currentSpeciesId; this.lastCameraFrame = 'full';
       this.fitCamera();
     }
   }
 
   private fitCamera(): void {
     if (!this.currentRoot) return;
-    this.cameraTween = null;
+    this.lastFramedScaleY = this.modelContainer.scale.y; this.cameraTween = null;
     fitFullBodyCamera(this.modelContainer, this.camera, this.controls);
   }
 

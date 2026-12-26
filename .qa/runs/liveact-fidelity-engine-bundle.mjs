@@ -4212,11 +4212,434 @@ function releaseLiveActCamera(owner) {
   }
 }
 
-// src/infrastructure/character/liveact/liveact-engine.ts
+// src/infrastructure/character/liveact/liveact-engine-calibration.ts
+var LiveActCalibrationController = class {
+  constructor(host) {
+    this.host = host;
+  }
+  personalSession = null;
+  personalCalibrating = false;
+  personalCapturePaused = false;
+  calibrating = false;
+  calibrationPhase = "neutral";
+  calibrationAccumulator = createLiveActCalibrationAccumulator();
+  rangeAccumulator = createLiveActRangeCalibrationAccumulator();
+  rangeStepIndex = 0;
+  rangeStepStartedAtMs = 0;
+  rangeStepFrameCount = 0;
+  rangeStepHoldMs = LIVEACT_RANGE_STEP_MIN_MS;
+  rangeStepPhase = "armed";
+  rangeStepPeakMax = {};
+  rangeStepPeaks = [];
+  lastEmittedCountdownSec = null;
+  calibrationStartedAtMs = 0;
+  calibrationResolve = null;
+  calibrationStatus = "idle";
+  calibrationMessage = "";
+  isRunning() {
+    return this.calibrating || this.personalCalibrating;
+  }
+  getSnapshot() {
+    return {
+      calibrationStatus: this.calibrationStatus,
+      calibrationMessage: this.calibrationMessage,
+      canAdvanceCalibration: this.computeCanAdvanceCalibration(),
+      calibrationAdvanceLabelDe: this.computeCalibrationAdvanceLabel(),
+      calibrationStepPhase: this.calibrating && this.calibrationPhase === "range" ? this.rangeStepPhase : null,
+      canStartCalibrationHold: this.computeCanStartCalibrationHold(),
+      canRetryCalibrationHold: this.computeCanRetryCalibrationHold(),
+      calibrationStepPeaks: this.rangeStepPeaks,
+      calibrationCountdownSec: this.computeCalibrationCountdownSec(),
+      personalCalibrationActive: this.personalCalibrating,
+      personalCalibrationPhaseLabelDe: this.computePersonalPhaseLabelDe(),
+      canSkipPersonalCalibrationPhase: this.computeCanSkipPersonalPhase()
+    };
+  }
+  startClassic(neutralPromptDe) {
+    return new Promise((resolve) => {
+      this.host.clearPersonalProfile();
+      this.calibrating = true;
+      this.calibrationPhase = "neutral";
+      this.rangeStepIndex = 0;
+      this.rangeStepFrameCount = 0;
+      this.rangeStepPhase = "armed";
+      this.rangeStepPeaks = [];
+      this.rangeStepPeakMax = {};
+      this.lastEmittedCountdownSec = Math.ceil(LIVEACT_CALIBRATION_TIMEOUT_MS / 1e3);
+      this.calibrationAccumulator = createLiveActCalibrationAccumulator();
+      this.calibrationStartedAtMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      this.calibrationResolve = resolve;
+      this.setCalibrationUi("running", neutralPromptDe);
+      this.host.emitStatus(true);
+    });
+  }
+  startPersonalV2() {
+    return new Promise((resolve) => {
+      this.personalCalibrating = true;
+      this.personalCapturePaused = false;
+      this.personalSession = createLiveActPersonalCalibrationSessionV2(
+        this.host.getPersonalScope()
+      );
+      this.calibrationResolve = resolve;
+      const phase0 = LIVEACT_PERSONAL_CALIBRATION_PHASES[0];
+      this.setCalibrationUi(
+        "running",
+        phase0 ? `${phase0.labelDe}: ${phase0.holdDe}` : "Premium-Kalibrierung\u2026"
+      );
+      this.host.emitStatus(true);
+    });
+  }
+  skipPersonalPhase() {
+    if (!this.personalCalibrating || !this.personalSession) return;
+    if (!this.computeCanSkipPersonalPhase()) return;
+    this.personalCapturePaused = false;
+    const advanced = skipLiveActPersonalCalibrationPhase(this.personalSession);
+    if (!advanced) {
+      this.completePersonalCalibration();
+      return;
+    }
+    this.emitPersonalPhasePrompt();
+    this.host.emitStatus(true);
+  }
+  startHold() {
+    if (!this.computeCanStartCalibrationHold()) return;
+    this.rangeStepPhase = "holding";
+    this.rangeStepFrameCount = 0;
+    this.rangeStepPeakMax = {};
+    this.rangeStepPeaks = [];
+    this.rangeStepStartedAtMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    this.lastEmittedCountdownSec = Math.ceil(this.rangeStepHoldMs / 1e3);
+    this.host.emitStatus(true);
+  }
+  retryHold() {
+    if (!this.computeCanRetryCalibrationHold()) return;
+    this.beginRangeStep(this.rangeStepIndex);
+    this.host.emitStatus(true);
+  }
+  advance(stepCount) {
+    if (!this.calibrating || this.calibrationPhase !== "range") return;
+    if (!this.computeCanAdvanceCalibration()) return;
+    const next = this.rangeStepIndex + 1;
+    if (next >= stepCount) {
+      this.completeRangeCalibration();
+      return;
+    }
+    this.beginRangeStep(next);
+    this.host.emitStatus(true);
+  }
+  tick(sample) {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (this.personalCalibrating) {
+      this.tickPersonalCalibration(sample, now);
+      return;
+    }
+    if (!this.calibrating) return;
+    if (this.calibrationPhase === "range") {
+      this.tickRangeCalibration(sample, now);
+      return;
+    }
+    this.emitCountdownIfChanged();
+    if (now - this.calibrationStartedAtMs > LIVEACT_CALIBRATION_TIMEOUT_MS) {
+      this.fail("Kalibrierung fehlgeschlagen \u2014 zu wenig g\xFCltige Frames.");
+      return;
+    }
+    const pushed = pushLiveActCalibrationSample(this.calibrationAccumulator, sample, {
+      headPoseSupported: this.host.qualityProfile.enableHeadPose,
+      limits: this.host.limits
+    });
+    if (!pushed) {
+      this.fail("Gesicht verloren \u2014 Kalibrierung abgebrochen.");
+      return;
+    }
+    if (this.calibrationAccumulator.count >= LIVEACT_CALIBRATION_FRAME_TARGET) {
+      this.completeCalibration();
+    }
+  }
+  cancel(messageDe) {
+    if (!this.calibrating && !this.personalCalibrating) return;
+    this.calibrating = false;
+    this.personalCalibrating = false;
+    this.personalSession = null;
+    this.calibrationPhase = "neutral";
+    this.rangeStepPhase = "armed";
+    this.rangeStepPeaks = [];
+    this.lastEmittedCountdownSec = null;
+    const resolve = this.calibrationResolve;
+    this.calibrationResolve = null;
+    this.setCalibrationUi("idle", messageDe);
+    resolve?.({ ok: false, messageDe });
+  }
+  resetForDispose() {
+    this.personalSession = null;
+    this.personalCalibrating = false;
+    this.setCalibrationUi("idle", "");
+  }
+  completeCalibration() {
+    const next = finalizeLiveActCalibration(this.calibrationAccumulator);
+    if (!next) {
+      this.fail("Kalibrierung fehlgeschlagen.");
+      return;
+    }
+    this.host.setNeutralBaseline(next);
+    this.host.setRangeCalibration(null);
+    this.calibrationPhase = "range";
+    this.rangeAccumulator = createLiveActRangeCalibrationAccumulator();
+    this.beginRangeStep(0);
+    this.host.emitStatus(true);
+  }
+  beginRangeStep(stepIndex) {
+    this.rangeStepIndex = stepIndex;
+    this.rangeStepFrameCount = 0;
+    this.rangeStepHoldMs = liveActRangeStepHoldMs(stepIndex);
+    this.rangeStepPhase = "armed";
+    this.rangeStepPeakMax = {};
+    this.rangeStepPeaks = [];
+    this.lastEmittedCountdownSec = null;
+    this.setCalibrationUi("running", liveActRangeCalibrationStepPrompt(stepIndex));
+  }
+  computeCanStartCalibrationHold() {
+    return this.calibrating && this.calibrationPhase === "range" && this.rangeStepPhase === "armed";
+  }
+  computeCanRetryCalibrationHold() {
+    return this.calibrating && this.calibrationPhase === "range" && this.rangeStepPhase === "review";
+  }
+  computeCanAdvanceCalibration() {
+    return this.calibrating && this.calibrationPhase === "range" && this.rangeStepPhase === "review";
+  }
+  computeCalibrationAdvanceLabel() {
+    if (!this.computeCanAdvanceCalibration()) return null;
+    return this.rangeStepIndex >= LIVEACT_RANGE_CALIBRATION_STEPS.length - 1 ? "Fertig" : "Weiter";
+  }
+  computeCalibrationCountdownSec() {
+    if (this.calibrationStatus !== "running") return null;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (this.personalCalibrating && this.personalSession) {
+      return liveActPersonalCalibrationPhaseRemainingSec(this.personalSession);
+    }
+    if (!this.calibrating) return null;
+    if (this.calibrationPhase === "neutral") {
+      const remaining2 = LIVEACT_CALIBRATION_TIMEOUT_MS - (now - this.calibrationStartedAtMs);
+      return Math.max(0, Math.ceil(remaining2 / 1e3));
+    }
+    if (this.rangeStepPhase !== "holding") return null;
+    const remaining = this.rangeStepHoldMs - (now - this.rangeStepStartedAtMs);
+    return Math.max(0, Math.ceil(remaining / 1e3));
+  }
+  emitCountdownIfChanged() {
+    const sec = this.computeCalibrationCountdownSec();
+    if (sec === this.lastEmittedCountdownSec) return;
+    this.lastEmittedCountdownSec = sec;
+    this.host.emitStatus(true);
+  }
+  tickRangeCalibration(sample, now) {
+    if (this.rangeStepPhase !== "holding") return;
+    const pushed = pushLiveActRangeCalibrationSample(
+      this.rangeAccumulator,
+      sample,
+      this.host.limits
+    );
+    if (pushed) {
+      this.rangeStepFrameCount += 1;
+      for (const channel of liveActRangeStepChannels(this.rangeStepIndex)) {
+        const value = sample.face[channel];
+        if (typeof value !== "number" || !Number.isFinite(value)) continue;
+        const prev = this.rangeStepPeakMax[channel] ?? 0;
+        if (value > prev) this.rangeStepPeakMax[channel] = value;
+      }
+    }
+    this.emitCountdownIfChanged();
+    const holdDone = this.rangeStepFrameCount >= LIVEACT_RANGE_STEP_MIN_FRAMES && now - this.rangeStepStartedAtMs >= this.rangeStepHoldMs;
+    if (!holdDone) return;
+    this.rangeStepPeaks = liveActRangeStepChannels(this.rangeStepIndex).map((channel) => ({
+      channel,
+      max: Math.round((this.rangeStepPeakMax[channel] ?? 0) * 1e3) / 1e3
+    }));
+    this.rangeStepPhase = "review";
+    this.lastEmittedCountdownSec = 0;
+    this.host.emitStatus(true);
+  }
+  completeRangeCalibration() {
+    const baseline = this.host.getNeutralBaseline();
+    const range = baseline ? finalizeLiveActRangeCalibration(this.rangeAccumulator, baseline) : null;
+    this.host.setRangeCalibration(range);
+    this.calibrating = false;
+    this.calibrationPhase = "neutral";
+    this.rangeStepPhase = "armed";
+    this.rangeStepPeaks = [];
+    this.lastEmittedCountdownSec = null;
+    const resolve = this.calibrationResolve;
+    this.calibrationResolve = null;
+    const channelCount = range ? Object.keys(range.gain).length : 0;
+    const messageDe = range ? `Kalibriert: Neutral + Maximal (${channelCount} Kan\xE4le, nur diese Sitzung).` : "Neutral gespeichert \u2014 Maximal-Schritt ohne genug Bewegung, Ausschlag bleibt 1:1.";
+    if (!range) {
+      console.warn("[liveact] range calibration skipped", {
+        frames: this.rangeAccumulator.count
+      });
+    }
+    this.setCalibrationUi("success", messageDe);
+    resolve?.({ ok: true, messageDe });
+    this.host.emitStatus(true);
+  }
+  tickPersonalCalibration(sample, now) {
+    const session = this.personalSession;
+    if (!session) return;
+    const pushed = pushLiveActPersonalCalibrationSample(session, sample, {
+      headPoseSupported: this.host.qualityProfile.enableHeadPose,
+      limits: this.host.limits,
+      nowMs: now
+    });
+    if (!pushed) {
+      if (!this.personalCapturePaused) {
+        this.personalCapturePaused = true;
+        this.setCalibrationUi("running", this.host.pausedMessageDe);
+      }
+      this.emitCountdownIfChanged();
+      return;
+    }
+    if (this.personalCapturePaused) {
+      this.personalCapturePaused = false;
+      this.emitPersonalPhasePrompt();
+    }
+    this.emitCountdownIfChanged();
+    if (!isLiveActPersonalCalibrationPhaseComplete(session, now)) return;
+    const hasNext = advanceLiveActPersonalCalibrationPhase(session);
+    if (!hasNext) {
+      this.completePersonalCalibration();
+      return;
+    }
+    this.emitPersonalPhasePrompt();
+    this.host.emitStatus(true);
+  }
+  completePersonalCalibration() {
+    const session = this.personalSession;
+    if (!session || !hasLiveActPersonalCalibrationEnoughValidSamples(session)) {
+      this.fail("Premium-Kalibrierung unvollst\xE4ndig \u2014 zu wenig g\xFCltige Samples.");
+      return;
+    }
+    const createdAt = typeof performance !== "undefined" ? Date.now() : 17e11;
+    const profile = finalizeLiveActPersonalCalibrationProfile(session, createdAt);
+    if (profile.status !== "valid") {
+      this.fail("Premium-Kalibrierung unvollst\xE4ndig \u2014 zu wenig g\xFCltige Samples.");
+      return;
+    }
+    const persisted = saveLiveActPersonalCalibrationProfile(profile);
+    this.host.applyPersonalProfile(profile);
+    this.personalCalibrating = false;
+    this.personalCapturePaused = false;
+    this.personalSession = null;
+    this.lastEmittedCountdownSec = null;
+    const resolve = this.calibrationResolve;
+    this.calibrationResolve = null;
+    const messageDe = persisted ? "Premium-Kalibrierung gespeichert (lokal) \u2014 Neutral, Range, Noise Floor aktiv." : this.host.sessionOnlyMessageDe;
+    this.setCalibrationUi("success", messageDe);
+    resolve?.({ ok: true, messageDe, persisted });
+    this.host.emitStatus(true);
+  }
+  computePersonalPhaseLabelDe() {
+    if (!this.personalCalibrating || !this.personalSession) return null;
+    const id = currentLiveActPersonalPhaseId(this.personalSession);
+    const phase = LIVEACT_PERSONAL_CALIBRATION_PHASES.find((p) => p.id === id);
+    return phase?.labelDe ?? null;
+  }
+  computeCanSkipPersonalPhase() {
+    if (!this.personalCalibrating || !this.personalSession) return false;
+    const id = currentLiveActPersonalPhaseId(this.personalSession);
+    const phase = LIVEACT_PERSONAL_CALIBRATION_PHASES.find((p) => p.id === id);
+    return Boolean(phase?.skipAllowed);
+  }
+  emitPersonalPhasePrompt() {
+    if (!this.personalSession) return;
+    const id = currentLiveActPersonalPhaseId(this.personalSession);
+    const phase = LIVEACT_PERSONAL_CALIBRATION_PHASES.find((p) => p.id === id);
+    if (!phase) return;
+    this.setCalibrationUi("running", `${phase.labelDe}: ${phase.holdDe}`);
+  }
+  fail(messageDe) {
+    this.calibrating = false;
+    this.personalCalibrating = false;
+    this.personalSession = null;
+    this.calibrationPhase = "neutral";
+    this.rangeStepPhase = "armed";
+    this.rangeStepPeaks = [];
+    this.lastEmittedCountdownSec = null;
+    const resolve = this.calibrationResolve;
+    this.calibrationResolve = null;
+    this.setCalibrationUi("failed", messageDe);
+    resolve?.({ ok: false, messageDe });
+    this.host.emitStatus(true);
+  }
+  setCalibrationUi(status, message) {
+    this.calibrationStatus = status;
+    this.calibrationMessage = message;
+  }
+};
+
+// src/infrastructure/character/liveact/liveact-engine-helpers.ts
 function isMobileHint() {
   if (typeof navigator === "undefined") return false;
   return /Mobi|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints ?? 0) > 1;
 }
+function notifySet(listeners, value) {
+  for (const listener of listeners) {
+    listener(value);
+  }
+}
+function createMutedPreviewVideo(stream) {
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.autoplay = true;
+  video.srcObject = stream;
+  return video;
+}
+function classifyCameraOpenError(error) {
+  const name = error instanceof DOMException ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return { status: "denied" };
+  }
+  if (name === "NotFoundError" || name === "OverconstrainedError") {
+    return { status: "unsupported", customMessage: "Keine Kamera gefunden." };
+  }
+  return { status: "error" };
+}
+function buildLiveActSideChannels(args) {
+  const diagnostics = args.diagnosticsSeed ? {
+    ...args.diagnosticsSeed,
+    timestampMs: args.timestampMs,
+    sequence: args.sequence,
+    trackingLost: args.trackingLost,
+    faceIndex: args.sample.faceIndex,
+    faceCount: args.sample.faceCount
+  } : createEmptyLiveActFaceDiagnosticsFrame({
+    timestampMs: args.timestampMs,
+    sequence: args.sequence
+  });
+  const dense = args.denseSeed ? {
+    ...args.denseSeed,
+    sequence: args.sequence,
+    timestampMs: args.timestampMs,
+    presence: args.denseSeed.presence && !args.trackingLost
+  } : createEmptyDenseFaceFeatures({
+    sequence: args.sequence,
+    timestampMs: args.timestampMs,
+    faceConfidence: 0,
+    normalizationStatus: "unavailable"
+  });
+  assertDenseFaceFeaturesLocalOnly(dense);
+  const irisBase = args.irisSeed ?? createEmptyIrisGaze({ sequence: args.sequence, timestampMs: args.timestampMs });
+  const irisOriented = LIVEACT_MIRROR_AVATAR ? mirrorIrisGaze(irisBase) : irisBase;
+  const iris = {
+    ...irisOriented,
+    sequence: args.sequence,
+    timestampMs: args.timestampMs
+  };
+  assertIrisGazeLocalOnly(iris);
+  return { diagnostics, dense, iris };
+}
+
+// src/infrastructure/character/liveact/liveact-engine.ts
+var PERSONAL_CALIBRATION_PAUSED_DE = "Gesicht nicht erkannt \u2014 Kalibrierung pausiert";
+var PERSONAL_CALIBRATION_SESSION_ONLY_DE = "Premium-Kalibrierung aktiv \u2014 lokales Speichern nicht verf\xFCgbar. Gilt nur f\xFCr diese Sitzung.";
 var activeLiveActEngine = null;
 function getActiveLiveActEngine() {
   return activeLiveActEngine;
@@ -4237,6 +4660,29 @@ var LiveActEngine = class {
       limits
     });
     this.fpsCap = this.qualityProfile.fpsCap;
+    this.calibration = new LiveActCalibrationController({
+      limits: this.limits,
+      qualityProfile: this.qualityProfile,
+      pausedMessageDe: PERSONAL_CALIBRATION_PAUSED_DE,
+      sessionOnlyMessageDe: PERSONAL_CALIBRATION_SESSION_ONLY_DE,
+      getNeutralBaseline: () => this.neutralBaseline,
+      setNeutralBaseline: (value) => {
+        this.neutralBaseline = value;
+      },
+      setRangeCalibration: (value) => {
+        this.rangeCalibration = value;
+      },
+      clearPersonalProfile: () => {
+        this.personalProfile = null;
+      },
+      applyPersonalProfile: (profile) => {
+        this.applyPersonalProfile(profile);
+      },
+      getPersonalScope: () => this.personalCalibrationScope,
+      emitStatus: (force) => {
+        this.emitStatus(force);
+      }
+    });
     this.emitStatus(true);
   }
   status = "idle";
@@ -4269,29 +4715,9 @@ var LiveActEngine = class {
   neutralBaseline = null;
   rangeCalibration = null;
   personalProfile = null;
-  personalSession = null;
-  personalCalibrating = false;
   /** Owner + character scope for Profile V2; incomplete ⇒ no persistent load/save. */
   personalCalibrationScope = null;
-  personalCapturePaused = false;
-  calibrating = false;
-  calibrationPhase = "neutral";
-  calibrationAccumulator = createLiveActCalibrationAccumulator();
-  rangeAccumulator = createLiveActRangeCalibrationAccumulator();
-  /** Index into LIVEACT_RANGE_CALIBRATION_STEPS while phase === 'range'. */
-  rangeStepIndex = 0;
-  rangeStepStartedAtMs = 0;
-  rangeStepFrameCount = 0;
-  rangeStepHoldMs = LIVEACT_RANGE_STEP_MIN_MS;
-  rangeStepPhase = "armed";
-  rangeStepPeakMax = {};
-  rangeStepPeaks = [];
-  lastEmittedCountdownSec = null;
-  calibrationStartedAtMs = 0;
-  calibrationResolve = null;
-  calibrationStatus = "idle";
-  calibrationMessage = "";
-  canAdvanceCalibration = false;
+  calibration;
   startGeneration = 0;
   inferenceInFlight = 0;
   droppedInferenceFrames = 0;
@@ -4311,8 +4737,9 @@ var LiveActEngine = class {
       characterLocalId: scope.characterLocalId.trim()
     } : null;
     const prev = this.personalCalibrationScope;
-    const same = prev?.ownerLocalId === next?.ownerLocalId && prev?.characterLocalId === next?.characterLocalId;
-    if (same) return;
+    if (prev?.ownerLocalId === next?.ownerLocalId && prev?.characterLocalId === next?.characterLocalId) {
+      return;
+    }
     this.personalProfile = null;
     this.personalCalibrationScope = next;
     this.reloadPersonalProfileFromStore();
@@ -4325,9 +4752,7 @@ var LiveActEngine = class {
       return;
     }
     const owner = this.personalCalibrationScope?.ownerLocalId ?? "";
-    this.setPersonalCalibrationScope(
-      owner ? { ownerLocalId: owner, characterLocalId } : null
-    );
+    this.setPersonalCalibrationScope(owner ? { ownerLocalId: owner, characterLocalId } : null);
   }
   getPersonalCalibrationProfile() {
     return this.personalProfile;
@@ -4441,6 +4866,7 @@ var LiveActEngine = class {
     return this.rangeCalibration;
   }
   getState() {
+    const cal = this.calibration.getSnapshot();
     return {
       status: this.status,
       message: this.message,
@@ -4448,20 +4874,20 @@ var LiveActEngine = class {
       fpsCap: this.fpsCap,
       qualityProfileId: this.qualityProfile.id,
       qualityProfileLabelDe: this.qualityProfile.labelDe,
-      calibrationStatus: this.calibrationStatus,
-      calibrationMessage: this.calibrationMessage,
+      calibrationStatus: cal.calibrationStatus,
+      calibrationMessage: cal.calibrationMessage,
       hasNeutralBaseline: this.neutralBaseline !== null,
       hasRangeCalibration: this.rangeCalibration !== null,
-      canAdvanceCalibration: this.computeCanAdvanceCalibration(),
-      calibrationAdvanceLabelDe: this.computeCalibrationAdvanceLabel(),
-      calibrationStepPhase: this.calibrating && this.calibrationPhase === "range" ? this.rangeStepPhase : null,
-      canStartCalibrationHold: this.computeCanStartCalibrationHold(),
-      canRetryCalibrationHold: this.computeCanRetryCalibrationHold(),
-      calibrationStepPeaks: this.rangeStepPeaks,
-      calibrationCountdownSec: this.computeCalibrationCountdownSec(),
-      personalCalibrationActive: this.personalCalibrating,
-      personalCalibrationPhaseLabelDe: this.computePersonalPhaseLabelDe(),
-      canSkipPersonalCalibrationPhase: this.computeCanSkipPersonalPhase(),
+      canAdvanceCalibration: cal.canAdvanceCalibration,
+      calibrationAdvanceLabelDe: cal.calibrationAdvanceLabelDe,
+      calibrationStepPhase: cal.calibrationStepPhase,
+      canStartCalibrationHold: cal.canStartCalibrationHold,
+      canRetryCalibrationHold: cal.canRetryCalibrationHold,
+      calibrationStepPeaks: cal.calibrationStepPeaks,
+      calibrationCountdownSec: cal.calibrationCountdownSec,
+      personalCalibrationActive: cal.personalCalibrationActive,
+      personalCalibrationPhaseLabelDe: cal.personalCalibrationPhaseLabelDe,
+      canSkipPersonalCalibrationPhase: cal.canSkipPersonalCalibrationPhase,
       hasPersonalCalibrationProfile: this.personalProfile !== null,
       droppedInferenceFrames: this.droppedInferenceFrames
     };
@@ -4496,131 +4922,55 @@ var LiveActEngine = class {
   getPreviewVideo() {
     return this.video;
   }
+  guardCalibrationStart() {
+    if (this.disposed) {
+      return { ok: false, messageDe: "LiveAct ist nicht verf\xFCgbar." };
+    }
+    if (this.status !== "active" && this.status !== "lost") {
+      return { ok: false, messageDe: "Kalibrierung erfordert aktives Tracking." };
+    }
+    if (this.calibration.isRunning()) {
+      return { ok: false, messageDe: "Kalibrierung l\xE4uft bereits." };
+    }
+    return null;
+  }
   /**
    * Step 1: 30 valid neutral frames within 2 s (on failure the previous calibration is kept).
    * Then one max-pass expression at a time; the user advances with {@link advanceCalibration}.
    * Classic V1 / fallback path — prefer {@link calibratePersonalV2} for Premium Fidelity.
    */
   calibrate() {
-    if (this.disposed) {
-      return Promise.resolve({
-        ok: false,
-        messageDe: "LiveAct ist nicht verf\xFCgbar."
-      });
-    }
-    if (this.status !== "active" && this.status !== "lost") {
-      return Promise.resolve({
-        ok: false,
-        messageDe: "Kalibrierung erfordert aktives Tracking."
-      });
-    }
-    if (this.calibrating || this.personalCalibrating) {
-      return Promise.resolve({
-        ok: false,
-        messageDe: "Kalibrierung l\xE4uft bereits."
-      });
-    }
-    return new Promise((resolve) => {
-      this.personalProfile = null;
-      this.calibrating = true;
-      this.calibrationPhase = "neutral";
-      this.canAdvanceCalibration = false;
-      this.rangeStepIndex = 0;
-      this.rangeStepFrameCount = 0;
-      this.rangeStepPhase = "armed";
-      this.rangeStepPeaks = [];
-      this.rangeStepPeakMax = {};
-      this.lastEmittedCountdownSec = Math.ceil(LIVEACT_CALIBRATION_TIMEOUT_MS / 1e3);
-      this.calibrationAccumulator = createLiveActCalibrationAccumulator();
-      this.calibrationStartedAtMs = typeof performance !== "undefined" ? performance.now() : Date.now();
-      this.calibrationResolve = resolve;
-      this.setCalibrationUi("running", liveActNeutralCalibrationPrompt());
-      this.emitStatus(true);
-    });
+    const blocked = this.guardCalibrationStart();
+    if (blocked) return Promise.resolve(blocked);
+    return this.calibration.startClassic(liveActNeutralCalibrationPrompt());
   }
   /**
    * Premium Personal Calibration V2 (#449) — compact auto-advancing ~20–40 s session.
-   * Persists a local fingerprint-bound profile; V1 classic {@link calibrate} remains.
+   * Persists a local fingerprint-bound profile (result carries `persisted`); V1 classic {@link calibrate} remains.
    */
   calibratePersonalV2() {
-    if (this.disposed) {
-      return Promise.resolve({
-        ok: false,
-        messageDe: "LiveAct ist nicht verf\xFCgbar."
-      });
-    }
-    if (this.status !== "active" && this.status !== "lost") {
-      return Promise.resolve({
-        ok: false,
-        messageDe: "Kalibrierung erfordert aktives Tracking."
-      });
-    }
-    if (this.calibrating || this.personalCalibrating) {
-      return Promise.resolve({
-        ok: false,
-        messageDe: "Kalibrierung l\xE4uft bereits."
-      });
-    }
-    return new Promise((resolve) => {
-      this.personalCalibrating = true;
-      this.personalCapturePaused = false;
-      this.personalSession = createLiveActPersonalCalibrationSessionV2(
-        this.personalCalibrationScope
-      );
-      this.calibrationResolve = resolve;
-      const phase0 = LIVEACT_PERSONAL_CALIBRATION_PHASES[0];
-      this.setCalibrationUi(
-        "running",
-        phase0 ? `${phase0.labelDe}: ${phase0.holdDe}` : "Premium-Kalibrierung\u2026"
-      );
-      this.emitStatus(true);
-    });
+    const blocked = this.guardCalibrationStart();
+    if (blocked) return Promise.resolve(blocked);
+    return this.calibration.startPersonalV2();
   }
   /** Skip current Personal V2 phase when allowed (motor limitation / N/A). */
   skipPersonalCalibrationPhase() {
-    if (!this.personalCalibrating || !this.personalSession) return;
-    if (!this.computeCanSkipPersonalPhase()) return;
-    this.personalCapturePaused = false;
-    const advanced = skipLiveActPersonalCalibrationPhase(this.personalSession);
-    if (!advanced) {
-      this.completePersonalCalibration();
-      return;
-    }
-    this.emitPersonalPhasePrompt();
-    this.emitStatus(true);
+    this.calibration.skipPersonalPhase();
   }
   /** Begin the countdown/hold for the current armed expression. */
   startCalibrationHold() {
-    if (!this.computeCanStartCalibrationHold()) return;
-    this.rangeStepPhase = "holding";
-    this.rangeStepFrameCount = 0;
-    this.rangeStepPeakMax = {};
-    this.rangeStepPeaks = [];
-    this.canAdvanceCalibration = false;
-    this.rangeStepStartedAtMs = typeof performance !== "undefined" ? performance.now() : Date.now();
-    this.lastEmittedCountdownSec = Math.ceil(this.rangeStepHoldMs / 1e3);
-    this.emitStatus(true);
+    this.calibration.startHold();
   }
   /** Discard the last hold and wait for Start again. */
   retryCalibrationHold() {
-    if (!this.computeCanRetryCalibrationHold()) return;
-    this.beginRangeStep(this.rangeStepIndex);
-    this.emitStatus(true);
+    this.calibration.retryHold();
   }
   /**
    * Advance from review to the next expression, or finish after the last.
    * No-op until the hold is complete and reviewed.
    */
   advanceCalibration() {
-    if (!this.calibrating || this.calibrationPhase !== "range") return;
-    if (!this.computeCanAdvanceCalibration()) return;
-    const next = this.rangeStepIndex + 1;
-    if (next >= LIVEACT_RANGE_CALIBRATION_STEPS.length) {
-      this.completeRangeCalibration();
-      return;
-    }
-    this.beginRangeStep(next);
-    this.emitStatus(true);
+    this.calibration.advance(LIVEACT_RANGE_CALIBRATION_STEPS.length);
   }
   /** Explicit user action only — never auto-start on construct/reload. */
   async start(deviceId) {
@@ -4644,21 +4994,9 @@ var LiveActEngine = class {
     try {
       this.stream = await this.openCameraStream();
     } catch (error) {
-      if (generation !== this.startGeneration) {
-        return;
-      }
-      const name = error instanceof DOMException ? error.name : "";
-      if (name === "NotAllowedError" || name === "SecurityError") {
-        this.setStatus("denied", liveActStatusLabelDe("denied"));
-        this.releaseActiveClaim();
-        return;
-      }
-      if (name === "NotFoundError" || name === "OverconstrainedError") {
-        this.setStatus("unsupported", "Keine Kamera gefunden.");
-        this.releaseActiveClaim();
-        return;
-      }
-      this.setStatus("error", liveActStatusLabelDe("error"));
+      if (generation !== this.startGeneration) return;
+      const classified = classifyCameraOpenError(error);
+      this.setStatus(classified.status, classified.customMessage ?? liveActStatusLabelDe(classified.status));
       this.releaseActiveClaim();
       return;
     }
@@ -4678,11 +5016,7 @@ var LiveActEngine = class {
       this.cleanupMedia();
       return;
     }
-    this.video = document.createElement("video");
-    this.video.muted = true;
-    this.video.playsInline = true;
-    this.video.autoplay = true;
-    this.video.srcObject = this.stream;
+    this.video = createMutedPreviewVideo(this.stream);
     await this.video.play().catch(() => void 0);
     if (generation !== this.startGeneration) {
       this.cleanupMedia();
@@ -4697,15 +5031,10 @@ var LiveActEngine = class {
   stop() {
     if (this.disposed) return;
     this.startGeneration += 1;
-    this.cancelCalibration("LiveAct gestoppt.");
+    this.calibration.cancel("LiveAct gestoppt.");
     this.cancelLoop();
     this.cleanupMedia();
-    this.frame = null;
-    this.pipelineStep = null;
-    this.diagnosticsV2 = null;
-    this.denseFaceFeatures = null;
-    this.irisGaze = null;
-    this.hybridFace = null;
+    this.clearRuntimeSamples();
     this.output?.resetLiveActPose();
     this.releaseActiveClaim();
     this.setStatus("stopped", liveActStatusLabelDe("stopped"));
@@ -4714,20 +5043,14 @@ var LiveActEngine = class {
     if (this.disposed) return;
     this.disposed = true;
     this.startGeneration += 1;
-    this.cancelCalibration("LiveAct beendet.");
+    this.calibration.cancel("LiveAct beendet.");
     this.neutralBaseline = null;
     this.rangeCalibration = null;
     this.personalProfile = null;
-    this.personalSession = null;
-    this.personalCalibrating = false;
+    this.calibration.resetForDispose();
     this.cancelLoop();
     this.cleanupMedia();
-    this.frame = null;
-    this.pipelineStep = null;
-    this.diagnosticsV2 = null;
-    this.denseFaceFeatures = null;
-    this.irisGaze = null;
-    this.hybridFace = null;
+    this.clearRuntimeSamples();
     this.output = null;
     this.statusListeners.clear();
     this.frameListeners.clear();
@@ -4738,7 +5061,6 @@ var LiveActEngine = class {
     this.hybridFaceListeners.clear();
     this.releaseActiveClaim();
     this.setStatus("idle", liveActStatusLabelDe("idle"));
-    this.setCalibrationUi("idle", "");
   }
   /** Test helper: push one sample through map/smooth without camera. */
   ingestSampleForTests(sample, timestampMs = 0) {
@@ -4748,7 +5070,15 @@ var LiveActEngine = class {
   ingestDenseFaceFeaturesForTests(frame) {
     assertDenseFaceFeaturesLocalOnly(frame);
     this.denseFaceFeatures = frame;
-    this.emitDenseFaceFeatures(frame);
+    notifySet(this.denseFaceFeaturesListeners, frame);
+  }
+  clearRuntimeSamples() {
+    this.frame = null;
+    this.pipelineStep = null;
+    this.diagnosticsV2 = null;
+    this.denseFaceFeatures = null;
+    this.irisGaze = null;
+    this.hybridFace = null;
   }
   releaseActiveClaim() {
     if (activeLiveActEngine === this) {
@@ -4791,6 +5121,9 @@ var LiveActEngine = class {
     const irisRaw = primary >= 0 && detect.irisGaze[primary] ? detect.irisGaze[primary] : null;
     this.processSample(sample, now, diagnosticsRaw, denseRaw, irisRaw);
   };
+  tickCalibration(sample) {
+    this.calibration.tick(sample);
+  }
   processSample(sample, timestampMs, diagnosticsSeed, denseSeed, irisSeed) {
     this.sequence += 1;
     const denseForHybrid = denseSeed ? {
@@ -4808,7 +5141,7 @@ var LiveActEngine = class {
     });
     assertHybridFaceLocalOnly(hybrid);
     this.hybridFace = hybrid;
-    this.emitHybridFace(hybrid);
+    notifySet(this.hybridFaceListeners, hybrid);
     const anatomicalFused = {
       ...sample,
       face: applyHybridFaceToSemantic(sample.face, hybrid)
@@ -4839,7 +5172,7 @@ var LiveActEngine = class {
       face: retargeted.face
     });
     this.output?.applyPerformanceFaceWeights(performanceWeights);
-    this.emitFrame(calibrated);
+    notifySet(this.frameListeners, calibrated);
     const applied = this.output ? this.output.getAppliedDiagnostics() : createUnavailableLiveActAppliedValues();
     const diagnosticsV2 = createLiveActDiagnosticsV2Snapshot({
       timestampMs,
@@ -4855,44 +5188,22 @@ var LiveActEngine = class {
     });
     assertLiveActDiagnosticsV2LocalOnly(diagnosticsV2);
     this.diagnosticsV2 = diagnosticsV2;
-    this.emitDiagnosticsV2(diagnosticsV2);
-    const diagnostics = diagnosticsSeed ? {
-      ...diagnosticsSeed,
-      timestampMs,
+    notifySet(this.diagnosticsV2Listeners, diagnosticsV2);
+    const { diagnostics, dense, iris } = buildLiveActSideChannels({
       sequence: this.sequence,
+      timestampMs,
       trackingLost: mapped.trackingLost,
-      faceIndex: sample.faceIndex,
-      faceCount: sample.faceCount
-    } : createEmptyLiveActFaceDiagnosticsFrame({
-      timestampMs,
-      sequence: this.sequence
+      sample,
+      diagnosticsSeed,
+      denseSeed,
+      irisSeed
     });
-    this.emitDiagnostics(diagnostics);
-    const dense = denseSeed ? {
-      ...denseSeed,
-      sequence: this.sequence,
-      timestampMs,
-      presence: denseSeed.presence && !mapped.trackingLost
-    } : createEmptyDenseFaceFeatures({
-      sequence: this.sequence,
-      timestampMs,
-      faceConfidence: 0,
-      normalizationStatus: "unavailable"
-    });
-    assertDenseFaceFeaturesLocalOnly(dense);
+    notifySet(this.diagnosticsListeners, diagnostics);
     assertLiveActFrameLocalOnly(calibrated);
     this.denseFaceFeatures = dense;
-    this.emitDenseFaceFeatures(dense);
-    const irisBase = irisSeed ?? createEmptyIrisGaze({ sequence: this.sequence, timestampMs });
-    const irisOriented = LIVEACT_MIRROR_AVATAR ? mirrorIrisGaze(irisBase) : irisBase;
-    const iris = {
-      ...irisOriented,
-      sequence: this.sequence,
-      timestampMs
-    };
-    assertIrisGazeLocalOnly(iris);
+    notifySet(this.denseFaceFeaturesListeners, dense);
     this.irisGaze = iris;
-    this.emitIrisGaze(iris);
+    notifySet(this.irisGazeListeners, iris);
     if (mapped.trackingLost) {
       if (this.status !== "lost") this.setStatus("lost", liveActStatusLabelDe("lost"));
     } else if (this.status === "lost") {
@@ -4932,11 +5243,7 @@ var LiveActEngine = class {
       this.cleanupStreamOnly();
       return;
     }
-    this.video = document.createElement("video");
-    this.video.muted = true;
-    this.video.playsInline = true;
-    this.video.autoplay = true;
-    this.video.srcObject = this.stream;
+    this.video = createMutedPreviewVideo(this.stream);
     await this.video.play().catch(() => void 0);
     if (generation !== this.startGeneration) {
       this.cleanupStreamOnly();
@@ -4978,254 +5285,6 @@ var LiveActEngine = class {
       }
       this.stream = null;
     }
-  }
-  tickCalibration(sample) {
-    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-    if (this.personalCalibrating) {
-      this.tickPersonalCalibration(sample, now);
-      return;
-    }
-    if (!this.calibrating) return;
-    if (this.calibrationPhase === "range") {
-      this.tickRangeCalibration(sample, now);
-      return;
-    }
-    this.emitCountdownIfChanged();
-    if (now - this.calibrationStartedAtMs > LIVEACT_CALIBRATION_TIMEOUT_MS) {
-      this.failCalibration("Kalibrierung fehlgeschlagen \u2014 zu wenig g\xFCltige Frames.");
-      return;
-    }
-    const pushed = pushLiveActCalibrationSample(this.calibrationAccumulator, sample, {
-      headPoseSupported: this.qualityProfile.enableHeadPose,
-      limits: this.limits
-    });
-    if (!pushed) {
-      this.failCalibration("Gesicht verloren \u2014 Kalibrierung abgebrochen.");
-      return;
-    }
-    if (this.calibrationAccumulator.count >= LIVEACT_CALIBRATION_FRAME_TARGET) {
-      this.completeCalibration();
-    }
-  }
-  completeCalibration() {
-    const next = finalizeLiveActCalibration(this.calibrationAccumulator);
-    if (!next) {
-      this.failCalibration("Kalibrierung fehlgeschlagen.");
-      return;
-    }
-    this.neutralBaseline = next;
-    this.rangeCalibration = null;
-    this.calibrationPhase = "range";
-    this.rangeAccumulator = createLiveActRangeCalibrationAccumulator();
-    this.beginRangeStep(0);
-    this.emitStatus(true);
-  }
-  beginRangeStep(stepIndex) {
-    this.rangeStepIndex = stepIndex;
-    this.rangeStepFrameCount = 0;
-    this.canAdvanceCalibration = false;
-    this.rangeStepHoldMs = liveActRangeStepHoldMs(stepIndex);
-    this.rangeStepPhase = "armed";
-    this.rangeStepPeakMax = {};
-    this.rangeStepPeaks = [];
-    this.lastEmittedCountdownSec = null;
-    this.setCalibrationUi("running", liveActRangeCalibrationStepPrompt(stepIndex));
-  }
-  computeCanStartCalibrationHold() {
-    return this.calibrating && this.calibrationPhase === "range" && this.rangeStepPhase === "armed";
-  }
-  computeCanRetryCalibrationHold() {
-    return this.calibrating && this.calibrationPhase === "range" && this.rangeStepPhase === "review";
-  }
-  computeCanAdvanceCalibration() {
-    return this.calibrating && this.calibrationPhase === "range" && this.rangeStepPhase === "review";
-  }
-  computeCalibrationAdvanceLabel() {
-    if (!this.computeCanAdvanceCalibration()) return null;
-    return this.rangeStepIndex >= LIVEACT_RANGE_CALIBRATION_STEPS.length - 1 ? "Fertig" : "Weiter";
-  }
-  computeCalibrationCountdownSec() {
-    if (this.calibrationStatus !== "running") return null;
-    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-    if (this.personalCalibrating && this.personalSession) {
-      return liveActPersonalCalibrationPhaseRemainingSec(this.personalSession);
-    }
-    if (!this.calibrating) return null;
-    if (this.calibrationPhase === "neutral") {
-      const remaining2 = LIVEACT_CALIBRATION_TIMEOUT_MS - (now - this.calibrationStartedAtMs);
-      return Math.max(0, Math.ceil(remaining2 / 1e3));
-    }
-    if (this.rangeStepPhase !== "holding") return null;
-    const remaining = this.rangeStepHoldMs - (now - this.rangeStepStartedAtMs);
-    return Math.max(0, Math.ceil(remaining / 1e3));
-  }
-  emitCountdownIfChanged() {
-    const sec = this.computeCalibrationCountdownSec();
-    if (sec === this.lastEmittedCountdownSec) return;
-    this.lastEmittedCountdownSec = sec;
-    this.emitStatus(true);
-  }
-  tickRangeCalibration(sample, now) {
-    if (this.rangeStepPhase !== "holding") return;
-    const pushed = pushLiveActRangeCalibrationSample(this.rangeAccumulator, sample, this.limits);
-    if (pushed) {
-      this.rangeStepFrameCount += 1;
-      for (const channel of liveActRangeStepChannels(this.rangeStepIndex)) {
-        const value = sample.face[channel];
-        if (typeof value !== "number" || !Number.isFinite(value)) continue;
-        const prev = this.rangeStepPeakMax[channel] ?? 0;
-        if (value > prev) this.rangeStepPeakMax[channel] = value;
-      }
-    }
-    this.emitCountdownIfChanged();
-    const holdDone = this.rangeStepFrameCount >= LIVEACT_RANGE_STEP_MIN_FRAMES && now - this.rangeStepStartedAtMs >= this.rangeStepHoldMs;
-    if (!holdDone) return;
-    this.rangeStepPeaks = liveActRangeStepChannels(this.rangeStepIndex).map((channel) => ({
-      channel,
-      max: Math.round((this.rangeStepPeakMax[channel] ?? 0) * 1e3) / 1e3
-    }));
-    this.rangeStepPhase = "review";
-    this.canAdvanceCalibration = true;
-    this.lastEmittedCountdownSec = 0;
-    this.emitStatus(true);
-  }
-  completeRangeCalibration() {
-    const baseline = this.neutralBaseline;
-    const range = baseline ? finalizeLiveActRangeCalibration(this.rangeAccumulator, baseline) : null;
-    this.rangeCalibration = range;
-    this.calibrating = false;
-    this.calibrationPhase = "neutral";
-    this.canAdvanceCalibration = false;
-    this.rangeStepPhase = "armed";
-    this.rangeStepPeaks = [];
-    this.lastEmittedCountdownSec = null;
-    const resolve = this.calibrationResolve;
-    this.calibrationResolve = null;
-    const channelCount = range ? Object.keys(range.gain).length : 0;
-    const messageDe = range ? `Kalibriert: Neutral + Maximal (${channelCount} Kan\xE4le, nur diese Sitzung).` : "Neutral gespeichert \u2014 Maximal-Schritt ohne genug Bewegung, Ausschlag bleibt 1:1.";
-    if (!range) {
-      console.warn("[liveact] range calibration skipped", {
-        frames: this.rangeAccumulator.count
-      });
-    }
-    this.setCalibrationUi("success", messageDe);
-    resolve?.({ ok: true, messageDe });
-    this.emitStatus(true);
-  }
-  tickPersonalCalibration(sample, now) {
-    const session = this.personalSession;
-    if (!session) return;
-    const pushed = pushLiveActPersonalCalibrationSample(session, sample, {
-      headPoseSupported: this.qualityProfile.enableHeadPose,
-      limits: this.limits,
-      nowMs: now
-    });
-    if (!pushed) {
-      if (!this.personalCapturePaused) {
-        this.personalCapturePaused = true;
-        this.setCalibrationUi(
-          "running",
-          "Gesicht nicht erkannt \u2014 Kalibrierung pausiert"
-        );
-      }
-      this.emitCountdownIfChanged();
-      return;
-    }
-    if (this.personalCapturePaused) {
-      this.personalCapturePaused = false;
-      this.emitPersonalPhasePrompt();
-    }
-    this.emitCountdownIfChanged();
-    if (!isLiveActPersonalCalibrationPhaseComplete(session, now)) return;
-    const hasNext = advanceLiveActPersonalCalibrationPhase(session);
-    if (!hasNext) {
-      this.completePersonalCalibration();
-      return;
-    }
-    this.emitPersonalPhasePrompt();
-    this.emitStatus(true);
-  }
-  completePersonalCalibration() {
-    const session = this.personalSession;
-    if (!session || !hasLiveActPersonalCalibrationEnoughValidSamples(session)) {
-      this.failCalibration(
-        "Premium-Kalibrierung unvollst\xE4ndig \u2014 zu wenig g\xFCltige Samples."
-      );
-      return;
-    }
-    const createdAt = typeof performance !== "undefined" ? Date.now() : 17e11;
-    const profile = finalizeLiveActPersonalCalibrationProfile(session, createdAt);
-    if (profile.status !== "valid") {
-      this.failCalibration(
-        "Premium-Kalibrierung unvollst\xE4ndig \u2014 zu wenig g\xFCltige Samples."
-      );
-      return;
-    }
-    const persisted = saveLiveActPersonalCalibrationProfile(profile);
-    this.applyPersonalProfile(profile);
-    this.personalCalibrating = false;
-    this.personalCapturePaused = false;
-    this.personalSession = null;
-    this.lastEmittedCountdownSec = null;
-    const resolve = this.calibrationResolve;
-    this.calibrationResolve = null;
-    const messageDe = persisted ? "Premium-Kalibrierung gespeichert (lokal) \u2014 Neutral, Range, Noise Floor aktiv." : "Premium-Kalibrierung aktiv \u2014 lokales Speichern nicht verf\xFCgbar. Gilt nur f\xFCr diese Sitzung.";
-    this.setCalibrationUi("success", messageDe);
-    resolve?.({ ok: true, messageDe, persisted });
-    this.emitStatus(true);
-  }
-  computePersonalPhaseLabelDe() {
-    if (!this.personalCalibrating || !this.personalSession) return null;
-    const id = currentLiveActPersonalPhaseId(this.personalSession);
-    const phase = LIVEACT_PERSONAL_CALIBRATION_PHASES.find((p) => p.id === id);
-    return phase?.labelDe ?? null;
-  }
-  computeCanSkipPersonalPhase() {
-    if (!this.personalCalibrating || !this.personalSession) return false;
-    const id = currentLiveActPersonalPhaseId(this.personalSession);
-    const phase = LIVEACT_PERSONAL_CALIBRATION_PHASES.find((p) => p.id === id);
-    return Boolean(phase?.skipAllowed);
-  }
-  emitPersonalPhasePrompt() {
-    if (!this.personalSession) return;
-    const id = currentLiveActPersonalPhaseId(this.personalSession);
-    const phase = LIVEACT_PERSONAL_CALIBRATION_PHASES.find((p) => p.id === id);
-    if (!phase) return;
-    this.setCalibrationUi("running", `${phase.labelDe}: ${phase.holdDe}`);
-  }
-  failCalibration(messageDe) {
-    this.calibrating = false;
-    this.personalCalibrating = false;
-    this.personalSession = null;
-    this.calibrationPhase = "neutral";
-    this.canAdvanceCalibration = false;
-    this.rangeStepPhase = "armed";
-    this.rangeStepPeaks = [];
-    this.lastEmittedCountdownSec = null;
-    const resolve = this.calibrationResolve;
-    this.calibrationResolve = null;
-    this.setCalibrationUi("failed", messageDe);
-    resolve?.({ ok: false, messageDe });
-    this.emitStatus(true);
-  }
-  cancelCalibration(messageDe) {
-    if (!this.calibrating && !this.personalCalibrating) return;
-    this.calibrating = false;
-    this.personalCalibrating = false;
-    this.personalSession = null;
-    this.calibrationPhase = "neutral";
-    this.canAdvanceCalibration = false;
-    this.rangeStepPhase = "armed";
-    this.rangeStepPeaks = [];
-    this.lastEmittedCountdownSec = null;
-    const resolve = this.calibrationResolve;
-    this.calibrationResolve = null;
-    this.setCalibrationUi("idle", messageDe);
-    resolve?.({ ok: false, messageDe });
-  }
-  setCalibrationUi(status, message) {
-    this.calibrationStatus = status;
-    this.calibrationMessage = message;
   }
   cancelLoop() {
     if (this.raf) {
@@ -5277,40 +5336,7 @@ var LiveActEngine = class {
       return;
     }
     this.lastStatusEmitMs = now;
-    const state = this.getState();
-    for (const listener of this.statusListeners) {
-      listener(state);
-    }
-  }
-  emitFrame(frame) {
-    for (const listener of this.frameListeners) {
-      listener(frame);
-    }
-  }
-  emitDiagnostics(frame) {
-    for (const listener of this.diagnosticsListeners) {
-      listener(frame);
-    }
-  }
-  emitDiagnosticsV2(snapshot) {
-    for (const listener of this.diagnosticsV2Listeners) {
-      listener(snapshot);
-    }
-  }
-  emitDenseFaceFeatures(frame) {
-    for (const listener of this.denseFaceFeaturesListeners) {
-      listener(frame);
-    }
-  }
-  emitIrisGaze(gaze) {
-    for (const listener of this.irisGazeListeners) {
-      listener(gaze);
-    }
-  }
-  emitHybridFace(frame) {
-    for (const listener of this.hybridFaceListeners) {
-      listener(frame);
-    }
+    notifySet(this.statusListeners, this.getState());
   }
 };
 function createIdleLiveActFrame() {

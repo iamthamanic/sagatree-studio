@@ -139,20 +139,30 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
   expect(meanAbsDiff(malePixels, neutralPixels), 'neutral differs from masculine').toBeGreaterThan(0.2);
   await viewport.screenshot({ path: path.join(EVIDENCE, '09-gender-neutral.png') });
 
-  // Open Look tab → verify all 23 body/face morph sliders + Alter (24 total) are live.
+  // Open Look tab → verify all 66 body/face morph sliders + Alter (67 total: Age + Height + 26 body + 39 face) are live.
   await page.getByRole('tab', { name: /^Look$/i }).click();
   const morphEditor = page.getByTestId('avatar-morph-editor');
   await expect(morphEditor).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('avatar-morph-age')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
-  // CC-02: Require collapsible Experten-Feintuning and expand it before asserting all 24 morph sliders.
+  // CC-02/CC-05A: Expand Experten-Feintuning and all body/face region accordions before asserting all 67 sliders.
   const expertToggle = page.getByTestId('avatar-face-expert-toggle');
   await expect(expertToggle).toBeVisible({ timeout: 30_000 });
   if ((await expertToggle.getAttribute('aria-expanded')) !== 'true') {
     await expertToggle.click();
   }
-  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(24);
+  for (const prefix of ['body-region-toggle-', 'face-region-toggle-']) {
+    const toggles = morphEditor.locator(`[data-testid^="${prefix}"]`);
+    const count = await toggles.count();
+    for (let i = 0; i < count; i += 1) {
+      const btn = toggles.nth(i);
+      if ((await btn.getAttribute('aria-expanded')) !== 'true') {
+        await btn.click();
+      }
+    }
+  }
+  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(67);
 
   // Switch camera to face close-up and test isolated Alter (sd_age).
   await page.getByTestId('avatar-camera-frame-face').click();
@@ -175,13 +185,13 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
   await page.waitForTimeout(200);
   await waitForReadyCanvas(page);
   const beforeMorph = await sampleCanvasBytes(canvas);
-  for (const [id, key] of [
-    ['morph-height', 'End'],
-    ['morph-muscularity', 'End'],
-    ['morph-shoulderWidth', 'End'],
-    ['morph-legLength', 'Home'],
+  for (const [selector, key] of [
+    ['#avatar-height-slider [role="slider"]', 'End'],
+    ['#morph-muscularity [role="slider"]', 'End'],
+    ['#morph-shoulderWidth [role="slider"]', 'End'],
+    ['#morph-legLength [role="slider"]', 'Home'],
   ] as const) {
-    const slider = morphEditor.locator(`#${id} [role="slider"]`);
+    const slider = morphEditor.locator(selector);
     await slider.focus();
     await page.keyboard.press(key);
   }

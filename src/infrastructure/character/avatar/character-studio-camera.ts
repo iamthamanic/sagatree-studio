@@ -16,7 +16,7 @@ export function applyStudioOrbitLimits(
     controls.enablePan = true;
     controls.screenSpacePanning = true;
     controls.minDistance = 0.35;
-    controls.maxDistance = 8;
+    controls.maxDistance = 18;
     controls.minPolarAngle = 0.08;
     controls.maxPolarAngle = Math.PI - 0.08;
     return;
@@ -24,7 +24,7 @@ export function applyStudioOrbitLimits(
   controls.enablePan = false;
   controls.screenSpacePanning = false;
   controls.minDistance = 1.4;
-  controls.maxDistance = 7;
+  controls.maxDistance = 16;
   controls.minPolarAngle = Math.PI * 0.18;
   controls.maxPolarAngle = Math.PI * 0.72;
 }
@@ -104,6 +104,7 @@ export function fitFullBodyCamera(
   const center = bounds.getCenter(new THREE.Vector3());
   const verticalFov = THREE.MathUtils.degToRad(camera.fov);
   const distance = Math.max(1.4, (size.y * 0.62) / Math.tan(verticalFov / 2));
+  controls.maxDistance = Math.max(controls.maxDistance, distance * 1.35);
   controls.target.set(center.x, center.y * 0.96, center.z);
   camera.position.set(center.x, center.y * 0.98, center.z + distance * 1.1);
   camera.near = Math.max(0.01, distance / 100);

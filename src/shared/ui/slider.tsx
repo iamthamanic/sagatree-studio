@@ -11,6 +11,8 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   const _values = React.useMemo(
@@ -22,6 +24,7 @@ function Slider({
           : [min, max],
     [value, defaultValue, min, max],
   );
+  const singleThumb = _values.length === 1;
 
   return (
     <SliderPrimitive.Root
@@ -30,6 +33,8 @@ function Slider({
       value={value}
       min={min}
       max={max}
+      aria-label={singleThumb ? undefined : ariaLabel}
+      aria-labelledby={singleThumb ? undefined : ariaLabelledBy}
       className={cn(
         "relative flex w-full cursor-pointer touch-none items-center py-2 select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col",
         className,
@@ -53,6 +58,8 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
+          aria-label={singleThumb ? ariaLabel : undefined}
+          aria-labelledby={singleThumb ? ariaLabelledBy : undefined}
           className="border-primary bg-background ring-primary/25 block size-5 shrink-0 rounded-full border-2 shadow-sm transition-[border-color,box-shadow,transform] hover:border-accent hover:ring-4 focus-visible:border-primary focus-visible:ring-4 focus-visible:outline-hidden active:scale-110 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none"
         />
       ))}

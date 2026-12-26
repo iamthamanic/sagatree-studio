@@ -26,7 +26,7 @@ const MAX_CACHE_ENTRIES = 16;
 type MorphSnapshot = {
   body: Readonly<Record<string, number>>;
   face: Readonly<Record<string, number>>;
-  age?: number;
+  age?: number; heightMeters?: number;
 };
 
 interface MountedSlot {
@@ -917,10 +917,10 @@ export class AvatarModularTraitsRuntime {
     morph: MorphSnapshot,
     speciesId: string | null,
   ): void {
-    const bipolar = new Map<string, number>();
+    const bipolar = new Map<string, number>(); const noH = typeof morph.heightMeters === 'number' && Number.isFinite(morph.heightMeters);
     for (const [key, value] of Object.entries(morph.body)) {
       if (typeof value === 'number' && Number.isFinite(value)) {
-        bipolar.set(`sd_body_${key}`, Math.max(-1, Math.min(1, value)));
+        bipolar.set(`sd_body_${key}`, key === 'height' && noH ? 0 : Math.max(-1, Math.min(1, value)));
       }
     }
     for (const [key, value] of Object.entries(morph.face)) {
