@@ -6,24 +6,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Compass,
-  DownloadSimple,
-  Eye,
-  EyeSlash,
-  GridFour,
-  HouseLine,
-  MapPin,
-  SlidersHorizontal,
+  ArrowLeft, ArrowRight, Compass, DownloadSimple, Eye, EyeSlash,
+  GridFour, HouseLine, MapPin, SlidersHorizontal,
 } from '@phosphor-icons/react';
 import {
-  addManualLandmark,
-  addManualLot,
-  projectCityBlueprintForViewer,
-  snapBuildingToNearestStreet,
-  type CityBlueprintCapitalIndexEntry,
-  type CityBlueprintV1,
+  addManualLandmark, addManualLot, projectCityBlueprintForViewer, snapBuildingToNearestStreet,
+  type CityBlueprintCapitalIndexEntry, type CityBlueprintV1,
 } from '../../../../domains/world/city-blueprint';
 import {
   TERRA_CONA_REALMS, getTerraConaAssetPhysicalMeta, makeCityBlueprintBuildingId,
