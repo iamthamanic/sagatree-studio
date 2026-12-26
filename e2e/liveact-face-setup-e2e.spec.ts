@@ -378,7 +378,7 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
       applied: applied?.value ?? null,
     };
   }, fixtureSample({ jawOpen: 0.7 }));
-  expect(postSwap.ok, `model swap m5 ${JSON.stringify(postSwap)}`).toBe(true);
+  expect(postSwap.ok, `model swap master ${JSON.stringify(postSwap)}`).toBe(true);
 
   // Stop tracking
   await trackingToggle.click();
@@ -396,7 +396,7 @@ test('Face Setup: open, cancel, apply, tracking lifecycle + RAW→APPLIED inject
   await page.screenshot({ path: path.join(EVIDENCE, '02-narrow-liveact.png'), fullPage: true });
 });
 
-test('Face Setup male path: Face Mapping opens on m5 template', async ({ page }) => {
+test('Face Setup male path: Face Mapping opens on master template', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
@@ -415,18 +415,87 @@ test('Face Setup male path: Face Mapping opens on m5 template', async ({ page })
   await page.screenshot({ path: path.join(EVIDENCE, '03-male-face-mapping.png'), fullPage: true });
 });
 
+const STRIPPED_VRM_EXTENSIONS = new Set([
+  'VRMC_vrm',
+  'VRMC_materials_mtoon',
+  'VRMC_springBone',
+  'VRMC_node_constraint',
+]);
+
+function stripVrmExtensionFromGlb(vrmBuffer: Buffer): Buffer {
+  if (vrmBuffer.length < 20) {
+    throw new Error('Expected GLB v2 binary of at least 20 bytes');
+  }
+  const magic = vrmBuffer.readUInt32LE(0);
+  const version = vrmBuffer.readUInt32LE(4);
+  const declaredLength = vrmBuffer.readUInt32LE(8);
+  if (magic !== 0x46546c67 || version !== 2) {
+    throw new Error('Expected GLB v2 binary');
+  }
+  if (declaredLength !== vrmBuffer.length) {
+    throw new Error(`GLB length mismatch: declared ${declaredLength}, actual ${vrmBuffer.length}`);
+  }
+  const jsonChunkLen = vrmBuffer.readUInt32LE(12);
+  const jsonChunkType = vrmBuffer.readUInt32LE(16);
+  const jsonStart = 20;
+  const jsonEnd = jsonStart + jsonChunkLen;
+  if (jsonChunkType !== 0x4e4f534a || jsonChunkLen % 4 !== 0 || jsonEnd > vrmBuffer.length) {
+    throw new Error('Expected valid aligned JSON chunk 0 in GLB');
+  }
+  const parsed: unknown = JSON.parse(vrmBuffer.subarray(jsonStart, jsonEnd).toString('utf8'));
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('Expected GLB JSON root to be an object');
+  }
+  const json = parsed as {
+    extensions?: Record<string, unknown>;
+    extensionsUsed?: string[];
+    extensionsRequired?: string[];
+  };
+  if (json.extensions && typeof json.extensions === 'object' && !Array.isArray(json.extensions)) {
+    for (const ext of STRIPPED_VRM_EXTENSIONS) {
+      delete json.extensions[ext];
+    }
+    if (Object.keys(json.extensions).length === 0) {
+      delete json.extensions;
+    }
+  }
+  if (Array.isArray(json.extensionsUsed)) {
+    const filtered = json.extensionsUsed.filter((ext) => !STRIPPED_VRM_EXTENSIONS.has(ext));
+    if (filtered.length > 0) json.extensionsUsed = filtered;
+    else delete json.extensionsUsed;
+  }
+  if (Array.isArray(json.extensionsRequired)) {
+    const filtered = json.extensionsRequired.filter((ext) => !STRIPPED_VRM_EXTENSIONS.has(ext));
+    if (filtered.length > 0) json.extensionsRequired = filtered;
+    else delete json.extensionsRequired;
+  }
+  const rawJson = Buffer.from(JSON.stringify(json), 'utf8');
+  const pad = (4 - (rawJson.length % 4)) % 4;
+  const paddedJson = pad > 0 ? Buffer.concat([rawJson, Buffer.alloc(pad, 0x20)]) : rawJson;
+  const rest = vrmBuffer.subarray(jsonEnd);
+  const header = Buffer.alloc(20);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(20 + paddedJson.length + rest.length, 8);
+  header.writeUInt32LE(paddedJson.length, 12);
+  header.writeUInt32LE(0x4e4f534a, 16);
+  return Buffer.concat([header, paddedJson, rest]);
+}
+
 test('Generic GLB fallback: species GLB body serves as glTF runtime path', async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const glbPath = path.join(PUBLIC_SPECIES, 'human-female-quality-20260921-f5.glb');
-  expect(fs.existsSync(glbPath), 'f5 generic GLB present').toBe(true);
-  // Redirect the feminine master VRM URL to the legacy generic GLB so Vite serves the 86 MB file over HTTP
-  // (avoids CDP pipe buffer overflow from route.fulfill({ body }) while still testing the non-VRM glTF branch).
+  const masterVrmPath = path.join(PUBLIC_SPECIES, 'sagatree-master-feminine-v1.vrm');
+  expect(fs.existsSync(masterVrmPath), 'feminine master VRM present').toBe(true);
+  const strippedGlb = stripVrmExtensionFromGlb(fs.readFileSync(masterVrmPath));
+  // Strip VRMC_vrm from the ~5.4 MB CC-01 master VRM so the non-VRM glTF runtime branch executes
+  // with real ARKit jawOpen morphs without retaining an 86 MB legacy GLB fixture.
   await page.route('**/sagatree-master-feminine-v1.vrm**', async (route) => {
-    const reqUrl = new URL(route.request().url());
-    reqUrl.pathname = '/assets/avatars/species/human-female-quality-20260921-f5.glb';
-    reqUrl.search = '';
-    await route.continue({ url: reqUrl.href });
+    await route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: strippedGlb,
+    });
   });
   await page.addInitScript(() => {
     (window as Window & { __SAGA_ENABLE_LIVEACT_E2E__?: boolean }).__SAGA_ENABLE_LIVEACT_E2E__ = true;

@@ -66,32 +66,62 @@ check(
 );
 check(/cc01-master1/.test(species), 'CC-01 master cache-bust');
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
-  'm5 face3 VRM present',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1.vrm')),
+  'masculine master VRM present',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),
-  'f5 face3 VRM present',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1.vrm')),
+  'feminine master VRM present',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
-  'm5 generic GLB fallback',
-);
-check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
-  'f5 generic GLB fallback',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1.vrm')),
+  'neutral master VRM present',
 );
 check(
   existsSync(
-    join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3-face-anchors.json'),
+    join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1-face-anchors.json'),
   ),
-  'm5 face3 anchors sidecar',
+  'masculine master anchors sidecar',
 );
 check(
   existsSync(
-    join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3-face-anchors.json'),
+    join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1-face-anchors.json'),
   ),
-  'f5 face3 anchors sidecar',
+  'feminine master anchors sidecar',
+);
+check(
+  existsSync(
+    join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1-face-anchors.json'),
+  ),
+  'neutral master anchors sidecar',
+);
+check(
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1.pack.json')),
+  'masculine master pack manifest',
+);
+check(
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1.pack.json')),
+  'feminine master pack manifest',
+);
+check(
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1.pack.json')),
+  'neutral master pack manifest',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
+  'legacy m5 face3 VRM removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),
+  'legacy f5 face3 VRM removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
+  'legacy m5 GLB removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
+  'legacy f5 GLB removed',
 );
 
 check(/setTrackingEnabled\(false\)/.test(controls), 'Face Setup disables tracking');

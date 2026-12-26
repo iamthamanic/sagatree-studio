@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `0288c7130f31f2e82726337309a46026471b34a304f7e9d4a87197f14c0b13e8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `03ef7c363940466b1a15d8f6be1e74bda08a6d86dac0bd0ceb40e13d6fb87b23`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -375,7 +375,7 @@ export class AvatarAnimationRuntime {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-asset-manifests.ts:10
+### src/infrastructure/character/avatar/avatar-asset-manifests.ts:15
 
 ```ts
 export type AvatarAssetRepresentation =
@@ -383,7 +383,7 @@ export type AvatarAssetRepresentation =
   | { kind: 'neutral-fallback'; reason: string };
 ```
 
-### src/infrastructure/character/avatar/avatar-asset-manifests.ts:14
+### src/infrastructure/character/avatar/avatar-asset-manifests.ts:19
 
 ```ts
 export interface AvatarAssetProvenance {
@@ -397,7 +397,7 @@ export interface AvatarAssetProvenance {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-asset-manifests.ts:24
+### src/infrastructure/character/avatar/avatar-asset-manifests.ts:29
 
 ```ts
 export interface AvatarAssetManifest {
@@ -417,7 +417,7 @@ export interface AvatarAssetManifest {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-asset-manifests.ts:76
+### src/infrastructure/character/avatar/avatar-asset-manifests.ts:81
 
 ```ts
 export const avatarAssetManifests: Readonly<Record<string, AvatarAssetManifest>> = {
@@ -525,7 +525,7 @@ export const avatarAssetManifests: Readonly<Record<string, AvatarAssetManifest>>
 };
 ```
 
-### src/infrastructure/character/avatar/avatar-asset-manifests.ts:195
+### src/infrastructure/character/avatar/avatar-asset-manifests.ts:200
 
 ```ts
 export function getAvatarAssetManifest(preset: string): AvatarAssetManifest {
@@ -533,12 +533,14 @@ export function getAvatarAssetManifest(preset: string): AvatarAssetManifest {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-asset-manifests.ts:199
+### src/infrastructure/character/avatar/avatar-asset-manifests.ts:211
 
 ```ts
 export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | undefined {
   const explicitModelUrl = normalizeAvatarModelUrl(avatar.model_url ?? '');
-  if (explicitModelUrl) return explicitModelUrl;
+  if (explicitModelUrl) {
+    return remapLegacySpeciesModelUrl(explicitModelUrl, inferLegacyAvatarGenderHint(avatar)) ?? explicitModelUrl;
+  }
 
   // Avatar V2 template path: prefer canonical body family when no external model.
   if (isCanonicalBodyFamilyId(avatar.body_family)) {
@@ -12522,7 +12524,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/generation/types.ts` | `2ec5ffd3bd6cbbb70fe2073c1352745b18c14c34bb750308094908b71c5ec201` |
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
-| `src/domains/character/avatar/index.ts` | `410b7ead329c1cf01290f2561b42b7f4103b163bfc2fc23aea38a5232e93e0d8` |
+| `src/domains/character/avatar/index.ts` | `6729db4428eca4d0fab17db59afa2a1e07fcd76cfc31e1811f3ee010785d52a8` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
@@ -12539,7 +12541,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/shared-avatar-surface.ts` | `38389f5af9aa5640c970eea4814a095a88947ae0409f518fba1130df677bf876` |
 | `src/domains/character/avatar/skinned-wearable-plan.ts` | `97d99a7f7b1a026abcd7ac4ca25e656d2101ec6b61ca6cfa398e39bab7ffa028` |
 | `src/domains/character/avatar/species-template-ingress-v1.ts` | `7d23775f3ea96683f6f369e8d06e000d8df1f8811226eddc61642d6f2c5dd3cd` |
-| `src/domains/character/avatar/species-template-models-v1.ts` | `7f6b0e666138a07cc296887065fbe20069c8c236581978ded1ddd8b977f7aa36` |
+| `src/domains/character/avatar/species-template-models-v1.ts` | `56cf153be50c1a92ac8731695cf261a5d047350919ce1149dddebd3576480474` |
 | `src/domains/character/avatar/species-template-pack-v1.ts` | `e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb` |
 | `src/domains/character/avatar/starter-wardrobe-manifest-v1.ts` | `fe01a2e66308f3d3681fa69eb948ea003be0e9e36a67b51c63435b02c18c8f1b` |
 | `src/domains/character/avatar/trait-catalog.ts` | `b53159d8fab438019aa7a052560b5c9db0de6177f384c8e2d03fe44e0628b37f` |
@@ -12687,7 +12689,7 @@ async function invokeHostCharacterLore(
 | `src/domains/session/contracts/session-lifecycle.ts` | `c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be` |
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
-| `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `2f10a4976588ac2224a57422b6088cc2c827bcd4828fcbd489d89ad29b8072e9` |
+| `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `567566395991b292dad2cbf383762d43f0ddd05cb67f23530800ba418be75604` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |

@@ -66,4 +66,4 @@ Each asset is built for `masculine`, `feminine`, and `neutral`. Follow-ups (`#14
 - **Gaze contract:** `gazeMode: "bones"` — canonical `leftEye` / `rightEye` LookAt bones handle 8 `eyeLook*` channels; remaining 44 ARKit channels bind as VRM 1.0 expressions (`blinkLeft`/`blinkRight` + 44 custom).
 - **UI & transport:** `src/app/character/liveact/*` (camera preview, calibration, overlay, diagnostics), `src/app/session/liveact/useLiveActSessionTransport.ts`.
 - **Pure domain:** `src/domains/character/liveact/*` and `src/domains/character/avatar/face-anchor-contract.ts`, `face-tracking-contract.ts`.
-- **Legacy reference files:** `human-*-quality-20260921-m5/f5*` and `human-preview-lod-v1*` remain solely for `scripts/liveact-face-human-repro-check.mjs`.
+- **Legacy reference files:** Removed in Slice 1 (`chore/deep-clean-s1-legacy-avatars`); all LiveAct checks and `e2e/liveact-face-setup-e2e.spec.ts` validate the three CC-01 master VRMs (`sagatree-master-*-v1.vrm`).

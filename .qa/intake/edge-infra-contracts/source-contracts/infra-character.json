@@ -9,7 +9,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "sha256": "2f10a4976588ac2224a57422b6088cc2c827bcd4828fcbd489d89ad29b8072e9"
+      "sha256": "c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
@@ -383,7 +383,7 @@
     },
     {
       "path": "src/domains/character/avatar/index.ts",
-      "sha256": "410b7ead329c1cf01290f2561b42b7f4103b163bfc2fc23aea38a5232e93e0d8"
+      "sha256": "6729db4428eca4d0fab17db59afa2a1e07fcd76cfc31e1811f3ee010785d52a8"
     },
     {
       "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -451,7 +451,7 @@
     },
     {
       "path": "src/domains/character/avatar/species-template-models-v1.ts",
-      "sha256": "7f6b0e666138a07cc296887065fbe20069c8c236581978ded1ddd8b977f7aa36"
+      "sha256": "56cf153be50c1a92ac8731695cf261a5d047350919ce1149dddebd3576480474"
     },
     {
       "path": "src/domains/character/avatar/species-template-pack-v1.ts",
@@ -8449,31 +8449,39 @@
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
       "line": 5,
-      "endLine": 5,
+      "endLine": 9,
       "module": "../../../domains/character/domain/character.entity",
       "resolvedPath": "src/domains/character/domain/character.entity.ts",
-      "expression": "import type { CharacterAvatarDto, CharacterAvatarFormat } from '../../../domains/character/domain/character.entity';"
+      "expression": "import type {\n  CharacterAvatarDto,\n  CharacterAvatarFormat,\n  CharacterGenderReading,\n} from '../../../domains/character/domain/character.entity';"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 6,
-      "endLine": 6,
+      "line": 10,
+      "endLine": 10,
       "module": "../../../domains/character/use-cases/avatar-presets",
       "resolvedPath": "src/domains/character/use-cases/avatar-presets.ts",
       "expression": "import { normalizeAvatarModelUrl, normalizeSafeUrl } from '../../../domains/character/use-cases/avatar-presets';"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 7,
-      "endLine": 7,
+      "line": 11,
+      "endLine": 11,
       "module": "../../../domains/character/avatar/canonical-body-families-v1",
       "resolvedPath": "src/domains/character/avatar/canonical-body-families-v1.ts",
       "expression": "import { isCanonicalBodyFamilyId } from '../../../domains/character/avatar/canonical-body-families-v1';"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 8,
-      "endLine": 8,
+      "line": 12,
+      "endLine": 12,
+      "module": "../../../domains/character/avatar/species-template-models-v1",
+      "resolvedPath": "src/domains/character/avatar/species-template-models-v1.ts",
+      "expression": "import { remapLegacySpeciesModelUrl } from '../../../domains/character/avatar/species-template-models-v1';"
+    },
+    {
+      "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
+      "line": 13,
+      "endLine": 13,
       "module": "./base-body-catalog",
       "resolvedPath": "src/infrastructure/character/avatar/base-body-catalog.ts",
       "expression": "import { resolveBaseBodyModelUrl } from './base-body-catalog';"
@@ -10170,39 +10178,39 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 10,
-      "endLine": 12,
+      "line": 15,
+      "endLine": 17,
       "text": "export type AvatarAssetRepresentation =\n  | { kind: 'species-specific' }\n  | { kind: 'neutral-fallback'; reason: string };"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 14,
-      "endLine": 22,
+      "line": 19,
+      "endLine": 27,
       "text": "export interface AvatarAssetProvenance {\n  sourceRepository: string;\n  sourceOwner: string;\n  sourceCommit: string;\n  assetPath: string;\n  licenseSpdx: 'CC0-1.0';\n  licenseUrl: string;\n  allowedUse: 'commercial-and-noncommercial';\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 24,
-      "endLine": 38,
+      "line": 29,
+      "endLine": 43,
       "text": "export interface AvatarAssetManifest {\n  id: string;\n  format: CharacterAvatarFormat;\n  selfHostedPath: string;\n  fallbackUrl: string;\n  displayName: string;\n  modelScale: number;\n  representation: AvatarAssetRepresentation;\n  provenance: AvatarAssetProvenance;\n  materialHints: {\n    skin: readonly string[];\n    hair: readonly string[];\n    clothing: readonly string[];\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 76,
-      "endLine": 178,
+      "line": 81,
+      "endLine": 183,
       "text": "export const avatarAssetManifests: Readonly<Record<string, AvatarAssetManifest>> = {\n  'humanoid-neutral': {\n    id: 'humanoid-neutral',\n    format: 'vrm',\n    selfHostedPath: 'neutral.vrm',\n    ...catalogAsset('skinnie1_5.vrm'),\n    displayName: 'Neutral Humanoid',\n    modelScale: 1,\n    representation: {\n      kind: 'neutral-fallback',\n      reason: 'Allgemeiner CC0-Humanoid als sicherer Fallback für unbekannte oder noch nicht spezialisierte Spezies.',\n    },\n    materialHints: sharedMaterialHints,\n  },\n  'fantasy-human': {\n    id: 'fantasy-human',\n    format: 'vrm',\n    selfHostedPath: 'human.vrm',\n    ...catalogAsset('skinnie1_5.vrm'),\n    displayName: 'Human',\n    modelScale: 1,\n    representation: {\n      kind: 'neutral-fallback',\n      reason: 'Der geprüfte Quellkatalog weist dieses Modell als Humanoid, nicht ausdrücklich als Mensch aus.',\n    },\n    materialHints: sharedMaterialHints,\n  },\n  'fantasy-elf': {\n    id: 'fantasy-elf',\n    format: 'vrm',\n    selfHostedPath: 'elf.vrm',\n    ...catalogAsset('skinnie3_1.vrm'),\n    displayName: 'Elf',\n    modelScale: 1.02,\n    representation: {\n      kind: 'neutral-fallback',\n      reason: 'Noch kein lizenzgeprüftes Elf-Spezialasset im kuratierten Katalog; verwendet einen CC0-Humanoid.',\n    },\n    materialHints: sharedMaterialHints,\n  },\n  'fantasy-dwarf': {\n    id: 'fantasy-dwarf',\n    format: 'vrm',\n    selfHostedPath: 'dwarf.vrm',\n    ...catalogAsset('skinnie4.vrm'),\n    displayName: 'Dwarf',\n    modelScale: 0.94,\n    representation: {\n      kind: 'neutral-fallback',\n      reason: 'Noch kein lizenzgeprüftes Zwerg-Spezialasset im kuratierten Katalog; verwendet einen CC0-Humanoid.',\n    },\n    materialHints: sharedMaterialHints,\n  },\n  'fantasy-halfling': {\n    id: 'fantasy-halfling',\n    format: 'vrm',\n    selfHostedPath: 'halfling.vrm',\n    ...catalogAsset('skinnie4.vrm'),\n    displayName: 'Halfling',\n    modelScale: 0.88,\n    representation: {\n      kind: 'neutral-fallback',\n      reason: 'Noch kein lizenzgeprüftes Halbling-Spezialasset im kuratierten Katalog; verwendet einen CC0-Humanoid.',\n    },\n    materialHints: sharedMaterialHints,\n  },\n  'fantasy-orc': {\n    id: 'fantasy-orc',\n    format: 'vrm',\n    selfHostedPath: 'orc.vrm',\n    ...catalogAsset('fantasy´/orcs/Orc 1.vrm'),\n    displayName: 'Orc',\n    modelScale: 1.04,\n    representation: { kind: 'species-specific' },\n    materialHints: sharedMaterialHints,\n  },\n  'scifi-cyborg': {\n    id: 'scifi-cyborg',\n    format: 'vrm',\n    selfHostedPath: 'cyborg.vrm',\n    ...catalogAsset('skinnie3_1.vrm'),\n    displayName: 'Cyborg',\n    modelScale: 1,\n    representation: {\n      kind: 'neutral-fallback',\n      reason: 'Noch kein lizenzgeprüftes Cyborg-Spezialasset mit direkter .vrm/.glb-Quelle; verwendet einen CC0-Humanoid.',\n    },\n    materialHints: sharedMaterialHints,\n  },\n  'scifi-alien': {\n    id: 'scifi-alien',\n    format: 'vrm',\n    selfHostedPath: 'alien.vrm',\n    ...catalogAsset('skinnie1_5.vrm'),\n    displayName: 'Alien',\n    modelScale: 1.03,\n    representation: {\n      kind: 'neutral-fallback',\n      reason: 'Noch kein lizenzgeprüftes Alien-Spezialasset mit direkter .vrm/.glb-Quelle; verwendet einen CC0-Humanoid.',\n    },\n    materialHints: sharedMaterialHints,\n  },\n};"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 195,
-      "endLine": 197,
+      "line": 200,
+      "endLine": 202,
       "text": "export function getAvatarAssetManifest(preset: string): AvatarAssetManifest {\n  return avatarAssetManifests[preset] ?? avatarAssetManifests['humanoid-neutral'];\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 199,
-      "endLine": 219,
-      "text": "export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | undefined {\n  const explicitModelUrl = normalizeAvatarModelUrl(avatar.model_url ?? '');\n  if (explicitModelUrl) return explicitModelUrl;\n\n  // Avatar V2 template path: prefer canonical body family when no external model.\n  if (isCanonicalBodyFamilyId(avatar.body_family)) {\n    const familyUrl = resolveBaseBodyModelUrl(undefined, avatar.body_family);\n    const normalizedFamily = normalizeAvatarModelUrl(familyUrl ?? '');\n    if (normalizedFamily) return normalizedFamily;\n  }\n\n  const manifest = getAvatarAssetManifest(avatar.preset);\n  const selfHostedBase = import.meta.env.VITE_AVATAR_ASSET_BASE_URL as string | undefined;\n  if (selfHostedBase) {\n    const selfHostedUrl = joinAssetUrl(selfHostedBase, manifest.selfHostedPath);\n    const normalizedSelfHostedUrl = normalizeAvatarModelUrl(selfHostedUrl ?? '');\n    if (normalizedSelfHostedUrl) return normalizedSelfHostedUrl;\n  }\n\n  return normalizeAvatarModelUrl(manifest.fallbackUrl);\n}"
+      "line": 211,
+      "endLine": 233,
+      "text": "export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | undefined {\n  const explicitModelUrl = normalizeAvatarModelUrl(avatar.model_url ?? '');\n  if (explicitModelUrl) {\n    return remapLegacySpeciesModelUrl(explicitModelUrl, inferLegacyAvatarGenderHint(avatar)) ?? explicitModelUrl;\n  }\n\n  // Avatar V2 template path: prefer canonical body family when no external model.\n  if (isCanonicalBodyFamilyId(avatar.body_family)) {\n    const familyUrl = resolveBaseBodyModelUrl(undefined, avatar.body_family);\n    const normalizedFamily = normalizeAvatarModelUrl(familyUrl ?? '');\n    if (normalizedFamily) return normalizedFamily;\n  }\n\n  const manifest = getAvatarAssetManifest(avatar.preset);\n  const selfHostedBase = import.meta.env.VITE_AVATAR_ASSET_BASE_URL as string | undefined;\n  if (selfHostedBase) {\n    const selfHostedUrl = joinAssetUrl(selfHostedBase, manifest.selfHostedPath);\n    const normalizedSelfHostedUrl = normalizeAvatarModelUrl(selfHostedUrl ?? '');\n    if (normalizedSelfHostedUrl) return normalizedSelfHostedUrl;\n  }\n\n  return normalizeAvatarModelUrl(manifest.fallbackUrl);\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
@@ -11730,45 +11738,52 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 57,
-      "endLine": 59,
+      "line": 62,
+      "endLine": 64,
       "name": "encodeRepositoryPath",
       "text": "function encodeRepositoryPath(path: string): string {\n  return path.split('/').map((segment) => encodeURIComponent(segment)).join('/');\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 58,
-      "endLine": 58,
+      "line": 63,
+      "endLine": 63,
       "name": "callback",
       "text": "(segment) => encodeURIComponent(segment)"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 61,
-      "endLine": 74,
+      "line": 66,
+      "endLine": 79,
       "name": "catalogAsset",
       "text": "function catalogAsset(assetPath: string): Pick<AvatarAssetManifest, 'fallbackUrl' | 'provenance'> {\n  return {\n    fallbackUrl: `${VRM_AVATARS_RAW_BASE}${encodeRepositoryPath(assetPath)}`,\n    provenance: {\n      sourceRepository: VRM_AVATARS_SOURCE.repository,\n      sourceOwner: VRM_AVATARS_SOURCE.owner,\n      sourceCommit: VRM_AVATARS_SOURCE.commit,\n      assetPath,\n      licenseSpdx: VRM_AVATARS_SOURCE.licenseSpdx,\n      licenseUrl: VRM_AVATARS_LICENSE_URL,\n      allowedUse: VRM_AVATARS_SOURCE.allowedUse,\n    },\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 180,
-      "endLine": 193,
+      "line": 185,
+      "endLine": 198,
       "name": "joinAssetUrl",
       "text": "function joinAssetUrl(baseUrl: string, path: string): string | undefined {\n  const normalizedBase = normalizeSafeUrl(baseUrl);\n  if (!normalizedBase) return undefined;\n\n  if (normalizedBase.startsWith('/')) {\n    return `${normalizedBase.replace(/\\/$/, '')}/${path.replace(/^\\//, '')}`;\n  }\n\n  try {\n    return new URL(path.replace(/^\\//, ''), normalizedBase.endsWith('/') ? normalizedBase : `${normalizedBase}/`).toString();\n  } catch {\n    return undefined;\n  }\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 195,
-      "endLine": 197,
+      "line": 200,
+      "endLine": 202,
       "name": "getAvatarAssetManifest",
       "text": "export function getAvatarAssetManifest(preset: string): AvatarAssetManifest {\n  return avatarAssetManifests[preset] ?? avatarAssetManifests['humanoid-neutral'];\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-      "line": 199,
-      "endLine": 219,
+      "line": 204,
+      "endLine": 209,
+      "name": "inferLegacyAvatarGenderHint",
+      "text": "function inferLegacyAvatarGenderHint(avatar: CharacterAvatarDto): CharacterGenderReading | undefined {\n  const hint = `${avatar.body_family ?? ''} ${avatar.preset ?? ''}`.toLowerCase();\n  if (hint.includes('feminine') || hint.includes('female')) return 'feminine-read';\n  if (hint.includes('masculine') || hint.includes('male')) return 'masculine-read';\n  return undefined;\n}"
+    },
+    {
+      "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
+      "line": 211,
+      "endLine": 233,
       "name": "resolveAvatarModelUrl",
-      "text": "export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | undefined {\n  const explicitModelUrl = normalizeAvatarModelUrl(avatar.model_url ?? '');\n  if (explicitModelUrl) return explicitModelUrl;\n\n  // Avatar V2 template path: prefer canonical body family when no external model.\n  if (isCanonicalBodyFamilyId(avatar.body_family)) {\n    const familyUrl = resolveBaseBodyModelUrl(undefined, avatar.body_family);\n    const normalizedFamily = normalizeAvatarModelUrl(familyUrl ?? '');\n    if (normalizedFamily) return normalizedFamily;\n  }\n\n  const manifest = getAvatarAssetManifest(avatar.preset);\n  const selfHostedBase = import.meta.env.VITE_AVATAR_ASSET_BASE_URL as string | undefined;\n  if (selfHostedBase) {\n    const selfHostedUrl = joinAssetUrl(selfHostedBase, manifest.selfHostedPath);\n    const normalizedSelfHostedUrl = normalizeAvatarModelUrl(selfHostedUrl ?? '');\n    if (normalizedSelfHostedUrl) return normalizedSelfHostedUrl;\n  }\n\n  return normalizeAvatarModelUrl(manifest.fallbackUrl);\n}"
+      "text": "export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | undefined {\n  const explicitModelUrl = normalizeAvatarModelUrl(avatar.model_url ?? '');\n  if (explicitModelUrl) {\n    return remapLegacySpeciesModelUrl(explicitModelUrl, inferLegacyAvatarGenderHint(avatar)) ?? explicitModelUrl;\n  }\n\n  // Avatar V2 template path: prefer canonical body family when no external model.\n  if (isCanonicalBodyFamilyId(avatar.body_family)) {\n    const familyUrl = resolveBaseBodyModelUrl(undefined, avatar.body_family);\n    const normalizedFamily = normalizeAvatarModelUrl(familyUrl ?? '');\n    if (normalizedFamily) return normalizedFamily;\n  }\n\n  const manifest = getAvatarAssetManifest(avatar.preset);\n  const selfHostedBase = import.meta.env.VITE_AVATAR_ASSET_BASE_URL as string | undefined;\n  if (selfHostedBase) {\n    const selfHostedUrl = joinAssetUrl(selfHostedBase, manifest.selfHostedPath);\n    const normalizedSelfHostedUrl = normalizeAvatarModelUrl(selfHostedUrl ?? '');\n    if (normalizedSelfHostedUrl) return normalizedSelfHostedUrl;\n  }\n\n  return normalizeAvatarModelUrl(manifest.fallbackUrl);\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",

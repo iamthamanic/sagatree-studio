@@ -29555,7 +29555,7 @@
           },
           {
             "path": "src/domains/character/avatar/index.ts",
-            "sha256": "410b7ead329c1cf01290f2561b42b7f4103b163bfc2fc23aea38a5232e93e0d8"
+            "sha256": "6729db4428eca4d0fab17db59afa2a1e07fcd76cfc31e1811f3ee010785d52a8"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -29623,7 +29623,7 @@
           },
           {
             "path": "src/domains/character/avatar/species-template-models-v1.ts",
-            "sha256": "7f6b0e666138a07cc296887065fbe20069c8c236581978ded1ddd8b977f7aa36"
+            "sha256": "56cf153be50c1a92ac8731695cf261a5d047350919ce1149dddebd3576480474"
           },
           {
             "path": "src/domains/character/avatar/species-template-pack-v1.ts",
@@ -30215,7 +30215,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-            "sha256": "2f10a4976588ac2224a57422b6088cc2c827bcd4828fcbd489d89ad29b8072e9"
+            "sha256": "c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
@@ -30607,7 +30607,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "0288c7130f31f2e82726337309a46026471b34a304f7e9d4a87197f14c0b13e8",
+      "sourceContractSha256": "03ef7c363940466b1a15d8f6be1e74bda08a6d86dac0bd0ceb40e13d6fb87b23",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31062,32 +31062,38 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-          "line": 57,
-          "endLine": 59,
+          "line": 62,
+          "endLine": 64,
           "name": "encodeRepositoryPath"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-          "line": 61,
-          "endLine": 74,
+          "line": 66,
+          "endLine": 79,
           "name": "catalogAsset"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-          "line": 180,
-          "endLine": 193,
+          "line": 185,
+          "endLine": 198,
           "name": "joinAssetUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-          "line": 195,
-          "endLine": 197,
+          "line": 200,
+          "endLine": 202,
           "name": "getAvatarAssetManifest"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
-          "line": 199,
-          "endLine": 219,
+          "line": 204,
+          "endLine": 209,
+          "name": "inferLegacyAvatarGenderHint"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
+          "line": 211,
+          "endLine": 233,
           "name": "resolveAvatarModelUrl"
         },
         {

@@ -105,48 +105,66 @@ check(
 );
 
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
-  'public human-male quality m5-face3 VRM exists',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1.vrm')),
+  'public masculine master VRM exists',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),
-  'public human-female quality f5-face3 VRM exists',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1.vrm')),
+  'public feminine master VRM exists',
+);
+check(
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1.vrm')),
+  'public neutral master VRM exists',
 );
 check(
   existsSync(
-    join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3-face-anchors.json'),
+    join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1-face-anchors.json'),
   ),
-  'public m5-face3 face-anchors sidecar',
+  'public masculine master face-anchors sidecar',
 );
 check(
   existsSync(
-    join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3-face-anchors.json'),
+    join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1-face-anchors.json'),
   ),
-  'public f5-face3 face-anchors sidecar',
+  'public feminine master face-anchors sidecar',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.glb')),
-  'public human-male quality m5-face3 GLB published',
+  existsSync(
+    join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1-face-anchors.json'),
+  ),
+  'public neutral master face-anchors sidecar',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.glb')),
-  'public human-female quality f5-face3 GLB published',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1.pack.json')),
+  'public masculine master pack manifest',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
-  'baseline human-male quality m5 GLB retained',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1.pack.json')),
+  'public feminine master pack manifest',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
-  'baseline human-female quality f5 GLB retained',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1.pack.json')),
+  'public neutral master pack manifest',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1.vrm')),
-  'public human-preview-lod-v1 VRM exists (committed editor LOD)',
+  !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
+  'legacy m5-face3 VRM removed',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1-face-anchors.json')),
-  'public human-preview-lod-v1 face-anchors sidecar exists',
+  !existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),
+  'legacy f5-face3 VRM removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
+  'legacy m5 GLB removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
+  'legacy f5 GLB removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1.vrm')),
+  'legacy human-preview-lod-v1 VRM removed',
 );
 check(
   !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m4.glb')),
@@ -268,6 +286,67 @@ try {
   check(flagMod.isAvatarDevToolsEnabled('?devAvatarTools=1', false) === false, 'dev flag disabled in prod build');
   check(flagMod.isAvatarDevToolsEnabled('', true) === false, 'dev flag disabled without query param');
   check(flagMod.isAvatarDevToolsEnabled('?devAvatarTools=0', true) === false, 'dev flag disabled when query=0');
+
+  // Legacy persisted URL compatibility checks (Codex P2 on PR #1446)
+  check(
+    mod.isLegacySpeciesModelUrl('/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm?v=x') === true,
+    'isLegacySpeciesModelUrl matches legacy m5-face3 VRM with query',
+  );
+  check(
+    mod.isLegacySpeciesModelUrl('/assets/avatars/species/human-female-quality-20260921-f5.glb') === true,
+    'isLegacySpeciesModelUrl matches legacy f5 GLB',
+  );
+  check(
+    mod.isLegacySpeciesModelUrl('/assets/avatars/species/human-preview-lod-v1.vrm') === true,
+    'isLegacySpeciesModelUrl matches legacy preview LOD VRM',
+  );
+  check(
+    mod.isLegacySpeciesModelUrl('/assets/avatars/species/sagatree-master-masculine-v1.vrm?v=cc01-master1') === false,
+    'isLegacySpeciesModelUrl excludes CC-01 master VRM',
+  );
+  check(
+    mod.isLegacySpeciesModelUrl('/api/avatars/custom.glb') === false,
+    'isLegacySpeciesModelUrl excludes custom avatar GLB',
+  );
+  check(
+    mod.remapLegacySpeciesModelUrl('/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')?.includes(
+      'sagatree-master-masculine-v1.vrm',
+    ) === true,
+    'remapLegacySpeciesModelUrl maps m5* -> masculine master',
+  );
+  check(
+    mod.remapLegacySpeciesModelUrl('/assets/avatars/species/human-female-quality-20260921-f5.glb')?.includes(
+      'sagatree-master-feminine-v1.vrm',
+    ) === true,
+    'remapLegacySpeciesModelUrl maps f5* -> feminine master',
+  );
+  check(
+    mod.remapLegacySpeciesModelUrl('/assets/avatars/species/human-preview-lod-v1.vrm')?.includes(
+      'sagatree-master-neutral-v1.vrm',
+    ) === true,
+    'remapLegacySpeciesModelUrl maps preview LOD without hint -> neutral master',
+  );
+  check(
+    mod.remapLegacySpeciesModelUrl('/assets/avatars/species/human-preview-lod-v1.vrm', 'feminine-read')?.includes(
+      'sagatree-master-feminine-v1.vrm',
+    ) === true,
+    'remapLegacySpeciesModelUrl maps preview LOD with feminine hint -> feminine master',
+  );
+  check(
+    mod.remapLegacySpeciesModelUrl('/assets/avatars/species/sagatree-master-neutral-v1.vrm') === undefined,
+    'remapLegacySpeciesModelUrl returns undefined for non-legacy URLs',
+  );
+  const manifestsSrc = read('src/infrastructure/character/avatar/avatar-asset-manifests.ts');
+  const canvasSrc = read('src/app/character/avatar/AvatarCanvas.tsx');
+  check(
+    /remapLegacySpeciesModelUrl/.test(manifestsSrc),
+    'resolveAvatarModelUrl delegates legacy URLs to remapLegacySpeciesModelUrl',
+  );
+  check(
+    /isLegacySpeciesModelUrl\(avatar\.model_url\)\s*&&\s*avatar\.face_anchors/.test(canvasSrc) &&
+      /face_anchors:\s*undefined/.test(canvasSrc),
+    'AvatarCanvas clears stale face_anchors when remapping legacy model_url',
+  );
 } finally {
   rmSync(cacheDir, { recursive: true, force: true });
 }

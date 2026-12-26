@@ -46,28 +46,46 @@ check(
   'CC-01 canonical master VRM primary wired',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.vrm')),
-  'm5 VRM shipping asset',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1.vrm')),
+  'masculine master VRM shipping asset',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.vrm')),
-  'f5 VRM shipping asset',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1.vrm')),
+  'feminine master VRM shipping asset',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5-face3.glb')),
-  'm5 GLB published',
+  existsSync(join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1.vrm')),
+  'neutral master VRM shipping asset',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5-face3.glb')),
-  'f5 GLB published',
+  existsSync(
+    join(root, 'public/assets/avatars/species/sagatree-master-masculine-v1-face-anchors.json'),
+  ),
+  'masculine master anchors sidecar',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
-  'm5 generic GLB fallback retained',
+  existsSync(
+    join(root, 'public/assets/avatars/species/sagatree-master-feminine-v1-face-anchors.json'),
+  ),
+  'feminine master anchors sidecar',
 );
 check(
-  existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
-  'f5 generic GLB fallback retained',
+  existsSync(
+    join(root, 'public/assets/avatars/species/sagatree-master-neutral-v1-face-anchors.json'),
+  ),
+  'neutral master anchors sidecar',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-male-quality-20260921-m5.glb')),
+  'legacy m5 GLB removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-female-quality-20260921-f5.glb')),
+  'legacy f5 GLB removed',
+);
+check(
+  !existsSync(join(root, 'public/assets/avatars/species/human-preview-lod-v1.vrm')),
+  'legacy preview LOD VRM removed',
 );
 check(/checkLiveActFaceFidelityE2E/.test(gate), 'test-gate wiring');
 

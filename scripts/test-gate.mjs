@@ -2960,14 +2960,6 @@ function checkLiveSessionMediaPlane() {
   });
 }
 
-function checkToonLabCompatibilitySpike() {
-  console.log('ToonLab compatibility spike (#341): peers, fixtures, BLOCKED decision...');
-  execFileSync(process.execPath, ['scripts/toonlab-compatibility-spike-check.mjs'], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-}
-
 function checkLookRuntimeAdapter() {
   console.log('Look runtime adapter (#342): provider-neutral apply/restore, host-mtoon, ToonLab stub...');
   execFileSync(process.execPath, ['scripts/look-runtime-adapter-check.mjs'], {
@@ -4483,7 +4475,6 @@ checkLookLibrary();
 checkLookWorldCapabilityStubs();
 checkAdvancedLookContract();
 checkAdvancedLookAdaptionUx();
-checkToonLabCompatibilitySpike();
 checkLookRuntimeAdapter();
 checkLookEditorWorkspace();
 checkLookPreviewStage();

@@ -64,6 +64,35 @@ function resolveMasterGenderKey(
   return 'neutral';
 }
 
+const LEGACY_SPECIES_MODEL_RE =
+  /^\/assets\/avatars\/species\/(?:human-(?:male|female|neutral)-quality-20260921-[^/]+\.(?:glb|vrm)|human-preview-lod-v1\.vrm)$/i;
+
+/** Returns true when `url` points to a removed pre-CC-01 September 2026 species asset. */
+export function isLegacySpeciesModelUrl(url: string | undefined): boolean {
+  if (typeof url !== 'string' || !url) return false;
+  const clean = url.replace(/[?#].*$/, '');
+  return LEGACY_SPECIES_MODEL_RE.test(clean);
+}
+
+/**
+ * Remap a persisted legacy species model URL to its CC-01 master VRM URL.
+ * Returns `undefined` when `url` is not a legacy species model URL.
+ */
+export function remapLegacySpeciesModelUrl(
+  url: string | undefined,
+  genderHint?: CharacterGenderReading,
+): string | undefined {
+  if (!isLegacySpeciesModelUrl(url)) return undefined;
+  const clean = url!.replace(/[?#].*$/, '');
+  if (/\/human-male-quality-20260921-/i.test(clean)) {
+    return MASTER_GENDER_MESH_PATHS['masculine-read'];
+  }
+  if (/\/human-female-quality-20260921-/i.test(clean)) {
+    return MASTER_GENDER_MESH_PATHS['feminine-read'];
+  }
+  return MASTER_GENDER_MESH_PATHS[resolveMasterGenderKey(genderHint)];
+}
+
 /**
  * Resolve allowlisted template model metadata for viewer, badges, and persist.
  * CC-01: all 7 canonical species resolve directly to the matching master VRM as `species-native`.
