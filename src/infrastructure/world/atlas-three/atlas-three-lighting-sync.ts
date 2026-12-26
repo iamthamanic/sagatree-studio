@@ -25,6 +25,7 @@ import type { AtlasThreeRainSystem } from './atlas-three-atmosphere';
 import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
 import type { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
 import type { AtlasThreeScenePlan } from './atlas-three-scene';
+import { syncNatureShaderUniforms } from './atlas-three-nature-kit';
 import {
   INDOOR_LIGHTING,
   OUTDOOR_LIGHTING,
@@ -348,7 +349,18 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
     waterMat.uniforms.uShallow!.value.set(spec.waterShallow);
   }
   waterMat.uniforms.uSky!.value.set(spec.waterSky);
+  waterMat.uniforms.uHorizonColor?.value.copy(effectiveHorizon);
+  waterMat.uniforms.uZenithColor?.value.set(spec.skyZenith);
+  if (waterMat.uniforms.uWaterQuality) {
+    waterMat.uniforms.uWaterQuality.value =
+      presetId === 'high' ? 2.0 : presetId === 'balanced' ? 1.0 : 0.0;
+  }
   waterMat.uniforms.uSunDir!.value.copy(sunDir);
+  syncNatureShaderUniforms(elapsedSec, sunDir, spec.sunColor, presetId === 'lite' ? 0 : 0.14);
+  if (terraConaEnabled) {
+    const rimHex = lightingMode === 'evening' ? '#ffc492' : lightingMode === 'night' ? '#8ab2e6' : '#dceaf5';
+    multiMap.worldTerrain.setTerraConaLighting(sunDir, rimHex);
+  }
   waterMat.uniforms.uFogColor!.value.copy(effectiveHorizon);
   waterMat.uniforms.uFocus!.value.set(view.x, view.z);
   waterMat.uniforms.uSpan!.value = view.span;
@@ -389,8 +401,14 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
     tl.light.intensity = tl.baseIntensity * torchScale * (1 + wave);
   }
 
-  // Adjust IBL bounce for outdoor daylight vs warm tavern/crypt interior
-  scene.environmentIntensity = indoor ? 0.42 : lightingMode === 'night' ? 0.28 : 0.62;
+  // Adjust IBL bounce for CC0 HDRI sky vs warm tavern/crypt interior
+  scene.environmentIntensity = indoor
+    ? 0.72
+    : lightingMode === 'night'
+      ? 0.34
+      : lightingMode === 'evening'
+        ? 0.85
+        : 1.05;
 
   return { rainDirty };
 }

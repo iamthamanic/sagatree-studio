@@ -7,6 +7,7 @@ import type { TerraConaBuildingOverride } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_REALMS,
+  TERRA_CONA_WORLD_SCALE,
   findNearestTerraConaDryLand,
   getTerraConaCityMorphology,
   isTerraConaLand,
@@ -24,6 +25,7 @@ import {
   type TerraConaTreeKind,
   type TerraConaWorldSite,
 } from '../../../domains/world/auenwelt';
+import { buildRegionalRocksGroup } from './atlas-three-nature-kit';
 import {
   buildTerrainConformingPlaza,
   buildTerrainConformingRoadMesh,
@@ -41,6 +43,7 @@ export type TerraConaMountContext = {
   readonly siteGroups: Map<string, THREE.Group>;
   readonly cityAnchors: Map<string, { x: number; z: number; radius: number }>;
   readonly cache: Map<string, LoadedAsset>;
+  readonly pbrMapCache?: import('./atlas-three-pbr-maps').AtlasThreePbrMapCache;
   readonly disposed: boolean;
   readonly pendingSync: AtlasThreeTerraConaSyncInput | null;
   readonly activeSettlementTransform: {
@@ -199,6 +202,7 @@ export function mountTerraConaTrees(
       const broadleafTints = [0xffffff, 0xeef5e4, 0xf7f3de, 0xe0ecd2];
       const cypressTints = [0xffffff, 0xe6eee2, 0xf0f4ec];
       const palmTints = [0xffffff, 0xf0f5df, 0xf8f3d8];
+      const volcanicTints = [0xffffff, 0x8f8276, 0x6f645c];
       const tintColor = new THREE.Color();
       const shadowDummy = new THREE.Object3D();
       const slopeNormal = new THREE.Vector3();
@@ -240,6 +244,7 @@ export function mountTerraConaTrees(
         else if (kind === 'pine') tintColor.setHex(pineTints[h % pineTints.length]!);
         else if (kind === 'cypress') tintColor.setHex(cypressTints[h % cypressTints.length]!);
         else if (kind === 'palm') tintColor.setHex(palmTints[h % palmTints.length]!);
+        else if (kind === 'volcanic') tintColor.setHex(volcanicTints[h % volcanicTints.length]!);
         else tintColor.setHex(broadleafTints[h % broadleafTints.length]!);
         crowns.setColorAt(index, tintColor);
       });
@@ -495,7 +500,7 @@ export function syncTerraConaRegionalForests(
     mapStyle: TerraConaMapStyle,
     terrainRev: string,
   ): number {
-    if (input.mapScale !== 'world' || mapStyle === 'political' || input.span >= 420) {
+    if (input.mapScale !== 'world' || mapStyle === 'political' || input.span >= 420 * TERRA_CONA_WORLD_SCALE) {
       ctx.disposeForests();
       return 0;
     }
@@ -604,8 +609,23 @@ export function syncTerraConaRegionalForests(
         if (blocked) continue;
 
         const pick = hash2(gx, gz, 12 + k * 3);
-        const kind: TerraConaTreeKind =
-          wz < 260 ? (pick > 0.25 ? 'pine' : 'broadleaf') : pick > 0.55 ? 'pine' : pick > 0.14 ? 'broadleaf' : 'autumn';
+        const s = TERRA_CONA_WORLD_SCALE;
+        const distTomarak = Math.hypot(wx - 670 * s, wz - 362 * s);
+        const distMarosan = Math.hypot(wx - 920 * s, wz - 420 * s);
+        let kind: TerraConaTreeKind;
+        if (distTomarak < 120 * s) {
+          kind = pick > 0.3 ? 'volcanic' : 'pine';
+        } else if (distMarosan < 95 * s) {
+          kind = pick > 0.42 ? 'cherry' : pick > 0.16 ? 'pine' : 'broadleaf';
+        } else if (wz > 660 * s && wx > 610 * s) {
+          kind = pick > 0.35 ? 'palm' : 'cypress';
+        } else if (wz > 680 * s && wx > 340 * s) {
+          kind = pick > 0.36 ? 'cypress' : 'broadleaf';
+        } else if (wz < 260 * s) {
+          kind = pick > 0.25 ? 'pine' : 'broadleaf';
+        } else {
+          kind = pick > 0.56 ? 'pine' : pick > 0.16 ? 'broadleaf' : 'autumn';
+        }
         trees.push({
           id: `reg:${gx}:${gz}:${k}`,
           x: wx,
@@ -616,13 +636,32 @@ export function syncTerraConaRegionalForests(
       }
     }
 
-    if (trees.length === 0) {
+    const group = new THREE.Group();
+    group.name = 'atlas3:terra-cona-regional-forests';
+    if (trees.length > 0) {
+      mountTerraConaTrees(ctx, group, trees, 'regional', 0, 0, 1.0, sampleY);
+    }
+    const rockShadowRes = ctx.ensureTreeResources('broadleaf');
+    const maxRocks = input.presetId === 'high' ? 340 : input.presetId === 'balanced' ? 190 : 80;
+    const rocks = buildRegionalRocksGroup({
+      cameraX: input.cameraX,
+      cameraZ: input.cameraZ,
+      span: input.span,
+      maxRocks,
+      sampleY,
+      cityExclusions,
+      siteExclusions,
+      shadowGeo: rockShadowRes.shadowGeo,
+      shadowMat: rockShadowRes.shadowMat,
+      pbrMapCache: ctx.pbrMapCache,
+    });
+    if (rocks) {
+      group.add(rocks.group);
+    }
+    if (group.children.length === 0) {
       ctx.lastForestKey = forestKey;
       return 0;
     }
-    const group = new THREE.Group();
-    group.name = 'atlas3:terra-cona-regional-forests';
-    mountTerraConaTrees(ctx, group, trees, 'regional', 0, 0, 1.0, sampleY);
     ctx.group.add(group);
     ctx.forestGroup = group;
     ctx.lastForestKey = forestKey;

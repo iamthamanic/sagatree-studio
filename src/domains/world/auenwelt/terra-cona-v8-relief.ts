@@ -18,23 +18,25 @@ import {
   type AtlasWorldTerrainBounds,
 } from '../atlas/atlas-world-terrain-chunks';
 
-import { applyTerraConaHydrologyElevation } from './terra-cona-hydrology';
+import { TERRA_CONA_WORLD_SCALE, applyTerraConaHydrologyElevation } from './terra-cona-hydrology';
+import { migrateLegacyTerraConaHeightfield } from './terra-cona-heightfield-migration';
+export { TERRA_CONA_WORLD_SCALE };
 
 export const TERRA_CONA_RELIEF_GRID_SIZE = 128 as const;
-export const TERRA_CONA_RELIEF_WORLD_EXTENT = 1000 as const;
+export const TERRA_CONA_RELIEF_WORLD_EXTENT = 1550 as const;
 export const TERRA_CONA_RELIEF_CELL_SIZE = TERRA_CONA_RELIEF_WORLD_EXTENT / (TERRA_CONA_RELIEF_GRID_SIZE - 1);
 export const TERRA_CONA_RELIEF_WATER_LEVEL = 0 as const;
 export const TERRA_CONA_RELIEF_WATER_BYTE = 25 as const;
-export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-3' as const;
+export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-4' as const;
 
-/** Expandable 3400x3400 world bounds giving Terra Cona wide open 3D ocean for new islands/continents. */
+/** Expandable 4450x4450 world bounds giving scaled Terra Cona (1550x1550) wide open 3D ocean. */
 export const TERRA_CONA_WORLD_BOUNDS: AtlasWorldTerrainBounds = {
-  minX: -1200,
-  minZ: -1200,
-  maxX: 2200,
-  maxZ: 2200,
+  minX: -1450,
+  minZ: -1450,
+  maxX: 3000,
+  maxZ: 3000,
 } as const;
-export const TERRA_CONA_WORLD_SPAN_EXTENT = 3400 as const;
+export const TERRA_CONA_WORLD_SPAN_EXTENT = 4450 as const;
 export const TERRA_CONA_DEFAULT_OCEAN_ELEVATION = -10 as const;
 
 const RELIEF_BYTES_BASE64 =
@@ -560,10 +562,12 @@ function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): 
 }
 
 function fastCoastWave(x: number, z: number): number {
+  const sx = x / TERRA_CONA_WORLD_SCALE;
+  const sz = z / TERRA_CONA_WORLD_SCALE;
   return (
-    Math.sin(x * 0.13 + z * 0.087) * 0.24 +
-    Math.cos(x * 0.21 - z * 0.173) * 0.15 +
-    Math.sin(x * 0.37 + z * 0.29) * 0.07
+    Math.sin(sx * 0.13 + sz * 0.087) * 0.24 +
+    Math.cos(sx * 0.21 - sz * 0.173) * 0.15 +
+    Math.sin(sx * 0.37 + sz * 0.29) * 0.07
   );
 }
 
@@ -573,13 +577,15 @@ function fastCoastWave(x: number, z: number): number {
  */
 function mountainRidgeBoost(baseElev: number, x: number, z: number): number {
   if (baseElev <= 9.5) return 0;
+  const sx = x / TERRA_CONA_WORLD_SCALE;
+  const sz = z / TERRA_CONA_WORLD_SCALE;
   const maskT = Math.min(1, (baseElev - 9.5) / 14.0);
   const mask = maskT * maskT * (3 - 2 * maskT);
-  const r1 = 1 - Math.abs(Math.sin(x * 0.052 + Math.cos(z * 0.041) * 1.15));
-  const r2 = 1 - Math.abs(Math.sin(z * 0.094 - x * 0.073 + r1 * 1.1));
-  const r3 = 1 - Math.abs(Math.cos((x + z) * 0.145 - r2 * 0.8));
+  const r1 = 1 - Math.abs(Math.sin(sx * 0.052 + Math.cos(sz * 0.041) * 1.15));
+  const r2 = 1 - Math.abs(Math.sin(sz * 0.094 - sx * 0.073 + r1 * 1.1));
+  const r3 = 1 - Math.abs(Math.cos((sx + sz) * 0.145 - r2 * 0.8));
   const ridge = r1 * r1 * 0.56 + r2 * r2 * 0.30 + r3 * r3 * 0.14;
-  return mask * (6.0 + ridge * 21.0 + (baseElev - 9.5) * 0.38);
+  return mask * (6.0 + ridge * 21.0 + (baseElev - 9.5) * 0.38) * 1.12;
 }
 
 export function terraConaReliefHeights(): readonly number[] {
@@ -657,8 +663,9 @@ export function sampleTerraConaBaseElevation(x: number, z: number): number {
     TERRA_CONA_RELIEF_WORLD_EXTENT - z,
   );
   const core = sampleTerraConaReliefElevation(x, z);
-  if (edge >= 24) return core;
-  const t = Math.max(0, Math.min(1, edge / 24));
+  const edgeFadeWu = 24 * TERRA_CONA_WORLD_SCALE;
+  if (edge >= edgeFadeWu) return core;
+  const t = Math.max(0, Math.min(1, edge / edgeFadeWu));
   const s = t * t * (3 - 2 * t);
   return TERRA_CONA_DEFAULT_OCEAN_ELEVATION * (1 - s) + core * s;
 }
@@ -689,7 +696,6 @@ export function emptyTerraConaDeltaHeightfield(): AtlasHeightfield {
   });
 }
 
-/** Combined canonical + user-sculpted elevation at `(x, z)` across the expandable world. */
 export function sampleTerraConaCombinedElevation(
   userHf: AtlasHeightfield | null | undefined,
   x: number,
@@ -697,8 +703,8 @@ export function sampleTerraConaCombinedElevation(
 ): number {
   const base = sampleTerraConaBaseElevation(x, z);
   if (!userHf || userHf.biomeOnly) return base;
-  if (userHf.deltaMode) return base + sampleHeightfield(userHf, x, z);
-  return sampleHeightfield(userHf, x, z);
+  const eff = migrateLegacyTerraConaHeightfield(userHf, emptyTerraConaDeltaHeightfield()) ?? userHf;
+  return eff.deltaMode ? base + sampleHeightfield(eff, x, z) : sampleHeightfield(eff, x, z);
 }
 
 /** True when (x, z) and its circular margin sit firmly above the Terra Cona waterline. */
@@ -708,7 +714,9 @@ export function isTerraConaLand(
   minClearanceWu = 0.25,
   footprintRadiusWu = 0,
 ): boolean {
-  if (x < 20 || x > 980 || z < 20 || z > 980) return false;
+  const margin = 20 * TERRA_CONA_WORLD_SCALE;
+  const maxCoord = TERRA_CONA_RELIEF_WORLD_EXTENT - margin;
+  if (x < margin || x > maxCoord || z < margin || z > maxCoord) return false;
   if (sampleTerraConaReliefElevation(x, z) < TERRA_CONA_RELIEF_WATER_LEVEL + minClearanceWu) {
     return false;
   }
@@ -728,7 +736,7 @@ export function isTerraConaLand(
 export function findNearestTerraConaDryLand(
   x: number,
   z: number,
-  maxSearchWu = 48,
+  maxSearchWu = 48 * TERRA_CONA_WORLD_SCALE,
   minClearanceWu = 0.35,
   footprintRadiusWu = 0,
 ): { readonly x: number; readonly z: number; readonly elevation: number } {
@@ -749,24 +757,22 @@ export function findNearestTerraConaDryLand(
   return { x, z, elevation: Math.max(0.25, sampleTerraConaReliefElevation(x, z)) };
 }
 
-/**
- * Canonical AtlasWorldHeightfieldSource driving the ONE shared 3D terrain mesh & ocean shoreline.
- * Composes the expandable `3400x3400` ocean, Terra Cona `128x128` relief + biome grid, and any
- * user-sculpted `deltaMode` heightfield / painted biome masks seamlessly.
- */
 export function buildTerraConaWorldHeightfieldSource(
   userHf?: AtlasHeightfield | null,
 ): AtlasWorldHeightfieldSource {
   const hasUserEdit = Boolean(userHf && (userHf.deltaMode || userHf.biomeMask));
   if (!hasUserEdit && cachedDefaultSource) return cachedDefaultSource;
-
-  const rootHeightfield = userHf && hasUserEdit ? userHf : emptyTerraConaDeltaHeightfield();
-  const fp = userHf && hasUserEdit ? heightfieldContentFingerprint(userHf) : 'base';
+  const tmpl = emptyTerraConaDeltaHeightfield();
+  const eff = userHf && hasUserEdit ? (migrateLegacyTerraConaHeightfield(userHf, tmpl) ?? tmpl) : tmpl;
+  const fp = hasUserEdit ? heightfieldContentFingerprint(eff) : 'base';
+  const worldBounds: AtlasWorldTerrainBounds = hasUserEdit
+    ? { minX: Math.min(TERRA_CONA_WORLD_BOUNDS.minX, eff.originX), minZ: Math.min(TERRA_CONA_WORLD_BOUNDS.minZ, eff.originZ), maxX: Math.max(TERRA_CONA_WORLD_BOUNDS.maxX, eff.originX + (eff.cols - 1) * eff.cellSize), maxZ: Math.max(TERRA_CONA_WORLD_BOUNDS.maxZ, eff.originZ + (eff.rows - 1) * eff.cellSize) }
+    : TERRA_CONA_WORLD_BOUNDS;
   const source: AtlasWorldHeightfieldSource = {
     format: ATLAS_WORLD_TERRAIN_CHUNK_FORMAT,
     revisionKey: `${TERRA_CONA_RELIEF_REVISION_KEY}:${fp}`,
-    worldBounds: TERRA_CONA_WORLD_BOUNDS,
-    rootHeightfield,
+    worldBounds,
+    rootHeightfield: eff,
     waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
     detailSeed: 138608,
     overlays: [],

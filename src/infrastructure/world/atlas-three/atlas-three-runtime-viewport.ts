@@ -3,7 +3,7 @@
  * Location: src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts
  */
 import * as THREE from 'three';
-import { sampleTerraConaReliefElevation } from '../../../domains/world/auenwelt';
+import { TERRA_CONA_WORLD_CENTER, sampleTerraConaReliefElevation } from '../../../domains/world/auenwelt';
 import type { AtlasMapScale, AtlasWorldSceneMapInput } from '../../../domains/world/atlas';
 import {
   autoAtlasThreePitchForSpan,
@@ -281,7 +281,7 @@ export function frameRuntimeContentBounds(
     ctx.ensureScene();
     const bounds =
       ctx.terraConaEnabled && ctx.mapScale === 'world'
-        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        ? { centerX: TERRA_CONA_WORLD_CENTER, centerZ: TERRA_CONA_WORLD_CENTER, fitSpan: 868 }
         : (ctx.plan?.contentBounds ?? {
             centerX: ctx.mapScale === 'settlement' ? 370 : 500,
             centerZ: ctx.mapScale === 'settlement' ? 485 : 500,
@@ -341,7 +341,7 @@ export function resetRuntimeCamera(
     ctx.ensureScene();
     const bounds =
       ctx.terraConaEnabled && ctx.mapScale === 'world'
-        ? { centerX: 500, centerZ: 500, fitSpan: 560 }
+        ? { centerX: TERRA_CONA_WORLD_CENTER, centerZ: TERRA_CONA_WORLD_CENTER, fitSpan: 868 }
         : (ctx.plan?.contentBounds ?? {
             centerX: ctx.mapScale === 'settlement' ? 370 : 500,
             centerZ: ctx.mapScale === 'settlement' ? 485 : 500,

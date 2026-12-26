@@ -79,10 +79,47 @@ test('1) all 54 Meshopt assets valid for overrides & custom placement with clamp
   });
   const parsed = parseTerraConaBuildingEdits(ov);
   assert.ok(parsed);
-  assert.equal(parsed.overrides['Dornell:0']?.x, 1000);
+  assert.equal(parsed.coordScaleVersion, 2);
+  assert.equal(parsed.overrides['Dornell:0']?.x, 1550);
   assert.equal(parsed.overrides['Dornell:0']?.z, 0);
   assert.equal(parsed.overrides['Dornell:0']?.scale, 3.5);
   assert.equal(parsed.overrides['Dornell:0']?.customName, 'Große Schmiede');
+
+  // Expanded continent coords > 1000 must persist intact (not clamped to 1000)
+  const eastCustom = addTerraConaCustomBuilding(parsed, {
+    assetId: 'p7-lm-gaudi-cathedral',
+    x: 1200,
+    z: 1300,
+    rotationRad: 0,
+    scale: 1,
+    capital: 'Shima Bay',
+    realm: 'Marosan',
+    landmark: true,
+  });
+  assert.equal(eastCustom.building?.x, 1200);
+  assert.equal(eastCustom.building?.z, 1300);
+  const eastOv = upsertTerraConaBuildingOverride(eastCustom.state, 'Dornell:5', { x: 1200, z: 1300 });
+  const eastParsed = parseTerraConaBuildingEdits(eastOv);
+  assert.equal(eastParsed?.overrides['Dornell:5']?.x, 1200);
+  assert.equal(eastParsed?.overrides['Dornell:5']?.z, 1300);
+
+  // Legacy unversioned v1 edits migrate once by 1.55x and stamp coordScaleVersion: 2 (idempotent!)
+  const migrated = parseTerraConaBuildingEdits({
+    overrides: { 'Dornell:0': { id: 'Dornell:0', x: 422, z: 152 } },
+    customBuildings: [
+      { id: 'cust:legacy_1', assetId: 'p7-ork-foundry-forge', x: 500, z: 500, rotationRad: 0, scale: 1, capital: 'Dornell', realm: 'Valyr', landmark: false },
+    ],
+  });
+  assert.equal(migrated?.coordScaleVersion, 2);
+  assert.equal(migrated?.overrides['Dornell:0']?.x, 654.1);
+  assert.equal(migrated?.overrides['Dornell:0']?.z, 235.6);
+  assert.equal(migrated?.customBuildings[0]?.x, 775);
+  assert.equal(migrated?.customBuildings[0]?.z, 775);
+  const reparsed = parseTerraConaBuildingEdits(migrated);
+  assert.equal(reparsed?.overrides['Dornell:0']?.x, 654.1);
+  assert.equal(reparsed?.overrides['Dornell:0']?.z, 235.6);
+  assert.equal(reparsed?.customBuildings[0]?.x, 775);
+  assert.equal(reparsed?.customBuildings[0]?.z, 775);
 
   // Tombstone delete & restore
   const deleted = markTerraConaBuildingDeleted(parsed, 'Dornell:1');
@@ -189,6 +226,7 @@ test('3) FE & Host party-map-projection strip gmNote & extra keys identically', 
     unifiedCanvas: {
       ...emptyUnifiedCanvasDoc(false),
       terraConaEdits: {
+        coordScaleVersion: 2,
         overrides: {
           'Dornell:0': { ...edits.overrides['Dornell:0'], secretExtra: 'leak' },
         },
@@ -209,6 +247,7 @@ test('3) FE & Host party-map-projection strip gmNote & extra keys identically', 
     const redacted = proj.redactPartyGeneratorMeta(gmMeta);
     const tc = redacted.unifiedCanvas.terraConaEdits;
     assert.equal(tc.overrides['Dornell:0'].customName, 'Gildenhaus', `${label}: public customName kept`);
+    assert.equal(tc.coordScaleVersion, 2, `${label}: coordScaleVersion kept`);
     assert.equal(tc.overrides['Dornell:0'].gmNote, undefined, `${label}: gmNote stripped`);
     assert.equal(tc.overrides['Dornell:0'].secretExtra, undefined, `${label}: extra stripped`);
     assert.equal(tc.customBuildings[0].customName, 'Waffenschmiede', `${label}: public custom name kept`);
@@ -217,6 +256,20 @@ test('3) FE & Host party-map-projection strip gmNote & extra keys identically', 
       proj.partyPayloadLeaksSecrets({ layers: { type: 'FeatureCollection', features: [] }, generatorMeta: redacted }),
       false,
       `${label}: sanitized payload passes leak check`,
+    );
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({
+        layers: { type: 'FeatureCollection', features: [] },
+        generatorMeta: {
+          engine: 'unified_canvas',
+          unifiedCanvas: {
+            ...emptyUnifiedCanvasDoc(false),
+            terraConaEdits: { coordScaleVersion: 99, overrides: {}, customBuildings: [] },
+          },
+        },
+      }),
+      true,
+      `${label}: invalid coordScaleVersion rejected`,
     );
 
     // GM-note-only override must be completely dropped (no empty `{ id }` shell leak)

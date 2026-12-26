@@ -33,12 +33,12 @@ const { sampleWorldHeight } = chunksMod;
 
 // 1) Authoritative Terra Cona heightfield source is browser-safe and structurally valid
 const hf = buildTerraConaWorldHeightfieldSource();
-assert.equal(hf.revisionKey, 'terra-cona-v8-relief-3:base', 'stable relief revisionKey');
+assert.equal(hf.revisionKey, 'terra-cona-v8-relief-4:base', 'stable relief revisionKey');
 assert.equal(hf.rootHeightfield.deltaMode, true, 'Terra Cona uses additive delta heightfield over baseRelief');
 let minH = Infinity;
 let maxH = -Infinity;
-for (let x = 0; x <= 1000; x += 10) {
-  for (let z = 0; z <= 1000; z += 10) {
+for (let x = 0; x <= 1550; x += 16) {
+  for (let z = 0; z <= 1550; z += 16) {
     const h = sampleWorldHeight(hf, x, z);
     if (h < minH) minH = h;
     if (h > maxH) maxH = h;
@@ -47,24 +47,24 @@ for (let x = 0; x <= 1000; x += 10) {
 assert.ok(maxH > 35, `expected mountains > 35 wu, got ${maxH}`);
 assert.ok(minH < -5, `expected ocean bathymetry < -5 wu, got ${minH}`);
 assert.equal(hf.waterLevel, 0, 'unified ocean waterLevel is 0');
-assert.equal(isTerraConaLand(2, 2), false, 'map corner NW is ocean');
-assert.equal(isTerraConaLand(998, 2), false, 'map corner NE is ocean');
-assert.equal(isTerraConaLand(2, 998), false, 'map corner SW is ocean');
-assert.equal(isTerraConaLand(998, 998), false, 'map corner SE is ocean');
+assert.equal(isTerraConaLand(3, 3), false, 'map corner NW is ocean');
+assert.equal(isTerraConaLand(1547, 3), false, 'map corner NE is ocean');
+assert.equal(isTerraConaLand(3, 1547), false, 'map corner SW is ocean');
+assert.equal(isTerraConaLand(1547, 1547), false, 'map corner SE is ocean');
 
-// Sample eastern volcano massif around Ledir/Fusai region
+// Sample eastern volcano massif around scaled Tomarak region (670..740 -> 1038..1147)
 let volcanoPeak = -Infinity;
-for (let x = 600; x <= 740; x += 5) {
-  for (let z = 300; z <= 430; z += 5) {
+for (let x = 930; x <= 1147; x += 8) {
+  for (let z = 465; z <= 666; z += 8) {
     volcanoPeak = Math.max(volcanoPeak, sampleTerraConaReliefElevation(x, z));
   }
 }
 assert.ok(volcanoPeak > 20, `expected volcano/mountain peak > 20 wu, got ${volcanoPeak}`);
 
-// Parity check: sampleTerraConaBaseElevation matches sampleWorldHeight (exact, without micro-detail) across entire 0..1000 span
+// Parity check: sampleTerraConaBaseElevation matches sampleWorldHeight (exact, without micro-detail) across entire 0..1550 span
 let maxDiff = 0;
-for (let x = 0; x <= 995; x += 25) {
-  for (let z = 0; z <= 995; z += 25) {
+for (let x = 0; x <= 1540; x += 38) {
+  for (let z = 0; z <= 1540; z += 38) {
     const a = sampleTerraConaBaseElevation(x, z);
     const b = sampleWorldHeight(hf, x, z, { includeMicroDetail: false });
     const d = Math.abs(a - b);

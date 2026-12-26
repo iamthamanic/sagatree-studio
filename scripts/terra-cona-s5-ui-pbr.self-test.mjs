@@ -74,8 +74,8 @@ bufCopy.data[0] = orig0 ^ 0xff;
 assert.equal(pol.buildTerraConaPoliticalMapBuffer().data[0], orig0, 'Karte cache must return defensive copy');
 
 const samplePx = (wx, wz) => {
-  const px = Math.max(0, Math.min(1023, Math.round((wx / 1000) * 1023)));
-  const py = Math.max(0, Math.min(1023, Math.round((wz / 1000) * 1023)));
+  const px = Math.max(0, Math.min(1023, Math.round((wx / 1550) * 1023)));
+  const py = Math.max(0, Math.min(1023, Math.round((wz / 1550) * 1023)));
   const i = (py * 1024 + px) * 4;
   return [buf1024.data[i], buf1024.data[i + 1], buf1024.data[i + 2]];
 };
@@ -110,9 +110,9 @@ for (const river of hydro.TERRA_CONA_CANONICAL_RIVERS) {
   );
 }
 
-// Verify decompression: Dornell world radius scaled down for breathing room (< 55 wu)
+// Verify decompression: Dornell world radius scaled for breathing room (< 60 wu on 1550x1550 world)
 const valyr = world.terraConaRealmByName('Valyr');
-assert.ok(valyr && metro.terraConaCityWorldRadius(valyr) < 55, 'city radii decompressed for breathing room');
+assert.ok(valyr && metro.terraConaCityWorldRadius(valyr) < 60, 'city radii decompressed for breathing room');
 
 // 4) UI: Radix <Select> replaced native <select>; PBR default
 const editorSrc = (readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasEditor.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasTypes.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasCanvasDraw.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasPointerOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasForges.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasInspector2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasLayersChrome2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasWebglPersist.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/UnifiedAtlasToolAndZoomRails2d.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/unifiedAtlasForgeOps.ts'), 'utf8'));
@@ -126,10 +126,16 @@ const rtSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atla
 assert.ok(rtSrc.includes("private styleMode: AtlasThreeStyleMode = 'pbr'"), 'runtime defaults to PBR');
 
 // 5) Terrain PBR shader: domain-warped rotated FBM, normal perturbation, mipmapped Karte
-const terrainSrc = readFileSync(
-  join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'),
-  'utf8',
-);
+const terrainSrc =
+  readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'),
+    'utf8',
+  ) +
+  '\n' +
+  readFileSync(
+    join(root, 'src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts'),
+    'utf8',
+  );
 assert.ok(terrainSrc.includes('atlasRotFbm'), 'rotated FBM removes tile grid');
 assert.ok(terrainSrc.includes('#include <normal_fragment_maps>'), 'procedural normal perturbation wired');
 assert.ok(terrainSrc.includes('THREE.LinearMipmapLinearFilter'), 'mipmapped Karte texture enabled');
@@ -138,13 +144,15 @@ assert.ok(
   terrainSrc.includes('isTomarakL') &&
     terrainSrc.includes('isTomarak') &&
     terrainSrc.includes('isTomarakR') &&
-    terrainSrc.includes('vec2(670.0, 362.0)') &&
-    terrainSrc.includes('smoothstep(80.0, 125.0,') &&
+    terrainSrc.includes('TOMARAK_X') &&
+    terrainSrc.includes('TOMARAK_Z') &&
+    terrainSrc.includes('TOMARAK_R0') &&
+    terrainSrc.includes('TOMARAK_R1') &&
     terrainSrc.includes('(1.0 - isVolcZone)') &&
-    terrainSrc.includes('0.18 * (1.0 - isVolcZone)') &&
+    terrainSrc.includes('0.16 * (1.0 - isVolcZone)') &&
     terrainSrc.includes('(1.0 - isTomarakR)') &&
-    terrainSrc.includes('-v10'),
-  'Tomarak Vulkangebirge snow cap suppressed at massif centroid (670,362) in lite, detail, roughness & vCol bleed paths with v10 cache key',
+    terrainSrc.includes('-v11'),
+  'Tomarak Vulkangebirge snow cap suppressed at scaled massif centroid in lite, detail, roughness & vCol bleed paths with v11 cache key',
 );
 
 const tcSrc = readFileSync(

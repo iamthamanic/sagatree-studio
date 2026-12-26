@@ -51,8 +51,15 @@ export type TerraConaTerrainUniforms = {
   readonly pbrSand: { value: THREE.Texture | null };
   readonly pbrRock: { value: THREE.Texture | null };
   readonly pbrSnow: { value: THREE.Texture | null };
+  readonly pbrCobble: { value: THREE.Texture | null };
   readonly pbrGroundNor: { value: THREE.Texture | null };
   readonly pbrRockNor: { value: THREE.Texture | null };
+  readonly pbrCobbleNor: { value: THREE.Texture | null };
+  readonly pbrGroundRough: { value: THREE.Texture | null };
+  readonly pbrRockRough: { value: THREE.Texture | null };
+  readonly pbrCobbleRough: { value: THREE.Texture | null };
+  readonly sunDir: { value: THREE.Vector3 };
+  readonly rimColor: { value: THREE.Color };
   readonly pbrReady: { value: number };
 };
 
