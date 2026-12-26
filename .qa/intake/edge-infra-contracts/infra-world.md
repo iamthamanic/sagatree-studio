@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `5897c52d1b2ba5cc62e678bdaaa24f43d082e016cd048c2677cf10a852851009`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `a8c5408cfbcb4fdc8ea12735810945cace342e070dc275620d9ac79d19e4bf79`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1914,7 +1914,7 @@ export function dampAtlasThreeView(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:43
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:40
 
 ```ts
 export type AtlasThreeCityBlueprintStats = {
@@ -1929,7 +1929,7 @@ export type AtlasThreeCityBlueprintStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:89
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts:86
 
 ```ts
 export class AtlasThreeCityBlueprintLayer {
@@ -1948,6 +1948,14 @@ export class AtlasThreeCityBlueprintLayer {
   private activeSlug: string | null = null;
   private activePlace: TerraConaBlueprintPlace | null = null;
   private activeAnchor: { x: number; z: number; radius: number } | null = null;
+  private activeSettlementTransform: {
+    readonly capital: string;
+    readonly worldAnchorX: number;
+    readonly worldAnchorZ: number;
+    readonly canvasAnchorX: number;
+    readonly canvasAnchorZ: number;
+    readonly cityScale: number;
+  } | null = null;
   private activeLoadKey: string | null = null;
   private activeLoadController: AbortController | null = null;
   private activeLoadToken = 0;
@@ -2016,6 +2024,7 @@ export class AtlasThreeCityBlueprintLayer {
     this.activeSlug = null;
     this.activePlace = null;
     this.activeAnchor = null;
+    this.activeSettlementTransform = null;
     this.activeLoadKey = null;
     this.loadedLots = 0;
     this.loadedLandmarks = 0;
@@ -2154,39 +2163,31 @@ export class AtlasThreeCityBlueprintLayer {
         return changed;
       }
       const isSettlementMode = input.mapScale === 'settlement';
+      const canonicalDiameter =
+        target.tier === 'capital'
+          ? Math.max(58, target.worldRadiusWu * 2.15)
+          : target.tier === 'medium'
+            ? 26
+            : 16;
       const anchorX = isSettlementMode ? 500 : target.x;
       const anchorZ = isSettlementMode ? 500 : target.z;
       const worldDiameter = isSettlementMode
         ? target.tier === 'capital'
           ? 240
           : 150
-        : target.tier === 'capital'
-          ? Math.max(58, target.worldRadiusWu * 2.15)
-          : target.tier === 'medium'
-            ? 26
-            : 16;
+        : canonicalDiameter;
       const overrides: Readonly<Record<string, TerraConaBuildingOverride>> | undefined =
         input.buildingEdits?.overrides;
 
+      // Single canonical placement source across both world and settlement views.
       const settlementTransform = isSettlementMode
-        ? (() => {
-            const realm = TERRA_CONA_REALMS.find((r) => r.id === target.realmId);
-            const refBp =
-              target.tier === 'capital' && realm
-                ? buildTerraConaCityBlueprint({
-                    capital: target.capitalName,
-                    radius: terraConaCityWorldRadius(realm),
-                    maxInstances: 16,
-                  })
-                : null;
-            return {
-              worldAnchorX: refBp?.anchorX ?? target.x,
-              worldAnchorZ: refBp?.anchorZ ?? target.z,
-              canvasAnchorX: 500,
-              canvasAnchorZ: 500,
-              cityScale: 4.5,
-            };
-          })()
+        ? {
+            worldAnchorX: target.x,
+            worldAnchorZ: target.z,
+            canvasAnchorX: 500,
+            canvasAnchorZ: 500,
+            cityScale: worldDiameter / canonicalDiameter,
+          }
         : null;
 
       const prebuiltPlan = planCityBlueprintMeshyAssets({
@@ -2232,6 +2233,9 @@ export class AtlasThreeCityBlueprintLayer {
       this.activeSlug = target.slug;
       this.activePlace = target;
       this.activeAnchor = { x: anchorX, z: anchorZ, radius: worldDiameter * 0.5 };
+      this.activeSettlementTransform = settlementTransform
+        ? { capital: target.capitalName, ...settlementTransform }
+        : null;
       this.loadedLots = built.lotCount;
       this.loadedLandmarks = built.landmarkCount;
       this.mountedInstances = built.mountedInstances;
@@ -2341,6 +2345,10 @@ export class AtlasThreeCityBlueprintLayer {
 
   getActiveAnchor(): { readonly x: number; readonly z: number; readonly radius: number } | null {
     return this.activeAnchor;
+  }
+
+  getActiveSettlementTransform() {
+    return this.activeSettlementTransform;
   }
 
   getMountedInstanceCount(): number {
@@ -16749,8 +16757,9 @@ export class AtlasThreeTerraConaLayer {
         if (stale) this.disposeCity(realm.capital, stale, false);
         const bpAnchor = realm.capital === activeBpCapital ? this.cityBlueprint.getActiveAnchor() : null;
         if (input.mapScale === 'settlement') {
-          const refBp = buildTerraConaCityBlueprint({ capital: realm.capital, radius: terraConaCityWorldRadius(realm), maxInstances: 16 });
-          this.activeSettlementTransform = { capital: realm.capital, worldAnchorX: refBp?.anchorX ?? realm.capitalX, worldAnchorZ: refBp?.anchorZ ?? realm.capitalY, canvasAnchorX: 500, canvasAnchorZ: 500, cityScale: 4.5 };
+          const bpTr = realm.capital === activeBpCapital ? this.cityBlueprint.getActiveSettlementTransform() : null;
+          if (bpTr) this.activeSettlementTransform = bpTr;
+          else { const refBp = buildTerraConaCityBlueprint({ capital: realm.capital, radius: terraConaCityWorldRadius(realm), maxInstances: 16 }); this.activeSettlementTransform = { capital: realm.capital, worldAnchorX: refBp?.anchorX ?? realm.capitalX, worldAnchorZ: refBp?.anchorZ ?? realm.capitalY, canvasAnchorX: 500, canvasAnchorZ: 500, cityScale: 4.5 }; }
         }
         if (bpAnchor) this.cityAnchors.set(realm.capital, { x: bpAnchor.x, z: bpAnchor.z, radius: bpAnchor.radius });
         else if (input.mapScale === 'world') this.cityAnchors.set(realm.capital, { x: realm.capitalX, z: realm.capitalY, radius: terraConaCityWorldRadius(realm) });
@@ -20886,7 +20895,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `eaae542ff69e3f3c298badd04bb1a0765f6f5d647386e8863e889211f63954b7` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `0f947a6c4cd3e110acb32d90e6e4a68543af684ab74d68250b42534ec805134f` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `ce720e7feff504f61d2975411e88adbab5b82b37c6bbbd5aef43455272b719de` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `35a6fc61c438ce2820e74a34d4171b0d791636f877cb809f6091656163c162e9` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `4a1e49edbc5cf1587bbed95b7931981a750073c9befcc530ac427e8553e23d56` |
@@ -20928,7 +20937,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `4cb1e1e4b0ef27c55d11b748788b0dcf236c818343bb61bdcb64b3478ea27c92` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `1344d11e22565663f5970c62440d95a4ba25a44f379f09fcb5ae433c94723431` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `b98c903c93cceee47af0fbac4f77ee577cb1ddabdf7861ad0b4594db5a495565` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `01aeeaa34cf4ddbe316c93817797f7b5bb8ca7ba274768626a23957917531b62` |

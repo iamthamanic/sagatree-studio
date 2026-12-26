@@ -377,8 +377,9 @@ export class AtlasThreeTerraConaLayer {
         if (stale) this.disposeCity(realm.capital, stale, false);
         const bpAnchor = realm.capital === activeBpCapital ? this.cityBlueprint.getActiveAnchor() : null;
         if (input.mapScale === 'settlement') {
-          const refBp = buildTerraConaCityBlueprint({ capital: realm.capital, radius: terraConaCityWorldRadius(realm), maxInstances: 16 });
-          this.activeSettlementTransform = { capital: realm.capital, worldAnchorX: refBp?.anchorX ?? realm.capitalX, worldAnchorZ: refBp?.anchorZ ?? realm.capitalY, canvasAnchorX: 500, canvasAnchorZ: 500, cityScale: 4.5 };
+          const bpTr = realm.capital === activeBpCapital ? this.cityBlueprint.getActiveSettlementTransform() : null;
+          if (bpTr) this.activeSettlementTransform = bpTr;
+          else { const refBp = buildTerraConaCityBlueprint({ capital: realm.capital, radius: terraConaCityWorldRadius(realm), maxInstances: 16 }); this.activeSettlementTransform = { capital: realm.capital, worldAnchorX: refBp?.anchorX ?? realm.capitalX, worldAnchorZ: refBp?.anchorZ ?? realm.capitalY, canvasAnchorX: 500, canvasAnchorZ: 500, cityScale: 4.5 }; }
         }
         if (bpAnchor) this.cityAnchors.set(realm.capital, { x: bpAnchor.x, z: bpAnchor.z, radius: bpAnchor.radius });
         else if (input.mapScale === 'world') this.cityAnchors.set(realm.capital, { x: realm.capitalX, z: realm.capitalY, radius: terraConaCityWorldRadius(realm) });

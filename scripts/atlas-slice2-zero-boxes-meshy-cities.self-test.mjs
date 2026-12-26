@@ -140,46 +140,54 @@ try {
     }
   }
 
-  // 6) Verify settlement-mode canonical override projection round-trips cleanly
+  // 6) Verify world vs settlement canonical placement parity & override projection round-trip
   const sampleCap = mod.listTerraConaBlueprintPlaces().find((p) => p.tier === 'capital');
   assert.ok(sampleCap, 'Missing capital blueprint place');
   const capBp = mod.decodeCityBlueprintCompact(
     JSON.parse(readFileSync(path.join(root, 'public/assets/city-blueprints', sampleCap.blueprintFile), 'utf8')),
   );
+  const canonicalDiameter = Math.max(58, sampleCap.worldRadiusWu * 2.15);
   const tr = {
     worldAnchorX: sampleCap.x,
     worldAnchorZ: sampleCap.z,
     canvasAnchorX: 500,
     canvasAnchorZ: 500,
-    cityScale: 4.5,
+    cityScale: 240 / canonicalDiameter,
   };
   const lm0 = capBp.landmarks[0];
   const lot0 = capBp.lots[0];
   const lmId = mod.makeCityBlueprintBuildingId(sampleCap.slug, lm0.id);
   const lotId = mod.makeCityBlueprintBuildingId(sampleCap.slug, lot0.id);
+  const wPlanBase = mod.planCityBlueprintMeshyAssets({
+    bp: capBp, place: sampleCap, anchorX: sampleCap.x, anchorZ: sampleCap.z,
+    worldDiameter: canonicalDiameter, presetId: 'balanced', isPlayerView: false,
+  });
+  const sPlanBase = mod.planCityBlueprintMeshyAssets({
+    bp: capBp, place: sampleCap, anchorX: 500, anchorZ: 500,
+    worldDiameter: 240, presetId: 'balanced', isPlayerView: false, settlementTransform: tr,
+  });
+  const wLm0 = wPlanBase.allItems.find((it) => it.id === lmId);
+  const sLm0 = sPlanBase.allItems.find((it) => it.id === lmId);
+  const wLot0 = wPlanBase.allItems.find((it) => it.id === lotId);
+  const sLot0 = sPlanBase.allItems.find((it) => it.id === lotId);
+  assert.ok(Math.abs(wLm0.worldX - sLm0.worldX) < 1e-6 && Math.abs(wLm0.worldZ - sLm0.worldZ) < 1e-6, 'Unmodified landmark canonical coords must match across world and settlement views');
+  assert.ok(Math.abs(wLot0.worldX - sLot0.worldX) < 1e-6 && Math.abs(wLot0.worldZ - sLot0.worldZ) < 1e-6, 'Unmodified lot canonical coords must match across world and settlement views');
   const movedLmW = { x: tr.worldAnchorX + 3.2, z: tr.worldAnchorZ - 2.4 };
   const movedLotW = { x: tr.worldAnchorX - 4.0, z: tr.worldAnchorZ + 5.0 };
   const sPlan = mod.planCityBlueprintMeshyAssets({
-    bp: capBp,
-    place: sampleCap,
-    anchorX: 500,
-    anchorZ: 500,
-    worldDiameter: 240,
-    presetId: 'balanced',
-    isPlayerView: false,
-    settlementTransform: tr,
-    overrides: {
-      [lmId]: { x: movedLmW.x, z: movedLmW.z },
-      [lotId]: { x: movedLotW.x, z: movedLotW.z },
-    },
+    bp: capBp, place: sampleCap, anchorX: 500, anchorZ: 500,
+    worldDiameter: 240, presetId: 'balanced', isPlayerView: false, settlementTransform: tr,
+    overrides: { [lmId]: { x: movedLmW.x, z: movedLmW.z }, [lotId]: { x: movedLotW.x, z: movedLotW.z } },
   });
   const pLm = sPlan.allItems.find((it) => it.id === lmId);
   const pLot = sPlan.allItems.find((it) => it.id === lotId);
   assert.ok(pLm && pLot, 'Overridden landmark and lot must remain in plan');
   assert.ok(Math.abs(pLm.worldX - movedLmW.x) < 1e-6 && Math.abs(pLm.worldZ - movedLmW.z) < 1e-6, 'Landmark canonical world coords preserved');
-  assert.ok(Math.abs(pLm.localX - 3.2 * 4.5) < 1e-6 && Math.abs(pLm.localZ - -2.4 * 4.5) < 1e-6, 'Landmark localX/Z projected to settlement canvas');
+  assert.ok(Math.abs(pLm.localX - 3.2 * tr.cityScale) < 1e-6 && Math.abs(pLm.localZ - -2.4 * tr.cityScale) < 1e-6, 'Landmark localX/Z projected to settlement canvas');
   assert.ok(Math.abs(pLot.worldX - movedLotW.x) < 1e-6 && Math.abs(pLot.worldZ - movedLotW.z) < 1e-6, 'Lot canonical world coords preserved');
-  assert.ok(Math.abs(pLot.localX - -4.0 * 4.5) < 1e-6 && Math.abs(pLot.localZ - 5.0 * 4.5) < 1e-6, 'Lot localX/Z projected to settlement canvas');
+  assert.ok(Math.abs(pLot.localX - -4.0 * tr.cityScale) < 1e-6 && Math.abs(pLot.localZ - 5.0 * tr.cityScale) < 1e-6, 'Lot localX/Z projected to settlement canvas');
+  const bpPanelSrc = readFileSync(path.join(root, 'src/app/world/atlas/city-blueprint/CityBlueprintPanel.tsx'), 'utf8');
+  assert.ok(bpPanelSrc.includes('resolveBlueprintLandmarkAssetId') && bpPanelSrc.includes('resolveBlueprintLotAssetId'), 'CityBlueprintPanel must resolve blueprint asset IDs before entering interiors');
 
   // 7) Verify legacy resolveRenderAssetId does not inject Japanese asset into non-Japanese city
   const terraLayer = new mod.AtlasThreeTerraConaLayer();

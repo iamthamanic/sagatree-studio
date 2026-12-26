@@ -11,13 +11,10 @@ import {
   type TerraConaBuildingOverride,
 } from '../../../domains/world/atlas';
 import {
-  TERRA_CONA_REALMS,
-  buildTerraConaCityBlueprint,
   getTerraConaAssetPhysicalMeta,
   listTerraConaBlueprintPlaces,
   terraConaBlueprintPlaceBySlug,
   terraConaCapitalBlueprintByCapitalName,
-  terraConaCityWorldRadius,
   type TerraConaBlueprintPlace,
   type TerraConaBlueprintPlaceTier,
 } from '../../../domains/world/auenwelt';
@@ -102,6 +99,14 @@ export class AtlasThreeCityBlueprintLayer {
   private activeSlug: string | null = null;
   private activePlace: TerraConaBlueprintPlace | null = null;
   private activeAnchor: { x: number; z: number; radius: number } | null = null;
+  private activeSettlementTransform: {
+    readonly capital: string;
+    readonly worldAnchorX: number;
+    readonly worldAnchorZ: number;
+    readonly canvasAnchorX: number;
+    readonly canvasAnchorZ: number;
+    readonly cityScale: number;
+  } | null = null;
   private activeLoadKey: string | null = null;
   private activeLoadController: AbortController | null = null;
   private activeLoadToken = 0;
@@ -170,6 +175,7 @@ export class AtlasThreeCityBlueprintLayer {
     this.activeSlug = null;
     this.activePlace = null;
     this.activeAnchor = null;
+    this.activeSettlementTransform = null;
     this.activeLoadKey = null;
     this.loadedLots = 0;
     this.loadedLandmarks = 0;
@@ -308,39 +314,31 @@ export class AtlasThreeCityBlueprintLayer {
         return changed;
       }
       const isSettlementMode = input.mapScale === 'settlement';
+      const canonicalDiameter =
+        target.tier === 'capital'
+          ? Math.max(58, target.worldRadiusWu * 2.15)
+          : target.tier === 'medium'
+            ? 26
+            : 16;
       const anchorX = isSettlementMode ? 500 : target.x;
       const anchorZ = isSettlementMode ? 500 : target.z;
       const worldDiameter = isSettlementMode
         ? target.tier === 'capital'
           ? 240
           : 150
-        : target.tier === 'capital'
-          ? Math.max(58, target.worldRadiusWu * 2.15)
-          : target.tier === 'medium'
-            ? 26
-            : 16;
+        : canonicalDiameter;
       const overrides: Readonly<Record<string, TerraConaBuildingOverride>> | undefined =
         input.buildingEdits?.overrides;
 
+      // Single canonical placement source across both world and settlement views.
       const settlementTransform = isSettlementMode
-        ? (() => {
-            const realm = TERRA_CONA_REALMS.find((r) => r.id === target.realmId);
-            const refBp =
-              target.tier === 'capital' && realm
-                ? buildTerraConaCityBlueprint({
-                    capital: target.capitalName,
-                    radius: terraConaCityWorldRadius(realm),
-                    maxInstances: 16,
-                  })
-                : null;
-            return {
-              worldAnchorX: refBp?.anchorX ?? target.x,
-              worldAnchorZ: refBp?.anchorZ ?? target.z,
-              canvasAnchorX: 500,
-              canvasAnchorZ: 500,
-              cityScale: 4.5,
-            };
-          })()
+        ? {
+            worldAnchorX: target.x,
+            worldAnchorZ: target.z,
+            canvasAnchorX: 500,
+            canvasAnchorZ: 500,
+            cityScale: worldDiameter / canonicalDiameter,
+          }
         : null;
 
       const prebuiltPlan = planCityBlueprintMeshyAssets({
@@ -386,6 +384,9 @@ export class AtlasThreeCityBlueprintLayer {
       this.activeSlug = target.slug;
       this.activePlace = target;
       this.activeAnchor = { x: anchorX, z: anchorZ, radius: worldDiameter * 0.5 };
+      this.activeSettlementTransform = settlementTransform
+        ? { capital: target.capitalName, ...settlementTransform }
+        : null;
       this.loadedLots = built.lotCount;
       this.loadedLandmarks = built.landmarkCount;
       this.mountedInstances = built.mountedInstances;
@@ -495,6 +496,10 @@ export class AtlasThreeCityBlueprintLayer {
 
   getActiveAnchor(): { readonly x: number; readonly z: number; readonly radius: number } | null {
     return this.activeAnchor;
+  }
+
+  getActiveSettlementTransform() {
+    return this.activeSettlementTransform;
   }
 
   getMountedInstanceCount(): number {
