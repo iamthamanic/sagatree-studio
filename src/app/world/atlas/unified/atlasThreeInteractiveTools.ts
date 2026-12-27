@@ -13,8 +13,9 @@ import {
 } from '../../../../domains/world/atlas';
 import {
   emptyTerraConaDeltaHeightfield,
+  isLegacyTerraConaHeightfield,
+  migrateLegacyTerraConaHeightfield,
   sampleTerraConaBaseElevation,
-  sampleTerraConaCombinedElevation,
 } from '../../../../domains/world/auenwelt';
 import type {
   AtlasThreeRuntime,
@@ -34,13 +35,20 @@ export function makeTerrainBrushElevationSampler(
   isTerraConaWorld: boolean,
   docRef: MutableRefObject<UnifiedCanvasDoc>,
 ): (wx: number, wz: number) => number {
+  const userHf = docRef.current.heightfield;
   if (isTerraConaWorld) {
-    return (wx, wz) => sampleTerraConaCombinedElevation(docRef.current.heightfield, wx, wz);
+    if (!userHf || userHf.biomeOnly) return (wx, wz) => sampleTerraConaBaseElevation(wx, wz);
+    const eff = isLegacyTerraConaHeightfield(userHf)
+      ? (migrateLegacyTerraConaHeightfield(
+          userHf,
+          userHf.deltaMode ? userHf : emptyTerraConaDeltaHeightfield(),
+        ) ?? userHf)
+      : userHf;
+    return eff.deltaMode
+      ? (wx, wz) => sampleTerraConaBaseElevation(wx, wz) + sampleHeightfield(eff, wx, wz)
+      : (wx, wz) => sampleHeightfield(eff, wx, wz);
   }
-  return (wx, wz) => {
-    const hf = docRef.current.heightfield;
-    return hf ? sampleHeightfield(hf, wx, wz) : 0;
-  };
+  return userHf ? (wx, wz) => sampleHeightfield(userHf, wx, wz) : () => 0;
 }
 
 export function showLiveTerrainBrush(args: {

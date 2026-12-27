@@ -136,6 +136,22 @@ assert.ok(
   reproStair && reproRooms.some((r) => reproStair.x >= r.x && reproStair.x <= r.x + r.w && reproStair.y >= r.y && reproStair.y <= r.y + r.h),
   `Codex repro (Dornell/test-4/desert-windtower-house-v1): cellar stair must sit on reachable cellar floor`,
 );
+// Ensure no cellar wall blocks the added stair connector corridors.
+const reproConnRects = reproRooms.filter((r) => r.id.startsWith('ug1-room-stair-'));
+const reproWalls = codexRepro.doc.walls.filter((w) => (w.floorLevel ?? 0) === -1 && !w.id.startsWith('ug1-wall-land-'));
+for (const r of reproConnRects) {
+  for (const w of reproWalls) {
+    const isV = Math.abs(w.x1 - w.x2) < 1;
+    const isH = Math.abs(w.y1 - w.y2) < 1;
+    const blocksV = isV && w.x1 > r.x + 1 && w.x1 < r.x + r.w - 1 && Math.min(w.y1, w.y2) < r.y + r.h && Math.max(w.y1, w.y2) > r.y;
+    const blocksH = isH && w.y1 > r.y + 1 && w.y1 < r.y + r.h - 1 && Math.min(w.x1, w.x2) < r.x + r.w && Math.max(w.x1, w.x2) > r.x;
+    assert.ok(!blocksV && !blocksH, `Codex repro: cellar wall ${w.id} blocks connector ${r.id}`);
+  }
+}
+const bpLayerSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts'), 'utf8');
+assert.ok(bpLayerSrc.includes('snap.distance <= 65'), 'street snap must reject hits beyond snapMaxDistance');
+const toolsSrc = readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeInteractiveTools.ts'), 'utf8');
+assert.ok(!toolsSrc.includes('sampleTerraConaCombinedElevation'), 'brush sampler must avoid per-vertex heightfield allocations');
 const tavernA = buildTerraConaBuildingInteriorDoc({
   capital: 'Dornell', buildingId: 'tav-a', assetId: 'p2-jp-teahouse-courtyard', landmark: false, interiorUpperFloors: 1,
 });

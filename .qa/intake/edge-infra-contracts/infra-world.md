@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d0419f69115bd2235bfceb07a4b7cdda6d80508cc253b484a755729ec603a2e6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `65a4fd3ba9d05a4ee9561e11ef0f10936e361887b1d492f9ae952fea9496ec78`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2374,7 +2374,7 @@ export class AtlasThreeCityBlueprintLayer {
     const bx = ((worldX - place.x) / diam + 0.5) * bw;
     const by = ((worldZ - place.z) / diam + 0.5) * bh;
     const snap = snapBuildingToNearestStreet(bp, bx, by, { snapMaxDistance: 65 });
-    const snapped = snap.streetId !== null;
+    const snapped = snap.streetId !== null && snap.distance <= 65;
     const sx = place.x + (snap.snappedX / bw - 0.5) * diam;
     const sz = place.z + (snap.snappedY / bh - 0.5) * diam;
     return {
@@ -20942,7 +20942,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
 | `src/domains/world/auenwelt/terra-cona-asset-metadata.ts` | `8e64f511978f4d6f1b738dcc395e8e3576bf52a9f80d3a89b8647caddd01e015` |
 | `src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts` | `206fa9538dd7c9a40c31fa6a0f0f6f7f2d7d87009e38eb1cf6dfcd52e78180dd` |
-| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `6c8c051c7b43df2a2909c0cc1d091dd792476f7da2a4779987a0b4399e525ca8` |
+| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `ae33e8845de74e7e2e21ac52423db0b5c45a5827aee34cf72b2d7e092db38616` |
 | `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `42187eda090c579a57e565fd10d39525207724bf22bda13a8d13a506a981d109` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts` | `8af75283525521613d968fae99c85be17529fac7ef0c96f8784ec54b489e2a22` |
@@ -21021,7 +21021,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `eaae542ff69e3f3c298badd04bb1a0765f6f5d647386e8863e889211f63954b7` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `4f6552add1d54d8d55451115710134062bc17e08e19bb535edd622e8bb67a8e9` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `799c68b602347659b78301d396fec3d0166feeda328f30cec7d7b3935a3ea755` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `35a6fc61c438ce2820e74a34d4171b0d791636f877cb809f6091656163c162e9` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `4a1e49edbc5cf1587bbed95b7931981a750073c9befcc530ac427e8553e23d56` |

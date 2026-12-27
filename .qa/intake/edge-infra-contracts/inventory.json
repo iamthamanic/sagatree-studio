@@ -40097,7 +40097,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-            "sha256": "6c8c051c7b43df2a2909c0cc1d091dd792476f7da2a4779987a0b4399e525ca8"
+            "sha256": "ae33e8845de74e7e2e21ac52423db0b5c45a5827aee34cf72b2d7e092db38616"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
@@ -40413,7 +40413,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-            "sha256": "4f6552add1d54d8d55451115710134062bc17e08e19bb535edd622e8bb67a8e9"
+            "sha256": "799c68b602347659b78301d396fec3d0166feeda328f30cec7d7b3935a3ea755"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
@@ -40669,7 +40669,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "d0419f69115bd2235bfceb07a4b7cdda6d80508cc253b484a755729ec603a2e6",
+      "sourceContractSha256": "65a4fd3ba9d05a4ee9561e11ef0f10936e361887b1d492f9ae952fea9496ec78",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

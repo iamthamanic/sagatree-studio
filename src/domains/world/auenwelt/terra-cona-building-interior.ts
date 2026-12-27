@@ -583,52 +583,61 @@ export function buildTerraConaBuildingInteriorDoc(
     const stairInsideCellar = shiftedRooms.some(
       (r) => stairX >= r.x + 12 && stairX <= r.x + r.w - 12 && stairY >= r.y + 12 && stairY <= r.y + r.h - 12,
     );
+    let carvedWalls = shiftedWalls;
     if (!stairInsideCellar) {
       const lx = Math.max(60, Math.min(872, Math.round(stairX - 34)));
       const ly = Math.max(60, Math.min(872, Math.round(stairY - 34)));
-      shiftedRooms.push({
-        id: 'ug1-room-stair-landing',
-        x: lx,
-        y: ly,
-        w: 68,
-        h: 68,
-        material: profile.cellarMaterial,
-        floorLevel: -1,
-      });
+      const connRects: Array<{ x: number; y: number; w: number; h: number; id: string }> = [
+        { id: 'ug1-room-stair-landing', x: lx, y: ly, w: 68, h: 68 },
+      ];
       const hx1 = Math.min(stairX, cellarStairX);
       const hx2 = Math.max(stairX, cellarStairX);
       if (hx2 - hx1 > 8) {
-        shiftedRooms.push({
-          id: 'ug1-room-stair-corr-h',
-          x: hx1,
-          y: Math.max(60, Math.min(900, Math.round(stairY - 20))),
-          w: hx2 - hx1,
-          h: 40,
-          material: profile.cellarMaterial,
-          floorLevel: -1,
-        });
+        connRects.push({ id: 'ug1-room-stair-corr-h', x: hx1, y: Math.max(60, Math.min(900, Math.round(stairY - 20))), w: hx2 - hx1, h: 40 });
       }
       const vy1 = Math.min(stairY, cellarStairY);
       const vy2 = Math.max(stairY, cellarStairY);
       if (vy2 - vy1 > 8) {
-        shiftedRooms.push({
-          id: 'ug1-room-stair-corr-v',
-          x: Math.max(60, Math.min(900, Math.round(cellarStairX - 20))),
-          y: vy1,
-          w: 40,
-          h: vy2 - vy1,
-          material: profile.cellarMaterial,
-          floorLevel: -1,
-        });
+        connRects.push({ id: 'ug1-room-stair-corr-v', x: Math.max(60, Math.min(900, Math.round(cellarStairX - 20))), y: vy1, w: 40, h: vy2 - vy1 });
       }
-      shiftedWalls.push(
+      for (const r of connRects) {
+        shiftedRooms.push({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, material: profile.cellarMaterial, floorLevel: -1 });
+      }
+      // Carve existing cellar wall segments crossed by the landing or connector corridors.
+      for (const r of connRects) {
+        const next: UnifiedCanvasWall[] = [];
+        for (const w of carvedWalls) {
+          const isH = Math.abs(w.y1 - w.y2) < 1;
+          const isV = Math.abs(w.x1 - w.x2) < 1;
+          if (isV && w.x1 > r.x + 1 && w.x1 < r.x + r.w - 1) {
+            const wy1 = Math.min(w.y1, w.y2);
+            const wy2 = Math.max(w.y1, w.y2);
+            if (wy1 < r.y + r.h && wy2 > r.y) {
+              if (r.y - wy1 >= 4) next.push({ ...w, id: `${w.id}-a`, y1: wy1, y2: r.y });
+              if (wy2 - (r.y + r.h) >= 4) next.push({ ...w, id: `${w.id}-b`, y1: r.y + r.h, y2: wy2 });
+              continue;
+            }
+          } else if (isH && w.y1 > r.y + 1 && w.y1 < r.y + r.h - 1) {
+            const wx1 = Math.min(w.x1, w.x2);
+            const wx2 = Math.max(w.x1, w.x2);
+            if (wx1 < r.x + r.w && wx2 > r.x) {
+              if (r.x - wx1 >= 4) next.push({ ...w, id: `${w.id}-a`, x1: wx1, x2: r.x });
+              if (wx2 - (r.x + r.w) >= 4) next.push({ ...w, id: `${w.id}-b`, x1: r.x + r.w, x2: wx2 });
+              continue;
+            }
+          }
+          next.push(w);
+        }
+        carvedWalls = next;
+      }
+      carvedWalls.push(
         { id: 'ug1-wall-land-n', x1: lx, y1: ly, x2: lx + 68, y2: ly, width: 6, floorLevel: -1 },
         { id: 'ug1-wall-land-w', x1: lx, y1: ly, x2: lx, y2: ly + 68, width: 6, floorLevel: -1 },
       );
     }
     cellar = {
       rooms: shiftedRooms,
-      walls: shiftedWalls,
+      walls: carvedWalls,
       doors: rawCellar.doors,
       objects: shiftedObjects,
       entryX: cellarStairX,

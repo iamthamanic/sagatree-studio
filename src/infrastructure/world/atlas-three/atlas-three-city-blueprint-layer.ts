@@ -528,7 +528,7 @@ export class AtlasThreeCityBlueprintLayer {
     const bx = ((worldX - place.x) / diam + 0.5) * bw;
     const by = ((worldZ - place.z) / diam + 0.5) * bh;
     const snap = snapBuildingToNearestStreet(bp, bx, by, { snapMaxDistance: 65 });
-    const snapped = snap.streetId !== null;
+    const snapped = snap.streetId !== null && snap.distance <= 65;
     const sx = place.x + (snap.snappedX / bw - 0.5) * diam;
     const sz = place.z + (snap.snappedY / bh - 0.5) * diam;
     return {
