@@ -1,7 +1,7 @@
 # Composition Gate — solavis-03-stage-director
 
-- HEAD_SHA: e1792e63a3ed167df23da262b9d0a202f6be9bda
-- BASE_SHA: b6c1ad557379bb7b139124ff70edd8d9b597bfa6
+- HEAD_SHA: a32ae6c7ad40bd878ff7e64ab0b46dcd1059db20
+- BASE_SHA: feffb603036ed86e487b6c11336774c4cbb3a637
 - Date: 2026-12-27
 - Verdict: CLEAR
 - Acceptance tier: REAL_HOST_AND_PLAYWRIGHT_E2E
