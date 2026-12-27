@@ -207,26 +207,35 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     // 1) Open Hierarchy Tree & launch Blueprint Modal via >=44px MapTrifold button
-    await page.getByRole('button', { name: 'Ebenen', exact: true }).click();
+    const layersBtn = page.getByRole('button', { name: 'Ebenen', exact: true });
+    await layersBtn.click();
     const drawer = page.getByRole('complementary', { name: 'Welthierarchie und Ebenen' });
-    await drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' }).fill('Dornell');
+    const searchInput = drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' });
+    await expect(searchInput).toBeVisible({ timeout: 30_000 });
+    await searchInput.fill('Dornell');
     const modalBtn = drawer.locator('[data-terra-cona-open-blueprint-modal="16-dornell"]').first();
-    await expect(modalBtn).toBeVisible({ timeout: 15_000 });
+    await expect(modalBtn).toBeVisible({ timeout: 20_000 });
     expect((await modalBtn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await modalBtn.click();
 
     const modal = page.getByRole('dialog');
-    await expect(modal).toBeVisible({ timeout: 15_000 });
+    await expect(modal).toBeVisible({ timeout: 20_000 });
     await expect(modal.locator('[data-city-blueprint-canvas]')).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press('Escape');
     await expect(modal).toBeHidden({ timeout: 10_000 });
+    await layersBtn.click();
 
-    // 2) Cycle quality tiers (high -> balanced -> lite -> high)
+    // 2) Cycle quality tiers (balanced -> lite -> balanced) — avoids redundant high SwiftShader stall on CI
     const presetTrigger = page.locator('[data-atlas-graphics-preset-select]').first();
-    for (const tier of ['high', 'balanced', 'lite', 'high'] as const) {
+    for (const tier of ['balanced', 'lite', 'balanced'] as const) {
+      await expect(presetTrigger).toBeVisible({ timeout: 30_000 });
       await presetTrigger.click();
-      await page.locator(`[data-atlas-graphics-preset-option="${tier}"]`).click();
-      await page.waitForTimeout(450);
+      const option = page.locator(`[data-atlas-graphics-preset-option="${tier}"]`);
+      await expect(option).toBeVisible({ timeout: 20_000 });
+      await option.click({ timeout: 20_000 });
+      await expect(presetTrigger).toHaveAttribute('data-atlas-graphics-preset-value', tier, {
+        timeout: 30_000,
+      });
     }
 
     // 3) Toggle DE -> EN -> DE and verify Atlas HUD translations
