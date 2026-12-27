@@ -17,6 +17,16 @@ export type TerraConaInspectorPanelProps = {
   readonly activeLabel: string | null;
 };
 
+function localizeGeoType(geoType: string, t: (key: string) => string): string {
+  const norm = geoType.trim().toLowerCase();
+  if (norm === 'festland') return t('editors.atlas.geoType.mainland');
+  if (norm === 'insel') return t('editors.atlas.geoType.island');
+  if (norm === 'halbinsel') return t('editors.atlas.geoType.peninsula');
+  if (norm.includes('fjord')) return t('editors.atlas.geoType.peninsulaFjord');
+  if (norm.includes('tasmanien')) return t('editors.atlas.geoType.islandTasmania');
+  return geoType;
+}
+
 export function TerraConaInspectorPanel({ activeLabel }: TerraConaInspectorPanelProps) {
   const { t } = useLocale();
   const realm = activeLabel ? terraConaRealmByPlaceLabel(activeLabel) : null;
@@ -36,7 +46,7 @@ export function TerraConaInspectorPanel({ activeLabel }: TerraConaInspectorPanel
             {realm.name} · {realm.capital}
           </p>
           <p className="text-muted-foreground">
-            {realm.size} · {realm.geoType} · {realm.styleNote}
+            {realm.size} · {localizeGeoType(realm.geoType, t)} · {realm.styleNote}
           </p>
           <p>
             <span className="font-semibold">{t('editors.atlas.realm.biome')}: </span>

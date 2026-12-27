@@ -171,7 +171,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                         {t('editors.atlas.terrainBiomes')}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
-                        Land anheben/absenken, Küsten &amp; Biome malen
+                        {t('editors.atlas.terrainBiomesDesc')}
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -207,7 +207,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                         {t('editors.atlas.objects')}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
-                        54 Gebäude-Assets platzieren, anpassen &amp; entfernen
+                        {t('editors.atlas.objectsDesc')}
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -257,14 +257,14 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                         {
                           id: 'token',
                           label: t('editors.atlas.tokens'),
-                          hint: 'Helden, NPCs & Gegner',
+                          hint: t('editors.atlas.tokensDesc'),
                           Icon: UserCircle,
                           editOnly: true,
                         },
                         {
                           id: 'fog',
                           label: t('editors.atlas.fog'),
-                          hint: 'Fog-of-War für Spieler',
+                          hint: t('editors.atlas.fogDesc'),
                           Icon: CloudFog,
                           editOnly: true,
                         },
@@ -532,7 +532,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                   data-atlas-prefab-library
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold">Prefab-Bibliothek &amp; 3D-Platzierung</p>
+                    <p className="text-xs font-semibold">{t('editors.atlas.prefab.title')}</p>
                     <span className="font-mono text-[10px] text-muted-foreground">
                       {filteredPrefabs.length}/{ATLAS_PREFAB_CATALOG.length}
                     </span>
@@ -545,14 +545,14 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                     <input
                       type="search"
                       data-atlas-prefab-search
-                      aria-label="Prefabs suchen"
-                      placeholder="Prefab suchen (Haus, Mauer, Eiche…)"
+                      aria-label={t('editors.atlas.prefab.searchAria')}
+                      placeholder={t('editors.atlas.prefab.searchPlaceholder')}
                       className="min-h-11 w-full rounded border border-border bg-background pl-8 pr-2 text-xs text-foreground focus:border-primary focus:outline-none"
                       value={prefabSearch}
                       onChange={(e) => setPrefabSearch(e.target.value)}
                     />
                   </div>
-                  <div className="flex flex-wrap gap-1" role="group" aria-label="Prefab-Kategorie">
+                  <div className="flex flex-wrap gap-1" role="group" aria-label={t('editors.atlas.prefab.categoryAria')}>
                     <button
                       type="button"
                       data-atlas-prefab-category="all"
@@ -563,7 +563,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                         }`}
                       onClick={() => setPrefabCategory('all')}
                     >
-                      Alle
+                      {t('editors.atlas.prefab.all')}
                     </button>
                     {ATLAS_PREFAB_CATEGORIES.map((cat) => (
                       <button
@@ -584,7 +584,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                   <div className="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-0.5">
                     {filteredPrefabs.length === 0 ? (
                       <p className="rounded border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                        Kein passendes Prefab gefunden.
+                        {t('editors.atlas.prefab.empty')}
                       </p>
                     ) : (
                       filteredPrefabs.map((def) => {
@@ -660,8 +660,8 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                       <button
                         type="button"
                         data-atlas-prefab-seed-random
-                        aria-label="Zufälliger Seed"
-                        title="Zufälliger Seed"
+                        aria-label={t('editors.atlas.prefab.randomSeed')}
+                        title={t('editors.atlas.prefab.randomSeed')}
                         className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border bg-background hover:border-accent"
                         onClick={() => setPrefabSeed((prev) => ((prev * 1103515245 + 12345) >>> 16) % 90000 + 1000)}
                       >
@@ -669,7 +669,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                       </button>
                     </div>
                     <label className="block text-[11px]">
-                      Größe: <strong>{Math.round(stampSize * 100)}%</strong>
+                      {t('editors.atlas.prefab.size')}: <strong>{Math.round(stampSize * 100)}%</strong>
                       <input
                         type="range"
                         data-atlas-prefab-size
@@ -682,7 +682,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                       />
                     </label>
                     <label className="block text-[11px]">
-                      Ausrichtung: <strong>{Math.round(prefabAngleDeg)}°</strong>
+                      {t('editors.atlas.prefab.rotation')}: <strong>{Math.round(prefabAngleDeg)}°</strong>
                       <input
                         type="range"
                         data-atlas-prefab-angle
@@ -695,7 +695,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                       />
                     </label>
                     <p className="text-[10px] text-muted-foreground">
-                      Klick auf die 3D-Szene platziert das gewählte Prefab (mit Raster-/Winkel-Snap).
+                      {t('editors.atlas.prefab.placeHint')}
                     </p>
                   </div>
                 </div>

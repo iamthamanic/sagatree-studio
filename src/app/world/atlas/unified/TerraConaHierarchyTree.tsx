@@ -67,6 +67,16 @@ function geoIcon(kind: TerraConaHierarchyGeoNode['kind']) {
   return <Mountains className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />;
 }
 
+function localizeGeoType(geoType: string, t: (key: string) => string): string {
+  const norm = geoType.trim().toLowerCase();
+  if (norm === 'festland') return t('editors.atlas.geoType.mainland');
+  if (norm === 'insel') return t('editors.atlas.geoType.island');
+  if (norm === 'halbinsel') return t('editors.atlas.geoType.peninsula');
+  if (norm.includes('fjord')) return t('editors.atlas.geoType.peninsulaFjord');
+  if (norm.includes('tasmanien')) return t('editors.atlas.geoType.islandTasmania');
+  return geoType;
+}
+
 export function TerraConaHierarchyTree({
   searchQuery,
   buildingEdits,
@@ -239,7 +249,7 @@ export function TerraConaHierarchyTree({
                             realmActive ? 'text-primary-foreground/85' : 'text-muted-foreground'
                           }`}
                         >
-                          {realm.capital.name} · {realm.geoType}
+                          {realm.capital.name} · {localizeGeoType(realm.geoType, t)}
                         </span>
                       </span>
                     </button>

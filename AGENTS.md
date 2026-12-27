@@ -7,6 +7,7 @@
 ## Non-Negotiables
 - Security and code reviews **MUST list ALL severities**, including **Low / Info / tech-debt**. Never omit items as "below threshold" or "optional hardening only"; keep optional items visible as **Severity: Low** (or Info).
 - Owner-scoped data stays owner-scoped (Policy Service + service checks; historical Postgres RLS is not the product path). Client writes must never invent elevated origins or cross-owner foreign keys.
+- **Solavis-Only Rule:** All new 3D rendering, lighting/IBL, PostFX, audio, stage/director, mood, character-LOD, or VFX work (Atlas, Character, Live Table, Items, Dungeons) MUST extend `src/infrastructure/solavis-engine/` and consume only via `src/infrastructure/solavis-engine/index.ts` — no parallel `WebGLRenderer`, `PMREMGenerator`, `EffectComposer`, `UnrealBloomPass`, `GTAOPass`, `AudioListener`, `PositionalAudio`, or `AudioContext` stacks outside Solavis (except the 2-file legacy allowlist in `docs/wiki/architecture/solavis-engine.md`).
 
 ## Project Wiki & Workflow Skills
 - Before broad codebase greps, read [`docs/wiki/index.md`](docs/wiki/index.md) first, open only the relevant 1–3 pages, and verify line claims against live source files.
@@ -37,7 +38,7 @@ Machine enforcement: `scripts/ecc-merge-gate-check.mjs`, `scripts/kodus-merge-ga
 ### Layered Frontend (#94)
 - `src/domains/` — pure business rules & types (no React, HTTP, ORM, or Host SDKs).
 - `src/infrastructure/` — Host HTTP (`src/infrastructure/host/host-library-http.ts`, `credentials: 'include'`), storage, Three.js adapters (no UI).
-  - **Solavis Engine (`src/infrastructure/solavis-engine/`):** Sole owner of `THREE.WebGLRenderer`, `THREE.PMREMGenerator`, `EffectComposer`, quality tiers (`Hoch`/`Ausgewogen`/`Sparsam`), PBR cache, and future 3D audio (`#1461`–`#1465`). Zero React/`src/app/**`/`server/**` imports. Consumers (`atlas-three`, `character/avatar`, `items`, `dungeons`) must import only via `src/infrastructure/solavis-engine` (`index.ts`). Contract: [`docs/architecture/solavis-engine.md`](docs/architecture/solavis-engine.md).
+  - **Solavis Engine (`src/infrastructure/solavis-engine/`):** Sole owner of WebGL/IBL/PostFX/3D audio/stage/director/moods/character-LOD/VFX (`SOLAVIS-01..04`, `#1461`–`#1465`). Zero React/`src/app/**`/`server/**` imports; consume only via `index.ts`. Contract: [`docs/architecture/solavis-engine.md`](docs/architecture/solavis-engine.md).
 - `src/app/<domain>/<slice>/` — vertical user-journey slices. Consume other app areas **only** via `src/app/<area>/index.ts` (Composition Root `src/App.tsx` may use `app/<area>/root`).
   - **Character-Slice rule:** `edit/` is the composition root and consumes `creation/` + `progression/` only via their `index.ts`; slices do not privately cross-import.
 - `src/shared/ui/` — shared Radix UI primitives and `SagaTreeIcons`.

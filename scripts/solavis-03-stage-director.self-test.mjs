@@ -442,12 +442,12 @@ const {
   const db = new DatabaseSync(':memory:');
   db.exec(`
     CREATE TABLE play_sessions (session_id TEXT PRIMARY KEY, project_id TEXT NOT NULL);
-    CREATE TABLE project_members (project_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL);
+    CREATE TABLE project_members (project_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE session_players (session_id TEXT NOT NULL, user_id TEXT NOT NULL, capabilities TEXT, left_at TEXT);
     INSERT INTO play_sessions VALUES ('s1', 'p1');
-    INSERT INTO project_members VALUES ('p1', 'player-1', 'player');
-    INSERT INTO project_members VALUES ('p1', 'viewer-plain', 'viewer');
-    INSERT INTO project_members VALUES ('p1', 'viewer-dir', 'viewer');
+    INSERT INTO project_members VALUES ('p1', 'player-1', 'player', 1);
+    INSERT INTO project_members VALUES ('p1', 'viewer-plain', 'viewer', 1);
+    INSERT INTO project_members VALUES ('p1', 'viewer-dir', 'viewer', 1);
     INSERT INTO session_players VALUES ('s1', 'viewer-dir', '["director"]', NULL);
     INSERT INTO session_players VALUES ('s1', 'viewer-plain', '[]', NULL);
   `);

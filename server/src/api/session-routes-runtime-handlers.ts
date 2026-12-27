@@ -12,6 +12,7 @@ import {
   SESSION_RECAP_MAX_REQUEST_BYTES,
   checkSessionRecapBodySize,
 } from '../modules/session/session-recap-generate.ts';
+import { readBoundedRequestText } from '../http/request-security.ts';
 import {
   asRecord,
   contentTypeIsJson,
@@ -21,6 +22,8 @@ import {
   resolveSessionActor,
   type SessionHttpDeps,
 } from './session-routes-helpers.ts';
+
+const MAX_MEDIA_TOKEN_BODY_BYTES = 512 * 1024;
 
 type ProjectionHelpers = ReturnType<typeof createSessionRouteProjectionHelpers>;
 
@@ -148,12 +151,15 @@ export async function handleRuntimeStream(
     readonly kind: string;
     readonly payload: Record<string, unknown>;
   }[] = [];
+  let eventsTruncated = false;
   if (lastEventId !== null) {
     const since = infra.listSessionRuntimeEventsSince(actor, sessionId, lastEventId);
     if (!since.ok) {
       return c.json({ error: since.error }, infraStatus(since.error));
     }
-    missedEvents = since.value.events;
+    // On truncated event logs (>200 missed events), rely on authoritative tip snapshot replay.
+    eventsTruncated = since.value.truncated === true;
+    missedEvents = eventsTruncated ? [] : since.value.events;
   }
 
   const joined = deps.realtime.join(actor, { sessionId });
@@ -290,7 +296,7 @@ export async function handleRuntimeStream(
               })}\n\n`,
             );
           }
-        } else if (tipRevision !== lastEventId) {
+        } else if (eventsTruncated || tipRevision !== lastEventId) {
           // Covers both tipRevision > lastEventId (pruned/jumped) and lastEventId > tipRevision (stale cursor / reset).
           lastSentRevision = tipRevision;
           write(
@@ -547,10 +553,25 @@ export async function handleMediaToken(c: Context, deps: SessionHttpDeps): Promi
     );
   }
   let body: unknown = {};
+  const bounded = await readBoundedRequestText(
+    c.req,
+    MAX_MEDIA_TOKEN_BODY_BYTES,
+    'Request-Body überschreitet das Limit (512 KB).',
+  );
+  if (!bounded.ok) {
+    return c.json(
+      {
+        ok: false,
+        degraded: true,
+        reason: bounded.status === 413 ? 'payload_too_large' : 'bad_request',
+        message: bounded.message,
+      },
+      bounded.status,
+    );
+  }
   try {
-    const text = await c.req.text();
-    if (text && text.trim().length > 0) {
-      body = JSON.parse(text) as unknown;
+    if (bounded.text && bounded.text.trim().length > 0) {
+      body = JSON.parse(bounded.text) as unknown;
     }
   } catch {
     return c.json(

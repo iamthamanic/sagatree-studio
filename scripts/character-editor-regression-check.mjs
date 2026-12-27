@@ -116,12 +116,14 @@ requireMatch(backgroundCarousel, /Eigener Hintergrund/, 'first-class custom back
 requireMatch(backgroundCarousel, /BACKGROUND_FRAMEWORK_ICON_BY_ID/, 'framework-specific background icons');
 rejectMatch(backgroundPanel, />Empfohlen</, 'static Empfohlen badge remains in background training flow');
 
-requireMatch(speciesTraitsPanel, /Name deiner Spezies \*/, 'required Alien species profile name field');
+requireMatch(speciesTraitsPanel, /Name deiner Spezies \*|editors\.character\.species\.profileName/, 'required Alien species profile name field');
+requireMatch(editorsDe, /Name deiner Spezies \*/, 'DE Alien species profile name label');
 requireMatch(speciesTraitsPanel, /Körperbeschreibung/, 'Alien body description field');
 requireMatch(speciesTraitsPanel, /Noch nicht verfügbar/, 'unavailable species trait treatment');
 requireMatch(speciesTraitsPanel, /Weitere Auswahl/, 'repeatable species trait add control');
-requireMatch(speciesTraitsPanel, /jede Unteroption nur einmal/, 'repeatable species trait duplicate-option guidance');
-requireMatch(speciesTraitsPanel, /Die Speziespunkte steigen nicht automatisch mit der Charakterstufe/, 'species budget does not scale with level');
+requireMatch(speciesTraitsPanel, /jede Unteroption nur einmal|editors\.character\.species\.traitsHint/, 'repeatable species trait duplicate-option guidance');
+requireMatch(editorsDe, /jede Unteroption nur einmal/, 'DE repeatable species trait duplicate-option guidance');
+requireMatch(editorsDe, /Die Speziespunkte steigen nicht automatisch mit der Charakterstufe/, 'species budget does not scale with level');
 requireMatch(speciesTraitsPanel, /catalog\.helpIntro/, 'field-level catalog help intro');
 requireMatch(speciesTraitsPanel, /SpeciesTraitOptionItem/, 'per-option dropdown help control');
 requireMatch(speciesTraitsPanel, /disabled=\{selectedByOtherInstance\.has\(option\.value\)\}/, 'duplicate option disabled in repeated instances');

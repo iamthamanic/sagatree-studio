@@ -20,7 +20,7 @@ test.beforeAll(() => {
 
 async function pickFighterMelee(page: Page) {
   await page.getByRole('tab', { name: /^Charakter$/i }).click();
-  await page.getByRole('tab', { name: /^Archetype$/i }).click();
+  await page.getByRole('tab', { name: /^Archetyp$/i }).click();
   await page.getByRole('radio', { name: /Kämpfer/i }).click();
   await page.locator('[data-archetype-skill-grid] button').filter({ hasText: 'Nahkampf' }).first().click();
 }
@@ -98,7 +98,7 @@ test.describe('Character Editor rules UX (#21)', () => {
 
     // I7 / I8 — no secondary archetype/essence controls at level 1 (and below thresholds)
     await page.getByRole('tab', { name: /^Charakter$/i }).click();
-    await page.getByRole('tab', { name: /^Archetype$/i }).click();
+    await page.getByRole('tab', { name: /^Archetyp$/i }).click();
     await expect(page.getByText(/Zweitarchetyp|zweiter Archetyp|Sekundärarchetyp/i)).toHaveCount(0);
     await page.getByRole('tab', { name: /^Essenz$/i }).click();
     await expect(page.getByRole('heading', { name: /Primäre Essenz/i })).toBeVisible();
@@ -107,7 +107,7 @@ test.describe('Character Editor rules UX (#21)', () => {
     await expect(page.getByText(/Sekundäre Essenz|Zweitessenz|secondary essence/i)).toHaveCount(0);
     await page.getByLabel('Stufe').click();
     await page.getByRole('option', { name: '5', exact: true }).click();
-    await page.getByRole('tab', { name: /^Archetype$/i }).click();
+    await page.getByRole('tab', { name: /^Archetyp$/i }).click();
     await expect(page.getByText(/Zweitarchetyp|zweiter Archetyp|Sekundärarchetyp/i)).toHaveCount(0);
     await page.getByLabel('Stufe').click();
     await page.getByRole('option', { name: '9', exact: true }).click();

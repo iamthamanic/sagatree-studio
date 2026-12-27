@@ -6,14 +6,15 @@
  * to body regions (full / portrait / face / feet).
  */
 import type { AvatarCameraFrameId } from '../../../infrastructure/character/avatar/character-studio-runtime';
+import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 
-const FRAMES: ReadonlyArray<{ id: AvatarCameraFrameId; label: string }> = [
-  { id: 'full', label: 'Ganzkörper' },
-  { id: 'portrait', label: 'Portrait' },
-  { id: 'face', label: 'Gesicht' },
-  { id: 'feet', label: 'Füße' },
-];
+const FRAME_KEYS = [
+  { id: 'full', labelKey: 'editors.character.camera.full' },
+  { id: 'portrait', labelKey: 'editors.character.camera.portrait' },
+  { id: 'face', labelKey: 'editors.character.camera.face' },
+  { id: 'feet', labelKey: 'editors.character.camera.feet' },
+] as const satisfies ReadonlyArray<{ id: AvatarCameraFrameId; labelKey: string }>;
 
 interface AvatarCameraViewControlsProps {
   inspectMode: boolean;
@@ -32,13 +33,14 @@ export function AvatarCameraViewControls({
   onFrame,
   onReset,
 }: AvatarCameraViewControlsProps) {
+  const { t } = useLocale();
   return (
     <div
       className="space-y-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-xs"
       data-avatar-camera-controls="true"
       data-avatar-inspect={inspectMode ? 'true' : 'false'}
       role="group"
-      aria-label="Kamera-Ansicht"
+      aria-label={t('editors.character.camera.aria')}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -50,7 +52,7 @@ export function AvatarCameraViewControls({
           onClick={() => onInspectChange(!inspectMode)}
           data-testid="avatar-inspect-toggle"
         >
-          {inspectMode ? 'Untersuchen an' : 'Untersuchen'}
+          {inspectMode ? t('editors.character.camera.inspectOn') : t('editors.character.camera.inspect')}
         </Button>
         <Button
           type="button"
@@ -60,11 +62,11 @@ export function AvatarCameraViewControls({
           onClick={onReset}
           data-testid="avatar-camera-reset"
         >
-          Zurücksetzen
+          {t('editors.character.camera.reset')}
         </Button>
       </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Schnellansichten">
-        {FRAMES.map((frame) => (
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('editors.character.camera.presetsAria')}>
+        {FRAME_KEYS.map((frame) => (
           <Button
             key={frame.id}
             type="button"
@@ -75,17 +77,17 @@ export function AvatarCameraViewControls({
             onClick={() => onFrame(frame.id)}
             data-testid={`avatar-camera-frame-${frame.id}`}
           >
-            {frame.label}
+            {t(frame.labelKey)}
           </Button>
         ))}
       </div>
       {inspectMode ? (
         <p className="text-[11px] text-muted-foreground" role="status">
-          Ziehen = drehen · Rechtsklick/Zwei-Finger = verschieben · Scroll = zoom. So erreichst du Gesicht, Schuhe und Details.
+          {t('editors.character.camera.hintInspect')}
         </p>
       ) : (
         <p className="text-[11px] text-muted-foreground" role="status">
-          Schnellansicht wählen oder „Untersuchen“ für freies Zoomen und Verschieben.
+          {t('editors.character.camera.hintLocked')}
         </p>
       )}
     </div>

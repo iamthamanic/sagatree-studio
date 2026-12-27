@@ -7,6 +7,7 @@ import {
   CaretRight
 } from '@phosphor-icons/react';
 import { sagaTreeRaceOptions } from '../../../domains/rules/sagatree/character-creation';
+import { useLocale } from '../../../lib/i18n';
 import { RuleHelp } from '../shared/RuleHelp';
 import { SpeciesBannerFlag } from './SpeciesBannerFlag';
 import { getSpeciesColorway } from './speciesBanners';
@@ -28,7 +29,21 @@ interface SpeciesCarouselProps {
 }
 
 export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-label' }: SpeciesCarouselProps) {
+  const { t } = useLocale();
   const options = sagaTreeRaceOptions;
+  const speciesKeyMap: Record<string, Parameters<typeof t>[0]> = {
+    human: 'editors.character.speciesName.human',
+    elf: 'editors.character.speciesName.elf',
+    dwarf: 'editors.character.speciesName.dwarf',
+    halfling: 'editors.character.speciesName.halfling',
+    orc: 'editors.character.speciesName.orc',
+    cyborg: 'editors.character.speciesName.cyborg',
+    alien: 'editors.character.speciesName.alien',
+  };
+  const speciesLabel = (value: string, fallback: string) => {
+    const key = speciesKeyMap[value];
+    return key ? t(key) : fallback;
+  };
 
   const {
     setApi,
@@ -127,7 +142,7 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
                 <div className={getCardClassName()}>
                     <Card
                       role="radio"
-                      aria-label={option.label}
+                      aria-label={speciesLabel(option.value, option.label)}
                       aria-checked={isSelected && isCenter}
                       tabIndex={isCenter ? 0 : -1}
                       className={`overflow-hidden transition-all duration-300 ${isCenter ? 'cursor-default border-primary/60 shadow-lg' : 'cursor-pointer'} ${isSelected && isCenter ? 'border-primary bg-primary/5' : ''}`}
@@ -148,13 +163,13 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
                         <SpeciesBannerFlag species={option.value} isSelected={isSelected} />
                         <img
                           src={getSpeciesSketchUrl(option.value)}
-                          alt={`Skizze: ${option.label}`}
+                          alt={t('editors.character.species.sketchAlt', { label: speciesLabel(option.value, option.label) })}
                           className="absolute inset-0 z-10 h-full w-full object-contain p-3"
                           draggable={false}
                         />
                         {isSelected && isCenter && (
                           <Badge className="absolute right-2 top-2 border-0 bg-primary text-primary-foreground shadow-sm">
-                            Gewählt
+                            {t('editors.character.species.selected')}
                           </Badge>
                         )}
                       </div>
@@ -164,10 +179,10 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
                       >
                         <div className="flex items-center gap-1">
                           <CardTitle className="text-sm md:text-base" style={{ color: colorway.accent }}>
-                            {option.label}
+                            {speciesLabel(option.value, option.label)}
                           </CardTitle>
                           <span className="inline-flex" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-                            <RuleHelp label={option.label}>{option.description}</RuleHelp>
+                            <RuleHelp label={speciesLabel(option.value, option.label)}>{option.description}</RuleHelp>
                           </span>
                         </div>
                         <p className="text-xs leading-relaxed line-clamp-3" style={{ color: colorway.text }}>
@@ -190,7 +205,7 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
             size="icon"
             className={`${navButtonClass} left-0 top-[32%] h-10 w-10 rounded-full border-2 bg-background/95 shadow-xl backdrop-blur-sm md:left-2 md:h-11 md:w-11`}
             onClick={scrollPrev}
-            aria-label="Vorherige Spezies"
+            aria-label={t('editors.character.species.prev')}
           >
             <CaretLeft className="size-5" />
           </Button>
@@ -200,7 +215,7 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
             size="icon"
             className={`${navButtonClass} right-0 top-[32%] h-10 w-10 rounded-full border-2 bg-background/95 shadow-xl backdrop-blur-sm md:right-2 md:h-11 md:w-11`}
             onClick={scrollNext}
-            aria-label="Nächste Spezies"
+            aria-label={t('editors.character.species.next')}
           >
             <CaretRight className="size-5" />
           </Button>
@@ -215,7 +230,7 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
               type="button"
               className={getDotClassName(index)}
               onClick={() => handleCardClick(index)}
-              aria-label={`${option.label} anzeigen`}
+              aria-label={t('editors.character.species.show', { label: speciesLabel(option.value, option.label) })}
             />
           ))}
         </div>

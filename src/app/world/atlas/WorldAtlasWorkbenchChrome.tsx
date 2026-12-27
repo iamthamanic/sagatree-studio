@@ -16,6 +16,7 @@ import {
   Users,
 } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import {
@@ -46,6 +47,7 @@ export function WorldAtlasProtoActions(props: {
   readonly showProtoSave: boolean;
   readonly onExplicitSave: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <>
       {props.showPlayerPreviewToggle ? (
@@ -56,9 +58,9 @@ export function WorldAtlasProtoActions(props: {
           data-atlas-view-toggle
           aria-pressed={props.gmPlayerPreview}
           aria-label={
-            props.gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'
+            props.gmPlayerPreview ? t('editors.atlas.switchToGm') : t('editors.atlas.switchToPlayer')
           }
-          title={props.gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'}
+          title={props.gmPlayerPreview ? t('editors.atlas.switchToGm') : t('editors.atlas.switchToPlayer')}
           onClick={props.onToggleGmPlayerPreview}
         >
           {props.gmPlayerPreview ? (
@@ -66,7 +68,7 @@ export function WorldAtlasProtoActions(props: {
           ) : (
             <Eye className="size-4" aria-hidden />
           )}
-          {props.gmPlayerPreview ? 'Spieleransicht' : 'GM-Ansicht'}
+          {props.gmPlayerPreview ? t('editors.atlas.playerView') : t('editors.atlas.gmView')}
         </Button>
       ) : null}
       {props.editingAllowed && !props.effectivePlayerView && props.activePresence.length > 1 ? (
@@ -75,10 +77,10 @@ export function WorldAtlasProtoActions(props: {
           className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/60 bg-card/95 px-3 text-xs font-semibold text-primary shadow-lg backdrop-blur-md"
           role="status"
           aria-live="polite"
-          aria-label={`${props.activePresence.length} aktive Editoren: ${props.activePresence.map((p) => p.displayName).join(', ')}`}
+          aria-label={t('editors.atlas.activeEditorsLabel', { count: props.activePresence.length, names: props.activePresence.map((p) => p.displayName).join(', ') })}
         >
           <Users className="size-4 shrink-0" aria-hidden />
-          {props.activePresence.length} aktiv
+          {t('editors.atlas.activeEditors', { count: props.activePresence.length })}
         </span>
       ) : null}
       {props.editingAllowed && props.goldenRootEligible ? (
@@ -107,7 +109,7 @@ export function WorldAtlasProtoActions(props: {
           ) : (
             <FloppyDisk className="size-4" aria-hidden />
           )}
-          Speichern
+          {t('editors.atlas.save')}
         </Button>
       ) : null}
     </>
@@ -124,6 +126,7 @@ export function WorldAtlasMetaPanel(props: {
   readonly fileRef: RefObject<HTMLInputElement | null>;
   readonly onImportAzgaarMap: (file: File) => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="space-y-4">
       <div>
@@ -133,11 +136,11 @@ export function WorldAtlasMetaPanel(props: {
         {props.map ? (
           <dl className="mt-2 space-y-1 text-sm">
             <div>
-              <dt className="text-muted-foreground">Titel</dt>
+              <dt className="text-muted-foreground">{t('editors.atlas.metaTitle')}</dt>
               <dd className="font-medium">{props.map.title}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Typ</dt>
+              <dt className="text-muted-foreground">{t('editors.atlas.metaType')}</dt>
               <dd>{props.map.kind}</dd>
             </div>
             <div>
@@ -146,13 +149,13 @@ export function WorldAtlasMetaPanel(props: {
             </div>
           </dl>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">Keine Auswahl.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t('editors.atlas.noSelection')}</p>
         )}
       </div>
 
       {props.editingAllowed ? (
         <div className="space-y-2 border-t border-border pt-3">
-          <Label htmlFor="atlas-child-title">Detailkarte anlegen</Label>
+          <Label htmlFor="atlas-child-title">{t('editors.atlas.createDetailMap')}</Label>
           <Input
             id="atlas-child-title"
             className="min-h-11"
@@ -167,7 +170,7 @@ export function WorldAtlasMetaPanel(props: {
             onClick={props.onCreateChildMap}
           >
             <Plus className="size-4" aria-hidden />
-            Detailkarte verknüpfen
+            {t('editors.atlas.linkDetailMap')}
           </Button>
         </div>
       ) : null}
@@ -292,6 +295,7 @@ export function WorldAtlasWorkbenchHeader(props: {
   readonly onOpenGoldenReset: () => void;
   readonly onSaveCanvas: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <header
       className={`flex flex-wrap items-center gap-2 px-[max(0px,env(safe-area-inset-left))] pr-[max(0px,env(safe-area-inset-right))] ${
@@ -301,7 +305,7 @@ export function WorldAtlasWorkbenchHeader(props: {
     >
       {props.onBack ? (
         <Button type="button" variant="outline" className="min-h-11" onClick={props.onBack}>
-          Zurück
+          {t('editors.atlas.back')}
         </Button>
       ) : null}
       {!props.protoExact && !props.atlasBooting ? (
@@ -352,11 +356,11 @@ export function WorldAtlasWorkbenchHeader(props: {
         <span
           data-atlas-collab-presence
           className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/15 px-2.5 text-xs font-semibold text-primary"
-          title={`Aktive Bearbeiter: ${props.activePresence.map((p) => p.displayName).join(', ')}`}
+          title={t('editors.atlas.activeEditorsTitle', { names: props.activePresence.map((p) => p.displayName).join(', ') })}
           role="status"
         >
           <Users className="size-3.5" aria-hidden />
-          {props.activePresence.length} GMs aktiv
+          {t('editors.atlas.activeGms', { count: props.activePresence.length })}
         </span>
       ) : null}
       {props.showPlayerPreviewToggle ? (
@@ -367,9 +371,9 @@ export function WorldAtlasWorkbenchHeader(props: {
           data-atlas-view-toggle
           aria-pressed={props.gmPlayerPreview}
           aria-label={
-            props.gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'
+            props.gmPlayerPreview ? t('editors.atlas.switchToGm') : t('editors.atlas.switchToPlayer')
           }
-          title={props.gmPlayerPreview ? 'Zur GM-Ansicht wechseln' : 'Zur Spieleransicht wechseln'}
+          title={props.gmPlayerPreview ? t('editors.atlas.switchToGm') : t('editors.atlas.switchToPlayer')}
           onClick={props.onToggleGmPlayerPreview}
         >
           {props.gmPlayerPreview ? (
@@ -377,7 +381,7 @@ export function WorldAtlasWorkbenchHeader(props: {
           ) : (
             <Eye className="size-4" aria-hidden />
           )}
-          {props.gmPlayerPreview ? 'Spieleransicht' : 'GM-Ansicht'}
+          {props.gmPlayerPreview ? t('editors.atlas.playerView') : t('editors.atlas.gmView')}
         </Button>
       ) : null}
       {props.editingAllowed && props.hasMap && props.showUnified && props.goldenRootEligible ? (
@@ -405,7 +409,7 @@ export function WorldAtlasWorkbenchHeader(props: {
           ) : (
             <FloppyDisk className="size-4" aria-hidden />
           )}
-          Speichern
+          {t('editors.atlas.save')}
         </Button>
       ) : null}
       {props.editingAllowed &&
@@ -426,7 +430,7 @@ export function WorldAtlasWorkbenchHeader(props: {
           ) : (
             <FloppyDisk className="size-4" aria-hidden />
           )}
-          Speichern
+          {t('editors.atlas.save')}
         </Button>
       ) : null}
     </header>

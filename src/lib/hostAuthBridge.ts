@@ -100,6 +100,33 @@ async function drainResponseBody(response: Response): Promise<void> {
   await response.body?.cancel?.().catch(() => undefined);
 }
 
+const HOST_ACTOR_CACHE_TTL_MS = 60_000;
+let cachedHostActor: HostWhoamiDto | null = null;
+let cachedHostActorAt = 0;
+let hostAuthCacheEpoch = 0;
+
+/** Return the last verified host cookie actor from this tab (bounded TTL, never persists bearer tokens). */
+export function getCachedHostActor(): HostWhoamiDto | null {
+  if (!cachedHostActor) return null;
+  if (Date.now() - cachedHostActorAt > HOST_ACTOR_CACHE_TTL_MS) {
+    cachedHostActor = null;
+    cachedHostActorAt = 0;
+    return null;
+  }
+  return cachedHostActor;
+}
+
+function setCachedHostActor(dto: HostWhoamiDto | null): void {
+  if (!dto) {
+    hostAuthCacheEpoch += 1;
+    cachedHostActor = null;
+    cachedHostActorAt = 0;
+    return;
+  }
+  cachedHostActor = Object.freeze({ ...dto });
+  cachedHostActorAt = Date.now();
+}
+
 /**
  * Probe current host cookie session (credentials: include). Returns null when
  * unauthenticated or bridge disabled. Never stores Authorization Bearer.
@@ -112,6 +139,7 @@ export async function probeHostActor(
   const base = getHostAuthBaseUrl(env);
   if (!base) return null;
 
+  const epoch = hostAuthCacheEpoch;
   const controller = new AbortController();
   const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
@@ -128,6 +156,9 @@ export async function probeHostActor(
     clearTimeout(timer);
   }
   if (!response.ok) {
+    if (epoch === hostAuthCacheEpoch && (response.status === 401 || response.status === 403)) {
+      setCachedHostActor(null);
+    }
     await drainResponseBody(response);
     return null;
   }
@@ -138,21 +169,35 @@ export async function probeHostActor(
   } catch {
     return null;
   }
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object') {
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
+    return null;
+  }
   const record = raw as Record<string, unknown>;
-  if (record.ok !== true) return null;
-  if (typeof record.actorId !== 'string' || record.actorId.length === 0) return null;
-  if (record.kind !== 'remote-account') return null;
+  if (record.ok !== true) {
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
+    return null;
+  }
+  if (typeof record.actorId !== 'string' || record.actorId.length === 0) {
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
+    return null;
+  }
+  if (record.kind !== 'remote-account') {
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
+    return null;
+  }
   let email: string | null = null;
   if (record.email === null) email = null;
   else if (typeof record.email === 'string') email = record.email;
   else email = null;
-  return {
+  const dto: HostWhoamiDto = {
     ok: true,
     actorId: record.actorId,
     kind: 'remote-account',
     email,
   };
+  if (epoch === hostAuthCacheEpoch) setCachedHostActor(dto);
+  return dto;
 }
 
 async function hostAuthJson(
@@ -269,6 +314,7 @@ export async function signInHostEmail(
   fetchImpl: typeof fetch = fetch,
   env: EnvLike = defaultEnv(),
 ): Promise<HostWhoamiDto> {
+  setCachedHostActor(null);
   await hostAuthJson(
     '/api/auth/sign-in/email',
     { email: email.trim(), password, name: email.trim() },
@@ -293,6 +339,7 @@ export async function signUpHostEmail(
   fetchImpl: typeof fetch = fetch,
   env: EnvLike = defaultEnv(),
 ): Promise<HostWhoamiDto | null> {
+  setCachedHostActor(null);
   await hostAuthJson(
     '/api/auth/sign-up/email',
     { email: email.trim(), password, name: email.trim() },
@@ -325,6 +372,8 @@ export async function signOutHost(
   }
   await drainResponseBody(response);
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) setCachedHostActor(null);
     throw new Error('Host-Abmeldung fehlgeschlagen');
   }
+  setCachedHostActor(null);
 }

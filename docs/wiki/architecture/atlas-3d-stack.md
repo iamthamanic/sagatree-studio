@@ -16,6 +16,7 @@ sources:
 
 # Atlas 3D Stack & Terra Cona Slices
 
+> **Solavis-Only Rule:** All new 3D/IBL/PostFX/Audio/Stage/Mood/LOD/VFX work MUST extend [`solavis-engine.md`](./solavis-engine.md) via `src/infrastructure/solavis-engine/index.ts`.
 > Canonical ATL2 architecture index & ADR status: [`docs/architecture/atlas-v2-architecture.md`](../../architecture/atlas-v2-architecture.md).
 
 ## Core UI Entrypoints (post Deep-Clean Slice 3 `#1448`)

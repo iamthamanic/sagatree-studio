@@ -397,7 +397,7 @@ export function createSessionPorts(deps: {
     queries: {
       getSnapshot(actor, sessionId) {
         if (!actor?.actorId) return { ok: false, error: 'UNAUTHENTICATED' };
-        return store.readSnapshot(actor.actorId, sessionId);
+        return store.readSnapshot(actor.actorId, sessionId, actorIds(actor));
       },
     },
     store,

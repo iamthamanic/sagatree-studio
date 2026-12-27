@@ -68,7 +68,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
 
   app.post('/api/v1/sessions', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
@@ -123,7 +123,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
 
   app.post('/api/v1/sessions/join', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -165,7 +165,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
   app.post('/api/v1/sessions/:sessionId/status', async (c) => {
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -190,7 +190,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
   app.patch('/api/v1/sessions/:sessionId/look', async (c) => {
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -331,7 +331,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     }
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -383,7 +383,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
   app.post('/api/v1/sessions/:sessionId/runtime/commands', async (c) => {
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -435,7 +435,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
   app.post('/api/v1/sessions/:sessionId/runtime/presence', async (c) => {
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -487,7 +487,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
 
   app.post('/api/v1/sessions/invites/resolve', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -513,7 +513,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
 
   app.post('/api/v1/sessions/invites/revoke', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -554,7 +554,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
   app.put('/api/v1/sessions/:sessionId/recap', async (c) => {
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {

@@ -135,11 +135,11 @@ test('character editor exposes the SagaTree Core creation flow', async ({ page }
   await expect(page.getByText(/^0 \/ 3$/).first()).toBeVisible();
 
   await page.getByRole('tab', { name: /^Charakter$/i }).click();
-  await expect(page.getByRole('tab', { name: /^Archetype$/i })).toHaveAttribute('data-state', 'active');
+  await expect(page.getByRole('tab', { name: /^Archetyp$/i })).toHaveAttribute('data-state', 'active');
   await expect(page.getByRole('tab', { name: /^Attribute$/i })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Hintergrund$/i })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Details$/i })).toBeVisible();
-  await expect(page.getByRole('tab', { name: /^Archetype$/i })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Archetyp$/i })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Essenz$/i })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Kompetenzen$/i })).toHaveCount(0);
   await page.screenshot({ path: path.join(EVIDENCE_DIR, '01-info-core-tabs.png'), fullPage: true });

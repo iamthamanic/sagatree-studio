@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '../../../shar
 import { Textarea } from '../../../shared/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../shared/ui/tooltip';
 import { RuleHelp } from '../shared/RuleHelp';
+import { useLocale } from '../../../lib/i18n';
 import { SpeciesTraitIcon } from './SpeciesTraitIcon';
 import { SpeciesTraitOptionItem } from './SpeciesTraitOptionItem';
 
@@ -101,9 +102,20 @@ export function SpeciesTraitsPanel({
   onSpeciesProfileNameChange,
   onSpeciesBodyDescriptionChange,
 }: SpeciesTraitsPanelProps) {
+  const { t } = useLocale();
   const traits = getSagaTreeSpeciesTraitsForRace(species);
   const usedPoints = getSagaTreeSpeciesTraitCost(traitInstances.map((instance) => instance.trait));
-  const speciesLabel = getCharacterCreationOptionLabel(sagaTreeRaceOptions, species);
+  const speciesKeyMap: Record<string, Parameters<typeof t>[0]> = {
+    human: 'editors.character.speciesName.human',
+    elf: 'editors.character.speciesName.elf',
+    dwarf: 'editors.character.speciesName.dwarf',
+    halfling: 'editors.character.speciesName.halfling',
+    orc: 'editors.character.speciesName.orc',
+    cyborg: 'editors.character.speciesName.cyborg',
+    alien: 'editors.character.speciesName.alien',
+  };
+  const speciesKey = speciesKeyMap[species];
+  const speciesLabel = speciesKey ? t(speciesKey) : getCharacterCreationOptionLabel(sagaTreeRaceOptions, species);
   const budgetComplete = usedPoints === SAGA_TREE_SPECIES_TRAIT_BUDGET;
 
   const addTraitInstance = (traitKey: SagaTreeSpeciesTraitKey, cost: number) => {
@@ -135,12 +147,12 @@ export function SpeciesTraitsPanel({
     <section className="space-y-4 rounded-lg border border-border bg-muted/15 p-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="font-semibold">Speziesmerkmale</h3>
+          <h3 className="font-semibold">{t('editors.character.species.traitsTitle')}</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {speciesLabel} kann nur die unten aufgeführten Speziesmerkmale wählen. Verteile genau {SAGA_TREE_SPECIES_TRAIT_BUDGET} Punkte.
+            {t('editors.character.species.traitsDesc', { species: speciesLabel, budget: SAGA_TREE_SPECIES_TRAIT_BUDGET })}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Merkmale mit Auswahlkatalog sind mehrfach wählbar, aber jede Unteroption nur einmal. Die Speziespunkte steigen nicht automatisch mit der Charakterstufe.
+            {t('editors.character.species.traitsHint')}
           </p>
         </div>
         <Badge variant={budgetComplete ? 'default' : validationAttempted ? 'destructive' : 'outline'}>
@@ -151,7 +163,7 @@ export function SpeciesTraitsPanel({
       {species === 'alien' && (
         <div className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="species-profile-name">Name deiner Spezies *</Label>
+            <Label htmlFor="species-profile-name">{t('editors.character.species.profileName')}</Label>
             <Input
               id="species-profile-name"
               value={speciesProfileName}
@@ -161,7 +173,7 @@ export function SpeciesTraitsPanel({
               className={validationAttempted && !speciesProfileName.trim() ? 'border-destructive' : undefined}
             />
             {validationAttempted && !speciesProfileName.trim() && (
-              <p className="text-xs text-destructive">Bitte gib deinem Alien-Speziesprofil einen Namen.</p>
+              <p className="text-xs text-destructive">{t('editors.character.species.profileNameRequired')}</p>
             )}
           </div>
           <div className="space-y-2 sm:col-span-2">
@@ -348,7 +360,7 @@ export function SpeciesTraitsPanel({
 
       {validationAttempted && !budgetComplete && (
         <p className="text-sm text-destructive">
-          Für einen vollständigen Charakter müssen Speziesmerkmale im Wert von genau {SAGA_TREE_SPECIES_TRAIT_BUDGET} Punkten gewählt werden.
+          {t('editors.character.species.budgetIncomplete', { budget: SAGA_TREE_SPECIES_TRAIT_BUDGET })}
         </p>
       )}
     </section>
@@ -374,6 +386,7 @@ function TraitCardHeader({
   selectedCount,
   unavailableReason,
 }: TraitCardHeaderProps) {
+  const { t } = useLocale();
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
@@ -384,7 +397,7 @@ function TraitCardHeader({
           <span className="font-medium leading-snug">{label}</span>
           {repeatable && (
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Mehrfach wählbar{selectedCount > 0 ? ` · ${selectedCount} gewählt` : ''}
+              {t('editors.character.species.repeatable')}{selectedCount > 0 ? t('editors.character.species.selectedCount', { count: selectedCount }) : ''}
             </p>
           )}
           {unavailableReason && (

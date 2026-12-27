@@ -3,6 +3,7 @@
  * Location: src/app/lorekeeper/workspace/lore-visual.tsx
  */
 import type { ComponentType, ReactNode } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   BookOpen,
   Buildings,
@@ -114,26 +115,22 @@ export function categoryIcon(
 }
 
 export function articleStatusMeta(status: string): {
-  label: string;
   className: string;
   Icon: Icon;
 } {
   switch (status) {
     case 'published':
       return {
-        label: 'Veröffentlicht',
         className: 'border-primary/40 bg-primary/10 text-cyan-800 dark:text-cyan-300',
         Icon: Sparkle,
       };
     case 'archived':
       return {
-        label: 'Archiv',
         className: 'border-border bg-muted text-muted-foreground',
         Icon: Scroll,
       };
     default:
       return {
-        label: 'Entwurf',
         className: 'border-amber-600/35 bg-amber-500/10 text-amber-800 dark:text-amber-300',
         Icon: FileText,
       };
@@ -257,12 +254,18 @@ export function ChronicleLayerIcon({ layer }: { layer: 'history' | 'story' }) {
 }
 
 export function StatusChip({ status }: { status: string }) {
+  const { t } = useLocale();
   const meta = articleStatusMeta(status);
   const Icon = meta.Icon;
+  const label = status === 'published'
+    ? t('editors.lore.status.published')
+    : status === 'archived'
+      ? t('editors.lore.status.archived')
+      : t('editors.lore.status.draft');
   return (
     <Badge variant="outline" className={cn('gap-1 font-medium', meta.className)}>
       <Icon size={12} weight="regular" aria-hidden />
-      {meta.label}
+      {label}
     </Badge>
   );
 }
