@@ -6,9 +6,12 @@ import * as THREE from 'three';
 import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
   SolavisAudio,
+  SolavisStage,
+  detectPrefersReducedMotion,
   type SolavisAcousticPresetId,
   type SolavisAudioSnapshot,
   type SolavisQualityTier,
+  type SolavisStageSnapshot,
 } from '../../solavis-engine';
 import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import { createAtlasThreeIblController, type AtlasThreeIblController } from './atlas-three-ibl';
@@ -47,6 +50,7 @@ export class AtlasThreeRuntimeFx {
   private readonly mistLayer: AtlasThreeMistLayer;
   private readonly nightLights: AtlasThreeNightLightsLayer;
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
+  readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
   private lastAudioWeather: 'clear' | 'rain' | 'storm' = 'clear';
   private lastAudioSignature = '';
@@ -170,6 +174,36 @@ export class AtlasThreeRuntimeFx {
 
   getAudioState(): SolavisAudioSnapshot {
     return this.audio.getState();
+  }
+
+  applySolavisStage(stage: SolavisStageSnapshot, camera?: THREE.Camera | null): void {
+    if (this.disposed) return;
+    const prefersReducedMotion = detectPrefersReducedMotion();
+    this.stage.setEntities(stage.entities);
+    this.stage.setFocusSubjects(stage.focus);
+    this.stage.setRevealLevel(stage.revealLevel, {
+      durationMs: stage.revealTransitionMs,
+      prefersReducedMotion,
+    });
+    this.stage.setMood(stage.moodId, {
+      durationMs: 0,
+      prefersReducedMotion: true,
+      syncAudio: !this.audio.getState().muted,
+    });
+    const decision = this.stage.director.requestShot({
+      presetId: stage.cameraPresetId,
+      manual: true,
+      prefersReducedMotion: true,
+    });
+    this.stage.takePreviewToProgram();
+    this.stage.moods.applyToThreeScene({
+      scene: this.scene,
+      renderer: this.renderer,
+    });
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = decision.shot.pose.fovDeg;
+      camera.updateProjectionMatrix();
+    }
   }
 
   handleContextLost(): void {

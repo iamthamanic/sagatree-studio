@@ -333,4 +333,110 @@ const {
   console.log('✓ 8) SolavisStage dual-output isolation & zero React/app/server imports');
 }
 
-console.log('solavis-03-stage-director.self-test: PASS (8/8 groups)');
+// 9) Codex PR #1474 fixes: live runtime wiring, server director-capability resolver, light-mode contrast
+{
+  // 9a) Live runtime wiring assertions
+  const liveHookSrc = fs.readFileSync(
+    path.join(root, 'src/app/session/program/useSolavisLiveStage.ts'),
+    'utf8',
+  );
+  assert.ok(liveHookSrc.includes('new SolavisStage('), 'useSolavisLiveStage must instantiate SolavisStage');
+  assert.ok(liveHookSrc.includes('new SolavisAudio('), 'useSolavisLiveStage must instantiate SolavisAudio');
+  const atlasFxSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts'),
+    'utf8',
+  );
+  assert.ok(atlasFxSrc.includes('new SolavisStage('), 'AtlasThreeRuntimeFx must instantiate SolavisStage');
+  assert.ok(atlasFxSrc.includes('applyToThreeScene('), 'AtlasThreeRuntimeFx must call applyToThreeScene');
+
+  // 9b) Light-theme contrast check on SolavisProgramStageBanner.tsx
+  const bannerSrc = fs.readFileSync(
+    path.join(root, 'src/app/session/program/SolavisProgramStageBanner.tsx'),
+    'utf8',
+  );
+  assert.ok(bannerSrc.includes('text-[#F4F1EA]'), 'banner must pair explicit light ink with dark mood tints');
+  assert.equal(bannerSrc.includes('text-foreground'), false, 'banner must not use light-mode dark text-foreground on dark mood tints');
+  assert.ok(bannerSrc.includes('bg-[#0A0E17]/90'), 'badges must use explicit dark chip backgrounds');
+
+  // 9c) Server-side capability-scoped resolver (GM + Director allowed, Player/Spectator denied, IV-07 enforced)
+  const resolverOut = path.join(outDir, 'solavis-stage-resolver.mjs');
+  await esbuild.build({
+    entryPoints: [path.join(root, 'server/src/modules/session/internal/session-solavis-stage-resolver.ts')],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    outfile: resolverOut,
+    logLevel: 'silent',
+  });
+  const { resolveSolavisStageCueCommand } = await import(resolverOut);
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE play_sessions (session_id TEXT PRIMARY KEY, project_id TEXT NOT NULL);
+    CREATE TABLE project_members (project_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL);
+    CREATE TABLE session_players (session_id TEXT NOT NULL, user_id TEXT NOT NULL, capabilities TEXT, left_at TEXT);
+    INSERT INTO play_sessions VALUES ('s1', 'p1');
+    INSERT INTO project_members VALUES ('p1', 'player-1', 'player');
+    INSERT INTO project_members VALUES ('p1', 'viewer-plain', 'viewer');
+    INSERT INTO project_members VALUES ('p1', 'viewer-dir', 'viewer');
+    INSERT INTO session_players VALUES ('s1', 'viewer-dir', '["director"]', NULL);
+    INSERT INTO session_players VALUES ('s1', 'viewer-plain', '[]', NULL);
+  `);
+
+  const payload = {
+    op: 'publish_solavis_stage',
+    solavisStage: {
+      moodId: 'crypt',
+      cameraPresetId: 'reveal_zoom',
+      revealLevel: 2,
+      revealTransitionMs: 2500,
+      focus: { primary: 'pub-1', secondary: ['gm-1', 'pub-2', 'pub-3', 'pub-4'] },
+      entities: [
+        { id: 'pub-1', label: 'Altar', visibility: 'public', revealLevel: 3, gmNote: 'Trap!' },
+        { id: 'pub-2', label: 'Tor', visibility: 'public', revealLevel: 5 },
+        { id: 'pub-3', label: 'Säule', visibility: 'public', revealLevel: 5 },
+        { id: 'gm-1', label: 'Geheimtür', visibility: 'gm_only', revealLevel: 5 },
+      ],
+    },
+  };
+
+  // Player & plain viewer denied
+  assert.deepEqual(
+    resolveSolavisStageCueCommand({
+      db, sessionId: 's1', actorUserId: 'player-1', writeAccess: false, previousShared: {}, payload, updatedAt: '2026-12-27T12:00:00Z',
+    }),
+    { ok: false, error: 'FORBIDDEN' },
+  );
+  assert.deepEqual(
+    resolveSolavisStageCueCommand({
+      db, sessionId: 's1', actorUserId: 'viewer-plain', writeAccess: false, previousShared: {}, payload, updatedAt: '2026-12-27T12:00:00Z',
+    }),
+    { ok: false, error: 'FORBIDDEN' },
+  );
+
+  // Director-capability viewer allowed & server-sanitized
+  const dirRes = resolveSolavisStageCueCommand({
+    db, sessionId: 's1', actorUserId: 'viewer-dir', writeAccess: false, previousShared: {}, payload, updatedAt: '2026-12-27T12:00:00Z',
+  });
+  assert.equal(dirRes.ok, true);
+  assert.equal(dirRes.nextShared.solavisStage.programRevision, 1);
+  assert.equal(dirRes.nextShared.director.program.revision, 1);
+  assert.equal(dirRes.nextShared.solavisStage.revealTransitionMs, 900);
+  assert.equal(dirRes.nextShared.solavisStage.entities.length, 3);
+  assert.deepEqual(dirRes.nextShared.solavisStage.focus, { primary: 'pub-1', secondary: ['pub-2', 'pub-3'] });
+  const dirJson = JSON.stringify(dirRes.nextShared.solavisStage);
+  assert.equal(dirJson.includes('Geheimtür'), false);
+  assert.equal(dirJson.includes('Trap!'), false);
+
+  // GM allowed & increments revision atomically
+  const gmRes = resolveSolavisStageCueCommand({
+    db, sessionId: 's1', actorUserId: 'gm-1', writeAccess: true, previousShared: dirRes.nextShared, payload, updatedAt: '2026-12-27T12:01:00Z',
+  });
+  assert.equal(gmRes.ok, true);
+  assert.equal(gmRes.nextShared.solavisStage.programRevision, 2);
+  assert.equal(gmRes.nextShared.director.program.revision, 2);
+  db.close();
+  console.log('✓ 9) live runtime wiring, light-mode WCAG AA contrast & server director-capability resolver');
+}
+
+console.log('solavis-03-stage-director.self-test: PASS (9/9 groups)');

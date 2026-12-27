@@ -97,11 +97,10 @@ export function useProgramPresentation(input: {
       setIsSwitching(true);
       const sanitized = serializeSolavisProgramState(stage);
       const next = await runtime.applyCommand({
-        kind: 'scene',
+        kind: 'cue',
         payload: {
-          shared: {
-            solavisStage: sanitized,
-          },
+          op: 'publish_solavis_stage',
+          solavisStage: sanitized,
         },
         idempotencyKey: `solavis-stage:${crypto.randomUUID()}`,
       });

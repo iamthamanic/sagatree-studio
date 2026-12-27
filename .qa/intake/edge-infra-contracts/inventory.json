@@ -40573,7 +40573,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-            "sha256": "9f638b3f804e24132eee9be17ca56ebb912b617672d5b32843a445a9ba87fdc7"
+            "sha256": "c6e74ecbb67b75dbb074da52a92faf89306c9c054acb81a02c634458a4385c2d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
@@ -40605,7 +40605,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "be55f3d116ad9166028fd6c61946aa88b7cad93f09a430bfe1a80aca3289afd1"
+            "sha256": "e6db979677f0ac4fe57ca9ac900f97579312455b9464b1b24d4c523d8f018c66"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene-props.ts",
@@ -40741,7 +40741,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "4e76ccc100d9fbf83104f33beb3c31483041cf5cadf2a96fbc4f1346434b5519",
+      "sourceContractSha256": "20c1653e9e4ca5fce2097b41bb2f400db740631cded6d2bd7a8d4c640e231cd1",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42419,50 +42419,56 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 38,
-          "endLine": 42,
+          "line": 41,
+          "endLine": 45,
           "name": "mapAtlasPresetToSolavisTier"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 88,
-          "endLine": 131,
+          "line": 92,
+          "endLine": 135,
           "name": "syncAndRender"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 157,
-          "endLine": 164,
+          "line": 161,
+          "endLine": 168,
           "name": "setAudioMuted"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 166,
-          "endLine": 169,
-          "name": "setAudioMasterVolume"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 171,
+          "line": 170,
           "endLine": 173,
-          "name": "getAudioState"
+          "name": "setAudioMasterVolume"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
           "line": 175,
           "endLine": 177,
-          "name": "handleContextLost"
+          "name": "getAudioState"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
           "line": 179,
-          "endLine": 187,
+          "endLine": 207,
+          "name": "applySolavisStage"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
+          "line": 209,
+          "endLine": 211,
+          "name": "handleContextLost"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
+          "line": 213,
+          "endLine": 221,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 189,
-          "endLine": 198,
+          "line": 223,
+          "endLine": 232,
           "name": "dispose"
         },
         {
@@ -43068,7 +43074,13 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
           "line": 896,
-          "endLine": 931,
+          "endLine": 896,
+          "name": "applySolavisStage"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
+          "line": 897,
+          "endLine": 932,
           "name": "dispose"
         },
         {

@@ -272,13 +272,7 @@ export function DirectorControlRoomScreen({
         disabled={director.isBusy || !access}
         isPublishing={program.isSwitching}
         error={program.error}
-        onPublishProgramStage={async (stage) => {
-          const ok = await program.publishSolavisStage(stage);
-          if (ok) {
-            await director.run({ op: 'take_preview_to_program' });
-          }
-          return ok;
-        }}
+        onPublishProgramStage={program.publishSolavisStage}
       />
 
       <div data-director-timeline="v1">

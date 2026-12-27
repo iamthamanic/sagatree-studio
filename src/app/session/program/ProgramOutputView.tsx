@@ -7,6 +7,7 @@ import type { SolavisStageSnapshot } from '../../../infrastructure/solavis-engin
 import { useLocale } from '../../../lib/i18n';
 import { SharedScenePresentationView } from '../SharedScenePresentationView';
 import { SolavisProgramStageBanner } from './SolavisProgramStageBanner';
+import { useSolavisLiveStage } from './useSolavisLiveStage';
 
 type ProgramOutputViewProps = {
   readModel: ProgramPresentationReadModel | null;
@@ -25,6 +26,7 @@ export function ProgramOutputView({
   solavisStage = null,
 }: ProgramOutputViewProps) {
   const { t } = useLocale();
+  const liveStage = useSolavisLiveStage(solavisStage);
 
   if (isLoading) {
     return (
@@ -62,17 +64,38 @@ export function ProgramOutputView({
   }
 
   const { program, scene, status } = readModel;
+  const vignetteStrength = liveStage.moodFrame?.postFx.vignetteStrength ?? 0;
+  // Map live interpolated camera FOV (34–50 deg) to subtle framing zoom inside 2D Program stage.
+  const fovDeg = liveStage.cameraPose?.fovDeg ?? 46;
+  const stageScale = Number(Math.max(1, Math.min(1.08, 46 / Math.max(30, fovDeg))).toFixed(3));
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-col"
+      className="relative flex h-full min-h-0 flex-col overflow-hidden"
+      style={
+        liveStage.moodFrame
+          ? {
+              boxShadow: `inset 0 0 90px rgba(0, 0, 0, ${vignetteStrength.toFixed(2)})`,
+            }
+          : undefined
+      }
       data-program-output="v1"
       data-program-status={status}
       data-program-source={program.source.kind}
       data-program-layout={program.layout.kind}
       data-program-revision={String(program.programRevision)}
+      data-solavis-live-fov={String(Math.round(fovDeg))}
     >
-      <SolavisProgramStageBanner stage={solavisStage} />
+      <SolavisProgramStageBanner
+        stage={liveStage.safeStage ?? solavisStage}
+        moodFrame={liveStage.moodFrame}
+        audioMuted={liveStage.audioMuted}
+        onToggleAudio={liveStage.safeStage ? liveStage.toggleAudio : undefined}
+      />
+      <div
+        className="flex min-h-0 flex-1 flex-col transition-transform duration-300"
+        style={stageScale > 1 ? { transform: `scale(${stageScale})`, transformOrigin: 'center center' } : undefined}
+      >
       {program.overlay?.kind === 'title' ? (
         <p
           className="pointer-events-none absolute left-4 top-4 z-10 max-w-[80%] truncate text-sm font-medium text-foreground/90 drop-shadow"
@@ -105,6 +128,7 @@ export function ProgramOutputView({
           <SharedScenePresentationView presentation={scene} />
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

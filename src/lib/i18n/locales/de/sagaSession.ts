@@ -734,6 +734,8 @@ export const sagaSessionDe = {
   "program.output.lookUnavailable": "Look-Quelle noch nicht verfügbar — neutrale Anzeige",
   "program.output.neutralReady": "Program bereit",
   "program.solavis.aria": "Solavis Bühne & Live-Regie",
+  "program.solavis.audioMute": "Ton aus",
+  "program.solavis.audioUnmute": "Ton an",
   "program.solavis.camera.establishing": "Totale",
   "program.solavis.camera.over_the_shoulder": "OTS",
   "program.solavis.camera.overview": "Übersicht",

@@ -734,6 +734,8 @@ export const sagaSessionEn = {
   "program.output.lookUnavailable": "Look source not yet available — showing neutral display",
   "program.output.neutralReady": "Program ready",
   "program.solavis.aria": "Solavis Stage & Live Director",
+  "program.solavis.audioMute": "Mute audio",
+  "program.solavis.audioUnmute": "Enable audio",
   "program.solavis.camera.establishing": "Wide",
   "program.solavis.camera.over_the_shoulder": "OTS",
   "program.solavis.camera.overview": "Overview",
