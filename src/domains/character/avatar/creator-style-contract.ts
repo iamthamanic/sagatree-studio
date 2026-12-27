@@ -28,6 +28,32 @@ const ALLOWED_FACE_MORPH_KEY_MAP: Readonly<Record<AvatarMorphFaceKey, true>> = {
   mouthWidth: true,
   lipFullness: true,
   earSize: true,
+  headDepth: true,
+  foreheadHeight: true,
+  foreheadSlope: true,
+  browHeight: true,
+  browAngle: true,
+  eyeDepth: true,
+  eyeHeight: true,
+  upperEyelid: true,
+  eyeShape: true,
+  noseBridge: true,
+  noseHump: true,
+  noseTipAngle: true,
+  noseTipDepth: true,
+  nostrilWidth: true,
+  upperLipSize: true,
+  lowerLipSize: true,
+  mouthHeight: true,
+  mouthCorners: true,
+  mouthDepth: true,
+  cheekFullness: true,
+  jawHeight: true,
+  chinPrognathism: true,
+  earPoint: true,
+  earFlare: true,
+  earHeight: true,
+  earLobe: true,
 };
 const ALLOWED_FACE_MORPH_KEYS = Object.keys(ALLOWED_FACE_MORPH_KEY_MAP) as readonly AvatarMorphFaceKey[];
 
@@ -50,17 +76,19 @@ export interface FacePresetMeta {
   id: FacePresetId;
   targetName: `sd_face_preset_${number}`;
   labelDe: string;
+  effectDe: string;
+  thumbnailPath: string;
 }
 
 export const FACE_PRESET_CATALOG: readonly FacePresetMeta[] = [
-  { id: 'heroic', targetName: 'sd_face_preset_0', labelDe: 'Heroisch' },
-  { id: 'noble', targetName: 'sd_face_preset_1', labelDe: 'Edel' },
-  { id: 'rugged', targetName: 'sd_face_preset_2', labelDe: 'Markant' },
-  { id: 'elven', targetName: 'sd_face_preset_3', labelDe: 'Elfenhaft' },
-  { id: 'soft', targetName: 'sd_face_preset_4', labelDe: 'Sanft' },
-  { id: 'stern', targetName: 'sd_face_preset_5', labelDe: 'Streng' },
-  { id: 'mystic', targetName: 'sd_face_preset_6', labelDe: 'Mystisch' },
-  { id: 'cyber', targetName: 'sd_face_preset_7', labelDe: 'Cyber' },
+  { id: 'heroic', targetName: 'sd_face_preset_0', labelDe: 'Heroisch', effectDe: 'Markanter Kiefer, breite Stirn, entschlossener Blick', thumbnailPath: '/assets/avatars/thumbs/face-presets/heroic.webp' },
+  { id: 'noble', targetName: 'sd_face_preset_1', labelDe: 'Edel', effectDe: 'Schlankes Gesicht, hohe Wangenknochen, feine Nase', thumbnailPath: '/assets/avatars/thumbs/face-presets/noble.webp' },
+  { id: 'rugged', targetName: 'sd_face_preset_2', labelDe: 'Markant', effectDe: 'Kräftiger Kiefer, tiefere Brauen, breiter Nasenrücken', thumbnailPath: '/assets/avatars/thumbs/face-presets/rugged.webp' },
+  { id: 'elven', targetName: 'sd_face_preset_3', labelDe: 'Elfenhaft', effectDe: 'Schmales Kinn, mandelförmige Augen, spitze Ohren-Anmutung', thumbnailPath: '/assets/avatars/thumbs/face-presets/elven.webp' },
+  { id: 'soft', targetName: 'sd_face_preset_4', labelDe: 'Sanft', effectDe: 'Weiche Wangen, rundere Konturen, größere Augen', thumbnailPath: '/assets/avatars/thumbs/face-presets/soft.webp' },
+  { id: 'stern', targetName: 'sd_face_preset_5', labelDe: 'Streng', effectDe: 'Abgesenkte Brauen, schmalere Lippen, kantige Linien', thumbnailPath: '/assets/avatars/thumbs/face-presets/stern.webp' },
+  { id: 'mystic', targetName: 'sd_face_preset_6', labelDe: 'Mystisch', effectDe: 'Hohe Stirn, tief liegende Augen, geheimnisvolles Profil', thumbnailPath: '/assets/avatars/thumbs/face-presets/mystic.webp' },
+  { id: 'cyber', targetName: 'sd_face_preset_7', labelDe: 'Cyber', effectDe: 'Präzise, symmetrische Kantigkeit & schmale Augenpartie', thumbnailPath: '/assets/avatars/thumbs/face-presets/cyber.webp' },
 ] as const;
 
 export interface AvatarFaceTriangleStateV1 {

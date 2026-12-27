@@ -688,7 +688,8 @@ export function runAtlasThreePointerUp(
     }
 
     if (drag.kind === 'move-terra-cona-building' && !drag.dragActivated) {
-      const hit = sanitizeTerraConaHitForView(drag.hit, canEditRef.current && !isPlayerViewRef.current);
+      const nextHit = drag.curRotationRad === drag.origRotationRad ? drag.hit : { ...drag.hit, rotationRad: drag.curRotationRad };
+      const hit = sanitizeTerraConaHitForView(nextHit, canEditRef.current && !isPlayerViewRef.current);
       userSelectionSeqRef.current += 1;
       if (hit) setSelectedId(null);
       setSelectedTerraConaBuilding(hit);

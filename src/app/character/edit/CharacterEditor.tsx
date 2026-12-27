@@ -916,7 +916,7 @@ export function CharacterEditor() {
                 {editorSurfaces.status !== 'pending' ? (
                   <AvatarMorphEditorPanels
                     morph={avatarMorph} capabilities={morphCapabilities} presentMorphTargetNames={rigAnalysis?.presentMorphTargetNames}
-                    analysisUnavailable={avatarLoadFailed || !resolvedAvatarModelUrl} faceTriangle={creatorStyle.faceTriangle}
+                    analysisUnavailable={avatarLoadFailed || !resolvedAvatarModelUrl} implicitHeightMeters={studioRuntimeRef.current?.getImplicitHeightMeters(effectiveTemplateSpeciesId)} faceTriangle={creatorStyle.faceTriangle}
                     onFaceTriangleChange={(nextTriangle) => handleCreatorStyleChange((prev) => ({ ...prev, faceTriangle: nextTriangle }))}
                     onFocusRegion={(region) => studioRuntimeRef.current?.animateCameraToFrame(region)}
                     hideLegacyColors={editorSurfaces.surfaces.colors}

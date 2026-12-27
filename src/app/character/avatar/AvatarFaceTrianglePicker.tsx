@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { ArrowCounterClockwise, Shuffle } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Info, Shuffle } from '@phosphor-icons/react';
 import {
   FACE_PRESET_CATALOG,
   TRIANGLE_VERTICES,
@@ -24,9 +24,11 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectItemText,
   SelectTrigger,
   SelectValue,
 } from '../../../shared/ui/select';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../shared/ui/tooltip';
 
 interface AvatarFaceTrianglePickerProps {
   triangle: AvatarFaceTriangleStateV1;
@@ -206,9 +208,12 @@ export function AvatarFaceTrianglePicker({
     });
   };
 
-  const labelA = getFacePresetMeta(triangle.corners[0]).labelDe;
-  const labelB = getFacePresetMeta(triangle.corners[1]).labelDe;
-  const labelC = getFacePresetMeta(triangle.corners[2]).labelDe;
+  const metaA = getFacePresetMeta(triangle.corners[0]);
+  const metaB = getFacePresetMeta(triangle.corners[1]);
+  const metaC = getFacePresetMeta(triangle.corners[2]);
+  const labelA = metaA.labelDe;
+  const labelB = metaB.labelDe;
+  const labelC = metaC.labelDe;
   const pctA = triangle.enabled ? Math.round(weights[0] * 100) : 0;
   const pctB = triangle.enabled ? Math.round(weights[1] * 100) : 0;
   const pctC = triangle.enabled ? Math.round(weights[2] * 100) : 0;
@@ -223,6 +228,7 @@ export function AvatarFaceTrianglePicker({
   const hy = point.y * 200;
 
   return (
+    <TooltipProvider delayDuration={150}>
     <div
       className="w-full min-w-0 space-y-4 rounded-lg border border-border bg-card p-4"
       data-testid="avatar-face-triangle-panel"
@@ -264,10 +270,28 @@ export function AvatarFaceTrianglePicker({
       </div>
 
       {/* Corner A (Top) */}
-      <div className="mx-auto w-full max-w-[240px] space-y-1">
-        <div className="flex items-center justify-between text-xs">
-          <Label htmlFor="face-corner-a">Oben: {labelA}</Label>
-          <output className="font-mono text-primary" data-testid="avatar-face-weight-a">
+      <div className="mx-auto w-full max-w-[260px] space-y-1">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <Label htmlFor="face-corner-a">Oben: {labelA}</Label>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="face-corner-tooltip-0"
+                  aria-label={`Erklärung zu ${labelA}`}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <Info className="h-4 w-4" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[220px] text-xs">
+                <p className="font-semibold">{labelA}</p>
+                <p className="text-primary-foreground/90">{metaA.effectDe}</p>
+              </TooltipContent>
+            </Tooltip>
+          </span>
+          <output className="font-mono font-semibold text-foreground" data-testid="avatar-face-weight-a">
             {triangle.enabled ? `${pctA}%` : 'neutral'}
           </output>
         </div>
@@ -277,12 +301,24 @@ export function AvatarFaceTrianglePicker({
           onValueChange={(v) => setCorner(0, v as FacePresetId)}
         >
           <SelectTrigger id="face-corner-a" className="min-h-11 w-full" data-testid="face-corner-select-0">
-            <SelectValue />
+            <span className="flex min-w-0 items-center gap-2">
+              <img
+                src={metaA.thumbnailPath}
+                alt=""
+                className="h-7 w-7 shrink-0 rounded border border-border object-cover"
+              />
+              <SelectValue />
+            </span>
           </SelectTrigger>
           <SelectContent>
             {FACE_PRESET_CATALOG.map((p) => (
               <SelectItem key={p.id} value={p.id}>
-                {p.labelDe}
+                <img
+                  src={p.thumbnailPath}
+                  alt=""
+                  className="h-7 w-7 shrink-0 rounded border border-border object-cover"
+                />
+                <SelectItemText>{p.labelDe}</SelectItemText>
               </SelectItem>
             ))}
           </SelectContent>
@@ -294,9 +330,10 @@ export function AvatarFaceTrianglePicker({
         <svg
           ref={svgRef}
           viewBox="0 0 240 200"
-          className="h-48 w-full max-w-[260px] cursor-crosshair touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className={`h-48 w-full max-w-[260px] touch-none select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-crosshair'}`}
           role="application"
           tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled || undefined}
           aria-label="Interaktives Gesichts-Morph-Dreieck"
           aria-describedby="face-triangle-help"
           aria-valuetext={valueText}
@@ -362,11 +399,29 @@ export function AvatarFaceTrianglePicker({
       ) : null}
 
       {/* Corners B & C */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @[460px]/controls:grid-cols-2">
         <div className="min-w-0 space-y-1">
-          <div className="flex items-center justify-between text-xs">
-            <Label htmlFor="face-corner-b">Links: {labelB}</Label>
-            <output className="font-mono text-primary" data-testid="avatar-face-weight-b">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <Label htmlFor="face-corner-b">Links: {labelB}</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    data-testid="face-corner-tooltip-1"
+                    aria-label={`Erklärung zu ${labelB}`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <Info className="h-4 w-4" aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[220px] text-xs">
+                  <p className="font-semibold">{labelB}</p>
+                  <p className="text-primary-foreground/90">{metaB.effectDe}</p>
+                </TooltipContent>
+              </Tooltip>
+            </span>
+            <output className="font-mono font-semibold text-foreground" data-testid="avatar-face-weight-b">
               {triangle.enabled ? `${pctB}%` : 'neutral'}
             </output>
           </div>
@@ -376,21 +431,51 @@ export function AvatarFaceTrianglePicker({
             onValueChange={(v) => setCorner(1, v as FacePresetId)}
           >
             <SelectTrigger id="face-corner-b" className="min-h-11 w-full" data-testid="face-corner-select-1">
-              <SelectValue />
+              <span className="flex min-w-0 items-center gap-2">
+                <img
+                  src={metaB.thumbnailPath}
+                  alt=""
+                  className="h-7 w-7 shrink-0 rounded border border-border object-cover"
+                />
+                <SelectValue />
+              </span>
             </SelectTrigger>
             <SelectContent>
               {FACE_PRESET_CATALOG.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
-                  {p.labelDe}
+                  <img
+                    src={p.thumbnailPath}
+                    alt=""
+                    className="h-7 w-7 shrink-0 rounded border border-border object-cover"
+                  />
+                  <SelectItemText>{p.labelDe}</SelectItemText>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="min-w-0 space-y-1">
-          <div className="flex items-center justify-between text-xs">
-            <Label htmlFor="face-corner-c">Rechts: {labelC}</Label>
-            <output className="font-mono text-primary" data-testid="avatar-face-weight-c">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <Label htmlFor="face-corner-c">Rechts: {labelC}</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    data-testid="face-corner-tooltip-2"
+                    aria-label={`Erklärung zu ${labelC}`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <Info className="h-4 w-4" aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[220px] text-xs">
+                  <p className="font-semibold">{labelC}</p>
+                  <p className="text-primary-foreground/90">{metaC.effectDe}</p>
+                </TooltipContent>
+              </Tooltip>
+            </span>
+            <output className="font-mono font-semibold text-foreground" data-testid="avatar-face-weight-c">
               {triangle.enabled ? `${pctC}%` : 'neutral'}
             </output>
           </div>
@@ -400,12 +485,24 @@ export function AvatarFaceTrianglePicker({
             onValueChange={(v) => setCorner(2, v as FacePresetId)}
           >
             <SelectTrigger id="face-corner-c" className="min-h-11 w-full" data-testid="face-corner-select-2">
-              <SelectValue />
+              <span className="flex min-w-0 items-center gap-2">
+                <img
+                  src={metaC.thumbnailPath}
+                  alt=""
+                  className="h-7 w-7 shrink-0 rounded border border-border object-cover"
+                />
+                <SelectValue />
+              </span>
             </SelectTrigger>
             <SelectContent>
               {FACE_PRESET_CATALOG.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
-                  {p.labelDe}
+                  <img
+                    src={p.thumbnailPath}
+                    alt=""
+                    className="h-7 w-7 shrink-0 rounded border border-border object-cover"
+                  />
+                  <SelectItemText>{p.labelDe}</SelectItemText>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -413,5 +510,6 @@ export function AvatarFaceTrianglePicker({
         </div>
       </div>
     </div>
+    </TooltipProvider>
   );
 }
