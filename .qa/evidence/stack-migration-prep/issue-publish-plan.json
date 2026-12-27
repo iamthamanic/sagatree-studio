@@ -956,8 +956,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-302.md",
-      "sha256": "fa5cd65f29cbbf654cd198bc535c3b574125324c77823eedb1a1979ec8f62a18",
-      "payloadSha256": "22d19aa294488c8f93f814fe5ce78e406ce27cb54fa35bf1b1e736e01f7548dc"
+      "sha256": "a87f6161a706ab553a6009377ce4970e62e6dfda59b4731cf0e729cdb798bcd7",
+      "payloadSha256": "07daa218122bc3fd3fc366fcafffc4dac092c6073f428ce1163a12044195e7a5"
     },
     {
       "localId": "MIG-303",
