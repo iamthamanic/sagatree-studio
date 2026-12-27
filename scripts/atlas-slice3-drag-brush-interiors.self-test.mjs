@@ -84,6 +84,12 @@ for (const [archetype, { assetId, meta }] of byArchetype.entries()) {
     assert.equal(st.x, refStair.x, `${archetype}: stair X mismatch on level ${st.floorLevel}`);
     assert.equal(st.y, refStair.y, `${archetype}: stair Y mismatch on level ${st.floorLevel}`);
   }
+  const ug1Stair = coreStairs.find((s) => (s.floorLevel ?? 0) === -1);
+  const ug1Rooms = doc.rooms.filter((r) => (r.floorLevel ?? 0) === -1);
+  assert.ok(
+    ug1Rooms.some((r) => ug1Stair.x >= r.x && ug1Stair.x <= r.x + r.w && ug1Stair.y >= r.y && ug1Stair.y <= r.y + r.h),
+    `${archetype}: ug1-stair-top (${ug1Stair.x},${ug1Stair.y}) must sit inside reachable cellar floor geometry`,
+  );
 
   // Aspect ratio roughly matches physical widthM/depthM (ignoring clamping extremes)
   let minX = Infinity;
@@ -120,7 +126,16 @@ for (const [archetype, { assetId, meta }] of byArchetype.entries()) {
 }
 assert.ok(egSignatures.size >= 10, `Expected >= 10 distinct EG room layouts, got ${egSignatures.size}`);
 
-// 3) Per-building seed variation (same archetype, different buildingId)
+// 3) Per-building seed variation + Codex repro (bounds-clamped cellar stair must stay inside cellar floor)
+const codexRepro = buildTerraConaBuildingInteriorDoc({
+  capital: 'Dornell', buildingId: 'test-4', assetId: 'desert-windtower-house-v1', landmark: false, interiorHasCellar: true,
+});
+const reproStair = codexRepro.doc.objects.find((o) => o.id === 'ug1-stair-top');
+const reproRooms = codexRepro.doc.rooms.filter((r) => (r.floorLevel ?? 0) === -1);
+assert.ok(
+  reproStair && reproRooms.some((r) => reproStair.x >= r.x && reproStair.x <= r.x + r.w && reproStair.y >= r.y && reproStair.y <= r.y + r.h),
+  `Codex repro (Dornell/test-4/desert-windtower-house-v1): cellar stair must sit on reachable cellar floor`,
+);
 const tavernA = buildTerraConaBuildingInteriorDoc({
   capital: 'Dornell', buildingId: 'tav-a', assetId: 'p2-jp-teahouse-courtyard', landmark: false, interiorUpperFloors: 1,
 });

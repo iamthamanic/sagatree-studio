@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `063d9c5f31b83e834012540166aaa0138a672a5aa65e234a5cc785179b46d3df`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `7acc99935e713c769b3e967f2a288ceb0f74575c8c7c36b78e3b2979db2b6c27`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -21099,7 +21099,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
 | `src/domains/world/auenwelt/terra-cona-asset-metadata.ts` | `8e64f511978f4d6f1b738dcc395e8e3576bf52a9f80d3a89b8647caddd01e015` |
 | `src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts` | `206fa9538dd7c9a40c31fa6a0f0f6f7f2d7d87009e38eb1cf6dfcd52e78180dd` |
-| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `dbea0ca5a544871ba8402d444f06d23eb5c6f3dd5591636509956436cd840d59` |
+| `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `6c8c051c7b43df2a2909c0cc1d091dd792476f7da2a4779987a0b4399e525ca8` |
 | `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `42187eda090c579a57e565fd10d39525207724bf22bda13a8d13a506a981d109` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts` | `8af75283525521613d968fae99c85be17529fac7ef0c96f8784ec54b489e2a22` |

@@ -40084,7 +40084,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-            "sha256": "dbea0ca5a544871ba8402d444f06d23eb5c6f3dd5591636509956436cd840d59"
+            "sha256": "6c8c051c7b43df2a2909c0cc1d091dd792476f7da2a4779987a0b4399e525ca8"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
@@ -40632,7 +40632,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "063d9c5f31b83e834012540166aaa0138a672a5aa65e234a5cc785179b46d3df",
+      "sourceContractSha256": "7acc99935e713c769b3e967f2a288ceb0f74575c8c7c36b78e3b2979db2b6c27",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

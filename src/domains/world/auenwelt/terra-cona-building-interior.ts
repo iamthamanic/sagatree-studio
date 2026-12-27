@@ -570,17 +570,67 @@ export function buildTerraConaBuildingInteriorDoc(
     const shiftY = Math.round(dy);
     cellarStairX = clampCanvasCoord(rawCellar.entryX + shiftX);
     cellarStairY = clampCanvasCoord(rawCellar.entryY + shiftY);
+    const shiftedRooms = rawCellar.rooms.map((r) => ({ ...r, x: r.x + shiftX, y: r.y + shiftY }));
+    const shiftedWalls = rawCellar.walls.map((w) => ({
+      ...w,
+      x1: w.x1 + shiftX,
+      y1: w.y1 + shiftY,
+      x2: w.x2 + shiftX,
+      y2: w.y2 + shiftY,
+    }));
+    const shiftedObjects = rawCellar.objects.map((o) => ({ ...o, x: o.x + shiftX, y: o.y + shiftY }));
+    // Guarantee canonical stair core (stairX, stairY) sits on reachable cellar floor geometry.
+    const stairInsideCellar = shiftedRooms.some(
+      (r) => stairX >= r.x + 12 && stairX <= r.x + r.w - 12 && stairY >= r.y + 12 && stairY <= r.y + r.h - 12,
+    );
+    if (!stairInsideCellar) {
+      const lx = Math.max(60, Math.min(872, Math.round(stairX - 34)));
+      const ly = Math.max(60, Math.min(872, Math.round(stairY - 34)));
+      shiftedRooms.push({
+        id: 'ug1-room-stair-landing',
+        x: lx,
+        y: ly,
+        w: 68,
+        h: 68,
+        material: profile.cellarMaterial,
+        floorLevel: -1,
+      });
+      const hx1 = Math.min(stairX, cellarStairX);
+      const hx2 = Math.max(stairX, cellarStairX);
+      if (hx2 - hx1 > 8) {
+        shiftedRooms.push({
+          id: 'ug1-room-stair-corr-h',
+          x: hx1,
+          y: Math.max(60, Math.min(900, Math.round(stairY - 20))),
+          w: hx2 - hx1,
+          h: 40,
+          material: profile.cellarMaterial,
+          floorLevel: -1,
+        });
+      }
+      const vy1 = Math.min(stairY, cellarStairY);
+      const vy2 = Math.max(stairY, cellarStairY);
+      if (vy2 - vy1 > 8) {
+        shiftedRooms.push({
+          id: 'ug1-room-stair-corr-v',
+          x: Math.max(60, Math.min(900, Math.round(cellarStairX - 20))),
+          y: vy1,
+          w: 40,
+          h: vy2 - vy1,
+          material: profile.cellarMaterial,
+          floorLevel: -1,
+        });
+      }
+      shiftedWalls.push(
+        { id: 'ug1-wall-land-n', x1: lx, y1: ly, x2: lx + 68, y2: ly, width: 6, floorLevel: -1 },
+        { id: 'ug1-wall-land-w', x1: lx, y1: ly, x2: lx, y2: ly + 68, width: 6, floorLevel: -1 },
+      );
+    }
     cellar = {
-      rooms: rawCellar.rooms.map((r) => ({ ...r, x: r.x + shiftX, y: r.y + shiftY })),
-      walls: rawCellar.walls.map((w) => ({
-        ...w,
-        x1: w.x1 + shiftX,
-        y1: w.y1 + shiftY,
-        x2: w.x2 + shiftX,
-        y2: w.y2 + shiftY,
-      })),
+      rooms: shiftedRooms,
+      walls: shiftedWalls,
       doors: rawCellar.doors,
-      objects: rawCellar.objects.map((o) => ({ ...o, x: o.x + shiftX, y: o.y + shiftY })),
+      objects: shiftedObjects,
       entryX: cellarStairX,
       entryY: cellarStairY,
     };

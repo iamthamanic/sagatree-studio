@@ -227,7 +227,11 @@ export function stepTerraConaBuildingDrag(args: {
     args.setSelectedTerraConaBuilding(drag.hit);
     rt.setTerraConaBuildingHighlight('selected', drag.hit);
   }
-  const curPt = rt.pickWorldPointAtScreen(px, py) ?? rt.screenToGround(px, py, drag.planeY);
+  // Keep axis-locked gizmo drags on the exact same projection plane recorded on pointerDown.
+  const curPt =
+    drag.axisLock !== null
+      ? rt.screenToGround(px, py, drag.planeY)
+      : (rt.pickWorldPointAtScreen(px, py) ?? rt.screenToGround(px, py, drag.planeY));
   if (!curPt) return;
   const startW = rt.terraConaCanvasPointToWorld(drag.startCanvasX, drag.startCanvasZ);
   const curW = rt.terraConaCanvasPointToWorld(curPt.x, curPt.z);
