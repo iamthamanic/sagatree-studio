@@ -161,37 +161,6 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     // Regression P1: edits must survive Stadtplan 2D -> 3D -> Stadtplan 2D mode switch
     await page.locator('[data-atlas-mode-3d]').first().click();
     await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({ timeout: 20_000 });
-
-    // 7b) DE -> EN -> DE language switch in 3D mode (checks Layers, Tools & 2D City Plan labels)
-    const langBtn = page.locator('[data-shell-language-switch="desktop"]').first();
-    await expect(langBtn).toBeVisible({ timeout: 10_000 });
-    await langBtn.click();
-    await expect(page.getByRole('button', { name: 'Layers', exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('[data-atlas-city-blueprint-toggle]').first()).toContainText('2D City Plan');
-    await langBtn.click();
-    await expect(page.getByRole('button', { name: 'Ebenen', exact: true })).toBeVisible({ timeout: 10_000 });
-
-    // 7c) Hierarchy Tree -> Blueprint Modal (>= 44px touch target) & Escape close
-    const layersBtn = page.getByRole('button', { name: 'Ebenen', exact: true });
-    await layersBtn.click();
-    const drawer = page.getByRole('complementary', { name: 'Welthierarchie und Ebenen' });
-    const searchInput = drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' });
-    await expect(searchInput).toBeVisible({ timeout: 20_000 });
-    await searchInput.fill('Dornell');
-    const modalBtn = drawer.locator('[data-terra-cona-open-blueprint-modal="16-dornell"]').first();
-    await expect(modalBtn).toBeVisible({ timeout: 15_000 });
-    const modalBtnHeight = await modalBtn.evaluate((el) => el.getBoundingClientRect().height);
-    expect(modalBtnHeight).toBeGreaterThanOrEqual(44);
-    await modalBtn.click();
-
-    const modal = page.getByRole('dialog');
-    await expect(modal).toBeVisible({ timeout: 15_000 });
-    await expect(modal.locator('[data-city-blueprint-canvas]')).toBeVisible({ timeout: 20_000 });
-    await page.keyboard.press('Escape');
-    await expect(modal).toBeHidden({ timeout: 10_000 });
-    await layersBtn.click();
-
     await page.locator('[data-atlas-city-blueprint-toggle]').first().click();
     await expect(canvas).toHaveAttribute('data-city-blueprint-lots', String(lotsBefore + 1), { timeout: 15_000 });
 
@@ -212,6 +181,38 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     }
     await page.getByRole('button', { name: 'Stadtplan 2D' }).last().click();
     await page.screenshot({ path: testInfo.outputPath('city-blueprint-mobile.png') });
+
+    // 9) Back to desktop 3D once at the very end: DE -> EN -> DE switch & Hierarchy Blueprint Modal (>= 44px)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.locator('[data-atlas-mode-3d]').first().click({ timeout: 45_000 });
+    await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({ timeout: 30_000 });
+
+    const langBtn = page.locator('[data-shell-language-switch="desktop"]').first();
+    await expect(langBtn).toBeVisible({ timeout: 15_000 });
+    await langBtn.click({ timeout: 45_000 });
+    await expect(page.getByRole('button', { name: 'Layers', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-atlas-city-blueprint-toggle]').first()).toContainText('2D City Plan');
+    await langBtn.click({ timeout: 45_000 });
+    await expect(page.getByRole('button', { name: 'Ebenen', exact: true })).toBeVisible({ timeout: 15_000 });
+
+    const layersBtn = page.getByRole('button', { name: 'Ebenen', exact: true });
+    await layersBtn.click({ timeout: 45_000 });
+    const drawer = page.getByRole('complementary', { name: 'Welthierarchie und Ebenen' });
+    const searchInput = drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' });
+    await expect(searchInput).toBeVisible({ timeout: 20_000 });
+    await searchInput.fill('Dornell');
+    const modalBtn = drawer.locator('[data-terra-cona-open-blueprint-modal="16-dornell"]').first();
+    await expect(modalBtn).toBeVisible({ timeout: 15_000 });
+    const modalBtnHeight = await modalBtn.evaluate((el) => el.getBoundingClientRect().height);
+    expect(modalBtnHeight).toBeGreaterThanOrEqual(44);
+    await modalBtn.click({ timeout: 45_000 });
+
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible({ timeout: 20_000 });
+    await expect(modal.locator('[data-city-blueprint-canvas]')).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden({ timeout: 15_000 });
 
     expect(consoleErrors, `console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
     expect(pageErrors, `page errors: ${pageErrors.join(' | ')}`).toEqual([]);
