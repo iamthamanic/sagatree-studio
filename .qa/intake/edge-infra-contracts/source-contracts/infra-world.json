@@ -759,7 +759,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "sha256": "ae33e8845de74e7e2e21ac52423db0b5c45a5827aee34cf72b2d7e092db38616"
+      "sha256": "97917c278b73aba6eab81d883c505889c753aaf604d108ef7ab969f3f457c020"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
