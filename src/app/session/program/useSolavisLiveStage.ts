@@ -71,10 +71,28 @@ export function useSolavisLiveStage(
     return audioRef.current;
   }, []);
 
+  const sanitizedIncoming = incomingStage
+    ? projectSolavisStageForAudience(incomingStage, 'program')
+    : null;
+  const stageSignature = sanitizedIncoming
+    ? JSON.stringify({
+        moodId: sanitizedIncoming.moodId,
+        cameraPresetId: sanitizedIncoming.cameraPresetId,
+        revealLevel: sanitizedIncoming.revealLevel,
+        revealTransitionMs: sanitizedIncoming.revealTransitionMs,
+        programRevision: sanitizedIncoming.programRevision,
+        focus: sanitizedIncoming.focus,
+        entities: sanitizedIncoming.entities.map((e) => [e.id, e.label, e.revealLevel]),
+      })
+    : '';
+  const sanitizedRef = useRef<SolavisStageSnapshot | null>(sanitizedIncoming);
+  sanitizedRef.current = sanitizedIncoming;
+
   useEffect(() => {
     const runtime = stageRef.current;
     if (!runtime) return;
-    if (!incomingStage) {
+    const sanitized = sanitizedRef.current;
+    if (!stageSignature || !sanitized) {
       stopLoop();
       if (audioRef.current) {
         audioRef.current.dispose();
@@ -88,7 +106,6 @@ export function useSolavisLiveStage(
       return;
     }
 
-    const sanitized = projectSolavisStageForAudience(incomingStage, 'program');
     const prefersReducedMotion = detectPrefersReducedMotion();
 
     runtime.setEntities(sanitized.entities);
@@ -140,15 +157,7 @@ export function useSolavisLiveStage(
     };
     rafRef.current = requestAnimationFrame(tick);
     return stopLoop;
-  }, [
-    incomingStage?.moodId,
-    incomingStage?.cameraPresetId,
-    incomingStage?.revealLevel,
-    incomingStage?.revealTransitionMs,
-    incomingStage?.programRevision,
-    incomingStage,
-    stopLoop,
-  ]);
+  }, [stageSignature, stopLoop]);
 
   const toggleAudio = useCallback(() => {
     const audio = ensureAudio();

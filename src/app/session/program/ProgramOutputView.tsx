@@ -4,7 +4,11 @@
  */
 import type { SharedScenePresentation } from '../../../domains/session/contracts/shared-scene-presentation';
 import type { ProgramPresentationReadModel } from '../../../domains/session/presentation/program-presentation';
-import type { SolavisRevealLevel, SolavisStageSnapshot } from '../../../infrastructure/solavis-engine';
+import {
+  projectSolavisStageForAudience,
+  type SolavisRevealLevel,
+  type SolavisStageSnapshot,
+} from '../../../infrastructure/solavis-engine';
 import { useLocale } from '../../../lib/i18n';
 import { SharedScenePresentationView } from '../SharedScenePresentationView';
 import { SolavisProgramStageBanner } from './SolavisProgramStageBanner';
@@ -101,11 +105,15 @@ export function ProgramOutputView({
   }
 
   const { program, scene, status } = readModel;
-  const activeRevealLevel: SolavisRevealLevel = liveStage.safeStage?.revealLevel ?? 5;
-  const fogActive = liveStage.safeStage !== null && activeRevealLevel < 5;
+  // Derive disclosure level synchronously from incoming prop so L0 never flashes L5 on first paint (IV-07/IV-10).
+  const effectiveStage = solavisStage
+    ? projectSolavisStageForAudience(solavisStage, 'program')
+    : liveStage.safeStage;
+  const activeRevealLevel: SolavisRevealLevel = effectiveStage?.revealLevel ?? 5;
+  const fogActive = effectiveStage !== null && activeRevealLevel < 5;
   const fogColorHex = liveStage.moodFrame?.fog.fogColorHex ?? '#0A0E17';
-  const fogOpacity = liveStage.safeStage?.fogOpacity ?? 0;
-  const revealDurationMs = liveStage.safeStage?.revealTransitionMs ?? 0;
+  const fogOpacity = effectiveStage?.fogOpacity ?? 0;
+  const revealDurationMs = effectiveStage?.revealTransitionMs ?? 0;
   const revealedScene = projectSceneForRevealLevel(
     scene,
     activeRevealLevel,
@@ -142,10 +150,10 @@ export function ProgramOutputView({
       data-solavis-live-fov={String(Math.round(fovDeg))}
     >
       <SolavisProgramStageBanner
-        stage={liveStage.safeStage ?? solavisStage}
+        stage={effectiveStage}
         moodFrame={liveStage.moodFrame}
         audioMuted={liveStage.audioMuted}
-        onToggleAudio={liveStage.safeStage ? liveStage.toggleAudio : undefined}
+        onToggleAudio={effectiveStage ? liveStage.toggleAudio : undefined}
       />
       <div
         className="flex min-h-0 flex-1 flex-col transition-transform duration-300 motion-reduce:transition-none"
@@ -181,12 +189,14 @@ export function ProgramOutputView({
       {program.source.kind === 'shared-scene' ? (
         activeRevealLevel === 0 ? (
           <div
-            className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 text-center text-[#F4F1EA]"
+            className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center"
             style={{ backgroundColor: fogColorHex }}
             data-solavis-scene-obscured="0"
           >
-            <p className="text-base font-semibold">{t('sagaSession.program.solavis.obscuredTitle')}</p>
-            <p className="max-w-sm text-xs text-[#DCE2E8]">{t('sagaSession.program.solavis.obscuredHint')}</p>
+            <div className="max-w-sm space-y-1.5 rounded-md border border-[#243247] bg-[#0A0E17]/95 px-5 py-4 text-[#F4F1EA]">
+              <p className="text-base font-semibold">{t('sagaSession.program.solavis.obscuredTitle')}</p>
+              <p className="text-xs text-[#DCE2E8]">{t('sagaSession.program.solavis.obscuredHint')}</p>
+            </div>
           </div>
         ) : (
           <div

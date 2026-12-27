@@ -351,6 +351,9 @@ const {
   assert.ok(outputViewSrc.includes('motion-reduce:transition-none'), 'framing scale wrapper must disable CSS transition on reduced motion');
   assert.ok(outputViewSrc.includes('projectSceneForRevealLevel('), 'ProgramOutputView must project scene content by revealLevel (IV-10)');
   assert.ok(outputViewSrc.includes('data-solavis-scene-obscured="0"'), 'ProgramOutputView must obscure L0 scene content');
+  assert.ok(outputViewSrc.includes('const effectiveStage = solavisStage'), 'ProgramOutputView must derive reveal level synchronously from incoming prop');
+  assert.ok(outputViewSrc.includes('bg-[#0A0E17]/95'), 'L0 message must sit on high-contrast surface independent of light/dark fog color');
+  assert.ok(liveHookSrc.includes('[stageSignature, stopLoop]'), 'useSolavisLiveStage must key transitions by content signature, not object identity');
   const displayRouteSrc = fs.readFileSync(
     path.join(root, 'src/app/session/SessionResourceScreen.tsx'),
     'utf8',
