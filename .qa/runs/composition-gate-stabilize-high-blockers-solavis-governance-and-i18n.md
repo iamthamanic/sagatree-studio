@@ -1,9 +1,9 @@
 # Composition Gate — stabilize-high-blockers-solavis-governance-and-i18n
 
-- HEAD_SHA: 7639ebe757da1b77fd5e18b2b3085ad694d6b116
+- HEAD_SHA: b01be19dbb73373b502934d536b03bc5c3aae846
 - BASE_SHA: 4616a4a55923a53b51f54127e47e9231ad40cb5a
 - Date: 2026-12-27
-- HOP_DIGEST: 71d4192e60cac89673f04ad4f5937ff64df5d0b076dad9881e7034ea9a22fcaf
+- HOP_DIGEST: d49223900ef83e048025d316311570513fc2eaf8b38bd65745b575de1b9cf6aa
 - Acceptance tier: product-e2e
 - Deferred integration: none
 - Verdict: CLEAR
@@ -19,7 +19,7 @@ Better Auth cookie session (`hostAuthBridge.ts` bounded 60s TTL actor cache) →
 |------|----------|----------|--------|
 | N-actors | Migrated `remote-account` owner/director with `linkedSoloActorIds` gets `200` on `/members`, `/runtime`, `/runtime/commands`, `resolveSolavisStageCueCommand`, and stays joined in `realtime.onCommitted`; unrelated outsider gets `403`. | `collectActorIds` / `normalizeActorIdList` (trimmed, deduped) feed `actor_user_id IN (...)` / `user_id IN (...)` across project routes, session ports, runtime store, director resolver, and realtime `Occupant`. `active = 0` denies director access and blocks `session_players` fallthrough. | pass |
 | Invalid/missing | XSS payloads in Atlas prototype nav/tools/palette are escaped; oversized (>512 KB) JSON bodies return `413`; oversized/malformed PNG/JPEG/WebP decal data URLs are rejected; rogue `UnrealBloomPass`/`GTAOPass`/`AudioContext` outside `solavis-engine/` fail `architecture-boundary-check`. | `escapeHtml` escapes `& < > " '`; `readBoundedRequestText` enforces 512 KB streaming byte cap returning `413`; `sanitizeCustomDecalDataUrl` validates PNG `IHDR`, JPEG `SOF0`/`SOF1`/`SOF2` (fail-closed on `0x00`), and WebP `VP8X` (`chunkSize === 10`), `VP8L`, `VP8 `; `checkSolavisEngineBoundaries` rejects forbidden ctors/APIs outside the 2-file legacy allowlist. | pass |
-| Two consumers / crash | >200 missed events on SSE reconnect must not OOM or drop state; Light Mode must survive reload; account switch / `401` / `403` / `signOut` must never reuse stale `cachedHostActor`. | `listEventsSince` queries `LIMIT 201` returning `truncated: true` and skips projecting discarded rows; SSE tracks `eventsTruncated` to emit authoritative tip snapshot. `ThemeProvider` persists `'sagatree-theme'` with safe `try/catch`. `cachedHostActor` uses 60s TTL, `Object.freeze`, and clears on `signIn`/`signUp` start, `401`/`403`, invalid `200`, and `signOut`. | pass |
+| Two consumers / crash | >200 missed events on SSE reconnect must not OOM or drop state; Light Mode must survive reload; account switch / `401` / `403` / `signOut` must never reuse stale `cachedHostActor`; leaving a session revokes both primary and linked solo rows. | `listEventsSince` queries `LIMIT 201` returning `truncated: true` and skips projecting discarded rows; SSE tracks `eventsTruncated` to emit authoritative tip snapshot. `ThemeProvider` persists `'sagatree-theme'` with safe `try/catch`. `cachedHostActor` uses 60s TTL, `Object.freeze`, monotonic `hostAuthCacheEpoch`, and clears on `signIn`/`signUp` start, `401`/`403`, invalid `200`, and `signOut`. `SessionAccessStore.leavePlaySession` deletes all normalized `actorIds` from both `session_players` and `session_members`. | pass |
 
 ## Flags
 | Tag | Severity | Hops | Why local review missed it | Fix |
@@ -34,8 +34,8 @@ Better Auth cookie session (`hostAuthBridge.ts` bounded 60s TTL actor cache) →
 n/a
 
 ## Notes
-- `npm run test-gate`: PASS (incl. `architecture-boundary-check`, `loc-ratchet`, `i18n-parity-and-audit-check`, `i18n-02-parity-drift-check`, `stabilization-high-blockers.self-test.mjs` 10/10, `solavis-03` 9/9, `solavis-04` 8/8, `cc-05b` 4/4, `character-editor-regression-check`, `terra-cona-s9-audit-bugfixes`, `stack-migration-prep-check` PASS, secrets scan clean, `critical=0, high=0`).
-- `e2e/stabilization-live-blockers-and-i18n.spec.ts` (`--workers=1 --retries=0`): **2/2 PASS (29.2s)** against live Node/SQLite host.
+- `npm run test-gate`: PASS (incl. `architecture-boundary-check`, `loc-ratchet`, `i18n-parity-and-audit-check`, `i18n-02-parity-drift-check`, `stabilization-high-blockers.self-test.mjs` 12/12, `solavis-03` 9/9, `solavis-04` 8/8, `cc-05b` 4/4, `character-editor-regression-check`, `terra-cona-s9-audit-bugfixes`, `stack-migration-prep-check` PASS, secrets scan clean, `critical=0, high=0`).
+- `e2e/stabilization-live-blockers-and-i18n.spec.ts` (`--workers=1 --retries=0`): **2/2 PASS (29.2s)** against live Node/SQLite host; `e2e/character-editor.spec.ts` + `e2e/validate-character-editor-rules-ux.spec.ts` (`--workers=1 --retries=0`): **4/4 PASS (3.3m)** after updating tab selector to localized `Archetyp`.
 - `npx --yes ecc-agentshield scan --path .cursor`: exit 0 (`0` critical/high).
 - `AGENTS.md`: `11,202` bytes (`< 11,500` budget). `CharacterEditor.tsx`: `981 / 981` LOC. `atlas-prototype-runtime.mjs`: `2099 / 2099` LOC.
 - `edge-infra-contracts/*` + `mig-002.json` (`edge-infra-contracts/inventory.json` SHA-256 only) refreshed; `rpc-contracts/inventory.json` untouched.
