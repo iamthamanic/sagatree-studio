@@ -1,5 +1,6 @@
 /**
- * atlas-three-runtime-fx — Coordinates HDRI IBL, Selective Emissive Bloom, Ground Mist & Night Lights.
+ * atlas-three-runtime-fx — Coordinates HDRI IBL, Selective Emissive Bloom, Nahzoom GTAO,
+ * Storm Cloud Dome, Local Particles, Animated Banners, HDR Landmark Seams, Mist & Night Lights.
  * Location: src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts
  */
 import * as THREE from 'three';
@@ -15,7 +16,9 @@ import {
 } from '../../solavis-engine';
 import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import { createAtlasThreeIblController, type AtlasThreeIblController } from './atlas-three-ibl';
+import { AtlasThreeLandmarkFx } from './atlas-three-landmark-fx';
 import { AtlasThreeMistLayer } from './atlas-three-mist-layer';
+import { AtlasThreeNahzoomFx } from './atlas-three-nahzoom-fx';
 import { AtlasThreeNightLightsLayer } from './atlas-three-night-lights';
 import { AtlasThreePostFx } from './atlas-three-postfx';
 import {
@@ -36,6 +39,9 @@ export type AtlasThreeRuntimeFxSyncParams = {
   readonly height: number;
   readonly elapsedSec: number;
   readonly weather?: 'clear' | 'rain' | 'storm';
+  readonly viewSpan?: number;
+  readonly focusX?: number;
+  readonly focusZ?: number;
 };
 
 function mapAtlasPresetToSolavisTier(presetId: AtlasGraphicsPresetId): SolavisQualityTier {
@@ -49,6 +55,8 @@ export class AtlasThreeRuntimeFx {
   private readonly postFx: AtlasThreePostFx;
   private readonly mistLayer: AtlasThreeMistLayer;
   private readonly nightLights: AtlasThreeNightLightsLayer;
+  private readonly nahzoomFx: AtlasThreeNahzoomFx;
+  private readonly landmarkFx: AtlasThreeLandmarkFx;
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
   readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
@@ -71,9 +79,18 @@ export class AtlasThreeRuntimeFx {
     this.postFx = new AtlasThreePostFx(renderer, scene);
     this.mistLayer = new AtlasThreeMistLayer();
     this.nightLights = new AtlasThreeNightLightsLayer();
+    this.nahzoomFx = new AtlasThreeNahzoomFx();
+    this.landmarkFx = new AtlasThreeLandmarkFx();
     this.mistLayer.group.visible = false;
     this.nightLights.group.visible = false;
-    scene.add(this.mistLayer.group, this.nightLights.group);
+    this.nahzoomFx.group.visible = false;
+    this.landmarkFx.group.visible = false;
+    scene.add(
+      this.mistLayer.group,
+      this.nightLights.group,
+      this.nahzoomFx.group,
+      this.landmarkFx.group,
+    );
   }
 
   private setPostFxShaderFlag(active: boolean): void {
@@ -116,11 +133,40 @@ export class AtlasThreeRuntimeFx {
       lightingMode: params.lightingMode,
       elapsedSec: params.elapsedSec,
     });
+    const viewSpan = params.viewSpan ?? 1200;
+    const focusX = params.focusX ?? 0;
+    const focusZ = params.focusZ ?? 0;
+    const weather = params.weather ?? 'clear';
+    this.nahzoomFx.sync({
+      enabled: isWorldTc && !params.indoor,
+      presetId: params.presetId,
+      political: params.political,
+      indoor: params.indoor,
+      topDown: params.topDown,
+      lightingMode: params.lightingMode,
+      weather,
+      viewSpan,
+      focusX,
+      focusZ,
+      elapsedSec: params.elapsedSec,
+    });
+    this.landmarkFx.sync({
+      enabled: isWorldTc && !params.indoor,
+      presetId: params.presetId,
+      political: params.political,
+      indoor: params.indoor,
+      lightingMode: params.lightingMode,
+      weather,
+      viewSpan,
+      elapsedSec: params.elapsedSec,
+    });
     this.postFx.sync({
       presetId: params.presetId,
       lightingMode: params.lightingMode,
       indoor: params.indoor,
       political: params.political,
+      topDown: params.topDown,
+      viewSpan,
       camera: params.camera,
       width: params.width,
       height: params.height,
@@ -208,6 +254,7 @@ export class AtlasThreeRuntimeFx {
 
   handleContextLost(): void {
     this.postFx.handleContextLost();
+    this.nahzoomFx.handleContextLost();
   }
 
   handleContextRestored(onReady: () => void): void {
@@ -225,9 +272,16 @@ export class AtlasThreeRuntimeFx {
     this.disposed = true;
     this.audio.dispose();
     this.postFx.dispose();
-    this.scene.remove(this.mistLayer.group, this.nightLights.group);
+    this.scene.remove(
+      this.mistLayer.group,
+      this.nightLights.group,
+      this.nahzoomFx.group,
+      this.landmarkFx.group,
+    );
     this.mistLayer.dispose();
     this.nightLights.dispose();
+    this.nahzoomFx.dispose();
+    this.landmarkFx.dispose();
     this.ibl.dispose(this.scene);
   }
 }

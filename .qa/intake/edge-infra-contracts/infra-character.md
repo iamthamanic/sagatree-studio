@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `5701da9b1e0357babe80bbab46d553eddbdd2d40d7fd29e7fbb31a5e8716390a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `0555d3e0d19dc6f603bc638726f59bb7d6a1c3feb3336750ef1505b686c54760`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -15788,10 +15788,10 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `3496c7cbad0d41ccf09a9161f9ad4d4e7d8b48c23c3fcd765c2c7320385c404d` |
+| `src/infrastructure/solavis-engine/index.ts` | `3af70ac608daa54a327c395b52052a2c68a33a989bd4195ae9b1b0329e649b22` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
-| `src/infrastructure/solavis-engine/postfx.ts` | `e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e` |
+| `src/infrastructure/solavis-engine/postfx.ts` | `f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/lib/authenticatedUser.ts` | `5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403` |

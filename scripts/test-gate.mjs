@@ -5044,6 +5044,18 @@ function checkAtlasSlice4() {
   );
 }
 
+function checkAtlasSlice5() {
+  console.log('Atlas Slice 5: #1429 High-tier GTAO, storm clouds, local particles, wind flags, HDR seams & 9-sampler PBR...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-slice5-1429-high-realism.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5059,6 +5071,7 @@ checkCityBlueprintAtlas3d();
 checkAtlasSlice2ZeroBoxes();
 checkAtlasSlice3();
 checkAtlasSlice4();
+checkAtlasSlice5();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

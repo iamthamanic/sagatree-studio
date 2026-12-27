@@ -187,6 +187,9 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         height: h,
         elapsedSec: (now - ctx.startTime) * 0.001,
         weather: ctx.atmosphereState?.weather ?? 'clear',
+        viewSpan: ctx.view.span,
+        focusX: ctx.view.x,
+        focusZ: ctx.view.z,
       });
       if (ctx.lastRenderAtMs > 0) {
         const dt = now - ctx.lastRenderAtMs;

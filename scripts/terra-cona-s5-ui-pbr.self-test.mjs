@@ -151,8 +151,8 @@ assert.ok(
     terrainSrc.includes('(1.0 - isVolcZone)') &&
     terrainSrc.includes('0.16 * (1.0 - isVolcZone)') &&
     terrainSrc.includes('(1.0 - isTomarakR)') &&
-    terrainSrc.includes('-v11'),
-  'Tomarak Vulkangebirge snow cap suppressed at scaled massif centroid in lite, detail, roughness & vCol bleed paths with v11 cache key',
+    terrainSrc.includes('-v12'),
+  'Tomarak Vulkangebirge snow cap suppressed at scaled massif centroid in lite, detail, roughness & vCol bleed paths with v12 cache key',
 );
 
 const tcSrc = readFileSync(

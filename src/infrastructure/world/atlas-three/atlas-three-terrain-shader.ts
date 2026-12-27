@@ -46,7 +46,7 @@ export function enhanceWorldTerrainMaterial(
   if (terraCona) {
     // Clear inherited base grass maps so Terra Cona binds its own multi-layer PBR albedo,
     // normal & roughness uniforms cleanly within the 16-unit WebGL2 fragment sampler budget
-    // (13 custom samplers + envMap + shadowMap = 15 <= 16).
+    // (9 custom samplers + envMap + shadowMap + optional fallback mask <= 12 <= 16).
     mat.map = null;
     mat.normalMap = null;
     mat.roughnessMap = null;
@@ -72,14 +72,10 @@ export function enhanceWorldTerrainMaterial(
       shader.uniforms.uPbrForest = terraCona.pbrForest;
       shader.uniforms.uPbrSand = terraCona.pbrSand;
       shader.uniforms.uPbrRock = terraCona.pbrRock;
-      shader.uniforms.uPbrSnow = terraCona.pbrSnow;
       shader.uniforms.uPbrCobble = terraCona.pbrCobble;
       shader.uniforms.uPbrGroundNor = terraCona.pbrGroundNor;
       shader.uniforms.uPbrRockNor = terraCona.pbrRockNor;
-      shader.uniforms.uPbrCobbleNor = terraCona.pbrCobbleNor;
       shader.uniforms.uPbrGroundRough = terraCona.pbrGroundRough;
-      shader.uniforms.uPbrRockRough = terraCona.pbrRockRough;
-      shader.uniforms.uPbrCobbleRough = terraCona.pbrCobbleRough;
       shader.uniforms.uTerrainSunDir = terraCona.sunDir;
       shader.uniforms.uTerrainRimColor = terraCona.rimColor;
       shader.uniforms.uPbrReady = terraCona.pbrReady;
@@ -123,14 +119,10 @@ uniform sampler2D uPbrGrass;
 uniform sampler2D uPbrForest;
 uniform sampler2D uPbrSand;
 uniform sampler2D uPbrRock;
-uniform sampler2D uPbrSnow;
 uniform sampler2D uPbrCobble;
 uniform sampler2D uPbrGroundNor;
 uniform sampler2D uPbrRockNor;
-uniform sampler2D uPbrCobbleNor;
 uniform sampler2D uPbrGroundRough;
-uniform sampler2D uPbrRockRough;
-uniform sampler2D uPbrCobbleRough;
 uniform vec3 uTerrainSunDir;
 uniform vec3 uTerrainRimColor;
 uniform float uPbrReady;` : ''}
@@ -290,8 +282,9 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
           rockPbr = mix(rockTriLit, rockTriLit * vec3(0.36, 0.34, 0.33), clamp(isVolcZone * 0.92, 0.0, 0.95));
         }
         if (isSnow > 0.01) {
-          vec3 snowTex = sampleDualScale(uPbrSnow, wp, 0.058, dualMix);
-          snowPbr = mix(snowPbr, snowTex * vec3(0.95, 0.99, 1.04), 0.74);
+          float snowGrain = dot(sampleDualScale(uPbrSand, wp, 0.082, dualMix), vec3(0.299, 0.587, 0.114));
+          vec3 snowSparkle = mix(vec3(0.76, 0.84, 0.92), vec3(0.94, 0.97, 1.0), clamp(0.45 + 0.35 * snowGrain + 0.25 * fine, 0.0, 1.0));
+          snowPbr = mix(snowPbr, snowSparkle, 0.72);
         }
       }
 
@@ -371,7 +364,7 @@ ${enableDetailShader && terraCona ? `{
       }
       vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, nWp, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
       if (cityMaskN > 0.02) {
-        vec3 cNor = sampleDualScale(uPbrCobbleNor, nWp, 0.18, 0.5) * 2.0 - 1.0;
+        vec3 cNor = sampleDualScale(uPbrGroundNor, nWp, 0.18, 0.5) * 2.0 - 1.0;
         gNor = mix(gNor, cNor, cityMaskN * 0.85);
       }
       vec3 rNor = rockMaskN > 0.02 ? sampleTriplanar(uPbrRockNor, vAtlasWorldPos, vAtlasWorldNormal, 0.115) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
@@ -408,12 +401,13 @@ ${enableDetailShader && terraCona ? `{
   float sampledRough = mix(0.92, 0.74, rockR);
   ${enableDetailShader && terraCona ? `if (uPbrReady > 0.5 && wyR > -0.35) {
     float gR = texture2D(uPbrGroundRough, vAtlasWorldPos.xz * 0.075).g;
-    float rR = sampleTriplanar(uPbrRockRough, vAtlasWorldPos, vAtlasWorldNormal, 0.115).g;
+    float rR = clamp(sampleTriplanar(uPbrGroundRough, vAtlasWorldPos, vAtlasWorldNormal, 0.115).g * 0.85, 0.56, 0.86);
     sampledRough = mix(gR, rR, rockR);
     if (uTerraConaCityHub.w > 0.5) {
       float cMaskR = (1.0 - smoothstep(uTerraConaCityHub.z * 0.30, uTerraConaCityHub.z * 0.92, length(vAtlasWorldPos.xz - uTerraConaCityHub.xy))) * (1.0 - rockR);
       if (cMaskR > 0.02) {
-        float cR = texture2D(uPbrCobbleRough, vAtlasWorldPos.xz * 0.18).g;
+        float cBase = texture2D(uPbrGroundRough, vAtlasWorldPos.xz * 0.18).g;
+        float cR = clamp(cBase * 0.82, 0.48, 0.82);
         sampledRough = mix(sampledRough, cR, cMaskR * 0.78);
       }
     }
@@ -499,7 +493,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v11`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v12`;
   mat.needsUpdate = true;
   return mat;
 }
