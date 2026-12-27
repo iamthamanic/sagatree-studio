@@ -111,6 +111,7 @@ export class AtlasThreeRuntimeFx {
 
   handleContextRestored(onReady: () => void): void {
     if (this.disposed) return;
+    this.postFx.handleContextRestored();
     this.ibl.dispose(this.scene);
     const fallback = createProceduralWarmEnvMap(this.renderer);
     this.scene.environment = fallback;

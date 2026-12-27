@@ -20,6 +20,7 @@ function requireDependency(record, name, expected, label) {
 }
 
 const runtime = (read('src/infrastructure/character/avatar/character-studio-runtime.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-model-helpers.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-lighting.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-camera.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-face-mapping.ts') + '\n' + read('src/infrastructure/character/avatar/character-studio-scene-ops.ts'));
+const solavisEngine = read('src/infrastructure/solavis-engine/engine.ts');
 const canvas = read('src/app/character/avatar/AvatarCanvas.tsx');
 const manifests = read('src/infrastructure/character/avatar/avatar-asset-manifests.ts');
 const editor = [
@@ -29,7 +30,8 @@ const editor = [
 const packageJson = JSON.parse(read('package.json'));
 const packageLock = JSON.parse(read('package-lock.json'));
 
-requireMatch(runtime, /new THREE\.WebGLRenderer\(/, 'native Three.js WebGL renderer');
+requireMatch(runtime, /createSolavisRenderer\(/, 'Solavis Engine WebGL renderer delegation');
+requireMatch(solavisEngine, /new THREE\.WebGLRenderer\(/, 'native Three.js WebGL renderer in Solavis Engine');
 requireMatch(runtime, /new OrbitControls\(this\.camera, canvas\)/, 'OrbitControls bound to the avatar canvas');
 requireMatch(runtime, /new GLTFLoader\(\)/, 'GLTFLoader runtime');
 requireMatch(runtime, /new VRMLoaderPlugin\(parser\)/, 'VRMLoaderPlugin registration');
@@ -42,7 +44,8 @@ requireMatch(runtime, /version !== this\.loadVersion/, 'stale async model load p
 requireMatch(runtime, /VRMUtils\.deepDispose\(root\)/, 'late/stale model disposal');
 requireMatch(runtime, /this\.renderer\.setAnimationLoop\(null\)/, 'animation-loop cleanup');
 requireMatch(runtime, /this\.controls\.dispose\(\)/, 'OrbitControls cleanup');
-requireMatch(runtime, /this\.renderer\.forceContextLoss\(\)/, 'WebGL context cleanup');
+requireMatch(runtime, /this\.solavisEngine\.dispose\(\{\s*forceContextLoss:\s*true\s*\}\)/, 'Solavis Engine WebGL context cleanup delegation');
+requireMatch(solavisEngine, /this\.renderer\.forceContextLoss\(\)/, 'WebGL context cleanup in Solavis Engine');
 
 requireMatch(manifests, /normalizeAvatarModelUrl\(avatar\.model_url \?\? ''\)/, 'explicit model URL normalization');
 requireMatch(manifests, /normalizeAvatarModelUrl\(manifest\.fallbackUrl\)/, 'manifest fallback URL normalization');

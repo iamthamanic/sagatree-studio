@@ -47,8 +47,9 @@ for (const [name, src] of [
 ]) {
   assert.ok(!/\bas any\b|@ts-ignore|@ts-expect-error/.test(src), `${name} must have no type escape hatches`);
 }
+const solavisEngineSrc = readFileSync(join(root, 'src/infrastructure/solavis-engine/engine.ts'), 'utf8');
 assert.ok(threeRuntimeSrc.includes('PCFShadowMap'), 'runtime enables PCFShadowMap');
-assert.ok(threeRuntimeSrc.includes('ACESFilmicToneMapping'), 'runtime enables ACESFilmicToneMapping');
+assert.ok(threeRuntimeSrc.includes('ACESFilmicToneMapping') || solavisEngineSrc.includes('ACESFilmicToneMapping'), 'runtime enables ACESFilmicToneMapping via SolavisEngine');
 assert.ok(threeRuntimeSrc.includes('FogExp2'), 'runtime uses FogExp2 for seamless infinite horizon');
 assert.ok(threeRuntimeSrc.includes('infiniteOcean'), 'runtime mounts camera-following infinite ocean');
 assert.ok(threeRuntimeSrc.includes('skyDome'), 'runtime mounts atmospheric sky dome');
