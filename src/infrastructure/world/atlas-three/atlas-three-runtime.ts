@@ -1,18 +1,4 @@
-/**
- * atlas-three-runtime — Productive interactive Three.js Atlas engine (ADR-ST-11 / V7-V17).
- * Location: src/infrastructure/world/atlas-three/atlas-three-runtime.ts
- *
- * Features:
- *  - Camera-following INFINITE Ocean / Meadow / Cavern horizon planes + Atmospheric Sky Dome
- *    + exponential FogExp2 so ZERO square edges ever appear at any zoom level.
- *  - Silky Google-Maps inertia zoom & pan with cursor-pinned logarithmic scaling and
- *    automatic zoom-based Diorama pitch curve.
- *  - V7/V8 Dornhain visual craft: procedural PBR textures, PCFShadowMap, ACES Filmic,
- *    ground contact AO discs, animated chimney smoke, alpine peak mist, warm lanterns/torches,
- *    multi-cluster instanced trees/mountains, and PBR / Illustrativ / Cel style presets.
- *  - Interactive 3D Tactical Battle Grid, 3D raycast picking, Cyan/Gold Transform Gizmo,
- *    WebGL context-loss recovery, and screen-projected HTML Place Pins.
- */
+/** atlas-three-runtime — Productive interactive Three.js Atlas engine (ADR-ST-11 / V7-V17). */
 import * as THREE from 'three';
 import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';
 import {
@@ -70,8 +56,10 @@ import {
   resetRuntimeCamera,
   screenToRuntimeGround,
   setRuntimePlacementPreview,
+  setRuntimeTerrainBrushPreview,
   zoomRuntimeByFactorAtScreen,
 } from './atlas-three-runtime-viewport';
+import type { AtlasThreeTerrainBrushSpec } from './atlas-three-terrain-brush';
 import {
   clearRuntimeRoot,
   emitRuntimeProjectedPins,
@@ -281,6 +269,7 @@ export class AtlasThreeRuntime {
       this.root,
       this.envRig.gizmoGroup,
       this.envRig.placementGhostGroup,
+      this.envRig.terrainBrush.group,
     );
 
     this.onContextLostListener = (ev: Event) => {
@@ -477,6 +466,8 @@ export class AtlasThreeRuntime {
     if (!this.terraCona) return { x: canvasX, z: canvasZ };
     return this.terraCona.canvasPointToWorld(canvasX, canvasZ);
   }
+  snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
+  setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
 
   getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;

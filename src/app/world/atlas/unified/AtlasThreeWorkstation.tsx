@@ -506,25 +506,11 @@ export function AtlasThreeWorkstation({
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) =>
       dispatchAtlasThreeKeydown(ev, {
-        canEdit,
-        selectedId,
-        isPlayerViewRef,
-        dragRef,
-        runtimeRef,
-        docRef,
-        activeFloorLevelRef,
-        userSelectionSeqRef,
-        onCommitDocRef,
-        onCancelEditBatchRef,
-        onUndo,
-        onRedo,
-        setSelectedId,
-        setPlacingAssetId,
-        setMovingBuildingId,
-        setSelectedTerraConaBuilding,
-        setTool,
-        setShowGrid: ts.setShowGrid,
-        setSnapEnabled: ts.setSnapEnabled,
+        canEdit, selectedId, isPlayerViewRef, dragRef, runtimeRef, docRef,
+        activeFloorLevelRef, selectedTerraConaBuildingRef, handleUpdateTerraConaBuildingRef,
+        userSelectionSeqRef, onCommitDocRef, onCancelEditBatchRef, onUndo, onRedo,
+        setSelectedId, setPlacingAssetId, setMovingBuildingId, setSelectedTerraConaBuilding,
+        setTool, setShowGrid: ts.setShowGrid, setSnapEnabled: ts.setSnapEnabled,
       });
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -674,6 +660,7 @@ export function AtlasThreeWorkstation({
           }}
           onPointerLeave={() => {
             runtimeRef.current?.setPlacementPreview(null);
+            runtimeRef.current?.setTerrainBrushPreview(null);
             if (hoveredBuildingIdRef.current !== null) {
               hoveredBuildingIdRef.current = null;
               setHoveredTerraConaBuilding(null);
