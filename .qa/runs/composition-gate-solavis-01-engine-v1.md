@@ -1,7 +1,7 @@
 # Composition Gate — solavis-01-engine-v1
 
-- HEAD_SHA: 7bebbf01d4a44a74a69701f6d7a666c686073de9
-- BASE_SHA: f471d57ce908436930ce633f16267b754dc1e64b
+- HEAD_SHA: 716eccc3db9fe926363f33c7d4924f169385c76f
+- BASE_SHA: 04054611e07b78d00e7af77b27ff847310cf35f9
 - Date: 2026-12-26
 - Verdict: CLEAR
 - Acceptance tier: REAL_HOST_AND_PLAYWRIGHT_E2E
@@ -27,12 +27,13 @@ A user opens Atlas 3D, Character Studio (`PBR` or `MToon`), Item Model Preview, 
 | contracts: legacy edge inventory mapping | flag | `src/infrastructure/solavis-engine/` → `scripts/stack-migration-edge-*.mjs` | Contract generator expected every `src/infrastructure/<area>` to map to a legacy Supabase Edge domain. | done: excluded `solavis-engine` alongside `host` in `stack-migration-edge-source-contracts.mjs` and `stack-migration-edge-contracts.mjs`, regenerated contracts, and refreshed `.qa/evidence/stack-migration-prep/completion/mig-002.json` SHA-256 (`stack-migration-prep-check` PASS 42/42 + 6/6). |
 | context-restore: Atlas PostFX & Item Preview IBL | flag | `atlas-three-postfx.ts` / `atlas-three-runtime-fx.ts` & `solavis-engine/ibl.ts` / `ItemModelPreviewRuntime.ts` | PR #1468 Codex P2 review caught that `AtlasThreePostFx` did not forward `handleContextRestored()` and `createSolavisNeutralStudioIbl` returned only a dispose callback without regenerating `scene.environment` on restore. | done (`698d7ef13`): forwarded `handleContextRestored()` through both Atlas adapters; returned `SolavisNeutralStudioIblHandle` and wired `onContextLost`/`onContextRestored` in `ItemModelPreviewRuntime`; added regression assertions in `solavis-01-engine.self-test.mjs`. |
 | software-webgl: Character Studio SwiftShader starvation | flag | `solavis-engine/engine.ts` → `character-studio-runtime.ts` / `character-studio-camera.ts` | Continuous 60 Hz `tickFrame` + `2048×2048` `PCFSoftShadowMap` on 2-core CI SwiftShader pushed `cc-01`/`cc-02` over the 240s test timeout. | done (`7bebbf01d`): added `applySoftwareShadowGuard` and `shouldRenderContinuousFrame` (~8 FPS idle pacing, immediate render on mutations) on `SolavisEngine` (zero change on hardware GPUs) and passed `maxPixelRatio` through `resizeStudioRenderer`. |
+| animation-delta: preserve elapsed time when paced | flag | `solavis-engine/engine.ts` → `character-studio-runtime.ts` | PR #1468 Codex P2 review caught that clamping `this.clock.getDelta()` to `0.1s` after a `120ms` paced interval discarded ~33ms per frame. | done (`716eccc3d`): added `stepSolavisClampedDelta` (bounded `<= 0.1s` substeps, `0.5s` tab-safety cap) and wrapped simulation updates in `tickFrame`; merged `origin/main` (`04054611e`, PR #1467). |
 
 ## Skip reason
 n/a
 
 ## Notes
-- Verified locally on `7bebbf01d4a44a74a69701f6d7a666c686073de9`:
+- Verified locally on `716eccc3db9fe926363f33c7d4924f169385c76f`:
   - `node scripts/solavis-01-engine.self-test.mjs` — PASS
   - `node scripts/avatar-runtime-regression-check.mjs` — PASS
   - `npm run test-gate` — PASS (`Test Gate passed.`, `uncleared=0`, `critical=0`, `high=0`)
