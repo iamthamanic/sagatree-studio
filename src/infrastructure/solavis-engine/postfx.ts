@@ -4,9 +4,13 @@
  *
  * Uses Three.js EffectComposer + RenderPass + UnrealBloomPass + OutputPass:
  * - Single ACES Filmic tone mapping + sRGB conversion in OutputPass (zero double-gamma).
- * - Single-DPR scaling (`setPixelRatio(dpr)` once, no double-DPR).
+ * - Rounded integer physical dimensions (`setPixelRatio(1)` on composer) to avoid
+ *   unclamped-DPR double-resize bursts and fractional multisampled renderbuffers.
+ * - WebGL2 MSAA (`min(4, MAX_SAMPLES, RGBA16F supported)`) for `high`/`balanced`,
+ *   `0` on `lite`, WebGL1, software WebGL, missing `EXT_color_buffer_float`, or
+ *   `OculusBrowser` (`invalidateFramebuffer` wipes MSAA readBuffer before bloom).
+ * - Runtime MSAA fallback checks `gl.getError()` and runs before disabling GTAO.
  * - Preserves whole-frame `renderer.info` stats when `preserveRendererInfo` is enabled.
- * - Clean bypass when disabled, on software WebGL (optional), context-loss, or dispose.
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -14,7 +18,19 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { detectSoftwareWebGlRenderer } from './quality';
+import { detectSoftwareWebGlRenderer, type SolavisQualityTier } from './quality';
+
+interface WebGL2SamplesContext {
+  readonly MAX_SAMPLES?: number;
+  readonly RENDERBUFFER?: number;
+  readonly RGBA16F?: number;
+  readonly SAMPLES?: number;
+  readonly NO_ERROR?: number;
+  getParameter?: (pname: number) => unknown;
+  getExtension?: (name: string) => unknown;
+  getInternalformatParameter?: (target: number, internalformat: number, pname: number) => unknown;
+  getError?: () => number;
+}
 
 export interface SolavisBloomParams {
   readonly strength: number;
@@ -31,6 +47,7 @@ export interface SolavisContactAoParams {
 export interface SolavisPostFxOptions {
   readonly preserveRendererInfo?: boolean;
   readonly defaultBloom?: SolavisBloomParams;
+  readonly qualityTier?: SolavisQualityTier;
 }
 
 const DEFAULT_BLOOM: SolavisBloomParams = {
@@ -39,21 +56,103 @@ const DEFAULT_BLOOM: SolavisBloomParams = {
   threshold: 0.94,
 };
 
+const MAX_POSTFX_MSAA_SAMPLES = 4;
+
+function isOculusBrowser(): boolean {
+  return typeof navigator !== 'undefined' && /OculusBrowser/i.test(navigator.userAgent);
+}
+
+/**
+ * Resolve safe multisample count for the PostFX `HalfFloatType` render target.
+ * Uses `min(4, MAX_SAMPLES)` on WebGL2 with `EXT_color_buffer_float` (and clamps
+ * to `getInternalformatParameter(RGBA16F, SAMPLES)` when supported) for `high`/`balanced`.
+ * Returns `0` for `lite`, WebGL1, software WebGL, `OculusBrowser`, or missing/lost contexts.
+ */
+export function resolveSolavisPostFxSamples(
+  renderer: THREE.WebGLRenderer,
+  qualityTier: SolavisQualityTier,
+  isSoftwareWebGl?: boolean,
+): number {
+  const software =
+    typeof isSoftwareWebGl === 'boolean' ? isSoftwareWebGl : detectSoftwareWebGlRenderer(renderer);
+  if (qualityTier === 'lite' || software || isOculusBrowser()) return 0;
+  try {
+    const caps = renderer.capabilities as
+      | { readonly isWebGL2?: boolean; readonly maxSamples?: number }
+      | undefined;
+    if (!caps?.isWebGL2) return 0;
+    const gl = renderer.getContext() as WebGL2SamplesContext | null | undefined;
+    if (!gl) return 0;
+
+    // `RGBA16F` multisample renderbuffers require EXT_color_buffer_float in WebGL2.
+    if (typeof gl.getExtension === 'function' && !gl.getExtension('EXT_color_buffer_float')) {
+      return 0;
+    }
+
+    let maxSamples = 0;
+    if (typeof gl.MAX_SAMPLES === 'number' && typeof gl.getParameter === 'function') {
+      const raw = gl.getParameter(gl.MAX_SAMPLES);
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+        maxSamples = Math.floor(raw);
+      }
+    }
+    if (
+      maxSamples <= 0 &&
+      typeof caps.maxSamples === 'number' &&
+      Number.isFinite(caps.maxSamples) &&
+      caps.maxSamples > 0
+    ) {
+      maxSamples = Math.floor(caps.maxSamples);
+    }
+    if (maxSamples <= 0) return 0;
+
+    const target = Math.min(MAX_POSTFX_MSAA_SAMPLES, maxSamples);
+
+    if (
+      typeof gl.getInternalformatParameter === 'function' &&
+      typeof gl.RENDERBUFFER === 'number' &&
+      typeof gl.RGBA16F === 'number' &&
+      typeof gl.SAMPLES === 'number'
+    ) {
+      const supported = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES);
+      if (supported && typeof (supported as ArrayLike<number>).length === 'number') {
+        const list = supported as ArrayLike<number>;
+        let best = 0;
+        for (let i = 0; i < list.length; i += 1) {
+          const s = list[i];
+          if (typeof s === 'number' && Number.isFinite(s) && s <= target && s > best) {
+            best = Math.floor(s);
+          }
+        }
+        return best;
+      }
+    }
+    return target;
+  } catch {
+    return 0;
+  }
+}
+
 export class SolavisPostFxPipeline {
   private composer: EffectComposer | null = null;
   private renderPass: RenderPass | null = null;
   private gtaoPass: GTAOPass | null = null;
   private bloomPass: UnrealBloomPass | null = null;
   private outputPass: OutputPass | null = null;
-  private width = 0;
-  private height = 0;
+  private physWidth = 0;
+  private physHeight = 0;
   private pixelRatio = 0;
+  private activeSamples = 0;
+  private msaaNeedsCheck = false;
+  private msaaFailed = false;
+  private qualityTier: SolavisQualityTier;
+  private lastContactAo: SolavisContactAoParams | undefined;
   private active = false;
   private contextLost = false;
   private disposed = false;
   private gtaoFailed = false;
   private lastGtaoRadius = -1;
-  private readonly isSoftwareWebGl: boolean;
+  private isSoftwareWebGl: boolean;
   private readonly preserveRendererInfo: boolean;
   private readonly defaultBloom: SolavisBloomParams;
 
@@ -64,6 +163,7 @@ export class SolavisPostFxPipeline {
   ) {
     this.preserveRendererInfo = options.preserveRendererInfo ?? false;
     this.defaultBloom = options.defaultBloom ?? DEFAULT_BLOOM;
+    this.qualityTier = options.qualityTier ?? 'high';
     this.isSoftwareWebGl = detectSoftwareWebGlRenderer(renderer);
   }
 
@@ -75,12 +175,16 @@ export class SolavisPostFxPipeline {
     return this.isActive() && this.gtaoPass !== null && this.gtaoPass.enabled && !this.gtaoFailed;
   }
 
+  getActiveSamples(): number {
+    return this.isActive() ? this.activeSamples : 0;
+  }
+
   disable(): void {
     this.active = false;
     if (this.gtaoPass) this.gtaoPass.enabled = false;
   }
 
-  private ensureGtaoPass(camera: THREE.Camera, safeW: number, safeH: number, ao: SolavisContactAoParams): void {
+  private ensureGtaoPass(camera: THREE.Camera, physW: number, physH: number, ao: SolavisContactAoParams): void {
     const canUseGtao =
       ao.enabled &&
       !this.isSoftwareWebGl &&
@@ -96,7 +200,7 @@ export class SolavisPostFxPipeline {
     if (!this.gtaoPass && this.composer) {
       let pass: GTAOPass | null = null;
       try {
-        pass = new GTAOPass(this.scene, camera, safeW, safeH);
+        pass = new GTAOPass(this.scene, camera, physW, physH);
         pass.output = GTAOPass.OUTPUT.Default;
         pass.blendIntensity = ao.blendIntensity;
         pass.updateGtaoMaterial({
@@ -153,50 +257,115 @@ export class SolavisPostFxPipeline {
     const safeH = Math.floor(h);
     if (safeW < 8 || safeH < 8) return false;
     const dpr = Math.min(Math.max(0.5, this.renderer.getPixelRatio()), 2);
-    const bloomW = Math.max(8, Math.floor(safeW * 0.5));
-    const bloomH = Math.max(8, Math.floor(safeH * 0.5));
+    // Use integer physical dimensions and keep composer pixelRatio = 1 to avoid fractional
+    // multisampled renderbuffers and double-resize bursts from unclamped renderer DPR.
+    const physW = Math.max(8, Math.round(safeW * dpr));
+    const physH = Math.max(8, Math.round(safeH * dpr));
+
+    const targetSamples = this.msaaFailed
+      ? 0
+      : resolveSolavisPostFxSamples(this.renderer, this.qualityTier, this.isSoftwareWebGl);
+    if (this.composer && this.activeSamples !== targetSamples) {
+      this.disposeComposer();
+    }
 
     if (!this.composer) {
+      const createWithSamples = (samples: number): boolean => {
+        let rt: THREE.WebGLRenderTarget | null = null;
+        try {
+          rt = new THREE.WebGLRenderTarget(physW, physH, {
+            type: THREE.HalfFloatType,
+            samples,
+          });
+          const composer = new EffectComposer(this.renderer, rt);
+          rt = null; // Ownership transferred to EffectComposer.
+          composer.setPixelRatio(1);
+          this.composer = composer;
+          this.renderPass = new RenderPass(this.scene, camera);
+          this.bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(Math.max(8, Math.round(physW * 0.5)), Math.max(8, Math.round(physH * 0.5))),
+            this.defaultBloom.strength,
+            this.defaultBloom.radius,
+            this.defaultBloom.threshold,
+          );
+          this.outputPass = new OutputPass();
+          composer.addPass(this.renderPass);
+          composer.addPass(this.bloomPass);
+          composer.addPass(this.outputPass);
+          this.physWidth = physW;
+          this.physHeight = physH;
+          this.pixelRatio = dpr;
+          this.activeSamples = samples;
+          this.msaaNeedsCheck = samples > 0;
+          return true;
+        } catch (err) {
+          rt?.dispose();
+          throw err;
+        }
+      };
       try {
-        // Logical dimensions here; setPixelRatio(dpr) scales RT + passes once (no double-DPR).
-        const rt = new THREE.WebGLRenderTarget(safeW, safeH, {
-          type: THREE.HalfFloatType,
-          samples: 0,
-        });
-        this.composer = new EffectComposer(this.renderer, rt);
-        this.renderPass = new RenderPass(this.scene, camera);
-        this.bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(bloomW, bloomH),
-          this.defaultBloom.strength,
-          this.defaultBloom.radius,
-          this.defaultBloom.threshold,
-        );
-        this.outputPass = new OutputPass();
-        this.composer.addPass(this.renderPass);
-        this.composer.addPass(this.bloomPass);
-        this.composer.addPass(this.outputPass);
-        this.composer.setPixelRatio(dpr);
-        this.width = safeW;
-        this.height = safeH;
-        this.pixelRatio = dpr;
-        return true;
+        return createWithSamples(targetSamples);
       } catch {
         this.disposeComposer();
+        if (targetSamples > 0) {
+          this.msaaFailed = true;
+          try {
+            return createWithSamples(0);
+          } catch {
+            this.disposeComposer();
+            return false;
+          }
+        }
         return false;
       }
     }
 
     if (this.renderPass) this.renderPass.camera = camera;
     if (this.gtaoPass) this.gtaoPass.camera = camera;
-    if (this.width !== safeW || this.height !== safeH || this.pixelRatio !== dpr) {
-      this.width = safeW;
-      this.height = safeH;
+    if (this.physWidth !== physW || this.physHeight !== physH || this.pixelRatio !== dpr) {
+      this.physWidth = physW;
+      this.physHeight = physH;
       this.pixelRatio = dpr;
-      this.composer.setPixelRatio(dpr);
-      this.composer.setSize(safeW, safeH);
-      this.bloomPass?.resolution.set(bloomW, bloomH);
+      this.composer.setSize(physW, physH);
     }
     return true;
+  }
+
+  private rebuildWithoutMsaa(camera: THREE.Camera, physW: number, physH: number): boolean {
+    const prevBloom = this.bloomPass
+      ? {
+          strength: this.bloomPass.strength,
+          radius: this.bloomPass.radius,
+          threshold: this.bloomPass.threshold,
+        }
+      : null;
+    const prevAo = this.lastContactAo;
+    const logicalW = physW / Math.max(0.5, this.pixelRatio || 1);
+    const logicalH = physH / Math.max(0.5, this.pixelRatio || 1);
+    this.msaaFailed = true;
+    this.disposeComposer();
+    if (!this.ensureComposer(camera, logicalW, logicalH)) return false;
+    if (prevBloom && this.bloomPass) {
+      this.bloomPass.strength = prevBloom.strength;
+      this.bloomPass.radius = prevBloom.radius;
+      this.bloomPass.threshold = prevBloom.threshold;
+    }
+    if (prevAo) {
+      this.ensureGtaoPass(camera, this.physWidth, this.physHeight, prevAo);
+    }
+    return true;
+  }
+
+  private hasPostRenderGlError(): boolean {
+    try {
+      const gl = this.renderer.getContext() as WebGL2SamplesContext | null | undefined;
+      if (!gl || typeof gl.getError !== 'function') return false;
+      const noError = typeof gl.NO_ERROR === 'number' ? gl.NO_ERROR : 0;
+      const err = gl.getError();
+      return err !== noError;
+    } catch {
+      return false;
+    }
   }
 
   sync(params: {
@@ -206,7 +375,12 @@ export class SolavisPostFxPipeline {
     readonly height: number;
     readonly bloom: SolavisBloomParams;
     readonly contactAo?: SolavisContactAoParams;
+    readonly qualityTier?: SolavisQualityTier;
   }): boolean {
+    if (params.qualityTier !== undefined) {
+      this.qualityTier = params.qualityTier;
+    }
+    this.lastContactAo = params.contactAo;
     if (!params.enabled || this.disposed || this.contextLost) {
       this.active = false;
       if (this.gtaoPass) this.gtaoPass.enabled = false;
@@ -220,7 +394,7 @@ export class SolavisPostFxPipeline {
     this.bloomPass.radius = params.bloom.radius;
     this.bloomPass.threshold = params.bloom.threshold;
     if (params.contactAo) {
-      this.ensureGtaoPass(params.camera, this.width, this.height, params.contactAo);
+      this.ensureGtaoPass(params.camera, this.physWidth, this.physHeight, params.contactAo);
     } else if (this.gtaoPass) {
       this.gtaoPass.enabled = false;
     }
@@ -233,10 +407,39 @@ export class SolavisPostFxPipeline {
     const exec = (): void => {
       try {
         this.composer?.render();
+        if (this.msaaNeedsCheck) {
+          this.msaaNeedsCheck = false;
+          if (this.activeSamples > 0 && this.hasPostRenderGlError() && this.renderPass?.camera) {
+            if (this.rebuildWithoutMsaa(this.renderPass.camera, this.physWidth, this.physHeight)) {
+              if (this.preserveRendererInfo) this.renderer.info.reset();
+              this.composer?.render();
+            }
+          }
+        }
       } catch (err) {
+        // Always try MSAA fallback BEFORE disabling GTAO permanently.
+        if (this.activeSamples > 0 && this.renderPass?.camera) {
+          if (this.rebuildWithoutMsaa(this.renderPass.camera, this.physWidth, this.physHeight)) {
+            if (this.preserveRendererInfo) this.renderer.info.reset();
+            try {
+              this.composer?.render();
+              return;
+            } catch (retryErr) {
+              if (this.gtaoPass?.enabled) {
+                this.gtaoFailed = true;
+                this.gtaoPass.enabled = false;
+                if (this.preserveRendererInfo) this.renderer.info.reset();
+                this.composer?.render();
+                return;
+              }
+              throw retryErr;
+            }
+          }
+        }
         if (this.gtaoPass?.enabled) {
           this.gtaoFailed = true;
           this.gtaoPass.enabled = false;
+          if (this.preserveRendererInfo) this.renderer.info.reset();
           this.composer?.render();
           return;
         }
@@ -279,14 +482,14 @@ export class SolavisPostFxPipeline {
       this.renderPass = null;
     }
     if (this.composer) {
-      this.composer.renderTarget1.dispose();
-      this.composer.renderTarget2.dispose();
       this.composer.dispose();
       this.composer = null;
     }
-    this.width = 0;
-    this.height = 0;
-    this.pixelRatio = 1;
+    this.physWidth = 0;
+    this.physHeight = 0;
+    this.pixelRatio = 0;
+    this.activeSamples = 0;
+    this.msaaNeedsCheck = false;
   }
 
   handleContextLost(): void {
@@ -297,6 +500,9 @@ export class SolavisPostFxPipeline {
 
   handleContextRestored(): void {
     this.contextLost = false;
+    this.msaaFailed = false;
+    this.gtaoFailed = false;
+    this.isSoftwareWebGl = detectSoftwareWebGlRenderer(this.renderer);
   }
 
   dispose(): void {
