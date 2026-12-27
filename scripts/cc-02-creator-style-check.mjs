@@ -6,8 +6,22 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import {
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import esbuild from 'esbuild';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const cacheDir = fs.mkdtempSync(path.join(repoRoot, 'node_modules/.cache/cc02-style-'));
+const bundlePath = path.join(cacheDir, 'creator-style-contract.mjs');
+await esbuild.build({
+  entryPoints: [path.join(repoRoot, 'src/domains/character/avatar/creator-style-contract.ts')],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  packages: 'external',
+  outfile: bundlePath,
+  logLevel: 'silent',
+});
+const {
   CREATOR_STYLE_CONTRACT_VERSION,
   FACE_PRESET_CATALOG,
   MAX_SKIN_LAYERS,
@@ -25,9 +39,10 @@ import {
   trianglePointFromWeights,
   validateAvatarCreatorStyle,
   withAvatarCreatorStyle,
-} from '../src/domains/character/avatar/creator-style-contract.ts';
-
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+} = await import(pathToFileURL(bundlePath).href);
+process.on('exit', () => {
+  fs.rmSync(cacheDir, { recursive: true, force: true });
+});
 
 // 1. Contract constants & catalog completeness
 assert.equal(CREATOR_STYLE_CONTRACT_VERSION, 'SagaTreeAvatarCreatorStyleV1');

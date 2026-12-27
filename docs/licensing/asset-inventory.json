@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T10:04:53.206Z",
+  "generated_at": "2026-12-27T10:50:49.546Z",
   "rules_version": 1,
   "count": 810,
   "assets": [
@@ -4659,7 +4659,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-curved/feminine.glb",
-      "sha256": "f4f67f8b4d3e6e395acbb15b0dcea35e012b9b4ab8d4ba83defbb575e2ad0b15",
+      "sha256": "b30a00658dd84179966a2a29fa925dcf7dda3c24c1e6a8c720e0d76f943cff5c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4672,7 +4672,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-curved/masculine.glb",
-      "sha256": "afce52f276c142f80504642ca3c92e526d30b71c367d658910d017bb24b78114",
+      "sha256": "f7b510ec68380d0132cc6a8970296fcfa22e9448f529d8bf69e239e4ee8690e2",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4685,7 +4685,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-curved/neutral.glb",
-      "sha256": "5c59fffa255010ea89850d121ea47ea3475eeea96d200112bab8d3bf0432b1cd",
+      "sha256": "bedcca924bce3fe349b75f5f4af22295f37beeabcd734b35473e01fcc7ff2be9",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4698,7 +4698,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-small/feminine.glb",
-      "sha256": "ca6e483bcafbc8b9a00b223fa8403427c91be2d8a01ec633b2bb4b53fdd327e9",
+      "sha256": "4d44bfe3858f516f036546a8838619a551a03618cc2f8b9b26976cb1ed5df14a",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4711,7 +4711,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-small/masculine.glb",
-      "sha256": "a9ca6b422fe251926f329df6e81fac8988550bbdd306d080603d1f1c115d7d46",
+      "sha256": "d44ade575ebf32ecc70608e601ed939fc2fc206a1ee3d20de6633e88a9c35eed",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4724,7 +4724,7 @@
     },
     {
       "path": "public/assets/avatars/traits/head-props/horns-small/neutral.glb",
-      "sha256": "a3ad24feeddf5a9d5db180acb9be3c5adad985326be88dac1574b51373288666",
+      "sha256": "ce5eef3feb2ad2a46563639439c9e2a9a8dffaa490319a76d6b019af0eb6afe9",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",

@@ -13,6 +13,13 @@
 
 import type { AvatarMorphFaceKey } from './morph-contract';
 import type { CharacterAvatarDto } from '../domain/character.entity';
+import {
+  isCyberwareSeamPatternId,
+  isLipPatternStyleId,
+  sanitizeCustomDecalDataUrl,
+  validateHornStyle,
+  type AvatarHornStyleV1,
+} from './creator-style-catalog';
 
 const ALLOWED_FACE_MORPH_KEY_MAP: Readonly<Record<AvatarMorphFaceKey, true>> = {
   faceWidth: true,
@@ -214,6 +221,10 @@ export interface AvatarSkinLayerV1 {
   offsetY: number;
   scale: number;
   rotationDeg: number;
+  patternId?: string;
+  metallic?: number;
+  secondaryColor?: string;
+  customDataUrl?: string;
 }
 
 export interface AvatarHairShaderV1 {
@@ -261,6 +272,7 @@ export interface AvatarCreatorStyleV1 {
   eyes: AvatarEyeStyleV1;
   skinLayers: readonly AvatarSkinLayerV1[];
   hair: AvatarHairShaderV1;
+  horns?: AvatarHornStyleV1;
 }
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -556,6 +568,9 @@ export function createDefaultSkinLayer(
         offsetY: 0,
         scale: 1,
         rotationDeg: 0,
+        patternId: 'solid',
+        metallic: 0.12,
+        secondaryColor: '#3B1826',
       };
     case 'makeup_eyeshadow':
       return {
@@ -580,6 +595,7 @@ export function createDefaultSkinLayer(
         offsetY: 0.18,
         scale: 1,
         rotationDeg: 0,
+        patternId: 'netrunner-classic',
       };
   }
 }
@@ -682,6 +698,26 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
         suffix += 1;
       }
       seenIds.add(candidate);
+      const patternId =
+        l.kind === 'cyberware_seams' && isCyberwareSeamPatternId(l.patternId)
+          ? l.patternId
+          : l.kind === 'makeup_lips' && isLipPatternStyleId(l.patternId)
+            ? l.patternId
+            : preset.patternId;
+      const metallic =
+        l.kind === 'makeup_lips'
+          ? clamp(l.metallic, 0, 1, preset.metallic ?? 0.12)
+          : undefined;
+      const secondaryColor =
+        l.kind === 'makeup_lips'
+          ? sanitizeHex(l.secondaryColor, preset.secondaryColor ?? '#3B1826')
+          : undefined;
+      const canCarryCustomDecal =
+        l.kind === 'rune_tattoo' ||
+        l.kind === 'warpaint' ||
+        l.kind === 'scar' ||
+        l.kind === 'makeup_lips';
+      const customDataUrl = canCarryCustomDecal ? sanitizeCustomDecalDataUrl(l.customDataUrl) : undefined;
       skinLayers.push({
         id: candidate,
         kind: l.kind,
@@ -692,12 +728,15 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
         offsetY: clamp(l.offsetY, -1, 1, preset.offsetY),
         scale: clamp(l.scale, 0.25, 2.5, preset.scale),
         rotationDeg: clamp(l.rotationDeg, -180, 180, preset.rotationDeg),
+        ...(patternId ? { patternId } : {}),
+        ...(metallic !== undefined ? { metallic } : {}),
+        ...(secondaryColor ? { secondaryColor } : {}),
+        ...(customDataUrl ? { customDataUrl } : {}),
       });
     }
   }
 
-  // hair — keep zero runtime imports in this contract (Node --experimental-strip-types compatibility);
-  // keep in sync with FACIAL_HAIR in content-pack-v1.ts.
+  // hair — beard IDs kept in sync with FACIAL_HAIR in content-pack-v1.ts (bundled via esbuild in Node self-tests).
   const rawHair = isPlainRecord(raw.hair) ? raw.hair : {};
   const allowedBeardIds = new Set([
     'beard-short',
@@ -718,6 +757,7 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
     ...(beardTraitId ? { beardTraitId } : {}),
   };
 
+  const horns = isPlainRecord(raw.horns) ? validateHornStyle(raw.horns) : undefined;
   return {
     contractVersion: CREATOR_STYLE_CONTRACT_VERSION,
     faceTriangle,
@@ -725,6 +765,7 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
     eyes,
     skinLayers,
     hair,
+    ...(horns ? { horns } : {}),
   };
 }
 

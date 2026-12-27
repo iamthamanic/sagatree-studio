@@ -1327,6 +1327,166 @@ def make_curved_tube(bm: bmesh.types.BMesh, points: Sequence[Vector], radii: Seq
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 
 
+def _snap_horn_base_to_skull(human: Optional[bpy.types.Object], approx: Vector, embed: float = 0.0065) -> Vector:
+    """Snap a horn root onto the evaluated human skull surface, embedded inward to guarantee zero gap."""
+    if human is None:
+        return approx.copy()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    eval_obj = human.evaluated_get(depsgraph)
+    mesh = eval_obj.to_mesh()
+    try:
+        mw = eval_obj.matrix_world
+        nm = mw.to_3x3().inverted_safe().transposed()
+        kd = KDTree(len(mesh.vertices))
+        for i, v in enumerate(mesh.vertices):
+            kd.insert(mw @ v.co, i)
+        kd.balance()
+        co, idx, _dist = kd.find(approx)
+        n = (nm @ mesh.vertices[idx].normal).normalized()
+        return co - n * embed
+    finally:
+        eval_obj.to_mesh_clear()
+
+
+def _make_ridged_horn_tube(
+    bm: bmesh.types.BMesh,
+    points: Sequence[Vector],
+    radii: Sequence[float],
+    segs: int = 16,
+    ridge_amp: float = 0.075,
+    ridge_freq: float = 2.6,
+) -> None:
+    """Build a smooth keratin-ridged horn with a flared brow-socket collar at ring 0."""
+    uv_layer = bm.loops.layers.uv.verify()
+    rings = []
+    n_pts = len(points)
+    for i, p in enumerate(points):
+        frac = i / max(1, n_pts - 1)
+        if i == 0:
+            t = (points[1] - points[0]).normalized()
+        elif i == n_pts - 1:
+            t = (points[-1] - points[-2]).normalized()
+        else:
+            t = (points[i + 1] - points[i - 1]).normalized()
+        ref = Vector((0, 1, 0)) if abs(t.y) < 0.9 else Vector((1, 0, 0))
+        u = t.cross(ref).normalized()
+        v = t.cross(u).normalized()
+        collar = 1.24 if i == 0 else (1.08 if i == 1 else 1.0)
+        ridge = 1.0 + ridge_amp * math.sin(frac * math.tau * ridge_freq) * (1.0 - frac * 0.72)
+        r = radii[i] * collar * ridge
+        ring = [
+            bm.verts.new(p + (u * math.cos(math.tau * j / segs) + v * math.sin(math.tau * j / segs)) * r)
+            for j in range(segs)
+        ]
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        v0 = i / max(1, len(rings) - 1)
+        v1 = (i + 1) / max(1, len(rings) - 1)
+        for j in range(segs):
+            jn = (j + 1) % segs
+            f = bm.faces.new((rings[i][j], rings[i + 1][j], rings[i + 1][jn], rings[i][jn]))
+            u0 = j / segs
+            u1 = (j + 1) / segs
+            f.loops[0][uv_layer].uv = (u0, v0)
+            f.loops[1][uv_layer].uv = (u0, v1)
+            f.loops[2][uv_layer].uv = (u1, v1)
+            f.loops[3][uv_layer].uv = (u1, v0)
+    if len(rings) >= 2:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
+def add_horn_shape_keys(obj: bpy.types.Object, lm: Dict[str, Vector]) -> int:
+    """Bake 9 live horn-style shape keys anchored at the skull socket."""
+    me = obj.data
+    if me.shape_keys is None:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    basis = me.shape_keys.key_blocks[0].data
+    hy = lm["head_front_y"]
+    eye_z = lm["eye_l"].z
+    hr = lm["head_rx"]
+
+    def horn_root_dist(co: Vector) -> float:
+        sx = abs(co.x) - hr * 0.50
+        sy = co.y - (hy + 0.055)
+        sz = co.z - (eye_z + 0.062)
+        return math.sqrt(sx * sx + sy * sy + sz * sz)
+
+    def add_sk(name: str, fn) -> None:
+        existing = me.shape_keys.key_blocks.get(name)
+        if existing is not None:
+            return
+        sk = obj.shape_key_add(name=name, from_mix=False)
+        for i, bv in enumerate(basis):
+            co = bv.co
+            d = horn_root_dist(co)
+            w = max(0.0, min(1.0, (d - 0.018) / 0.065))
+            w = w * w * (3.0 - 2.0 * w)
+            if w <= 1e-4:
+                sk.data[i].co = co
+            else:
+                sk.data[i].co = co + fn(co) * w
+
+    def ram_delta(co: Vector) -> Vector:
+        # Smooth C2 helical curl around the brow socket (no kink from hard max/cos transitions).
+        s = max(0.0, min(1.0, horn_root_dist(co) / 0.19))
+        curl = s * s
+        return Vector((
+            math.copysign(0.036 * s + 0.014 * curl, co.x),
+            0.056 * s - 0.032 * curl,
+            -0.012 * s - 0.058 * curl,
+        ))
+
+    add_sk("sd_horn_swept", lambda co: Vector((math.copysign(0.012, co.x), 0.072, -0.024)))
+    add_sk("sd_horn_ram", ram_delta)
+    add_sk("sd_horn_crown", lambda co: Vector((math.copysign(-0.016, co.x), -0.025, 0.078)))
+    add_sk("sd_horn_spread_pos", lambda co: Vector((math.copysign(0.044, co.x), 0.008, -0.006)))
+    add_sk("sd_horn_spread_neg", lambda co: Vector((math.copysign(-0.030, co.x), 0.004, 0.012)))
+
+    def add_raw_sk(name: str, fn) -> None:
+        if me.shape_keys.key_blocks.get(name) is not None:
+            return
+        sk = obj.shape_key_add(name=name, from_mix=False)
+        for i, bv in enumerate(basis):
+            sk.data[i].co = bv.co + fn(bv.co)
+
+    def socket_delta(co: Vector, factor: float) -> Vector:
+        socket = Vector((math.copysign(hr * 0.50, co.x), hy + 0.055, eye_z + 0.062))
+        return (co - socket) * factor
+
+    add_raw_sk("sd_horn_scale_pos", lambda co: socket_delta(co, 0.80))
+    add_raw_sk("sd_horn_scale_neg", lambda co: socket_delta(co, -0.50))
+    add_raw_sk("sd_horn_y_pos", lambda co: Vector((0.0, 0.008, 0.022)))
+    add_raw_sk("sd_horn_y_neg", lambda co: Vector((0.0, -0.006, -0.022)))
+    return len(me.shape_keys.key_blocks) - 1
+
+
+def _sample_catmull_chain(ctrl: Sequence[Vector], r_ctrl: Sequence[float], steps: int = 12) -> Tuple[List[Vector], List[float]]:
+    out_p: List[Vector] = []
+    out_r: List[float] = []
+    n = len(ctrl)
+    for k in range(steps + 1):
+        t_all = (k / steps) * (n - 1)
+        seg = min(n - 2, int(t_all))
+        t = t_all - seg
+        p0 = ctrl[max(0, seg - 1)]
+        p1 = ctrl[seg]
+        p2 = ctrl[seg + 1]
+        p3 = ctrl[min(n - 1, seg + 2)]
+        t2 = t * t
+        t3 = t2 * t
+        pt = 0.5 * (
+            (2.0 * p1)
+            + (-p0 + p2) * t
+            + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+            + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+        )
+        out_p.append(pt)
+        out_r.append(r_ctrl[seg] * (1.0 - t) + r_ctrl[seg + 1] * t)
+    return out_p, out_r
+
+
 def build_procedural_prop(
     prop_id: str,
     rig: bpy.types.Object,
@@ -1354,32 +1514,40 @@ def build_procedural_prop(
         label = "Gebogene Hörner"
         bm = bmesh.new()
         for side in (-1.0, 1.0):
-            pts = [
-                Vector((side * hr * 0.56, hy + 0.092, eye_l.z + 0.056)),
-                Vector((side * hr * 0.88, hy + 0.115, eye_l.z + 0.102)),
-                Vector((side * hr * 1.18, hy + 0.168, eye_l.z + 0.130)),
-                Vector((side * hr * 1.24, hy + 0.228, eye_l.z + 0.100)),
-                Vector((side * hr * 1.12, hy + 0.258, eye_l.z + 0.055)),
-                Vector((side * hr * 1.26, hy + 0.242, eye_l.z + 0.022)),
+            root_pt = _snap_horn_base_to_skull(
+                human, Vector((side * hr * 0.52, hy + 0.048, eye_l.z + 0.064)), embed=0.007
+            )
+            ctrl = [
+                root_pt,
+                root_pt + Vector((side * hr * 0.34, 0.024, 0.048)),
+                root_pt + Vector((side * hr * 0.62, 0.072, 0.078)),
+                root_pt + Vector((side * hr * 0.72, 0.132, 0.056)),
+                root_pt + Vector((side * hr * 0.58, 0.168, 0.016)),
+                root_pt + Vector((side * hr * 0.68, 0.158, -0.018)),
             ]
-            radii = [0.021, 0.017, 0.013, 0.0095, 0.0055, 0.0018]
-            make_curved_tube(bm, pts, radii, segs=14)
-        mat = make_mat("Horn_Obsidian", (0.16, 0.11, 0.09), roughness=0.46, metallic=0.06, double_sided=True)
+            r_ctrl = [0.022, 0.017, 0.013, 0.009, 0.0052, 0.0018]
+            pts, radii = _sample_catmull_chain(ctrl, r_ctrl, steps=16)
+            _make_ridged_horn_tube(bm, pts, radii, segs=16, ridge_amp=0.085, ridge_freq=4.5)
+        mat = make_mat("Horn_Keratin_Tintable", (0.78, 0.76, 0.74), roughness=0.46, metallic=0.06, double_sided=True)
         parts.append(make_bmesh_object("horns_curved", bm, mat, bone, rig))
 
     elif prop_id == "horns-small":
         label = "Kleine Hörner"
         bm = bmesh.new()
         for side in (-1.0, 1.0):
-            pts = [
-                Vector((side * hr * 0.56, hy + 0.038, eye_l.z + 0.066)),
-                Vector((side * hr * 0.72, hy + 0.034, eye_l.z + 0.105)),
-                Vector((side * hr * 0.80, hy + 0.048, eye_l.z + 0.140)),
-                Vector((side * hr * 0.76, hy + 0.068, eye_l.z + 0.164)),
+            root_pt = _snap_horn_base_to_skull(
+                human, Vector((side * hr * 0.48, hy + 0.036, eye_l.z + 0.068)), embed=0.0065
+            )
+            ctrl = [
+                root_pt,
+                root_pt + Vector((side * hr * 0.16, 0.002, 0.040)),
+                root_pt + Vector((side * hr * 0.26, 0.018, 0.076)),
+                root_pt + Vector((side * hr * 0.22, 0.038, 0.104)),
             ]
-            radii = [0.015, 0.012, 0.007, 0.002]
-            make_curved_tube(bm, pts, radii, segs=10)
-        mat = make_mat("Horn_Crimson", (0.34, 0.12, 0.14), roughness=0.40, metallic=0.10)
+            r_ctrl = [0.016, 0.012, 0.0072, 0.0018]
+            pts, radii = _sample_catmull_chain(ctrl, r_ctrl, steps=12)
+            _make_ridged_horn_tube(bm, pts, radii, segs=14, ridge_amp=0.07, ridge_freq=3.0)
+        mat = make_mat("Horn_Keratin_Tintable", (0.78, 0.76, 0.74), roughness=0.44, metallic=0.08, double_sided=True)
         parts.append(make_bmesh_object("horns_small", bm, mat, bone, rig))
 
     elif prop_id == "antennae":
@@ -1884,6 +2052,8 @@ def build_for_variant(
                 n_sk = transfer_shape_keys_knn(
                     p_obj, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx
                 )
+            if pid in ("horns-curved", "horns-small"):
+                n_sk = add_horn_shape_keys(p_obj, lm)
             out_path = out_root / "traits" / cat / pid / f"{variant}.glb"
             meta = {
                 "contractVersion": "SagaTreeModularAvatarGlbV1",
