@@ -339,6 +339,44 @@ try {
     assert.equal(denied.error, 'FORBIDDEN');
   });
 
+  await check('Codex P2-5067603116 leavePlaySession revokes primary and linked solo memberships', async () => {
+    const { SessionAccessStore } = await import(
+      '../server/src/modules/session/internal/session-access-store.ts'
+    );
+    const leaveRemote = 'remote-leave-1';
+    const leaveSolo = 'solo-leave-1';
+    db.prepare(
+      `INSERT INTO session_players (session_id, user_id, is_online)
+       VALUES (?, ?, 1)`,
+    ).run(sessionId, leaveSolo);
+    db.prepare(
+      `INSERT INTO session_members (session_id, actor_user_id, can_write)
+       VALUES (?, ?, 1)`,
+    ).run(sessionId, leaveRemote);
+    db.prepare(
+      `INSERT INTO session_members (session_id, actor_user_id, can_write)
+       VALUES (?, ?, 1)`,
+    ).run(sessionId, leaveSolo);
+
+    const accessStore = new SessionAccessStore(db, projectPorts);
+    const left = accessStore.leavePlaySession([leaveRemote, leaveSolo], sessionId);
+    assert.equal(left.ok, true);
+    assert.equal(left.value.left, true);
+
+    const remainingPlayers = db
+      .prepare('SELECT COUNT(*) AS c FROM session_players WHERE session_id = ? AND user_id IN (?, ?)')
+      .get(sessionId, leaveRemote, leaveSolo);
+    const remainingMembers = db
+      .prepare('SELECT COUNT(*) AS c FROM session_members WHERE session_id = ? AND actor_user_id IN (?, ?)')
+      .get(sessionId, leaveRemote, leaveSolo);
+    assert.equal(Number(remainingPlayers.c), 0, 'all linked session_players rows must be deleted');
+    assert.equal(Number(remainingMembers.c), 0, 'all linked session_members rows must be deleted');
+
+    const store = createSessionRuntimeStore(db);
+    const snap = store.readSnapshot(leaveRemote, sessionId, [leaveRemote, leaveSolo]);
+    assert.equal(snap.ok, false, 'former member must no longer read snapshot via linked actorId');
+  });
+
   opened.db.close();
 } finally {
   rmSync(work, { recursive: true, force: true });
@@ -399,6 +437,53 @@ await check('Block 4 checkSolavisEngineBoundaries rejects UnrealBloomPass, GTAOP
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+// ── Codex P2-5067603119: hostAuthCacheEpoch guards stale probeHostActor ─────
+await check('Codex P2-5067603119 stale probeHostActor does not repopulate cache after signOutHost', async () => {
+  const { probeHostActor, getCachedHostActor, signOutHost } = await import(
+    '../src/lib/hostAuthBridge.ts'
+  );
+  const env = { VITE_SAGATREE_HOST_AUTH_URL: 'http://127.0.0.1:8787' };
+  let resolveOldProbe;
+  const oldProbePromise = probeHostActor(
+    () =>
+      new Promise((resolve) => {
+        resolveOldProbe = () =>
+          resolve(
+            new Response(
+              JSON.stringify({ ok: true, actorId: 'old-actor', kind: 'remote-account', email: 'old@sagatree.local' }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            ),
+          );
+      }),
+    env,
+    5_000,
+  );
+  await signOutHost(
+    async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } }),
+    env,
+  );
+  resolveOldProbe();
+  await oldProbePromise;
+  assert.equal(getCachedHostActor(), null, 'stale probe must not repopulate cache after signOutHost');
+
+  const fresh = await probeHostActor(
+    async () =>
+      new Response(
+        JSON.stringify({ ok: true, actorId: 'new-actor', kind: 'remote-account', email: 'new@sagatree.local' }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    env,
+    5_000,
+  );
+  assert.equal(fresh?.actorId, 'new-actor');
+  assert.equal(getCachedHostActor()?.actorId, 'new-actor');
+  // Clean cache for any subsequent tests in-process.
+  await signOutHost(
+    async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } }),
+    env,
+  );
 });
 
 console.log(`PASS: stabilization-high-blockers.self-test (${passed} checks)`);

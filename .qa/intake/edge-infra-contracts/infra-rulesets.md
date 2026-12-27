@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-rulesets.json](source-contracts/infra-rulesets.json) (SHA-256 `fa61256e98fe2aecb9d1986226219438e7d9d1294bff2e464fb1071e88798fb2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-rulesets.json](source-contracts/infra-rulesets.json) (SHA-256 `1739786b67df0f82adbb7a23461471848b1a45b8373974591a4403b8487f95e9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -105,5 +105,5 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/host/host-library-npcs-http.ts` | `f572ebf558947a638d958108113287b87bdc0a3beb8b0864b16fe8a5f64fffb4` |
 | `src/infrastructure/host/host-library-presets-avatars-http.ts` | `cce953554c01e253b066d7eeb8ace9e8017f24b8d61ac6ec02b0f8e7623d775f` |
 | `src/infrastructure/rulesets/ruleset-service.ts` | `63ee20191f274a6c5f788e4824a098dc9761273ec0681af0341c2576dd92bb2d` |
-| `src/lib/hostAuthBridge.ts` | `9fd75aa9fee670abdec1395525d3c40200af0d1a1e79de9327e5d9883ffce1b9` |
+| `src/lib/hostAuthBridge.ts` | `83145595ddfda4a835910eda38614cf05fcec6a024bc1d63a67a345cbcb13e0f` |
 

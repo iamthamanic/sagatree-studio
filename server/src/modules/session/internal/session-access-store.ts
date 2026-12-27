@@ -24,6 +24,7 @@ import type {
   SessionGameplayState,
   SessionPresenceEntry,
 } from './session-runtime-domain.ts';
+import { normalizeActorIdList } from './session-solavis-stage-resolver.ts';
 
 export type AccessError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
@@ -459,8 +460,11 @@ export class SessionAccessStore {
     actorIds: readonly string[],
     sessionId: string,
   ): Ok<{ readonly left: boolean; readonly runtimeRevision: number }> | AccessError {
-    if (!actorIds[0]) return { ok: false, error: '42501' };
+    const ids = normalizeActorIdList('', actorIds);
+    const primaryActorId = ids[0];
+    if (!primaryActorId) return { ok: false, error: '42501' };
     if (!sessionId) return { ok: false, error: '22023' };
+    const placeholders = ids.map(() => '?').join(', ');
     let pendingCommit: SessionCommittedPublication | null = null;
     try {
       const result = this.#withTx<
@@ -469,26 +473,29 @@ export class SessionAccessStore {
         const current = this.#readSession(sessionId);
         if (!current) {
           this.#db
-            .prepare(`DELETE FROM session_players WHERE session_id = ? AND user_id = ?`)
-            .run(sessionId, actorIds[0]);
+            .prepare(`DELETE FROM session_players WHERE session_id = ? AND user_id IN (${placeholders})`)
+            .run(sessionId, ...ids);
+          this.#db
+            .prepare(`DELETE FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders})`)
+            .run(sessionId, ...ids);
           return { ok: true, value: { left: false, runtimeRevision: 0 } };
         }
 
         const del = this.#db
-          .prepare(`DELETE FROM session_players WHERE session_id = ? AND user_id = ?`)
-          .run(sessionId, actorIds[0]);
+          .prepare(`DELETE FROM session_players WHERE session_id = ? AND user_id IN (${placeholders})`)
+          .run(sessionId, ...ids);
         if (del.changes === 0) {
           return {
             ok: true,
             value: { left: false, runtimeRevision: current.runtimeRevision },
           };
         }
-        // Revoke runtime membership so leftover can_write cannot persist after leave.
+        // Revoke runtime membership for all linked actor ids so leftover can_write cannot persist after leave.
         this.#db
           .prepare(
-            `DELETE FROM session_members WHERE session_id = ? AND actor_user_id = ?`,
+            `DELETE FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders})`,
           )
-          .run(sessionId, actorIds[0]);
+          .run(sessionId, ...ids);
 
         const now = nowIso();
         this.#ensureRuntime(sessionId, current.projectId, now);
@@ -497,7 +504,7 @@ export class SessionAccessStore {
         const payload = {};
         const { eventSequence, idempotencyKey } = this.#appendEvent(
           sessionId,
-          actorIds[0],
+          primaryActorId,
           'leave',
           payload,
           revision,
@@ -506,7 +513,7 @@ export class SessionAccessStore {
           sessionId,
           revision,
           kind: 'leave',
-          actorUserId: actorIds[0],
+          actorUserId: primaryActorId,
           payload,
           snapshot,
           eventSequence,

@@ -103,6 +103,7 @@ async function drainResponseBody(response: Response): Promise<void> {
 const HOST_ACTOR_CACHE_TTL_MS = 60_000;
 let cachedHostActor: HostWhoamiDto | null = null;
 let cachedHostActorAt = 0;
+let hostAuthCacheEpoch = 0;
 
 /** Return the last verified host cookie actor from this tab (bounded TTL, never persists bearer tokens). */
 export function getCachedHostActor(): HostWhoamiDto | null {
@@ -117,6 +118,7 @@ export function getCachedHostActor(): HostWhoamiDto | null {
 
 function setCachedHostActor(dto: HostWhoamiDto | null): void {
   if (!dto) {
+    hostAuthCacheEpoch += 1;
     cachedHostActor = null;
     cachedHostActorAt = 0;
     return;
@@ -137,6 +139,7 @@ export async function probeHostActor(
   const base = getHostAuthBaseUrl(env);
   if (!base) return null;
 
+  const epoch = hostAuthCacheEpoch;
   const controller = new AbortController();
   const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
@@ -153,7 +156,9 @@ export async function probeHostActor(
     clearTimeout(timer);
   }
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) setCachedHostActor(null);
+    if (epoch === hostAuthCacheEpoch && (response.status === 401 || response.status === 403)) {
+      setCachedHostActor(null);
+    }
     await drainResponseBody(response);
     return null;
   }
@@ -165,20 +170,20 @@ export async function probeHostActor(
     return null;
   }
   if (!raw || typeof raw !== 'object') {
-    setCachedHostActor(null);
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
     return null;
   }
   const record = raw as Record<string, unknown>;
   if (record.ok !== true) {
-    setCachedHostActor(null);
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
     return null;
   }
   if (typeof record.actorId !== 'string' || record.actorId.length === 0) {
-    setCachedHostActor(null);
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
     return null;
   }
   if (record.kind !== 'remote-account') {
-    setCachedHostActor(null);
+    if (epoch === hostAuthCacheEpoch) setCachedHostActor(null);
     return null;
   }
   let email: string | null = null;
@@ -191,7 +196,7 @@ export async function probeHostActor(
     kind: 'remote-account',
     email,
   };
-  setCachedHostActor(dto);
+  if (epoch === hostAuthCacheEpoch) setCachedHostActor(dto);
   return dto;
 }
 
