@@ -128,9 +128,11 @@ export function ProgramOutputView({
           ? { filter: 'blur(2px)' }
           : undefined;
   const vignetteStrength = liveStage.moodFrame?.postFx.vignetteStrength ?? 0;
-  // Map live interpolated camera FOV (34–50 deg) to subtle framing zoom inside 2D Program stage.
+  // Map live interpolated camera FOV (34–50 deg) and lateral position to 5 distinct framing states.
   const fovDeg = liveStage.cameraPose?.fovDeg ?? 46;
-  const stageScale = Number(Math.max(1, Math.min(1.08, 46 / Math.max(30, fovDeg))).toFixed(3));
+  const stageScale = Number(Math.max(0.94, Math.min(1.12, 1 + (46 - fovDeg) * 0.01)).toFixed(3));
+  const posX = liveStage.cameraPose?.position[0] ?? 0;
+  const originX = Math.max(30, Math.min(70, Math.round(50 + posX * 4)));
 
   return (
     <div
@@ -157,7 +159,11 @@ export function ProgramOutputView({
       />
       <div
         className="flex min-h-0 flex-1 flex-col transition-transform duration-300 motion-reduce:transition-none"
-        style={stageScale > 1 ? { transform: `scale(${stageScale})`, transformOrigin: 'center center' } : undefined}
+        style={
+          stageScale !== 1 || originX !== 50
+            ? { transform: `scale(${stageScale})`, transformOrigin: `${originX}% center` }
+            : undefined
+        }
       >
       {program.overlay?.kind === 'title' ? (
         <p

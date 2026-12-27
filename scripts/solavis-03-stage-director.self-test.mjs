@@ -354,6 +354,12 @@ const {
   assert.ok(outputViewSrc.includes('const effectiveStage = solavisStage'), 'ProgramOutputView must derive reveal level synchronously from incoming prop');
   assert.ok(outputViewSrc.includes('bg-[#0A0E17]/95'), 'L0 message must sit on high-contrast surface independent of light/dark fog color');
   assert.ok(liveHookSrc.includes('[stageSignature, stopLoop]'), 'useSolavisLiveStage must key transitions by content signature, not object identity');
+  // Verify 5 camera presets map to 5 distinct framing scales inside ProgramOutputView
+  assert.ok(outputViewSrc.includes('1 + (46 - fovDeg) * 0.01'), 'ProgramOutputView must map full 34-50 deg FOV range without saturating presets');
+  const framingScales = new Set(
+    [34, 36, 40, 46, 50].map((f) => Number(Math.max(0.94, Math.min(1.12, 1 + (46 - f) * 0.01)).toFixed(3))),
+  );
+  assert.equal(framingScales.size, 5, 'all 5 camera presets must yield distinct framing scales');
   const displayRouteSrc = fs.readFileSync(
     path.join(root, 'src/app/session/SessionResourceScreen.tsx'),
     'utf8',
