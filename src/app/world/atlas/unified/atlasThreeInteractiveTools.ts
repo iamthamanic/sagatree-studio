@@ -262,18 +262,18 @@ export function stepTerraConaBuildingDrag(args: {
   drag.curWorldZ = nextZ;
   drag.curRotationRad = nextRot;
   drag.streetSnapped = snapped;
-  const curHit = args.selectedTerraConaBuildingRef.current ?? drag.hit;
-  if (curHit.buildingId === drag.buildingId) {
-    args.handleUpdateTerraConaBuildingRef.current(
-      curHit,
-      {
-        x: nextX,
-        z: nextZ,
-        ...(snapped || nextRot !== drag.origRotationRad ? { rotationRad: nextRot } : {}),
-      },
-      false,
-    );
-  }
+  const selectedHit = args.selectedTerraConaBuildingRef.current;
+  const curHit =
+    selectedHit && selectedHit.buildingId === drag.buildingId ? selectedHit : drag.hit;
+  args.handleUpdateTerraConaBuildingRef.current(
+    curHit,
+    {
+      x: nextX,
+      z: nextZ,
+      ...(snapped || nextRot !== drag.origRotationRad ? { rotationRad: nextRot } : {}),
+    },
+    false,
+  );
 }
 
 export function rotateTerraConaBuildingStep(args: {
@@ -289,8 +289,10 @@ export function rotateTerraConaBuildingStep(args: {
   if (drag?.kind === 'move-terra-cona-building') {
     drag.curRotationRad += args.deltaDeg * DEG2RAD;
     if (drag.dragActivated) {
+      const targetHit =
+        activeHit && activeHit.buildingId === drag.buildingId ? activeHit : drag.hit;
       args.handleUpdateTerraConaBuildingRef.current(
-        activeHit ?? drag.hit,
+        targetHit,
         { x: drag.curWorldX, z: drag.curWorldZ, rotationRad: drag.curRotationRad },
         false,
       );

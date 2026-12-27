@@ -153,6 +153,10 @@ const bpLayerSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three
 assert.ok(bpLayerSrc.includes('snap.distance <= 65'), 'street snap must reject hits beyond snapMaxDistance');
 const toolsSrc = readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeInteractiveTools.ts'), 'utf8');
 assert.ok(!toolsSrc.includes('sampleTerraConaCombinedElevation'), 'brush sampler must avoid per-vertex heightfield allocations');
+assert.ok(
+  toolsSrc.includes('selectedHit.buildingId === drag.buildingId ? selectedHit : drag.hit'),
+  'drag move must fall back to drag.hit when another building is still selected',
+);
 const tavernA = buildTerraConaBuildingInteriorDoc({
   capital: 'Dornell', buildingId: 'tav-a', assetId: 'p2-jp-teahouse-courtyard', landmark: false, interiorUpperFloors: 1,
 });
