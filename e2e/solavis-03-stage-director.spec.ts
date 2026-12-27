@@ -86,6 +86,7 @@ test.describe('SOLAVIS-03 Stage, Live-Director & Moods (#1464)', () => {
         const box = await controls.locator(selector).boundingBox();
         expect(box, `${selector} should have boundingBox`).not.toBeNull();
         expect(box!.height, `${selector} height >= 44px`).toBeGreaterThanOrEqual(44);
+        expect(box!.width, `${selector} width >= 44px`).toBeGreaterThanOrEqual(44);
       }
 
       // Apply 1-click Mood -> Camera -> Reveal (L2 Fog of Imagination)

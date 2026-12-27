@@ -275,7 +275,7 @@ export function SolavisStageControls({
             {translateReveal(t, revealLevel)}
           </span>
         </p>
-        <div className="grid grid-cols-6 gap-1" data-solavis-reveal-grid>
+        <div className="grid grid-cols-3 gap-1.5" data-solavis-reveal-grid>
           {REVEAL_LEVELS.map((lvl) => {
             const selected = revealLevel === lvl;
             return (
@@ -287,7 +287,7 @@ export function SolavisStageControls({
                 disabled={busy}
                 onClick={() => selectReveal(lvl)}
                 data-solavis-reveal-btn={String(lvl)}
-                className={`flex min-h-11 items-center justify-center rounded-md border font-mono text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 ${
+                className={`flex min-h-11 min-w-11 items-center justify-center rounded-md border font-mono text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 ${
                   selected
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background text-foreground hover:border-accent hover:text-accent'

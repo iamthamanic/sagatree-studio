@@ -342,6 +342,18 @@ const {
   );
   assert.ok(liveHookSrc.includes('new SolavisStage('), 'useSolavisLiveStage must instantiate SolavisStage');
   assert.ok(liveHookSrc.includes('new SolavisAudio('), 'useSolavisLiveStage must instantiate SolavisAudio');
+  assert.ok(liveHookSrc.includes('setAudioMuted(true)'), 'useSolavisLiveStage must stop/reset audio when incoming stage disappears');
+  assert.ok(liveHookSrc.includes('runtime.attachAudio(null)'), 'useSolavisLiveStage must detach disposed audio on stage clear');
+  const outputViewSrc = fs.readFileSync(
+    path.join(root, 'src/app/session/program/ProgramOutputView.tsx'),
+    'utf8',
+  );
+  assert.ok(outputViewSrc.includes('motion-reduce:transition-none'), 'framing scale wrapper must disable CSS transition on reduced motion');
+  const controlsSrc = fs.readFileSync(
+    path.join(root, 'src/app/session/program/SolavisStageControls.tsx'),
+    'utf8',
+  );
+  assert.ok(controlsSrc.includes('grid-cols-3 gap-1.5') && controlsSrc.includes('min-h-11 min-w-11'), 'reveal buttons must reflow to preserve >=44x44px touch targets');
   const atlasFxSrc = fs.readFileSync(
     path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts'),
     'utf8',

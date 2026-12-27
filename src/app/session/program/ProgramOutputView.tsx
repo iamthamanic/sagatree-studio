@@ -93,7 +93,7 @@ export function ProgramOutputView({
         onToggleAudio={liveStage.safeStage ? liveStage.toggleAudio : undefined}
       />
       <div
-        className="flex min-h-0 flex-1 flex-col transition-transform duration-300"
+        className="flex min-h-0 flex-1 flex-col transition-transform duration-300 motion-reduce:transition-none"
         style={stageScale > 1 ? { transform: `scale(${stageScale})`, transformOrigin: 'center center' } : undefined}
       >
       {program.overlay?.kind === 'title' ? (

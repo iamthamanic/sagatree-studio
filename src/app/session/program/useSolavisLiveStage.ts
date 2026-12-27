@@ -76,6 +76,12 @@ export function useSolavisLiveStage(
     if (!runtime) return;
     if (!incomingStage) {
       stopLoop();
+      if (audioRef.current) {
+        audioRef.current.dispose();
+        audioRef.current = null;
+        runtime.attachAudio(null);
+      }
+      setAudioMuted(true);
       setSafeStage(null);
       setMoodFrame(null);
       setCameraPose(null);
