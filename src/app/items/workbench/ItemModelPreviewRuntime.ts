@@ -7,6 +7,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import {
+  createSolavisNeutralStudioIbl,
+  createSolavisRenderer,
+  disposeSolavisObject3DGpuResources,
+  type SolavisEngine,
+  type SolavisNeutralStudioIblHandle,
+} from '../../../infrastructure/solavis-engine';
 
 export type ItemModelPreviewState =
   | { status: 'loading'; message: string }
@@ -42,33 +49,6 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function disposeObject3DGpuResources(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-  const textures = new Set<THREE.Texture>();
-  const skeletons = new Set<THREE.Skeleton>();
-  root.traverse((obj) => {
-    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
-      skeletons.add(obj.skeleton);
-    }
-    if (obj instanceof THREE.Mesh) {
-      if (obj.geometry) geometries.add(obj.geometry);
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const mat of mats) {
-        if (!mat) continue;
-        materials.add(mat);
-        for (const value of Object.values(mat)) {
-          if (value instanceof THREE.Texture) textures.add(value);
-        }
-      }
-    }
-  });
-  for (const skel of skeletons) skel.dispose();
-  for (const tex of textures) tex.dispose();
-  for (const mat of materials) mat.dispose();
-  for (const geo of geometries) geo.dispose();
-}
-
 export type ItemModelPreviewMessages = {
   loadingModel: string;
   ready: string;
@@ -84,7 +64,9 @@ const DEFAULT_MESSAGES: ItemModelPreviewMessages = {
 };
 
 export class ItemModelPreviewRuntime {
+  private readonly solavisEngine: SolavisEngine;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly studioIbl: SolavisNeutralStudioIblHandle;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
   private readonly controls: OrbitControls;
@@ -104,17 +86,24 @@ export class ItemModelPreviewRuntime {
   ) {
     this.allowAutoSpin = !prefersReducedMotion();
 
-    this.renderer = new THREE.WebGLRenderer({
+    this.solavisEngine = createSolavisRenderer({
       canvas,
+      qualityTier: 'high',
       antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
+      toneMappingExposure: 1,
+      maxPixelRatio: 2,
+      onContextLost: () => {
+        if (!this.disposed) this.studioIbl?.handleContextLost();
+      },
+      onContextRestored: () => {
+        if (!this.disposed) this.studioIbl?.handleContextRestored();
+      },
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1;
+    this.renderer = this.solavisEngine.renderer;
+    this.studioIbl = createSolavisNeutralStudioIbl(this.renderer, this.scene, 0.85);
 
     this.scene.background = null;
     this.scene.add(this.modelContainer);
@@ -177,7 +166,7 @@ export class ItemModelPreviewRuntime {
       centerModel(root);
 
       if (this.disposed || version !== this.loadVersion) {
-        disposeObject3DGpuResources(root);
+        disposeSolavisObject3DGpuResources(root);
         return;
       }
 
@@ -261,7 +250,7 @@ export class ItemModelPreviewRuntime {
   private removeCurrentModel(): void {
     if (!this.currentRoot) return;
     this.modelContainer.remove(this.currentRoot);
-    disposeObject3DGpuResources(this.currentRoot);
+    disposeSolavisObject3DGpuResources(this.currentRoot);
     this.currentRoot = undefined;
   }
 
@@ -272,8 +261,8 @@ export class ItemModelPreviewRuntime {
     this.renderer.setAnimationLoop(null);
     this.controls.dispose();
     this.removeCurrentModel();
-    disposeObject3DGpuResources(this.scene);
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.studioIbl.dispose();
+    disposeSolavisObject3DGpuResources(this.scene);
+    this.solavisEngine.dispose({ forceContextLoss: true });
   }
 }

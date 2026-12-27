@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
+import { SolavisSceneIblCache } from '../../solavis-engine';
 import type { MtoonStyleLights } from './mtoon-style-applier';
 
 interface StudioIblPalette {
@@ -118,92 +119,33 @@ function buildStudioIblEnvScene(palette: StudioIblPalette): THREE.Scene {
   return envScene;
 }
 
-function disposeTempEnvScene(envScene: THREE.Scene): void {
-  envScene.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    obj.geometry.dispose();
-    if (Array.isArray(obj.material)) {
-      for (const m of obj.material) m.dispose();
-    } else {
-      obj.material.dispose();
-    }
-  });
-}
-
 /**
  * Offline PMREM studio softbox environment generator (100% offline, zero CDN HDRIs).
- * Caches one WebGLRenderTarget per lighting preset and disposes everything cleanly on dispose().
+ * Delegates PMREM generation, caching, and disposal to Solavis Engine (`SolavisSceneIblCache`).
  */
 export class StudioEnvironmentIblManager {
-  private pmremGenerator: THREE.PMREMGenerator | null = null;
-  private readonly targets = new Map<AvatarLightingModeId, THREE.WebGLRenderTarget>();
-  private activeMode: AvatarLightingModeId | null = null;
-  private failed = false;
-  private disposed = false;
+  private readonly cache: SolavisSceneIblCache<AvatarLightingModeId>;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer) {}
+  constructor(renderer: THREE.WebGLRenderer) {
+    this.cache = new SolavisSceneIblCache<AvatarLightingModeId>(
+      renderer,
+      (mode) => buildStudioIblEnvScene(STUDIO_IBL_PALETTES[mode]),
+      { sigma: 0.04, near: 0.1, far: 100, position: new THREE.Vector3(0, 1.3, 0) },
+    );
+  }
 
   apply(scene: THREE.Scene, mode: AvatarLightingModeId, intensityOverride?: number): void {
-    if (this.disposed || this.failed) return;
     const palette = STUDIO_IBL_PALETTES[mode];
     const intensity = typeof intensityOverride === 'number' ? intensityOverride : palette.envIntensity;
-
-    let target = this.targets.get(mode);
-    if (!target) {
-      try {
-        if (!this.pmremGenerator) {
-          this.pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-        }
-        const envScene = buildStudioIblEnvScene(palette);
-        try {
-          target = this.pmremGenerator.fromScene(envScene, 0.04, 0.1, 100, {
-            position: new THREE.Vector3(0, 1.3, 0),
-          });
-          this.targets.set(mode, target);
-        } finally {
-          disposeTempEnvScene(envScene);
-        }
-      } catch {
-        this.pmremGenerator?.dispose();
-        this.pmremGenerator = null;
-        this.failed = true;
-        scene.environment = null;
-        return;
-      }
-    }
-
-    if (this.activeMode !== mode || scene.environment !== target.texture) {
-      scene.environment = target.texture;
-      this.activeMode = mode;
-    }
-    if ('environmentIntensity' in scene) {
-      (scene as THREE.Scene & { environmentIntensity: number }).environmentIntensity = intensity;
-    }
+    this.cache.apply(scene, mode, intensity);
   }
 
   resetForContextRestore(scene?: THREE.Scene): void {
-    if (this.disposed) return;
-    this.releaseResources(scene);
-    this.failed = false;
-  }
-
-  private releaseResources(scene?: THREE.Scene): void {
-    if (scene) {
-      scene.environment = null;
-    }
-    for (const target of this.targets.values()) {
-      target.dispose();
-    }
-    this.targets.clear();
-    this.pmremGenerator?.dispose();
-    this.pmremGenerator = null;
-    this.activeMode = null;
+    this.cache.handleContextRestored(scene);
   }
 
   dispose(scene?: THREE.Scene): void {
-    this.disposed = true;
-    this.releaseResources(scene);
-    this.failed = false;
+    this.cache.dispose(scene);
   }
 }
 

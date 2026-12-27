@@ -99,6 +99,9 @@ test('CC-02: morph triangle, shaders, heterochromia, hex typing, skin layers, ha
     }
   }
   await expect(page.locator('#avatar-face-expert-panel [role="slider"]')).toHaveCount(39);
+  // Collapse again so remaining SwiftShader screenshots don't reflow 39 open sliders each frame.
+  await expertToggle.click();
+  await expect(expertToggle).toHaveAttribute('aria-expanded', 'false');
 
   const triSvg = page.getByTestId('avatar-face-triangle-svg');
   await triSvg.focus();

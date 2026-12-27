@@ -14,6 +14,7 @@
  *    WebGL context-loss recovery, and screen-projected HTML Place Pins.
  */
 import * as THREE from 'three';
+import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';
 import {
   buildAtlasStreamingAuthScopeKey, createAtlasWorldCameraState, type AtlasAtmosphereState, type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId, type AtlasMapPin, type TerraConaBuildingEditsState, type AtlasMapScale,
@@ -34,7 +35,6 @@ import type {
   AtlasThreeTerraConaStats,
   TerraConaBuildingPickHit,
 } from './atlas-three-terra-cona';
-
 import {
   EMPTY_TERRA_CONA_STATS, type AtlasThreeLightingMode, type AtlasThreeProjectedPin,
   type AtlasThreeRuntimeConfig, type AtlasThreeStyleMode,
@@ -92,6 +92,7 @@ export type {
 };
 
 export class AtlasThreeRuntime {
+  private readonly solavisEngine: SolavisEngine;
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   private readonly root = new THREE.Group();
@@ -237,18 +238,18 @@ export class AtlasThreeRuntime {
     this.onProjectedPins = config.onProjectedPins;
     this.onContextLostChange = config.onContextLostChange;
 
-    this.renderer = new THREE.WebGLRenderer({
+    this.solavisEngine = createSolavisRenderer({
       canvas: config.canvas,
+      qualityTier: config.presetId,
       antialias: config.presetId !== 'lite',
       alpha: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
+      shadowMapEnabled: true,
+      shadowMapType: THREE.PCFShadowMap,
     });
+    this.renderer = this.solavisEngine.renderer;
     this.applyQualityProfile(config.presetId);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     this.materialKit = new AtlasThreeMaterialKit({
@@ -933,9 +934,6 @@ export class AtlasThreeRuntime {
     this.sun.dispose();
     this.hemi.dispose();
     this.fill.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.solavisEngine.dispose({ forceContextLoss: true });
   }
 }
-
-
