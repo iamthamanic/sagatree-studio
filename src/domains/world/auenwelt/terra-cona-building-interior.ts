@@ -603,7 +603,13 @@ export function buildTerraConaBuildingInteriorDoc(
       for (const r of connRects) {
         shiftedRooms.push({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, material: profile.cellarMaterial, floorLevel: -1 });
       }
-      // Carve existing cellar wall segments crossed by the landing or connector corridors.
+      // Include landing walls before carving so west/north corridors cleanly open through them.
+      carvedWalls = [
+        ...carvedWalls,
+        { id: 'ug1-wall-land-n', x1: lx, y1: ly, x2: lx + 68, y2: ly, width: 6, floorLevel: -1 },
+        { id: 'ug1-wall-land-w', x1: lx, y1: ly, x2: lx, y2: ly + 68, width: 6, floorLevel: -1 },
+      ];
+      // Carve cellar & landing wall segments crossed by the landing or connector corridors.
       for (const r of connRects) {
         const next: UnifiedCanvasWall[] = [];
         for (const w of carvedWalls) {
@@ -630,10 +636,6 @@ export function buildTerraConaBuildingInteriorDoc(
         }
         carvedWalls = next;
       }
-      carvedWalls.push(
-        { id: 'ug1-wall-land-n', x1: lx, y1: ly, x2: lx + 68, y2: ly, width: 6, floorLevel: -1 },
-        { id: 'ug1-wall-land-w', x1: lx, y1: ly, x2: lx, y2: ly + 68, width: 6, floorLevel: -1 },
-      );
     }
     cellar = {
       rooms: shiftedRooms,

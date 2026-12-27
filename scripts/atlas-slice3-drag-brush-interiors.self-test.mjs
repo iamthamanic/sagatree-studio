@@ -126,26 +126,27 @@ for (const [archetype, { assetId, meta }] of byArchetype.entries()) {
 }
 assert.ok(egSignatures.size >= 10, `Expected >= 10 distinct EG room layouts, got ${egSignatures.size}`);
 
-// 3) Per-building seed variation + Codex repro (bounds-clamped cellar stair must stay inside cellar floor)
-const codexRepro = buildTerraConaBuildingInteriorDoc({
-  capital: 'Dornell', buildingId: 'test-4', assetId: 'desert-windtower-house-v1', landmark: false, interiorHasCellar: true,
-});
-const reproStair = codexRepro.doc.objects.find((o) => o.id === 'ug1-stair-top');
-const reproRooms = codexRepro.doc.rooms.filter((r) => (r.floorLevel ?? 0) === -1);
-assert.ok(
-  reproStair && reproRooms.some((r) => reproStair.x >= r.x && reproStair.x <= r.x + r.w && reproStair.y >= r.y && reproStair.y <= r.y + r.h),
-  `Codex repro (Dornell/test-4/desert-windtower-house-v1): cellar stair must sit on reachable cellar floor`,
-);
-// Ensure no cellar wall blocks the added stair connector corridors.
-const reproConnRects = reproRooms.filter((r) => r.id.startsWith('ug1-room-stair-'));
-const reproWalls = codexRepro.doc.walls.filter((w) => (w.floorLevel ?? 0) === -1 && !w.id.startsWith('ug1-wall-land-'));
-for (const r of reproConnRects) {
-  for (const w of reproWalls) {
-    const isV = Math.abs(w.x1 - w.x2) < 1;
-    const isH = Math.abs(w.y1 - w.y2) < 1;
-    const blocksV = isV && w.x1 > r.x + 1 && w.x1 < r.x + r.w - 1 && Math.min(w.y1, w.y2) < r.y + r.h && Math.max(w.y1, w.y2) > r.y;
-    const blocksH = isH && w.y1 > r.y + 1 && w.y1 < r.y + r.h - 1 && Math.min(w.x1, w.x2) < r.x + r.w && Math.max(w.x1, w.x2) > r.x;
-    assert.ok(!blocksV && !blocksH, `Codex repro: cellar wall ${w.id} blocks connector ${r.id}`);
+// 3) Per-building seed variation + Codex repros (bounds-clamped cellar stair + open corridors incl. west/north landing walls)
+for (const buildingId of ['test-4', 'test-35']) {
+  const repro = buildTerraConaBuildingInteriorDoc({
+    capital: 'Dornell', buildingId, assetId: 'desert-windtower-house-v1', landmark: false, interiorHasCellar: true,
+  });
+  const reproStair = repro.doc.objects.find((o) => o.id === 'ug1-stair-top');
+  const reproRooms = repro.doc.rooms.filter((r) => (r.floorLevel ?? 0) === -1);
+  assert.ok(
+    reproStair && reproRooms.some((r) => reproStair.x >= r.x && reproStair.x <= r.x + r.w && reproStair.y >= r.y && reproStair.y <= r.y + r.h),
+    `Codex repro (${buildingId}): cellar stair must sit on reachable cellar floor`,
+  );
+  const reproConnRects = reproRooms.filter((r) => r.id.startsWith('ug1-room-stair-'));
+  const reproWalls = repro.doc.walls.filter((w) => (w.floorLevel ?? 0) === -1);
+  for (const r of reproConnRects) {
+    for (const w of reproWalls) {
+      const isV = Math.abs(w.x1 - w.x2) < 1;
+      const isH = Math.abs(w.y1 - w.y2) < 1;
+      const blocksV = isV && w.x1 > r.x + 1 && w.x1 < r.x + r.w - 1 && Math.min(w.y1, w.y2) < r.y + r.h && Math.max(w.y1, w.y2) > r.y;
+      const blocksH = isH && w.y1 > r.y + 1 && w.y1 < r.y + r.h - 1 && Math.min(w.x1, w.x2) < r.x + r.w && Math.max(w.x1, w.x2) > r.x;
+      assert.ok(!blocksV && !blocksH, `Codex repro (${buildingId}): cellar wall ${w.id} blocks connector ${r.id}`);
+    }
   }
 }
 const bpLayerSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts'), 'utf8');
