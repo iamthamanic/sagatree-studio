@@ -200,7 +200,7 @@ function SessionDisplayView({
   sagaPublicId: string;
   sessionPublicId: string;
 }) {
-  const { readModel, isLoading, error } = useProgramPresentation({
+  const { readModel, solavisStage, isLoading, error } = useProgramPresentation({
     sagaPublicId,
     sessionPublicId,
   });
@@ -210,6 +210,7 @@ function SessionDisplayView({
       readModel={readModel}
       isLoading={isLoading}
       error={error}
+      solavisStage={solavisStage}
     />
   );
 }

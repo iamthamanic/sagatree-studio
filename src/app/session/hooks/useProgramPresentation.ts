@@ -11,6 +11,12 @@ import {
   type ProgramPresentationReadModel,
 } from '../../../domains/session/presentation/program-presentation';
 import { projectService } from '../../../infrastructure/project/project-service';
+import {
+  readSolavisProgramState,
+  serializeSolavisProgramState,
+  type SolavisStageSnapshot,
+} from '../../../infrastructure/solavis-engine';
+import { projectSharedSceneForRevealLevel } from '../program/solavis-scene-reveal';
 import { useSessionRuntime } from './useSessionRuntime';
 
 const EMPTY_SHARED: Record<string, unknown> = Object.freeze({});
@@ -18,11 +24,13 @@ const EMPTY_SHARED: Record<string, unknown> = Object.freeze({});
 export type UseProgramPresentationResult = {
   readModel: ProgramPresentationReadModel | null;
   shared: Record<string, unknown>;
+  solavisStage: SolavisStageSnapshot | null;
   isLoading: boolean;
   error: string | null;
   isSwitching: boolean;
   resync: () => Promise<void>;
   switchProgram: (input: ProgramPresentationCommandInput) => Promise<boolean>;
+  publishSolavisStage: (stage: SolavisStageSnapshot) => Promise<boolean>;
 };
 
 export function useProgramPresentation(input: {
@@ -76,10 +84,50 @@ export function useProgramPresentation(input: {
   }, [input.sagaPublicId, input.sessionPublicId]);
 
   const shared = runtime.state?.gameplay.shared ?? EMPTY_SHARED;
-  const readModel =
+  const solavisStage =
+    shared && typeof shared.solavisStage === 'object' && shared.solavisStage !== null
+      ? readSolavisProgramState(shared)
+      : null;
+  const rawReadModel =
     runtime.state || !isBootstrapping
       ? buildProgramPresentationReadModel(shared)
       : null;
+  // Project scene content by revealLevel BEFORE PlaytableStageSlot, PlayerLiveScreen, ViewerLiveScreen,
+  // or /live/display read `readModel.scene` (IV-10).
+  const readModel =
+    rawReadModel && solavisStage && solavisStage.revealLevel < 5 && rawReadModel.scene
+      ? {
+          ...rawReadModel,
+          scene: projectSharedSceneForRevealLevel(
+            rawReadModel.scene,
+            solavisStage.revealLevel,
+            t('sagaSession.program.solavis.silhouetteLabel'),
+          ),
+        }
+      : rawReadModel;
+
+  const publishSolavisStage = async (stage: SolavisStageSnapshot): Promise<boolean> => {
+    try {
+      setIsSwitching(true);
+      const sanitized = serializeSolavisProgramState(stage);
+      const next = await runtime.applyCommand({
+        kind: 'cue',
+        payload: {
+          op: 'publish_solavis_stage',
+          solavisStage: sanitized,
+        },
+        idempotencyKey: `solavis-stage:${crypto.randomUUID()}`,
+      });
+      return next !== null;
+    } catch (err) {
+      setBootstrapError(
+        err instanceof Error ? err.message : t('sagaSession.hooks.program.switchFailed'),
+      );
+      return false;
+    } finally {
+      setIsSwitching(false);
+    }
+  };
 
   const switchProgram = async (
     commandInput: ProgramPresentationCommandInput,
@@ -114,10 +162,12 @@ export function useProgramPresentation(input: {
   return {
     readModel,
     shared,
+    solavisStage,
     isLoading: isBootstrapping || runtime.isLoading,
     error: bootstrapError ?? runtime.error,
     isSwitching,
     resync: runtime.resync,
     switchProgram,
+    publishSolavisStage,
   };
 }
